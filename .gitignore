@@ -1,0 +1,13 @@
+# OS and editors
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Agent tools: machine-local settings
+.claude/settings.local.json

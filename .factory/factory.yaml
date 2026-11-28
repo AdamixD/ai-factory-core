@@ -1,0 +1,14 @@
+# AI Factory profile of this repository.
+# ai-factory-core is both the provider of the process and a product built with it.
+schema: 1
+product: ai-factory-core
+kind: core                # core | product
+ui: none                  # none | web (ADR-0014); core has no UI in F1
+stacks: []                # core ships stack packages, it is not built on one
+install-source: HEAD      # core installs its own process from HEAD (ADR-0018)
+recovery-source: last-tag # fallback: factory sync --from <last tag> (docs/runbooks/self-install-recovery.md)
+speckit-lock: .factory/speckit.lock.json
+branches:
+  integration: develop
+  production: main
+  template: "{type}/{number}-{slug}"  # target per ADR-0005; verified in PoC F1.3

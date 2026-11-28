@@ -1,0 +1,82 @@
+<!--
+Sync Impact Report
+- Version: 0.0.0 (template) → 1.0.0
+- Added principles: I–VIII (initial ratification)
+- Templates requiring updates: none (Spec Kit v1.4.5 templates used as is)
+- Follow-up: rules format and contracts directory (decision F0.6) will amend Principle VI
+-->
+# AI Factory Core Constitution
+
+## Core Principles
+
+### I. Spec-Driven, Built With Itself
+Every change to ai-factory-core goes through the same Spec Kit process that core
+ships to product repositories (dogfooding). Core installs its own process from the
+current HEAD; when HEAD is broken, recovery uses the last release tag
+(`docs/runbooks/self-install-recovery.md`). The only exception is the initial
+bootstrap commit.
+
+### II. Specs Are History, `docs/` Is the Living State
+`specs/<feature>/` is an immutable record of how a change was decided and built.
+The current truth lives in `docs/` (product, tech, structure, architecture,
+domain model, requirements, ADR) and MUST be updated in the same pull request
+as the change it describes. A pull request that changes behaviour without
+updating `docs/` is incomplete.
+
+### III. Stable Identifiers
+Requirements (`FR-NN`, `NFR-NN`) and decisions (`ADR-NNNN`) have IDs that are
+never reused. A changed requirement gets a new row and the old one becomes
+`deprecated (→ FR-NN)`. Specs, commits and pull requests cite IDs instead of
+paraphrasing content. CI rejects duplicate or unknown IDs.
+
+### IV. No Fork of Spec Kit
+Core extends Spec Kit only through its supported primitives (presets, extensions,
+bundles, workflows). The Spec Kit version is pinned exactly (version, commit SHA,
+file hashes) in `.factory/speckit.lock.json`; files installed by Spec Kit are
+never edited by hand, and a CI drift test enforces it. Upgrades are deliberate
+pull requests.
+
+### V. One Source, Two Agents
+Skills, agents and instructions are authored once in core and generated for both
+Claude Code and GitHub Copilot. Neither tool's format is edited directly in
+generated locations.
+
+### VI. Guardrails Are Checks
+A guardrail with severity `must` is enforced by an automated check in CI; a rule
+that cannot be checked is guidance (`should`) and is labelled as such. Products
+consume core's files as a managed layer (prefix `af-`, tracked by hashes) and
+customise only in their local layer (`.factory/local/`), which core never
+overwrites.
+
+### VII. Decisions Are Recorded
+Architecturally significant decisions are ADRs (MADR 4.0) in `docs/adr/`. A new
+ADR starts as `proposed`; only the owner changes its status. Old ADRs are not
+rewritten – they are superseded.
+
+### VIII. English, Attributed, Reviewable
+Everything in this repository (code, docs, skills, commits) is in English.
+Commits follow Conventional Commits with the issue number in the subject; changes
+made with an AI agent carry `Co-Authored-By` and the pull request footer.
+All changes reach `develop` and `main` through pull requests.
+
+## Branching and Delivery
+`develop` is the integration branch and `main` is production. Work branches are
+`<type>/<issue>-<slug>` (`feat`, `fix`, `chore`, `docs`, `refactor`, `spike`,
+`hotfix`, `sync`), squash-merged into `develop`. Releases merge `develop` into
+`main` with a merge commit and a tag. Hotfixes branch from `main` and land in
+`develop` first, then `main`. `spike/` branches are never merged; only their
+decision (ADR or requirement) is.
+
+## Quality Gates
+A pull request is mergeable when: CI is green (Spec Kit drift, document ID
+checks, and the checks added by later features), `docs/` reflects the change,
+and the review covers standards, spec conformance and – for UI – the UI review.
+
+## Governance
+This constitution overrides other practices in this repository. Amendments are
+made by pull request, with an ADR when the change is architecturally significant,
+and bump the version: MAJOR for removed or redefined principles, MINOR for new
+principles or sections, PATCH for wording. Reviewers verify compliance on every
+pull request.
+
+**Version**: 1.0.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28

@@ -1,0 +1,33 @@
+# Requirements register – ai-factory-core
+
+Single register of functional (FR) and non-functional (NFR) requirements.
+
+Rules (ADR-0006 in the decision baseline, see `docs/adr/ADR-0001-baseline-decisions-from-vault.md`):
+- IDs are never reused. A changed requirement gets a new row; the old row becomes `deprecated (→ FR-NN)`.
+- New rows are appended at the end of their table.
+- Acceptance criteria use EARS (`WHEN … THE SYSTEM SHALL …`, `IF … THEN …`, `WHILE …`).
+- Status flow: `proposed → accepted → implemented → verified`, or `deprecated (→ ID)`.
+- MoSCoW: Must, Should, Could, Won't. Phase: roadmap phase (`docs/roadmap.md`).
+- CI (`scripts/ci/check_doc_ids.py`) rejects duplicate IDs.
+
+## Functional requirements
+
+| ID | Requirement | MoSCoW | Phase | Acceptance criterion (EARS) | Source | Status |
+|---|---|---|---|---|---|---|
+| FR-01 | `factory init` creates a product repository for a selected stack | Must | F1 | WHEN a developer runs init with stack X THE SYSTEM SHALL produce a repository that passes CI for X | vault hub 2026-11-28 | proposed |
+| FR-02 | Spec Kit bundle per stack (base preset + stack preset + `ai-factory` extension) | Must | F1 | WHEN a bundle is installed THE SYSTEM SHALL resolve all templates from core presets | vault hub 2026-11-28 | proposed |
+| FR-03 | Instruction generator: `AGENTS.md`, `CLAUDE.md`, `.github/skills`, `.claude/skills`, rules and instructions | Must | F1 | WHEN `factory sync` runs THE SYSTEM SHALL produce identical skill sets for Claude Code and GitHub Copilot, validated in CI | vault hub 2026-11-28 | proposed |
+| FR-04 | `factory` router: feature state and next step | Must | F1 | WHEN a developer asks "what next" THE SYSTEM SHALL name the current stage and the next command | vault hub 2026-11-28 | proposed |
+| FR-05 | Grilling before specify (skill + hook) | Must | F1 | WHEN the input has open decisions THE SYSTEM SHALL ask rounds of questions with recommendations before the spec is written | vault hub 2026-11-28 | proposed |
+| FR-06 | Requirements register and ADRs in the control-plane format, with validation | Must | F1 | IF a spec cites an unknown FR ID THEN THE SYSTEM SHALL fail analyze | vault hub 2026-11-28 | proposed |
+| FR-07 | Sync from core to products through pull requests | Should | F2 | WHEN a standard changes in a core release THE SYSTEM SHALL open a sync pull request in every product repository | vault hub 2026-11-28 | proposed |
+| FR-08 | Work status dashboard (CI → Pages and local mode) | Should | F2 | WHILE features are in progress THE SYSTEM SHALL show stage, owner and pull request per feature | vault hub 2026-11-28 | proposed |
+| FR-09 | Knowledge graph per repository (graphify + Mermaid with IDs) | Should | F2 | WHEN `main` changes THE SYSTEM SHALL publish an updated graph | vault hub 2026-11-28 | proposed |
+| FR-10 | Persisting chat context (decision log / handoff in the repository) | Must | F1 | WHEN a session ends THE SYSTEM SHALL persist decisions as ADRs, clarifications or a handoff | vault hub 2026-11-28 | proposed |
+
+## Non-functional requirements
+
+| ID | Requirement | MoSCoW | Phase | Acceptance criterion (EARS) | Source | Status |
+|---|---|---|---|---|---|---|
+| NFR-01 | Spec Kit is pinned exactly and drift is detected | Must | F1 | WHEN a pull request changes files installed by Spec Kit without changing the pin THE SYSTEM SHALL fail CI | ADR-0002 | implemented |
+| NFR-02 | Document IDs are unique | Must | F1 | IF two requirements or two ADRs share an ID THEN THE SYSTEM SHALL fail CI | ADR-0006 | implemented |
