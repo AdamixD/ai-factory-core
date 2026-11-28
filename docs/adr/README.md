@@ -12,3 +12,4 @@ Format: MADR 4.0, one file per decision, `ADR-NNNN-kebab-title.md`.
 | ADR | Title | Status |
 |---|---|---|
 | [ADR-0001](ADR-0001-baseline-decisions-from-vault.md) | Baseline decisions from the design vault | accepted |
+| [ADR-0002](ADR-0002-branch-protection-by-convention-and-merge-train.md) | Branch protection by convention and a merge train | accepted |

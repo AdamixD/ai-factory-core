@@ -9,6 +9,7 @@
 | Scripts and CI checks | Python 3.11+ standard library | `scripts/ci/` |
 | CI | GitHub Actions | actions pinned by commit SHA |
 | Tracker | GitHub Issues | branch names use issue numbers |
+| Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
 | Products' target platform | Azure | relevant to stack packages, not to core itself |
 
 ## Pinned versions and upgrades
@@ -17,8 +18,26 @@
   Spec Kit at the new commit, updates the lock, and passes the drift test.
 - GitHub Actions: pinned by commit SHA with the version in a comment.
 
+## Branch protection and the merge train (ADR-0002)
+The repository is private on GitHub Free, so rulesets, branch protection and merge
+queue are unavailable (API returns 403). Protection is by convention plus checks:
+
+| Layer | What it does | Limit |
+|---|---|---|
+| `scripts/merge-pr.sh <pr> [--release] [--dry-run] [--yes]` | refuses unless the base tip is green; updates the branch with the base tip (`gh pr update-branch`); waits for check runs of that exact head; re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop`, merge commit for `develop → main`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
+| CI `Base is current` | fails a pull request whose **head** lacks the base tip (checks out the head, not the merge ref, which always contains the base) | runs only on pull request events, so a green result goes stale when the base moves |
+| `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop` | must be enabled per clone; bypassed by `--no-verify` |
+| `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code | prefix rules; a bare `git push` on `develop` is caught only by the hook |
+| Convention | no merge button, no direct pushes | GitHub cannot enforce it on this plan |
+
+CI runs on pushes to `develop` and `main`, which the train needs to know that the
+base is green. The first push to the new repository (2026-11-28) did not trigger
+CI: the workflow was registered one second after that push. See
+`specs/001-merge-train/research.md` (R6).
+
 ## Local setup
 ```bash
+git config core.hooksPath scripts/hooks   # once per clone
 brew install uv            # or: pipx install uv
 python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_speckit_drift.py            # needs network
