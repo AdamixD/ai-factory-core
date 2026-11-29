@@ -24,10 +24,12 @@ ai-factory-core/
 │   ├── adr/
 │   └── runbooks/
 ├── specs/                   immutable feature history (one folder per feature)
+├── .gitattributes           merge=union for the requirements register and ADR index (ADR-0003)
 ├── scripts/
 │   ├── merge-pr.sh          merge train – the only merge path (ADR-0002)
+│   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
 │   ├── hooks/pre-push       rejects pushes to main/develop (`git config core.hooksPath scripts/hooks`)
-│   ├── tests/               tests of scripts and hooks
+│   ├── tests/               tests of scripts, hooks and the local update
 │   └── ci/                  CI checks
 ├── skills/                  source of skills (now: af-merge; more in F1.4)
 ├── agents/                  source of agents (planned F1.4)

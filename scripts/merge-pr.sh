@@ -6,7 +6,9 @@
 # 1. refuse unless the pull request is open, not a draft and has an allowed base
 # 2. refuse unless the tip of the base branch has green CI
 # 3. round: update the branch with the base tip if it is behind, wait for the checks
-#    of that exact head, re-read base and head; repeat if either moved
+#    of that exact head, re-read base and head; repeat if either moved.
+#    Into develop the update is local (scripts/update-pr-branch.sh), because GitHub's
+#    server-side update ignores merge=union (ADR-0003); --release uses gh pr update-branch.
 # 4. confirm (unless --yes), then merge only that head (--match-head-commit):
 #    squash into develop, merge commit for develop -> main (--release)
 #
@@ -22,7 +24,7 @@ NO_CHECKS_GRACE_SECONDS="${MERGE_PR_NO_CHECKS_GRACE_SECONDS:-90}"
 log() { echo "merge-pr: $*"; }
 die() { local code="$1"; shift; echo "merge-pr: error: $*" >&2; exit "$code"; }
 usage() {
-  sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'
   exit 64
 }
 
@@ -117,6 +119,20 @@ else
   [ "$base" = "develop" ] || die 1 "base must be develop (or main with --release), got $base"
   method="--squash" method_name="squash"
 fi
+if [ "$release" -eq 0 ]; then
+  # Local update (ADR-0003): needs this clone and a remote that points at $repo.
+  update_script="$(cd "$(dirname "$0")" && pwd)/update-pr-branch.sh"
+  [ -x "$update_script" ] || die 1 "missing $update_script"
+  remote=""
+  for r in $(git remote); do
+    url="$(git remote get-url "$r")"
+    case "$url" in *"$repo"|*"$repo.git"|*"$repo/") remote="$r"; break ;; esac
+  done
+  [ -n "$remote" ] || die 1 "no git remote points at $repo; run the train from a clone of it"
+  update_name="local merge via $remote, scripts/update-pr-branch.sh"
+else
+  update_name="gh pr update-branch $pr"
+fi
 
 # --- 2. the base branch must be green -----------------------------------------------
 base_sha="$(branch_sha "$base")"
@@ -137,7 +153,7 @@ while :; do
 
   if [ "$dry_run" -eq 1 ]; then
     if [ "$behind" -gt 0 ]; then
-      log "dry run: would update $head with $base (gh pr update-branch $pr) and wait for checks"
+      log "dry run: would update $head with $base ($update_name) and wait for checks"
     else
       log "dry run: head checks $(checks_state "$head_sha")"
     fi
@@ -147,9 +163,14 @@ while :; do
   fi
 
   if [ "$behind" -gt 0 ]; then
-    log "updating $head with $base"
-    gh pr update-branch "$pr" --repo "$repo" >/dev/null \
-      || die 3 "could not update $head (merge conflict?); merge $base into it by hand"
+    log "updating $head with $base ($update_name)"
+    if [ "$release" -eq 0 ]; then
+      "$update_script" "$remote" "$base" "$head" --expect-base "$base_sha" --expect-head "$head_sha" >/dev/null \
+        || die 3 "could not update $head (conflict, or a branch moved); see the error above"
+    else
+      gh pr update-branch "$pr" --repo "$repo" >/dev/null \
+        || die 3 "could not update $head (merge conflict?); merge $base into it by hand"
+    fi
     for _ in 1 2 3 4 5 6; do
       new_sha="$(pr_field headRefOid)"
       [ "$new_sha" = "$head_sha" ] || break
