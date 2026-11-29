@@ -21,8 +21,8 @@ validator), declared inline in the script (PEP 723) and resolved by `uv run`
 
 **Storage**: files in the repository
 
-**Testing**: `unittest` (standard library) with fixture repositories in
-`generator/tests/fixtures/`, run by `uv run` with the same pins
+**Testing**: `unittest` (standard library) with fixture repositories written
+to temporary directories, run by `uv run` with the same pins
 
 **Target Platform**: macOS and Linux (CI `ubuntu-latest`)
 
@@ -136,17 +136,16 @@ across stacks in profile order; scope notes kept in the sentence.
 generator/
 ├── factory_sync.py        CLI + PEP 723 header; `sync` (default) and `--check`
 ├── factory/
-│   ├── __init__.py
-│   ├── model.py           dataclasses: Policy, Rule, Skill, Profile, Output (path → bytes)
+│   ├── __init__.py        build, compare (--check) and sync
 │   ├── policies.py        parse and validate POLICY.md
 │   ├── profile.py         factory.yaml + stacks/<stack>/stack.yaml
 │   ├── skills.py          discover and validate skills
 │   └── targets/
-│       ├── __init__.py    Target protocol: name, owned(path) -> bool, render(...) -> Output
+│       ├── __init__.py    Target protocol: render(...) -> {path: bytes}, existing(root) -> owned files
 │       └── claude.py
 └── tests/
-    ├── test_policies.py  test_claude.py  test_sync.py
-    └── fixtures/
+    ├── helpers.py         fixture repositories written to temporary directories
+    └── test_policies.py  test_sync.py
 ```
 
 Sync builds the full expected output in memory; `--check` compares it with the tree

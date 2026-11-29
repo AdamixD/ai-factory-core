@@ -153,8 +153,8 @@ defect.
   policy or skill parsing.
 - **FR-010**: Sync and its check MUST fail when a skill source does not pass the
   Agent Skills reference validator, naming the skill and the validator's message.
-- **FR-011**: `docs/structure.md`, `docs/tech.md`, `AGENTS.md` (Checks) and the
-  requirements register (FR-03 status, new rows if needed) MUST be updated;
+- **FR-011**: `docs/structure.md`, `docs/tech.md`, `AGENTS.md` (Checks, rules) MUST be updated
+  (FR-03 stays `proposed` until the Copilot target);
   ADR-0020 (proposed) records the v0 decisions.
 
 ### Key Entities

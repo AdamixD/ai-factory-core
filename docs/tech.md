@@ -4,10 +4,11 @@
 |---|---|---|
 | Process foundation | [github/spec-kit](https://github.com/github/spec-kit) v1.4.5, commit `6ba8bee` | pinned in `.factory/speckit.lock.json`; no fork |
 | Spec Kit runner | `uv` / `uvx` | `uvx --from git+https://github.com/github/spec-kit.git@<commit> specify …` |
-| Agents | Claude Code, GitHub Copilot (VS Code, cloud agent) | one source of skills, generated for both (F1.5) |
+| Agents | Claude Code, GitHub Copilot (VS Code, cloud agent) | one source of skills and policies; `factory sync` generates the Claude files (F1.5), Copilot in F2.5 |
 | Spec Kit integrations | `claude` (installed); `copilot` (PoC F1.2) | |
 | Spec Kit extensions | `ai-factory` (core, `speckit/extensions/ai-factory/`); upstream `git` not installed | ADR-0004; listed in the lock |
 | Scripts and CI checks | Python 3.11+ standard library | `scripts/ci/` |
+| Generator `factory sync` | Python 3.11+, PyYAML 6.0.4, skills-ref 0.1.1, declared inline (PEP 723), run with `uv run` | `generator/`; ADR-0020 |
 | CI | GitHub Actions | actions pinned by commit SHA |
 | Tracker | GitHub Issues | branch names use issue numbers |
 | Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
@@ -18,6 +19,35 @@
   `scripts/ci/check_speckit_drift.py`. An upgrade is a pull request that reinstalls
   Spec Kit at the new commit, updates the lock, and passes the drift test.
 - GitHub Actions: pinned by commit SHA with the version in a comment.
+
+## Generator `factory sync` v0 (ADR-0016, ADR-0017, ADR-0020)
+`uv run generator/factory_sync.py` reads `policies/<domain>/POLICY.md`, `skills/af-*/`,
+`.factory/factory.yaml` and `stacks/<stack>/stack.yaml`, validates them and writes the
+Claude target; `--check` writes nothing and fails on any difference (CI `Generated
+files`). uv reads the dependencies from the script header and caches them; the first
+run needs network.
+
+- **Policies** are validated: the four frontmatter keys (`domain` = directory,
+  `scope` `org` | `type:<t>` | `stack:<s>`, `applies-to` `always` or file classes
+  `source` / `contract`, semver `version`), `### GR-<DOM>-NNN` rules with one prefix
+  per domain and unique IDs, `**MUST**` / `**SHOULD**`, one fenced block with
+  `# Incorrect` before `# Correct`, a `Rationale:` line; an `always` policy opens with
+  `Always on: <why>`.
+- **Selection**: `org` always; `stack:<s>` when the profile lists the stack;
+  `type:<t>` when the profile's `type` is `t`. File classes expand to the globs of
+  the profile's stacks (`file-classes` in `stack.yaml`); a path-scoped policy with no
+  globs produces no file. Core has `stacks: []`, so only `always` policies are
+  emitted here.
+- **Output**: `.claude/rules/af-<domain>.md` (`paths` list, or no frontmatter for
+  `always`; rule sentence and example only), `.claude/skills/af-*` (byte copies of
+  skills that pass `skills_ref.validate` – only standard Agent Skills frontmatter
+  fields), `CLAUDE.md` = `@AGENTS.md`. Orphaned `af-*` files are removed; nothing
+  else is touched.
+- **Not in v0** (ADR-0020): the manifest of managed files and a generated
+  `AGENTS.md` (product sync, F2.3); the Copilot target (F2.5); the `MUST` coverage
+  script and rule-ID citations in checks (F1.5 part 2).
+- Tests: `generator/tests/` (`unittest`, fixture repositories in temporary
+  directories).
 
 ## Work branches and spec directories (ADR-0004)
 The core extension `ai-factory` adds `speckit.ai-factory.feature`, run by a mandatory
@@ -118,4 +148,7 @@ python3 scripts/ci/check_speckit_drift.py            # needs network
 python3 scripts/ci/check_speckit_drift.py --offline  # version, integrity, extension copies
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
+uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, CLAUDE.md
+uv run generator/factory_sync.py --check
+uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest discover -s generator/tests -t generator
 ```
