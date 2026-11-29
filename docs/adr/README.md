@@ -52,3 +52,4 @@ move to product repositories.
 | [ADR-0015](ADR-0015-ui-skill-set-impeccable-core.md) | UI skill set – Impeccable as the core, ui-ux-pro-max as an option | accepted |
 | [ADR-0016](ADR-0016-implementation-standards-know-how-and-small-policies.md) | Implementation standards – know-how, small policies and their verification | accepted |
 | [ADR-0017](ADR-0017-claude-generator-target-domain-rules-and-narrow-always-on.md) | Claude target of the generator – one rules file per domain with `paths` and a narrow always-on set | accepted |
+| [ADR-0018](ADR-0018-commit-message-check-without-attribution-check.md) | Commit message check in CI without an attribution check | proposed |

@@ -20,3 +20,6 @@ GitHub Issues; this file is the summary.
   number through the core extension `ai-factory` (ADR-0004, issue #12).
 - F1.7 accepted design-vault ADRs scoped to core migrated in English as
   ADR-0005 to ADR-0017 (issue #15).
+- F1.8 commit message check: pull request titles and commits follow Conventional
+  Commits with the issue number (NFR-07, ADR-0018, issue #16). `Co-Authored-By` is not
+  checked; semantic-release is deferred until core has releases.
