@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-29
-decision-date:
+decision-date: 2026-11-29
 deciders: Adam Dąbkowski
 supersedes: ADR-0009
 superseded-by:
@@ -68,6 +68,6 @@ semantic-release on `main` is deferred until core has releases.
 - Bad: friction for every human commit, and the statement can still be wrong.
 
 ## More Information
-- Supersedes ADR-0009 (on acceptance its `superseded-by` is set to ADR-0018).
+- Supersedes ADR-0009 (accepted by the maintainer 2026-11-29, issue #19).
 - Related: constitution VIII; ADR-0006 (Conventional Commits with the issue
   number); issue #16; `specs/016-commit-message-check/spec.md`.
