@@ -82,13 +82,16 @@ jobs:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: python3 scripts/ci/check_spec_artifacts.py --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
 
-  skill-copies:
-    name: Skill copies
+  generated-files:
+    name: Generated files
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Claude copies of skills match their source
-        run: python3 scripts/ci/check_skill_copies.py
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Generator tests
+        run: uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest discover -s generator/tests -t generator
+      - name: Agent files match policies and skills (factory sync --check, ADR-0017)
+        run: uv run generator/factory_sync.py --check
 
   shell-scripts:
     name: Shell scripts

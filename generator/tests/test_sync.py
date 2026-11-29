@@ -1,0 +1,134 @@
+"""Claude target, sync and --check (spec US1, US2; ADR-0017 "Confirmation")."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+from factory import compare, sync
+
+from .helpers import SKILL, RepoCase, policy
+
+GENERATOR = Path(__file__).resolve().parents[1] / "factory_sync.py"
+
+
+class ClaudeTarget(RepoCase):
+    def test_path_scoped_policy_gets_paths(self) -> None:
+        sync(self.root)
+        text = self.read(".claude/rules/af-logging.md")
+        self.assertTrue(text.startswith('---\npaths:\n  - "src/**/*.py"\n---\n'))
+        self.assertIn("- GR-LOG-001 MUST: Log JSON.", text)
+        self.assertIn("- GR-LOG-002 SHOULD: Name events.", text)
+        self.assertIn("  # Incorrect", text)
+        self.assertNotIn("Rationale", text)
+
+    def test_always_policy_has_no_frontmatter(self) -> None:
+        sync(self.root)
+        text = self.read(".claude/rules/af-secrets.md")
+        self.assertTrue(text.startswith("# Secrets (generated from policies/secrets/POLICY.md – do not edit)\n"))
+        self.assertNotIn("paths", text)
+        self.assertNotIn("Always on", text)
+
+    def test_one_file_per_policy(self) -> None:
+        sync(self.root)
+        rules = sorted(p.name for p in (self.root / ".claude/rules").iterdir())
+        self.assertEqual(rules, ["af-logging.md", "af-secrets.md"])
+
+    def test_several_classes_and_stacks_merge_globs(self) -> None:
+        self.write(".factory/factory.yaml", "stacks: [py, ts]\n")
+        self.write("stacks/ts/stack.yaml", 'schema: 1\nfile-classes:\n  source: ["src/**/*.{ts,tsx}", "src/**/*.py"]\n')
+        self.write("policies/errors/POLICY.md", policy("errors", "[source, contract]", [("GR-ERR-001", "MUST", "A.")]))
+        sync(self.root)
+        text = self.read(".claude/rules/af-errors.md")
+        self.assertTrue(
+            text.startswith('---\npaths:\n  - "src/**/*.py"\n  - "src/**/*.{ts,tsx}"\n  - "contracts/**/*.yaml"\n---\n'), text
+        )
+
+    def test_no_stack_no_scoped_rules(self) -> None:
+        self.write(".factory/factory.yaml", "stacks: []\n")
+        sync(self.root)
+        self.assertFalse((self.root / ".claude/rules/af-logging.md").exists())
+        self.assertTrue((self.root / ".claude/rules/af-secrets.md").exists())
+
+    def test_scope_selects_policies(self) -> None:
+        self.write("policies/react/POLICY.md", policy("react", "[source]", [("GR-RCT-001", "MUST", "A.")], scope="stack:ts"))
+        self.write("policies/api/POLICY.md", policy("api", "[source]", [("GR-API-001", "MUST", "A.")], scope="type:service"))
+        sync(self.root)
+        self.assertFalse((self.root / ".claude/rules/af-react.md").exists())
+        self.assertFalse((self.root / ".claude/rules/af-api.md").exists())
+        self.write(".factory/factory.yaml", "type: service\nstacks: [py]\n")
+        sync(self.root)
+        self.assertTrue((self.root / ".claude/rules/af-api.md").exists())
+
+    def test_unknown_stack_is_an_error(self) -> None:
+        self.write(".factory/factory.yaml", "stacks: [go]\n")
+        result = sync(self.root)
+        self.assertTrue(any("unknown stack 'go'" in e for e in result.errors))
+        self.assertFalse((self.root / ".claude/rules").exists())
+
+    def test_skills_are_copied_and_speckit_untouched(self) -> None:
+        sync(self.root)
+        for rel in ("SKILL.md", "references/notes.md"):
+            self.assertEqual(
+                (self.root / ".claude/skills/af-demo" / rel).read_bytes(), (self.root / "skills/af-demo" / rel).read_bytes()
+            )
+        self.assertEqual(self.read(".claude/skills/speckit-plan/SKILL.md"), "installed by Spec Kit\n")
+
+    def test_claude_md_is_exactly_the_import(self) -> None:
+        self.write("CLAUDE.md", "# hand-written\n")
+        sync(self.root)
+        self.assertEqual(self.read("CLAUDE.md"), "@AGENTS.md\n")
+
+    def test_invalid_skill_fails(self) -> None:
+        self.write("skills/af-bad/SKILL.md", SKILL.format(name="af-bad").replace("---\n#", "user-invocable: true\n---\n#"))
+        result = sync(self.root)
+        self.assertTrue(any("skills/af-bad" in e and "user-invocable" in e for e in result.errors), result.errors)
+
+    def test_skill_without_prefix_fails(self) -> None:
+        self.write("skills/merge/SKILL.md", SKILL.format(name="merge"))
+        self.assertTrue(any("start with 'af-'" in e for e in sync(self.root).errors))
+
+
+class CheckAndOrphans(RepoCase):
+    def setUp(self) -> None:
+        super().setUp()
+        sync(self.root)
+
+    def test_idempotent(self) -> None:
+        self.assertEqual(sync(self.root).changes, [])
+        self.assertEqual(compare(self.root)[0].changes, [])
+
+    def test_edited_missing_and_orphaned_files_are_reported(self) -> None:
+        self.write(".claude/rules/af-secrets.md", "edited\n")
+        (self.root / ".claude/skills/af-demo/references/notes.md").unlink()
+        self.write(".claude/rules/af-old.md", "old\n")
+        self.write(".claude/skills/af-old/SKILL.md", "old\n")
+        result = compare(self.root)[0]
+        self.assertEqual(result.differs, [".claude/rules/af-secrets.md"])
+        self.assertEqual(result.missing, [".claude/skills/af-demo/references/notes.md"])
+        self.assertEqual(result.orphaned, [".claude/rules/af-old.md", ".claude/skills/af-old/SKILL.md"])
+
+    def test_sync_removes_orphans_only_in_owned_paths(self) -> None:
+        self.write(".claude/skills/af-old/references/x.md", "old\n")
+        self.write(".claude/rules/team.md", "local rule\n")
+        self.write(".claude/settings.json", "{}\n")
+        sync(self.root)
+        self.assertFalse((self.root / ".claude/skills/af-old").exists())
+        self.assertTrue((self.root / ".claude/skills").is_dir())
+        self.assertEqual(self.read(".claude/rules/team.md"), "local rule\n")
+        self.assertEqual(self.read(".claude/settings.json"), "{}\n")
+
+    def test_cli_check(self) -> None:
+        ok = subprocess.run([sys.executable, str(GENERATOR), "--check", "--root", str(self.root)], capture_output=True, text=True)
+        self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+        self.write(".claude/rules/af-secrets.md", "edited\n")
+        bad = subprocess.run([sys.executable, str(GENERATOR), "--check", "--root", str(self.root)], capture_output=True, text=True)
+        self.assertEqual(bad.returncode, 1)
+        self.assertIn(".claude/rules/af-secrets.md: differs", bad.stdout)
+        self.assertIn("run: uv run generator/factory_sync.py", bad.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
