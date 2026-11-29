@@ -34,3 +34,4 @@ Rules (ADR-0006 in the decision baseline, see `docs/adr/ADR-0001-baseline-decisi
 | NFR-03 | Merges into `develop` and `main` go only through the merge train | Must | F1 | WHEN a pull request is merged THE SYSTEM SHALL have passed CI on a head that contains the then-current base tip; IF the head lacks the base tip when CI runs THEN THE SYSTEM SHALL fail the `Base is current` check | ADR-0002 | implemented |
 | NFR-04 | No direct pushes to `main` and `develop` | Must | F1 | IF a push updates or deletes `main` or `develop` from a clone with the hooks enabled or from Claude Code THEN THE SYSTEM SHALL reject it | ADR-0002 | implemented |
 | NFR-05 | keep row gamma | Could | F1 | WHEN a PoC runs THE SYSTEM SHALL keep row gamma | PoC #4 | proposed |
+| NFR-05 | keep row alpha | Could | F1 | WHEN a PoC runs THE SYSTEM SHALL keep row alpha | PoC #4 | proposed |

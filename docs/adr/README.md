@@ -14,3 +14,4 @@ Format: MADR 4.0, one file per decision, `ADR-NNNN-kebab-title.md`.
 | [ADR-0001](ADR-0001-baseline-decisions-from-vault.md) | Baseline decisions from the design vault | accepted |
 | [ADR-0002](ADR-0002-branch-protection-by-convention-and-merge-train.md) | Branch protection by convention and a merge train | accepted |
 | [ADR-0003](ADR-0003-poc-gamma.md) | PoC gamma | proposed |
+| [ADR-0003](ADR-0003-poc-alpha.md) | PoC alpha | proposed |
