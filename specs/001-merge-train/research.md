@@ -51,5 +51,11 @@
   `workflow_dispatch` 46175663635.
 - **Hypothesis**: the push that created the repository's branches also introduced the
   workflow; GitHub processed the push event before the workflow was registered.
-- **Verification**: TODO – `pull_request` run on this PR and `push` run on `develop`
-  after merge (result recorded here and in `docs/tech.md`).
+- **Verification (PR #2, 2026-11-29)**: pushing `chore/1-merge-train` created no
+  `push` run, as expected from the `branches: [develop, main]` filter. Opening the
+  pull request started a `pull_request` run automatically (46235199519, failed only
+  on ShellCheck; after the fix 46235259589 passed all five jobs), so the workflow is
+  registered and its triggers work for events that arrive after registration. This
+  supports the hypothesis. The remaining check – a `push` run on `develop` for the
+  merge commit of this pull request – happens after the merge and is recorded in
+  the pull request discussion, not in this file.

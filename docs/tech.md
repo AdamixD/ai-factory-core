@@ -32,7 +32,8 @@ queue are unavailable (API returns 403). Protection is by convention plus checks
 
 CI runs on pushes to `develop` and `main`, which the train needs to know that the
 base is green. The first push to the new repository (2026-11-28) did not trigger
-CI: the workflow was registered one second after that push. See
+CI: the workflow was registered one second after that push. Later events trigger
+it as expected (the `pull_request` runs of PR #2). See
 `specs/001-merge-train/research.md` (R6).
 
 ## Local setup
