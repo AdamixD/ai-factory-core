@@ -53,3 +53,4 @@ move to product repositories.
 | [ADR-0016](ADR-0016-implementation-standards-know-how-and-small-policies.md) | Implementation standards – know-how, small policies and their verification | accepted |
 | [ADR-0017](ADR-0017-claude-generator-target-domain-rules-and-narrow-always-on.md) | Claude target of the generator – one rules file per domain with `paths` and a narrow always-on set | accepted |
 | [ADR-0018](ADR-0018-commit-message-check-without-attribution-check.md) | Commit message check in CI without an attribution check | accepted |
+| [ADR-0019](ADR-0019-lean-path-for-documentation-only-changes.md) | Lean path for documentation-only changes, full Spec Kit path for everything else | accepted |
