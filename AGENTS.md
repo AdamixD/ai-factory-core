@@ -17,8 +17,13 @@ repositories – and is built with that same process.
 - Everything in this repository is in English.
 - Never edit files installed by Spec Kit (`.specify/` except `memory/constitution.md`,
   `.claude/skills/speckit-*`). Upgrades go through the pin in `.factory/speckit.lock.json`.
-- Changes go through Spec Kit: specify → clarify → plan → tasks → implement, on a
-  branch `<type>/<issue>-<slug>` from `develop`. Start with `/speckit-specify` naming
+- Changes go through Spec Kit, every step: specify → clarify → plan → tasks →
+  analyze → implement, on a branch `<type>/<issue>-<slug>` from `develop`; the new
+  spec directory has `spec.md`, `plan.md` and `tasks.md`. Lean path (ADR-0019): a
+  pull request that changes only `docs/` skips the Spec Kit artefacts; it still has
+  an issue and a `docs/<issue>-<slug>` branch (core extension script), and its
+  description, from `.github/pull_request_template.md`, is the record. CI
+  `Spec artefacts` enforces the boundary (NFR-08). Start with `/speckit-specify` naming
   an existing GitHub issue and the type; its `before_specify` hook
   (`/speckit-ai-factory-feature`) creates the branch and names the spec directory
   `specs/<issue, 3 digits>-<slug>` (ADR-0004). Never invent an issue number.
@@ -51,8 +56,10 @@ python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_speckit_drift.py   # --offline to skip the upstream install
 python3 scripts/ci/check_skill_copies.py
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
+python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 bash scripts/tests/test_pre_push.sh
 bash scripts/tests/test_update_branch.sh
 bash scripts/tests/test_create_feature_branch.sh
 bash scripts/tests/test_check_commits.sh
+bash scripts/tests/test_check_spec_artifacts.sh
 ```

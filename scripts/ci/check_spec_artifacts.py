@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Spec artefacts check: lean path or full Spec Kit path (NFR-08, ADR-0019).
+
+A pull request into develop that changes only docs/ takes the lean path. Any
+other change must add exactly one new spec directory specs/<name>/ with
+spec.md, plan.md and tasks.md. Spec directories that exist on the merge base are
+immutable. Pull requests into another branch (main) or from sync/ branches are
+skipped.
+
+Changed paths come from `git diff --name-only --no-renames <merge base> <head>`,
+so a rename counts at its old and its new path.
+
+Usage: check_spec_artifacts.py --base REV [--head REV] [--target-branch NAME] [--head-branch NAME]
+Exit code 0 = ok, 1 = problems found, 2 = usage or git error. Standard library only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+
+REQUIRED = ("spec.md", "plan.md", "tasks.md")
+CHECKED_TARGET = "develop"
+SKIPPED_HEAD_PREFIX = "sync/"
+MAX_LISTED = 10
+PREFIX = "Spec artefacts:"
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
+
+
+def exists(rev: str, path: str) -> bool:
+    return subprocess.run(["git", "cat-file", "-e", f"{rev}:{path}"], capture_output=True).returncode == 0
+
+
+def check(base: str, head: str) -> tuple[list[str], str]:
+    """Return (problems, summary of the path taken)."""
+    merge_base = git("merge-base", base, head).strip()
+    changed = git("diff", "--name-only", "--no-renames", merge_base, head).splitlines()
+    existing = set(git("ls-tree", "-d", "--name-only", merge_base, "specs/").splitlines())
+
+    problems: list[str] = []
+    outside: list[str] = []
+    new_dirs: set[str] = set()
+    for path in changed:
+        if path.startswith("docs/"):
+            continue
+        if not path.startswith("specs/"):
+            outside.append(path)
+            continue
+        parts = path.split("/")
+        if len(parts) < 3:
+            problems.append(f"{path}: not in a spec directory specs/<name>/")
+            continue
+        directory = "/".join(parts[:2])
+        if directory in existing:
+            problems.append(f"{path}: spec directory exists on the base; specs are immutable (constitution II)")
+        else:
+            new_dirs.add(directory)
+
+    if len(new_dirs) > 1:
+        problems.append(f"more than one new spec directory: {', '.join(sorted(new_dirs))}")
+    for directory in sorted(new_dirs):
+        for name in REQUIRED:
+            if not exists(head, f"{directory}/{name}"):
+                problems.append(f"{directory}: missing {name}")
+    if outside and not new_dirs:
+        listed = outside[:MAX_LISTED]
+        more = f" … and {len(outside) - MAX_LISTED} more" if len(outside) > MAX_LISTED else ""
+        problems.append(
+            "changes outside docs/ need a new spec directory with "
+            f"{', '.join(REQUIRED)} (ADR-0019): {', '.join(listed)}{more}"
+        )
+
+    if new_dirs:
+        summary = f"full path ({', '.join(sorted(new_dirs))})"
+    else:
+        summary = f"lean path (docs/ only, {len(changed)} files)"
+    return problems, summary
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--base", required=True, help="base revision, e.g. origin/develop")
+    parser.add_argument("--head", default="HEAD", help="head revision (default HEAD)")
+    parser.add_argument("--target-branch", default=CHECKED_TARGET, help="branch the pull request merges into")
+    parser.add_argument("--head-branch", default="", help="pull request branch")
+    args = parser.parse_args(argv)
+
+    if args.target_branch != CHECKED_TARGET:
+        print(f"{PREFIX} skipped (target {args.target_branch})")
+        return 0
+    if args.head_branch.startswith(SKIPPED_HEAD_PREFIX):
+        print(f"{PREFIX} skipped (head {args.head_branch})")
+        return 0
+
+    try:
+        problems, summary = check(args.base, args.head)
+    except subprocess.CalledProcessError as exc:
+        print(f"{PREFIX} git {' '.join(exc.cmd[1:])} failed: {exc.stderr.strip()}", file=sys.stderr)
+        return 2
+
+    if problems:
+        for problem in problems:
+            print(f"{PREFIX} {problem}", file=sys.stderr)
+        return 1
+    print(f"{PREFIX} {summary}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

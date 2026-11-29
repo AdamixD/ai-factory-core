@@ -1,8 +1,10 @@
 <!--
 Sync Impact Report
-- Version: 0.0.0 (template) → 1.0.0
-- Added principles: I–VIII (initial ratification)
-- Templates requiring updates: none (Spec Kit v1.4.5 templates used as is)
+- Version: 1.0.0 → 1.1.0 (MINOR: lean exception in principle I, ADR-0019)
+- Modified principles: I (documentation-only changes skip the Spec Kit artefacts;
+  every other change runs every step; CI check `Spec artefacts`, NFR-08)
+- Templates requiring updates: none (Spec Kit templates unchanged)
+- Earlier: 0.0.0 → 1.0.0 initial ratification (principles I–VIII)
 - Follow-up: rules format and contracts directory (decision F0.6) will amend Principle VI
 -->
 # AI Factory Core Constitution
@@ -13,8 +15,13 @@ Sync Impact Report
 Every change to ai-factory-core goes through the same Spec Kit process that core
 ships to product repositories (dogfooding). Core installs its own process from the
 current HEAD; when HEAD is broken, recovery uses the last release tag
-(`docs/runbooks/self-install-recovery.md`). The only exception is the initial
-bootstrap commit.
+(`docs/runbooks/self-install-recovery.md`). The full path runs every step
+(specify, clarify, plan, tasks, analyze, implement) and adds a spec directory with
+`spec.md`, `plan.md` and `tasks.md`. A pull request that changes only `docs/`
+(decisions, requirements, documentation fixes) takes the lean path: issue,
+branch and pull request, with the pull request description as its record
+(ADR-0019). CI check `Spec artefacts` enforces the boundary. The initial
+bootstrap commit was the only other exception.
 
 ### II. Specs Are History, `docs/` Is the Living State
 `specs/<feature>/` is an immutable record of how a change was decided and built.
@@ -79,4 +86,4 @@ and bump the version: MAJOR for removed or redefined principles, MINOR for new
 principles or sections, PATCH for wording. Reviewers verify compliance on every
 pull request.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28
+**Version**: 1.1.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-29
