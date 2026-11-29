@@ -28,6 +28,10 @@ repositories – and is built with that same process.
 - `main` and `develop` are protected by convention (ADR-0002): never push to them;
   merge only through the merge train – the `af-merge` skill, which runs
   `scripts/merge-pr.sh` – never with the GitHub merge button or `gh pr merge`.
+- Append new requirements and ADR index rows at the end of their table, with the
+  next free ID on the current `develop`. Do not use GitHub's "Update branch" or
+  `gh pr update-branch` for pull requests into `develop`: they ignore `merge=union`;
+  the train updates locally (ADR-0003).
 
 ## Setup (once per clone)
 ```bash

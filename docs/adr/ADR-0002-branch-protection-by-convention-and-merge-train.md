@@ -111,3 +111,7 @@ new ADR.
   (`specs/001-merge-train/research.md`).
 - Related: vault:ADR-0005 (branching, in ADR-0001), vault:ADR-0012 (AI attribution).
 - Requirements: NFR-03, NFR-04.
+- PR #2 itself was merged through the merge train (`scripts/merge-pr.sh 2 --yes`,
+  a0ce338); the `gh pr merge` exception planned in `specs/001-merge-train/` was not used.
+- The F1.10 risk (files appended by every pull request) is resolved by ADR-0003:
+  `merge=union` and a local branch update in the merge train for pull requests into `develop`.

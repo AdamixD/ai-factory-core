@@ -24,11 +24,24 @@ queue are unavailable (API returns 403). Protection is by convention plus checks
 
 | Layer | What it does | Limit |
 |---|---|---|
-| `scripts/merge-pr.sh <pr> [--release] [--dry-run] [--yes]` | refuses unless the base tip is green; updates the branch with the base tip (`gh pr update-branch`); waits for check runs of that exact head; re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop`, merge commit for `develop → main`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
+| `scripts/merge-pr.sh <pr> [--release] [--dry-run] [--yes]` | refuses unless the base tip is green; updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release`: `gh pr update-branch`); waits for check runs of that exact head; re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop`, merge commit for `develop → main`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
 | CI `Base is current` | fails a pull request whose **head** lacks the base tip (checks out the head, not the merge ref, which always contains the base) | runs only on pull request events, so a green result goes stale when the base moves |
 | `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop` | must be enabled per clone; bypassed by `--no-verify` |
 | `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code | prefix rules; a bare `git push` on `develop` is caught only by the hook |
-| Convention | no merge button, no direct pushes | GitHub cannot enforce it on this plan |
+| Convention | no merge button, no "Update branch" button, no direct pushes | GitHub cannot enforce it on this plan |
+
+## Shared registers (ADR-0003)
+`docs/requirements/requirements.md` and `docs/adr/README.md` are appended to by
+almost every pull request. `.gitattributes` gives them `merge=union`, so local git
+keeps both sides of parallel appends. GitHub's server-side merge ignores merge
+drivers (mergeability, "Update branch", `gh pr update-branch` all report a
+conflict – `specs/004-parallel-doc-appends/research.md`), so the merge train
+updates pull requests into `develop` locally: `scripts/update-pr-branch.sh` merges
+the head into the base tip in a temporary worktree (the base's rows come first)
+and pushes the result as a fast-forward of the head, never forced. Duplicate IDs
+from parallel pull requests become a red `Document IDs` check on the updated head.
+Union also keeps both versions of a row edited next to an appended one (a duplicate
+ID, resolved by hand) and of conflicting prose in these files (not checked).
 
 CI runs on pushes to `develop` and `main`, which the train needs to know that the
 base is green. The first push to the new repository (2026-11-28) did not trigger
