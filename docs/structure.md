@@ -34,7 +34,8 @@ ai-factory-core/
 │   ├── hooks/pre-push       rejects pushes to main/develop (`git config core.hooksPath scripts/hooks`)
 │   ├── tests/               tests of scripts, hooks and the local update
 │   └── ci/                  CI checks
-├── skills/                  source of skills (now: af-merge; more in F1.4)
+├── skills/                  source of skills (now: af-merge, af-grilling, af-requirements,
+│                            af-adr, af-handoff; more in F1.4)
 ├── agents/                  source of agents (planned F1.4)
 ├── speckit/                 source of presets, the extension and bundles
 │   └── extensions/ai-factory/   now: branch step (ADR-0004); presets and bundles F1.6
