@@ -72,20 +72,20 @@ run() {  # run <expected exit> <description> <args...>; stdout of the script in 
 before="$(remote_sha feat/2-beta)"
 run 0 "different IDs update cleanly" origin develop feat/2-beta --expect-base "$land_tip" --expect-head "$before"
 after="$(remote_sha feat/2-beta)"
-[ "$out" = "$after" ] && ok "stdout is the new head" || fail "stdout $out, remote $after"
-git --git-dir="$work/remote.git" merge-base --is-ancestor "$before" "$after" && ok "new head descends from the old head" || fail "not a fast-forward"
-git --git-dir="$work/remote.git" merge-base --is-ancestor "$land_tip" "$after" && ok "new head contains the base tip" || fail "base tip missing"
+if [ "$out" = "$after" ]; then ok "stdout is the new head"; else fail "stdout $out, remote $after"; fi
+if git --git-dir="$work/remote.git" merge-base --is-ancestor "$before" "$after"; then ok "new head descends from the old head"; else fail "not a fast-forward"; fi
+if git --git-dir="$work/remote.git" merge-base --is-ancestor "$land_tip" "$after"; then ok "new head contains the base tip"; else fail "base tip missing"; fi
 order="$(in_remote feat/2-beta "$REQ" | grep -oE '^\| NFR-9[01] ' | tr -d '| ' | tr '\n' ' ')"
-[ "$order" = "NFR-90 NFR-91 " ] && ok "register rows in merge order: $order" || fail "register order: $order"
+if [ "$order" = "NFR-90 NFR-91 " ]; then ok "register rows in merge order: $order"; else fail "register order: $order"; fi
 order="$(in_remote feat/2-beta "$IDX" | grep -oE '^\| \[ADR-900[12]\]' | tr -d '|[] ' | tr '\n' ' ')"
-[ "$order" = "ADR-9001 ADR-9002 " ] && ok "ADR index rows in merge order: $order" || fail "index order: $order"
+if [ "$order" = "ADR-9001 ADR-9002 " ]; then ok "ADR index rows in merge order: $order"; else fail "index order: $order"; fi
 rm -rf "$work/check" && mkdir "$work/check"
 git --git-dir="$work/remote.git" archive "$after" | tar -x -C "$work/check"
-python3 "$check" "$work/check" >/dev/null && ok "check_doc_ids passes on the updated head" || fail "check_doc_ids failed"
+if python3 "$check" "$work/check" >/dev/null; then ok "check_doc_ids passes on the updated head"; else fail "check_doc_ids failed"; fi
 
 # 2. up to date: nothing pushed
 run 0 "up-to-date head is left alone" origin develop feat/2-beta
-[ "$out" = "$after" ] && [ "$(remote_sha feat/2-beta)" = "$after" ] && ok "nothing pushed" || fail "head changed"
+if [ "$out" = "$after" ] && [ "$(remote_sha feat/2-beta)" = "$after" ]; then ok "nothing pushed"; else fail "head changed"; fi
 
 # 3. duplicate IDs: the update succeeds, the ID check fails
 run 0 "duplicate IDs update (union)" origin develop feat/3-dup
@@ -93,8 +93,8 @@ rm -rf "$work/check" && mkdir "$work/check"
 git --git-dir="$work/remote.git" archive "$(remote_sha feat/3-dup)" | tar -x -C "$work/check"
 if report="$(python3 "$check" "$work/check")"; then fail "check_doc_ids passed with duplicates"
 else
-  grep -q "duplicate requirement ID NFR-90" <<< "$report" && ok "check_doc_ids reports duplicate NFR-90" || fail "no NFR-90 report: $report"
-  grep -q "duplicate ADR number 9001" <<< "$report" && ok "check_doc_ids reports duplicate ADR 9001" || fail "no ADR report: $report"
+  if grep -q "duplicate requirement ID NFR-90" <<< "$report"; then ok "check_doc_ids reports duplicate NFR-90"; else fail "no NFR-90 report: $report"; fi
+  if grep -q "duplicate ADR number 9001" <<< "$report"; then ok "check_doc_ids reports duplicate ADR 9001"; else fail "no ADR report: $report"; fi
 fi
 
 # 4. conflict outside the union files: exit 3, remote head unchanged
@@ -105,8 +105,8 @@ land feat/4-notes-a
 git switch -q develop
 before="$(remote_sha feat/5-notes-b)"
 run 3 "conflict in another file stops the update" origin develop feat/5-notes-b
-grep -q "notes.txt" "$work/err" && ok "conflicting file is named" || fail "conflict not named: $(cat "$work/err")"
-[ "$(remote_sha feat/5-notes-b)" = "$before" ] && ok "remote head unchanged after conflict" || fail "remote head moved"
+if grep -q "notes.txt" "$work/err"; then ok "conflicting file is named"; else fail "conflict not named: $(cat "$work/err")"; fi
+if [ "$(remote_sha feat/5-notes-b)" = "$before" ]; then ok "remote head unchanged after conflict"; else fail "remote head moved"; fi
 
 # 5. refusals
 run 1 "expected head mismatch is refused" origin develop feat/2-beta --expect-head "$seed"
@@ -114,9 +114,8 @@ run 1 "develop as head is refused" origin main develop
 run 64 "missing arguments is a usage error" origin develop
 
 # 6. the caller's checkout is untouched
-[ "$(git branch --show-current)" = "develop" ] && [ -z "$(git status --porcelain)" ] \
-  && ok "caller's branch and working tree untouched" || fail "caller's checkout changed"
-[ "$(git worktree list | wc -l | tr -d ' ')" = "1" ] && ok "temporary worktrees removed" || fail "worktree left behind"
+if [ "$(git branch --show-current)" = "develop" ] && [ -z "$(git status --porcelain)" ]; then ok "caller's branch and working tree untouched"; else fail "caller's checkout changed"; fi
+if [ "$(git worktree list | wc -l | tr -d ' ')" = "1" ]; then ok "temporary worktrees removed"; else fail "worktree left behind"; fi
 
 if [ "$failures" -gt 0 ]; then echo "$failures case(s) failed"; exit 1; fi
 echo "all cases passed"

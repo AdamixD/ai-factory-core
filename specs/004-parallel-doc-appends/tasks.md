@@ -39,7 +39,7 @@ description: "Task list for F1.10 – parallel appends to shared registers"
 
 **Independent test**: the duplicate case of the test script fails `check_doc_ids.py` on the updated head.
 
-- [x] T010 [US2] Add the duplicate-ID case (`NFR-05` and `ADR-0003` twice) to scripts/tests/test_update_branch.sh, asserting the update succeeds and scripts/ci/check_doc_ids.py exits 1 with `duplicate requirement ID NFR-05`
+- [x] T010 [US2] Add the duplicate-ID case (one requirement ID and one ADR number added twice; the test uses `NFR-90` and `ADR-9001`) to scripts/tests/test_update_branch.sh, asserting the update succeeds and scripts/ci/check_doc_ids.py exits 1 reporting both duplicates
 
 ## Phase 5: Polish & docs (FR-007, FR-008)
 
