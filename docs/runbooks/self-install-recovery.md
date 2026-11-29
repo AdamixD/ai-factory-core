@@ -1,7 +1,6 @@
 # Runbook – recovering core's own process
 
-Core installs its own process from the current HEAD (vault:ADR-0018, adopted in
-ADR-0001). If a change on HEAD breaks the process – skills, presets or the
+Core installs its own process from the current HEAD (ADR-0014). If a change on HEAD breaks the process – skills, presets or the
 generator – the broken process may be needed to fix itself. This runbook restores
 a working process from the last release tag.
 
