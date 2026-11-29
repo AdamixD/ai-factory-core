@@ -6,8 +6,11 @@ Checks, in order:
    manifests) equals the pin in .factory/speckit.lock.json.
 2. Integrity: every file listed in .specify/integrations/*.manifest.json
    still has the sha256 recorded by Spec Kit (no hand edits of managed files).
-3. Upstream (skipped with --offline): a fresh install of the pinned commit
-   into a temporary directory produces the same managed files, byte for byte.
+3. Extensions: the installed copy of every core extension listed in the lock
+   (.specify/extensions/<id>/) equals its source (ADR-0004).
+4. Upstream (skipped with --offline): a fresh install of the pinned commit
+   into a temporary directory, followed by `specify extension add --dev` of the
+   core extensions, produces the same managed files, byte for byte.
 
 Exit code 0 = no drift, 1 = drift found, 2 = usage / environment error.
 Standard library only.
@@ -27,6 +30,14 @@ LOCK_PATH = Path(".factory/speckit.lock.json")
 MANIFEST_GLOB = ".specify/integrations/*.manifest.json"
 # Files Spec Kit installs but does not list in a manifest; compared in step 3.
 UNLISTED_MANAGED_GLOBS = (".specify/workflows/**/*", ".specify/templates/*")
+# Files written by `specify extension add` (ADR-0004); compared in step 4, and
+# files under them that the fresh install does not produce are reported.
+EXTENSION_GLOBS = (".specify/extensions.yml", ".specify/extensions/**/*",
+                   ".specify/extensions/.registry")
+# Spec Kit's own bookkeeping inside a --dev install; not part of the source.
+DEV_INSTALL_DIR = ".specify-dev"
+# Catalog downloads cached by `specify extension search/add <name>`; git-ignored.
+CATALOG_CACHE_DIR = ".cache"
 
 
 VOLATILE_JSON_KEYS = {"installed_at", "updated_at"}
@@ -46,7 +57,7 @@ def _strip_volatile(value):
 
 def content_hash(path: Path) -> str:
     """Hash for upstream comparison; JSON install timestamps are ignored."""
-    if path.suffix == ".json":
+    if path.suffix == ".json" or path.name == ".registry":  # .registry is JSON
         data = _strip_volatile(json.loads(path.read_text(encoding="utf-8")))
         return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
     return sha256(path)
@@ -92,7 +103,40 @@ def check_integrity(root: Path) -> list[str]:
     return errors
 
 
-def fresh_install(lock: dict, target: Path) -> None:
+def extension_files(root: Path, lock: dict) -> set[str]:
+    """Files written by extension installs: EXTENSION_GLOBS plus generated skills."""
+    found: set[str] = set()
+    for pattern in EXTENSION_GLOBS:
+        found |= {str(p.relative_to(root)) for p in root.glob(pattern)
+                  if p.is_file() and CATALOG_CACHE_DIR not in p.relative_to(root).parts}
+    for ext in lock.get("extensions", []):
+        for skill in root.glob(f".claude/skills/speckit-{ext['id']}-*"):
+            found |= {str(p.relative_to(root)) for p in skill.rglob("*") if p.is_file()}
+    return found
+
+
+def check_extensions(root: Path, lock: dict) -> list[str]:
+    errors = []
+    for ext in lock.get("extensions", []):
+        source, installed = root / ext["source"], root / ".specify/extensions" / ext["id"]
+        if not source.is_dir():
+            errors.append(f"extension source missing: {ext['source']}")
+            continue
+        src = {str(p.relative_to(source)) for p in source.rglob("*") if p.is_file()}
+        dst = {str(p.relative_to(installed)) for p in installed.rglob("*")
+               if p.is_file() and DEV_INSTALL_DIR not in p.relative_to(installed).parts}
+        hint = f"reinstall: specify extension add --dev {ext['source']} --force"
+        for rel in sorted(src - dst):
+            errors.append(f"extension {ext['id']}: {rel} not installed ({hint})")
+        for rel in sorted(dst - src):
+            errors.append(f"extension {ext['id']}: installed {rel} has no source ({hint})")
+        for rel in sorted(src & dst):
+            if (source / rel).read_bytes() != (installed / rel).read_bytes():
+                errors.append(f"extension {ext['id']}: installed {rel} differs from {ext['source']}/{rel} ({hint})")
+    return errors
+
+
+def fresh_install(lock: dict, target: Path, root: Path) -> None:
     source = f"git+{lock['source']}.git@{lock['commit']}"
     for index, integration in enumerate(lock["integrations"]):
         if index == 0:
@@ -102,10 +146,17 @@ def fresh_install(lock: dict, target: Path) -> None:
         else:
             # Additional integrations are verified in PoC F1.2; fail loudly until then.
             raise SystemExit(f"ERROR: multi-integration drift check not implemented ({integration})")
-        result = subprocess.run(cmd, capture_output=True, text=True)
-        if result.returncode != 0:
-            print(result.stdout[-2000:], result.stderr[-2000:], sep="\n", file=sys.stderr)
-            raise SystemExit("ERROR: fresh Spec Kit install failed")
+        run(cmd, "fresh Spec Kit install")
+    for ext in lock.get("extensions", []):
+        run(["uvx", "--from", source, "specify", "extension", "add", "--dev",
+             str(root / ext["source"])], f"install of extension {ext['id']}", cwd=target)
+
+
+def run(cmd: list[str], what: str, cwd: Path | None = None) -> None:
+    result = subprocess.run(cmd, capture_output=True, text=True, cwd=cwd)
+    if result.returncode != 0:
+        print(result.stdout[-2000:], result.stderr[-2000:], sep="\n", file=sys.stderr)
+        raise SystemExit(f"ERROR: {what} failed")
 
 
 def check_upstream(root: Path, lock: dict) -> list[str]:
@@ -113,8 +164,8 @@ def check_upstream(root: Path, lock: dict) -> list[str]:
     excluded = set(lock.get("owned_files_excluded_from_drift", []))
     with tempfile.TemporaryDirectory() as tmp:
         fresh = Path(tmp) / "fresh"
-        fresh_install(lock, fresh)
-        expected = set(managed_files(fresh))
+        fresh_install(lock, fresh, root)
+        expected = set(managed_files(fresh)) | extension_files(fresh, lock)
         for pattern in UNLISTED_MANAGED_GLOBS:
             expected |= {str(p.relative_to(fresh)) for p in fresh.glob(pattern) if p.is_file()}
         for rel in sorted(expected - excluded):
@@ -125,6 +176,9 @@ def check_upstream(root: Path, lock: dict) -> list[str]:
                 errors.append(f"differs from pinned upstream: {rel}")
         extra = set(managed_files(root)) - set(managed_files(fresh))
         errors += [f"managed file not produced by pinned upstream: {rel}" for rel in sorted(extra)]
+        extra = extension_files(root, lock) - extension_files(fresh, lock)
+        errors += [f"extension file not produced by pinned upstream + core extensions: {rel}"
+                   for rel in sorted(extra)]
     return errors
 
 
@@ -137,7 +191,8 @@ def main() -> int:
     lock = load_json(root / LOCK_PATH)
 
     steps = [("version", lambda: check_version(root, lock)),
-             ("integrity", lambda: check_integrity(root))]
+             ("integrity", lambda: check_integrity(root)),
+             ("extensions", lambda: check_extensions(root, lock))]
     if not args.offline:
         steps.append(("upstream", lambda: check_upstream(root, lock)))
 

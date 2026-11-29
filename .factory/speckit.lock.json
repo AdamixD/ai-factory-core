@@ -7,6 +7,9 @@
   "released": "2026-11-25",
   "script": "sh",
   "integrations": ["claude"],
+  "extensions": [
+    {"id": "ai-factory", "source": "speckit/extensions/ai-factory"}
+  ],
   "owned_files_excluded_from_drift": [
     ".specify/memory/constitution.md",
     ".specify/init-options.json"

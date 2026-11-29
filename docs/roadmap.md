@@ -13,3 +13,8 @@ GitHub Issues; this file is the summary.
 ## Done
 - F1.1 bootstrap: Spec Kit v1.4.5 pinned with a drift test, constitution 1.0.0,
   `docs/` spine, document ID checks, CI.
+- F1.9 merge train and branch protection by convention (ADR-0002, PR #2).
+- F1.10 union merge for the shared registers and a local branch update in the
+  merge train (ADR-0003, PR #11).
+- F1.3 work branches `<type>/<issue>-<slug>` and spec directories from the issue
+  number through the core extension `ai-factory` (ADR-0004, issue #12).

@@ -14,3 +14,4 @@ __pycache__/
 
 # Spec Kit: active-feature pointer (machine-local, conflicts between branches)
 .specify/feature.json
+.specify/extensions/.cache/
