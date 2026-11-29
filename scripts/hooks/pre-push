@@ -10,7 +10,7 @@ remote_name="${1:-remote}"
 status=0
 
 # stdin: <local-ref> <local-sha> <remote-ref> <remote-sha>
-while read -r local_ref local_sha remote_ref remote_sha; do
+while read -r _ local_sha remote_ref _; do
   [ -n "${remote_ref:-}" ] || continue
   if [[ "$remote_ref" =~ $protected_re ]]; then
     branch="${remote_ref#refs/heads/}"

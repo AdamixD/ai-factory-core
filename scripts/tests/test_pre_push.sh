@@ -46,4 +46,8 @@ expect accept "push a branch named develop-x"  HEAD:develop-x
 git config core.hooksPath /dev/null
 expect accept "control: push to develop without the hook" feat/1-test:develop
 
-[ "$failures" -eq 0 ] && echo "pre-push: all cases pass" || { echo "pre-push: $failures failing"; exit 1; }
+if [ "$failures" -ne 0 ]; then
+  echo "pre-push: $failures failing"
+  exit 1
+fi
+echo "pre-push: all cases pass"
