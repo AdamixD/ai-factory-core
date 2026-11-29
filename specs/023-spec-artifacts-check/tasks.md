@@ -20,6 +20,8 @@
 - [x] T008 [P] Append NFR-08 to docs/requirements/requirements.md (status implemented, source ADR-0019)
 - [x] T009 [P] Update docs/tech.md (section "Lean and full path (NFR-08)", local setup command), docs/structure.md (ci.yml jobs, PR template); docs/roadmap.md waits for the last F1.4 pull request (no `merge=union`, F1.5 appends in parallel)
 
+- [x] T012 Add the lean rule, the new check and its test to AGENTS.md (hand-written until F2.3, decision in F1.5)
+
 ## Phase 4: Polish
 
 - [x] T010 Run every check of AGENTS.md "Checks" plus the new test and check; ShellCheck on the new test (not installed locally; runs in CI `Shell scripts`)

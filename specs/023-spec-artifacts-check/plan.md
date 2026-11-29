@@ -42,8 +42,9 @@ per scenario); ShellCheck in CI `Shell scripts`
 
 **Constraints**:
 - no third-party packages (FR-006);
-- `AGENTS.md`, `CLAUDE.md`, `generator/`, `policies/` and `check_skill_copies.py`
-  are not touched (they belong to F1.5, which runs in parallel);
+- `CLAUDE.md`, `generator/`, `policies/` and `check_skill_copies.py` are not
+  touched (they belong to F1.5, which runs in parallel); `AGENTS.md` stays
+  hand-written until F2.3, so this feature updates its process rule and Checks;
 - register and index rows are appended at the end (ADR-0003).
 
 **Scale/Scope**: one script (~120 lines), one test, one CI job, the constitution, a pull request template, three `docs/` files
@@ -93,6 +94,7 @@ scripts/tests/test_check_spec_artifacts.sh  # new
 .github/workflows/ci.yml                    # job "Spec artefacts", test step
 .github/pull_request_template.md            # new: lean record sections
 .specify/memory/constitution.md             # I: lean exception, 1.1.0
+AGENTS.md                                   # process rule (lean path), Checks
 docs/tech.md                                # section "Lean and full path (NFR-08)", local setup
 docs/structure.md                           # ci.yml job list, PR template
 docs/requirements/requirements.md           # NFR-08

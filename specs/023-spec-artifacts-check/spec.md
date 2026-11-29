@@ -107,8 +107,8 @@ only `docs/` and has no spec directory; the check passes.
 - **FR-007**: Constitution I MUST name the lean exception (MINOR, 1.1.0), and a
   pull request template MUST carry the lean record sections (what and why, IDs,
   decisions, how it was checked).
-- **FR-008**: `docs/` MUST describe the check and the two paths; NFR-08 MUST be
-  added to the register.
+- **FR-008**: `docs/` and `AGENTS.md` MUST describe the check and the two paths;
+  NFR-08 MUST be added to the register.
 
 ## Success Criteria *(mandatory)*
 
@@ -122,8 +122,8 @@ only `docs/` and has no spec directory; the check passes.
 
 ## Assumptions
 
-- `AGENTS.md` and `CLAUDE.md` are not changed here: they become generated in F1.5,
-  which adds the lean rule and the new check to the generated `AGENTS.md`.
+- `AGENTS.md` stays hand-written until F2.3 (decision in F1.5, 2026-11-29), so this
+  feature adds the lean rule and the new check to it; `CLAUDE.md` is not changed.
 - The check compares the pull request head with its merge base on `develop`;
   merge commits from the merge train's branch update are therefore included
   transparently.
