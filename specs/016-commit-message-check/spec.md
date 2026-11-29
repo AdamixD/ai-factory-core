@@ -21,6 +21,8 @@ contributed) and semantic-release on `main` in CI."
 - Q: semantic-release on `main` now? → A: Deferred: no releases or tags yet,
   versioning depends on the distribution decision, and a bot pushing to `main`
   breaks protection by convention (ADR-0002).
+- Recorded as ADR-0018 (proposed), superseding ADR-0009 (migrated from vault
+  ADR-0012), whose confirmation named commitlint.
 
 ## User Scenarios & Testing *(mandatory)*
 

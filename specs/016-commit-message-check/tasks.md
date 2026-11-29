@@ -8,4 +8,5 @@ script, one test, one CI job.
 - [x] T003 Write scripts/ci/check_commits.py and scripts/tests/test_check_commits.sh
 - [x] T004 Add the `Commit messages` job and the test to `Shell scripts` in .github/workflows/ci.yml
 - [x] T005 [P] Update docs/tech.md, docs/structure.md, docs/roadmap.md, AGENTS.md; append NFR-07
-- [ ] T006 Open the pull request and merge through the merge train after the maintainer's yes
+- [x] T006 Update from `develop` (F1.7 ADRs); record the decisions as ADR-0018 (proposed) superseding ADR-0009
+- [ ] T007 Open the pull request and merge through the merge train after the maintainer's yes
