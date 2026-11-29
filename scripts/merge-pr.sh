@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+# Merge train (ADR-0002): the only way to merge a pull request into develop or main.
+#
+#   scripts/merge-pr.sh <pr> [--release] [--dry-run] [--yes] [--max-rounds N]
+#
+# 1. refuse unless the pull request is open, not a draft and has an allowed base
+# 2. refuse unless the tip of the base branch has green CI
+# 3. round: update the branch with the base tip if it is behind, wait for the checks
+#    of that exact head, re-read base and head; repeat if either moved
+# 4. confirm (unless --yes), then merge only that head (--match-head-commit):
+#    squash into develop, merge commit for develop -> main (--release)
+#
+# Contract: specs/001-merge-train/contracts/merge-pr-cli.md
+# Exit codes: 0 merged / dry run ok, 1 refused, 2 checks failed,
+#             3 update or merge failed, 4 too many rounds or timeout, 64 usage.
+set -euo pipefail
+
+POLL_SECONDS="${MERGE_PR_POLL_SECONDS:-10}"
+TIMEOUT_SECONDS="${MERGE_PR_TIMEOUT_SECONDS:-1800}"
+NO_CHECKS_GRACE_SECONDS="${MERGE_PR_NO_CHECKS_GRACE_SECONDS:-90}"
+
+log() { echo "merge-pr: $*"; }
+die() { local code="$1"; shift; echo "merge-pr: error: $*" >&2; exit "$code"; }
+usage() {
+  sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+  exit 64
+}
+
+pr="" release=0 dry_run=0 assume_yes=0 max_rounds=5
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --release) release=1 ;;
+    --dry-run) dry_run=1 ;;
+    --yes) assume_yes=1 ;;
+    --max-rounds) shift; max_rounds="${1:-}" ;;
+    -h|--help) usage ;;
+    -*) echo "merge-pr: unknown option $1" >&2; usage ;;
+    *) [ -z "$pr" ] || usage; pr="$1" ;;
+  esac
+  shift
+done
+[[ "$pr" =~ ^[0-9]+$ ]] || usage
+[[ "$max_rounds" =~ ^[1-9][0-9]*$ ]] || usage
+
+command -v gh >/dev/null || die 1 "GitHub CLI 'gh' is not installed"
+repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)" || die 1 "cannot resolve the repository (gh auth status?)"
+
+# --- GitHub reads ---------------------------------------------------------------
+pr_field() { gh pr view "$pr" --repo "$repo" --json "$1" --jq ".$1"; }
+branch_sha() { gh api "repos/$repo/commits/$1" --jq .sha; }
+behind_by() { gh api "repos/$repo/compare/$1...$2" --jq .behind_by; }
+
+# Summarise check runs of one commit: prints "none", "pending", "failure <names>" or "success".
+checks_state() {
+  local sha="$1" lines failed="" pending=0 total=0 status conclusion name
+  lines="$(gh api "repos/$repo/commits/$sha/check-runs?per_page=100" \
+    --jq '.check_runs[] | "\(.status)\t\(.conclusion // "none")\t\(.name)"')"
+  while IFS=$'\t' read -r status conclusion name; do
+    [ -n "${status:-}" ] || continue
+    total=$((total + 1))
+    if [ "$status" != "completed" ]; then
+      pending=$((pending + 1))
+    else
+      case "$conclusion" in
+        success|skipped|neutral) ;;
+        *) failed="$failed${failed:+, }$name ($conclusion)" ;;
+      esac
+    fi
+  done <<< "$lines"
+  if [ "$total" -eq 0 ]; then echo none
+  elif [ -n "$failed" ]; then echo "failure $failed"
+  elif [ "$pending" -gt 0 ]; then echo pending
+  else echo success
+  fi
+}
+
+# Wait until all check runs of a commit complete. Returns 0 green, 2 red, 4 timeout or no checks.
+wait_for_checks() {
+  local sha="$1" label="$2" waited=0 state
+  while :; do
+    state="$(checks_state "$sha")"
+    case "$state" in
+      success) log "$label ${sha:0:7}: checks green"; return 0 ;;
+      failure*) echo "merge-pr: $label ${sha:0:7}: ${state#failure }" >&2; return 2 ;;
+      none)
+        if [ "$waited" -ge "$NO_CHECKS_GRACE_SECONDS" ]; then
+          echo "merge-pr: $label ${sha:0:7}: no checks after ${waited}s (did CI run?)" >&2
+          return 4
+        fi ;;
+    esac
+    if [ "$waited" -ge "$TIMEOUT_SECONDS" ]; then
+      echo "merge-pr: $label ${sha:0:7}: checks still $state after ${waited}s" >&2
+      return 4
+    fi
+    log "$label ${sha:0:7}: checks $state, waiting ${POLL_SECONDS}s"
+    sleep "$POLL_SECONDS"
+    waited=$((waited + POLL_SECONDS))
+  done
+}
+
+# --- 1. validate the pull request ---------------------------------------------------
+info="$(gh pr view "$pr" --repo "$repo" \
+  --json state,isDraft,baseRefName,headRefName,isCrossRepository,title \
+  --jq '[.state, (.isDraft|tostring), .baseRefName, .headRefName, (.isCrossRepository|tostring), .title] | join("\t")')" \
+  || die 1 "pull request #$pr not found in $repo"
+IFS=$'\t' read -r state is_draft base head cross title <<< "$info"
+
+log "#$pr \"$title\" ($head -> $base) in $repo"
+[ "$state" = "OPEN" ] || die 1 "#$pr is $state, not OPEN"
+[ "$is_draft" = "false" ] || die 1 "#$pr is a draft"
+[ "$cross" = "false" ] || die 1 "#$pr comes from a fork; not supported"
+if [ "$release" -eq 1 ]; then
+  [ "$base" = "main" ] && [ "$head" = "develop" ] || die 1 "--release is only for develop -> main"
+  method="--merge" method_name="merge commit"
+else
+  [ "$base" != "main" ] || die 1 "a pull request into main is a release; use --release (develop -> main only)"
+  [ "$base" = "develop" ] || die 1 "base must be develop (or main with --release), got $base"
+  method="--squash" method_name="squash"
+fi
+
+# --- 2. the base branch must be green -----------------------------------------------
+base_sha="$(branch_sha "$base")"
+if [ "$dry_run" -eq 1 ]; then
+  log "dry run: $base ${base_sha:0:7}: checks $(checks_state "$base_sha")"
+else
+  rc=0; wait_for_checks "$base_sha" "$base" || rc=$?
+  [ "$rc" -eq 0 ] || die 1 "$base is not green; fix $base before merging anything"
+fi
+
+# --- 3. rounds: update, wait, verify ------------------------------------------------
+round=1
+while :; do
+  [ "$round" -le "$max_rounds" ] || die 4 "$base kept moving; stopped after $max_rounds rounds"
+  head_sha="$(pr_field headRefOid)"
+  behind="$(behind_by "$base_sha" "$head_sha")"
+  log "round $round: $base ${base_sha:0:7}, head ${head_sha:0:7}, behind by $behind"
+
+  if [ "$dry_run" -eq 1 ]; then
+    if [ "$behind" -gt 0 ]; then
+      log "dry run: would update $head with $base (gh pr update-branch $pr) and wait for checks"
+    else
+      log "dry run: head checks $(checks_state "$head_sha")"
+    fi
+    log "dry run: would ask for confirmation, then: gh pr merge $pr $method --match-head-commit <head>"
+    log "dry run: no changes made"
+    exit 0
+  fi
+
+  if [ "$behind" -gt 0 ]; then
+    log "updating $head with $base"
+    gh pr update-branch "$pr" --repo "$repo" >/dev/null \
+      || die 3 "could not update $head (merge conflict?); merge $base into it by hand"
+    for _ in 1 2 3 4 5 6; do
+      new_sha="$(pr_field headRefOid)"
+      [ "$new_sha" = "$head_sha" ] || break
+      sleep 2
+    done
+    [ "$new_sha" != "$head_sha" ] || die 3 "head did not change after the update"
+    head_sha="$new_sha"
+    log "head is now ${head_sha:0:7}"
+  fi
+
+  rc=0; wait_for_checks "$head_sha" "head" || rc=$?
+  case "$rc" in
+    0) ;;
+    2) die 2 "checks failed on ${head_sha:0:7}; not merging" ;;
+    *) die 4 "checks did not finish on ${head_sha:0:7}" ;;
+  esac
+
+  now_base="$(branch_sha "$base")"
+  now_head="$(pr_field headRefOid)"
+  if [ "$now_base" != "$base_sha" ] || [ "$now_head" != "$head_sha" ]; then
+    log "$base or head moved while waiting; starting a new round"
+    base_sha="$now_base"
+    round=$((round + 1))
+    continue
+  fi
+  break
+done
+
+# --- 4. confirm and merge -------------------------------------------------------------
+if [ "$assume_yes" -ne 1 ]; then
+  [ -t 0 ] || die 1 "no terminal to confirm; re-run with --yes after the maintainer confirmed"
+  printf 'merge-pr: merge #%s into %s (%s) at %s? [y/N] ' "$pr" "$base" "$method_name" "${head_sha:0:7}"
+  read -r answer
+  case "$answer" in y|Y|yes|YES) ;; *) die 1 "not confirmed; nothing merged" ;; esac
+fi
+
+log "merging #$pr ($method_name) at ${head_sha:0:7}"
+gh pr merge "$pr" --repo "$repo" "$method" --match-head-commit "$head_sha" \
+  --subject "$title (#$pr)" \
+  || die 3 "merge rejected (head changed or GitHub refused); run again"
+log "merged #$pr into $base; locally: git switch $base && git pull --ff-only"

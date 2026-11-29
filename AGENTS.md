@@ -25,9 +25,19 @@ repositories – and is built with that same process.
   `Co-Authored-By` when an agent contributed.
 - Do not push, open pull requests or change repository settings without the
   maintainer's explicit approval.
+- `main` and `develop` are protected by convention (ADR-0002): never push to them;
+  merge only through the merge train – the `af-merge` skill, which runs
+  `scripts/merge-pr.sh` – never with the GitHub merge button or `gh pr merge`.
+
+## Setup (once per clone)
+```bash
+git config core.hooksPath scripts/hooks   # pre-push rejects pushes to main and develop
+```
 
 ## Checks
 ```bash
 python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_speckit_drift.py   # --offline to skip the upstream install
+python3 scripts/ci/check_skill_copies.py
+bash scripts/tests/test_pre_push.sh
 ```

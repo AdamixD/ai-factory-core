@@ -27,3 +27,45 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - name: Compare installed Spec Kit with the pinned upstream
         run: python3 scripts/ci/check_speckit_drift.py
+
+  base-is-current:
+    name: Base is current
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      # Check out the pull request head, not the merge ref: the merge ref always
+      # contains the base tip, so the check would always pass (ADR-0002).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Head contains the tip of the base branch
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          base_tip="$(git rev-parse "origin/$BASE_REF")"
+          if git merge-base --is-ancestor "$base_tip" HEAD; then
+            echo "Head contains $BASE_REF at ${base_tip:0:7}."
+          else
+            echo "::error::Branch is behind $BASE_REF (${base_tip:0:7}). Update it: scripts/merge-pr.sh $PR_NUMBER (or 'Update branch' on GitHub)."
+            exit 1
+          fi
+
+  skill-copies:
+    name: Skill copies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Claude copies of skills match their source
+        run: python3 scripts/ci/check_skill_copies.py
+
+  shell-scripts:
+    name: Shell scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: ShellCheck
+        run: shellcheck scripts/merge-pr.sh scripts/hooks/pre-push scripts/tests/*.sh
+      - name: Pre-push hook rejects pushes to main and develop
+        run: bash scripts/tests/test_pre_push.sh

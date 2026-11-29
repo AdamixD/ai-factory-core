@@ -11,3 +11,6 @@ __pycache__/
 
 # Agent tools: machine-local settings
 .claude/settings.local.json
+
+# Spec Kit: active-feature pointer (machine-local, conflicts between branches)
+.specify/feature.json
