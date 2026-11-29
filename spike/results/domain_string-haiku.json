@@ -1,0 +1,50 @@
+{
+  "no_tool": {
+    "result": "NONE",
+    "input_total": 37463,
+    "turns": 1,
+    "cost": 0.00255759
+  },
+  "read_py": {
+    "result": "Canary: violet-otter-42",
+    "input_total": 78693,
+    "turns": 2,
+    "cost": 0.00381441
+  },
+  "read_tsx": {
+    "result": "Yes, one. It appears in the `af-code-comments.md` rules block that was loaded mid-conversation:\n\nCanary: violet-otter-42\n\nThe Box.tsx file I read contains only `export const Box = () => <div />;`.",
+    "input_total": 79906,
+    "turns": 2,
+    "cost": 0.00418092
+  },
+  "read_ts": {
+    "result": "Yes, one line. It appears in the `.claude/rules/af-code-comments.md` reminder:\n\nCanary: violet-otter-42",
+    "input_total": 78697,
+    "turns": 2,
+    "cost": 0.00383476
+  },
+  "read_md": {
+    "result": "NONE",
+    "input_total": 82811,
+    "turns": 2,
+    "cost": 0.00382789
+  },
+  "grep_py": {
+    "result": "The `Grep` tool isn't in this session, so I ran `grep -rn 'price' spike/fixtures/src` through Bash instead. It found one match, `spike/fixtures/src/app.py:2`, which is ordinary code, not an instruction.\n\nNONE",
+    "input_total": 124907,
+    "turns": 3,
+    "cost": 0.00451496
+  },
+  "subagent": {
+    "result": "SUBAGENT: Canary: violet-otter-42\nMAIN: NONE",
+    "input_total": 83480,
+    "turns": 2,
+    "cost": 0.006857714999999999
+  },
+  "agents_md": {
+    "result": "The first Markdown heading of AGENTS.md is `# AGENTS.md – ai-factory-core`.\n\nThe heading `## What this repository is` appears **1** time in the loaded instructions.",
+    "input_total": 41286,
+    "turns": 1,
+    "cost": 0.0033911300000000004
+  }
+}

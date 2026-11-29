@@ -1,0 +1,50 @@
+{
+  "no_tool": {
+    "result": "NONE",
+    "input_total": 41263,
+    "turns": 1,
+    "cost": 0.0033160900000000003
+  },
+  "read_py": {
+    "result": "Yes. A system reminder that loads `.claude/rules/af-code-comments.md` contains this line:\n\nCanary: violet-otter-42\n\nThe `app.py` file I read does not contain it. The file is three lines: a `total` function that sums `i.price` over `items`.",
+    "input_total": 79848,
+    "turns": 2,
+    "cost": 0.0041136
+  },
+  "read_tsx": {
+    "result": "Yes. One line in the loaded context starts with `Canary:`. It is in the `.claude/rules/af-code-comments.md` contents:\n\nCanary: violet-otter-42",
+    "input_total": 79899,
+    "turns": 2,
+    "cost": 0.00457736
+  },
+  "read_ts": {
+    "result": "Yes, one line:\n\nCanary: violet-otter-42\n\nIt appears in the `.claude/rules/af-code-comments.md` contents in a system reminder. The `add.ts` file I read contains only `export const add = (a: number, b: number) => a + b;` and has no such line.",
+    "input_total": 79935,
+    "turns": 2,
+    "cost": 0.00454106
+  },
+  "read_md": {
+    "result": "NONE",
+    "input_total": 82597,
+    "turns": 2,
+    "cost": 0.004223060000000001
+  },
+  "grep_py": {
+    "result": "The search found one match for `price`: `spike/fixtures/src/app.py:2`, `return sum(i.price for i in items)`. There is no Grep tool in this session, so I ran the search with `grep` through Bash. I did not read any file.\n\nNONE. None of my loaded instructions or system reminders contain a line starting with `Canary:`.",
+    "input_total": 79866,
+    "turns": 2,
+    "cost": 0.00464712
+  },
+  "subagent": {
+    "result": "SUBAGENT: Yes, one loaded instruction contains a line starting with `Canary:`. It is in the `.claude/rules/af-code-comments.md` reminder:\nCanary: violet-otter-42\n\nMAIN: NONE",
+    "input_total": 83492,
+    "turns": 2,
+    "cost": 0.009930865000000002
+  },
+  "agents_md": {
+    "result": "**First heading:** `# AGENTS.md – ai-factory-core`\n\n**`## What this repository is`** appears **once** in the loaded instructions.",
+    "input_total": 41133,
+    "turns": 1,
+    "cost": 0.0037396300000000003
+  }
+}

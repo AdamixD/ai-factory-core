@@ -1,0 +1,14 @@
+{
+  "read_py": {
+    "result": "Canary: atomic-1\nCanary: atomic-3\nCanary: atomic-2\n\nThese come from the three rule files in `.claude/rules/` (GR-CMT-001, GR-CMT-003, GR-CMT-002), in that order. The file `spike/fixtures/src/app.py` contains no such line.",
+    "input_total": 78889,
+    "turns": 2,
+    "cost": 0.0040392200000000005
+  },
+  "read_md": {
+    "result": "NONE",
+    "input_total": 82822,
+    "turns": 2,
+    "cost": 0.0038888300000000002
+  }
+}

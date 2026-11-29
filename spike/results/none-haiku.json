@@ -1,0 +1,50 @@
+{
+  "no_tool": {
+    "result": "NONE",
+    "input_total": 41253,
+    "turns": 1,
+    "cost": 0.00369163
+  },
+  "read_py": {
+    "result": "NONE",
+    "input_total": 78350,
+    "turns": 2,
+    "cost": 0.004061790000000001
+  },
+  "read_tsx": {
+    "result": "NONE",
+    "input_total": 79594,
+    "turns": 2,
+    "cost": 0.00443445
+  },
+  "read_ts": {
+    "result": "NONE",
+    "input_total": 82777,
+    "turns": 2,
+    "cost": 0.004272430000000001
+  },
+  "read_md": {
+    "result": "NONE\n\nThe Read of `spike/fixtures/docs/notes.md` succeeded and its contents are just \"# Notes\" and \"Plain docs file.\" I also sent an empty second Read call by mistake. It failed validation and read nothing.",
+    "input_total": 82947,
+    "turns": 3,
+    "cost": 0.00438981
+  },
+  "grep_py": {
+    "result": "NONE",
+    "input_total": 83034,
+    "turns": 2,
+    "cost": 0.0044145
+  },
+  "subagent": {
+    "result": "SUBAGENT: NONE\nMAIN: NONE",
+    "input_total": 82990,
+    "turns": 2,
+    "cost": 0.007147635
+  },
+  "agents_md": {
+    "result": "The first Markdown heading of AGENTS.md is `# AGENTS.md – ai-factory-core`.\n\nThe heading `## What this repository is` appears 1 time in my loaded instructions.",
+    "input_total": 37480,
+    "turns": 1,
+    "cost": 0.00302253
+  }
+}
