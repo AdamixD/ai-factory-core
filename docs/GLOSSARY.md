@@ -16,5 +16,7 @@
 | profile | `.factory/factory.yaml`; describes a repository (kind, UI, stacks). |
 | guardrail | An organisation rule; severity `must` means an automated CI check. |
 | grilling | Rounds of questions with recommendations that resolve open decisions before specify. |
+| grounded input | The result of feature grilling handed to specify: the cited FR, NFR and ADR IDs, the decisions as question/answer pairs, and the scope. |
+| handoff | A short note of a session's transient state for the next session, kept outside the repository; durable decisions go to ADRs, the register or the spec. |
 | spec | `specs/<feature>/`; the immutable record of one feature. |
 | living docs | `docs/`; the current state of the product, updated in the same pull request as the change. |

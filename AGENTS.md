@@ -23,8 +23,9 @@ repositories – and is built with that same process.
   pull request that changes only `docs/` skips the Spec Kit artefacts; it still has
   an issue and a `docs/<issue>-<slug>` branch (core extension script), and its
   description, from `.github/pull_request_template.md`, is the record. CI
-  `Spec artefacts` enforces the boundary (NFR-08). Start with `/speckit-specify` naming
-  an existing GitHub issue and the type; its `before_specify` hook
+  `Spec artefacts` enforces the boundary (NFR-08). Start with feature grilling
+  (`af-grilling`), then `/speckit-specify` naming an existing GitHub issue and the
+  type; its `before_specify` hook
   (`/speckit-ai-factory-feature`) creates the branch and names the spec directory
   `specs/<issue, 3 digits>-<slug>` (ADR-0004). Never invent an issue number.
 - Never edit files installed by `specify extension add` (`.specify/extensions/`,
