@@ -205,6 +205,7 @@ A skill **points to code paths; it does not copy the code**.
 - Migrated from vault:ADR-0022 (accepted 2026-11-29). It supersedes
   vault:ADR-0004 (standards as Markdown with YAML frontmatter), which was never
   adopted in this repository.
+- Refined by ADR-0017 (Claude target of the generator, from PoC F1.2).
 - Research behind it (design vault, Polish): rules, review and CI strategy;
   know-how forms for agents; standards and compliance patterns in repositories;
   Copilot and Claude instruction formats; the first contracts and guardrails

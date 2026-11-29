@@ -26,6 +26,7 @@ migrated later (F1.7); a migrated ADR names its `vault:ADR-NNNN` in "More Inform
 | vault:ADR-0019 | ADR-0015 |
 | vault:ADR-0021 | ADR-0002 |
 | vault:ADR-0022 | ADR-0016 |
+| vault:ADR-0023 | ADR-0017 |
 
 Product-scoped vault:ADR-0015 and vault:ADR-0020 stay summarised in ADR-0001 and
 move to product repositories.
@@ -50,3 +51,4 @@ move to product repositories.
 | [ADR-0014](ADR-0014-core-installs-its-own-process-from-head.md) | Core installs its own process from the current HEAD | accepted |
 | [ADR-0015](ADR-0015-ui-skill-set-impeccable-core.md) | UI skill set – Impeccable as the core, ui-ux-pro-max as an option | accepted |
 | [ADR-0016](ADR-0016-implementation-standards-know-how-and-small-policies.md) | Implementation standards – know-how, small policies and their verification | accepted |
+| [ADR-0017](ADR-0017-claude-generator-target-domain-rules-and-narrow-always-on.md) | Claude target of the generator – one rules file per domain with `paths` and a narrow always-on set | accepted |
