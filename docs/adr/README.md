@@ -7,6 +7,29 @@ Format: MADR 4.0, one file per decision, `ADR-NNNN-kebab-title.md`.
 - Numbers are the next free number and are never reused. Decisions are not rewritten – a new ADR supersedes the old one.
 - CI (`scripts/ci/check_doc_ids.py`) checks that numbers are unique and that this index lists every ADR with its current status.
 
+## Decisions from the design vault
+ADR-0001 adopted the accepted vault decisions as a baseline. Their full records were
+migrated later (F1.7); a migrated ADR names its `vault:ADR-NNNN` in "More Information".
+
+| Vault ID | Repository ADR |
+|---|---|
+| vault:ADR-0002 | ADR-0005 |
+| vault:ADR-0005 | ADR-0006 |
+| vault:ADR-0006 | ADR-0007 |
+| vault:ADR-0008 | ADR-0008 |
+| vault:ADR-0012 | ADR-0009 |
+| vault:ADR-0013 | ADR-0010 |
+| vault:ADR-0014 | ADR-0011 |
+| vault:ADR-0016 | ADR-0012 |
+| vault:ADR-0017 | ADR-0013 |
+| vault:ADR-0018 | ADR-0014 |
+| vault:ADR-0019 | ADR-0015 |
+| vault:ADR-0021 | ADR-0002 |
+| vault:ADR-0022 | ADR-0016 |
+
+Product-scoped vault:ADR-0015 and vault:ADR-0020 stay summarised in ADR-0001 and
+move to product repositories.
+
 ## Index
 
 | ADR | Title | Status |
@@ -15,3 +38,15 @@ Format: MADR 4.0, one file per decision, `ADR-NNNN-kebab-title.md`.
 | [ADR-0002](ADR-0002-branch-protection-by-convention-and-merge-train.md) | Branch protection by convention and a merge train | accepted |
 | [ADR-0003](ADR-0003-union-merge-for-shared-registers.md) | Union merge for shared registers and a local branch update in the merge train | accepted |
 | [ADR-0004](ADR-0004-issue-numbered-branches-via-core-extension.md) | Issue-numbered work branches and spec directories through a core Spec Kit extension | accepted |
+| [ADR-0005](ADR-0005-spec-kit-foundation-preset-extension-bundle.md) | Spec Kit as the foundation – core as preset, extension and bundle | accepted |
+| [ADR-0006](ADR-0006-branching-and-feature-numbering.md) | Branching strategy and feature numbering | accepted |
+| [ADR-0007](ADR-0007-control-plane-documentation-format.md) | Documentation format – ADRs and requirements as in control-plane | accepted |
+| [ADR-0008](ADR-0008-one-skill-set-for-claude-code-and-copilot.md) | One set of skills and instructions for Claude Code and GitHub Copilot | accepted |
+| [ADR-0009](ADR-0009-ai-attribution-in-commits-and-pull-requests.md) | AI attribution in commits and pull requests | accepted |
+| [ADR-0010](ADR-0010-layered-guardrail-enforcement.md) | Layered guardrail enforcement | accepted |
+| [ADR-0011](ADR-0011-product-profile-ui-and-contract-first.md) | Product profile – UI and contract-first for services | accepted |
+| [ADR-0012](ADR-0012-two-level-grilling-before-specify.md) | Grilling on two levels before specify | accepted |
+| [ADR-0013](ADR-0013-managed-and-local-customisation-layers.md) | Product customisation layers – managed and local | accepted |
+| [ADR-0014](ADR-0014-core-installs-its-own-process-from-head.md) | Core installs its own process from the current HEAD | accepted |
+| [ADR-0015](ADR-0015-ui-skill-set-impeccable-core.md) | UI skill set – Impeccable as the core, ui-ux-pro-max as an option | accepted |
+| [ADR-0016](ADR-0016-implementation-standards-know-how-and-small-policies.md) | Implementation standards – know-how, small policies and their verification | accepted |
