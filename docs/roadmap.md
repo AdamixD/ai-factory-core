@@ -18,3 +18,5 @@ GitHub Issues; this file is the summary.
   merge train (ADR-0003, PR #11).
 - F1.3 work branches `<type>/<issue>-<slug>` and spec directories from the issue
   number through the core extension `ai-factory` (ADR-0004, issue #12).
+- F1.7 accepted design-vault ADRs scoped to core migrated in English as
+  ADR-0005 to ADR-0017 (issue #15).

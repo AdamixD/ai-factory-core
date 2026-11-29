@@ -2,7 +2,7 @@
 
 Single register of functional (FR) and non-functional (NFR) requirements.
 
-Rules (ADR-0006 in the decision baseline, see `docs/adr/ADR-0001-baseline-decisions-from-vault.md`):
+Rules (ADR-0007):
 - IDs are never reused. A changed requirement gets a new row; the old row becomes `deprecated (→ FR-NN)`.
 - New rows are appended at the end of their table.
 - Acceptance criteria use EARS (`WHEN … THE SYSTEM SHALL …`, `IF … THEN …`, `WHILE …`).
@@ -29,8 +29,8 @@ Rules (ADR-0006 in the decision baseline, see `docs/adr/ADR-0001-baseline-decisi
 
 | ID | Requirement | MoSCoW | Phase | Acceptance criterion (EARS) | Source | Status |
 |---|---|---|---|---|---|---|
-| NFR-01 | Spec Kit is pinned exactly and drift is detected | Must | F1 | WHEN a pull request changes files installed by Spec Kit without changing the pin THE SYSTEM SHALL fail CI | vault:ADR-0002 | implemented |
-| NFR-02 | Document IDs are unique | Must | F1 | IF two requirements or two ADRs share an ID THEN THE SYSTEM SHALL fail CI | vault:ADR-0006 | implemented |
+| NFR-01 | Spec Kit is pinned exactly and drift is detected | Must | F1 | WHEN a pull request changes files installed by Spec Kit without changing the pin THE SYSTEM SHALL fail CI | ADR-0005 | implemented |
+| NFR-02 | Document IDs are unique | Must | F1 | IF two requirements or two ADRs share an ID THEN THE SYSTEM SHALL fail CI | ADR-0007 | implemented |
 | NFR-03 | Merges into `develop` and `main` go only through the merge train | Must | F1 | WHEN a pull request is merged THE SYSTEM SHALL have passed CI on a head that contains the then-current base tip; IF the head lacks the base tip when CI runs THEN THE SYSTEM SHALL fail the `Base is current` check | ADR-0002 | implemented |
 | NFR-04 | No direct pushes to `main` and `develop` | Must | F1 | IF a push updates or deletes `main` or `develop` from a clone with the hooks enabled or from Claude Code THEN THE SYSTEM SHALL reject it | ADR-0002 | implemented |
 | NFR-05 | Parallel pull requests that append to the requirements register or the ADR index merge without manual conflict resolution | Must | F1 | WHEN two pull requests from the same base add different requirement IDs or ADRs THE SYSTEM SHALL update the second through the merge train without a conflict; IF they add the same ID THEN THE SYSTEM SHALL fail the `Document IDs` check on the updated head | ADR-0003 | implemented |
