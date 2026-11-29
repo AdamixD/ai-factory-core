@@ -54,3 +54,4 @@ move to product repositories.
 | [ADR-0017](ADR-0017-claude-generator-target-domain-rules-and-narrow-always-on.md) | Claude target of the generator – one rules file per domain with `paths` and a narrow always-on set | accepted |
 | [ADR-0018](ADR-0018-commit-message-check-without-attribution-check.md) | Commit message check in CI without an attribution check | accepted |
 | [ADR-0019](ADR-0019-lean-path-for-documentation-only-changes.md) | Lean path for documentation-only changes, full Spec Kit path for everything else | accepted |
+| [ADR-0021](ADR-0021-core-to-product-sync-pushed-from-core-tags.md) | Core-to-product sync – one channel, pushed from core tags | accepted |
