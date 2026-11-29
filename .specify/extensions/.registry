@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "extensions": {
+    "ai-factory": {
+      "version": "0.1.0",
+      "source": "local",
+      "manifest_hash": "sha256:0b16202f4ca5a2edae6fca48a20aa779bfa529dd438d72f204775153e76a2108",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "claude": [
+          "speckit.ai-factory.feature"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-11-29T07:24:32.888397+00:00"
+    }
+  }
+}

@@ -11,4 +11,4 @@ speckit-lock: .factory/speckit.lock.json
 branches:
   integration: develop
   production: main
-  template: "{type}/{number}-{slug}"  # target per ADR-0005; verified in PoC F1.3
+  template: "{type}/{number}-{slug}"  # number = GitHub issue, not padded; core extension ai-factory (ADR-0004)

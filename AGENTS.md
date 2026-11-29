@@ -18,7 +18,13 @@ repositories – and is built with that same process.
 - Never edit files installed by Spec Kit (`.specify/` except `memory/constitution.md`,
   `.claude/skills/speckit-*`). Upgrades go through the pin in `.factory/speckit.lock.json`.
 - Changes go through Spec Kit: specify → clarify → plan → tasks → implement, on a
-  branch `<type>/<issue>-<slug>` from `develop`.
+  branch `<type>/<issue>-<slug>` from `develop`. Start with `/speckit-specify` naming
+  an existing GitHub issue and the type; its `before_specify` hook
+  (`/speckit-ai-factory-feature`) creates the branch and names the spec directory
+  `specs/<issue, 3 digits>-<slug>` (ADR-0004). Never invent an issue number.
+- Never edit files installed by `specify extension add` (`.specify/extensions/`,
+  `.specify/extensions.yml`); edit `speckit/extensions/<id>/` and reinstall
+  (`docs/tech.md`).
 - Update `docs/` in the same pull request as the change; cite requirement and ADR IDs.
 - New ADRs are `proposed`; never change an ADR's status yourself.
 - Commits: Conventional Commits with the issue number (`feat: #12 add router`) and
@@ -44,4 +50,6 @@ python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_speckit_drift.py   # --offline to skip the upstream install
 python3 scripts/ci/check_skill_copies.py
 bash scripts/tests/test_pre_push.sh
+bash scripts/tests/test_update_branch.sh
+bash scripts/tests/test_create_feature_branch.sh
 ```

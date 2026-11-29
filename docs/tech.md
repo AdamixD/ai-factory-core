@@ -6,6 +6,7 @@
 | Spec Kit runner | `uv` / `uvx` | `uvx --from git+https://github.com/github/spec-kit.git@<commit> specify …` |
 | Agents | Claude Code, GitHub Copilot (VS Code, cloud agent) | one source of skills, generated for both (F1.5) |
 | Spec Kit integrations | `claude` (installed); `copilot` (PoC F1.2) | |
+| Spec Kit extensions | `ai-factory` (core, `speckit/extensions/ai-factory/`); upstream `git` not installed | ADR-0004; listed in the lock |
 | Scripts and CI checks | Python 3.11+ standard library | `scripts/ci/` |
 | CI | GitHub Actions | actions pinned by commit SHA |
 | Tracker | GitHub Issues | branch names use issue numbers |
@@ -17,6 +18,27 @@
   `scripts/ci/check_speckit_drift.py`. An upgrade is a pull request that reinstalls
   Spec Kit at the new commit, updates the lock, and passes the drift test.
 - GitHub Actions: pinned by commit SHA with the version in a comment.
+
+## Work branches and spec directories (ADR-0004)
+The core extension `ai-factory` adds `speckit.ai-factory.feature`, run by a mandatory
+`before_specify` hook. Its script `create-feature-branch.sh --type <t> --issue <n>
+--short-name <s>` creates `<t>/<n>-<s>` from `develop` (`hotfix`: `main`) and prints
+`SPECIFY_FEATURE_DIRECTORY=specs/<n, 3 digits>-<s>`, which specify uses as explicitly
+provided. It refuses unknown types, invalid issues, an existing branch and an
+existing spec directory for the issue (`scripts/tests/test_create_feature_branch.sh`).
+Spec Kit's `git` extension was not adopted: its `branch_template` has no `{type}`
+token and numbers sequentially (`specs/012-branch-template/research.md`).
+
+After changing the source, reinstall at the pinned commit and commit the result:
+```bash
+uvx --from git+https://github.com/github/spec-kit.git@<commit> specify extension add --dev speckit/extensions/ai-factory --force
+```
+The `--dev` install copies the source to `.specify/extensions/ai-factory/` and links
+the generated skill `.claude/skills/speckit-ai-factory-feature/SKILL.md` (a relative
+symlink into `.specify/extensions/ai-factory/.specify-dev/`). The drift test checks
+that the installed copy equals the source (offline) and that a fresh install of the
+pin plus the extensions listed in `.factory/speckit.lock.json` reproduces every
+extension file (online).
 
 ## Branch protection and the merge train (ADR-0002)
 The repository is private on GitHub Free, so rulesets, branch protection and merge
@@ -55,5 +77,5 @@ git config core.hooksPath scripts/hooks   # once per clone
 brew install uv            # or: pipx install uv
 python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_speckit_drift.py            # needs network
-python3 scripts/ci/check_speckit_drift.py --offline  # version + integrity only
+python3 scripts/ci/check_speckit_drift.py --offline  # version, integrity, extension copies
 ```

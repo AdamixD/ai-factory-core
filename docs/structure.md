@@ -7,10 +7,12 @@ ai-factory-core/
 ├── AGENTS.md  CLAUDE.md     entry instructions for agents (now: hand-written; generated from F1.5)
 ├── .specify/                Spec Kit, installed from the pinned commit (never edited by hand)
 │   ├── memory/constitution.md   owned by core (excluded from the drift test)
+│   ├── extensions/, extensions.yml  installed core extensions (`ai-factory`, ADR-0004)
 │   └── feature.json         active-feature pointer, machine-local (git-ignored)
 ├── .claude/
 │   ├── settings.json        agent deny rules (pushes to main/develop, force push)
-│   └── skills/              Spec Kit skills (installed) + af-* copies from skills/ (until F1.5)
+│   └── skills/              Spec Kit skills (installed, incl. speckit-ai-factory-*)
+│                            + af-* copies from skills/ (until F1.5)
 ├── .github/
 │   ├── workflows/ci.yml     CI: document IDs, Spec Kit drift, base is current,
 │   │                        skill copies, shell scripts
@@ -33,7 +35,8 @@ ai-factory-core/
 │   └── ci/                  CI checks
 ├── skills/                  source of skills (now: af-merge; more in F1.4)
 ├── agents/                  source of agents (planned F1.4)
-├── speckit/                 source of presets, the extension and bundles (planned F1.6)
+├── speckit/                 source of presets, the extension and bundles
+│   └── extensions/ai-factory/   now: branch step (ADR-0004); presets and bundles F1.6
 ├── stacks/                  stack packages (planned F2.1)
 ├── generator/               `factory sync` (planned F1.5)
 ├── dashboard/               status dashboard (planned F2.4)
@@ -43,7 +46,8 @@ ai-factory-core/
 ## Ownership of files
 | Path | Written by | Edit by hand? |
 |---|---|---|
-| `.specify/` except `memory/constitution.md`, `.claude/skills/speckit-*` | Spec Kit install | no – the drift test fails |
+| `.specify/` except `memory/constitution.md`, `.claude/skills/speckit-*` | Spec Kit install (and `specify extension add` for core extensions) | no – the drift test fails |
+| `speckit/extensions/<id>/` | core maintainers | yes – then reinstall (`docs/tech.md`) |
 | `skills/<name>/` | core maintainers | yes – the source of the skill |
 | `.claude/skills/af-*` | copied from `skills/` (generator from F1.5) | no – CI `Skill copies` fails |
 | `.specify/memory/constitution.md` | core maintainers | yes, through a pull request |
@@ -56,6 +60,9 @@ ai-factory-core/
 section "Branching and Delivery". Both are protected by convention and merged
 only through `scripts/merge-pr.sh` (ADR-0002, details in `docs/tech.md`).
 
-Spec Kit runs without its git extension: create the branch `<type>/<issue>-<slug>`
-from `develop` by hand and name the spec directory after the issue
-(`specs/<issue, 3 digits>-<slug>`), until F1.3 settles `branch_template`.
+A feature starts with `/speckit-specify` for an existing GitHub issue: its mandatory
+`before_specify` hook (`/speckit-ai-factory-feature`, ADR-0004) creates the branch
+`<type>/<issue>-<slug>` from `develop` (`hotfix` from `main`; the issue number is not
+padded) and names the spec directory `specs/<issue, 3 digits>-<slug>`. Spec Kit's own
+`git` extension is not installed. Without an agent, run the script directly:
+`.specify/extensions/ai-factory/scripts/bash/create-feature-branch.sh --type chore --issue 12 --short-name branch-template`.

@@ -66,8 +66,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: ShellCheck
-        run: shellcheck scripts/merge-pr.sh scripts/update-pr-branch.sh scripts/hooks/pre-push scripts/tests/*.sh
+        run: shellcheck scripts/merge-pr.sh scripts/update-pr-branch.sh scripts/hooks/pre-push scripts/tests/*.sh speckit/extensions/*/scripts/bash/*.sh
       - name: Pre-push hook rejects pushes to main and develop
         run: bash scripts/tests/test_pre_push.sh
       - name: Local branch update keeps parallel register appends (ADR-0003)
         run: bash scripts/tests/test_update_branch.sh
+      - name: Work branch and spec directory from the issue (ADR-0004)
+        run: bash scripts/tests/test_create_feature_branch.sh
