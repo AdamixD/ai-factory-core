@@ -18,3 +18,6 @@ GitHub Issues; this file is the summary.
   merge train (ADR-0003, PR #11).
 - F1.3 work branches `<type>/<issue>-<slug>` and spec directories from the issue
   number through the core extension `ai-factory` (ADR-0004, issue #12).
+- F1.8 commit message check: pull request titles and commits follow Conventional
+  Commits with the issue number (NFR-07, issue #16). `Co-Authored-By` is not
+  checked; semantic-release is deferred until core has releases.

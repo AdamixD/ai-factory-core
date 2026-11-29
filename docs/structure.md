@@ -15,7 +15,7 @@ ai-factory-core/
 │                            + af-* copies from skills/ (until F1.5)
 ├── .github/
 │   ├── workflows/ci.yml     CI: document IDs, Spec Kit drift, base is current,
-│   │                        skill copies, shell scripts
+│   │                        commit messages, skill copies, shell scripts
 │   └── skills/              Copilot skills (planned F1.2)
 ├── .factory/
 │   ├── factory.yaml         profile of this repository

@@ -52,6 +52,21 @@ jobs:
             exit 1
           fi
 
+  commit-messages:
+    name: Commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Title and commits follow Conventional Commits with the issue number (NFR-07)
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD"
+
   skill-copies:
     name: Skill copies
     runs-on: ubuntu-latest
@@ -73,3 +88,5 @@ jobs:
         run: bash scripts/tests/test_update_branch.sh
       - name: Work branch and spec directory from the issue (ADR-0004)
         run: bash scripts/tests/test_create_feature_branch.sh
+      - name: Commit message check (NFR-07)
+        run: bash scripts/tests/test_check_commits.sh

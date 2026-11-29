@@ -52,6 +52,28 @@ queue are unavailable (API returns 403). Protection is by convention plus checks
 | `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code | prefix rules; a bare `git push` on `develop` is caught only by the hook |
 | Convention | no merge button, no "Update branch" button, no direct pushes | GitHub cannot enforce it on this plan |
 
+## Commit messages (NFR-07)
+CI `Commit messages` (pull requests only) runs `scripts/ci/check_commits.py` on the
+pull request title and on the subject of every non-merge commit between the base
+and the head. A subject is `<type>[(scope)][!]: #<issue> <description>` with a
+Conventional Commits type (`build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
+`refactor`, `revert`, `style`, `test`); branch types such as `spike`, `hotfix` and
+`sync` are not commit types. The title matters most: the merge train squashes into
+`develop` with the subject `<title> (#<pr>)`. Merge commits are skipped (the train's
+branch update creates them). A tool such as npm commitlint was not adopted: one
+regular expression does not justify Node in core.
+
+Not checked, by decision of the maintainer (issue #16):
+- `Co-Authored-By`: whether an agent contributed cannot be read from a commit. It
+  stays a convention (constitution VIII); Claude Code adds the trailer and GitHub
+  carries the branch commits' trailers into the squash commit. The confirmation of
+  vault ADR-0012 ("enforced by commitlint") therefore covers the format of the
+  subject only.
+- Release versioning: semantic-release on `main` is deferred. Core has no releases
+  or tags yet, the versioning of core releases depends on the distribution decision,
+  and a release bot that pushes to `main` would break protection by convention
+  (ADR-0002).
+
 ## Shared registers (ADR-0003)
 `docs/requirements/requirements.md` and `docs/adr/README.md` are appended to by
 almost every pull request. `.gitattributes` gives them `merge=union`, so local git
@@ -78,4 +100,5 @@ brew install uv            # or: pipx install uv
 python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_speckit_drift.py            # needs network
 python3 scripts/ci/check_speckit_drift.py --offline  # version, integrity, extension copies
+python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
 ```

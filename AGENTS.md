@@ -27,8 +27,9 @@ repositories – and is built with that same process.
   (`docs/tech.md`).
 - Update `docs/` in the same pull request as the change; cite requirement and ADR IDs.
 - New ADRs are `proposed`; never change an ADR's status yourself.
-- Commits: Conventional Commits with the issue number (`feat: #12 add router`) and
-  `Co-Authored-By` when an agent contributed.
+- Commits and pull request titles: Conventional Commits with the issue number
+  (`feat: #12 add router`; CI `Commit messages`, NFR-07) and `Co-Authored-By` when
+  an agent contributed (not checked by CI).
 - Do not push, open pull requests or change repository settings without the
   maintainer's explicit approval.
 - `main` and `develop` are protected by convention (ADR-0002): never push to them;
@@ -49,7 +50,9 @@ git config core.hooksPath scripts/hooks   # pre-push rejects pushes to main and 
 python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_speckit_drift.py   # --offline to skip the upstream install
 python3 scripts/ci/check_skill_copies.py
+python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
 bash scripts/tests/test_pre_push.sh
 bash scripts/tests/test_update_branch.sh
 bash scripts/tests/test_create_feature_branch.sh
+bash scripts/tests/test_check_commits.sh
 ```
