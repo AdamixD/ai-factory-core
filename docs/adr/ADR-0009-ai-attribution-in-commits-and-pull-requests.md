@@ -1,10 +1,10 @@
 ---
-status: accepted
+status: superseded
 date: 2026-11-28
 decision-date: 2026-11-28
 deciders: Adam Dąbkowski
 supersedes:
-superseded-by:
+superseded-by: ADR-0018
 ---
 # ADR-0009 AI attribution in commits and pull requests
 

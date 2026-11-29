@@ -66,7 +66,7 @@ regular expression does not justify Node in core.
 Not checked, by decision of the maintainer (issue #16, ADR-0018):
 - `Co-Authored-By`: whether an agent contributed cannot be read from a commit. It
   stays a convention (constitution VIII); Claude Code adds the trailer and GitHub
-  carries the branch commits' trailers into the squash commit. ADR-0018 (proposed)
+  carries the branch commits' trailers into the squash commit. ADR-0018
   replaces the confirmation of ADR-0009 ("commitlint checks the policy") with this
   check of the subject format.
 - Release versioning: semantic-release on `main` is deferred. Core has no releases
