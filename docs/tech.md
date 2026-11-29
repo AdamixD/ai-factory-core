@@ -74,6 +74,22 @@ Not checked, by decision of the maintainer (issue #16, ADR-0018):
   and a release bot that pushes to `main` would break protection by convention
   (ADR-0002).
 
+## Lean and full path (NFR-08)
+CI `Spec artefacts` (pull requests into `develop` only) runs
+`scripts/ci/check_spec_artifacts.py`. It lists the paths the pull request changes
+against its merge base (`git diff --no-renames`, so a rename counts at both
+paths) and applies ADR-0019:
+- only `docs/` changed: lean path. The pull request description is the record
+  (sections in `.github/pull_request_template.md`);
+- anything else changed: the pull request must add exactly one new
+  `specs/<name>/` with `spec.md`, `plan.md` and `tasks.md`;
+- a spec directory that exists on the merge base is never changed (constitution II).
+
+Pull requests into `main` (releases, the second half of a hotfix) and from
+`sync/` branches are skipped. Clarify and analyze leave no file of their own, so
+review checks that they ran. The check does not compare the spec directory's name
+with the branch's issue number: the core extension's script names it (NFR-06).
+
 ## Shared registers (ADR-0003)
 `docs/requirements/requirements.md` and `docs/adr/README.md` are appended to by
 almost every pull request. `.gitattributes` gives them `merge=union`, so local git
@@ -101,4 +117,5 @@ python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_speckit_drift.py            # needs network
 python3 scripts/ci/check_speckit_drift.py --offline  # version, integrity, extension copies
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
+python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 ```

@@ -67,6 +67,21 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD"
 
+  spec-artifacts:
+    name: Spec artefacts
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Lean path (docs/ only) or a complete new spec directory (NFR-08, ADR-0019)
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: python3 scripts/ci/check_spec_artifacts.py --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
+
   skill-copies:
     name: Skill copies
     runs-on: ubuntu-latest
@@ -90,3 +105,5 @@ jobs:
         run: bash scripts/tests/test_create_feature_branch.sh
       - name: Commit message check (NFR-07)
         run: bash scripts/tests/test_check_commits.sh
+      - name: Spec artefacts check (NFR-08)
+        run: bash scripts/tests/test_check_spec_artifacts.sh
