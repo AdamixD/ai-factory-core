@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-29
-decision-date:
+decision-date: 2026-11-29
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -96,6 +96,8 @@ Chosen option: "1".
 - Bad: no policies to generate, so the rules target is untested on real content.
 
 ## More Information
+- Accepted by the maintainer on 2026-11-29 (issue #31) after the implementation
+  merged in #26.
 - Issue #25, spec `specs/025-factory-sync-v0/`. Decisions taken by the maintainer on
   2026-11-29 before specify and in clarify.
 - Refines ADR-0016 ("Generator for two agents") and ADR-0017; does not supersede them.
