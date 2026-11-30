@@ -9,6 +9,7 @@ Rules:
 - Acceptance criteria use EARS (`WHEN … THE SYSTEM SHALL …`, `IF … THEN …`, `WHILE …`).
 - Status flow: `proposed → accepted → implemented → verified`, or `deprecated (→ ID)`.
 - Source cites a source material as `SRC-NN@vN §<section>` (`docs/sources/README.md`).
+- Changes after the baseline are change requests `CR-NNN` in `changes.md`; Source cites them.
 - CI (`Document IDs`) rejects duplicate IDs; CI (`Sources`) rejects citations of unknown sources.
 
 ## Functional requirements

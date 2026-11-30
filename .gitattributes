@@ -2,4 +2,5 @@
 # conflict; only local git honours it, so the merge train updates branches locally
 # (scripts/update-pr-branch.sh). Duplicate IDs are caught by CI (ADR-0003).
 docs/requirements/requirements.md merge=union
+docs/requirements/changes.md merge=union
 docs/adr/README.md merge=union

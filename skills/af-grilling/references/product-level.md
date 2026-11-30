@@ -1,7 +1,8 @@
 # Product- and epic-level grilling
 
 Applies on top of the steps of `af-grilling` when the work is a product, an epic,
-or new or changed requirements. Here grilling also sharpens the **domain model**:
+or new or changed requirements, including a **change request** (a change to the
+requirements after the baseline; `af-requirements`). Here grilling also sharpens the **domain model**:
 the language of the product, kept in `docs/GLOSSARY.md` and
 `docs/domain-model.md`.
 
@@ -52,7 +53,9 @@ first term is resolved if it does not exist. Format of `docs/GLOSSARY.md`:
 `docs/domain-model.md` holds the relationships the glossary cannot: the main
 concepts, their relationships and lifecycles (states and transitions), in prose
 or a Mermaid diagram that uses glossary terms only. Update it when a session
-changes a relationship or a lifecycle.
+changes a relationship or a lifecycle. After a change request, `af-requirements`
+writes the GLOSSARY and domain model change in the same pull request as the
+change request's row.
 
 ## After the product session
 

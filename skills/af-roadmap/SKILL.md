@@ -24,8 +24,9 @@ feature grilling when it starts, not from the roadmap.
 
 1. **Ground.** Read `.factory/factory.yaml` (`ui` decides the stage list), the
    register `docs/requirements/requirements.md` (every FR row and its status),
-   `docs/sources/README.md`, `docs/GLOSSARY.md` and `docs/domain-model.md` if they
-   exist, the existing `docs/roadmap.md`, and the open issues (`gh issue list`).
+   `docs/sources/README.md`, `docs/requirements/changes.md`, `docs/GLOSSARY.md`
+   and `docs/domain-model.md` if they exist, the existing `docs/roadmap.md`, and
+   the open issues (`gh issue list`).
    Done when you can name the current stage and every FR that is not
    `deprecated`.
 2. **Check the gate.** The plan is first written at the first gate after product
@@ -45,9 +46,11 @@ feature grilling when it starts, not from the roadmap.
      one flow end to end on mocks), then Must stories by data dependency (a
      catalogue before what uses it), then Should; Could and uncertain
      requirements wait in Later as `deferred`.
-   - **Change requests**: an item that no longer applies becomes `dropped`; new
-     FR get items; IDs are never reused.
-   Done when `python3 scripts/ci/check_roadmap.py` prints `[ok] Roadmap`.
+   - **Change requests** (`docs/requirements/changes.md`): an item that no
+     longer applies becomes `dropped` with the reason and the `CR-NNN`; new FR get
+     items; IDs are never reused.
+   Done when `python3 scripts/ci/check_roadmap.py` prints `[ok] Roadmap` and
+   `python3 scripts/ci/check_doc_ids.py` passes.
 4. **Propose issues** for the nearest `ready` items without one, at most three:
    for each, the title `<ID> <item>` and a body with the FR, `after:` and a link to
    `docs/roadmap.md`. Ask the maintainer; on a yes, create each with

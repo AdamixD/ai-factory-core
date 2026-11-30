@@ -8,6 +8,7 @@ Rules (ADR-0007):
 - Acceptance criteria use EARS (`WHEN … THE SYSTEM SHALL …`, `IF … THEN …`, `WHILE …`).
 - Status flow: `proposed → accepted → implemented → verified`, or `deprecated (→ ID)`.
 - MoSCoW: Must, Should, Could, Won't. Phase: roadmap phase (`docs/roadmap.md`).
+- Changes after the baseline are change requests `CR-NNN` in `changes.md`; Source cites them.
 - CI (`scripts/ci/check_doc_ids.py`) rejects duplicate IDs.
 
 ## Functional requirements
