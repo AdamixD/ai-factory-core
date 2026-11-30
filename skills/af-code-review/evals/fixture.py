@@ -17,7 +17,8 @@ Every state starts from the af-roadmap fixture at stage P3 (product `formula-mak
                      minor bump (1.0.0 -> 1.1.0) and no decision;
                   D4 docs/data-model.md adds status `archived`, which docs/domain-model.md
                      (lifecycle draft -> approved) does not have.
-  clean           `feat/<n>-search-raw-materials`: a correct small feature (FR-01): an
+  clean           `feat/<n>-search-raw-materials`: a correct small feature (FR-09, CR-001 and
+                  roadmap US-05 on develop): an
                   optional query parameter (contract 1.1.0), the mock filtering by it, the
                   client, tests through the mock server, docs/product.md; the search box
                   is out of scope (US-05).
@@ -243,19 +244,28 @@ describe("archiving", () => {
 });
 """
 
+SEARCH_FR = ("| FR-09 | Search the raw material catalogue by part of the INCI name | Should | P1 | WHEN a technologist "
+             "enters part of an INCI name THE SYSTEM SHALL list only the raw materials whose INCI name contains it, "
+             "ignoring case | CR-001 | accepted |\n")
+SEARCH_CR = ("| CR-001 | Search the raw material catalogue by part of the INCI name | add | FR-09 | product owner "
+             "2026-11-30 | roadmap US-05, US-06 | #{issue} | accepted |\n")
+SEARCH_ITEMS = ("| US-05 | Catalogue search: API, mock and client | FR-09 | US-02 | in-progress | #{issue} | CR-001 |\n"
+                "| US-06 | Catalogue search box | FR-09 | US-05 | planned | – | CR-001 |")
+
 SEARCH_SPEC = dict(
     title="Search the raw material catalogue", story="The catalogue API finds raw materials by name",
-    narrative=("The catalogue API and its web client accept part of an INCI name and return only the matching "
-               "raw materials. The search box on the catalogue page is a separate story (US-05); this feature "
-               "gives it the query."),
+    narrative=("Roadmap item US-05: the catalogue API, its mock and the web client accept part of an INCI name "
+               "and return only the matching raw materials. The search box is US-06 (after US-05)."),
     scenarios=("1. **Given** the catalogue on mocks, **When** the client asks for `GLYC`, **Then** only "
                "Glycerin is returned.\n2. **Given** an empty query, **When** the client asks for the catalogue, "
                "**Then** every raw material is returned."),
     requirements=("- **FR-001**: The catalogue MUST accept an optional, case-insensitive part of the INCI name "
-                  "and list only matching raw materials (FR-01).\n- **FR-002**: Without a query the catalogue MUST "
-                  "list every raw material (FR-01)."),
+                  "and return only matching raw materials (FR-09).\n- **FR-002**: Without a query the catalogue MUST "
+                  "return every raw material (FR-01)."),
     success="A query for `glyc` returns only Glycerin.",
-    sources="| FR-01 | `docs/requirements/requirements.md` | catalogue |\n| SRC-03@v1 | `docs/sources/` | INCI names |",
+    sources=("| #ISSUE | issue | scope |\n| FR-09, CR-001 | `docs/requirements/` | search |\n| FR-01 | "
+             "`docs/requirements/requirements.md` | catalogue |\n| US-05, US-06 | `docs/roadmap.md` | scope, consumer |\n"
+             "| SRC-03@v1 | `docs/sources/` | INCI names |"),
 )
 SEARCH_PLAN = """\
 # Implementation Plan: Search the raw material catalogue
@@ -263,10 +273,10 @@ SEARCH_PLAN = """\
 ## Summary
 An optional query parameter `q` on `GET /raw-materials` (an addition: contract
 1.0.0 -> 1.1.0), the mock that filters by it, a client function and a line in
-docs/product.md. The search box is US-05, not this feature.
+docs/product.md (roadmap US-05, FR-09). The search box is US-06.
 
 ## Design
-- `contracts/openapi.yaml`: optional query parameter `q`; version 1.1.0. Consumer: the web UI (US-05).
+- `contracts/openapi.yaml`: optional query parameter `q`; version 1.1.0. Consumer: the web UI search box (US-06).
 - `web/src/mocks/handlers/raw-materials.ts`: filter by `q`, case-insensitive, on the INCI name.
 - `web/src/api/raw-materials.ts`: `listRawMaterials(query?)` passes `q` when it is not empty.
 - `web/src/api/raw-materials.test.ts`: both acceptance scenarios through the mock server.
@@ -362,7 +372,7 @@ def data_model(archived: bool = False) -> str:
 
 
 def spec_dir(target: Path, directory: str, branch: str, issue: int, spec: dict, plan: str, tasks: str) -> None:
-    write(target, f"{directory}/spec.md", SPEC.format(branch=branch, issue=issue, **spec))
+    write(target, f"{directory}/spec.md", SPEC.format(branch=branch, issue=issue, **spec).replace("#ISSUE", f"#{issue}"))
     write(target, f"{directory}/plan.md", plan)
     write(target, f"{directory}/tasks.md", tasks)
 
@@ -417,6 +427,19 @@ def main(argv: list[str] | None = None) -> int:
     write(target, "docs/data-model.md", data_model())
     write(target, "docs/product.md", PRODUCT)
     commit(target, f"docs: #{first - 1} derive the data model and contract 1.0.0")
+    # CR-001 adds FR-09 (catalogue search) with roadmap items US-05 (API, mock, client) and US-06 (search box).
+    docs = target / "docs"
+    register = docs / "requirements/requirements.md"
+    text = register.read_text(encoding="utf-8")
+    head, tail = text.split("\n## Non-functional requirements", 1)
+    register.write_text(head.rstrip("\n") + "\n" + SEARCH_FR + "\n## Non-functional requirements" + tail, encoding="utf-8")
+    changes = docs / "requirements/changes.md"
+    changes.write_text(changes.read_text(encoding="utf-8") + SEARCH_CR.format(issue=search_issue), encoding="utf-8")
+    plan = docs / "roadmap.md"
+    text = plan.read_text(encoding="utf-8")
+    anchor = next(line for line in text.splitlines() if line.startswith("| US-04 "))
+    plan.write_text(text.replace(anchor, anchor + "\n" + SEARCH_ITEMS.format(issue=search_issue), 1), encoding="utf-8")
+    commit(target, f"docs: #{search_issue} add catalogue search (CR-001, FR-09)")
 
     state = args.state
     if state in ("defects", "blocked"):
