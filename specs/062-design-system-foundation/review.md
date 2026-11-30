@@ -164,8 +164,26 @@ R8-2 appears again as R9-1.
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
 | R9-1 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3 | The amendments during implementation still need the maintainer's explicit yes before merge. | open |
-| R9-2 | P2 | standards | scripts/ci/check_catalogue_changes.py:72 | VI, FR-20 | Only the `lint` script is held exact; a `prelint` or install lifecycle script could rewrite the lint configuration in CI. | open |
-| R9-3 | P3 | spec | docs/adr/ADR-0031-design-system-catalogue-owned-by-core.md:59 | II | ADR-0031, the plan and the stack docs do not describe the stylesheet scan of all of `web/` and the ESLint bans on stylesheet imports and `<style>`/`<link>`. | open |
-| R9-4 | P3 | standards | stacks/react/template/eslint.config.js:76 | – | Every JSX `<link>` is banned, also non-style links such as `rel="icon"`. | open |
+| R9-2 | P2 | standards | scripts/ci/check_catalogue_changes.py:72 | VI, FR-20 | Only the `lint` script is held exact; a `prelint` or install lifecycle script could rewrite the lint configuration in CI. | fixed in `1f0b1ab` |
+| R9-3 | P3 | spec | docs/adr/ADR-0031-design-system-catalogue-owned-by-core.md:59 | II | ADR-0031, the plan and the stack docs do not describe the stylesheet scan of all of `web/` and the ESLint bans on stylesheet imports and `<style>`/`<link>`. | fixed in `1f0b1ab` |
+| R9-4 | P3 | standards | stacks/react/template/eslint.config.js:76 | – | Every JSX `<link>` is banned, also non-style links such as `rel="icon"`. | fixed in `1f0b1ab` |
+
+Verdict: pass with remarks
+
+## Round 10 – 2026-11-30 – `1f0b1ab`
+
+Axes: spec, standards
+
+R9-1 appears again as R10-1.
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R10-1 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3, FR-003 | The amendments during implementation still need the maintainer's explicit yes, and they do not describe the full reach of the `Catalogue` job (lint configuration, enforcing scripts, every npm script). | open |
+| R10-2 | P2 | spec | docs/adr/ADR-0031-design-system-catalogue-owned-by-core.md:129 | ADR-0024, ADR-0015 | Accepted ADR-0024 (product `DESIGN.md`) and ADR-0015 (Impeccable owns `DESIGN.md`) conflict with the change until ADR-0031 is accepted or they are superseded. | open |
+| R10-3 | P2 | standards | stacks/react/template/scripts/check-catalogue.mjs:81 | VI, FR-20 | The `index.html` and JSX stylesheet-link checks miss `rel = "stylesheet"`, `rel="alternate stylesheet"` and `rel={"stylesheet"}`. | open |
+| R10-4 | P3 | spec | stacks/react/sections/tech.md:30 | II | The product docs tell developers to regenerate `tokens.css`, which is a catalogue file delivered by core; the CI row omits the protected lint configuration and npm scripts. | open |
+| R10-5 | P3 | spec | stacks/react/catalogue/README.md:5 | II | The catalogue README says every file lands in `web/src/components/ui/`; the stylesheet goes to `web/src/styles/`. | open |
+| R10-6 | P3 | standards | scripts/ci/check_catalogue_changes.py:87 | – | `lint_problems` checks every script; one loop over `SCRIPTS` would do. | open |
+| R10-7 | P3 | standards | stacks/react/template/tokens.rules.test.ts:56 | – | The contrast maths has no reference test (for example white on black = 21:1). | open |
 
 Verdict: pass with remarks
