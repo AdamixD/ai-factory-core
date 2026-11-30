@@ -1,17 +1,23 @@
-"""`factory init` v0 (spec 033 US1; FR-11, ADR-0022)."""
+"""`factory init` v0 (spec 033 US1; FR-11, ADR-0022; presets and bundles: spec 045, ADR-0027)."""
 
 from __future__ import annotations
 
+import datetime
+import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+import yaml
 from factory.init import Request, init
 
 from .helpers import RepoCase, policy
+
+CORE = Path(__file__).resolve().parents[2]
 
 INIT = Path(__file__).resolve().parents[1] / "factory_init.py"
 PROFILE = """\
@@ -175,6 +181,130 @@ class Refuses(InitCase):
 
     def test_bad_product_name(self) -> None:
         self.assertRefused(self.run_init(product="Demo App"), "product name")
+
+
+LOCK = {
+    "source": "https://github.com/github/spec-kit",
+    "commit": "abc123",
+    "script": "sh",
+    "integrations": ["claude"],
+    "extensions": [{"id": "ai-factory", "source": "speckit/extensions/ai-factory"}],
+    "presets": [{"id": "ai-factory-base", "source": "speckit/presets/ai-factory-base", "priority": 10}],
+    "bundles": [{"id": "ai-factory", "source": "speckit/bundles/ai-factory"}],
+}
+CONSTITUTION = "# [PROJECT_NAME] Constitution\n\n**Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]\n"
+
+
+class SpecKitLayers(InitCase):
+    """Spec Kit install with presets, bundles and the constitution, through a fake runner."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write(".factory/speckit.lock.json", json.dumps(LOCK, indent=2) + "\n")
+        self.write("speckit/extensions/ai-factory/extension.yml", "x\n")
+        self.write("speckit/presets/ai-factory-base/preset.yml", "x\n")
+        self.write("speckit/presets/ai-factory-base/templates/constitution-template.md", CONSTITUTION)
+        self.write("speckit/bundles/ai-factory/bundle.yml", "x\n")
+        self.write("speckit/presets/ai-factory-ui/preset.yml", "x\n")
+        self.write("speckit/bundles/ai-factory-ui/bundle.yml", "x\n")
+        self.commands: list[list[str]] = []
+
+    def runner(self, cmd: list[str], cwd: Path) -> None:
+        if cmd[0] == "git":
+            subprocess.run(cmd, cwd=cwd, check=True, capture_output=True)
+            return
+        self.commands.append(cmd[3:])  # drop `uvx --from <source>`
+
+    def init_with_speckit(self, *stacks: str, ui: str = "none") -> list[str]:
+        return init(self.root, Request("demo", ui, stacks, self.target), run=self.runner)
+
+    def test_install_order_without_stack(self) -> None:
+        self.assertEqual(self.init_with_speckit(), [])
+        root = str(self.root)
+        self.assertEqual(self.commands[1:], [
+            ["specify", "extension", "add", "--dev", f"{root}/speckit/extensions/ai-factory"],
+            ["specify", "preset", "add", "--dev", f"{root}/speckit/presets/ai-factory-base", "--priority", "10"],
+            ["specify", "bundle", "install", f"{root}/speckit/bundles/ai-factory", "--offline"],
+        ])
+        self.assertEqual(self.commands[0][:3], ["specify", "init", "--here"])
+        self.assertEqual(json.loads(self.out(".factory/speckit.lock.json")), LOCK)
+
+    def test_stack_preset_and_bundle(self) -> None:
+        self.assertEqual(self.init_with_speckit("ui", ui="web"), [])
+        root = str(self.root)
+        self.assertIn(["specify", "preset", "add", "--dev", f"{root}/speckit/presets/ai-factory-ui", "--priority", "5"], self.commands)
+        self.assertEqual(self.commands[-1], ["specify", "bundle", "install", f"{root}/speckit/bundles/ai-factory-ui", "--offline"])
+        lock = json.loads(self.out(".factory/speckit.lock.json"))
+        self.assertEqual([p["id"] for p in lock["presets"]], ["ai-factory-base", "ai-factory-ui"])
+        self.assertEqual([b["id"] for b in lock["bundles"]], ["ai-factory", "ai-factory-ui"])
+
+    def test_stack_without_speckit_layers(self) -> None:
+        self.assertEqual(self.init_with_speckit("py"), [])
+        self.assertFalse(any("ai-factory-py" in " ".join(c) for c in self.commands))
+
+    def test_constitution_written(self) -> None:
+        self.assertEqual(self.init_with_speckit(), [])
+        today = datetime.date.today().isoformat()
+        self.assertEqual(
+            self.out(".specify/memory/constitution.md"),
+            f"# demo Constitution\n\n**Ratified**: {today} | **Last Amended**: {today}\n",
+        )
+
+    def test_skip_speckit_writes_no_constitution(self) -> None:
+        self.assertEqual(self.run_init("ui", ui="web"), [])
+        self.assertFalse((self.target / ".specify").exists())
+        self.assertEqual(self.commands, [])
+
+    def test_missing_constitution_template(self) -> None:
+        (self.root / "speckit/presets/ai-factory-base/templates/constitution-template.md").unlink()
+        errors = self.init_with_speckit()
+        self.assertTrue(any("constitution-template.md is missing" in e for e in errors), errors)
+        self.assertFalse(self.target.exists())
+
+    def test_unfilled_placeholder(self) -> None:
+        self.write("speckit/presets/ai-factory-base/templates/constitution-template.md", CONSTITUTION + "[PRINCIPLE_1_NAME]\n")
+        errors = self.init_with_speckit()
+        self.assertTrue(any("[PRINCIPLE_1_NAME]" in e for e in errors), errors)
+        self.assertFalse(self.target.exists())
+
+    def test_missing_layer_source(self) -> None:
+        (self.root / "speckit/bundles/ai-factory/bundle.yml").unlink()
+        (self.root / "speckit/bundles/ai-factory").rmdir()
+        errors = self.init_with_speckit()
+        self.assertTrue(any("bundles source speckit/bundles/ai-factory is missing" in e for e in errors), errors)
+
+
+class CoreSpeckitLayers(unittest.TestCase):
+    """Core's own presets and bundles stay consistent (spec 045, ADR-0027)."""
+
+    @staticmethod
+    def version(path: Path, key: str) -> str:
+        return str(yaml.safe_load(path.read_text(encoding="utf-8"))[key]["version"])
+
+    def test_bundle_pins_equal_component_sources(self) -> None:
+        bundles = sorted((CORE / "speckit/bundles").glob("*/bundle.yml"))
+        self.assertTrue(bundles)
+        for path in bundles:
+            provides = yaml.safe_load(path.read_text(encoding="utf-8"))["provides"]
+            for ext in provides.get("extensions", []):
+                source = CORE / "speckit/extensions" / ext["id"] / "extension.yml"
+                self.assertEqual(ext["version"], self.version(source, "extension"), f"{path}: {ext['id']}")
+            for preset in provides.get("presets", []):
+                source = CORE / "speckit/presets" / preset["id"] / "preset.yml"
+                self.assertEqual(preset["version"], self.version(source, "preset"), f"{path}: {preset['id']}")
+
+    def test_stack_layers_name_existing_stacks(self) -> None:
+        stacks = {p.parent.name for p in (CORE / "stacks").glob("*/stack.yaml")}
+        for kind in ("presets", "bundles"):
+            for path in (CORE / "speckit" / kind).glob("ai-factory-*"):
+                name = path.name.removeprefix("ai-factory-")
+                if name == "base":
+                    continue
+                self.assertIn(name, stacks, f"{path} names no stack in stacks/")
+
+    def test_constitution_template_has_only_init_placeholders(self) -> None:
+        text = (CORE / "speckit/presets/ai-factory-base/templates/constitution-template.md").read_text(encoding="utf-8")
+        self.assertEqual(set(re.findall(r"\[[A-Z][A-Z0-9_]*\]", text)), {"[PROJECT_NAME]", "[RATIFICATION_DATE]", "[LAST_AMENDED_DATE]"})
 
 
 class Cli(InitCase):

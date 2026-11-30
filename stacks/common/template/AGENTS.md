@@ -15,7 +15,9 @@ the stage and the next step. Do not rely on chat history; the state is in the
 repository (`docs/`, `specs/`, issues, pull requests).
 
 ## Read first
-1. `.specify/memory/constitution.md` – principles.
+1. `.specify/memory/constitution.md` – principles. The product owns it (written
+   once by `factory init` from core's preset `ai-factory-base`); amend it only
+   with `/speckit-constitution` in a pull request.
 2. `docs/structure.md` and `docs/tech.md` – what lives where, the tools and
    the commands of each stack.
 3. Only what the task needs: `docs/sources/README.md` (source materials),
@@ -34,10 +36,16 @@ repository (`docs/`, `specs/`, issues, pull requests).
   `memory/constitution.md`). Files copied from core as managed
   (`.github/workflows/ci.yml`, `scripts/`, `.claude/settings.json`) change only
   through core.
+- Spec Kit's template resolution needs Python with PyYAML: Claude Code gets it from
+  `.claude/settings.json`; other agents and terminals run
+  `export SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python` in the repository root.
 - Changes go through Spec Kit, every step: specify → clarify → plan → tasks →
   analyze → implement, on a branch `<type>/<issue>-<slug>` from `develop`. A pull
   request that changes only `docs/` takes the lean path (description from
   `.github/pull_request_template.md`). Start a feature with `af-grilling`.
+  Every new spec fills its `## Sources` section: the source materials
+  (`SRC-NN@vN §<section>`), issues, requirements, ADRs and roadmap items it relies
+  on (CI `Spec artefacts`).
 - New requirements through `af-requirements`, decisions through `af-adr` (new
   ADRs are `proposed`; never change an ADR's status yourself). `docs/roadmap.md`
   changes only through `af-roadmap`; a new requirement needs a roadmap item in the

@@ -5,9 +5,9 @@
 | core | This repository: the process, skills, standards and guardrails shared by all products. | – |
 | product | A repository `ai-factory-<name>` built with the process core provides. | – |
 | Spec Kit | `github/spec-kit`, the spec-driven development toolkit core builds on. | – |
-| preset | Spec Kit primitive that overrides templates and commands; core ships a base preset and one per stack. | – |
+| preset | Spec Kit primitive that overrides or extends templates and commands; core ships `ai-factory-base` (product constitution, Sources section) and `ai-factory-<stack>` (ADR-0027). | – |
 | extension | Spec Kit primitive that adds commands and hooks; core ships the `ai-factory` extension. | – |
-| bundle | Spec Kit primitive that installs a set of presets and extensions with pinned versions. | – |
+| bundle | Spec Kit primitive that names a set of presets and extensions with pinned versions; a local bundle (`speckit/bundles/`) carries no payloads and records the set after its components are installed (ADR-0027). | – |
 | pin | The exact Spec Kit version and commit recorded in `.factory/speckit.lock.json`. | – |
 | drift | A difference between installed Spec Kit files and the pinned upstream. | – |
 | sync pull request | Pull request `sync/core-<version>` that brings a core release into a product. | – |
