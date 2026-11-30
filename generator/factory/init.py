@@ -5,11 +5,15 @@ each stack's `template/` to its `directory`; each stack's `sections/tech.md` and
 `sections/structure.md` are appended to the common `docs/` files (ADR-0024).
 Managed files listed under `managed:` in `stacks/common/stack.yaml` and in each
 selected stack's `stack.yaml` are copied until product sync owns them (F2.3).
+Spec Kit is installed at core's pin with the core extensions, presets and bundles
+from the lock plus each stack's `ai-factory-<stack>` preset and bundle; the base
+preset's constitution template becomes the product constitution (ADR-0027).
 Everything is validated before anything is written.
 """
 
 from __future__ import annotations
 
+import datetime
 import json
 import re
 import subprocess
@@ -27,6 +31,14 @@ PROFILE = ".factory/factory.yaml"
 LOCK = ".factory/speckit.lock.json"
 EXTENSIONS = Path("speckit/extensions")
 SECTIONS = ("tech.md", "structure.md")  # per-stack fragments appended by init
+PRESETS = Path("speckit/presets")
+BUNDLES = Path("speckit/bundles")
+BASE_PRESET = "ai-factory-base"
+CONSTITUTION = ".specify/memory/constitution.md"
+CONSTITUTION_TEMPLATE = PRESETS / BASE_PRESET / "templates" / "constitution-template.md"
+PLACEHOLDER = re.compile(r"\[[A-Z][A-Z0-9_]*\]")
+DEFAULT_PRIORITY = 10
+STACK_PRIORITY = 5  # a stack preset wins over the base preset (lower = higher precedence)
 
 Runner = Callable[[list[str], Path], None]
 
@@ -51,6 +63,8 @@ class FileOut:
 class Plan:
     files: dict[str, FileOut] = field(default_factory=dict)
     errors: list[str] = field(default_factory=list)
+    presets: list[dict] = field(default_factory=list)  # Spec Kit presets to install, in order
+    bundles: list[dict] = field(default_factory=list)  # local bundles to install, in order
 
     def add(self, rel: str, out: FileOut) -> None:
         if rel in self.files:
@@ -146,12 +160,62 @@ def plan(core: Path, request: Request) -> Plan:
             errors.append(f"managed file {entry.source} is missing in core")
             continue
         result.add(entry.target, FileOut(source.read_bytes(), source.stat().st_mode & 0o777, f"managed {entry.source}"))
-    lock = core / LOCK
-    if lock.is_file():
-        result.add(LOCK, FileOut(lock.read_bytes(), 0o644, "Spec Kit pin"))
-    else:
-        errors.append(f"{LOCK} is missing in core")
+    add_speckit(core, request, [name for name, _, _ in stacks], result)
     return result
+
+
+def speckit_layers(core: Path, lock: dict, stacks: list[str]) -> tuple[list[dict], list[dict]]:
+    """Presets and bundles for a product: the lock's, then `ai-factory-<stack>` per stack."""
+    presets = [dict(entry) for entry in lock.get("presets", [])]
+    bundles = [dict(entry) for entry in lock.get("bundles", [])]
+    for name in stacks:
+        layer = f"ai-factory-{name}"
+        if (core / PRESETS / layer / "preset.yml").is_file():
+            presets.append({"id": layer, "source": (PRESETS / layer).as_posix(), "priority": STACK_PRIORITY})
+        if (core / BUNDLES / layer / "bundle.yml").is_file():
+            bundles.append({"id": layer, "source": (BUNDLES / layer).as_posix()})
+    return presets, bundles
+
+
+def render_constitution(text: str, product: str, today: str) -> str:
+    for key, value in {"PROJECT_NAME": product, "RATIFICATION_DATE": today, "LAST_AMENDED_DATE": today}.items():
+        text = text.replace(f"[{key}]", value)
+    return text
+
+
+def add_speckit(core: Path, request: Request, stacks: list[str], result: Plan) -> None:
+    """The product's Spec Kit lock, the layers to install and the constitution (ADR-0027)."""
+    path = core / LOCK
+    if not path.is_file():
+        result.errors.append(f"{LOCK} is missing in core")
+        return
+    raw = path.read_bytes()
+    try:
+        lock = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        result.errors.append(f"{LOCK}: invalid JSON ({exc})")
+        return
+    result.presets, result.bundles = speckit_layers(core, lock, stacks)
+    for kind, entries in (("presets", result.presets), ("bundles", result.bundles)):
+        for entry in entries:
+            if not (core / entry["source"]).is_dir():
+                result.errors.append(f"{LOCK}: {kind} source {entry['source']} is missing in core")
+    if result.presets != lock.get("presets", []) or result.bundles != lock.get("bundles", []):
+        lock = {**lock, "presets": result.presets, "bundles": result.bundles}
+        raw = (json.dumps(lock, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    result.add(LOCK, FileOut(raw, 0o644, "Spec Kit pin"))
+    if request.skip_speckit:
+        return
+    template = core / CONSTITUTION_TEMPLATE
+    if not template.is_file():
+        result.errors.append(f"{CONSTITUTION_TEMPLATE} is missing in core: it is the product constitution")
+        return
+    text = render_constitution(template.read_text(encoding="utf-8"), request.product, datetime.date.today().isoformat())
+    left = sorted(set(PLACEHOLDER.findall(text)))
+    if left:
+        result.errors.append(f"{CONSTITUTION_TEMPLATE}: placeholders init does not fill: {', '.join(left)}")
+        return
+    result.add(CONSTITUTION, FileOut(text.encode("utf-8"), 0o644, f"preset {BASE_PRESET}"))
 
 
 def add_sections(core: Path, stacks: list[tuple[str, str, StackOptions]], result: Plan) -> None:
@@ -182,16 +246,23 @@ def subprocess_runner(cmd: list[str], cwd: Path) -> None:
         raise RuntimeError(f"{' '.join(cmd[:4])} … failed:\n{tail}")
 
 
-def install_speckit(core: Path, target: Path, run: Runner) -> None:
-    """Spec Kit at core's pin with the core extensions (verified: writes only `.specify/`
-    and `.claude/skills/speckit-*`, works in an empty directory)."""
+def install_speckit(core: Path, target: Path, run: Runner, presets: list[dict], bundles: list[dict]) -> None:
+    """Spec Kit at core's pin with the core extensions, presets and bundles (verified:
+    writes only `.specify/` and `.claude/skills/speckit-*`, works in an empty directory).
+    A local bundle carries no payloads, so its components are added first (ADR-0027)."""
     lock = json.loads((core / LOCK).read_text(encoding="utf-8"))
     source = f"git+{lock['source']}.git@{lock['commit']}"
     integration = lock["integrations"][0]
-    run(["uvx", "--from", source, "specify", "init", "--here", "--integration", integration,
+    specify = ["uvx", "--from", source, "specify"]
+    run([*specify, "init", "--here", "--integration", integration,
          "--script", lock["script"], "--non-interactive", "--ignore-agent-tools"], target)
     for ext in lock.get("extensions", []):
-        run(["uvx", "--from", source, "specify", "extension", "add", "--dev", str(core / ext["source"])], target)
+        run([*specify, "extension", "add", "--dev", str(core / ext["source"])], target)
+    for preset in presets:
+        run([*specify, "preset", "add", "--dev", str(core / preset["source"]),
+             "--priority", str(preset.get("priority", DEFAULT_PRIORITY))], target)
+    for bundle in bundles:
+        run([*specify, "bundle", "install", str(core / bundle["source"]), "--offline"], target)
 
 
 def init(core: Path, request: Request, run: Runner = subprocess_runner) -> list[str]:
@@ -203,7 +274,7 @@ def init(core: Path, request: Request, run: Runner = subprocess_runner) -> list[
     target.mkdir(parents=True, exist_ok=True)
     try:
         if not request.skip_speckit:
-            install_speckit(core, target, run)
+            install_speckit(core, target, run, result.presets, result.bundles)
         for rel, out in sorted(result.files.items()):
             path = target / rel
             path.parent.mkdir(parents=True, exist_ok=True)

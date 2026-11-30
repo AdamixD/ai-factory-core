@@ -17,7 +17,9 @@
 │   └── data-model.md    logical relational model (af-derive-model)
 ├── contracts/           openapi.yaml – the only canon of the API (from the data-model step)
 ├── specs/               feature history, one directory per feature (never changed after merge)
-├── .specify/            Spec Kit, installed at the pin (never edited by hand)
+├── .specify/            Spec Kit at the pin with core's extension, presets and bundles
+│                        (never edited by hand), except memory/constitution.md: the
+│                        product's constitution (amend with /speckit-constitution)
 ├── .factory/            profile (factory.yaml), Spec Kit pin, design/DESIGN.md of the
 │                        organisation (managed, UI products)
 ├── .claude/             generated rules and skills, settings (managed)

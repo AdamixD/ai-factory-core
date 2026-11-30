@@ -9,9 +9,12 @@ ai-factory-core/
 ├── .specify/                Spec Kit, installed from the pinned commit (never edited by hand)
 │   ├── memory/constitution.md   owned by core (excluded from the drift test)
 │   ├── extensions/, extensions.yml  installed core extensions (`ai-factory`, ADR-0004)
+│   ├── presets/, bundle-records.json  installed preset `ai-factory-base` and bundle
+│   │                        `ai-factory` (ADR-0027)
 │   └── feature.json         active-feature pointer, machine-local (git-ignored)
 ├── .claude/
-│   ├── settings.json        agent deny rules (pushes to main/develop, force push)
+│   ├── settings.json        agent deny rules (pushes to main/develop, force push);
+│   │                        `SPECKIT_PYTHON_EXECUTABLE` for template resolution
 │   ├── rules/af-<domain>.md generated from policies/ (ADR-0017); core: only `always` domains
 │   └── skills/              Spec Kit skills (installed, incl. speckit-ai-factory-*)
 │                            + af-* generated from skills/
@@ -35,6 +38,7 @@ ai-factory-core/
 │   ├── merge-pr.sh          merge train – the only merge path (ADR-0002)
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
 │   ├── hooks/pre-push       rejects pushes to main/develop (`git config core.hooksPath scripts/hooks`)
+│   ├── speckit-python       Python with PyYAML for Spec Kit template resolution (ADR-0027)
 │   ├── tests/               tests of scripts, hooks and the local update
 │   └── ci/                  CI checks (`check_sources.py`, `check_roadmap.py`, `check_contract.py`
 │                            and others also run in products)
@@ -44,8 +48,11 @@ ai-factory-core/
 │                            selects the repositories that get a skill (ADR-0026);
 │                            `evals/` of a skill stays in core (not generated)
 ├── agents/                  source of agents (planned F1.4)
-├── speckit/                 source of presets, the extension and bundles
-│   └── extensions/ai-factory/   now: branch step (ADR-0004); presets and bundles F1.6
+├── speckit/                 source of presets, the extension and bundles (ADR-0005, ADR-0027)
+│   ├── extensions/ai-factory/   branch step (ADR-0004)
+│   ├── presets/ai-factory-base/ product constitution template, Sources section in specs
+│   ├── presets/ai-factory-<stack>/  stack sections of the plan and tasks templates (`react`)
+│   └── bundles/ai-factory[-<stack>]/  pinned component sets recorded at install
 ├── policies/<domain>/       machine-checkable and security rules: POLICY.md (+ artefacts) (ADR-0016)
 ├── stacks/                  product layers (ADR-0022)
 │   ├── common/              always applied to products, never listed in `stacks:`:
@@ -69,7 +76,8 @@ ai-factory-core/
 | Path | Written by | Edit by hand? |
 |---|---|---|
 | `.specify/` except `memory/constitution.md`, `.claude/skills/speckit-*` | Spec Kit install (and `specify extension add` for core extensions) | no – the drift test fails |
-| `speckit/extensions/<id>/` | core maintainers | yes – then reinstall (`docs/tech.md`) |
+| `speckit/extensions/<id>/`, `speckit/presets/<id>/`, `speckit/bundles/<id>/` | core maintainers | yes – then reinstall (`docs/tech.md`) |
+| `.specify/presets/`, `.specify/bundle-records.json` | `specify preset add` / `specify bundle install` | no – the drift test fails |
 | `skills/<name>/` | core maintainers | yes – the source of the skill |
 | `policies/<domain>/` | core maintainers | yes – the source of rules; then run `factory sync` |
 | `.claude/skills/af-*`, `.claude/rules/af-*`, `CLAUDE.md` | `factory sync` (`uv run generator/factory_sync.py`) | no – CI `Generated files` fails |
