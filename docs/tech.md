@@ -83,7 +83,7 @@ run needs network.
 
 - **Policies** are validated: the four frontmatter keys (`domain` = directory,
   `scope` `org` | `type:<t>` | `stack:<s>`, `applies-to` `always` or file classes
-  `source` / `contract`, semver `version`), `### GR-<DOM>-NNN` rules with one prefix
+  `source` / `contract` / `data`, semver `version`), `### GR-<DOM>-NNN` rules with one prefix
   per domain and unique IDs, `**MUST**` / `**SHOULD**`, one fenced block with
   `# Incorrect` before `# Correct`, a `Rationale:` line; an `always` policy opens with
   `Always on: <why>`.
@@ -96,7 +96,10 @@ run needs network.
   `always`; rule sentence and example only), `.claude/skills/af-*` (byte copies of
   skills that pass `skills_ref.validate` – only standard Agent Skills frontmatter
   fields), `.claude/agents/af-*.md` (byte copies of agent sources),
-  `CLAUDE.md` = `@AGENTS.md`. Orphaned `af-*` files are removed; nothing else is
+  `CLAUDE.md` = `@AGENTS.md`, and `.factory/file-classes.json` – the profile's
+  resolved globs per file class (`{"schema": 1, "classes": {…}}`, every known class,
+  stack prefixes applied; empty in core), which `af-code-review` reads to select
+  review axes because products do not contain `stacks/` (ADR-0030). Orphaned `af-*` files are removed; nothing else is
   touched.
 - **Agents** (ADR-0029): `agents/af-<name>.md`, one tool-neutral file per agent
   that Claude Code and VS Code read unchanged. The frontmatter allows only `name`
@@ -220,7 +223,7 @@ queue are unavailable (API returns 403). Protection is by convention plus checks
 
 | Layer | What it does | Limit |
 |---|---|---|
-| `scripts/merge-pr.sh <pr> [--release] [--dry-run] [--yes]` | refuses unless the base tip is green; updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release`: `gh pr update-branch`); waits for check runs of that exact head; re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop`, merge commit for `develop → main`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
+| `scripts/merge-pr.sh <pr> [--release] [--dry-run] [--yes]` | refuses unless the base tip is green; updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release`: `gh pr update-branch`); waits for check runs of that exact head; re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop` with the pull request description, without HTML comments, as the commit body – `scripts/squash_body.py`, FR-19; merge commit for `develop → main`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
 | CI `Base is current` | fails a pull request whose **head** lacks the base tip (checks out the head, not the merge ref, which always contains the base) | runs only on pull request events, so a green result goes stale when the base moves |
 | `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop` | must be enabled per clone; bypassed by `--no-verify` |
 | `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code | prefix rules; a bare `git push` on `develop` is caught only by the hook |
@@ -264,6 +267,42 @@ Pull requests into `main` (releases, the second half of a hotfix) and from
 review checks that they ran. The check does not compare the spec directory's name
 with the branch's issue number: the core extension's script names it (NFR-06).
 
+## Code review and pull requests (FR-19, ADR-0030)
+Before a pull request, `af-code-review` reviews the branch against the merge base
+with its base (`develop`, `main` for a hotfix) along **axes**: `spec` and
+`standards` always, `contract` when a changed path matches class `contract`, `data`
+when one matches class `data` (globs from `.factory/file-classes.json`; the common
+layer declares `data`: `docs/data-model.md`, `docs/domain-model.md`). With
+`ui: web` and changed `source` files the report says "UI review: not run" until
+F1.6 PR 5 adds the UI reviewer. Each axis runs in a fresh context in the agent
+`af-reviewer` (`agents/af-reviewer.md`: `Read, Grep, Glob, Bash`, preloaded
+`af-code-review`, read-only by its prompt), which receives only the range, the
+feature's `spec.md`, `plan.md` and `tasks.md` (or the description) and the axis
+checklist; a tool without subagents runs the axes in sequence. Severity: P0 MUST
+rule, constitution, accepted ADR, acceptance criterion or contract broken; P1
+spec deviation, missing test or `docs/` update; P2 SHOULD rule or
+maintainability; P3 nit.
+
+- **Record**: full path `specs/<feature>/review.md`, one round per reviewed HEAD
+  (``## Round <n> – <date> – `<sha>` ``, axes, findings with status `open`,
+  `fixed in <sha>` or `overridden: <reason>`), committed alone
+  (`chore: #<issue> record review round <n>`). Lean path: the summary goes into
+  the pull request description, which the merge train writes into the squash
+  commit body.
+- **CI `Review record`** (`scripts/ci/check_review_record.py`, pull requests into
+  `develop`, core and products): a pull request that adds a spec directory needs
+  its `review.md`; the last round's SHA is on the branch; after it only merge
+  commits, commits of the base and commits that change nothing but `review.md`;
+  no open P0 or P1 in the last round; every override has a reason. No new spec
+  directory: pass. Like `Spec artefacts`, it skips `main` targets and `sync/`
+  heads. It proves that a review was recorded, not its quality (ADR-0010 L4).
+- **`af-pr`**: path, review gate (runs `af-code-review` when HEAD has no round;
+  stops on open P0/P1 unless the maintainer overrides with a reason), title
+  (NFR-07), description from `.github/pull_request_template.md` (a managed file
+  in products), `check_commits.py`, `check_spec_artifacts.py`,
+  `check_review_record.py`; pushes and runs `gh pr create` only on the
+  maintainer's explicit yes, never merges and names `af-merge`.
+
 ## Shared registers (ADR-0003)
 `docs/requirements/requirements.md` and `docs/adr/README.md` are appended to by
 almost every pull request. `.gitattributes` gives them `merge=union`, so local git
@@ -292,7 +331,8 @@ python3 scripts/ci/check_speckit_drift.py            # needs network
 python3 scripts/ci/check_speckit_drift.py --offline  # version, integrity, extension copies
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
-uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, .claude/agents/af-*, CLAUDE.md
+python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
+uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, .claude/agents/af-*, CLAUDE.md, .factory/file-classes.json
 uv run generator/factory_sync.py --check
 python3 scripts/ci/check_sources.py
 python3 -m unittest discover -s scripts/tests -p 'test_*.py'

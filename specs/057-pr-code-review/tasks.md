@@ -32,9 +32,9 @@ skills are tested by evals.
 
 ## Phase 5: User Story 4 – generation and docs (P2)
 
-- [ ] T014 [US4] Run `uv run generator/factory_sync.py`; commit the generated `.claude/skills/af-code-review/`, `.claude/skills/af-pr/`, `.claude/agents/af-reviewer.md`, `.factory/file-classes.json`
-- [ ] T015 Docs: FR-19 in `docs/requirements/requirements.md`, ADR-0030 + index row, `docs/tech.md`, `docs/structure.md`, `AGENTS.md`, `docs/GLOSSARY.md`, `stacks/common/template/AGENTS.md` (FR-013)
-- [ ] T016 Extend the Init smoke step in `.github/workflows/ci.yml`: the product has `af-reviewer`, both skills and `.factory/file-classes.json` with class `data`
+- [x] T014 [US4] Run `uv run generator/factory_sync.py`; commit the generated `.claude/skills/af-code-review/`, `.claude/skills/af-pr/`, `.claude/agents/af-reviewer.md`, `.factory/file-classes.json`
+- [x] T015 Docs: FR-19 in `docs/requirements/requirements.md`, ADR-0030 + index row, `docs/tech.md`, `docs/structure.md`, `AGENTS.md`, `docs/GLOSSARY.md`, `stacks/common/template/AGENTS.md` (FR-013)
+- [x] T016 Extend the Init smoke step in `.github/workflows/ci.yml`: the product has `af-reviewer`, both skills and `.factory/file-classes.json` with class `data`
 
 ## Phase 6: Verification
 

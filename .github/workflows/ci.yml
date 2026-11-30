@@ -138,12 +138,19 @@ jobs:
           test -f .specify/extensions/ai-factory/extension.yml
           test -f .claude/skills/speckit-specify/SKILL.md
           test -f .claude/skills/af-intake/SKILL.md
+          test -f .claude/agents/af-reviewer.md
+          test -f .claude/skills/af-code-review/references/axis-data.md
+          test -f .claude/skills/af-pr/SKILL.md
+          test -f .github/pull_request_template.md
+          grep -q '"docs/data-model.md"' .factory/file-classes.json
           python3 scripts/ci/check_doc_ids.py
           python3 scripts/ci/check_sources.py
           python3 scripts/ci/check_roadmap.py
           python3 scripts/ci/check_contract.py --base develop
           python3 scripts/ci/check_commits.py --title "docs: #2 add the first requirement" --range develop..HEAD
           python3 scripts/ci/check_spec_artifacts.py --base develop --head-branch docs/2-first-requirement
+          python3 scripts/ci/check_review_record.py --base develop --head-branch docs/2-first-requirement
+          printf '<!-- hint -->\nCloses #2\n' | python3 scripts/squash_body.py | grep -qx 'Closes #2'
       - name: The product has its constitution, the Sources section and bundle ai-factory (ADR-0027)
         working-directory: ${{ runner.temp }}/ai-factory-smoke
         env:
