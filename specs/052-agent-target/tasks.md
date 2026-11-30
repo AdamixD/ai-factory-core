@@ -25,8 +25,8 @@
 
 ## Phase 5: Verification
 
-- [ ] T010 Every check in `AGENTS.md`: document IDs, Spec Kit drift (offline and online), `factory_sync.py --check` in core (no change, SC-003), sources, script tests, generator tests, commits, spec artefacts, shell tests
-- [ ] T011 `Init smoke` locally: `factory_init.py --product smoke --ui none` with Spec Kit and the steps of `.github/workflows/ci.yml`; a scratch run of sync with a temporary `agents/af-demo.md` into that product (byte copy in `.claude/agents/`, then removed as an orphan) (SC-001, SC-004)
+- [x] T010 Every check in `AGENTS.md`: document IDs, Spec Kit drift (offline and online), `factory_sync.py --check` in core (no change, SC-003), sources, script tests, generator tests, commits, spec artefacts, shell tests
+- [x] T011 `Init smoke` locally: `factory_init.py --product smoke --ui none` with Spec Kit and the steps of `.github/workflows/ci.yml`; a scratch run of sync with a temporary `agents/af-demo.md` into that product (byte copy in `.claude/agents/`, then removed as an orphan) (SC-001, SC-004)
 
 ## Dependencies
 
