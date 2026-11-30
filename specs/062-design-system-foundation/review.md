@@ -38,7 +38,7 @@ Axes: spec, standards
 | R2-2 | P2 | standards | stacks/react/catalogue/ui/theme-provider.tsx:60 | GR-LOG-002 | The R1-1 fix logs with `console.warn` in code products cannot change; diagnostics go through a configured logger. | fixed in `18e9850` |
 | R2-3 | P2 | standards | scripts/ci/check_catalogue_changes.py:70 | VI | A neutralised lint step (`… \|\| true`, `; true`, `--max-warnings=9999`) still passes the prefix match. | fixed in `18e9850` |
 | R2-4 | P2 | standards | scripts/ci/check_catalogue_changes.py:85 | VI | Any branch named `sync/…` skips the check; nothing proves that its content comes from core. | fixed in `18e9850` |
-| R2-5 | P2 | spec | docs/tech.md:56 | FR-012 | FR-012 names `motion` among the pins; it is not pinned and the deviation is not recorded. | open |
+| R2-5 | P2 | spec | docs/tech.md:56 | FR-012 | FR-012 names `motion` among the pins; it is not pinned and the deviation is not recorded. | fixed in `9426b7a` |
 | R2-6 | P3 | standards | stacks/react/template/eslint.config.js:112 | – | The black/white class pattern also matches `font-black`. | fixed in `18e9850` |
 | R2-7 | P3 | standards | stacks/react/template/eslint.config.js:48 | – | `@radix-ui/themes` repeats a pattern of the primitives group. | fixed in `18e9850` |
 | R2-8 | P3 | spec | specs/062-design-system-foundation/tasks.md:36 | I | The catalogue showcase and the `af-prototype` reference change are not in `tasks.md` or the plan. | fixed in `18e9850` |
@@ -56,17 +56,32 @@ R2-5 appears again as R3-5.
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P0 | standards | skills/af-ui/evals/evals.json:25 | VIII, ADR-0023 | The `expected_output` of the three `pl-*` evals is in Polish; only eval inputs may be. | open |
-| R3-2 | P1 | spec | scripts/ci/check_catalogue_changes.py:81 | AC US1/3, FR-003 | A release from `develop` into `main` is skipped, but AC US1/3, FR-003 and FR-20 allow only a `sync/` head. | open |
-| R3-3 | P1 | standards | stacks/react/template/e2e/tasks.spec.ts:88 | ADR-0024 | The two motion tests end without the axe scan that every page test needs. | open |
-| R3-4 | P2 | spec | docs/tech.md:90 | II | The docs and ADR-0031 do not say that a release into `main` is skipped and a hotfix is checked. | open |
-| R3-5 | P2 | spec | specs/062-design-system-foundation/spec.md:246 | FR-012 | FR-012 still requires a `motion` pin; the deviation is only in the plan. | open |
-| R3-6 | P2 | standards | stacks/react/catalogue/ui/theme-provider.tsx:40 | – | `persisted` is read nowhere and the storage-refused paths have no test. | open |
-| R3-7 | P3 | spec | specs/062-design-system-foundation/plan.md:74 | I | Decision 3 still says the check skips `main` targets. | open |
-| R3-8 | P3 | spec | specs/062-design-system-foundation/tasks.md:26 | I | T008 names `generator/tests/test_init.py`; the tests are in `test_catalogue.py`. | open |
-| R3-9 | P3 | standards | stacks/react/template/scripts/tokens.mjs:289 | – | Any read error of `tokens.css` is reported as a mismatch. | open |
-| R3-10 | P3 | standards | scripts/ci/check_catalogue_changes.py:13 | – | `web/scripts/check-licenses.mjs` is not protected, although the docstring says no check can be neutralised. | open |
-| R3-11 | P3 | standards | stacks/react/template/e2e/catalogue.spec.ts:6 | – | `expectAccessible` is copied in two specs. | open |
-| R3-12 | P3 | standards | stacks/react/template/scripts/check-licenses.mjs:4 | – | Comment wrapping in `check-licenses.mjs` and `check_catalogue_changes.py`. | open |
+| R3-1 | P0 | standards | skills/af-ui/evals/evals.json:25 | VIII, ADR-0023 | The `expected_output` of the three `pl-*` evals is in Polish; only eval inputs may be. | fixed in `9426b7a` |
+| R3-2 | P1 | spec | scripts/ci/check_catalogue_changes.py:81 | AC US1/3, FR-003 | A release from `develop` into `main` is skipped, but AC US1/3, FR-003 and FR-20 allow only a `sync/` head. | fixed in `9426b7a` |
+| R3-3 | P1 | standards | stacks/react/template/e2e/tasks.spec.ts:88 | ADR-0024 | The two motion tests end without the axe scan that every page test needs. | fixed in `9426b7a` |
+| R3-4 | P2 | spec | docs/tech.md:90 | II | The docs and ADR-0031 do not say that a release into `main` is skipped and a hotfix is checked. | fixed in `9426b7a` |
+| R3-5 | P2 | spec | specs/062-design-system-foundation/spec.md:246 | FR-012 | FR-012 still requires a `motion` pin; the deviation is only in the plan. | fixed in `9426b7a` |
+| R3-6 | P2 | standards | stacks/react/catalogue/ui/theme-provider.tsx:40 | – | `persisted` is read nowhere and the storage-refused paths have no test. | fixed in `9426b7a` |
+| R3-7 | P3 | spec | specs/062-design-system-foundation/plan.md:74 | I | Decision 3 still says the check skips `main` targets. | fixed in `9426b7a` |
+| R3-8 | P3 | spec | specs/062-design-system-foundation/tasks.md:26 | I | T008 names `generator/tests/test_init.py`; the tests are in `test_catalogue.py`. | fixed in `9426b7a` |
+| R3-9 | P3 | standards | stacks/react/template/scripts/tokens.mjs:289 | – | Any read error of `tokens.css` is reported as a mismatch. | fixed in `9426b7a` |
+| R3-10 | P3 | standards | scripts/ci/check_catalogue_changes.py:13 | – | `web/scripts/check-licenses.mjs` is not protected, although the docstring says no check can be neutralised. | fixed in `9426b7a` |
+| R3-11 | P3 | standards | stacks/react/template/e2e/catalogue.spec.ts:6 | – | `expectAccessible` is copied in two specs. | fixed in `9426b7a` |
+| R3-12 | P3 | standards | stacks/react/template/scripts/check-licenses.mjs:4 | – | Comment wrapping in `check-licenses.mjs` and `check_catalogue_changes.py`. | fixed in `9426b7a` |
 
 Verdict: blocked
+
+## Round 4 – 2026-11-30 – `9426b7a`
+
+Axes: spec, standards
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P2 | standards | stacks/react/template/eslint.config.js:78 | VI, FR-20 | Inline `eslint-disable` comments or a nested `eslint.config.js` can switch off the catalogue rules without touching a protected file. | open |
+| R4-2 | P2 | spec | specs/062-design-system-foundation/spec.md:276 | SC-001 | SC-001 still says every pull request outside a `sync/` branch fails; the amended FR-003 also skips a release into `main`. | open |
+| R4-3 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3 | The amendments during implementation need the maintainer's explicit yes before merge. | open |
+| R4-4 | P3 | spec | specs/062-design-system-foundation/tasks.md:25 | I | T010 still lists "`main` target skipped". | open |
+| R4-5 | P3 | spec | specs/062-design-system-foundation/plan.md:197 | I | The "Protected paths" note leaves out `web/scripts/check-licenses.mjs`. | open |
+| R4-6 | P3 | standards | generator/factory/init.py:158 | – | A `managed:` entry inside the catalogue directories is not refused at init. | open |
+
+Verdict: pass with remarks
