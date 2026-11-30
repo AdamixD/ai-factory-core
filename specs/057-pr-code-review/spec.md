@@ -264,7 +264,9 @@ source, and a Claude Code session in the repository runs it.
 - **FR-010**: The common stack package MUST declare a file class `data`, and
   policies MUST be able to use it in `applies-to`.
 - **FR-011**: The merge train MUST use the pull request description without HTML
-  comments as the squash commit body; release merges are unchanged.
+  comments as the squash commit body, followed by the distinct `Co-Authored-By`
+  trailers of the branch commits (which GitHub's default squash message would
+  carry, ADR-0018); release merges are unchanged.
 - **FR-012**: Both skills MUST have evals in Polish and English, covering every
   acceptance scenario of User Stories 1 and 2 that an eval can observe; the
   results MUST be recorded in the spec directory.

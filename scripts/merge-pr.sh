@@ -11,8 +11,8 @@
 #    server-side update ignores merge=union (ADR-0003); --release uses gh pr update-branch.
 # 4. confirm (unless --yes), then merge only that head (--match-head-commit):
 #    squash into develop, merge commit for develop -> main (--release); a squash
-#    commit's body is the pull request description without HTML comments
-#    (scripts/squash_body.py, FR-19, ADR-0030)
+#    commit's body is the pull request description without HTML comments, followed
+#    by the branch commits' Co-Authored-By trailers (scripts/squash_body.py, FR-19)
 #
 # Contract: specs/001-merge-train/contracts/merge-pr-cli.md
 # Exit codes: 0 merged / dry run ok, 1 refused, 2 checks failed,
@@ -212,10 +212,13 @@ fi
 log "merging #$pr ($method_name) at ${head_sha:0:7}"
 body_args=()
 if [ "$release" -eq 0 ]; then
-  body_file="$(mktemp)"
-  trap 'rm -f "$body_file"' EXIT
+  body_file="$(mktemp)" trailers_file="$(mktemp)"
+  trap 'rm -f "$body_file" "$trailers_file"' EXIT
+  # the branch commits' messages: their Co-Authored-By trailers go into the squash body (ADR-0018)
+  gh pr view "$pr" --repo "$repo" --json commits --jq '.commits[].messageBody' > "$trailers_file" \
+    || die 3 "could not read the commits of #$pr for the squash commit body"
   gh pr view "$pr" --repo "$repo" --json body --jq .body \
-    | python3 "$(cd "$(dirname "$0")" && pwd)/squash_body.py" > "$body_file" \
+    | python3 "$(cd "$(dirname "$0")" && pwd)/squash_body.py" --trailers-from "$trailers_file" > "$body_file" \
     || die 3 "could not prepare the squash commit body"
   body_args=(--body-file "$body_file")
 fi

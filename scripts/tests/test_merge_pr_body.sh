@@ -22,6 +22,7 @@ args="$*"
 case "$args" in
   "repo view"*) echo "example/repo" ;;
   "pr view"*"--json body"*) [ "${FAKE_BODY_FAILS:-0}" = 1 ] && exit 1; cat "$FAKE_BODY" ;;
+  "pr view"*"--json commits"*) printf 'change\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n' ;;
   "pr view"*"--json headRefOid"*) echo "1111111111111111111111111111111111111111" ;;
   "pr view"*) printf 'OPEN\tfalse\t%s\t%s\tfalse\tfeat: #1 change\n' "$FAKE_BASE" "$FAKE_HEAD" ;;
   "api repos/example/repo/commits/"*"/check-runs"*) printf 'completed\tsuccess\tci\n' ;;
@@ -53,10 +54,10 @@ run_train() { # run_train <base> <head> <extra args...>; leaves output in $work/
 
 if run_train develop feat/1-change && grep -q -- "--squash" "$work/merge.log" \
   && grep -q -- "--body-file" "$work/merge.log" \
-  && [ "$(cat "$work/merge.log.body")" = "$(printf 'Closes #1\n\nSpec: lean path\n\n## Decisions\n\nNone')" ]; then
-  pass "squash merge: description without HTML comments as the body"
+  && [ "$(cat "$work/merge.log.body")" = "$(printf 'Closes #1\n\nSpec: lean path\n\n## Decisions\n\nNone\n\nCo-Authored-By: Claude <noreply@anthropic.com>')" ]; then
+  pass "squash merge: description without HTML comments, then the commits' trailers"
 else
-  fail "squash merge: description without HTML comments as the body"; cat "$work/out"
+  fail "squash merge: description without HTML comments, then the commits' trailers"; cat "$work/out"
 fi
 
 if run_train main develop --release && grep -q -- "--merge" "$work/merge.log" \

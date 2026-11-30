@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -14,8 +15,8 @@ SCRIPT = Path(__file__).resolve().parents[1] / "squash_body.py"
 TEMPLATE = Path(__file__).resolve().parents[2] / ".github" / "pull_request_template.md"
 
 
-def run(text: str) -> str:
-    return subprocess.run([sys.executable, str(SCRIPT)], input=text, capture_output=True, text=True, check=True).stdout
+def run(text: str, *args: str) -> str:
+    return subprocess.run([sys.executable, str(SCRIPT), *args], input=text, capture_output=True, text=True, check=True).stdout
 
 
 class SquashBody(unittest.TestCase):
@@ -52,6 +53,17 @@ class SquashBody(unittest.TestCase):
 
     def test_unclosed_comment_is_kept(self) -> None:
         self.assertEqual(run("text <!-- never closed\n"), "text <!-- never closed\n")
+
+    def test_co_authored_by_trailers_are_appended_once(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            messages = Path(tmp) / "messages.txt"
+            messages.write_text("fix things\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n"
+                                "co-authored-by: Claude <noreply@anthropic.com>\nCo-Authored-By: Ann <ann@example.invalid>\n",
+                                encoding="utf-8")
+            body = run("Closes #1\n<!-- x -->\n", "--trailers-from", str(messages))
+            self.assertEqual(body, "Closes #1\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n"
+                                   "Co-Authored-By: Ann <ann@example.invalid>\n")
+            self.assertEqual(run("", "--trailers-from", str(messages)).count("Co-Authored-By"), 2)
 
     def test_crlf_and_empty(self) -> None:
         self.assertEqual(run("a\r\n<!-- x -->\r\nb\r\n"), "a\n\nb\n")

@@ -63,7 +63,8 @@ and independent with one agent file, and the record makes the gate checkable.
   an override without a reason, or with a non-merge commit after the last
   round's SHA that changes anything but `review.md`. Lean path: the review
   summary in the pull request description, which the merge train writes into
-  the squash commit body without HTML comments.
+  the squash commit body without HTML comments, followed by the branch commits'
+  `Co-Authored-By` trailers (the attribution ADR-0018 relies on).
 - **Pull requests.** `af-pr` runs the review when HEAD has none, drafts the
   title and description, and pushes and opens the pull request only on the
   maintainer's explicit yes; merging stays with `af-merge` (ADR-0002).
