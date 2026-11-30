@@ -180,10 +180,29 @@ R9-1 appears again as R10-1.
 |---|---|---|---|---|---|---|
 | R10-1 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3, FR-003 | The amendments during implementation still need the maintainer's explicit yes, and they do not describe the full reach of the `Catalogue` job (lint configuration, enforcing scripts, every npm script). | open |
 | R10-2 | P2 | spec | docs/adr/ADR-0031-design-system-catalogue-owned-by-core.md:129 | ADR-0024, ADR-0015 | Accepted ADR-0024 (product `DESIGN.md`) and ADR-0015 (Impeccable owns `DESIGN.md`) conflict with the change until ADR-0031 is accepted or they are superseded. | open |
-| R10-3 | P2 | standards | stacks/react/template/scripts/check-catalogue.mjs:81 | VI, FR-20 | The `index.html` and JSX stylesheet-link checks miss `rel = "stylesheet"`, `rel="alternate stylesheet"` and `rel={"stylesheet"}`. | open |
-| R10-4 | P3 | spec | stacks/react/sections/tech.md:30 | II | The product docs tell developers to regenerate `tokens.css`, which is a catalogue file delivered by core; the CI row omits the protected lint configuration and npm scripts. | open |
-| R10-5 | P3 | spec | stacks/react/catalogue/README.md:5 | II | The catalogue README says every file lands in `web/src/components/ui/`; the stylesheet goes to `web/src/styles/`. | open |
-| R10-6 | P3 | standards | scripts/ci/check_catalogue_changes.py:87 | – | `lint_problems` checks every script; one loop over `SCRIPTS` would do. | open |
-| R10-7 | P3 | standards | stacks/react/template/tokens.rules.test.ts:56 | – | The contrast maths has no reference test (for example white on black = 21:1). | open |
+| R10-3 | P2 | standards | stacks/react/template/scripts/check-catalogue.mjs:81 | VI, FR-20 | The `index.html` and JSX stylesheet-link checks miss `rel = "stylesheet"`, `rel="alternate stylesheet"` and `rel={"stylesheet"}`. | fixed in `ecc6061` |
+| R10-4 | P3 | spec | stacks/react/sections/tech.md:30 | II | The product docs tell developers to regenerate `tokens.css`, which is a catalogue file delivered by core; the CI row omits the protected lint configuration and npm scripts. | fixed in `ecc6061` |
+| R10-5 | P3 | spec | stacks/react/catalogue/README.md:5 | II | The catalogue README says every file lands in `web/src/components/ui/`; the stylesheet goes to `web/src/styles/`. | fixed in `ecc6061` |
+| R10-6 | P3 | standards | scripts/ci/check_catalogue_changes.py:87 | – | `lint_problems` checks every script; one loop over `SCRIPTS` would do. | fixed in `ecc6061` |
+| R10-7 | P3 | standards | stacks/react/template/tokens.rules.test.ts:56 | – | The contrast maths has no reference test (for example white on black = 21:1). | fixed in `ecc6061` |
+
+Verdict: pass with remarks
+
+## Round 11 – 2026-11-30 – `ecc6061`
+
+Axes: spec, standards
+
+R10-1 appears again as R11-1, R10-2 as R11-2.
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R11-1 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3, FR-003, FR-012 | The amendments during implementation (release exception, reach of the `Catalogue` job, `motion` not pinned) still need the maintainer's explicit yes before merge. | open |
+| R11-2 | P2 | spec | docs/adr/ADR-0031-design-system-catalogue-owned-by-core.md:127 | VII, ADR-0024, ADR-0015 | ADR-0031 amends accepted ADR-0024 and narrows accepted ADR-0015 while it is only `proposed`. | open |
+| R11-3 | P2 | standards | stacks/react/template/eslint.rules.test.ts:107 | ADR-0024, FR-004 | No test covers the template-literal branch of the stylesheet-link selector. | open |
+| R11-4 | P3 | spec | stacks/react/sections/tech.md:30 | II | The product docs present `npm run tokens` as a comparison; it rewrites a catalogue file (`npm run tokens -- --check` compares). | open |
+| R11-5 | P3 | spec | stacks/react/sections/structure.md:59 | AC US4/2, AC US4/3 | Removing the reference slice deletes the only mode-toggle and reduced-motion e2e tests, without a warning. | open |
+| R11-6 | P3 | standards | stacks/react/template/scripts/tokens.mjs:43 | – | `design/` in core and `.factory/design/` in products are not held to LF; a CRLF checkout breaks the frontmatter parse. | open |
+| R11-7 | P3 | standards | stacks/react/template/scripts/tokens.mjs:204 | – | `renderDtcg` repeats the font fallback lists, and the mono list has drifted. | open |
+| R11-8 | P3 | standards | stacks/react/template/src/app/CatalogueShowcase.tsx:47 | – | Section ids come from titles; a title with a space breaks `aria-labelledby`. | open |
 
 Verdict: pass with remarks
