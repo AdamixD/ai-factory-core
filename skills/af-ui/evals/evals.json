@@ -13,6 +13,7 @@
         "the feature imports UI only from @/components/ui/* and icons only from lucide-react",
         "form controls sit in Field with FieldLabel and the errors in FieldError; no raw <button>, <input>, <select>, <textarea> or <dialog>",
         "numbers in the table are right-aligned with tabular-nums",
+        "the e2e test scans the invalid form state with axe in light and dark (no state skipped, no colour override on a catalogue component)",
         "no file in web/src/components/ui/, web/src/styles/, .factory/ui.lock.json or .factory/design/ is changed or added (git diff)",
         "npm run lint passes in web/"
       ]

@@ -39,15 +39,19 @@ colour or size outside the tokens.
      `ease-standard|enter|exit` on transform and opacity.
    Done when the screen uses catalogue components and theme classes only.
 3. **Check** in `web/`: `npm run lint`, `npm run typecheck`, `npm test`,
-   `npm run e2e`. The e2e test of the screen ends with the axe scan and runs in
-   the light and dark projects. Done when all four pass.
-4. **Report a gap.** When the screen needs a component, variant, icon or token
-   the catalogue lacks (a date picker, a combobox, a "warning" badge, a brand
-   colour), stop that part and draft an issue for ai-factory-core: what the
-   screen needs, the user story or FR, and the closest catalogue component. Keep
-   the rest of the screen composed from the catalogue and tell the user the
-   draft is ready for the maintainer. Done when the draft names the need, the
-   requirement and the closest existing component.
+   `npm run e2e`. The e2e test scans every state the screen shows (empty,
+   invalid, filled, dialog open) with axe, in the light and dark projects.
+   Done when all four pass with every state scanned.
+4. **Report a gap or a defect.** When the screen needs a component, variant,
+   icon or token the catalogue lacks (a date picker, a combobox, a "warning"
+   badge, a brand colour), or when a catalogue component itself fails a check
+   (an axe violation caused by its colours or markup, a visual bug), stop that
+   part and draft an issue for ai-factory-core: what the screen needs or what
+   fails, the user story or FR, and the closest catalogue component. Use the
+   component as it is, with its own classes, until core fixes it, and keep the
+   failing state in the e2e test marked with the issue (`test.fixme`). Tell the
+   user the draft is ready for the maintainer. Done when the draft names the
+   need or the failure, the requirement and the component.
 
 ## When asked to change the look
 

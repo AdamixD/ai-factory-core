@@ -17,7 +17,7 @@ colors:
   muted-foreground: "oklch(0.517 0 0)"
   accent: "oklch(0.97 0 0)"
   accent-foreground: "oklch(0.205 0 0)"
-  destructive: "oklch(0.577 0.245 27.325)"
+  destructive: "oklch(0.505 0.213 27.518)"
   success: "oklch(0.527 0.154 150.069)"
   warning: "oklch(0.555 0.163 48.998)"
   info: "oklch(0.546 0.245 262.881)"
@@ -182,7 +182,9 @@ one to one.
 - **Secondary, muted, accent (light grey):** quiet surfaces, hover and selected states.
   `muted-foreground` is darkened from the shadcn default to keep 4.5:1 on `muted`.
 - **Destructive, success, warning, info:** status roles for text, icons and tinted
-  backgrounds; each keeps 4.5:1 as text on the background. Colour is never the only
+  backgrounds; each keeps 4.5:1 as text on the background, and `destructive` also on
+  the translucent surfaces of the catalogue (invalid fields, destructive badges and
+  buttons), which is why it is darker than shadcn's default. Colour is never the only
   carrier of meaning: a status also has a label or an icon.
 - **Border, input:** low-contrast separators and filled control backgrounds; controls are
   identified by their fill and their label, not by a border.

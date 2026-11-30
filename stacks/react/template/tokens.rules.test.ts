@@ -4,7 +4,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { build, contrast, parseOklch, readDesign, renderCss, renderDtcg } from "./scripts/tokens.mjs";
+import { build, contrast, over, parseOklch, readDesign, renderCss, renderDtcg } from "./scripts/tokens.mjs";
 
 const tokens = readDesign();
 
@@ -28,6 +28,17 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ["sidebar-primary-foreground", "sidebar-primary"],
   ["sidebar-accent-foreground", "sidebar-accent"],
 ];
+// Text on the translucent surfaces of catalogue components at rest (the class names in
+// brackets): [text, surface token, its opacity, background under it]. Extend this list
+// when a catalogue component puts text on a new translucent surface.
+const COMPOSITE_PAIRS: Array<[string, string, number, string]> = [
+  ["destructive", "input", 0.5, "background"], // invalid Input, Select, Textarea text (bg-input/50)
+  ["destructive", "input", 0.5, "card"],
+  ["destructive", "destructive", 0.1, "background"], // destructive Badge and Button (bg-destructive/10)
+  ["destructive", "destructive", 0.1, "card"],
+  ["foreground", "input", 0.5, "card"],
+  ["muted-foreground", "input", 0.5, "card"], // placeholders
+];
 // The focus indicator must reach 3:1 against the surfaces it appears on.
 const FOCUS_PAIRS: Array<[string, string]> = [
   ["ring", "background"],
@@ -43,6 +54,11 @@ describe("organisation tokens", () => {
   for (const mode of ["light", "dark"] as const) {
     it.each(TEXT_PAIRS)(`${mode}: %s on %s has at least 4.5:1`, (fg, bg) => {
       expect(contrast(tokens[mode][fg], tokens[mode][bg])).toBeGreaterThanOrEqual(4.5);
+    });
+    it.each(COMPOSITE_PAIRS)(`${mode}: %s on %s/%s over %s has at least 4.5:1`, (fg, surface, alpha, bg) => {
+      const opacity = mode === "dark" && fg === "destructive" && surface === "destructive" ? 0.2 : alpha; // dark:bg-destructive/20
+      const ground = over(tokens[mode][surface], opacity * (tokens[mode][surface].alpha ?? 1), tokens[mode][bg]);
+      expect(contrast(tokens[mode][fg], ground)).toBeGreaterThanOrEqual(4.5);
     });
     it.each(FOCUS_PAIRS)(`${mode}: %s on %s has at least 3:1`, (fg, bg) => {
       expect(contrast(tokens[mode][fg], tokens[mode][bg])).toBeGreaterThanOrEqual(3);

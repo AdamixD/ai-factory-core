@@ -229,8 +229,8 @@ export function renderDtcg(tokens) {
 
 // ---- contrast (WCAG 2.1) -------------------------------------------------------------------
 
-/** Relative luminance of an opaque OKLCH colour (gamut-clipped to sRGB). */
-export function luminance({ components: [L, C, H] }) {
+/** Gamma-encoded sRGB channels (0..1) of an OKLCH colour, gamut-clipped. */
+export function srgb({ components: [L, C, H] }) {
   const a = C * Math.cos((H * Math.PI) / 180);
   const b = C * Math.sin((H * Math.PI) / 180);
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
@@ -240,7 +240,21 @@ export function luminance({ components: [L, C, H] }) {
   const r = clip(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s);
   const g = clip(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s);
   const bl = clip(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  const encode = (x) => (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
+  return [r, g, bl].map(encode);
+}
+
+/** `colour` at `alpha` over an opaque `background`, as a browser composites it (sRGB). */
+export function over(colour, alpha, background) {
+  const [f, b] = [srgb(colour), srgb(background)];
+  return { rgb: f.map((value, i) => alpha * value + (1 - alpha) * b[i]) };
+}
+
+/** Relative luminance of an OKLCH colour or of a composite from `over`. */
+export function luminance(colour) {
+  const decode = (x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = (colour.rgb ?? srgb(colour)).map(decode);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 export function contrast(a, b) {
