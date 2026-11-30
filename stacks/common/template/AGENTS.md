@@ -32,7 +32,8 @@ repository (`docs/`, `specs/`, issues, pull requests).
 - Add source materials only with the `af-intake` skill; never edit
   `docs/sources/` by hand.
 - Never edit generated or installed files: `CLAUDE.md`, `.claude/rules/af-*`,
-  `.claude/skills/af-*`, `.claude/skills/speckit-*`, `.specify/` (except
+  `.claude/skills/af-*`, `.claude/agents/af-*`, `.factory/file-classes.json`,
+  `.claude/skills/speckit-*`, `.specify/` (except
   `memory/constitution.md`). Files copied from core as managed
   (`.github/workflows/ci.yml`, `scripts/`, `.claude/settings.json`) change only
   through core.
@@ -54,6 +55,9 @@ repository (`docs/`, `specs/`, issues, pull requests).
   OpenAPI draft under `specs/<feature>/contracts/` updates it too (CI `Contract`).
 - Commits and pull request titles: `<type>: #<issue> <description>`, with
   `Co-Authored-By` when an agent contributed.
+- Before a pull request, review the branch with `af-code-review` (full path: the
+  round in `specs/<feature>/review.md`, CI `Review record`) and prepare the pull
+  request with `af-pr`; it pushes only on the maintainer's yes.
 - Do not push, open pull requests or change repository settings without the
   maintainer's explicit approval. Never push to `main` or `develop`; merge only
   through the merge train (`af-merge`, `scripts/merge-pr.sh`).
@@ -71,4 +75,5 @@ python3 scripts/ci/check_roadmap.py
 python3 scripts/ci/check_contract.py --base origin/develop   # needs uv (uvx) when contracts/openapi.yaml exists
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
+python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
 ```

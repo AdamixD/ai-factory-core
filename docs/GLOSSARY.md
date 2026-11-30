@@ -20,3 +20,7 @@
 | handoff | A short note of a session's transient state for the next session, kept outside the repository; durable decisions go to ADRs, the register or the spec. | – |
 | spec | `specs/<feature>/`; the immutable record of one feature. | – |
 | living docs | `docs/`; the current state of the product, updated in the same pull request as the change. | – |
+| review axis | A named area of a code review (`spec`, `standards`, `contract`, `data`, later `ui`) with a selection condition, a checklist and a reviewer agent (ADR-0030). | – |
+| review round | One review of a branch's HEAD: its SHA, the axes run and the findings with severity P0–P3 and status (ADR-0030). | – |
+| review record | `specs/<feature>/review.md`, the review rounds of one feature, checked by CI `Review record` (FR-19). | – |
+| file class | A named set of paths (`source`, `contract`, `data`) declared in `stack.yaml`; selects path-scoped rules and review axes (ADR-0017, ADR-0030). | – |

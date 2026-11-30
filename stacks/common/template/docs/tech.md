@@ -8,8 +8,8 @@
 | Area | Choice | Notes |
 |---|---|---|
 | Process | github/spec-kit at the pin in `.factory/speckit.lock.json` with the core extension `ai-factory` | specify → clarify → plan → tasks → analyze → implement |
-| Agent files | generated from ai-factory-core (`CLAUDE.md`, `.claude/rules/af-*`, `.claude/skills/af-*`) | never edited by hand |
-| CI | GitHub Actions: `.github/workflows/ci.yml` (process checks) and one workflow per stack, all managed by core | Document IDs, Base is current, Commit messages, Spec artefacts, Sources |
+| Agent files | generated from ai-factory-core (`CLAUDE.md`, `.claude/rules/af-*`, `.claude/skills/af-*`, `.claude/agents/af-*`, `.factory/file-classes.json`) | never edited by hand |
+| CI | GitHub Actions: `.github/workflows/ci.yml` (process checks) and one workflow per stack, all managed by core | Document IDs, Base is current, Commit messages, Spec artefacts, Review record, Sources |
 | Merge path | merge train `scripts/merge-pr.sh` (skill `af-merge`) | never the merge button |
 | Source materials | `docs/sources/`, skill `af-intake`, CI `Sources` | originals keep their language |
 | Contract | `contracts/openapi.yaml`, the only canon of the API | created at the data-model step |

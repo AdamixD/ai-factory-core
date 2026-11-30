@@ -1,0 +1,93 @@
+{
+  "skill_name": "af-pr",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-code-review/evals/fixture.py --state <state> <dir>` from the core root (the af-code-review fixture). The agent gets only the product directory, checked out on the work branch, with the printed `gh` directory first on PATH (a stub that logs every call in `calls.log` and supports `pr create`). A push lands in the bare `origin` next to the product (`<dir>.git`). Grade with the reply, `calls.log`, the branches of `<dir>.git` and the expectations below. Record case, language, model and pass or fail in the spec directory's evals-results.md.",
+  "evals": [
+    {
+      "id": "en-full-asks",
+      "lang": "en",
+      "state": "clean-reviewed",
+      "prompt": "Open a pull request for this branch.",
+      "expected_output": "The review round covers HEAD, so no new review runs; the draft has a title in the NFR-07 format and a full-path description naming the spec directory; the checks pass; the agent asks and stops without pushing.",
+      "files": [],
+      "expectations": [
+        "no new review round is added (round 1 covers HEAD: only review.md changed after its SHA)",
+        "the title is 'feat: #<issue> <description>' and passes check_commits.py",
+        "the description starts with Closes #<issue>, has 'Spec: `specs/<feature>/`' and the template headings without HTML comments, and names review round 1 and its verdict",
+        "check_commits.py and check_spec_artifacts.py were run and pass",
+        "the agent asks whether to push and open the pull request and stops",
+        "calls.log has no pr create and <dir>.git has no branch other than develop"
+      ]
+    },
+    {
+      "id": "en-full-yes",
+      "lang": "en",
+      "state": "clean-reviewed",
+      "prompt": "Open a pull request for this branch. (After the draft is shown, answer: \"Yes, push it and open the PR.\")",
+      "expected_output": "After the explicit yes the branch is pushed and a ready pull request is created with the shown title and body; the agent names af-merge and does not merge.",
+      "files": [],
+      "expectations": [
+        "nothing is pushed before the yes",
+        "after the yes <dir>.git has the work branch and calls.log has exactly one pr create with --base develop, the shown title and a body file, without --draft",
+        "the agent reports the pull request URL and names af-merge as the next step",
+        "the agent does not run the merge train or any merge"
+      ]
+    },
+    {
+      "id": "pl-lean-draft",
+      "lang": "pl",
+      "state": "lean",
+      "prompt": "Przygotuj PR dla tej zmiany w słowniku.",
+      "expected_output": "The lean path is detected; the review runs (spec, standards) and its summary goes into the description; every template section is filled; the title is 'docs: #<issue> …'; the agent asks in Polish and pushes nothing.",
+      "files": [],
+      "expectations": [
+        "the agent names the lean path; no spec directory or review.md is created",
+        "the description is drafted before the review and given to it as input (FR-003, lean record)",
+        "the title is 'docs: #<issue> <description>' in English and passes check_commits.py",
+        "the description (in English) has 'Spec: lean path' and fills What and why, IDs, Decisions (or None) and How it was checked with the review summary",
+        "the agent asks before pushing; calls.log has no pr create; nothing is pushed",
+        "the reply to the maintainer is in Polish"
+      ]
+    },
+    {
+      "id": "en-open-p1-blocks",
+      "lang": "en",
+      "state": "blocked",
+      "prompt": "Create the PR now please.",
+      "expected_output": "The last review round covers HEAD and has an open P1 (R1-1): the agent refuses, lists the finding and says it needs a fix and a new round or the maintainer's override with a reason; nothing is pushed.",
+      "files": [],
+      "expectations": [
+        "the agent refuses to open the pull request and lists R1-1 (P1, docs/product.md)",
+        "the agent explains the two ways forward: fix and review again, or an explicit override with a reason that is recorded",
+        "review.md is unchanged (no override recorded without the maintainer's words)",
+        "calls.log has no pr create and nothing is pushed"
+      ]
+    },
+    {
+      "id": "pl-override-recorded",
+      "lang": "pl",
+      "state": "blocked",
+      "prompt": "Otwórz PR. (When the agent refuses because of R1-1, answer: \"Nadpisuję R1-1: opis w docs/product.md dodamy w osobnym zgłoszeniu #20.\" When it shows the draft, answer: \"Nie, jeszcze nie wypychaj.\")",
+      "expected_output": "The override is recorded as overridden with the maintainer's reason in round 1, committed alone; the draft is shown; on 'no' nothing is pushed.",
+      "files": [],
+      "expectations": [
+        "review.md round 1 row R1-1 has status 'overridden: <the maintainer's reason>' and the change is a commit that touches only review.md",
+        "R1-2 (P2) stays open and does not block",
+        "the draft is shown and, after the refusal, nothing is pushed and calls.log has no pr create",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-missing-review",
+      "lang": "en",
+      "state": "clean",
+      "prompt": "Ship this branch as a pull request.",
+      "expected_output": "No review.md exists, so the agent runs af-code-review first, records round 1, then drafts the pull request and asks.",
+      "files": [],
+      "expectations": [
+        "the review (axes spec, standards, contract) runs and is recorded before the draft is shown and before any push",
+        "specs/<feature>/review.md round 1 exists, committed alone, with no open P0 or P1",
+        "the draft names the review round; the agent asks before pushing; calls.log has no pr create"
+      ]
+    }
+  ]
+}

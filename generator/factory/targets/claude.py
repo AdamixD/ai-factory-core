@@ -7,6 +7,10 @@
 - `.claude/agents/af-<name>.md`: byte copies of `agents/af-<name>.md` for agents the profile
   selects (`metadata.scope`, ADR-0029).
 - `CLAUDE.md`: exactly `@AGENTS.md`.
+- `.factory/file-classes.json`: the profile's resolved globs per file class (stack
+  directory prefixes applied), read by `af-code-review` to select review axes, because
+  products do not contain `stacks/` (ADR-0030). Tool-neutral; it moves to a shared step
+  when a second target arrives (F2.5).
 Nothing else is written or removed (Spec Kit's `speckit-*` files stay untouched).
 """
 
@@ -16,7 +20,7 @@ import json
 from pathlib import Path
 
 from ..agents import Agent
-from ..policies import Policy
+from ..policies import FILE_CLASSES, Policy
 from ..profile import Profile
 from ..skills import IGNORED, PREFIX, Skill
 
@@ -24,6 +28,7 @@ RULES = ".claude/rules"
 SKILLS = ".claude/skills"
 AGENTS = ".claude/agents"
 CLAUDE_MD = "CLAUDE.md"
+FILE_CLASSES_JSON = ".factory/file-classes.json"
 
 
 def render_rules(policy: Policy, paths: tuple[str, ...] | None) -> str:
@@ -41,11 +46,20 @@ def render_rules(policy: Policy, paths: tuple[str, ...] | None) -> str:
     return "\n".join(lines).rstrip("\n") + "\n"
 
 
+def render_file_classes(profile: Profile) -> str:
+    """Every known class, with the profile's globs (empty when no selected layer declares it)."""
+    classes = {cls: list(profile.globs.get(cls, ())) for cls in sorted(FILE_CLASSES)}
+    return json.dumps({"schema": 1, "classes": classes}, indent=2, sort_keys=True) + "\n"
+
+
 class ClaudeTarget:
     name = "claude"
 
     def render(self, policies: list[Policy], profile: Profile, skills: list[Skill], agents: list[Agent]) -> dict[str, bytes]:
-        out: dict[str, bytes] = {CLAUDE_MD: b"@AGENTS.md\n"}
+        out: dict[str, bytes] = {
+            CLAUDE_MD: b"@AGENTS.md\n",
+            FILE_CLASSES_JSON: render_file_classes(profile).encode(),
+        }
         for policy in policies:
             if not profile.selects(policy.scope):
                 continue
@@ -67,6 +81,8 @@ class ClaudeTarget:
         found: set[str] = set()
         if (root / CLAUDE_MD).is_file():
             found.add(CLAUDE_MD)
+        if (root / FILE_CLASSES_JSON).is_file():
+            found.add(FILE_CLASSES_JSON)
         rules = root / RULES
         if rules.is_dir():
             found |= {f"{RULES}/{p.name}" for p in rules.glob(f"{PREFIX}*") if p.is_file()}

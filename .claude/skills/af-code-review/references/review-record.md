@@ -1,0 +1,46 @@
+# Review record format
+
+`specs/<feature>/review.md` holds every review round of one feature, oldest
+first. CI `Review record` (`scripts/ci/check_review_record.py`) parses it, so
+keep the shape exact.
+
+```markdown
+# Review record: <feature directory name>
+
+## Round 1 – 2026-11-30 – `abc1234`
+
+Axes: spec, standards, contract
+UI review: not run (no UI reviewer installed)
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R1-1 | P1 | spec | docs/tech.md:12 | II | The merge train change is not in docs/tech.md. | fixed in `def5678` |
+| R1-2 | P2 | standards | scripts/x.py:3 | GR-LOG-002 | Event name is free text. | overridden: event names arrive with F3.1 |
+
+Verdict: blocked
+
+## Round 2 – 2026-11-30 – `def5678`
+
+Axes: spec, standards, contract
+
+No findings.
+
+Verdict: pass
+```
+
+Rules:
+
+- Heading ``## Round <n> – <YYYY-MM-DD> – `<sha>` ``: `n` counts from 1; the SHA
+  (7 to 40 hex characters) is the HEAD the round reviewed, before the record
+  commit.
+- `Axes:` lists the axes that ran. The `UI review:` line appears only when it
+  applies.
+- Findings: the table of the skill's finding format, or the line `No findings.`
+- Status: `open`, `fixed in <sha>` (backticks optional), or
+  `overridden: <reason>` with a non-empty reason given by the maintainer.
+- `Verdict:` `pass`, `pass with remarks` or `blocked`, as set when the round ran;
+  it is not rewritten when statuses change later.
+- CI passes when the last round has no P0 or P1 finding with status `open`, every
+  override has a reason, and after the round's SHA the branch has only merge
+  commits, commits of the base (brought in by a merge) and commits that change
+  nothing but this file.

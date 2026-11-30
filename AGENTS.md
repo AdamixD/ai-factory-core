@@ -20,8 +20,9 @@ repositories – and is built with that same process.
 - Never edit files installed by Spec Kit (`.specify/` except `memory/constitution.md`,
   `.claude/skills/speckit-*`). Upgrades go through the pin in `.factory/speckit.lock.json`.
 - Never edit generated files (`CLAUDE.md`, `.claude/rules/af-*`, `.claude/skills/af-*`,
-  `.claude/agents/af-*`): edit `policies/<domain>/POLICY.md`, `skills/<name>/` or
-  `agents/af-<name>.md` and run `uv run generator/factory_sync.py`. An agent source
+  `.claude/agents/af-*`, `.factory/file-classes.json`): edit `policies/<domain>/POLICY.md`,
+  `skills/<name>/`, `agents/af-<name>.md` or the `file-classes` of
+  `stacks/<stack>/stack.yaml` and run `uv run generator/factory_sync.py`. An agent source
   uses only the fields listed in `docs/tech.md` (ADR-0029).
   A skill for products only declares `metadata.scope` (`kind:product`, `stack:<name>`;
   ADR-0026): core then keeps no generated copy of it, and its evals run in a fresh
@@ -51,6 +52,9 @@ repositories – and is built with that same process.
 - Spec Kit's template resolution needs Python with PyYAML: Claude Code gets it from
   `.claude/settings.json`; other agents and terminals run
   `export SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python` in the repository root.
+- Before a pull request, review the branch with `af-code-review` (axes, one
+  `af-reviewer` per axis; full path: the round in `specs/<feature>/review.md`,
+  CI `Review record`, FR-19, ADR-0030) and prepare the pull request with `af-pr`.
 - Update `docs/` in the same pull request as the change; cite requirement and ADR IDs.
 - New ADRs are `proposed`; never change an ADR's status yourself.
 - Commits and pull request titles: Conventional Commits with the issue number
@@ -81,10 +85,12 @@ python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest discover -s generator/tests -t generator
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
+python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
 d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --ui web --stack react --skip-speckit "$d" && uv run generator/stack_smoke.py --stack react "$d"   # after changing stacks/ or design/; Node 26
 bash scripts/tests/test_pre_push.sh
 bash scripts/tests/test_update_branch.sh
 bash scripts/tests/test_create_feature_branch.sh
 bash scripts/tests/test_check_commits.sh
 bash scripts/tests/test_check_spec_artifacts.sh
+bash scripts/tests/test_merge_pr_body.sh
 ```

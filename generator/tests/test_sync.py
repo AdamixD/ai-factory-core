@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -261,6 +262,56 @@ class SeparateTarget(RepoCase):
         )
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertTrue((self.product / "CLAUDE.md").is_file())
+
+
+class FileClasses(RepoCase):
+    """Class `data` and the published `.factory/file-classes.json` (spec 057 FR-010, ADR-0030)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write(
+            "stacks/common/stack.yaml",
+            'schema: 1\nfile-classes:\n  contract: ["contracts/**"]\n  data: ["docs/data-model.md", "docs/domain-model.md"]\n',
+        )
+        self.write("stacks/web/stack.yaml", 'schema: 1\ndirectory: web\nfile-classes:\n  source: ["src/**"]\n')
+
+    def classes(self) -> dict:
+        return json.loads(self.read(".factory/file-classes.json"))
+
+    def test_core_gets_empty_classes(self) -> None:
+        self.write(".factory/factory.yaml", "kind: core\nstacks: []\n")
+        sync(self.root)
+        self.assertEqual(self.classes(), {"schema": 1, "classes": {"contract": [], "data": [], "source": []}})
+
+    def test_product_gets_common_and_prefixed_stack_globs(self) -> None:
+        self.write(".factory/factory.yaml", "kind: product\nstacks: [web]\n")
+        sync(self.root)
+        self.assertEqual(
+            self.classes()["classes"],
+            {"contract": ["contracts/**"], "data": ["docs/data-model.md", "docs/domain-model.md"], "source": ["web/src/**"]},
+        )
+        self.assertTrue(self.read(".factory/file-classes.json").endswith("}\n"))
+
+    def test_edited_file_classes_are_drift(self) -> None:
+        sync(self.root)
+        self.write(".factory/file-classes.json", "{}\n")
+        self.assertEqual(compare(self.root)[0].differs, [".factory/file-classes.json"])
+        sync(self.root)
+        self.assertEqual(compare(self.root)[0].changes, [])
+
+    def test_data_class_in_applies_to(self) -> None:
+        self.write(".factory/factory.yaml", "kind: product\nstacks: []\n")
+        self.write("policies/schema/POLICY.md", policy("schema", "[data]", [("GR-SCH-001", "MUST", "A.")]))
+        result = sync(self.root)
+        self.assertEqual(result.errors, [])
+        self.assertTrue(
+            self.read(".claude/rules/af-schema.md").startswith('---\npaths:\n  - "docs/data-model.md"\n  - "docs/domain-model.md"\n---\n')
+        )
+
+    def test_unknown_class_in_stack_still_fails(self) -> None:
+        self.write("stacks/web/stack.yaml", 'schema: 1\ndirectory: web\nfile-classes:\n  schema: ["db/**"]\n')
+        self.write(".factory/factory.yaml", "kind: product\nstacks: [web]\n")
+        self.assertTrue(any("unknown file class 'schema'" in e and "data" in e for e in sync(self.root).errors))
 
 
 if __name__ == "__main__":
