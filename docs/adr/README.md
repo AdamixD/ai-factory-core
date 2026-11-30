@@ -59,5 +59,5 @@ move to product repositories.
 | [ADR-0022](ADR-0022-product-file-kinds-and-docs-format-owned-by-skills.md) | Product file kinds – template, managed, authored – and `docs/` formats owned by the writing skill | accepted |
 | [ADR-0023](ADR-0023-source-materials-as-versioned-evidence-with-a-language-exception.md) | Source materials as versioned evidence in the repository, with a language exception | accepted |
 | [ADR-0024](ADR-0024-product-repository-structure-conventions.md) | Product repository structure conventions – one directory per stack, one API canon, enforced boundaries | accepted |
-| [ADR-0025](ADR-0025-product-stages-roadmap-prototype-acceptance-and-derivation.md) | Product stages P0–P3 – rolling-wave roadmap, prototype acceptance, derived data model and contract | proposed |
-| [ADR-0026](ADR-0026-skills-selected-per-repository-profile.md) | Skills selected per repository profile | proposed |
+| [ADR-0025](ADR-0025-product-stages-roadmap-prototype-acceptance-and-derivation.md) | Product stages P0–P3 – rolling-wave roadmap, prototype acceptance, derived data model and contract | accepted |
+| [ADR-0026](ADR-0026-skills-selected-per-repository-profile.md) | Skills selected per repository profile | accepted |
