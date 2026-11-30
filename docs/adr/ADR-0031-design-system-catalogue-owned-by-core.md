@@ -51,10 +51,14 @@ channel and makes every deviation a failing check.
 - **Protection.** Product lint (`check-catalogue.mjs`) fails on a changed, missing or
   added file in the owned directories; product CI (`Catalogue`) fails a pull request
   that changes them, the lock, `.factory/design/`, the enforcing scripts or the ESLint
-  configuration, drops a check from the `lint` script or switches a guarded rule off with
-  an ESLint comment, against its merge base, unless
+  configuration, or changes the `lint` script (ESLint runs with `--no-inline-config` and
+  `-c eslint.config.js`, so no comment or nested configuration switches a rule off), against
+  its merge base, unless
   the head is a `sync/` branch or it is a release from `develop` into `main`, and runs
   the check as it is at the merge base. The protected paths are fixed in the check, not read from a product file.
+- **Styles.** Stylesheets exist only in the catalogue (`src/styles/`); lint fails on a
+  stylesheet elsewhere under `src/` and on styles in `index.html`, and CSS-in-JS
+  libraries are not used.
 - **Use.** Lint confines primitives (`@base-ui/react`, Radix), `motion`, icon sets other
   than `lucide-react` and other UI libraries to the catalogue, and rejects raw
   `<button>`, `<input>`, `<select>`, `<textarea>` and `<dialog>` in product code, naming

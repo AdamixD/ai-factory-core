@@ -210,11 +210,16 @@ stack (D) → CI check, skill, docs (E) → all checks, Init smoke, Template smo
   (research R1); lint already confines it to the catalogue. Its pin (14.14.0 in the vault
   research) is added with the first catalogue component that needs it (#63).
 - **Protected lint.** The `Catalogue` job also protects `web/eslint.config.js` and
-  `web/scripts/check-licenses.mjs`, rejects added `eslint-disable` and inline `/* eslint … */`
-  comments for the catalogue, token and import-boundary rules (or for all rules) and extra ESLint configurations under `web/`, and requires
+  `web/scripts/check-licenses.mjs`, and requires
   the `lint` script of `web/package.json` to stay exactly the stack's; it checks hotfix pull
   requests into `main` too (only a release from `develop` is skipped). A `sync/` branch is
   trusted by name until product sync (F2.3) can verify it (ADR-0031, consequences).
 - **Catalogue showcase.** `src/app/CatalogueShowcase.tsx` (at `/#catalogue`) and
   `e2e/catalogue.spec.ts` render every catalogue component and scan each state with axe in
   both modes (US4); `skills/af-prototype/references/build.md` points features at `af-ui`.
+- **ESLint cannot be switched off from product code.** The `lint` script runs ESLint with
+  `--no-inline-config` (no `eslint-disable` or `/* eslint … */` comment takes effect) and
+  `-c eslint.config.js` (a nested configuration is ignored); the `Catalogue` job keeps the
+  script exact. `check-catalogue.mjs` also rejects stylesheets outside `src/styles/` and
+  styles in `index.html`, and CSS-in-JS libraries join the restricted imports (review
+  rounds 4–7).

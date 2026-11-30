@@ -53,7 +53,7 @@ const restrictedImports = [
     group: [
       "@mui/*", "@mantine/*", "@chakra-ui/*", "@heroui/*", "antd", "antd/*", "@fluentui/*", "react-bootstrap",
       "react-bootstrap/*", "@headlessui/*", "react-aria-components", "react-aria", "@ark-ui/*", "@coss/*",
-      "sonner", "vaul", "cmdk",
+      "sonner", "vaul", "cmdk", "styled-components", "@emotion/*",
     ],
     message: `Other UI libraries are not used. ${CATALOGUE}`,
   },
@@ -78,12 +78,12 @@ const tokenSyntax = [
 export default tseslint.config(
   { ignores: ["dist", "coverage", "playwright-report", "test-results", "public/mockServiceWorker.js"] },
   {
-    files: ["**/*.{ts,tsx,js,jsx,mjs}"],
+    files: ["**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     languageOptions: { ecmaVersion: 2023, globals: { ...globals.browser, ...globals.node } },
   },
   {
-    files: ["src/**/*.{ts,tsx,js,jsx}"],
+    files: ["src/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
     plugins: {
       "import-x": importX,
       "react-hooks": reactHooks,
@@ -122,7 +122,7 @@ export default tseslint.config(
   {
     // The catalogue (owned by ai-factory-core, from the shadcn CLI) keeps its own arbitrary
     // values (sizes, selectors) and uses the primitives; colours still come only from the tokens.
-    files: ["src/components/ui/**/*.{ts,tsx,js,jsx}"],
+    files: ["src/components/ui/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
     rules: {
       "react-refresh/only-export-components": "off",
       "better-tailwindcss/no-restricted-classes": "off",

@@ -13,7 +13,7 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "lint": "eslint . --max-warnings=0 && node scripts/tokens.mjs --check && node scripts/check-catalogue.mjs && node scripts/check-licenses.mjs",
+    "lint": "eslint . --max-warnings=0 --no-inline-config -c eslint.config.js && node scripts/tokens.mjs --check && node scripts/check-catalogue.mjs && node scripts/check-licenses.mjs",
     "tokens": "node scripts/tokens.mjs"
   },
   "msw": {

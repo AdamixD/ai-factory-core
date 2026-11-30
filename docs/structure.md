@@ -38,7 +38,8 @@ ai-factory-core/
 │   └── runbooks/
 ├── specs/                   immutable feature history (one folder per feature);
 │                            `review.md` is the feature's review record (FR-19)
-├── .gitattributes           merge=union for the requirements register, change requests and ADR index (ADR-0003)
+├── .gitattributes           merge=union for the requirements register, change requests and ADR index (ADR-0003);
+│                            LF for the UI catalogue (ADR-0031)
 ├── scripts/
 │   ├── merge-pr.sh          merge train – the only merge path (ADR-0002)
 │   ├── squash_body.py       squash commit body from the pull request description (FR-19)

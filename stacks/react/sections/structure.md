@@ -38,9 +38,9 @@ web/
   ai-factory-core (skill `af-ui`).
 - Screens compose catalogue components: no primitives, `motion`, other icon sets
   or UI libraries, and no raw `<button>`, `<input>`, `<select>`, `<textarea>` or
-  `<dialog>` outside `components/ui/`; an `eslint-disable` or inline
-  `/* eslint … */` comment for these rules or the import boundaries fails the
-  `Catalogue` job.
+  `<dialog>` outside `components/ui/`. Lint ignores `eslint-disable` and other
+  ESLint comments (`--no-inline-config`): fix the code instead. Stylesheets live only in
+  `src/styles/`; `index.html` has no `<style>` or stylesheet link.
 - Only theme classes from the organisation tokens: no colour literals, no
   arbitrary values such as `p-[13px]`, no inline `style`, no `black`/`white`.
   Type scale `text-xs` 12, `text-sm` 13 (body, controls, tables), `text-base` 16,

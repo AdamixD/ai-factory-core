@@ -87,12 +87,12 @@ fails while it differs.
   `motion`, icon sets and UI libraries to the catalogue. Products' CI: job
   `Catalogue` (`scripts/ci/check_catalogue_changes.py`, run as it is at the merge
   base) fails a pull request that changes the catalogue, the tokens, the lock or
-  their checks, or switches lint off around them (an `eslint-disable` or inline
-  `/* eslint … */` comment for the catalogue, token or import-boundary rules, a nested
-  ESLint configuration), unless the branch is `sync/` (a release from `develop`
+  their checks, or changes the `lint` script (it runs ESLint with `--no-inline-config` and
+  `-c eslint.config.js`, so no comment or nested configuration switches a rule off), unless the branch is `sync/` (a release from `develop`
   into `main` is skipped; a hotfix into `main` is checked).
-- The lock hashes bytes: the common `.gitattributes` keeps the catalogue files in LF on
-  every platform (`text eol=lf`), so `core.autocrlf` cannot break the hashes; a file
+- The lock hashes bytes: core's `.gitattributes` keeps `stacks/react/catalogue/` and the
+  products' common `.gitattributes` keeps the catalogue files in LF on every platform
+  (`text eol=lf`), so `core.autocrlf` cannot break the hashes; a file
   mode change is not a content change and passes.
 - `src/app/CatalogueShowcase.tsx` (template, at `/#catalogue`) renders every catalogue
   component; `e2e/catalogue.spec.ts` scans each state with axe in light and dark.

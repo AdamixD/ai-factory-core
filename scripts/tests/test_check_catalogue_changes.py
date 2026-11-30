@@ -18,8 +18,8 @@ ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.inva
        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
 
 
-LINT = ("eslint . --max-warnings=0 && node scripts/tokens.mjs --check && node scripts/check-catalogue.mjs"
-        " && node scripts/check-licenses.mjs")
+LINT = ("eslint . --max-warnings=0 --no-inline-config -c eslint.config.js && node scripts/tokens.mjs --check"
+        " && node scripts/check-catalogue.mjs && node scripts/check-licenses.mjs")
 
 
 class CatalogueChanges(unittest.TestCase):
@@ -114,6 +114,8 @@ class CatalogueChanges(unittest.TestCase):
             "eslint . && node scripts/check-licenses.mjs",
             LINT.replace("node scripts/check-catalogue.mjs", "node scripts/check-catalogue.mjs || true"),
             LINT.replace("--max-warnings=0", "--max-warnings=9999"),
+            LINT.replace(" --no-inline-config", ""),
+            LINT.replace(" -c eslint.config.js", ""),
             LINT + "; true",
         ):
             with self.subTest(lint=lint):
@@ -124,55 +126,6 @@ class CatalogueChanges(unittest.TestCase):
                 done = self.run_check("--head-branch", "feat/2-x")
                 self.assertEqual(done.returncode, 1)
                 self.assertIn("the lint script must be", done.stderr)
-
-    def commit_file(self, rel: str, text: str) -> None:
-        self.write(rel, text)
-        self.git("add", "-A")
-        self.git("commit", "-q", "-m", "feat: #2 change")
-
-    def test_disabling_a_catalogue_rule_fails(self) -> None:
-        for comment in (
-            "// eslint-disable-next-line no-restricted-imports",
-            "/* eslint-disable no-restricted-syntax */",
-            "{/* eslint-disable-line better-tailwindcss/no-restricted-classes -- brand */}",
-            "/* eslint-disable */",
-            '/* eslint no-restricted-imports: "off" */',
-            "/* eslint no-restricted-syntax: 0, react-hooks/rules-of-hooks: 0 */",
-            "// eslint-disable-next-line import-x/no-restricted-paths",
-            "/*\n eslint-disable no-restricted-imports\n*/",
-            '/*\n  eslint no-restricted-syntax: "off"\n*/',
-        ):
-            with self.subTest(comment=comment):
-                self.git("reset", "-q", "--hard", "develop")
-                self.commit_file("web/src/features/tasks/Probe.tsx", f"{comment}\nexport const x = 1;\n")
-                done = self.run_check("--head-branch", "feat/2-x")
-                self.assertEqual(done.returncode, 1, comment)
-                self.assertIn("switches off a guarded lint rule", done.stderr)
-
-    def test_disabling_another_rule_passes(self) -> None:
-        self.commit_file("web/src/features/tasks/Probe.tsx", "// eslint-disable-next-line react-hooks/exhaustive-deps\n")
-        self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 0)
-
-    def test_quoted_path_is_scanned(self) -> None:
-        self.commit_file("web/src/features/tâches/Probe.tsx", "/* eslint-disable */\n")
-        self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 1)
-
-    def test_url_and_jsdoc_comments_pass(self) -> None:
-        self.commit_file(
-            "web/src/features/tasks/Probe.ts",
-            '/** eslint-disable is not a directive in JSDoc */\nexport const url = "https://example.com"; // eslint is a tool\n',
-        )
-        self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 0)
-
-    def test_eslint_word_in_code_passes(self) -> None:
-        self.commit_file("web/src/features/tasks/Probe.ts", 'import js from "@eslint/js";\nexport const x = js;\n')
-        self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 0)
-
-    def test_nested_eslint_config_fails(self) -> None:
-        self.commit_file("web/src/features/eslint.config.js", "export default [];\n")
-        done = self.run_check("--head-branch", "feat/2-x")
-        self.assertEqual(done.returncode, 1)
-        self.assertIn("an ESLint configuration besides web/eslint.config.js", done.stderr)
 
     def test_sync_branch_passes(self) -> None:
         self.change("web/src/components/ui/button.tsx", ".factory/ui.lock.json")

@@ -11,16 +11,10 @@ changes or removes any of:
   `web/scripts/check-licenses.mjs`, `web/eslint.config.js` (the catalogue and token
   rules), this script and `.github/workflows/react.yml`.
 
-Lint cannot be switched off around them either: an ESLint
-comment (`eslint-disable…` or an inline `/* eslint <rule>: … */` configuration, also over
-several lines) in a changed script file that names a
-guarded rule – the catalogue, token and import-boundary rules of the stack (ADR-0024,
-ADR-0031) – or that disables every rule, and any ESLint configuration file under `web/`
-besides `web/eslint.config.js`, fail the check.
-
 `web/package.json` may change (dependencies), but its `lint` script must stay exactly the
-script of the stack (ESLint without warnings, the token check, the catalogue check and the
-licence gate), so no check can be removed or neutralised.
+script of the stack: ESLint without warnings, with `--no-inline-config` (no comment can switch
+a rule off) and `-c eslint.config.js` (no nested configuration applies), then the token
+check, the catalogue check and the licence gate. So no check can be removed or neutralised.
 
 Changing the files and the lock together does not help: only a `sync/` branch (updates from
 core, ADR-0021) may change them. A release pull request from `develop` into `main` is
@@ -36,7 +30,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import subprocess
 import sys
 
@@ -53,24 +46,10 @@ PROTECTED_FILES = (
     "scripts/ci/check_catalogue_changes.py",
     ".github/workflows/react.yml",
 )
-# Rules that keep product code on the catalogue, the tokens and the import boundaries.
-GUARDED_RULES = (
-    "no-restricted-imports",
-    "no-restricted-syntax",
-    "better-tailwindcss/no-unknown-classes",
-    "better-tailwindcss/no-restricted-classes",
-    "import-x/no-restricted-paths",
-)
-# ESLint reads a directive from a comment whose trimmed text starts with `eslint-disable`,
-# `eslint-disable-line`, `eslint-disable-next-line` or `eslint ` (inline rule configuration).
-COMMENT = re.compile(r"//[^\n]*|/\*[\s\S]*?\*/")
-DIRECTIVE = re.compile(r"(eslint(?:-disable(?:-next-line|-line)?)?)(?:\s|$)([\s\S]*)")
-SCRIPT = re.compile(r"\.(?:[cm]?[jt]s|[jt]sx)$")
-ESLINT_CONFIG = re.compile(r"(^|/)(eslint\.config\.[cm]?[jt]s|\.eslintrc(\.[a-z]+)?)$")
 PACKAGE = "web/package.json"
 LINT = (
-    "eslint . --max-warnings=0 && node scripts/tokens.mjs --check && node scripts/check-catalogue.mjs"
-    " && node scripts/check-licenses.mjs"
+    "eslint . --max-warnings=0 --no-inline-config -c eslint.config.js && node scripts/tokens.mjs --check"
+    " && node scripts/check-catalogue.mjs && node scripts/check-licenses.mjs"
 )
 
 
@@ -93,44 +72,6 @@ def lint_problems(head: str) -> list[str]:
     if lint != LINT:
         return [f"{PACKAGE}: the lint script must be `{LINT}`, found `{lint}`"]
     return []
-
-
-def directive_problems(path: str, text: str) -> list[str]:
-    """ESLint directives in `text` that switch off a guarded rule or every rule."""
-    problems = []
-    for comment in COMMENT.finditer(text):
-        raw = comment.group(0)
-        value = (raw[2:] if raw.startswith("//") else raw[2:-2]).strip()
-        match = DIRECTIVE.match(value)
-        if not match:
-            continue
-        kind, rest = match.groups()
-        named = rest.split("--")[0]  # rule names, without the description
-        blanket = kind.startswith("eslint-disable") and not named.strip()
-        if blanket or any(rule in named for rule in GUARDED_RULES):
-            line = text.count("\n", 0, comment.start()) + 1
-            problems.append(f"{path}:{line}: `{' '.join(raw.split())}` switches off a guarded lint rule")
-    return problems
-
-
-def lint_bypasses(head: str, changed: list[str]) -> list[str]:
-    """ESLint directives for guarded rules in changed script files, and extra ESLint
-    configurations, under web/ at `head`."""
-    problems = []
-    for path in changed:
-        if not path.startswith("web/"):
-            continue
-        if path != "web/eslint.config.js" and ESLINT_CONFIG.search(path):
-            problems.append(f"{path}: an ESLint configuration besides web/eslint.config.js")
-            continue
-        if not SCRIPT.search(path):
-            continue
-        try:
-            text = git("show", f"{head}:{path}")
-        except subprocess.CalledProcessError:
-            continue  # removed in the pull request
-        problems.extend(directive_problems(path, text))
-    return problems
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -156,11 +97,6 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     touched = sorted(path for path in changed if protected(path))
     weakened = lint_problems(args.head) if PACKAGE in changed else []
-    try:
-        weakened += lint_bypasses(args.head, changed)
-    except subprocess.CalledProcessError as exc:
-        print(f"{PREFIX} git {' '.join(exc.cmd[1:])} failed: {exc.stderr.strip()}", file=sys.stderr)
-        return 2
     if weakened:
         for problem in weakened:
             print(f"{PREFIX} {problem}", file=sys.stderr)
@@ -179,8 +115,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 1
     if weakened:
-        print("Restore the lint script and remove the bypasses; the checks are owned by ai-factory-core.",
-              file=sys.stderr)
+        print("Restore the lint script; the checks are owned by ai-factory-core.", file=sys.stderr)
         return 1
     print(f"{PREFIX} ok (no catalogue, token or lock file changed)")
     return 0

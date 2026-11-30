@@ -74,6 +74,23 @@ describe("catalogue lock check", () => {
     expect(checkCatalogue(root)).toEqual([expect.stringMatching(/ui\.lock\.json: missing/)]);
   });
 
+  it("fails on a stylesheet outside the catalogue", () => {
+    write("web/src/features/tasks/brand.css", ":root { --primary: red; }\n");
+    expect(checkCatalogue(root)).toEqual([expect.stringMatching(/brand\.css: a stylesheet outside web\/src\/styles/)]);
+  });
+
+  it("fails on styles in index.html", () => {
+    write("web/index.html", "<html><head><style>:root{--primary:red}</style></head></html>\n");
+    expect(checkCatalogue(root)).toEqual([expect.stringMatching(/index\.html: a <style> element/)]);
+    write("web/index.html", '<html><head><link rel="stylesheet" href="/brand.css"></head></html>\n');
+    expect(checkCatalogue(root)).toHaveLength(1);
+  });
+
+  it("accepts the template's index.html", () => {
+    write("web/index.html", '<html><head><title>Product</title></head><body><script type="module" src="/src/main.tsx"></script></body></html>\n');
+    expect(checkCatalogue(root)).toEqual([]);
+  });
+
   it("tells the developer that core owns the catalogue", () => {
     write("web/src/components/ui/button.tsx", "changed\n");
     expect(checkCatalogue(root)[0]).toContain("owned by ai-factory-core");
