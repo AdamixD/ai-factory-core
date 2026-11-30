@@ -18,31 +18,35 @@ yes and never merges: merging is a separate approval through `af-merge`.
 2. **Path.** Lean when the range `origin/<base>...HEAD` changes only `docs/`
    (ADR-0019); full otherwise, with the spec directory `specs/<feature>/` the
    branch adds.
-3. **Review gate.** Full path: read `specs/<feature>/review.md`. A review covers
+3. **Title.** `<type>: #<issue> <description>` from the branch (NFR-07,
+   GR-GIT-001): the type and issue from the branch name, the description in the
+   imperative, lowercase, without a trailing period, at most about 70 characters.
+4. **Description** from `.github/pull_request_template.md`: start with
+   `Closes #<issue>`, drop the HTML comments, keep the headings. Draft it before
+   the review: on the lean path the review checks it against the diff (FR-003).
+   - Full path: `Spec: \`specs/<feature>/\``, then one or two sentences per
+     section; "How it was checked" names the checks run and, after step 5, the
+     review round (`Review: round <n> at <sha>, verdict <verdict>`).
+   - Lean path: `Spec: lean path`, and fill every section: what and why, the IDs,
+     the decisions (Q → A, or `None`), how it was checked. This description is
+     the record; the merge train writes it into the squash commit body.
+5. **Review gate.** Full path: read `specs/<feature>/review.md`. A review covers
    HEAD when its last round's SHA is HEAD, or every commit after that SHA is a
    merge or changes only `review.md`. Without such a round, run `af-code-review`
-   first. Lean path: run `af-code-review` unless it already ran on this HEAD in
-   this session, and keep its summary. Then:
+   first. Lean path: run `af-code-review` with the draft description of step 4
+   as its input, unless it already reviewed this HEAD and this draft in this
+   session. Then:
    - Open P0 or P1 findings in the last round: **stop**. List them and say that
-     they need fixes (then a new round) or the maintainer's explicit override.
+     they need fixes (then a new round) or the maintainer's explicit override. A
+     finding about the lean description is fixed in the draft, then reviewed again.
    - An override counts only when the maintainer gives it in this conversation,
      for named findings, with a reason. Full path: record it in the round as
      `overridden: <reason>` (the maintainer's words), commit `review.md` alone
      (`chore: #<issue> record override of <IDs>`), and continue. Lean path: write
-     it into the review summary of the description (step 5), with the reason.
-4. **Title.** `<type>: #<issue> <description>` from the branch (NFR-07,
-   GR-GIT-001): the type and issue from the branch name, the description in the
-   imperative, lowercase, without a trailing period, at most about 70 characters.
-5. **Description** from `.github/pull_request_template.md`: start with
-   `Closes #<issue>`, drop the HTML comments, keep the headings.
-   - Full path: `Spec: \`specs/<feature>/\``, then one or two sentences per
-     section; "How it was checked" names the checks run and the review round
-     (`Review: round <n> at <sha>, verdict <verdict>`).
-   - Lean path: `Spec: lean path`, and fill every section: what and why, the IDs,
-     the decisions (Q → A, or `None`), how it was checked with the review summary
-     (verdict, axes, findings and their status, overrides with their reasons).
-     This description is the record;
-     the merge train writes it into the squash commit body.
+     it into the review summary of the description, with the reason.
+   - Complete the description: full path, the review line; lean path, the review
+     summary under "How it was checked" (verdict, axes, findings and their status,
+     overrides with their reasons).
 6. **Checks.** Run, from the repository root:
    - `python3 scripts/ci/check_commits.py --title "<title>" --range origin/<base>..HEAD`
    - `python3 scripts/ci/check_spec_artifacts.py --base origin/<base> --head-branch "<branch>"`

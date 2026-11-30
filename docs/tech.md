@@ -298,10 +298,11 @@ maintainability; P3 nit.
   no open P0 or P1 in the last round; every override has a reason. No new spec
   directory: pass. Like `Spec artefacts`, it skips `main` targets and `sync/`
   heads. It proves that a review was recorded, not its quality (ADR-0010 L4).
-- **`af-pr`**: path, review gate (runs `af-code-review` when HEAD has no round;
-  stops on open P0/P1 unless the maintainer overrides with a reason), title
-  (NFR-07), description from `.github/pull_request_template.md` (products get
-  their copy from the common template), `check_commits.py`, `check_spec_artifacts.py`,
+- **`af-pr`**: path, title (NFR-07), description drafted from
+  `.github/pull_request_template.md` (products get their copy from the common
+  template) before the review, so a lean review checks it against the diff; review
+  gate (runs `af-code-review` when HEAD has no round; stops on open P0/P1 unless
+  the maintainer overrides with a reason), `check_commits.py`, `check_spec_artifacts.py`,
   `check_review_record.py`; pushes and runs `gh pr create` only on the
   maintainer's explicit yes, never merges and names `af-merge`.
 

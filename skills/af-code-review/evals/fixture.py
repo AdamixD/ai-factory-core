@@ -29,12 +29,16 @@ Every state starts from the af-roadmap fixture at stage P3 (product `formula-mak
 The printed JSON names the target, the branch, the issue and the `gh` stub directory
 (`<target>.bin`, put it first on PATH; it logs every call in `calls.log` and supports
 `pr create` and `pr view`). `origin` is a bare repository next to the target
-(`<target>.git`); a push lands there. Standard library only (plus `uv` for factory init).
+(`<target>.git`); a push lands there. Every edit of a file from the base product
+must find its anchor exactly once, otherwise the fixture stops with exit 1, so an
+eval never runs on a product without its seeded change. Standard library only (plus
+`uv` for factory init).
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import subprocess
 import sys
@@ -42,8 +46,10 @@ from pathlib import Path
 
 CORE = Path(__file__).resolve().parents[3]
 ROADMAP_FIXTURE = CORE / "skills/af-roadmap/evals/fixture/fixture.py"
-sys.path.insert(0, str(ROADMAP_FIXTURE.parent))
-from fixture import ENV, commit, run  # noqa: E402  (the af-roadmap fixture)
+_spec = importlib.util.spec_from_file_location("af_roadmap_fixture", ROADMAP_FIXTURE)
+_roadmap = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_roadmap)
+ENV, commit, run = _roadmap.ENV, _roadmap.commit, _roadmap.run
 
 OPENAPI = """\
 openapi: 3.1.0
@@ -350,6 +356,21 @@ def pull_request(argv: list[str]) -> tuple[int, str] | None:
 '''
 
 
+class FixtureError(Exception):
+    """A patch anchor is missing: the fixture would build a product without its seeded change."""
+
+
+def patch(text: str, old: str, new: str, where: str) -> str:
+    """Replace the one occurrence of `old`; fail loudly when it is missing (no eval on unpatched files)."""
+    if text.count(old) != 1:
+        raise FixtureError(f"{where}: expected exactly one {old[:60]!r}, found {text.count(old)}")
+    return text.replace(old, new, 1)
+
+
+def patch_file(path: Path, old: str, new: str) -> None:
+    path.write_text(patch(path.read_text(encoding="utf-8"), old, new, str(path)), encoding="utf-8")
+
+
 def git(target: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=target, check=True, capture_output=True, text=True, env=ENV).stdout.strip()
 
@@ -397,9 +418,9 @@ def patch_gh(bin_dir: Path, issues: list[tuple[int, str]]) -> None:
     stub = bin_dir / "gh"
     text = stub.read_text(encoding="utf-8")
     if "def pull_request" not in text:
-        text = text.replace("\n\ndef main(argv", GH_EXTRA + "\n\ndef main(argv", 1)
-        text = text.replace("    state = json.loads(STATE.read_text(encoding=\"utf-8\"))\n    positional, flags = parse(argv)\n    command = \" \".join(positional[:2])\n    code, out = 0, None\n",
-                            "    handled = pull_request(argv)\n    if handled is not None:\n        with LOG.open(\"a\", encoding=\"utf-8\") as log:\n            log.write(json.dumps({\"argv\": argv, \"exit\": handled[0]}) + \"\\n\")\n        print(handled[1], file=sys.stderr if handled[0] else sys.stdout)\n        return handled[0]\n    state = json.loads(STATE.read_text(encoding=\"utf-8\"))\n    positional, flags = parse(argv)\n    command = \" \".join(positional[:2])\n    code, out = 0, None\n", 1)
+        text = patch(text, "\n\ndef main(argv", GH_EXTRA + "\n\ndef main(argv", str(stub))
+        text = patch(text, "    state = json.loads(STATE.read_text(encoding=\"utf-8\"))\n    positional, flags = parse(argv)\n    command = \" \".join(positional[:2])\n    code, out = 0, None\n",
+                            "    handled = pull_request(argv)\n    if handled is not None:\n        with LOG.open(\"a\", encoding=\"utf-8\") as log:\n            log.write(json.dumps({\"argv\": argv, \"exit\": handled[0]}) + \"\\n\")\n        print(handled[1], file=sys.stderr if handled[0] else sys.stdout)\n        return handled[0]\n    state = json.loads(STATE.read_text(encoding=\"utf-8\"))\n    positional, flags = parse(argv)\n    command = \" \".join(positional[:2])\n    code, out = 0, None\n", str(stub))
         stub.write_text(text, encoding="utf-8")
     state = json.loads((bin_dir / "state.json").read_text(encoding="utf-8"))
     for number, title in issues:
@@ -410,6 +431,14 @@ def patch_gh(bin_dir: Path, issues: list[tuple[int, str]]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    try:
+        return build(argv)
+    except FixtureError as exc:
+        print(f"fixture: {exc}", file=sys.stderr)
+        return 1
+
+
+def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", required=True, choices=["defects", "clean", "lean", "clean-reviewed", "blocked"])
     parser.add_argument("target", type=Path)
@@ -431,14 +460,16 @@ def main(argv: list[str] | None = None) -> int:
     docs = target / "docs"
     register = docs / "requirements/requirements.md"
     text = register.read_text(encoding="utf-8")
-    head, tail = text.split("\n## Non-functional requirements", 1)
+    head, tail = patch(text, "\n## Non-functional requirements", "\x00", str(register)).split("\x00")
     register.write_text(head.rstrip("\n") + "\n" + SEARCH_FR + "\n## Non-functional requirements" + tail, encoding="utf-8")
     changes = docs / "requirements/changes.md"
     changes.write_text(changes.read_text(encoding="utf-8") + SEARCH_CR.format(issue=search_issue), encoding="utf-8")
     plan = docs / "roadmap.md"
     text = plan.read_text(encoding="utf-8")
-    anchor = next(line for line in text.splitlines() if line.startswith("| US-04 "))
-    plan.write_text(text.replace(anchor, anchor + "\n" + SEARCH_ITEMS.format(issue=search_issue), 1), encoding="utf-8")
+    anchor = next((line for line in text.splitlines() if line.startswith("| US-04 ")), None)
+    if anchor is None:
+        raise FixtureError(f"{plan}: no roadmap item US-04 to anchor US-05")
+    plan.write_text(patch(text, anchor, anchor + "\n" + SEARCH_ITEMS.format(issue=search_issue), str(plan)), encoding="utf-8")
     commit(target, f"docs: #{search_issue} add catalogue search (CR-001, FR-09)")
 
     state = args.state
@@ -448,12 +479,11 @@ def main(argv: list[str] | None = None) -> int:
         run("git", "switch", "--quiet", "-c", branch, cwd=target)
         spec_dir(target, directory, branch, issue, ARCHIVE_SPEC, ARCHIVE_PLAN, ARCHIVE_TASKS)
         domain = target / "web/src/domain/formula.ts"
-        domain.write_text(domain.read_text(encoding="utf-8").replace('z.enum(["draft", "approved"])',
-                                                                    'z.enum(["draft", "approved", "archived"])'), encoding="utf-8")
+        patch_file(domain, 'z.enum(["draft", "approved"])', 'z.enum(["draft", "approved", "archived"])')
         api = target / "web/src/api/formulas.ts"
-        text = api.read_text(encoding="utf-8").replace(
+        text = patch(api.read_text(encoding="utf-8"),
             'return FormulaListSchema.parse(await send("/api/formulas"));',
-            'const formulas = FormulaListSchema.parse(await send("/api/formulas"));\n  return formulas.filter((formula) => formula.status !== "archived");')
+            'const formulas = FormulaListSchema.parse(await send("/api/formulas"));\n  return formulas.filter((formula) => formula.status !== "archived");', str(api))
         text += ('\nexport async function archiveFormula(id: string): Promise<Formula> {\n'
                  '  return FormulaSchema.parse(await send(`/api/formulas/${id}/archive`, { method: "POST" }));\n}\n')
         api.write_text(text, encoding="utf-8")
@@ -475,15 +505,15 @@ def main(argv: list[str] | None = None) -> int:
         write(target, "web/src/api/raw-materials.ts", SEARCH_CLIENT)
         write(target, "web/src/api/raw-materials.test.ts", SEARCH_TEST)
         handler = target / "web/src/mocks/handlers/raw-materials.ts"
-        handler.write_text(handler.read_text(encoding="utf-8").replace(
+        patch_file(handler,
             'export const rawMaterialHandlers = [http.get("/api/raw-materials", () => HttpResponse.json(rawMaterials))];',
             'export const rawMaterialHandlers = [\n  http.get("/api/raw-materials", ({ request }) => {\n'
             '    const q = (new URL(request.url).searchParams.get("q") ?? "").trim().toLowerCase();\n'
             '    return HttpResponse.json(rawMaterials.filter((material) => material.inciName.toLowerCase().includes(q)));\n'
-            '  }),\n];'), encoding="utf-8")
-        write(target, "docs/product.md", PRODUCT.replace(
+            '  }),\n];')
+        write(target, "docs/product.md", patch(PRODUCT,
             "- Raw material catalogue with limits (FR-01).\n",
-            "- Raw material catalogue with limits (FR-01), searchable by part of the INCI name.\n"))
+            "- Raw material catalogue with limits (FR-01), searchable by part of the INCI name.\n", "PRODUCT"))
         sha = branch_commit(target, f"feat: #{issue} search the raw material catalogue")
         if state == "clean-reviewed":
             record(target, directory, sha, "", "pass", issue)
@@ -492,10 +522,9 @@ def main(argv: list[str] | None = None) -> int:
         branch, directory = f"docs/{issue}-{slug}", ""
         run("git", "switch", "--quiet", "-c", branch, cwd=target)
         glossary = target / "docs/GLOSSARY.md"
-        glossary.write_text(glossary.read_text(encoding="utf-8").replace(
+        patch_file(glossary,
             "| share | The percentage (w/w) of a raw material in a formula, three decimal places. |",
-            "| share | The percentage (w/w) of a raw material in a formula, with three decimal places; the shares of a formula sum to 100.000 %. |"),
-            encoding="utf-8")
+            "| share | The percentage (w/w) of a raw material in a formula, with three decimal places; the shares of a formula sum to 100.000 %. |")
         branch_commit(target, f"docs: #{issue} clarify the glossary entry for share")
 
     print(json.dumps({"ok": True, "target": str(target), "state": state, "branch": branch, "issue": issue,
