@@ -125,6 +125,35 @@ class CatalogueChanges(unittest.TestCase):
                 self.assertEqual(done.returncode, 1)
                 self.assertIn("the lint script must be", done.stderr)
 
+    def commit_file(self, rel: str, text: str) -> None:
+        self.write(rel, text)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "feat: #2 change")
+
+    def test_disabling_a_catalogue_rule_fails(self) -> None:
+        for comment in (
+            "// eslint-disable-next-line no-restricted-imports",
+            "/* eslint-disable no-restricted-syntax */",
+            "{/* eslint-disable-line better-tailwindcss/no-restricted-classes -- brand */}",
+            "/* eslint-disable */",
+        ):
+            with self.subTest(comment=comment):
+                self.git("reset", "-q", "--hard", "develop")
+                self.commit_file("web/src/features/tasks/Probe.tsx", f"{comment}\nexport const x = 1;\n")
+                done = self.run_check("--head-branch", "feat/2-x")
+                self.assertEqual(done.returncode, 1, comment)
+                self.assertIn("switches off a catalogue or token rule", done.stderr)
+
+    def test_disabling_another_rule_passes(self) -> None:
+        self.commit_file("web/src/features/tasks/Probe.tsx", "// eslint-disable-next-line react-hooks/exhaustive-deps\n")
+        self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 0)
+
+    def test_nested_eslint_config_fails(self) -> None:
+        self.commit_file("web/src/features/eslint.config.js", "export default [];\n")
+        done = self.run_check("--head-branch", "feat/2-x")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("an ESLint configuration besides web/eslint.config.js", done.stderr)
+
     def test_sync_branch_passes(self) -> None:
         self.change("web/src/components/ui/button.tsx", ".factory/ui.lock.json")
         done = self.run_check("--head-branch", "sync/core-abc123")

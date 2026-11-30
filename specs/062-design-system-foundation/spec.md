@@ -81,8 +81,8 @@ Adds FR-20 and ADR-0031, ADR-0032 (proposed).
 
 ### Amendments during implementation (2026-11-30, for the maintainer's review of the pull request)
 
-- AC US1/3 and FR-003: a release pull request from `develop` into `main` is not checked by
-  `Catalogue`, because it carries `sync/` updates that were merged into `develop`; a hotfix into
+- AC US1/3, FR-003, SC-001 and FR-20: a release pull request from `develop` into `main` is not
+  checked by `Catalogue`, because it carries `sync/` updates that were merged into `develop`; a hotfix into
   `main` is checked (review round 2 and 3, R2-1, R3-2).
 - FR-012: `motion` is not pinned in this feature, since no v0 component uses it; lint already
   confines it to the catalogue, and its pin comes with the first component that needs it (#63)
@@ -238,8 +238,8 @@ spacing and motion token in light and dark.
   interactive HTML elements that have a catalogue component; and every existing token rule stays.
 - **FR-005**: The organisation `DESIGN.md` v1 MUST define colours in OKLCH with shadcn semantic
   names, a typography scale for dense applications, one radius scale and spacing; a managed token
-  sidecar MUST hold dark-mode values and the six motion tokens (three durations, three curves) until `@google/design.md` releases
-  them; the stack MUST export both to the theme.
+  sidecar MUST hold dark-mode values and the six motion tokens (three durations, three curves)
+  until `@google/design.md` releases them; the stack MUST export both to the theme.
 - **FR-006**: Products MUST NOT have their own tokens: init writes no product `DESIGN.md`; the token
   export reads only managed files.
 - **FR-007**: The catalogue v0 MUST contain the components listed in the clarifications on Base
@@ -273,8 +273,8 @@ spacing and motion token in light and dark.
 ### Measurable Outcomes
 
 - **SC-001**: In a fresh product, 100% of seeded catalogue changes (edit, delete, add) fail the lint,
-  100% of pull requests changing the catalogue or the lock outside a `sync/` branch fail CI, and an
-  unchanged product passes.
+  100% of pull requests changing the catalogue or the lock outside a `sync/` branch (and outside a
+  release from `develop` into `main`) fail CI, and an unchanged product passes.
 - **SC-002**: Each new lint rule has a test that proves it fires in a feature and not in the
   catalogue.
 - **SC-003**: The reference screen passes axe with zero violations in light and in dark mode.

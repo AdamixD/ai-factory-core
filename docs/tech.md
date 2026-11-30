@@ -87,7 +87,8 @@ fails while it differs.
   `motion`, icon sets and UI libraries to the catalogue. Products' CI: job
   `Catalogue` (`scripts/ci/check_catalogue_changes.py`, run as it is at the merge
   base) fails a pull request that changes the catalogue, the tokens, the lock or
-  their checks, unless the branch is `sync/` (a release from `develop`
+  their checks, or switches lint off around them (`eslint-disable` for their rules, a
+  nested ESLint configuration), unless the branch is `sync/` (a release from `develop`
   into `main` is skipped; a hotfix into `main` is checked).
 - The lock hashes bytes: the common `.gitattributes` keeps the catalogue files in LF on
   every platform (`text eol=lf`), so `core.autocrlf` cannot break the hashes; a file

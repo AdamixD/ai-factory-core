@@ -112,6 +112,14 @@ class Refuses(CatalogueCase):
         self.write("stacks/ui/template/src/styles/brand.css", ":root {}\n")
         self.assertRefused("web/src/styles/brand.css: stack ui writes into")
 
+    def test_managed_file_in_an_owned_directory(self) -> None:
+        self.write(
+            "stacks/ui/stack.yaml",
+            "schema: 1\ndirectory: web\nui: true\ncatalogue: catalogue/registry.json\n"
+            "managed:\n  - {from: stacks/ui/managed/ci.yml, to: web/src/styles/ci.css}\n",
+        )
+        self.assertRefused("web/src/styles/ci.css: managed stacks/ui/managed/ci.yml writes into")
+
     def test_missing_file(self) -> None:
         (self.root / "stacks/ui/catalogue/ui/button.tsx").unlink()
         self.assertRefused("file stacks/ui/catalogue/ui/button.tsx is missing")

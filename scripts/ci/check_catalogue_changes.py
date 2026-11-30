@@ -11,6 +11,10 @@ changes or removes any of:
   `web/scripts/check-licenses.mjs`, `web/eslint.config.js` (the catalogue and token
   rules), this script and `.github/workflows/react.yml`.
 
+Lint cannot be switched off around them either: an added line under `web/` with an
+`eslint-disable` comment that names a catalogue or token rule (or names no rule), and any
+ESLint configuration file under `web/` besides `web/eslint.config.js`, fail the check.
+
 `web/package.json` may change (dependencies), but its `lint` script must stay exactly the
 script of the stack (ESLint without warnings, the token check, the catalogue check and the
 licence gate), so no check can be removed or neutralised.
@@ -29,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 
@@ -45,6 +50,16 @@ PROTECTED_FILES = (
     "scripts/ci/check_catalogue_changes.py",
     ".github/workflows/react.yml",
 )
+# Rules that keep product code on the catalogue and the tokens (eslint.config.js).
+GUARDED_RULES = (
+    "no-restricted-imports",
+    "no-restricted-syntax",
+    "better-tailwindcss/no-unknown-classes",
+    "better-tailwindcss/no-restricted-classes",
+    "import-x/no-restricted-paths",
+)
+DISABLE = re.compile(r"eslint-disable(?:-next-line|-line)?\b(.*)")
+ESLINT_CONFIG = re.compile(r"(^|/)(eslint\.config\.[cm]?[jt]s|\.eslintrc(\.[a-z]+)?)$")
 PACKAGE = "web/package.json"
 LINT = (
     "eslint . --max-warnings=0 && node scripts/tokens.mjs --check && node scripts/check-catalogue.mjs"
@@ -73,6 +88,30 @@ def lint_problems(head: str) -> list[str]:
     return []
 
 
+def lint_bypasses(merge_base: str, head: str, changed: list[str]) -> list[str]:
+    """Added `eslint-disable` comments for guarded rules and extra ESLint configurations under web/."""
+    problems = [
+        f"{path}: an ESLint configuration besides web/eslint.config.js"
+        for path in changed
+        if path.startswith("web/") and path != "web/eslint.config.js" and ESLINT_CONFIG.search(path)
+    ]
+    diff = git("diff", "--unified=0", "--no-renames", merge_base, head, "--", "web/")
+    path = ""
+    for line in diff.splitlines():
+        if line.startswith("+++ "):
+            path = line[6:] if line.startswith("+++ b/") else ""
+            continue
+        if not line.startswith("+") or not path:
+            continue
+        match = DISABLE.search(line)
+        if not match:
+            continue
+        named = match.group(1).split("*/")[0].split("--")[0]  # rule names, without the comment end
+        if not named.strip() or any(rule in named for rule in GUARDED_RULES):
+            problems.append(f"{path}: `{line[1:].strip()}` switches off a catalogue or token rule")
+    return problems
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", required=True, help="base revision, e.g. origin/develop")
@@ -95,6 +134,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     touched = sorted(path for path in changed if protected(path))
     weakened = lint_problems(args.head) if PACKAGE in changed else []
+    try:
+        weakened += lint_bypasses(merge_base, args.head, changed)
+    except subprocess.CalledProcessError as exc:
+        print(f"{PREFIX} git {' '.join(exc.cmd[1:])} failed: {exc.stderr.strip()}", file=sys.stderr)
+        return 2
     if weakened:
         for problem in weakened:
             print(f"{PREFIX} {problem}", file=sys.stderr)
@@ -113,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 1
     if weakened:
-        print("Restore the lint script; the checks are owned by ai-factory-core.", file=sys.stderr)
+        print("Restore the lint script and remove the bypasses; the checks are owned by ai-factory-core.", file=sys.stderr)
         return 1
     print(f"{PREFIX} ok (no catalogue, token or lock file changed)")
     return 0

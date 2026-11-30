@@ -209,7 +209,9 @@ stack (D) → CI check, skill, docs (E) → all checks, Init smoke, Template smo
 - **No `motion` pin yet.** FR-012 lists `motion` among the pins, but no v0 component uses it
   (research R1); lint already confines it to the catalogue. Its pin (14.14.0 in the vault
   research) is added with the first catalogue component that needs it (#63).
-- **Protected lint.** The `Catalogue` job also protects `web/eslint.config.js` and requires
+- **Protected lint.** The `Catalogue` job also protects `web/eslint.config.js` and
+  `web/scripts/check-licenses.mjs`, rejects added `eslint-disable` comments for the catalogue
+  and token rules (or for all rules) and extra ESLint configurations under `web/`, and requires
   the `lint` script of `web/package.json` to stay exactly the stack's; it checks hotfix pull
   requests into `main` too (only a release from `develop` is skipped). A `sync/` branch is
   trusted by name until product sync (F2.3) can verify it (ADR-0031, consequences).

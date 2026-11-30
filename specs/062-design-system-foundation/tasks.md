@@ -22,7 +22,7 @@ e2e); the skill is tested by evals.
 ## Phase 3: User Story 1 – the catalogue is protected in products (P1)
 
 - [X] T009 [US1] Write `stacks/react/template/scripts/check-catalogue.mjs` and `catalogue.rules.test.ts` (unchanged passes; edit, delete, add fail with the file named) and add it to `npm run lint` (FR-003)
-- [X] T010 [P] [US1] Write `scripts/ci/check_catalogue_changes.py` and `scripts/tests/test_check_catalogue_changes.py` (unchanged passes; catalogue file change fails; lock-only change fails; `sync/` head passes; `main` target skipped) (FR-003, plan decision 3)
+- [X] T010 [P] [US1] Write `scripts/ci/check_catalogue_changes.py` and `scripts/tests/test_check_catalogue_changes.py` (unchanged passes; catalogue file change fails; lock-only change fails; `sync/` head passes; a release from `develop` into `main` skipped, a hotfix into `main` checked) (FR-003, plan decision 3)
 - [X] T011 [US1] Add the check to `stacks/react/stack.yaml` `managed:` and a job `Catalogue` to `stacks/react/managed/ci.yml` (pull requests, `fetch-depth: 0`) (FR-003)
 
 ## Phase 4: User Story 2 – product code uses only the catalogue and organisation tokens (P1)

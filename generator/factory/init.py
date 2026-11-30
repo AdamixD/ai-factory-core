@@ -153,9 +153,6 @@ def plan(core: Path, request: Request) -> Plan:
     for name, directory, _ in stacks:
         for rel, path in layer_files(core / STACKS / name / "template").items():
             result.add(f"{directory}/{rel}", FileOut(path.read_bytes(), path.stat().st_mode & 0o777, f"stack {name}"))
-    for name, directory, options in stacks:
-        if options.catalogue is not None:
-            add_catalogue(core, name, directory, options.catalogue, commit, result)
     add_sections(core, stacks, result)
 
     for entry in common.managed + tuple(m for _, _, options in stacks for m in options.managed):
@@ -164,6 +161,10 @@ def plan(core: Path, request: Request) -> Plan:
             errors.append(f"managed file {entry.source} is missing in core")
             continue
         result.add(entry.target, FileOut(source.read_bytes(), source.stat().st_mode & 0o777, f"managed {entry.source}"))
+    # after templates and managed files, so that no other layer writes into its directories
+    for name, directory, options in stacks:
+        if options.catalogue is not None:
+            add_catalogue(core, name, directory, options.catalogue, commit, result)
     add_speckit(core, request, [name for name, _, _ in stacks], result)
     return result
 
