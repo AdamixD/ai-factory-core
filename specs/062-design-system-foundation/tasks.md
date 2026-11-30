@@ -7,8 +7,8 @@ e2e); the skill is tested by evals.
 
 ## Phase 1: Spike – the maintainer chooses style and font (US3, blocks Phases 3–5)
 
-- [ ] T001 [US3] Build the spike screen (page header, data table with numeric columns and tabular figures, row actions menu, status badges; form in a card with field, input, select, checkbox, textarea and a validation error; an open dialog; a toast) in three scratch products outside the repository: shadcn `mira` and `rhea` on Base UI (CLI 4.23.1) and coss ui (its registry, Base UI) (FR-008, plan Phase A)
-- [ ] T002 [US3] Capture 12 screenshots (3 variants × Inter/Geist × light/dark, 1440×900, PNG < 1 MB) with Playwright into `specs/062-design-system-foundation/spike/` and publish a review page with them side by side (FR-008)
+- [X] T001 [US3] Build the spike screen (page header, data table with numeric columns and tabular figures, row actions menu, status badges; form in a card with field, input, select, checkbox, textarea and a validation error; an open dialog; a toast) in three scratch products outside the repository: shadcn `mira` and `rhea` on Base UI (CLI 4.23.1) and coss ui (its registry, Base UI) (FR-008, plan Phase A)
+- [X] T002 [US3] Capture 12 screenshots (3 variants × Inter/Geist × light/dark, 1440×900, PNG < 1 MB) with Playwright into `specs/062-design-system-foundation/spike/` and publish a review page with them side by side (FR-008)
 - [ ] T003 [US3] Record the maintainer's choice of style and font and the reason in the spec's Clarifications; discard the other variants (FR-008, SC-004)
 
 ## Phase 2: Foundation (blocks the remaining user stories)
