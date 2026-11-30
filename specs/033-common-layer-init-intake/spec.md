@@ -108,6 +108,19 @@ requirements through `af-requirements`."
   written, and the agent asks for a version without it: a committed secret cannot
   be removed without rewriting history. Secret scanning in CI is F1.5 part 2.
 
+### Session 2026-11-30 (plan review)
+
+- Q: Is `.claude/settings.json` (agent deny rules) managed in products? → A: Yes,
+  added to the `managed:` list; without it the merge-train protection (ADR-0002)
+  relies on the pre-push hook alone.
+- Q: Does `af-intake` compute IDs, hashes and register rows itself? → A: No, a
+  standard-library script in the skill does; the agent decides title, slug,
+  language and the secret stop.
+- Q: Does the product profile record its origin? → A: Yes, `core-commit` in
+  `.factory/factory.yaml` (`unknown` outside git).
+- Q: May an ID have several `current` versions? → A: No; the `Sources` check allows
+  at most one `current` row per ID.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A maintainer creates a product repository with one command (Priority: P1)
