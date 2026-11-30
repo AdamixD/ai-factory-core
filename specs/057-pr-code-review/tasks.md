@@ -41,8 +41,8 @@ skills are tested by evals.
 - [x] T017 Run every check in `AGENTS.md`, the template smoke and Init smoke locally
 - [x] T018 Confirm `af-reviewer` loads and runs in Claude Code (ADR-0029 confirmation); note the version and result in `evals-results.md`
 - [x] T019 Run the evals of both skills by hand; record case, language, model and pass/fail in `specs/057-pr-code-review/evals-results.md`
-- [ ] T020 Review this branch with `af-code-review`; record the rounds in `specs/057-pr-code-review/review.md`; fix P0/P1 findings
-- [ ] T021 Run `check_review_record.py` against `origin/develop` on this branch
+- [x] T020 Review this branch with `af-code-review`; record the rounds in `specs/057-pr-code-review/review.md`; fix P0/P1 findings
+- [x] T021 Run `check_review_record.py` against `origin/develop` on this branch
 
 ## Dependencies
 
