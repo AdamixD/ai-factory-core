@@ -136,16 +136,27 @@ class CatalogueChanges(unittest.TestCase):
             "/* eslint-disable no-restricted-syntax */",
             "{/* eslint-disable-line better-tailwindcss/no-restricted-classes -- brand */}",
             "/* eslint-disable */",
+            '/* eslint no-restricted-imports: "off" */',
+            "/* eslint no-restricted-syntax: 0, react-hooks/rules-of-hooks: 0 */",
+            "// eslint-disable-next-line import-x/no-restricted-paths",
         ):
             with self.subTest(comment=comment):
                 self.git("reset", "-q", "--hard", "develop")
                 self.commit_file("web/src/features/tasks/Probe.tsx", f"{comment}\nexport const x = 1;\n")
                 done = self.run_check("--head-branch", "feat/2-x")
                 self.assertEqual(done.returncode, 1, comment)
-                self.assertIn("switches off a catalogue or token rule", done.stderr)
+                self.assertIn("switches off a guarded lint rule", done.stderr)
 
     def test_disabling_another_rule_passes(self) -> None:
         self.commit_file("web/src/features/tasks/Probe.tsx", "// eslint-disable-next-line react-hooks/exhaustive-deps\n")
+        self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 0)
+
+    def test_quoted_path_is_scanned(self) -> None:
+        self.commit_file("web/src/features/tâches/Probe.tsx", "/* eslint-disable */\n")
+        self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 1)
+
+    def test_eslint_word_in_code_passes(self) -> None:
+        self.commit_file("web/src/features/tasks/Probe.ts", 'import js from "@eslint/js";\nexport const x = js;\n')
         self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 0)
 
     def test_nested_eslint_config_fails(self) -> None:

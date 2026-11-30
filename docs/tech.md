@@ -87,8 +87,9 @@ fails while it differs.
   `motion`, icon sets and UI libraries to the catalogue. Products' CI: job
   `Catalogue` (`scripts/ci/check_catalogue_changes.py`, run as it is at the merge
   base) fails a pull request that changes the catalogue, the tokens, the lock or
-  their checks, or switches lint off around them (`eslint-disable` for their rules, a
-  nested ESLint configuration), unless the branch is `sync/` (a release from `develop`
+  their checks, or switches lint off around them (an `eslint-disable` or inline
+  `/* eslint … */` comment for the catalogue, token or import-boundary rules, a nested
+  ESLint configuration), unless the branch is `sync/` (a release from `develop`
   into `main` is skipped; a hotfix into `main` is checked).
 - The lock hashes bytes: the common `.gitattributes` keeps the catalogue files in LF on
   every platform (`text eol=lf`), so `core.autocrlf` cannot break the hashes; a file
@@ -184,7 +185,8 @@ a stack with `--ui none`, copies each selected stack's `managed:` files, and app
 each stack's `sections/` to the common `docs/tech.md` and `docs/structure.md`. A stack
 with `catalogue:` (ADR-0031) also gets its catalogue items in `src/components/ui/` and
 `src/styles/` (with their modes), the generated index `src/components/ui/README.md`
-and `.factory/ui.lock.json`; a template file inside those directories is an error.
+and `.factory/ui.lock.json`; a template or `managed:` file inside those directories is
+an error.
 
 Not in v0: Spec Kit drift and `Generated files` in products and tracking of managed files
 (product sync, F2.3); only the UI catalogue is tracked, by its lock. CI `Init smoke`

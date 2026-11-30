@@ -46,12 +46,13 @@ channel and makes every deviation a failing check.
   `src/components/ui/` or `src/styles/` – the directories the catalogue owns as a whole.
 - **Materialisation.** Init copies every item, generates the index for agents
   (`src/components/ui/README.md`) from the descriptions and writes
-  `.factory/ui.lock.json` (core commit, SHA-256 of every owned file). A template file
-  inside an owned directory is an error.
+  `.factory/ui.lock.json` (core commit, SHA-256 of every owned file). A template or
+  managed file inside an owned directory is an error.
 - **Protection.** Product lint (`check-catalogue.mjs`) fails on a changed, missing or
   added file in the owned directories; product CI (`Catalogue`) fails a pull request
   that changes them, the lock, `.factory/design/`, the enforcing scripts or the ESLint
-  configuration, or drops a check from the `lint` script, against its merge base, unless
+  configuration, drops a check from the `lint` script or switches a guarded rule off with
+  an ESLint comment, against its merge base, unless
   the head is a `sync/` branch or it is a release from `develop` into `main`, and runs
   the check as it is at the merge base. The protected paths are fixed in the check, not read from a product file.
 - **Use.** Lint confines primitives (`@base-ui/react`, Radix), `motion`, icon sets other

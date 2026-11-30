@@ -11,9 +11,11 @@ changes or removes any of:
   `web/scripts/check-licenses.mjs`, `web/eslint.config.js` (the catalogue and token
   rules), this script and `.github/workflows/react.yml`.
 
-Lint cannot be switched off around them either: an added line under `web/` with an
-`eslint-disable` comment that names a catalogue or token rule (or names no rule), and any
-ESLint configuration file under `web/` besides `web/eslint.config.js`, fail the check.
+Lint cannot be switched off around them either: an added line under `web/` with an ESLint
+comment (`eslint-disable…` or an inline `/* eslint <rule>: … */` configuration) that names a
+guarded rule – the catalogue, token and import-boundary rules of the stack (ADR-0024,
+ADR-0031) – or that disables every rule, and any ESLint configuration file under `web/`
+besides `web/eslint.config.js`, fail the check.
 
 `web/package.json` may change (dependencies), but its `lint` script must stay exactly the
 script of the stack (ESLint without warnings, the token check, the catalogue check and the
@@ -50,7 +52,7 @@ PROTECTED_FILES = (
     "scripts/ci/check_catalogue_changes.py",
     ".github/workflows/react.yml",
 )
-# Rules that keep product code on the catalogue and the tokens (eslint.config.js).
+# Rules that keep product code on the catalogue, the tokens and the import boundaries.
 GUARDED_RULES = (
     "no-restricted-imports",
     "no-restricted-syntax",
@@ -58,7 +60,8 @@ GUARDED_RULES = (
     "better-tailwindcss/no-restricted-classes",
     "import-x/no-restricted-paths",
 )
-DISABLE = re.compile(r"eslint-disable(?:-next-line|-line)?\b(.*)")
+# An ESLint directive comment: eslint-disable[-line|-next-line] or an inline rule configuration.
+DIRECTIVE = re.compile(r"(?://|/\*)\s*(eslint(?:-disable(?:-next-line|-line)?)?)\b(.*)")
 ESLINT_CONFIG = re.compile(r"(^|/)(eslint\.config\.[cm]?[jt]s|\.eslintrc(\.[a-z]+)?)$")
 PACKAGE = "web/package.json"
 LINT = (
@@ -95,20 +98,24 @@ def lint_bypasses(merge_base: str, head: str, changed: list[str]) -> list[str]:
         for path in changed
         if path.startswith("web/") and path != "web/eslint.config.js" and ESLINT_CONFIG.search(path)
     ]
-    diff = git("diff", "--unified=0", "--no-renames", merge_base, head, "--", "web/")
+    diff = git("-c", "core.quotePath=false", "diff", "--unified=0", "--no-renames", merge_base, head,
+               "--", "web/")
     path = ""
     for line in diff.splitlines():
         if line.startswith("+++ "):
-            path = line[6:] if line.startswith("+++ b/") else ""
+            target = line[4:].strip('"')
+            path = target[2:] if target.startswith("b/") else ""
             continue
         if not line.startswith("+") or not path:
             continue
-        match = DISABLE.search(line)
+        match = DIRECTIVE.search(line)
         if not match:
             continue
-        named = match.group(1).split("*/")[0].split("--")[0]  # rule names, without the comment end
-        if not named.strip() or any(rule in named for rule in GUARDED_RULES):
-            problems.append(f"{path}: `{line[1:].strip()}` switches off a catalogue or token rule")
+        kind, rest = match.groups()
+        named = rest.split("*/")[0].split("--")[0]  # rule names, without the comment end
+        blanket = kind.startswith("eslint-disable") and not named.strip()
+        if blanket or any(rule in named for rule in GUARDED_RULES):
+            problems.append(f"{path}: `{line[1:].strip()}` switches off a guarded lint rule")
     return problems
 
 
@@ -157,7 +164,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 1
     if weakened:
-        print("Restore the lint script and remove the bypasses; the checks are owned by ai-factory-core.", file=sys.stderr)
+        print("Restore the lint script and remove the bypasses; the checks are owned by ai-factory-core.",
+              file=sys.stderr)
         return 1
     print(f"{PREFIX} ok (no catalogue, token or lock file changed)")
     return 0
