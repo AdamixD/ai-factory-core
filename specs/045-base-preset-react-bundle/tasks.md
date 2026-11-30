@@ -39,7 +39,7 @@
 
 ## Phase 7: Verification
 
-- [ ] T016 Run every check in `AGENTS.md` (including the drift check online and the `Init smoke` steps locally for both products, and the template smoke because `stacks/common/` changes) and record the result in the pull request description
+- [x] T016 Run every check in `AGENTS.md` (including the drift check online and the `Init smoke` steps locally for both products, and the template smoke because `stacks/common/` changes) and record the result in the pull request description
 - [x] T017 Review the presets against `writing-for-agents` rules (short, testable instructions; placeholders explained) and the constitution against ADR-0022..0026
 
 ## Dependencies
