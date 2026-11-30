@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-30
-decision-date:
+decision-date: 2026-11-30
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -91,6 +91,8 @@ blocks can be added when an agent needs one.
   undocumented for most fields.
 
 ## More Information
+- Accepted by the maintainer on 2026-11-30 (issue #55) after the implementation
+  merged in #54.
 - Issue #52, spec `specs/052-agent-target/`; decisions by the maintainer in
   feature grilling on 2026-11-30.
 - Refines ADR-0008, ADR-0017, ADR-0020 and ADR-0026; does not supersede them.
