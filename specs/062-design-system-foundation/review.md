@@ -95,9 +95,28 @@ R4-1 appears again as R5-2 (inline configuration comments), R4-3 as R5-1.
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
 | R5-1 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3 | The amendments during implementation (release exception, `motion` pin) still need the maintainer's explicit yes before merge. | open |
-| R5-2 | P2 | standards | scripts/ci/check_catalogue_changes.py:61 | VI, FR-20 | An inline configuration comment (`/* eslint no-restricted-imports: "off" */`) still switches the rules off; the check only looks for `eslint-disable`. | open |
-| R5-3 | P3 | standards | scripts/ci/check_catalogue_changes.py:102 | – | Quoted paths in `git diff` (`+++ "b/…"`) are not scanned. | open |
-| R5-4 | P3 | spec | scripts/ci/check_catalogue_changes.py:59 | I | The guarded rules include `import-x/no-restricted-paths` (feature boundaries, ADR-0024), but the docs call them catalogue or token rules. | open |
-| R5-5 | P3 | spec | docs/tech.md:187 | II | The docs and ADR-0031 do not say that init also refuses a `managed:` file inside the catalogue directories. | open |
+| R5-2 | P2 | standards | scripts/ci/check_catalogue_changes.py:61 | VI, FR-20 | An inline configuration comment (`/* eslint no-restricted-imports: "off" */`) still switches the rules off; the check only looks for `eslint-disable`. | fixed in `beab3a0` |
+| R5-3 | P3 | standards | scripts/ci/check_catalogue_changes.py:102 | – | Quoted paths in `git diff` (`+++ "b/…"`) are not scanned. | fixed in `beab3a0` |
+| R5-4 | P3 | spec | scripts/ci/check_catalogue_changes.py:59 | I | The guarded rules include `import-x/no-restricted-paths` (feature boundaries, ADR-0024), but the docs call them catalogue or token rules. | fixed in `beab3a0` |
+| R5-5 | P3 | spec | docs/tech.md:187 | II | The docs and ADR-0031 do not say that init also refuses a `managed:` file inside the catalogue directories. | fixed in `beab3a0` |
+
+Verdict: pass with remarks
+
+## Round 6 – 2026-11-30 – `beab3a0`
+
+Axes: spec, standards
+
+R5-1 appears again as R6-1.
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R6-1 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3 | The amendments during implementation still need the maintainer's explicit yes before merge. | open |
+| R6-2 | P2 | standards | scripts/ci/check_catalogue_changes.py:64 | VI, FR-20 | A directive in a block comment that starts on the next line (`/*` then `eslint-disable …`) is not detected. | open |
+| R6-3 | P3 | spec | docs/adr/ADR-0032-visual-foundation-base-ui-rhea-geist-dark-mode-and-motion.md:49 | II | "The motion tests measure transforms instead" is stale; Confirmation leaves out `e2e/catalogue.spec.ts`. | open |
+| R6-4 | P3 | spec | docs/requirements/requirements.md:37 | FR-20 | FR-20 says the lock covers the tokens; `.factory/design/` is protected by the CI check, not by the lock. | open |
+| R6-5 | P3 | spec | specs/062-design-system-foundation/tasks.md:53 | I | T023 is still unchecked. | open |
+| R6-6 | P3 | standards | stacks/react/template/eslint.config.js:86 | FR-20 | `.js` and `.jsx` files under `src/` escape the catalogue and token rules. | open |
+| R6-7 | P3 | standards | .gitattributes | – | Core does not keep the catalogue in LF, so a CRLF checkout of core writes CRLF hashes into products' locks. | open |
+| R6-8 | P3 | standards | stacks/react/template/e2e/tasks.spec.ts:78 | – | The test name "(the checks below can fail)" does not say what the test proves. | open |
 
 Verdict: pass with remarks
