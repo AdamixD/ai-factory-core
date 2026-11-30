@@ -82,11 +82,12 @@ export function build(design, dark, motion) {
   const rounded = Object.entries(design.rounded ?? {}).map(([name, v]) => [name, px(v, `rounded.${name}`)]);
   if (!rounded.some(([name]) => name === "lg")) throw new Error("rounded.lg is required: it is --radius");
   const unit = px(design.spacing?.["1"], "spacing.1");
-  for (const [name, value] of Object.entries(design.spacing ?? {})) {
+  const spacing = Object.entries(design.spacing ?? {}).map(([name, value]) => {
     if (px(value, `spacing.${name}`) !== unit * Number(name)) {
       throw new Error(`spacing.${name} must be ${unit * Number(name)}px (a multiple of spacing.1)`);
     }
-  }
+    return [name, unit * Number(name)];
+  });
   const durations = DURATIONS.map((name) => {
     const token = motion.duration?.[name];
     if (token?.$type !== "duration" || token.$value?.unit !== "ms") {
@@ -101,7 +102,7 @@ export function build(design, dark, motion) {
     }
     return [name, token.$value];
   });
-  return { light, dark: darkColours, typography, family: typography[0].family, rounded, unit, durations, easings };
+  return { light, dark: darkColours, typography, family: typography[0].family, rounded, unit, spacing, durations, easings };
 }
 
 // ---- writing -------------------------------------------------------------------------------
@@ -219,7 +220,9 @@ export function renderDtcg(tokens) {
       ]),
     ),
     radius: Object.fromEntries(tokens.rounded.map(([n, v]) => [n, { $type: "dimension", $value: { value: v, unit: "px" } }])),
-    spacing: { unit: { $type: "dimension", $value: { value: tokens.unit, unit: "px" } } },
+    spacing: Object.fromEntries(
+      tokens.spacing.map(([n, v]) => [n, { $type: "dimension", $value: { value: v, unit: "px" } }]),
+    ),
     duration: Object.fromEntries(
       tokens.durations.map(([n, v]) => [n, { $type: "duration", $value: { value: v, unit: "ms" } }]),
     ),

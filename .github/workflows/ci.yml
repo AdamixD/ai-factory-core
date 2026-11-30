@@ -188,6 +188,7 @@ jobs:
           test -f .factory/design/tokens/dark.tokens.json && test -f .factory/design/tokens/motion.tokens.json
           test -f scripts/ci/check_catalogue_changes.py && grep -q 'name: Catalogue' .github/workflows/react.yml
           test -f .claude/skills/af-ui/SKILL.md
+          grep -qF 'web/src/components/ui/** text eol=lf' .gitattributes
           # no product tokens: the only DESIGN.md is the managed one
           test "$(find . -name DESIGN.md -not -path './.factory/design/*' -not -path './node_modules/*' | wc -l)" -eq 0
           python3 - <<'PY'

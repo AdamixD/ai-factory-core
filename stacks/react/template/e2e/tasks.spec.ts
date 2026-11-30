@@ -4,6 +4,13 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 // Every page test ends with an accessibility scan (WCAG 2.1 A and AA); any violation
 // fails (ai-factory-core ADR-0024). The projects run each test in light and in dark mode.
 async function expectAccessible(page: Page) {
+  // scan the settled state, not a frame of an enter animation (looping ones never settle)
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+      .every((animation) => animation.playState !== "running"),
+  );
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(results.violations).toEqual([]);
 }

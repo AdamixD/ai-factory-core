@@ -28,16 +28,16 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ["sidebar-primary-foreground", "sidebar-primary"],
   ["sidebar-accent-foreground", "sidebar-accent"],
 ];
-// Text on the translucent surfaces of catalogue components at rest (the class names in
-// brackets): [text, surface token, its opacity, background under it]. Extend this list
-// when a catalogue component puts text on a new translucent surface.
-const COMPOSITE_PAIRS: Array<[string, string, number, string]> = [
-  ["destructive", "input", 0.5, "background"], // invalid Input, Select, Textarea text (bg-input/50)
-  ["destructive", "input", 0.5, "card"],
-  ["destructive", "destructive", 0.1, "background"], // destructive Badge and Button (bg-destructive/10)
-  ["destructive", "destructive", 0.1, "card"],
-  ["foreground", "input", 0.5, "card"],
-  ["muted-foreground", "input", 0.5, "card"], // placeholders
+// Text on the translucent surfaces of catalogue components at rest: [text, surface token,
+// its opacity in light mode, in dark mode, background under it]. Extend this list when a
+// catalogue component puts text on a new translucent surface.
+const COMPOSITE_PAIRS: Array<[string, string, number, number, string]> = [
+  ["destructive", "input", 0.5, 0.5, "background"], // invalid Input, Select, Textarea (bg-input/50)
+  ["destructive", "input", 0.5, 0.5, "card"],
+  ["destructive", "destructive", 0.1, 0.2, "background"], // Badge, Button (bg-destructive/10, dark:/20)
+  ["destructive", "destructive", 0.1, 0.2, "card"],
+  ["foreground", "input", 0.5, 0.5, "card"],
+  ["muted-foreground", "input", 0.5, 0.5, "card"], // placeholders
 ];
 // The focus indicator must reach 3:1 against the surfaces it appears on.
 const FOCUS_PAIRS: Array<[string, string]> = [
@@ -55,8 +55,8 @@ describe("organisation tokens", () => {
     it.each(TEXT_PAIRS)(`${mode}: %s on %s has at least 4.5:1`, (fg, bg) => {
       expect(contrast(tokens[mode][fg], tokens[mode][bg])).toBeGreaterThanOrEqual(4.5);
     });
-    it.each(COMPOSITE_PAIRS)(`${mode}: %s on %s/%s over %s has at least 4.5:1`, (fg, surface, alpha, bg) => {
-      const opacity = mode === "dark" && fg === "destructive" && surface === "destructive" ? 0.2 : alpha; // dark:bg-destructive/20
+    it.each(COMPOSITE_PAIRS)(`${mode}: %s on %s (%s light, %s dark) over %s has at least 4.5:1`, (fg, surface, light, dark, bg) => {
+      const opacity = mode === "light" ? light : dark;
       const ground = over(tokens[mode][surface], opacity * (tokens[mode][surface].alpha ?? 1), tokens[mode][bg]);
       expect(contrast(tokens[mode][fg], ground)).toBeGreaterThanOrEqual(4.5);
     });
@@ -88,5 +88,8 @@ describe("organisation tokens", () => {
     expect(Object.keys(dtcg.duration)).toEqual(["instant", "fast", "surface"]);
     expect(Object.keys(dtcg.easing)).toEqual(["standard", "enter", "exit"]);
     expect(dtcg.typography.sm.$value.fontSize).toEqual({ value: 13, unit: "px" });
+    expect(Object.keys(dtcg.spacing)).toEqual(tokens.spacing.map((entry: unknown[]) => entry[0]));
+    expect(dtcg.spacing["4"].$value).toEqual({ value: 16, unit: "px" });
+    expect(Object.keys(dtcg.radius)).toEqual(tokens.rounded.map((entry: unknown[]) => entry[0]));
   });
 });

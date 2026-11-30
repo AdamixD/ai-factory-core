@@ -7,7 +7,11 @@ into develop fails when, compared with its merge base, it adds, changes or remov
 - `web/src/components/ui/**` and `web/src/styles/**` (the catalogue and the stylesheet);
 - `.factory/ui.lock.json` (their hashes) and `.factory/design/**` (the organisation tokens);
 - the files that enforce them: `web/scripts/check-catalogue.mjs`, `web/scripts/tokens.mjs`,
-  this script and `.github/workflows/react.yml`.
+  `web/eslint.config.js` (the catalogue and token rules), this script and
+  `.github/workflows/react.yml`.
+
+`web/package.json` may change (dependencies), but its `lint` script must still run ESLint,
+the token check, the catalogue check and the licence gate.
 
 Changing the files and the lock together does not help: only a `sync/` branch (updates from
 core, ADR-0021) may change them. Pull requests into another branch (main) are skipped, as in
@@ -21,6 +25,7 @@ Exit code 0 = ok, 1 = protected files changed, 2 = usage or git error. Standard 
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 
@@ -32,8 +37,16 @@ PROTECTED_FILES = (
     ".factory/ui.lock.json",
     "web/scripts/check-catalogue.mjs",
     "web/scripts/tokens.mjs",
+    "web/eslint.config.js",
     "scripts/ci/check_catalogue_changes.py",
     ".github/workflows/react.yml",
+)
+PACKAGE = "web/package.json"
+LINT_STEPS = (
+    "eslint .",
+    "node scripts/tokens.mjs --check",
+    "node scripts/check-catalogue.mjs",
+    "node scripts/check-licenses.mjs",
 )
 
 
@@ -43,6 +56,19 @@ def git(*args: str) -> str:
 
 def protected(path: str) -> bool:
     return path.startswith(PROTECTED_DIRS) or path in PROTECTED_FILES
+
+
+def lint_problems(head: str) -> list[str]:
+    """Steps missing from the `lint` script of `web/package.json` at `head`."""
+    try:
+        package = json.loads(git("show", f"{head}:{PACKAGE}"))
+    except (subprocess.CalledProcessError, json.JSONDecodeError):
+        return [f"{PACKAGE} is missing or not valid JSON"]
+    lint = package.get("scripts", {}).get("lint", "") if isinstance(package, dict) else ""
+    lint = lint if isinstance(lint, str) else ""
+    steps = [step.strip() for step in lint.split("&&")]
+    missing = [step for step in LINT_STEPS if not any(part.startswith(step) for part in steps)]
+    return [f"{PACKAGE}: the lint script no longer runs `{step}`" for step in missing]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -66,6 +92,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{PREFIX} git {' '.join(exc.cmd[1:])} failed: {exc.stderr.strip()}", file=sys.stderr)
         return 2
     touched = sorted(path for path in changed if protected(path))
+    weakened = lint_problems(args.head) if PACKAGE in changed else []
+    if weakened:
+        for problem in weakened:
+            print(f"{PREFIX} {problem}", file=sys.stderr)
     if touched:
         print(
             f"{PREFIX} the UI catalogue and the organisation tokens are owned by ai-factory-core; "
@@ -79,6 +109,9 @@ def main(argv: list[str] | None = None) -> int:
             f"(updates arrive on a {SYNC_PREFIX} branch).",
             file=sys.stderr,
         )
+        return 1
+    if weakened:
+        print("Restore the lint script; the checks are owned by ai-factory-core.", file=sys.stderr)
         return 1
     print(f"{PREFIX} ok (no catalogue, token or lock file changed)")
     return 0

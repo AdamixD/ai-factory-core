@@ -50,8 +50,8 @@ channel and makes every deviation a failing check.
   inside an owned directory is an error.
 - **Protection.** Product lint (`check-catalogue.mjs`) fails on a changed, missing or
   added file in the owned directories; product CI (`Catalogue`) fails a pull request
-  that changes them, the lock, `.factory/design/` or the enforcing scripts against its
-  merge base, unless the head is a `sync/` branch, and runs the check as it is at the
+  that changes them, the lock, `.factory/design/`, the enforcing scripts or the ESLint
+  configuration, or drops a check from the `lint` script, against its merge base, unless the head is a `sync/` branch, and runs the check as it is at the
   merge base. The protected paths are fixed in the check, not read from a product file.
 - **Use.** Lint confines primitives (`@base-ui/react`, Radix), `motion`, icon sets other
   than `lucide-react` and other UI libraries to the catalogue, and rejects raw
@@ -113,6 +113,10 @@ channel and makes every deviation a failing check.
   2026-11-30" (research-agent).
 - Refines ADR-0021 (the catalogue rides the one channel) and ADR-0026 (`af-ui` is
   scoped `stack:react`); amends ADR-0024 (stack contract key `catalogue`, tokens from
-  managed files only). ADR-0015 (Impeccable) is decided in issue #61.
+  managed files only).
+- Narrows ADR-0015: the organisation `DESIGN.md` is authored in core by its maintainers
+  and no product has one, so Impeccable no longer owns or writes a `DESIGN.md`. Its
+  remaining role (evaluation and refinement within the catalogue, or none) is decided in
+  issue #61, which may supersede ADR-0015.
 - shadcn registry format: https://github.com/shadcn-ui/ui, CLI 4.23.1,
   `d24297f0208925d2a5efafbb29c3f293a9eb368f`, 2026-11-25.

@@ -46,7 +46,7 @@ Adds FR-20 and ADR-0031, ADR-0032 (proposed).
 - Q: Dark mode? → A: In v1: light and dark tokens, every catalogue component tested in both
   modes, a mode switch in the app shell. `@google/design.md` 0.4.0 has no light/dark groups (only
   its unreleased `main`), so dark values live in a token sidecar until a release has them.
-- Q: Motion? → A: CSS by default with five semantic tokens (three durations: instant, fast,
+- Q: Motion? → A: CSS by default with six semantic tokens (three durations: instant, fast,
   surface; three curves: standard, enter, exit), animating only transform and opacity, honouring
   reduced motion. The `motion` library only inside catalogue components (lazy, strict, reduced
   motion from the user's setting); lint forbids it in product features. View Transitions after
@@ -227,7 +227,7 @@ spacing and motion token in light and dark.
   interactive HTML elements that have a catalogue component; and every existing token rule stays.
 - **FR-005**: The organisation `DESIGN.md` v1 MUST define colours in OKLCH with shadcn semantic
   names, a typography scale for dense applications, one radius scale and spacing; a managed token
-  sidecar MUST hold dark-mode values and the five motion tokens until `@google/design.md` releases
+  sidecar MUST hold dark-mode values and the six motion tokens (three durations, three curves) until `@google/design.md` releases
   them; the stack MUST export both to the theme.
 - **FR-006**: Products MUST NOT have their own tokens: init writes no product `DESIGN.md`; the token
   export reads only managed files.

@@ -51,7 +51,7 @@ def _relative(value: object) -> PurePosixPath | None:
     if not isinstance(value, str) or not value or "\\" in value:
         return None
     path = PurePosixPath(value)
-    if path.is_absolute() or ".." in path.parts or "." in path.parts:
+    if path.is_absolute() or ".." in path.parts:
         return None
     return path
 
@@ -107,7 +107,8 @@ def load_catalogue(core: Path, stack_dir: Path, manifest: str, errors: list[str]
             value = raw.get(key, [])
             if not isinstance(value, list) or not all(isinstance(v, str) and v for v in value):
                 errors.append(f"{label}: {key} must be a list of names")
-        pending.append((name, raw.get("registryDependencies", []) if isinstance(raw.get("registryDependencies", []), list) else []))
+        registry_deps = raw.get("registryDependencies", [])
+        pending.append((name, registry_deps if isinstance(registry_deps, list) else []))
         files: list[CatalogueFile] = []
         entries = raw.get("files")
         if not isinstance(entries, list) or not entries:

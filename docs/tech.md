@@ -16,7 +16,7 @@
 | Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-10; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
 | Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`), `af-pr` (draft, gate, open on a yes) | FR-19; ADR-0030, ADR-0029 |
-| Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage), `af-prototype` (P1 build, P2 acceptance; stack `react`), `af-derive-model` (P3 data model and contract) | FR-12, FR-14, FR-15, FR-16; ADR-0025; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
+| Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage), `af-prototype` (P1 build, P2 acceptance; stack `react`), `af-ui` (compose screens from the UI catalogue, report gaps to core; stack `react`), `af-derive-model` (P3 data model and contract) | FR-12, FR-14, FR-15, FR-16, FR-20; ADR-0025, ADR-0031; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-11; ADR-0022, ADR-0024 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist), Vitest, Playwright with axe; npm with exact pins | FR-13, FR-20; ADR-0024, ADR-0031, ADR-0032; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
 | Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format, light colours in OKLCH, linted by `@google/design.md` 0.4.0) and the DTCG sidecars `design/tokens/dark.tokens.json` and `motion.tokens.json`; the stack's `scripts/tokens.mjs` generates `src/styles/tokens.css` and the DTCG export | managed into UI products as `.factory/design/`; core CI uploads the DTCG export (artefact `design-tokens-dtcg`); ADR-0031, ADR-0032 |
@@ -88,6 +88,11 @@ fails while it differs.
   `Catalogue` (`scripts/ci/check_catalogue_changes.py`, run as it is at the merge
   base) fails a pull request that changes the catalogue, the tokens, the lock or
   their checks, unless the branch is `sync/`.
+- The lock hashes bytes: the common `.gitattributes` keeps the catalogue files in LF on
+  every platform (`text eol=lf`), so `core.autocrlf` cannot break the hashes; a file
+  mode change is not a content change and passes.
+- `src/app/CatalogueShowcase.tsx` (template, at `/#catalogue`) renders every catalogue
+  component; `e2e/catalogue.spec.ts` scans each state with axe in light and dark.
 - Tokens: light colours, type scale (12/13/16/20/24/30 px, base 13), radii and the
   4 px unit in `DESIGN.md`; dark colours and motion (durations `instant` 100,
   `fast` 150, `surface` 200 ms; curves `standard`, `enter`, `exit`) in the
@@ -174,14 +179,20 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
 
 Stacks (ADR-0024): init refuses `--ui web` without a stack with `ui: true` and such
 a stack with `--ui none`, copies each selected stack's `managed:` files, and appends
-each stack's `sections/` to the common `docs/tech.md` and `docs/structure.md`.
+each stack's `sections/` to the common `docs/tech.md` and `docs/structure.md`. A stack
+with `catalogue:` (ADR-0031) also gets its catalogue items in `src/components/ui/` and
+`src/styles/` (with their modes), the generated index `src/components/ui/README.md`
+and `.factory/ui.lock.json`; a template file inside those directories is an error.
 
 Not in v0: Spec Kit drift and `Generated files` in products and tracking of managed files
-(product sync, F2.3). CI `Init smoke` creates a product (with network) and runs its
+(product sync, F2.3); only the UI catalogue is tracked, by its lock. CI `Init smoke`
+creates a product (with network) and runs its
 `Document IDs`, `Sources`, `Roadmap`, `Contract`, `Commit messages` and `Spec
 artefacts` checks, checks the constitution, the Sources section in the resolved
-spec template and the bundle record, then creates a `react` product and checks
-its plan and tasks sections and both bundles.
+spec template, the bundle record and the absence of a catalogue, then creates a
+`react` product and checks its plan and tasks sections, both bundles, the catalogue,
+its index and lock (every hash), the organisation tokens and that no product
+`DESIGN.md` exists.
 
 ## Source materials and CI `Sources` (FR-12, ADR-0023)
 Products keep source materials in `docs/sources/SRC-NN-<slug>/vN/` (`original.<ext>`,

@@ -1,6 +1,7 @@
 # Notice
 
-The components in this directory derive from shadcn/ui
+The components in this directory and the stylesheet `src/styles/shadcn.css` (copied
+unchanged from the `shadcn` package's `dist/tailwind.css`) derive from shadcn/ui
 (https://github.com/shadcn-ui/ui, CLI 4.23.1, commit d24297f0208925d2a5efafbb29c3f293a9eb368f),
 style `base-rhea`, and are distributed by ai-factory-core under its terms:
 

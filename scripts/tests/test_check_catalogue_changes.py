@@ -5,6 +5,7 @@ Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -17,7 +18,15 @@ ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.inva
        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
 
 
+LINT = ("eslint . --max-warnings=0 && node scripts/tokens.mjs --check && node scripts/check-catalogue.mjs"
+        " && node scripts/check-licenses.mjs")
+
+
 class CatalogueChanges(unittest.TestCase):
+    @staticmethod
+    def package(lint: str, **deps: str) -> str:
+        return json.dumps({"name": "web", "scripts": {"lint": lint}, "dependencies": deps}, indent=2) + "\n"
+
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
@@ -26,6 +35,7 @@ class CatalogueChanges(unittest.TestCase):
                     ".factory/design/DESIGN.md", "web/src/features/tasks/TasksPage.tsx", "web/scripts/tokens.mjs",
                     ".github/workflows/react.yml", "scripts/ci/check_catalogue_changes.py"):
             self.write(rel, "v1\n")
+        self.write("web/package.json", self.package(LINT))
         self.git("add", "-A")
         self.git("commit", "-q", "-m", "seed")
         self.git("switch", "-q", "-c", "feat/2-x")
@@ -84,7 +94,7 @@ class CatalogueChanges(unittest.TestCase):
         self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 1)
 
     def test_product_tokens_and_enforcement_files_fail(self) -> None:
-        for rel in ("web/src/styles/brand.css", ".factory/design/DESIGN.md", "web/scripts/tokens.mjs",
+        for rel in ("web/src/styles/brand.css", ".factory/design/DESIGN.md", "web/scripts/tokens.mjs", "web/eslint.config.js",
                     ".github/workflows/react.yml", "scripts/ci/check_catalogue_changes.py"):
             with self.subTest(rel=rel):
                 self.git("reset", "-q", "--hard", "develop")
@@ -92,6 +102,21 @@ class CatalogueChanges(unittest.TestCase):
                 done = self.run_check("--head-branch", "feat/2-x")
                 self.assertEqual(done.returncode, 1)
                 self.assertIn(rel, done.stderr)
+
+    def test_new_dependency_passes(self) -> None:
+        self.write("web/package.json", self.package(LINT, dayjs="1.11.0"))
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "feat: #2 add a dependency")
+        self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 0)
+
+    def test_weakened_lint_script_fails(self) -> None:
+        self.write("web/package.json", self.package("eslint . && node scripts/check-licenses.mjs"))
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "feat: #2 faster lint")
+        done = self.run_check("--head-branch", "feat/2-x")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("node scripts/tokens.mjs --check", done.stderr)
+        self.assertIn("node scripts/check-catalogue.mjs", done.stderr)
 
     def test_sync_branch_passes(self) -> None:
         self.change("web/src/components/ui/button.tsx", ".factory/ui.lock.json")

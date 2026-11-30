@@ -50,7 +50,7 @@ ai-factory-core/
 │                            `check_review_record.py` and others also run in products)
 ├── skills/                  source of skills (now: af-merge, af-grilling, af-requirements,
 │                            af-adr, af-handoff, af-code-review, af-pr; for products af-intake, af-roadmap,
-│                            af-prototype, af-derive-model; more in F1.4); `metadata.scope`
+│                            af-prototype, af-ui, af-derive-model; more in F1.4); `metadata.scope`
 │                            selects the repositories that get a skill (ADR-0026);
 │                            `evals/` of a skill stays in core (not generated)
 ├── agents/                  source of agents, one tool-neutral file `af-<name>.md` each

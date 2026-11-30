@@ -5,3 +5,8 @@ docs/requirements/requirements.md merge=union
 docs/requirements/changes.md merge=union
 docs/adr/README.md merge=union
 docs/sources/README.md merge=union
+
+# UI catalogue and organisation tokens (ADR-0031): the lock hashes bytes, so these files
+# keep LF on every platform (also with core.autocrlf on Windows).
+web/src/components/ui/** text eol=lf
+web/src/styles/** text eol=lf

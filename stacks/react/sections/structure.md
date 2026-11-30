@@ -9,7 +9,8 @@ web/
 ├── e2e/                     Playwright tests, each ending with an axe scan
 └── src/
     ├── main.tsx             starts MSW and calls app/bootstrap.tsx (an error panel if mocks fail)
-    ├── app/                 composition: shell, routing, providers
+    ├── app/                 composition: shell, routing, providers; CatalogueShowcase.tsx
+    │                        (every catalogue component, at /#catalogue)
     ├── features/<feature>/  one directory per feature: components, hooks, its own api calls
     ├── domain/              Zod schemas and types shared by api, mocks and tests
     ├── api/                 shared API client (parses with domain schemas)
@@ -31,8 +32,8 @@ web/
 - `src/components/ui/` and `src/styles/` belong to ai-factory-core (FR-20,
   ADR-0031): `factory init` (later product sync) writes them with
   `../.factory/ui.lock.json`; lint fails when a file there is changed, added or
-  removed, and the `Catalogue` job fails a pull request that changes them outside
-  a `sync/` branch. A missing component, variant, icon or token is requested from
+  removed, and the `Catalogue` job fails a pull request that changes them, the token
+  files, `eslint.config.js` or the checks of `npm run lint`, outside a `sync/` branch. A missing component, variant, icon or token is requested from
   ai-factory-core (skill `af-ui`).
 - Screens compose catalogue components: no primitives, `motion`, other icon sets
   or UI libraries, and no raw `<button>`, `<input>`, `<select>`, `<textarea>` or

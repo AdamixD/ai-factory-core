@@ -5,6 +5,7 @@
 // OFL-1.1. A missing or
 // any other licence fails. Legal approval stays with each organisation's policy.
 import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 const PERMISSIVE = new Set([
   "MIT", "MIT-0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "CC0-1.0", "BlueOak-1.0.0", "Unlicense",
@@ -13,7 +14,7 @@ const DEV_ONLY = new Set(["MPL-2.0", "CC-BY-4.0", "Python-2.0"]);
 // Fonts: the SIL Open Font License allows bundling and self-hosting the font files; it is
 // accepted only for font packages (ai-factory-core ADR-0032).
 const FONT_ONLY = new Set(["OFL-1.1"]);
-const FONT_PACKAGE = /^@fontsource(-variable)?\//;
+export const FONT_PACKAGE = /^@fontsource(-variable)?\//;
 // Packages whose lockfile entry lacks a licence, reviewed by hand. Keyed by
 // name@version, so an upgrade must be reviewed again.
 const EXCEPTIONS = {
@@ -27,7 +28,7 @@ const EXCEPTIONS = {
   },
 };
 
-function allowed(expression, dev, font) {
+export function allowed(expression, dev, font) {
   // SPDX: "(A OR B)" passes when one side passes; "A AND B" needs both.
   const text = expression.replace(/[()]/g, " ").trim();
   if (/\sAND\s/.test(text)) return text.split(/\s+AND\s+/).every((part) => allowed(part, dev, font));
@@ -36,22 +37,29 @@ function allowed(expression, dev, font) {
     .some((id) => PERMISSIVE.has(id) || (dev && DEV_ONLY.has(id)) || (font && FONT_ONLY.has(id)));
 }
 
-const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
-const problems = [];
-let count = 0;
-for (const [path, meta] of Object.entries(lock.packages ?? {})) {
-  if (!path) continue; // the project itself
-  const name = path.slice(path.lastIndexOf("node_modules/") + "node_modules/".length);
-  const dev = meta.dev === true || meta.devOptional === true;
-  const license = meta.license ?? EXCEPTIONS[`${name}@${meta.version}`]?.license;
-  count += 1;
-  if (typeof license !== "string" || !allowed(license, dev, FONT_PACKAGE.test(name))) {
-    problems.push(`${name}@${meta.version}: ${license ?? "no licence"} (${dev ? "development" : "runtime"} dependency)`);
+/** Packages of a package-lock.json object whose licence is not allowed. */
+export function licenceProblems(lock) {
+  const problems = [];
+  for (const [path, meta] of Object.entries(lock.packages ?? {})) {
+    if (!path) continue; // the project itself
+    const name = path.slice(path.lastIndexOf("node_modules/") + "node_modules/".length);
+    const dev = meta.dev === true || meta.devOptional === true;
+    const license = meta.license ?? EXCEPTIONS[`${name}@${meta.version}`]?.license;
+    if (typeof license !== "string" || !allowed(license, dev, FONT_PACKAGE.test(name))) {
+      problems.push(`${name}@${meta.version}: ${license ?? "no licence"} (${dev ? "development" : "runtime"} dependency)`);
+    }
+  }
+  return problems;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
+  const problems = licenceProblems(lock);
+  if (problems.length) {
+    console.error("Licences outside the allow-list (scripts/check-licenses.mjs):");
+    for (const problem of problems) console.error(`  ${problem}`);
+    process.exitCode = 1;
+  } else {
+    console.log(`licences ok: ${Object.keys(lock.packages ?? {}).length - 1} packages`);
   }
 }
-if (problems.length) {
-  console.error("Licences outside the allow-list (scripts/check-licenses.mjs):");
-  for (const problem of problems) console.error(`  ${problem}`);
-  process.exit(1);
-}
-console.log(`licences ok: ${count} packages`);

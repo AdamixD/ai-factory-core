@@ -55,8 +55,9 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
     try {
       if (next === "system") window.sessionStorage.removeItem(STORAGE_KEY)
       else window.sessionStorage.setItem(STORAGE_KEY, next)
-    } catch {
-      // storage unavailable: the choice lasts until the page reloads
+    } catch (error) {
+      // storage unavailable: the choice still applies until the page reloads
+      console.warn("The colour mode could not be kept for the session.", error)
     }
     setThemeState(next)
   }, [])
