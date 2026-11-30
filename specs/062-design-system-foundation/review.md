@@ -198,11 +198,26 @@ R10-1 appears again as R11-1, R10-2 as R11-2.
 |---|---|---|---|---|---|---|
 | R11-1 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3, FR-003, FR-012 | The amendments during implementation (release exception, reach of the `Catalogue` job, `motion` not pinned) still need the maintainer's explicit yes before merge. | open |
 | R11-2 | P2 | spec | docs/adr/ADR-0031-design-system-catalogue-owned-by-core.md:127 | VII, ADR-0024, ADR-0015 | ADR-0031 amends accepted ADR-0024 and narrows accepted ADR-0015 while it is only `proposed`. | open |
-| R11-3 | P2 | standards | stacks/react/template/eslint.rules.test.ts:107 | ADR-0024, FR-004 | No test covers the template-literal branch of the stylesheet-link selector. | open |
-| R11-4 | P3 | spec | stacks/react/sections/tech.md:30 | II | The product docs present `npm run tokens` as a comparison; it rewrites a catalogue file (`npm run tokens -- --check` compares). | open |
-| R11-5 | P3 | spec | stacks/react/sections/structure.md:59 | AC US4/2, AC US4/3 | Removing the reference slice deletes the only mode-toggle and reduced-motion e2e tests, without a warning. | open |
-| R11-6 | P3 | standards | stacks/react/template/scripts/tokens.mjs:43 | – | `design/` in core and `.factory/design/` in products are not held to LF; a CRLF checkout breaks the frontmatter parse. | open |
-| R11-7 | P3 | standards | stacks/react/template/scripts/tokens.mjs:204 | – | `renderDtcg` repeats the font fallback lists, and the mono list has drifted. | open |
-| R11-8 | P3 | standards | stacks/react/template/src/app/CatalogueShowcase.tsx:47 | – | Section ids come from titles; a title with a space breaks `aria-labelledby`. | open |
+| R11-3 | P2 | standards | stacks/react/template/eslint.rules.test.ts:107 | ADR-0024, FR-004 | No test covers the template-literal branch of the stylesheet-link selector. | fixed in `a282dab` |
+| R11-4 | P3 | spec | stacks/react/sections/tech.md:30 | II | The product docs present `npm run tokens` as a comparison; it rewrites a catalogue file (`npm run tokens -- --check` compares). | fixed in `a282dab` |
+| R11-5 | P3 | spec | stacks/react/sections/structure.md:59 | AC US4/2, AC US4/3 | Removing the reference slice deletes the only mode-toggle and reduced-motion e2e tests, without a warning. | fixed in `a282dab` |
+| R11-6 | P3 | standards | stacks/react/template/scripts/tokens.mjs:43 | – | `design/` in core and `.factory/design/` in products are not held to LF; a CRLF checkout breaks the frontmatter parse. | fixed in `a282dab` |
+| R11-7 | P3 | standards | stacks/react/template/scripts/tokens.mjs:204 | – | `renderDtcg` repeats the font fallback lists, and the mono list has drifted. | fixed in `a282dab` |
+| R11-8 | P3 | standards | stacks/react/template/src/app/CatalogueShowcase.tsx:47 | – | Section ids come from titles; a title with a space breaks `aria-labelledby`. | fixed in `a282dab` |
+
+Verdict: pass with remarks
+
+## Round 12 – 2026-11-30 – `a282dab`
+
+Axes: spec, standards
+
+R11-1 appears again as R12-1, R11-2 as R12-2.
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R12-1 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3, FR-003, FR-012 | The amendments during implementation (release exception, reach of the `Catalogue` job, `motion` not pinned) wait for the maintainer's explicit yes before merge. | open |
+| R12-2 | P2 | spec | docs/adr/ADR-0031-design-system-catalogue-owned-by-core.md:127 | VII, ADR-0024, ADR-0015 | ADR-0031 amends accepted ADR-0024 and narrows accepted ADR-0015 while it is only `proposed`. | open |
+| R12-3 | P3 | standards | stacks/react/template/scripts/tokens.mjs:296 | FR-20 | On a mismatch, `--check` tells a product developer to run `npm run tokens`, which rewrites a protected catalogue file. | open |
+| R12-4 | P3 | spec | docs/tech.md:95 | II | `docs/tech.md` and `docs/structure.md` describe LF only for the catalogue, not for `design/` and `.factory/design/`. | open |
 
 Verdict: pass with remarks
