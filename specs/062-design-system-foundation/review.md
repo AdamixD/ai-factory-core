@@ -111,12 +111,28 @@ R5-1 appears again as R6-1.
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
 | R6-1 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3 | The amendments during implementation still need the maintainer's explicit yes before merge. | open |
-| R6-2 | P2 | standards | scripts/ci/check_catalogue_changes.py:64 | VI, FR-20 | A directive in a block comment that starts on the next line (`/*` then `eslint-disable …`) is not detected. | open |
-| R6-3 | P3 | spec | docs/adr/ADR-0032-visual-foundation-base-ui-rhea-geist-dark-mode-and-motion.md:49 | II | "The motion tests measure transforms instead" is stale; Confirmation leaves out `e2e/catalogue.spec.ts`. | open |
-| R6-4 | P3 | spec | docs/requirements/requirements.md:37 | FR-20 | FR-20 says the lock covers the tokens; `.factory/design/` is protected by the CI check, not by the lock. | open |
-| R6-5 | P3 | spec | specs/062-design-system-foundation/tasks.md:53 | I | T023 is still unchecked. | open |
-| R6-6 | P3 | standards | stacks/react/template/eslint.config.js:86 | FR-20 | `.js` and `.jsx` files under `src/` escape the catalogue and token rules. | open |
-| R6-7 | P3 | standards | .gitattributes | – | Core does not keep the catalogue in LF, so a CRLF checkout of core writes CRLF hashes into products' locks. | open |
-| R6-8 | P3 | standards | stacks/react/template/e2e/tasks.spec.ts:78 | – | The test name "(the checks below can fail)" does not say what the test proves. | open |
+| R6-2 | P2 | standards | scripts/ci/check_catalogue_changes.py:64 | VI, FR-20 | A directive in a block comment that starts on the next line (`/*` then `eslint-disable …`) is not detected. | fixed in `733af7a` |
+| R6-3 | P3 | spec | docs/adr/ADR-0032-visual-foundation-base-ui-rhea-geist-dark-mode-and-motion.md:49 | II | "The motion tests measure transforms instead" is stale; Confirmation leaves out `e2e/catalogue.spec.ts`. | fixed in `733af7a` |
+| R6-4 | P3 | spec | docs/requirements/requirements.md:37 | FR-20 | FR-20 says the lock covers the tokens; `.factory/design/` is protected by the CI check, not by the lock. | fixed in `733af7a` |
+| R6-5 | P3 | spec | specs/062-design-system-foundation/tasks.md:53 | I | T023 is still unchecked. | fixed in `733af7a` |
+| R6-6 | P3 | standards | stacks/react/template/eslint.config.js:86 | FR-20 | `.js` and `.jsx` files under `src/` escape the catalogue and token rules. | fixed in `733af7a` |
+| R6-7 | P3 | standards | .gitattributes | – | Core does not keep the catalogue in LF, so a CRLF checkout of core writes CRLF hashes into products' locks. | fixed in `733af7a` |
+| R6-8 | P3 | standards | stacks/react/template/e2e/tasks.spec.ts:78 | – | The test name "(the checks below can fail)" does not say what the test proves. | fixed in `733af7a` |
+
+Verdict: pass with remarks
+
+## Round 7 – 2026-11-30 – `733af7a`
+
+Axes: spec, standards
+
+R6-1 appears again as R7-1.
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R7-1 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3 | The amendments during implementation still need the maintainer's explicit yes before merge. | open |
+| R7-2 | P2 | standards | scripts/ci/check_catalogue_changes.py:66 | VI, FR-20 | The comment scan takes `//` and `/*` inside string literals for comments, so a directive after such a string is missed (a regression from the line scan). | open |
+| R7-3 | P2 | standards | stacks/react/template/eslint.config.js:42 | VI, FR-006, FR-20 | A CSS file outside `src/styles/` or a `<style>` in `index.html` can override the organisation token values. | open |
+| R7-4 | P3 | standards | stacks/react/template/eslint.config.js:86 | FR-20 | `.mjs`, `.cjs`, `.mts` and `.cts` files under `src/` escape the catalogue, token and boundary rules. | open |
+| R7-5 | P3 | spec | docs/structure.md:41 | II | `docs/structure.md` describes the core `.gitattributes` as holding only `merge=union`. | open |
 
 Verdict: pass with remarks
