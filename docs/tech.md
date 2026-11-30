@@ -18,8 +18,8 @@
 | Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`), `af-pr` (draft, gate, open on a yes) | FR-19; ADR-0030, ADR-0029 |
 | Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage), `af-prototype` (P1 build, P2 acceptance; stack `react`), `af-derive-model` (P3 data model and contract) | FR-12, FR-14, FR-15, FR-16; ADR-0025; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-11; ADR-0022, ADR-0024 |
-| Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, shadcn/ui, Vitest, Playwright with axe; npm with exact pins | FR-13; ADR-0024; template in `stacks/react/template/`, pins below |
-| Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format), exported by `@google/design.md` 0.4.0 | managed into UI products as `.factory/design/DESIGN.md` |
+| Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist), Vitest, Playwright with axe; npm with exact pins | FR-13, FR-20; ADR-0024, ADR-0031, ADR-0032; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
+| Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format, light colours in OKLCH, linted by `@google/design.md` 0.4.0) and the DTCG sidecars `design/tokens/dark.tokens.json` and `motion.tokens.json`; the stack's `scripts/tokens.mjs` generates `src/styles/tokens.css` and the DTCG export | managed into UI products as `.factory/design/`; core CI uploads the DTCG export (artefact `design-tokens-dtcg`); ADR-0031, ADR-0032 |
 | Product checks | `check_roadmap.py` (CI `Roadmap`), `check_contract.py` (CI `Contract`), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx` | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
 | Document conversion (in products) | MarkItDown 0.1.9 (MIT) through `uvx`, called by `af-intake`; EML with a standard-library script | ADR-0023; no OCR |
 | Products' target platform | Azure | relevant to stack packages, not to core itself |
@@ -32,7 +32,7 @@
 
 ## Stack packages and the template smoke (ADR-0024)
 A stack package is `stacks/<name>/` with `stack.yaml` (`schema`, `directory`, `ui`,
-`file-classes`, `managed`, `smoke`), `sections/tech.md` and `sections/structure.md`
+`file-classes`, `managed`, `smoke`, and for a UI stack `catalogue`, ADR-0031), `sections/tech.md` and `sections/structure.md`
 (appended by init to the product's `docs/` files) and `template/` (copied once to
 the directory). `uv run generator/stack_smoke.py --stack <name> <product>` runs the
 `smoke:` commands in `<product>/<directory>` and stops at the first failure. CI
@@ -53,27 +53,54 @@ the full table with release dates and commits is in
 | zod | 4.6.7 | 2026-10-12 | v4.6.7 `b500a2ee` |
 | msw | 3.0.8 | 2026-11-26 | v3.0.8 `0f87d469` |
 | tailwindcss, @tailwindcss/vite | 4.3.5 | 2026-11-06 | v4.3.5 `9b2c925c` |
-| shadcn (CLI) / cn | 4.23.1 / 0.5.2 | 2026-11-25 / 2026-11-02 | `d24297f0` / `b6a8dbe5` |
+| shadcn (CLI, authoring the catalogue in core only) / cn | 4.23.1 / 0.5.2 | 2026-11-25 / 2026-11-02 | `d24297f0` / `b6a8dbe5` |
+| @base-ui/react | 1.9.0 | 2026-10-09 | v1.9.0 `ad7ecda5` |
+| @fontsource-variable/geist (OFL-1.1) | 5.3.0 | 2026-07-19 | fontsource/font-files `02b28c06` |
+| yaml (DESIGN.md frontmatter in `tokens.mjs`) | 2.9.1 (already in the lockfile, now a direct pin) | 2026-09-11 | `1440ecd3` |
 | vitest / jsdom | 5.1.2 / 31.0.1 | 2026-11-25 / 2026-11-13 | v5.1.2 `a718e121` / v31.0.1 `b76da26f` |
 | @playwright/test / @axe-core/playwright | 1.65.1 / 4.14.1 | 2026-11-13 / 2026-11-24 | v1.65.1 `bbd94834` / v4.14.1 `722c21c1` |
 | eslint / typescript-eslint | 10.16.0 / 8.74.0 | 2026-11-27 / 2026-11-23 | v10.16.0 `e369c141` / v8.74.0 `5987e7c9` |
 | eslint-plugin-import-x / eslint-plugin-better-tailwindcss | 4.18.1 / 4.11.0 | 2026-11-09 | v4.18.1 `522c2c25` / v4.11.0 `d2cc5d2e` |
 | @google/design.md | 0.4.0 | 2026-07-27 | `9bf8eae6` |
 | actions/setup-node | v7.1.0 | 2026-10-08 | `949feb24` |
+| actions/upload-artifact | v7.0.2 | 2026-10-07 | `cf430e03` |
 
 An upgrade is a pull request: `npm install <pkg>@<version>` in a product made by
 init (the template has no `.factory/` next to it), copy `package.json` and
 `package-lock.json` back, update this table, and pass `Template smoke`.
-New shadcn components: `npx shadcn@4.23.1 add <name>` in such a product, then copy
-`src/components/ui/<name>.tsx` back; replace colours outside the tokens (lint
-reports them, for example `text-white`).
+Catalogue components are authored in core, never in a product: the procedure (the
+pinned CLI in a scratch directory, `postprocess.py` for the motion tokens, the
+registry entry) is in `stacks/react/catalogue/README.md`. After a change to the
+catalogue or to `design/`, regenerate `catalogue/styles/tokens.css` with
+`npm run tokens` in a product made by init and copy it back; `Template smoke`
+fails while it differs.
+
+### UI catalogue and organisation tokens (ADR-0031, ADR-0032)
+- `stacks/react/catalogue/registry.json` (shadcn registry format) lists the items;
+  `stack.yaml` names it (`catalogue:`). `factory init` copies them to
+  `web/src/components/ui/` and `web/src/styles/`, generates the index
+  `web/src/components/ui/README.md` and writes `.factory/ui.lock.json` (SHA-256 per
+  file, core commit). `generator/factory/catalogue.py` validates the manifest.
+- Products' lint: `scripts/check-catalogue.mjs` (the owned directories equal the
+  lock), `scripts/tokens.mjs --check` (tokens.css equals the generated export;
+  `DESIGN.md` has no lint error) and the ESLint rules confining primitives,
+  `motion`, icon sets and UI libraries to the catalogue. Products' CI: job
+  `Catalogue` (`scripts/ci/check_catalogue_changes.py`, run as it is at the merge
+  base) fails a pull request that changes the catalogue, the tokens, the lock or
+  their checks, unless the branch is `sync/`.
+- Tokens: light colours, type scale (12/13/16/20/24/30 px, base 13), radii and the
+  4 px unit in `DESIGN.md`; dark colours and motion (durations `instant` 100,
+  `fast` 150, `surface` 200 ms; curves `standard`, `enter`, `exit`) in the
+  sidecars. `tokens.rules.test.ts` checks 4.5:1 for text pairs (also on the
+  catalogue's translucent surfaces) and 3:1 for the focus ring in both modes.
 
 ### Licence gate
 `scripts/check-licenses.mjs` in the template reads `package-lock.json`: runtime
 dependencies only permissive licences, development dependencies also MPL-2.0
 (`@axe-core/playwright`), CC-BY-4.0 and Python-2.0; exceptions per `name@version`
 with evidence (`@google/design.md@0.4.0` – Apache-2.0 in its repository;
-`format@0.2.2` – legacy `licenses` field). ADR-0024.
+`format@0.2.2` – legacy `licenses` field); font packages (`@fontsource/*`,
+`@fontsource-variable/*`) may be OFL-1.1 (ADR-0032). ADR-0024.
 
 ## Generator `factory sync` v0 (ADR-0016, ADR-0017, ADR-0020)
 `uv run generator/factory_sync.py` reads `policies/<domain>/POLICY.md`, `skills/af-*/`,

@@ -181,3 +181,26 @@ stack (D) → CI check, skill, docs (E) → all checks, Init smoke, Template smo
   pilot products are not created yet.
 - `shadcn` as a runtime dependency only for `shadcn/tailwind.css`: if that becomes a problem,
   `eject` the CSS into the catalogue (documented option).
+
+## Implementation notes (deviations from the plan, 2026-11-30)
+- **The stylesheet is part of the catalogue.** `globals.css` and `tokens.css` are catalogue
+  items with targets in `src/styles/`, covered by the lock and the `Catalogue` job like the
+  components. Otherwise a product could declare its own `@theme` tokens in `globals.css` and
+  pass lint, against FR-006.
+- **No `shadcn` package in products.** The `shadcn` package carries the CLI (32 dependencies,
+  among them an MCP server and network clients); only its `dist/tailwind.css` is needed. It is
+  copied unchanged into `catalogue/styles/shadcn.css` (the "eject" option of the Risks
+  section), so products install no part of the CLI.
+- **Protected paths.** The `Catalogue` job also protects `.factory/design/`, the enforcing
+  scripts (`web/scripts/check-catalogue.mjs`, `web/scripts/tokens.mjs`, the check itself) and
+  `.github/workflows/react.yml`, and runs the check as it is at the merge base.
+- **Contrast checks.** The token test covers text pairs (4.5:1), text on the catalogue's
+  translucent surfaces (composited as a browser does) and the focus ring (3:1). Borders are
+  low-contrast separators: rhea identifies controls by their fill and label, so a 3:1 border
+  rule is not applied. The `af-ui` evals found `destructive` text at 4.26:1 on an invalid
+  field; the token was darkened (Tailwind red-700) and the composite pairs added.
+- **Motion defaults.** Besides replacing literal values in components, the generated
+  stylesheet sets the default duration and easing of enter and exit animations and of
+  transitions from the tokens, so components without explicit classes follow them too.
+- **DTCG export** groups colours as `light.color` and `dark.color`; DTCG 2025.10 has no mode
+  construct.
