@@ -11,10 +11,12 @@ changes or removes any of:
   `web/scripts/check-licenses.mjs`, `web/eslint.config.js` (the catalogue and token
   rules), this script and `.github/workflows/react.yml`.
 
-`web/package.json` may change (dependencies), but its `lint` script must stay exactly the
-script of the stack: ESLint without warnings, with `--no-inline-config` (no comment can switch
-a rule off) and `-c eslint.config.js` (no nested configuration applies), then the token
-check, the catalogue check and the licence gate. So no check can be removed or neutralised.
+`web/package.json` may change (dependencies), but its `scripts` must stay exactly the
+stack's: the `lint` script runs ESLint without warnings, with `--no-inline-config` (no comment
+can switch a rule off) and `-c eslint.config.js` (no nested configuration applies), then the
+token check, the catalogue check and the licence gate; and no other script (such as a
+`prelint` or an install lifecycle script) can run before them in CI. Other build
+configuration (`vite.config.ts`, dependencies) is left to review (ADR-0031).
 
 Changing the files and the lock together does not help: only a `sync/` branch (updates from
 core, ADR-0021) may change them. A release pull request from `develop` into `main` is
@@ -51,6 +53,18 @@ LINT = (
     "eslint . --max-warnings=0 --no-inline-config -c eslint.config.js && node scripts/tokens.mjs --check"
     " && node scripts/check-catalogue.mjs && node scripts/check-licenses.mjs"
 )
+# The npm scripts of the stack template (stacks/react/template/package.json; a core test keeps
+# them equal).
+SCRIPTS = {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "lint": LINT,
+    "tokens": "node scripts/tokens.mjs",
+}
 
 
 def git(*args: str) -> str:
@@ -62,16 +76,21 @@ def protected(path: str) -> bool:
 
 
 def lint_problems(head: str) -> list[str]:
-    """Why the `lint` script of `web/package.json` at `head` is not the stack's (empty when it is)."""
+    """Why the `scripts` of `web/package.json` at `head` are not the stack's (empty when they are)."""
     try:
         package = json.loads(git("show", f"{head}:{PACKAGE}"))
     except (subprocess.CalledProcessError, json.JSONDecodeError):
         return [f"{PACKAGE} is missing or not valid JSON"]
     scripts = package.get("scripts") if isinstance(package, dict) else None
-    lint = scripts.get("lint") if isinstance(scripts, dict) else None
-    if lint != LINT:
-        return [f"{PACKAGE}: the lint script must be `{LINT}`, found `{lint}`"]
-    return []
+    scripts = scripts if isinstance(scripts, dict) else {}
+    problems = []
+    if scripts.get("lint") != LINT:
+        problems.append(f"{PACKAGE}: the lint script must be `{LINT}`, found `{scripts.get('lint')}`")
+    for name in sorted(set(scripts) | set(SCRIPTS)):
+        if name != "lint" and scripts.get(name) != SCRIPTS.get(name):
+            expected, found = SCRIPTS.get(name), scripts.get(name)
+            problems.append(f"{PACKAGE}: the script `{name}` must be `{expected}`, found `{found}`")
+    return problems
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -115,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 1
     if weakened:
-        print("Restore the lint script; the checks are owned by ai-factory-core.", file=sys.stderr)
+        print("Restore the npm scripts; the checks are owned by ai-factory-core.", file=sys.stderr)
         return 1
     print(f"{PREFIX} ok (no catalogue, token or lock file changed)")
     return 0

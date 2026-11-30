@@ -136,6 +136,11 @@ describe("catalogue rules of the stack", () => {
     ).toContain("no-restricted-imports");
   });
 
+  it("allows a link that is not a stylesheet", async () => {
+    const code = 'export const A = () => <link rel="icon" href="/favicon.svg" />;\n';
+    expect(await rulesFor("src/features/tasks/Probe.tsx", code)).not.toContain("no-restricted-syntax");
+  });
+
   it("does not take font-black for a colour", async () => {
     expect(
       await rulesFor("src/features/tasks/Probe.tsx", 'export const A = () => <p className="font-black">x</p>;\n'),

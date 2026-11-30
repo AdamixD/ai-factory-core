@@ -73,9 +73,15 @@ const rawElements = [
   selector: `JSXOpeningElement[name.name='${element}']`,
   message: `Use ${component} instead of a raw <${element}> (ai-factory-core UI catalogue).`,
 }));
-const styleElements = ["style", "link"].map((element) => ({
-  selector: `JSXOpeningElement[name.name='${element}']`,
-  message: `No <${element}> for styles: they come only from the catalogue stylesheet (src/styles/).`,
+const styleElements = [
+  { selector: "JSXOpeningElement[name.name='style']", element: "<style>" },
+  {
+    selector: "JSXOpeningElement[name.name='link']:has(JSXAttribute[name.name='rel'][value.value=/stylesheet/i])",
+    element: '<link rel="stylesheet">',
+  },
+].map(({ selector, element }) => ({
+  selector,
+  message: `No ${element}: styles come only from the catalogue stylesheet (src/styles/).`,
 }));
 const tokenSyntax = [
   { selector: `Literal[value=${colourLiteral}]`, message: "Colour literals bypass the design tokens; use a theme class." },

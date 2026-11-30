@@ -24,8 +24,10 @@ LINT = ("eslint . --max-warnings=0 --no-inline-config -c eslint.config.js && nod
 
 class CatalogueChanges(unittest.TestCase):
     @staticmethod
-    def package(lint: str, **deps: str) -> str:
-        return json.dumps({"name": "web", "scripts": {"lint": lint}, "dependencies": deps}, indent=2) + "\n"
+    def package(lint: str, extra: dict[str, str] | None = None, **deps: str) -> str:
+        template = json.loads((CHECK.parents[2] / "stacks/react/template/package.json").read_text(encoding="utf-8"))
+        scripts = {**template["scripts"], "lint": lint, **(extra or {})}
+        return json.dumps({"name": "web", "scripts": scripts, "dependencies": deps}, indent=2) + "\n"
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -127,6 +129,17 @@ class CatalogueChanges(unittest.TestCase):
                 self.assertEqual(done.returncode, 1)
                 self.assertIn("the lint script must be", done.stderr)
 
+    def test_added_lifecycle_script_fails(self) -> None:
+        for name in ("prelint", "postinstall", "prepare"):
+            with self.subTest(name=name):
+                self.git("reset", "-q", "--hard", "develop")
+                self.write("web/package.json", self.package(LINT, {name: "echo 'export default []' > eslint.config.js"}))
+                self.git("add", "-A")
+                self.git("commit", "-q", "-m", "feat: #2 script")
+                done = self.run_check("--head-branch", "feat/2-x")
+                self.assertEqual(done.returncode, 1)
+                self.assertIn(f"the script `{name}` must be", done.stderr)
+
     def test_sync_branch_passes(self) -> None:
         self.change("web/src/components/ui/button.tsx", ".factory/ui.lock.json")
         done = self.run_check("--head-branch", "sync/core-abc123")
@@ -160,6 +173,7 @@ class CatalogueChanges(unittest.TestCase):
         spec.loader.exec_module(module)
         template = json.loads((CHECK.parents[2] / "stacks/react/template/package.json").read_text(encoding="utf-8"))
         self.assertEqual(module.LINT, template["scripts"]["lint"])
+        self.assertEqual(module.SCRIPTS, template["scripts"])
         self.assertEqual(LINT, module.LINT)
 
     def test_bad_base_is_a_usage_error(self) -> None:

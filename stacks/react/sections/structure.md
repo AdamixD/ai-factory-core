@@ -40,7 +40,9 @@ web/
   or UI libraries, and no raw `<button>`, `<input>`, `<select>`, `<textarea>` or
   `<dialog>` outside `components/ui/`. Lint ignores `eslint-disable` and other
   ESLint comments (`--no-inline-config`): fix the code instead. Stylesheets live only in
-  `src/styles/`; `index.html` has no `<style>` or stylesheet link.
+  `src/styles/` (imported once in `main.tsx`); no other stylesheet file or import, no
+  `<style>` or `<link rel="stylesheet">` in JSX or `index.html`. The npm scripts of
+  `package.json` are the stack's (the `Catalogue` job keeps them).
 - Only theme classes from the organisation tokens: no colour literals, no
   arbitrary values such as `p-[13px]`, no inline `style`, no `black`/`white`.
   Type scale `text-xs` 12, `text-sm` 13 (body, controls, tables), `text-base` 16,

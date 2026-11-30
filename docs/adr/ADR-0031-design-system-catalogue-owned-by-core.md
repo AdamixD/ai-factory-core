@@ -51,14 +51,15 @@ channel and makes every deviation a failing check.
 - **Protection.** Product lint (`check-catalogue.mjs`) fails on a changed, missing or
   added file in the owned directories; product CI (`Catalogue`) fails a pull request
   that changes them, the lock, `.factory/design/`, the enforcing scripts or the ESLint
-  configuration, or changes the `lint` script (ESLint runs with `--no-inline-config` and
+  configuration, or changes the npm scripts (`lint` runs ESLint with `--no-inline-config` and
   `-c eslint.config.js`, so no comment or nested configuration switches a rule off), against
   its merge base, unless
   the head is a `sync/` branch or it is a release from `develop` into `main`, and runs
   the check as it is at the merge base. The protected paths are fixed in the check, not read from a product file.
-- **Styles.** Stylesheets exist only in the catalogue (`src/styles/`); lint fails on a
-  stylesheet elsewhere under `src/` and on styles in `index.html`, and CSS-in-JS
-  libraries are not used.
+- **Styles.** Stylesheets exist only in the catalogue (`src/styles/`): lint fails on a
+  stylesheet file elsewhere under `web/`, on styles in `index.html`, on a stylesheet
+  import other than `@/styles/globals.css`, on a JSX `<style>` or `<link rel="stylesheet">`,
+  and CSS-in-JS libraries are not used.
 - **Use.** Lint confines primitives (`@base-ui/react`, Radix), `motion`, icon sets other
   than `lucide-react` and other UI libraries to the catalogue, and rejects raw
   `<button>`, `<input>`, `<select>`, `<textarea>` and `<dialog>` in product code, naming
@@ -80,7 +81,9 @@ channel and makes every deviation a failing check.
   (F2.3). Until then init is the only channel, and products made earlier are not
   migrated.
 - Bad: GitHub Free cannot enforce required checks on private repositories: a pull
-  request that removes the `Catalogue` job is caught by review, not by CI.
+  request that removes the `Catalogue` job is caught by review, not by CI. The job holds
+  the catalogue, the tokens, the lint configuration and the npm scripts; other build
+  configuration (for example `vite.config.ts`) is left to review.
 - Bad: a branch named `sync/…` skips the `Catalogue` job, and the lock check then only
   proves that files and lock agree; until product sync (F2.3) verifies the content
   against a core tag, a hand-made `sync/` branch is caught only in review.

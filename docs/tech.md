@@ -82,12 +82,14 @@ fails while it differs.
   `web/src/components/ui/README.md` and writes `.factory/ui.lock.json` (SHA-256 per
   file, core commit). `generator/factory/catalogue.py` validates the manifest.
 - Products' lint: `scripts/check-catalogue.mjs` (the owned directories equal the
-  lock; no stylesheet elsewhere under `web/`, no styles in `index.html`), `scripts/tokens.mjs --check` (tokens.css equals the generated export;
+  lock; no stylesheet elsewhere under `web/`, no styles in `index.html`; ESLint also
+  rejects stylesheet imports other than `@/styles/globals.css` and JSX `<style>` or
+  `<link rel="stylesheet">`), `scripts/tokens.mjs --check` (tokens.css equals the generated export;
   `DESIGN.md` has no lint error) and the ESLint rules confining primitives,
   `motion`, icon sets and UI libraries to the catalogue. Products' CI: job
   `Catalogue` (`scripts/ci/check_catalogue_changes.py`, run as it is at the merge
   base) fails a pull request that changes the catalogue, the tokens, the lock or
-  their checks, or changes the `lint` script (it runs ESLint with `--no-inline-config` and
+  their checks, or changes the npm scripts (`lint` runs ESLint with `--no-inline-config` and
   `-c eslint.config.js`, so no comment or nested configuration switches a rule off), unless the branch is `sync/` (a release from `develop`
   into `main` is skipped; a hotfix into `main` is checked).
 - The lock hashes bytes: core's `.gitattributes` keeps `stacks/react/catalogue/` and the

@@ -221,5 +221,7 @@ stack (D) → CI check, skill, docs (E) → all checks, Init smoke, Template smo
   `--no-inline-config` (no `eslint-disable` or `/* eslint … */` comment takes effect) and
   `-c eslint.config.js` (a nested configuration is ignored); the `Catalogue` job keeps the
   script exact. `check-catalogue.mjs` also rejects stylesheets outside `src/styles/` and
-  styles in `index.html`, and CSS-in-JS libraries join the restricted imports (review
-  rounds 4–7).
+  styles in `index.html`, and CSS-in-JS libraries join the restricted imports; ESLint also
+  rejects stylesheet imports other than `@/styles/globals.css` and JSX `<style>` or
+  `<link rel="stylesheet">`, and the `Catalogue` job holds every npm script of
+  `web/package.json` exact (no `prelint` or install lifecycle script) (review rounds 4–9).
