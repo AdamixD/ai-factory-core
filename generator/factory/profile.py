@@ -1,7 +1,12 @@
-"""Repository profile (`.factory/factory.yaml`) and stack packages (`stacks/<stack>/stack.yaml`)."""
+"""Repository profile (`.factory/factory.yaml`) and stack packages (`stacks/<stack>/stack.yaml`).
+
+A stack declares `directory:`; its file-class globs are relative to it. The common
+layer `stacks/common/` has no directory and applies to every `kind: product` profile.
+"""
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -11,6 +16,8 @@ from .policies import FILE_CLASSES, Policy
 
 PROFILE = Path(".factory/factory.yaml")
 STACKS = Path("stacks")
+COMMON = "common"
+DIRECTORY = re.compile(r"[a-z][a-z0-9-]*")
 
 
 @dataclass(frozen=True)
@@ -54,36 +61,73 @@ def read_yaml(root: Path, path: Path, errors: list[str]) -> dict:
     return data
 
 
-def load_profile(root: Path) -> tuple[Profile, list[str]]:
+def load_stack(source: Path, name: str, errors: list[str], *, common: bool = False) -> dict | None:
+    """Validate `stacks/<name>/stack.yaml`; return the mapping or None when it is unusable."""
+    path = STACKS / name / "stack.yaml"
+    if not (source / path).is_file():
+        errors.append(f"unknown stack {name!r} ({path} is missing)")
+        return None
+    spec = read_yaml(source, path, errors)
+    if spec.get("schema") != 1:
+        errors.append(f"{path}: schema must be 1")
+    directory = spec.get("directory")
+    if common:
+        if directory is not None:
+            errors.append(f"{path}: the common layer is copied to the root and has no directory")
+    elif not isinstance(directory, str) or not DIRECTORY.fullmatch(directory):
+        errors.append(f"{path}: directory must be one path segment such as web or api")
+        return None
+    return spec
+
+
+def stack_globs(spec: dict, path: Path, prefix: str, errors: list[str]) -> dict[str, list[str]]:
+    globs: dict[str, list[str]] = {}
+    classes = spec.get("file-classes") or {}
+    if not isinstance(classes, dict):
+        errors.append(f"{path}: file-classes must be a mapping")
+        return globs
+    for cls, patterns in classes.items():
+        if cls not in FILE_CLASSES:
+            errors.append(f"{path}: unknown file class {cls!r} (known: {', '.join(FILE_CLASSES)})")
+            continue
+        if not isinstance(patterns, list) or not all(isinstance(p, str) and p for p in patterns):
+            errors.append(f"{path}: file-classes.{cls} must be a list of globs")
+            continue
+        globs[cls] = [f"{prefix}{p}" for p in patterns]
+    return globs
+
+
+def load_profile(source: Path, target: Path | None = None) -> tuple[Profile, list[str]]:
+    """Profile of `target` (default: `source`); stack packages come from `source`.
+
+    For `kind: product` the common layer (`stacks/common/`) is always added first and
+    must not be listed in `stacks:` (ADR-0022).
+    """
+    target = source if target is None else target
     errors: list[str] = []
-    data = read_yaml(root, PROFILE, errors)
+    data = read_yaml(target, PROFILE, errors)
     stacks = data.get("stacks") or []
     if not isinstance(stacks, list) or not all(isinstance(s, str) for s in stacks):
         errors.append(f"{PROFILE}: stacks must be a list of names")
         stacks = []
     kind = data.get("type")
-    globs: dict[str, list[str]] = {}
+    layers: list[tuple[str, dict, str]] = []  # (name, stack.yaml, glob prefix)
+    if data.get("kind") == "product":
+        spec = load_stack(source, COMMON, errors, common=True)
+        if spec is not None:
+            layers.append((COMMON, spec, ""))
     for stack in stacks:
-        path = STACKS / stack / "stack.yaml"
-        if not (root / path).is_file():
-            errors.append(f"{PROFILE}: unknown stack {stack!r} ({path} is missing)")
+        if stack == COMMON:
+            errors.append(f"{PROFILE}: {COMMON!r} is always applied to products and is never listed in stacks")
             continue
-        spec = read_yaml(root, path, errors)
-        if spec.get("schema") != 1:
-            errors.append(f"{path}: schema must be 1")
-        classes = spec.get("file-classes") or {}
-        if not isinstance(classes, dict):
-            errors.append(f"{path}: file-classes must be a mapping")
-            continue
-        for cls, patterns in classes.items():
-            if cls not in FILE_CLASSES:
-                errors.append(f"{path}: unknown file class {cls!r} (known: {', '.join(FILE_CLASSES)})")
-                continue
-            if not isinstance(patterns, list) or not all(isinstance(p, str) and p for p in patterns):
-                errors.append(f"{path}: file-classes.{cls} must be a list of globs")
-                continue
-            target = globs.setdefault(cls, [])
-            target.extend(p for p in patterns if p not in target)
+        spec = load_stack(source, stack, errors)
+        if spec is not None:
+            layers.append((stack, spec, f"{spec['directory']}/"))
+    globs: dict[str, list[str]] = {}
+    for name, spec, prefix in layers:
+        for cls, patterns in stack_globs(spec, STACKS / name / "stack.yaml", prefix, errors).items():
+            target_globs = globs.setdefault(cls, [])
+            target_globs.extend(p for p in patterns if p not in target_globs)
     profile = Profile(
         stacks=tuple(stacks),
         type=kind if isinstance(kind, str) else None,

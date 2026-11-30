@@ -10,6 +10,7 @@ import skills_ref
 SKILLS = Path("skills")
 PREFIX = "af-"
 IGNORED = {".DS_Store", "__pycache__"}
+NOT_DISTRIBUTED = "evals"  # a skill's evals test it in core; products do not get them (F1.6)
 
 
 @dataclass(frozen=True)
@@ -19,12 +20,13 @@ class Skill:
 
 
 def tree(directory: Path) -> dict[str, bytes]:
-    """Every file below a directory, without editor and interpreter litter."""
-    return {
-        path.relative_to(directory).as_posix(): path.read_bytes()
-        for path in sorted(directory.rglob("*"))
-        if path.is_file() and not IGNORED.intersection(path.relative_to(directory).parts)
-    }
+    """Every distributed file below a skill directory: no editor or interpreter litter, no `evals/`."""
+    files: dict[str, bytes] = {}
+    for path in sorted(directory.rglob("*")):
+        parts = path.relative_to(directory).parts
+        if path.is_file() and not IGNORED.intersection(parts) and parts[0] != NOT_DISTRIBUTED:
+            files[path.relative_to(directory).as_posix()] = path.read_bytes()
+    return files
 
 
 def load_skills(root: Path) -> tuple[list[Skill], list[str]]:

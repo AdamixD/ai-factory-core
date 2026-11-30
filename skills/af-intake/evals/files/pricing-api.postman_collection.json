@@ -1,0 +1,26 @@
+{
+  "info": {
+    "name": "Pricing API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Get formula price",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/formulas/:id/price",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "formulas",
+            ":id",
+            "price"
+          ]
+        },
+        "description": "Returns the price of one formula in EUR, computed from the current raw material prices."
+      }
+    }
+  ]
+}

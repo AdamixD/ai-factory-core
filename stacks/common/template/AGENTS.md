@@ -1,0 +1,58 @@
+# AGENTS.md
+
+> Hand-written part, created by `factory init` from ai-factory-core. `CLAUDE.md`,
+> `.claude/rules/af-*` and `.claude/skills/af-*` are generated from core; a
+> generated part of this file comes with product sync.
+
+## What this repository is
+A product built with the AI Factory process (spec-driven development on
+github/spec-kit). The process, skills, rules and CI checks come from
+ai-factory-core; the product owns its code, `docs/` and `specs/`.
+
+## Start every session
+Start with the `af-factory` skill: it reads the state of the repository and names
+the stage and the next step. Do not rely on chat history; the state is in the
+repository (`docs/`, `specs/`, issues, pull requests).
+
+## Read first
+1. `.specify/memory/constitution.md` – principles.
+2. Only what the task needs: `docs/sources/README.md` (source materials),
+   `docs/requirements/requirements.md` (by ID), `docs/adr/README.md`, and the
+   `docs/` files named by the skill you use.
+
+## Rules
+- Everything in this repository is in English, with one exception: source
+  materials in `docs/sources/**` (originals and their `content.md`) stay in the
+  language they were received in. Never translate or "fix" them; derived
+  artefacts cite them as `SRC-NN@vN §<section>`.
+- Add source materials only with the `af-intake` skill; never edit
+  `docs/sources/` by hand.
+- Never edit generated or installed files: `CLAUDE.md`, `.claude/rules/af-*`,
+  `.claude/skills/af-*`, `.claude/skills/speckit-*`, `.specify/` (except
+  `memory/constitution.md`). Files copied from core as managed
+  (`.github/workflows/ci.yml`, `scripts/`, `.claude/settings.json`) change only
+  through core.
+- Changes go through Spec Kit, every step: specify → clarify → plan → tasks →
+  analyze → implement, on a branch `<type>/<issue>-<slug>` from `develop`. A pull
+  request that changes only `docs/` takes the lean path (description from
+  `.github/pull_request_template.md`). Start a feature with `af-grilling`.
+- New requirements through `af-requirements`, decisions through `af-adr` (new
+  ADRs are `proposed`; never change an ADR's status yourself).
+- Commits and pull request titles: `<type>: #<issue> <description>`, with
+  `Co-Authored-By` when an agent contributed.
+- Do not push, open pull requests or change repository settings without the
+  maintainer's explicit approval. Never push to `main` or `develop`; merge only
+  through the merge train (`af-merge`, `scripts/merge-pr.sh`).
+
+## Setup (once per clone)
+```bash
+git config core.hooksPath scripts/hooks   # pre-push rejects pushes to main and develop
+```
+
+## Checks
+```bash
+python3 scripts/ci/check_doc_ids.py
+python3 scripts/ci/check_sources.py
+python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
+python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
+```

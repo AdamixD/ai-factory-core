@@ -13,6 +13,9 @@
 | Tracker | GitHub Issues | branch names use issue numbers |
 | Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-10; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
+| Product skills | `af-intake` (source materials, ADR-0023) | FR-12; evals in `skills/af-intake/evals/` |
+| Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-11; ADR-0022 |
+| Document conversion (in products) | MarkItDown 0.1.9 (MIT) through `uvx`, called by `af-intake`; EML with a standard-library script | ADR-0023; no OCR |
 | Products' target platform | Azure | relevant to stack packages, not to core itself |
 
 ## Pinned versions and upgrades
@@ -44,11 +47,48 @@ run needs network.
   skills that pass `skills_ref.validate` – only standard Agent Skills frontmatter
   fields), `CLAUDE.md` = `@AGENTS.md`. Orphaned `af-*` files are removed; nothing
   else is touched.
+- **Products** (F1.6, ADR-0022): `--target <dir>` reads the profile from and writes
+  into another repository, while policies, skills and stacks come from `--root`
+  (core). A stack declares `directory:`; its globs are prefixed with it. For
+  `kind: product` the common layer's globs (`stacks/common/stack.yaml`) come first;
+  `common` is never listed in `stacks:`. A skill's `evals/` directory is not copied.
 - **Not in v0** (ADR-0020): the manifest of managed files and a generated
   `AGENTS.md` (product sync, F2.3); the Copilot target (F2.5); the `MUST` coverage
   script and rule-ID citations in checks (F1.5 part 2).
 - Tests: `generator/tests/` (`unittest`, fixture repositories in temporary
   directories).
+
+## `factory init` v0 (FR-11, ADR-0022)
+`uv run generator/factory_init.py --product <name> --ui none|web [--stack <s>]... <target>`
+creates a product repository. Missing values are asked for only on a terminal; an
+agent asks the product owner in the chat and passes arguments (exit 64 otherwise).
+
+1. Validate, write nothing on error: name, `ui`, a new or empty target, known
+   stacks with unique directories, no path produced by two layers.
+2. Install Spec Kit at the pin in `.factory/speckit.lock.json` (`specify init
+   --here`, integration `claude`) and the `ai-factory` extension from
+   `speckit/extensions/` (skip with `--skip-speckit`).
+3. Copy `stacks/common/template/` to the root, each stack's `template/` to its
+   directory, the `managed:` files of `stacks/common/stack.yaml` (with their
+   modes) and the Spec Kit lock; fill `.factory/factory.yaml` (`product`, `ui`,
+   `stacks`, `core-commit`).
+4. Run `factory sync` with core as source and the product as target.
+5. `git init -b develop`, `core.hooksPath scripts/hooks`; no commit. The maintainer
+   reviews, commits and creates the GitHub repository with approval.
+
+Not in v0: the product constitution (base preset, F1.6 PR 4), per-stack sections of
+`tech.md` / `structure.md` (F1.6 PR 2), skill selection per profile (F1.6 PR 3),
+Spec Kit drift and `Generated files` in products and tracking of managed files
+(product sync, F2.3). CI `Init smoke` creates a product (with network) and runs its
+`Document IDs`, `Sources`, `Commit messages` and `Spec artefacts` checks.
+
+## Source materials and CI `Sources` (FR-12, ADR-0023)
+Products keep source materials in `docs/sources/SRC-NN-<slug>/vN/` (`original.<ext>`,
+`content.md`) with the register `docs/sources/README.md`; only `af-intake` writes
+them. `scripts/ci/check_sources.py` (standard library) checks the register's rows,
+hashes, unregistered files, `SRC-NN@vN` citations in `docs/` and `specs/`,
+`Supersedes`, and a 25 MB limit per file; without `docs/sources/` (core) it
+passes. Tests: `scripts/tests/test_check_sources.py`, `test_af_intake.py`.
 
 ## Work branches and spec directories (ADR-0004)
 The core extension `ai-factory` adds `speckit.ai-factory.feature`, run by a mandatory
@@ -151,5 +191,8 @@ python3 scripts/ci/check_commits.py --title "<pull request title>" --range origi
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, CLAUDE.md
 uv run generator/factory_sync.py --check
+python3 scripts/ci/check_sources.py
+python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+uv run generator/factory_init.py --product smoke --ui none "$(mktemp -d)/smoke"   # needs network
 uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest discover -s generator/tests -t generator
 ```

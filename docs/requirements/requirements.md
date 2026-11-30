@@ -14,7 +14,7 @@ Rules (ADR-0007):
 
 | ID | Requirement | MoSCoW | Phase | Acceptance criterion (EARS) | Source | Status |
 |---|---|---|---|---|---|---|
-| FR-01 | `factory init` creates a product repository for a selected stack | Must | F1 | WHEN a developer runs init with stack X THE SYSTEM SHALL produce a repository that passes CI for X | vault hub 2026-11-28 | proposed |
+| FR-01 | `factory init` creates a product repository for a selected stack | Must | F1 | WHEN a developer runs init with stack X THE SYSTEM SHALL produce a repository that passes CI for X | vault hub 2026-11-28 | deprecated (→ FR-11) |
 | FR-02 | Spec Kit bundle per stack (base preset + stack preset + `ai-factory` extension) | Must | F1 | WHEN a bundle is installed THE SYSTEM SHALL resolve all templates from core presets | vault hub 2026-11-28 | proposed |
 | FR-03 | Instruction generator: `AGENTS.md`, `CLAUDE.md`, `.github/skills`, `.claude/skills`, rules and instructions | Must | F1 | WHEN `factory sync` runs THE SYSTEM SHALL produce identical skill sets for Claude Code and GitHub Copilot, validated in CI | vault hub 2026-11-28 | proposed |
 | FR-04 | `factory` router: feature state and next step | Must | F1 | WHEN a developer asks "what next" THE SYSTEM SHALL name the current stage and the next command | vault hub 2026-11-28 | proposed |
@@ -24,6 +24,8 @@ Rules (ADR-0007):
 | FR-08 | Work status dashboard (CI → Pages and local mode) | Should | F2 | WHILE features are in progress THE SYSTEM SHALL show stage, owner and pull request per feature | vault hub 2026-11-28 | proposed |
 | FR-09 | Knowledge graph per repository (graphify + Mermaid with IDs) | Should | F2 | WHEN `main` changes THE SYSTEM SHALL publish an updated graph | vault hub 2026-11-28 | proposed |
 | FR-10 | Persisting chat context (decision log / handoff in the repository) | Must | F1 | WHEN a session ends THE SYSTEM SHALL persist decisions as ADRs, clarifications or a handoff | vault hub 2026-11-28 | proposed |
+| FR-11 | `factory init` creates a product repository from the common layer and zero or more stacks, each in its own directory | Must | F1 | WHEN a developer runs init with a product name, `ui` and stacks THE SYSTEM SHALL produce a repository with the common layer at the root, each stack in its directory, the generated agent files and Spec Kit at core's pin that passes its own CI checks; IF two layers produce the same path or the target is not empty THEN THE SYSTEM SHALL refuse without writing | issue #33; ADR-0022 | proposed |
+| FR-12 | Source materials are archived as versioned evidence with intake and an integrity check | Must | F1 | WHEN a source material is handed over THE SYSTEM SHALL archive the original byte for byte with its SHA-256, language and status and a readable `content.md` in the original's language; IF a registered hash differs, a file is unregistered, a cited `SRC-NN@vN` does not exist or a file exceeds 25 MB THEN THE SYSTEM SHALL fail the `Sources` check | issue #33; ADR-0023 | proposed |
 
 ## Non-functional requirements
 

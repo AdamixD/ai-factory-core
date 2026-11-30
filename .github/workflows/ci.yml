@@ -93,6 +93,41 @@ jobs:
       - name: Agent files match policies and skills (factory sync --check, ADR-0017)
         run: uv run generator/factory_sync.py --check
 
+  sources:
+    name: Sources
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Source materials match their register (FR-12, ADR-0023)
+        run: python3 scripts/ci/check_sources.py
+      - name: Tests of the Sources check and the af-intake scripts
+        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+
+  init-smoke:
+    name: Init smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: factory init creates a product with Spec Kit at the pin (FR-11)
+        run: uv run generator/factory_init.py --product smoke --ui none "$RUNNER_TEMP/ai-factory-smoke"
+      - name: The product passes its own checks
+        working-directory: ${{ runner.temp }}/ai-factory-smoke
+        run: |
+          # bootstrap commit on develop, then a docs-only change on a work branch (lean path)
+          export GIT_AUTHOR_NAME=ci GIT_AUTHOR_EMAIL=ci@example.invalid GIT_COMMITTER_NAME=ci GIT_COMMITTER_EMAIL=ci@example.invalid
+          git add -A && git commit --quiet -m "chore: #1 create product with factory init"
+          git switch --quiet --create docs/2-first-requirement
+          echo "| NFR-01 | First requirement | Must | P1 | WHEN x THE SYSTEM SHALL y | product owner | proposed |" >> docs/requirements/requirements.md
+          git commit --quiet -am "docs: #2 add the first requirement"
+          test -f .specify/extensions/ai-factory/extension.yml
+          test -f .claude/skills/speckit-specify/SKILL.md
+          test -f .claude/skills/af-intake/SKILL.md
+          python3 scripts/ci/check_doc_ids.py
+          python3 scripts/ci/check_sources.py
+          python3 scripts/ci/check_commits.py --title "docs: #2 add the first requirement" --range develop..HEAD
+          python3 scripts/ci/check_spec_artifacts.py --base develop --head-branch docs/2-first-requirement
+
   shell-scripts:
     name: Shell scripts
     runs-on: ubuntu-latest

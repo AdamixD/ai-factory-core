@@ -8,6 +8,7 @@
 Usage:
   uv run generator/factory_sync.py            write the generated files
   uv run generator/factory_sync.py --check    fail if they differ from the sources
+  uv run generator/factory_sync.py --target <product>   generate into a product (F1.6)
 
 Sources: policies/<domain>/POLICY.md, skills/af-*/, .factory/factory.yaml and
 stacks/<stack>/stack.yaml. Output: .claude/rules/af-*.md, .claude/skills/af-*/,
@@ -28,11 +29,13 @@ COMMAND = "uv run generator/factory_sync.py"
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="report differences without writing")
-    parser.add_argument("--root", type=Path, default=Path("."), help="repository root (default: .)")
+    parser.add_argument("--root", type=Path, default=Path("."), help="core root with the sources (default: .)")
+    parser.add_argument("--target", type=Path, help="repository to generate into (default: --root), e.g. a product made by factory init")
     args = parser.parse_args(argv)
     root = args.root.resolve()
+    target = args.target.resolve() if args.target else root
 
-    result = compare(root)[0] if args.check else sync(root)
+    result = compare(root, target)[0] if args.check else sync(root, target)
     if result.errors:
         print("[FAIL] factory sync: invalid sources")
         for error in result.errors:

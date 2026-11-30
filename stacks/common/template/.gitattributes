@@ -1,0 +1,6 @@
+# Shared registers: every pull request appends rows. Union keeps both sides of a
+# conflict; only local git honours it, so the merge train updates branches locally
+# (scripts/update-pr-branch.sh). Duplicate IDs are caught by CI.
+docs/requirements/requirements.md merge=union
+docs/adr/README.md merge=union
+docs/sources/README.md merge=union

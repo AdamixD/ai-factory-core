@@ -17,7 +17,8 @@ ai-factory-core/
 │                            + af-* generated from skills/
 ├── .github/
 │   ├── workflows/ci.yml     CI: document IDs, Spec Kit drift, base is current,
-│   │                        commit messages, spec artefacts, generated files, shell scripts
+│   │                        commit messages, spec artefacts, generated files, sources,
+│   │                        init smoke, shell scripts
 │   ├── pull_request_template.md  record sections of a lean change (ADR-0019)
 │   └── skills/              Copilot skills (planned F2.5)
 ├── .factory/
@@ -35,15 +36,23 @@ ai-factory-core/
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
 │   ├── hooks/pre-push       rejects pushes to main/develop (`git config core.hooksPath scripts/hooks`)
 │   ├── tests/               tests of scripts, hooks and the local update
-│   └── ci/                  CI checks
+│   └── ci/                  CI checks (`check_sources.py` and others also run in products)
 ├── skills/                  source of skills (now: af-merge, af-grilling, af-requirements,
-│                            af-adr, af-handoff; more in F1.4)
+│                            af-adr, af-handoff, af-intake; more in F1.4, F1.6);
+│                            `evals/` of a skill stays in core (not generated)
 ├── agents/                  source of agents (planned F1.4)
 ├── speckit/                 source of presets, the extension and bundles
 │   └── extensions/ai-factory/   now: branch step (ADR-0004); presets and bundles F1.6
 ├── policies/<domain>/       machine-checkable and security rules: POLICY.md (+ artefacts) (ADR-0016)
-├── stacks/<stack>/          stack packages; stack.yaml maps file classes to globs (first: F1.6)
-├── generator/               `factory sync` v0: Claude target (F1.5); tests in generator/tests/
+├── stacks/                  product layers (ADR-0022)
+│   ├── common/              always applied to products, never listed in `stacks:`:
+│   │   ├── stack.yaml       file classes and the `managed:` list (core path -> product path)
+│   │   ├── template/        copied once to the product root (registers, profile, AGENTS.md, …)
+│   │   └── managed/ci.yml   product CI workflow
+│   └── <stack>/             stack.yaml (`directory`, `file-classes`) + template/ copied to
+│                            `<directory>/` in the product (first real stack: F1.6 PR 2)
+├── generator/               `factory sync` v0: Claude target (F1.5), `--target` for products;
+│                            `factory init` v0 (`factory_init.py`, F1.6); tests in generator/tests/
 ├── dashboard/               status dashboard (planned F2.4)
 ```
 
@@ -59,6 +68,7 @@ ai-factory-core/
 | `AGENTS.md` | core maintainers (generated part from F2.3) | yes |
 | `docs/`, `scripts/`, `.factory/`, `.github/workflows/` | core maintainers | yes |
 | `specs/<feature>/` | the Spec Kit process | only while the feature is open |
+| `stacks/<name>/` | core maintainers | yes – product layers; init copies `template/` and the `managed:` files (ADR-0022) |
 
 ## Branches
 `develop` (default, integration) and `main` (production). See the constitution,
