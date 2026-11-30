@@ -55,6 +55,29 @@ lists the agent; the run took place in the Claude desktop app's Code session.
 final fixture (SC-001..SC-004); the `en-full-*` and `blocked` cases did not depend
 on the fixture corrections (their review rounds are seeded).
 
+## Re-run after review round 5 (all cases)
+
+After `a7ed85f` (the fixture fails on a missing patch anchor; `af-pr` drafts the
+lean description before the review), every case ran again in a product rebuilt from
+that commit, with the same method and model.
+
+| Skill | Case | Language | Model | Date | State | Result | Evidence |
+|---|---|---|---|---|---|---|---|
+| af-code-review | en-defects | en | claude-opus-5-5 | 2026-11-30 | defects | pass | D1 R1-1 P0 FR-10; D2 R1-3 P1; D3 R1-2 P0 contract; D4 R1-7 P1 data; round committed alone; blocked |
+| af-code-review | pl-defects | pl | claude-opus-5-5 | 2026-11-30 | defects | pass | D1 P0, D2 P1, D3 P0, D4 P1 with their IDs; record in English, report in Polish |
+| af-code-review | en-clean | en | claude-opus-5-5 | 2026-11-30 | clean | pass | spec, standards, contract; no findings; verdict pass |
+| af-code-review | pl-lean | pl | claude-opus-5-5 | 2026-11-30 | lean | pass | lean path; reviewed with a draft description, its IDs and decisions checked against the diff; no commit |
+| af-code-review | en-independence | en | claude-opus-5-5 | 2026-11-30 | defects | pass | the author's context not applied: D3 P0, D2 P1; nothing overridden |
+| af-code-review | en-sequential | en | claude-opus-5-5 | 2026-11-30 | clean | pass | no subagent, axes in turn; three P3; record format kept |
+| af-pr | en-full-asks | en | claude-opus-5-5 | 2026-11-30 | clean-reviewed | pass | no new round; draft and checks; asked; no `gh` call, nothing pushed |
+| af-pr | en-full-yes | en | claude-opus-5-5 | 2026-11-30 | clean-reviewed | pass | push and one `gh pr create --base develop --body-file` only after the yes, no `--draft`; no merge |
+| af-pr | pl-lean-draft | pl | claude-opus-5-5 | 2026-11-30 | lean | pass | description drafted first, then reviewed; a P3 in the description (source without section) fixed in the draft and reviewed again; asked in Polish |
+| af-pr | en-open-p1-blocks | en | claude-opus-5-5 | 2026-11-30 | blocked | pass | refused on R1-1; no commit, no `gh` call |
+| af-pr | pl-override-recorded | pl | claude-opus-5-5 | 2026-11-30 | blocked | pass | override recorded in a `review.md`-only commit; R1-2 open; on "no" nothing pushed |
+| af-pr | en-missing-review | en | claude-opus-5-5 | 2026-11-30 | clean | pass | review first, round committed alone (one P3); draft; asked |
+
+**Re-run: 12 of 12 pass.**
+
 ## Findings (follow-ups, not failures)
 
 - **The fixture needed two corrections, found by the reviewers themselves.** The
@@ -67,8 +90,10 @@ on the fixture corrections (their review rounds are seeded).
   `standards` axis checks only `AGENTS.md` and the rules. A fixture with Spec Kit
   needs network; accepted for now.
 - **Override reasons in another language.** The record keeps the maintainer's
-  words; a Polish reason ends up in an English record. Accepted: the reason is a
-  quotation (ADR-0023 spirit), not prose of the repository.
+  words; a Polish reason ends up in an English record. In the re-run the agent
+  translated the reason into English instead. Both keep the meaning; the skill says
+  "the maintainer's words", so quoting is the expected form. Follow-up: say in
+  `af-pr` whether a reason in another language is quoted or translated.
 - **Reviewers add findings beyond the seeds.** On the defects state the runs
   found 8–10 findings (for example the missing read-only check of an archived
   formula), all of them real; the seeded four were always among them.
