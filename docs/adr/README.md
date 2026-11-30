@@ -61,5 +61,5 @@ move to product repositories.
 | [ADR-0024](ADR-0024-product-repository-structure-conventions.md) | Product repository structure conventions – one directory per stack, one API canon, enforced boundaries | accepted |
 | [ADR-0025](ADR-0025-product-stages-roadmap-prototype-acceptance-and-derivation.md) | Product stages P0–P3 – rolling-wave roadmap, prototype acceptance, derived data model and contract | accepted |
 | [ADR-0026](ADR-0026-skills-selected-per-repository-profile.md) | Skills selected per repository profile | accepted |
-| [ADR-0028](ADR-0028-change-requests-recorded-with-their-own-ids.md) | Change requests recorded in the repository with their own IDs | proposed |
+| [ADR-0028](ADR-0028-change-requests-recorded-with-their-own-ids.md) | Change requests recorded in the repository with their own IDs | accepted |
 | [ADR-0027](ADR-0027-base-preset-product-constitution-and-bundles-installed-from-core.md) | Base preset, product constitution and bundles installed from core | accepted |
