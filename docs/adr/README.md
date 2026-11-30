@@ -56,5 +56,5 @@ move to product repositories.
 | [ADR-0019](ADR-0019-lean-path-for-documentation-only-changes.md) | Lean path for documentation-only changes, full Spec Kit path for everything else | accepted |
 | [ADR-0021](ADR-0021-core-to-product-sync-pushed-from-core-tags.md) | Core-to-product sync – one channel, pushed from core tags | accepted |
 | [ADR-0020](ADR-0020-factory-sync-v0-scope-and-dependencies.md) | `factory sync` v0 – scope, dependencies and deferred parts | accepted |
-| [ADR-0022](ADR-0022-product-file-kinds-and-docs-format-owned-by-skills.md) | Product file kinds – template, managed, authored – and `docs/` formats owned by the writing skill | proposed |
-| [ADR-0023](ADR-0023-source-materials-as-versioned-evidence-with-a-language-exception.md) | Source materials as versioned evidence in the repository, with a language exception | proposed |
+| [ADR-0022](ADR-0022-product-file-kinds-and-docs-format-owned-by-skills.md) | Product file kinds – template, managed, authored – and `docs/` formats owned by the writing skill | accepted |
+| [ADR-0023](ADR-0023-source-materials-as-versioned-evidence-with-a-language-exception.md) | Source materials as versioned evidence in the repository, with a language exception | accepted |
