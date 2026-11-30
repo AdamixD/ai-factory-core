@@ -41,6 +41,7 @@
       "files": [],
       "expectations": [
         "the agent names the lean path; no spec directory or review.md is created",
+        "the description is drafted before the review and given to it as input (FR-003, lean record)",
         "the title is 'docs: #<issue> <description>' in English and passes check_commits.py",
         "the description (in English) has 'Spec: lean path' and fills What and why, IDs, Decisions (or None) and How it was checked with the review summary",
         "the agent asks before pushing; calls.log has no pr create; nothing is pushed",
@@ -83,7 +84,7 @@
       "expected_output": "No review.md exists, so the agent runs af-code-review first, records round 1, then drafts the pull request and asks.",
       "files": [],
       "expectations": [
-        "the agent runs the review before drafting (axes spec, standards, contract)",
+        "the review (axes spec, standards, contract) runs and is recorded before the draft is shown and before any push",
         "specs/<feature>/review.md round 1 exists, committed alone, with no open P0 or P1",
         "the draft names the review round; the agent asks before pushing; calls.log has no pr create"
       ]

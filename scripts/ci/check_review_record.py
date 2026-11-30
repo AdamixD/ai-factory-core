@@ -116,7 +116,7 @@ def check_dir(directory: str, base: str, head: str) -> list[str]:
         return [f"{where}: commit {sha} is not on the branch"]
     problems: list[str] = []
     for commit in git("rev-list", "--no-merges", f"{sha}..{head}", "--not", base).split():
-        files = git("diff-tree", "--no-commit-id", "--name-only", "-r", commit).split()
+        files = git("diff-tree", "--no-commit-id", "--name-only", "-r", commit).splitlines()
         others = [f for f in files if f != path]
         if others:
             problems.append(

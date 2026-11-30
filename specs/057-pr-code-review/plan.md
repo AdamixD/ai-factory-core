@@ -149,13 +149,14 @@ reported).
 
 ### 2. `skills/af-pr/` (new, `org`)
 
-Steps: path (lean = only `docs/` changed); review gate (the last round in
-`review.md` names HEAD or only `review.md` changed after it; otherwise run
-`af-code-review`; open P0/P1 → stop, list them, continue only on the maintainer's
-explicit override, recorded in the round as `overridden: <reason>`); title
-`<type>: #<issue> <description>` from the branch name; description from
-`.github/pull_request_template.md` (full: `Spec:` line, short sections, review
-line; lean: every section, review summary); run
+Steps: path (lean = only `docs/` changed); title `<type>: #<issue> <description>`
+from the branch name; description from `.github/pull_request_template.md` (full:
+`Spec:` line, short sections, review line; lean: every section, review summary),
+drafted before the review so a lean review checks it against the diff (changed in
+implementation after review round 5); review gate (the last round in `review.md`
+names HEAD or only `review.md` changed after it; otherwise run `af-code-review`;
+open P0/P1 → stop, list them, continue only on the maintainer's explicit override,
+recorded in the round as `overridden: <reason>`); run
 `check_commits.py --title … --range origin/<base>..HEAD` and
 `check_spec_artifacts.py`; show the draft; on an explicit yes push the branch and
 `gh pr create --base <base> --title … --body-file …` (never `--draft`); report the

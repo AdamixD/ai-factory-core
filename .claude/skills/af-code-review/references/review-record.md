@@ -42,4 +42,5 @@ Rules:
   it is not rewritten when statuses change later.
 - CI passes when the last round has no P0 or P1 finding with status `open`, every
   override has a reason, and after the round's SHA the branch has only merge
-  commits and commits that change nothing but this file.
+  commits, commits of the base (brought in by a merge) and commits that change
+  nothing but this file.

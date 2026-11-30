@@ -137,6 +137,12 @@ class ReviewRecord(unittest.TestCase):
         self.commit()
         self.assertFails("no round")
 
+    def test_path_with_a_space_is_reported_whole(self) -> None:
+        self.record(self.feature())
+        self.write("docs/my notes.md", "x\n")
+        self.commit("docs: #2 notes")
+        self.assertFails("changes docs/my notes.md;")
+
     def test_round_not_on_the_branch_fails(self) -> None:
         self.feature()
         self.git("switch", "-q", "develop")

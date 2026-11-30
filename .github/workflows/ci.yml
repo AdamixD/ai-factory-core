@@ -115,7 +115,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Source materials match their register (FR-12, ADR-0023)
         run: python3 scripts/ci/check_sources.py
-      - name: Tests of the Python checks (Sources, Roadmap, Contract, Review record), the squash body and the af-intake scripts
+      - name: Tests of the Python checks (Sources, Roadmap, Contract, Review record), the squash body, the af-intake scripts and the af-code-review eval fixture
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
   init-smoke:
