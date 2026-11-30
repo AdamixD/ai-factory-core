@@ -11,11 +11,16 @@ async function expectAccessible(page: Page) {
 test("lists, validates and adds tasks", async ({ page }) => {
   await page.goto("/");
   const list = page.getByRole("list", { name: "Tasks" });
+  await expect(list).toBeVisible();
   await expect(list.getByRole("listitem")).toHaveCount(2);
+  // The layout must give the content room: a collapsed container is a design bug.
+  const box = await list.boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThan(300);
 
   await page.getByRole("button", { name: "Add task" }).click();
   await expect(page.getByRole("alert")).toHaveText("Enter a title");
 
+  await expect(page.getByLabel("New task")).toBeVisible();
   await page.getByLabel("New task").fill("Review the prototype");
   await page.getByRole("button", { name: "Add task" }).click();
   await expect(list.getByRole("listitem")).toHaveCount(3);

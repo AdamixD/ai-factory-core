@@ -30,6 +30,8 @@ web/
 Only theme classes from `src/styles/tokens.css`: no colour literals, no
 arbitrary values such as `p-[13px]` outside `components/ui/`, no inline
 `style`. `src/styles/tokens.css` is generated from `../.factory/design/DESIGN.md`.
+Spacing tokens are numeric steps of 4 px (`p-4`, `gap-6`); the default Tailwind
+palette is removed, so only token colours exist.
 
 ### Reference slice `tasks`
 `domain/task.ts` → `api/tasks.ts` → `mocks/handlers/tasks.ts` →

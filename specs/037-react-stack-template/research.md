@@ -30,8 +30,11 @@ GitHub tags, nodejs.org, fetched 2026-11-30) and a local spike the same day
   (`--color-*`, `--font-*`, `--text-*`, `--font-weight-*`, `--radius-*`,
   `--spacing-*`); `lint` checks references and WCAG contrast. Format version
   `alpha`: a format change is a pin change. Spike: a font family list is emitted
-  as one quoted name, so `DESIGN.md` names one family and `globals.css` adds
-  fallbacks.
+  as one quoted name without fallbacks, so `DESIGN.md` has no font families in
+  v0 and `globals.css` sets the system UI stack. Named spacing steps (`sm`,
+  `xl`) also redefine sizes such as `max-w-xl` in Tailwind v4 (found with a
+  screenshot: the card collapsed to 32 px), so spacing steps are numeric (`1`,
+  `2`, `4`, `6`, `8`) and the e2e test asserts the list is visible and wide.
 - **MSW 3.0.8**: ESM only, Node ≥ 22.12; agents trained on MSW 2 may write the
   old API, so the stack's tech section names the version.
 - **`@testing-library/jest-dom` 8.0.0** needs `vitest >=5 <6` and an explicit

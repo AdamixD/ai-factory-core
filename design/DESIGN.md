@@ -24,17 +24,14 @@ colors:
   ring: "#2563EB"
 typography:
   body:
-    fontFamily: Inter
     fontSize: 16px
     fontWeight: 400
     lineHeight: 1.5
   heading:
-    fontFamily: Inter
     fontSize: 24px
     fontWeight: 600
     lineHeight: 1.25
   label:
-    fontFamily: Inter
     fontSize: 14px
     fontWeight: 500
     lineHeight: 1.4
@@ -43,11 +40,11 @@ rounded:
   md: 6px
   lg: 8px
 spacing:
-  xs: 4px
-  sm: 8px
-  md: 16px
-  lg: 24px
-  xl: 32px
+  "1": 4px
+  "2": 8px
+  "4": 16px
+  "6": 24px
+  "8": 32px
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
@@ -113,11 +110,16 @@ written for shadcn/ui needs no alias layer.
   `input-field` and `focus-ring` components carry them as their only colour.
 
 ## Typography
-One sans-serif family (Inter; the stack's stylesheet adds system fallbacks): body 16 px, headings 24 px semibold,
-labels 14 px medium.
+The system UI font stack (no web font in v0; the stack's stylesheet sets it, a
+product may add its brand font in its own `DESIGN.md`): body 16 px, headings
+24 px semibold, labels 14 px medium. Font families are not tokens here because
+the export would emit a single quoted family without fallbacks.
 
 ## Layout
-A 4 px base: spacing `xs` 4, `sm` 8, `md` 16, `lg` 24, `xl` 32.
+A 4 px base. Spacing steps are named by their multiple of 4 px (`1` 4, `2` 8,
+`4` 16, `6` 24, `8` 32), matching Tailwind's numeric scale. Named steps such as
+`sm` or `xl` are not used: in Tailwind CSS v4 they would also redefine sizes such
+as `max-w-xl`.
 
 ## Shapes
 Small radii (4–8 px); controls use `md`.

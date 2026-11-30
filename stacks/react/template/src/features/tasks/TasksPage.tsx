@@ -27,7 +27,7 @@ export function TasksPage() {
     <Card className="w-full max-w-xl">
       <CardHeader>
         <CardTitle>
-          <h1 className="text-heading font-heading">Tasks</h1>
+          <h1 className="text-heading font-semibold">Tasks</h1>
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">

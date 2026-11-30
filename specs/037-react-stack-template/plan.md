@@ -105,8 +105,9 @@ Product `AGENTS.md` "Read first" names `docs/tech.md` and `docs/structure.md`
 
 `design/DESIGN.md` (core, owned by maintainers; lint clean with `designmd lint`):
 colour names follow shadcn/ui (`background`, `foreground`, `primary`, …,
-`border`, `input`, `ring`), typography `body`/`heading`/`label` (family `Inter`;
-the stylesheet adds system fallbacks), `rounded` and `spacing` scales, components
+`border`, `input`, `ring`), typography `body`/`heading`/`label` (sizes and
+weights; the stylesheet sets the system font stack), `rounded` and numeric
+`spacing` steps, components
 referencing every colour. Managed into products as `.factory/design/DESIGN.md`
 through the react stack's `managed:` (only UI products need it).
 

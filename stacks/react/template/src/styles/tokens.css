@@ -20,9 +20,6 @@
   --color-border: #d1d5db;
   --color-input: #6b7280;
   --color-ring: #2563eb;
-  --font-body: "Inter";
-  --font-heading: "Inter";
-  --font-label: "Inter";
   --text-body: 16px;
   --text-heading: 24px;
   --text-label: 14px;
@@ -32,9 +29,9 @@
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
-  --spacing-xs: 4px;
-  --spacing-sm: 8px;
-  --spacing-md: 16px;
-  --spacing-lg: 24px;
-  --spacing-xl: 32px;
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-4: 16px;
+  --spacing-6: 24px;
+  --spacing-8: 32px;
 }

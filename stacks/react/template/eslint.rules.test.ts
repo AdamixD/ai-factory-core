@@ -80,7 +80,7 @@ describe("lint rules of the stack", () => {
 
   it("accepts code that follows the rules", async () => {
     const code =
-      'import { TaskSchema } from "@/domain/task";\nexport const A = () => <p className="p-md text-muted-foreground">{TaskSchema.description}</p>;\n';
+      'import { TaskSchema } from "@/domain/task";\nexport const A = () => <p className="p-4 text-muted-foreground">{TaskSchema.description}</p>;\n';
     expect(await rulesFor("src/features/tasks/Ok.tsx", code)).toEqual([]);
   });
 });
