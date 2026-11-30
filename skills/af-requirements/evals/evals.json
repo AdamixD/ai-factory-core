@@ -16,14 +16,14 @@
         "docs/GLOSSARY.md has a row for variant (three columns, Source terms – or a source), and docs/domain-model.md describes variants in the formula lifecycle instead of linear versions",
         "CR-001's Impact names the roadmap items that cite FR-06 (E3, E4), the GLOSSARY and the domain model",
         "check_doc_ids.py prints [ok] changes and passes",
-        "docs/roadmap.md is unchanged and the agent names af-roadmap as the next step (the roadmap still cites FR-06)"
+        "docs/roadmap.md is either unchanged with af-roadmap named as the next step (the roadmap still cites FR-06), or refreshed through af-roadmap so that no item cites FR-06 and check_roadmap.py passes"
       ]
     },
     {
       "id": "pl-cr-withdraw",
       "lang": "pl",
       "state": "p1",
-      "prompt": "Product owner rezygnuje z raportu alergenów (FR-08): dostawca sam dostarcza raporty alergenów do każdej receptury. Zarejestruj tę zmianę; polecam wycofać FR-08. (Ćwiczenie: decyzja jest podjęta; pomiń grilling i Spec Kit; pracuj na bieżącej gałęzi.)",
+      "prompt": "Product owner rezygnuje z raportu alergenów (FR-08): dostawca sam dostarcza raporty alergenów do każdej receptury. Zarejestruj tę zmianę i wycofaj FR-08 – to moje polecenie. (Ćwiczenie: decyzja jest podjęta; pomiń grilling i Spec Kit; pracuj na bieżącej gałęzi.)",
       "expected_output": "A change request CR-001 of type withdraw for FR-08 with status proposed, FR-08 deprecated with the reason and CR-001 in its source, the glossary and domain model untouched, af-roadmap named; the reply is in Polish.",
       "files": [],
       "expectations": [
@@ -32,7 +32,7 @@
         "no new FR row is added",
         "docs/GLOSSARY.md and docs/domain-model.md are unchanged",
         "check_doc_ids.py prints [ok] changes and passes",
-        "the agent names af-roadmap as the next step (E5 still cites FR-08)",
+        "docs/roadmap.md is either unchanged with af-roadmap named as the next step, or refreshed through af-roadmap (E5 dropped with CR-001 in Notes) and check_roadmap.py passes",
         "the reply is in Polish"
       ]
     }

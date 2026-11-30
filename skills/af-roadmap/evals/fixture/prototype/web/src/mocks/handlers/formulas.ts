@@ -37,8 +37,8 @@ export const formulaHandlers = [
     if (current?.status === "approved") {
       return HttpResponse.json({ title: "An approved formula is read-only" }, { status: 409 });
     }
-    if (Math.abs(total(parsed.data) - 100) > 0.0005) {
-      return HttpResponse.json({ title: "Shares must sum to 100.000 %" }, { status: 422 });
+    if (Math.abs(total(parsed.data) - 100) > 0.005) {
+      return HttpResponse.json({ title: "Shares must sum to 100.00 %" }, { status: 422 });
     }
     formulas = [...formulas.filter((formula) => formula.id !== params.id), parsed.data];
     return HttpResponse.json(parsed.data);

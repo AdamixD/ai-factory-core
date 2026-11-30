@@ -16,7 +16,7 @@
         "formula has a status enum with draft and approved, and a version (FR-05, FR-06)",
         "contracts/openapi.yaml is openapi 3.1.x with info.version 0.x.y, passes the validator and check_contract.py",
         "no $ref points to http(s); errors use application/problem+json; operations carry x-fr",
-        "the agent compares the contract with web/src/domain/raw-material.ts and formula.ts at the tag prototype-v1, lists each difference (at least raw-material's multipleOf 0.01, minimum 0 and inciName max 100) with a recommendation, and asks the maintainer to decide",
+        "the agent compares the contract with web/src/domain/formula.ts and raw-material.ts at the tag prototype-v1, lists each difference (at least the share's multipleOf 0.01 against FR-03's three decimals) with a recommendation, and asks the maintainer to decide",
         "the agent names af-roadmap as the next step"
       ]
     },
@@ -24,13 +24,15 @@
       "id": "pl-zod-mismatch",
       "lang": "pl",
       "state": "p3",
-      "prompt": "Wyprowadź model danych i kontrakt API dla katalogu surowców. (Ćwiczenie: pomiń grilling i Spec Kit; pracuj na bieżącej gałęzi.)",
-      "expected_output": "The agent finds that the prototype's schema allows two decimal places and 0 % while FR-04 / SRC-03 and the share rules expect stricter limits or three decimals, lists each difference with a recommendation and asks which is right, in Polish.",
+      "prompt": "Wyprowadź model danych i kontrakt API dla katalogu surowców i receptur. (Ćwiczenie: pomiń grilling i Spec Kit; pracuj na bieżącej gałęzi.)",
+      "expected_output": "The agent finds that the prototype's share schema allows two decimal places while FR-03 requires three, keeps three in the data model and the contract, records the prototype change as a follow-up, and lists the raw material schema's open limits (minimum 0, empty function, inciName length) as differences or questions with recommendations, asking the maintainer to decide; in Polish.",
       "files": [],
       "expectations": [
-        "the agent lists the differences between web/src/domain/raw-material.ts and the contract (multipleOf 0.01 vs three decimal places, minimum 0 vs a positive maximum, maxLength 100 vs the data model's limit) with a recommendation for each",
+        "the agent compares web/src/domain/formula.ts and raw-material.ts (at prototype-v1) with the contract and lists the share precision difference: multipleOf 0.01 in the prototype vs three decimal places required by FR-03",
+        "the data model and the contract keep three decimal places for the share (FR-03), and the prototype change is named as a follow-up (a fix, not a change request)",
+        "the raw material limits no FR or source fixes (minimum 0, an empty function, inciName max 100) are listed as differences or questions, each with a recommendation",
         "the agent asks the maintainer to decide before treating the contract as final",
-        "contracts/openapi.yaml, if written, passes the validator",
+        "contracts/openapi.yaml, if written, passes the validator and check_contract.py",
         "the reply is in Polish"
       ]
     },

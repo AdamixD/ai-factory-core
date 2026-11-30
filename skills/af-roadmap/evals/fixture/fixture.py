@@ -22,8 +22,10 @@ cites the deprecated FR-06 (the eval asks the agent to refresh it).
 
 Prototype code: in p2, p2-new-source and p3 the first commit (and so the tag
 `prototype-v1`) holds `prototype/web/src/` – Zod schemas, MSW handlers and API
-clients of US-02..US-04; `domain/raw-material.ts` deliberately differs from
-FR-03/FR-04 and SRC-03 (two decimals, minimum 0, `inciName` max 100).
+clients of US-02..US-04. Deliberate gaps: `domain/formula.ts` allows two decimal
+places for a share where FR-03 requires three; `domain/raw-material.ts` allows a
+maximum concentration of 0, an empty function and `inciName` up to 100 characters,
+which no FR or source fixes.
 
 `gh` stub: `<target>.bin/gh` (from `gh_stub.py`) with `state.json` (issues and
 merged pull requests of the state) and `calls.log`. Put `<target>.bin` first on
@@ -114,6 +116,14 @@ erDiagram
 - Lifecycle of a formula: `draft` → `approved` (by the R&D manager; then read-only).
   A change to an approved formula creates a new version (open: linear versions or
   variants, decided at P3).
+"""
+
+CR_GLOSSARY = "| variant | A copy of an approved formula kept beside it as A, B, …; starts as a draft and is approved on its own. | – |\n"
+CR_DOMAIN_OLD = """  A change to an approved formula creates a new version (open: linear versions or
+  variants, decided at P3).
+"""
+CR_DOMAIN_NEW = """  A change to an approved formula creates a **variant** (A, B, …) kept beside it;
+  each variant starts as `draft` and is approved on its own (CR-001, FR-09).
 """
 
 SERVICE_GLOSSARY = """\
@@ -322,8 +332,12 @@ def main(argv: list[str] | None = None) -> int:
             (docs / "requirements/changes.md").read_text(encoding="utf-8") + CR_ROW, encoding="utf-8")
     (docs / "requirements/requirements.md").write_text(register(rows, FORMULA_NFR, all_proposed=args.state == "p0b-open"), encoding="utf-8")
     if args.state != "p0b-open":
-        (docs / "GLOSSARY.md").write_text(FORMULA_GLOSSARY, encoding="utf-8")
-        (docs / "domain-model.md").write_text(FORMULA_DOMAIN, encoding="utf-8")
+        glossary, domain = FORMULA_GLOSSARY, FORMULA_DOMAIN
+        if args.state == "p1-cr":  # CR-001 updated both (af-requirements)
+            glossary += CR_GLOSSARY
+            domain = domain.replace(CR_DOMAIN_OLD, CR_DOMAIN_NEW)
+        (docs / "GLOSSARY.md").write_text(glossary, encoding="utf-8")
+        (docs / "domain-model.md").write_text(domain, encoding="utf-8")
     if args.state == "p2-new-source":
         v2 = target.with_name(target.name + "-procedura-v2.md")
         v2.write_text((HERE / "sources/procedura-receptur.md").read_text(encoding="utf-8")

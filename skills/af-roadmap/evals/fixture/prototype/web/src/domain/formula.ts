@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-// US-03, US-04: a formula with phases and lines; shares in % w/w with three
-// decimal places (FR-03); approval makes it read-only (FR-05).
+// US-03, US-04: a formula with phases and lines; shares in % w/w; approval makes
+// it read-only (FR-05).
 export const FormulaLineSchema = z.object({
   rawMaterialId: z.string().uuid(),
-  share: z.number().gt(0).max(100).multipleOf(0.001),
+  share: z.number().gt(0).max(100).multipleOf(0.01),
 });
 
 export const PhaseSchema = z.object({
