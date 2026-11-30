@@ -17,4 +17,5 @@ managed:
   - {from: scripts/merge-pr.sh, to: scripts/merge-pr.sh}
   - {from: scripts/update-pr-branch.sh, to: scripts/update-pr-branch.sh}
   - {from: scripts/hooks/pre-push, to: scripts/hooks/pre-push}
+  - {from: scripts/speckit-python, to: scripts/speckit-python}
   - {from: .claude/settings.json, to: .claude/settings.json}

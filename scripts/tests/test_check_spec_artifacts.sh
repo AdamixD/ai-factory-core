@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test scripts/ci/check_spec_artifacts.py (NFR-08, ADR-0019) on throwaway repositories.
+# Test scripts/ci/check_spec_artifacts.py (NFR-08, ADR-0019, ADR-0027) on throwaway repositories.
 # Usage: bash scripts/tests/test_check_spec_artifacts.sh   (exit 0 = all cases pass)
 set -euo pipefail
 
@@ -31,11 +31,28 @@ new_repo() {
 
 commit_all() { git add -A && git commit -q -m "change"; }
 
-add_spec() { # add_spec <dir> <files...>
+# A spec.md whose Sources section is valid.
+SPEC_OK='# Spec
+
+## Sources *(mandatory)*
+
+| Source | Reference | Used for |
+|---|---|---|
+| #30 | issue body | scope |
+'
+
+add_spec() { # add_spec <dir> <files...>; spec.md gets a valid Sources section
     local dir="$1"
     shift
     mkdir -p "specs/$dir"
-    for f in "$@"; do echo a > "specs/$dir/$f"; done
+    for f in "$@"; do
+        if [ "$f" = spec.md ]; then printf '%s' "$SPEC_OK" > "specs/$dir/$f"; else echo a > "specs/$dir/$f"; fi
+    done
+}
+
+spec_with() { # spec_with <spec.md text>: a complete new spec directory 030-x with that spec
+    add_spec 030-x plan.md tasks.md
+    printf '%s' "$1" > specs/030-x/spec.md
 }
 
 # expect <exit code> <name> <text expected in output, or ""> [extra args...]
@@ -92,6 +109,70 @@ expect 2 "unknown base revision" "" --head no-such-revision
 
 new_repo
 expect 0 "no changes" "lean path"
+
+# Sources section (ADR-0027)
+new_repo; spec_with '# Spec
+
+## Assumptions
+
+- none
+'; commit_all
+expect 1 "spec without a Sources section" "specs/030-x/spec.md: no '## Sources' section"
+
+new_repo; spec_with '# Spec
+
+## Sources *(mandatory)*
+
+<!-- list sources -->
+
+| Source | Reference | Used for |
+|---|---|---|
+| [SRC-NN@vN, #N, FR-NN, ADR-NNNN or URL] | [section, version, SHA or date] | [what this spec takes from it] |
+'; commit_all
+expect 1 "Sources still the placeholder" "empty or still the template placeholder"
+
+new_repo; spec_with '# Spec
+
+## Sources
+
+<!--
+| #1 | x | y |
+-->
+
+## Notes
+'; commit_all
+expect 1 "Sources with only a comment" "empty or still the template placeholder"
+
+new_repo; spec_with '# Spec
+
+## Sources
+
+None – 
+'; commit_all
+expect 1 "None without a reason" "empty or still the template placeholder"
+
+new_repo; spec_with '# Spec
+
+## Sources
+
+None – the feature only renames a script; the issue is the whole input.
+'; commit_all
+expect 0 "None with a reason" "full path (specs/030-x)"
+
+new_repo; spec_with '# Spec
+
+## Sources
+
+| Source | Reference | Used for |
+|---|---|---|
+| SRC-01@v2 | §3 | units |
+
+## Appendix
+'; commit_all
+expect 0 "Sources row followed by another section" "full path (specs/030-x)"
+
+new_repo; echo b > docs/adr/ADR-0001.md; commit_all
+expect 0 "old spec without Sources is not checked" "lean path"
 
 cd "$repo_root"
 got=0

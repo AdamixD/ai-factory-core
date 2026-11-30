@@ -76,6 +76,16 @@ question asked. Two details settled from the spec's own decisions:
 - The product constitution starts at version `1.0.0`, ratified and last amended
   on the init date.
 
+### Session 2026-11-30 (implement, maintainer)
+
+- Q: With any preset installed, Spec Kit's template resolution needs Python 3
+  with PyYAML (found while verifying the presets; the system `python3` on the
+  maintainer's Mac has none, so specify would stop working in core). How is it
+  provided? → A: A managed wrapper `scripts/speckit-python` (`uv run --no-project
+  --with pyyaml==6.0.4 python3`) and `SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python`
+  in the `env` of `.claude/settings.json`, in core and products; other agents and
+  terminals export the variable (documented).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A new product starts with its own constitution (Priority: P1)
@@ -254,6 +264,9 @@ drift check offline; reinstall and run it again.
 - **FR-012**: `docs/` (tech, structure), the product `AGENTS.md` template, the
   requirements register (FR-17) and the ADR index (ADR-0027, proposed) MUST be
   updated in the same pull request; FR-02 stays unchanged.
+- **FR-014**: Core and every product MUST resolve composed templates without a
+  manually installed PyYAML: a managed `scripts/speckit-python` and the
+  `SPECKIT_PYTHON_EXECUTABLE` setting for Claude Code.
 - **FR-013**: CI `Init smoke` MUST assert, in a fresh product, the product
   constitution, the composed spec template with Sources, and the recorded bundle.
 

@@ -41,9 +41,14 @@ repositories – and is built with that same process.
   type; its `before_specify` hook
   (`/speckit-ai-factory-feature`) creates the branch and names the spec directory
   `specs/<issue, 3 digits>-<slug>` (ADR-0004). Never invent an issue number.
-- Never edit files installed by `specify extension add` (`.specify/extensions/`,
-  `.specify/extensions.yml`); edit `speckit/extensions/<id>/` and reinstall
-  (`docs/tech.md`).
+- Never edit files installed by `specify extension add`, `specify preset add` or
+  `specify bundle install` (`.specify/extensions/`, `.specify/extensions.yml`,
+  `.specify/presets/`, `.specify/bundle-records.json`); edit `speckit/extensions/<id>/`,
+  `speckit/presets/<id>/` or `speckit/bundles/<id>/` and reinstall (`docs/tech.md`).
+  Every new spec fills its `## Sources` section (CI `Spec artefacts`, ADR-0027).
+- Spec Kit's template resolution needs Python with PyYAML: Claude Code gets it from
+  `.claude/settings.json`; other agents and terminals run
+  `export SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python` in the repository root.
 - Update `docs/` in the same pull request as the change; cite requirement and ADR IDs.
 - New ADRs are `proposed`; never change an ADR's status yourself.
 - Commits and pull request titles: Conventional Commits with the issue number

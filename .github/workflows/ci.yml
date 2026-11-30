@@ -129,6 +129,30 @@ jobs:
           python3 scripts/ci/check_contract.py --base develop
           python3 scripts/ci/check_commits.py --title "docs: #2 add the first requirement" --range develop..HEAD
           python3 scripts/ci/check_spec_artifacts.py --base develop --head-branch docs/2-first-requirement
+      - name: The product has its constitution, the Sources section and bundle ai-factory (ADR-0027)
+        working-directory: ${{ runner.temp }}/ai-factory-smoke
+        env:
+          SPECKIT_PYTHON_EXECUTABLE: scripts/speckit-python
+        run: |
+          grep -qx "# smoke Constitution" .specify/memory/constitution.md
+          if grep -nE '\[[A-Z][A-Z0-9_]*\]' .specify/memory/constitution.md; then exit 1; fi
+          grep -q "contracts/openapi.yaml" .specify/memory/constitution.md
+          .specify/scripts/bash/resolve-template.sh spec-template --json | grep -qF '## Sources'
+          plan="$(.specify/scripts/bash/resolve-template.sh plan-template --json)"
+          if grep -qF 'Stack react' <<< "$plan"; then echo "react section in a product without the stack"; exit 1; fi
+          grep -q '"bundle_id": "ai-factory"' .specify/bundle-records.json
+      - name: factory init with the react stack installs its preset and bundle (FR-02, ADR-0027)
+        run: uv run generator/factory_init.py --product smoke-web --ui web --stack react "$RUNNER_TEMP/ai-factory-smoke-web"
+      - name: The react product resolves the stack sections and records both bundles
+        working-directory: ${{ runner.temp }}/ai-factory-smoke-web
+        env:
+          SPECKIT_PYTHON_EXECUTABLE: scripts/speckit-python
+        run: |
+          .specify/scripts/bash/resolve-template.sh plan-template --json | grep -qF 'Stack react'
+          .specify/scripts/bash/resolve-template.sh tasks-template --json | grep -qF 'Stack react: tasks per user story'
+          .specify/scripts/bash/resolve-template.sh spec-template --json | grep -qF '## Sources'
+          grep -q '"bundle_id": "ai-factory-react"' .specify/bundle-records.json
+          grep -q '"bundle_id": "ai-factory"' .specify/bundle-records.json
 
   template-smoke:
     name: Template smoke
@@ -152,7 +176,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: ShellCheck
-        run: shellcheck scripts/merge-pr.sh scripts/update-pr-branch.sh scripts/hooks/pre-push scripts/tests/*.sh speckit/extensions/*/scripts/bash/*.sh
+        run: shellcheck scripts/merge-pr.sh scripts/update-pr-branch.sh scripts/speckit-python scripts/hooks/pre-push scripts/tests/*.sh speckit/extensions/*/scripts/bash/*.sh
       - name: Pre-push hook rejects pushes to main and develop
         run: bash scripts/tests/test_pre_push.sh
       - name: Local branch update keeps parallel register appends (ADR-0003)

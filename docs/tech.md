@@ -7,6 +7,8 @@
 | Agents | Claude Code, GitHub Copilot (VS Code, cloud agent) | one source of skills and policies; `factory sync` generates the Claude files (F1.5), Copilot in F2.5 |
 | Spec Kit integrations | `claude` (installed); `copilot` (PoC F1.2) | |
 | Spec Kit extensions | `ai-factory` (core, `speckit/extensions/ai-factory/`); upstream `git` not installed | ADR-0004; listed in the lock |
+| Spec Kit presets and bundles | presets `ai-factory-base` (product constitution, Sources section in specs) and `ai-factory-<stack>` (now `react`: plan and tasks sections); local bundles `ai-factory` and `ai-factory-<stack>` | ADR-0027; core installs `ai-factory-base` and bundle `ai-factory`; listed in the lock |
+| Python for template resolution | `scripts/speckit-python` (`uv run --no-project --with pyyaml==6.0.4 python3`), set as `SPECKIT_PYTHON_EXECUTABLE` in `.claude/settings.json` | ADR-0027; with a preset installed Spec Kit parses `preset.yml` with PyYAML; outside Claude Code: `export SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python` |
 | Scripts and CI checks | Python 3.11+ standard library | `scripts/ci/` |
 | Generator `factory sync` | Python 3.11+, PyYAML 6.0.4, skills-ref 0.1.1, declared inline (PEP 723), run with `uv run` | `generator/`; ADR-0020 |
 | CI | GitHub Actions | actions pinned by commit SHA |
@@ -114,12 +116,15 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
 1. Validate, write nothing on error: name, `ui`, a new or empty target, known
    stacks with unique directories, no path produced by two layers.
 2. Install Spec Kit at the pin in `.factory/speckit.lock.json` (`specify init
-   --here`, integration `claude`) and the `ai-factory` extension from
-   `speckit/extensions/` (skip with `--skip-speckit`).
+   --here`, integration `claude`), the `ai-factory` extension from
+   `speckit/extensions/`, the presets (`ai-factory-base`, then
+   `ai-factory-<stack>` for each stack that has one) and the bundles
+   (`ai-factory`, then `ai-factory-<stack>`), and write the product constitution
+   (skip all of it with `--skip-speckit`; ADR-0027).
 3. Copy `stacks/common/template/` to the root, each stack's `template/` to its
    directory, the `managed:` files of `stacks/common/stack.yaml` (with their
-   modes) and the Spec Kit lock; fill `.factory/factory.yaml` (`product`, `ui`,
-   `stacks`, `core-commit`).
+   modes) and the Spec Kit lock (with the stack presets and bundles appended);
+   fill `.factory/factory.yaml` (`product`, `ui`, `stacks`, `core-commit`).
 4. Run `factory sync` with core as source and the product as target.
 5. `git init -b develop`, `core.hooksPath scripts/hooks`; no commit. The maintainer
    reviews, commits and creates the GitHub repository with approval.
@@ -128,10 +133,12 @@ Stacks (ADR-0024): init refuses `--ui web` without a stack with `ui: true` and s
 a stack with `--ui none`, copies each selected stack's `managed:` files, and appends
 each stack's `sections/` to the common `docs/tech.md` and `docs/structure.md`.
 
-Not in v0: the product constitution (base preset, F1.6 PR 4), skill selection per profile (F1.6 PR 3),
-Spec Kit drift and `Generated files` in products and tracking of managed files
+Not in v0: Spec Kit drift and `Generated files` in products and tracking of managed files
 (product sync, F2.3). CI `Init smoke` creates a product (with network) and runs its
-`Document IDs`, `Sources`, `Commit messages` and `Spec artefacts` checks.
+`Document IDs`, `Sources`, `Roadmap`, `Contract`, `Commit messages` and `Spec
+artefacts` checks, checks the constitution, the Sources section in the resolved
+spec template and the bundle record, then creates a `react` product and checks
+its plan and tasks sections and both bundles.
 
 ## Source materials and CI `Sources` (FR-12, ADR-0023)
 Products keep source materials in `docs/sources/SRC-NN-<slug>/vN/` (`original.<ext>`,
@@ -140,6 +147,39 @@ them. `scripts/ci/check_sources.py` (standard library) checks the register's row
 hashes, unregistered files, `SRC-NN@vN` citations in `docs/` and `specs/`,
 `Supersedes`, and a 25 MB limit per file; without `docs/sources/` (core) it
 passes. Tests: `scripts/tests/test_check_sources.py`, `test_af_intake.py`.
+
+## Presets, bundles and the product constitution (ADR-0027)
+Presets live in `speckit/presets/<id>/` (`preset.yml`, `templates/`, `README.md`),
+bundles in `speckit/bundles/<id>/` (`bundle.yml`, `README.md`). Every contribution
+uses `append` except the base preset's `constitution-template`, so upstream
+template changes still arrive on a Spec Kit upgrade. A stack `<s>` links to
+`ai-factory-<s>` by name. Priorities: base 10, stack 5.
+
+- **Product constitution**: `factory init` writes the base preset's
+  `constitution-template` to `.specify/memory/constitution.md` (`[PROJECT_NAME]`,
+  `[RATIFICATION_DATE]`, `[LAST_AMENDED_DATE]`). The product owns the file and
+  amends it with `/speckit-constitution`; installing a preset never rewrites it.
+- **Bundles carry no payloads** (Spec Kit 1.4.5): install the components with
+  `--dev` first, then the bundle, which records the pinned set in
+  `.specify/bundle-records.json`. Keep the bundle's component versions equal to
+  the sources (`generator/tests/test_init.py`); a change bumps both.
+- **Sources section**: CI `Spec artefacts` fails a pull request that adds a spec
+  without a filled `## Sources` table or a line `None – <reason>`.
+- **Resolution needs PyYAML**: once a preset is installed, every template
+  resolution parses `preset.yml`; `scripts/speckit-python` provides it through uv.
+
+After changing a preset or bundle source, reinstall in core at the pin and commit
+the result (bump the bundle version for a component change):
+```bash
+s=git+https://github.com/github/spec-kit.git@<commit>
+uvx --from "$s" specify preset remove ai-factory-base
+uvx --from "$s" specify preset add --dev speckit/presets/ai-factory-base --priority 10
+uvx --from "$s" specify bundle install speckit/bundles/ai-factory --offline --refresh
+SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python .specify/scripts/bash/resolve-template.sh spec-template --json
+```
+The drift check compares the installed presets with their sources (offline), the
+bundle records with the bundle versions (offline), and a fresh install of the pin
+with every extension, preset and bundle in the lock (online).
 
 ## Work branches and spec directories (ADR-0004)
 The core extension `ai-factory` adds `speckit.ai-factory.feature`, run by a mandatory

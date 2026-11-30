@@ -181,7 +181,8 @@ only, empty reason); the existing fixtures add a Sources row so they stay green.
 ### 5. Bundles and the lock (spec FR-005, FR-008)
 
 `bundle.yml` (schema 1.0): `id`, `name`, `version: 0.1.0`, `role: product
-team`, `description`, `author: ai-factory-core`, `license: MIT`;
+team`, `description`, `author: ai-factory-core`, `license: UNLICENSED` (as the
+extension);
 `requires.speckit_version: ">=1.4.5"`; `provides.extensions: [{id: ai-factory,
 version: 0.1.0}]`, `provides.presets: [{id: ai-factory-base, version: 0.1.0,
 priority: 10, strategy: replace}]` (+ `ai-factory-react`, priority 5). Bundle
@@ -224,8 +225,9 @@ For a product, init writes the lock with the stack's preset and bundle appended
     equals `speckit/presets/<id>/` (same comparison as extensions, hint names the
     reinstall command);
   - new offline step "bundles": `.specify/bundle-records.json` has a record for
-    every lock bundle with the source's `version` and `required_components`
-    equal to the source's components (kind, id, version, priority, strategy);
+    every lock bundle at the source's `version` (read with a regular expression:
+    the check stays standard library only); the components are compared by the
+    online step, which reproduces `bundle-records.json`;
   - step 4 (online): the fresh install also adds the lock's presets and bundles;
     `PRESET_GLOBS` (`.specify/presets/**/*`, `.specify/presets/.registry`,
     `.specify/bundle-records.json`) are compared like extension files with
@@ -251,6 +253,21 @@ For a product, init writes the lock with the stack's preset and bundle appended
   with `/speckit-constitution`), every spec has Sources; `docs/requirements`:
   FR-17; `docs/adr/ADR-0027-…md` + index row.
 - Template smoke: no workflow change; run locally because `stacks/common/` changes.
+
+### 9. Python for template resolution (spec FR-014, implement clarification)
+
+- With a preset installed, `resolve-template.sh` parses every `preset.yml` with
+  PyYAML (`common.sh`, `_python3_command`: `$SPECKIT_PYTHON_EXECUTABLE` when it
+  imports `yaml`, else `python3`). Verified 2026-11-30: without PyYAML the
+  resolver exits with "PyYAML is required"; with the wrapper all four templates
+  compose (≈0.6 s each, uv cache warm).
+- `scripts/speckit-python` (POSIX sh, executable): `exec uv run --quiet
+  --no-project --with pyyaml==6.0.4 python3 "$@"` (PyYAML pin of `docs/tech.md`).
+- `.claude/settings.json` `env.SPECKIT_PYTHON_EXECUTABLE = scripts/speckit-python`
+  (relative: Spec Kit commands run the resolver from the repository root).
+- Products: the wrapper joins the common `managed:` list; `.claude/settings.json`
+  is already managed. CI `Init smoke` exports the variable.
+- ShellCheck covers the wrapper (`Shell scripts` job).
 
 ## Project Structure
 

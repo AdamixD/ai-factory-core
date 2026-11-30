@@ -6,11 +6,16 @@ Checks, in order:
    manifests) equals the pin in .factory/speckit.lock.json.
 2. Integrity: every file listed in .specify/integrations/*.manifest.json
    still has the sha256 recorded by Spec Kit (no hand edits of managed files).
-3. Extensions: the installed copy of every core extension listed in the lock
-   (.specify/extensions/<id>/) equals its source (ADR-0004).
-4. Upstream (skipped with --offline): a fresh install of the pinned commit
-   into a temporary directory, followed by `specify extension add --dev` of the
-   core extensions, produces the same managed files, byte for byte.
+3. Extensions and presets: the installed copy of every core extension and
+   preset listed in the lock (.specify/extensions/<id>/, .specify/presets/<id>/)
+   equals its source (ADR-0004, ADR-0027).
+4. Bundles: .specify/bundle-records.json records every bundle listed in the lock
+   at the version of its source bundle.yml (ADR-0027).
+5. Upstream (skipped with --offline): a fresh install of the pinned commit
+   into a temporary directory, followed by `specify extension add --dev`,
+   `specify preset add --dev` and `specify bundle install --offline` of the core
+   extensions, presets and bundles, produces the same managed files, byte for
+   byte (install timestamps ignored).
 
 Exit code 0 = no drift, 1 = drift found, 2 = usage / environment error.
 Standard library only.
@@ -21,6 +26,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -34,6 +40,11 @@ UNLISTED_MANAGED_GLOBS = (".specify/workflows/**/*", ".specify/templates/*")
 # files under them that the fresh install does not produce are reported.
 EXTENSION_GLOBS = (".specify/extensions.yml", ".specify/extensions/**/*",
                    ".specify/extensions/.registry")
+# Files written by `specify preset add` and `specify bundle install` (ADR-0027).
+PRESET_GLOBS = (".specify/presets/**/*", ".specify/presets/.registry", ".specify/bundle-records.json")
+BUNDLE_RECORDS = Path(".specify/bundle-records.json")
+# `version:` of the `bundle:` mapping in bundle.yml (standard library only, no YAML parser).
+BUNDLE_VERSION = re.compile(r'^bundle:\s*\n(?:[ \t]+.*\n)*?[ \t]+version:\s*["\']?([^"\'\s]+)', re.MULTILINE)
 # Spec Kit's own bookkeeping inside a --dev install; not part of the source.
 DEV_INSTALL_DIR = ".specify-dev"
 # Catalog downloads cached by `specify extension search/add <name>`; git-ignored.
@@ -115,24 +126,72 @@ def extension_files(root: Path, lock: dict) -> set[str]:
     return found
 
 
+def preset_files(root: Path) -> set[str]:
+    """Files written by preset and bundle installs (PRESET_GLOBS)."""
+    found: set[str] = set()
+    for pattern in PRESET_GLOBS:
+        found |= {str(p.relative_to(root)) for p in root.glob(pattern) if p.is_file()}
+    return found
+
+
+def compare_copy(kind: str, ident: str, rel_source: str, source: Path, installed: Path, hint: str) -> list[str]:
+    """Errors where the installed copy of a component differs from its source."""
+    if not source.is_dir():
+        return [f"{kind} source missing: {rel_source}"]
+    errors = []
+    src = {str(p.relative_to(source)) for p in source.rglob("*") if p.is_file()}
+    dst = {str(p.relative_to(installed)) for p in installed.rglob("*")
+           if p.is_file() and DEV_INSTALL_DIR not in p.relative_to(installed).parts} if installed.is_dir() else set()
+    for rel in sorted(src - dst):
+        errors.append(f"{kind} {ident}: {rel} not installed ({hint})")
+    for rel in sorted(dst - src):
+        errors.append(f"{kind} {ident}: installed {rel} has no source ({hint})")
+    for rel in sorted(src & dst):
+        if (source / rel).read_bytes() != (installed / rel).read_bytes():
+            errors.append(f"{kind} {ident}: installed {rel} differs from {rel_source}/{rel} ({hint})")
+    return errors
+
+
 def check_extensions(root: Path, lock: dict) -> list[str]:
     errors = []
     for ext in lock.get("extensions", []):
-        source, installed = root / ext["source"], root / ".specify/extensions" / ext["id"]
-        if not source.is_dir():
-            errors.append(f"extension source missing: {ext['source']}")
-            continue
-        src = {str(p.relative_to(source)) for p in source.rglob("*") if p.is_file()}
-        dst = {str(p.relative_to(installed)) for p in installed.rglob("*")
-               if p.is_file() and DEV_INSTALL_DIR not in p.relative_to(installed).parts}
         hint = f"reinstall: specify extension add --dev {ext['source']} --force"
-        for rel in sorted(src - dst):
-            errors.append(f"extension {ext['id']}: {rel} not installed ({hint})")
-        for rel in sorted(dst - src):
-            errors.append(f"extension {ext['id']}: installed {rel} has no source ({hint})")
-        for rel in sorted(src & dst):
-            if (source / rel).read_bytes() != (installed / rel).read_bytes():
-                errors.append(f"extension {ext['id']}: installed {rel} differs from {ext['source']}/{rel} ({hint})")
+        errors += compare_copy("extension", ext["id"], ext["source"], root / ext["source"],
+                               root / ".specify/extensions" / ext["id"], hint)
+    for preset in lock.get("presets", []):
+        hint = (f"reinstall: specify preset remove {preset['id']} && specify preset add --dev "
+                f"{preset['source']} --priority {preset.get('priority', 10)}")
+        errors += compare_copy("preset", preset["id"], preset["source"], root / preset["source"],
+                               root / ".specify/presets" / preset["id"], hint)
+    return errors
+
+
+def bundle_version(path: Path) -> str | None:
+    match = BUNDLE_VERSION.search(path.read_text(encoding="utf-8"))
+    return match.group(1) if match else None
+
+
+def check_bundles(root: Path, lock: dict) -> list[str]:
+    bundles = lock.get("bundles", [])
+    if not bundles:
+        return []
+    records_path = root / BUNDLE_RECORDS
+    records = {}
+    if records_path.is_file():
+        records = {r.get("bundle_id"): r for r in load_json(records_path).get("bundles", [])}
+    errors = []
+    for bundle in bundles:
+        source = root / bundle["source"] / "bundle.yml"
+        hint = f"reinstall: specify bundle install {bundle['source']} --offline --refresh"
+        if not source.is_file():
+            errors.append(f"bundle source missing: {bundle['source']}/bundle.yml")
+            continue
+        version = bundle_version(source)
+        record = records.get(bundle["id"])
+        if record is None:
+            errors.append(f"bundle {bundle['id']}: not recorded in {BUNDLE_RECORDS} ({hint})")
+        elif record.get("version") != version:
+            errors.append(f"bundle {bundle['id']}: recorded version {record.get('version')!r} != source {version!r} ({hint})")
     return errors
 
 
@@ -150,6 +209,12 @@ def fresh_install(lock: dict, target: Path, root: Path) -> None:
     for ext in lock.get("extensions", []):
         run(["uvx", "--from", source, "specify", "extension", "add", "--dev",
              str(root / ext["source"])], f"install of extension {ext['id']}", cwd=target)
+    for preset in lock.get("presets", []):
+        run(["uvx", "--from", source, "specify", "preset", "add", "--dev", str(root / preset["source"]),
+             "--priority", str(preset.get("priority", 10))], f"install of preset {preset['id']}", cwd=target)
+    for bundle in lock.get("bundles", []):
+        run(["uvx", "--from", source, "specify", "bundle", "install", str(root / bundle["source"]),
+             "--offline"], f"install of bundle {bundle['id']}", cwd=target)
 
 
 def run(cmd: list[str], what: str, cwd: Path | None = None) -> None:
@@ -165,7 +230,7 @@ def check_upstream(root: Path, lock: dict) -> list[str]:
     with tempfile.TemporaryDirectory() as tmp:
         fresh = Path(tmp) / "fresh"
         fresh_install(lock, fresh, root)
-        expected = set(managed_files(fresh)) | extension_files(fresh, lock)
+        expected = set(managed_files(fresh)) | extension_files(fresh, lock) | preset_files(fresh)
         for pattern in UNLISTED_MANAGED_GLOBS:
             expected |= {str(p.relative_to(fresh)) for p in fresh.glob(pattern) if p.is_file()}
         for rel in sorted(expected - excluded):
@@ -178,6 +243,9 @@ def check_upstream(root: Path, lock: dict) -> list[str]:
         errors += [f"managed file not produced by pinned upstream: {rel}" for rel in sorted(extra)]
         extra = extension_files(root, lock) - extension_files(fresh, lock)
         errors += [f"extension file not produced by pinned upstream + core extensions: {rel}"
+                   for rel in sorted(extra)]
+        extra = preset_files(root) - preset_files(fresh)
+        errors += [f"preset or bundle file not produced by pinned upstream + core presets and bundles: {rel}"
                    for rel in sorted(extra)]
     return errors
 
@@ -192,7 +260,8 @@ def main() -> int:
 
     steps = [("version", lambda: check_version(root, lock)),
              ("integrity", lambda: check_integrity(root)),
-             ("extensions", lambda: check_extensions(root, lock))]
+             ("extensions and presets", lambda: check_extensions(root, lock)),
+             ("bundles", lambda: check_bundles(root, lock))]
     if not args.offline:
         steps.append(("upstream", lambda: check_upstream(root, lock)))
 

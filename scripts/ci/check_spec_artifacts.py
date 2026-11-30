@@ -4,8 +4,10 @@
 A pull request into develop that changes only docs/ takes the lean path. Any
 other change must add exactly one new spec directory specs/<name>/ with
 spec.md, plan.md and tasks.md. Spec directories that exist on the merge base are
-immutable. Pull requests into another branch (main) or from sync/ branches are
-skipped.
+immutable. The spec.md of a new spec directory has a non-empty `## Sources`
+section: a table row other than the template placeholder, or a line
+`None – <reason>` (ADR-0027). Pull requests into another branch (main) or from
+sync/ branches are skipped.
 
 Changed paths come from `git diff --name-only --no-renames <merge base> <head>`,
 so a rename counts at its old and its new path.
@@ -17,6 +19,7 @@ Exit code 0 = ok, 1 = problems found, 2 = usage or git error. Standard library o
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
 import sys
 
@@ -25,6 +28,11 @@ CHECKED_TARGET = "develop"
 SKIPPED_HEAD_PREFIX = "sync/"
 MAX_LISTED = 10
 PREFIX = "Spec artefacts:"
+SOURCES_HEADING = re.compile(r"^## Sources(\s+\*\(mandatory\)\*)?\s*$")
+NONE_LINE = re.compile(r"^None\s+[–-]\s+\S")
+COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+PLACEHOLDER = re.compile(r"^\[.*\]$")
+SEPARATOR = re.compile(r"^:?-{3,}:?$")
 
 
 def git(*args: str) -> str:
@@ -33,6 +41,28 @@ def git(*args: str) -> str:
 
 def exists(rev: str, path: str) -> bool:
     return subprocess.run(["git", "cat-file", "-e", f"{rev}:{path}"], capture_output=True).returncode == 0
+
+
+def sources_problem(text: str) -> str | None:
+    """Why the `## Sources` section of a spec is missing or empty, or None."""
+    lines = text.splitlines()
+    start = next((i for i, line in enumerate(lines) if SOURCES_HEADING.match(line)), None)
+    if start is None:
+        return "no '## Sources' section (spec template of preset ai-factory-base)"
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    body = COMMENT.sub("", "\n".join(lines[start + 1:end]))
+    rows: list[list[str]] = []
+    for line in (raw.strip() for raw in body.splitlines()):
+        if NONE_LINE.match(line):
+            return None
+        if line.startswith("|"):
+            rows.append([cell.strip() for cell in line.strip("|").split("|")])
+    for cells in rows[1:]:  # rows[0] is the header
+        if all(SEPARATOR.match(cell) for cell in cells):
+            continue
+        if any(cell and not PLACEHOLDER.match(cell) for cell in cells):
+            return None
+    return "the Sources section is empty or still the template placeholder (add a row or 'None – <reason>')"
 
 
 def check(base: str, head: str) -> tuple[list[str], str]:
@@ -66,6 +96,10 @@ def check(base: str, head: str) -> tuple[list[str], str]:
         for name in REQUIRED:
             if not exists(head, f"{directory}/{name}"):
                 problems.append(f"{directory}: missing {name}")
+        if exists(head, f"{directory}/spec.md"):
+            problem = sources_problem(git("show", f"{head}:{directory}/spec.md"))
+            if problem:
+                problems.append(f"{directory}/spec.md: {problem}")
     if outside and not new_dirs:
         listed = outside[:MAX_LISTED]
         more = f" … and {len(outside) - MAX_LISTED} more" if len(outside) > MAX_LISTED else ""
