@@ -130,9 +130,27 @@ R6-1 appears again as R7-1.
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
 | R7-1 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3 | The amendments during implementation still need the maintainer's explicit yes before merge. | open |
-| R7-2 | P2 | standards | scripts/ci/check_catalogue_changes.py:66 | VI, FR-20 | The comment scan takes `//` and `/*` inside string literals for comments, so a directive after such a string is missed (a regression from the line scan). | open |
-| R7-3 | P2 | standards | stacks/react/template/eslint.config.js:42 | VI, FR-006, FR-20 | A CSS file outside `src/styles/` or a `<style>` in `index.html` can override the organisation token values. | open |
-| R7-4 | P3 | standards | stacks/react/template/eslint.config.js:86 | FR-20 | `.mjs`, `.cjs`, `.mts` and `.cts` files under `src/` escape the catalogue, token and boundary rules. | open |
-| R7-5 | P3 | spec | docs/structure.md:41 | II | `docs/structure.md` describes the core `.gitattributes` as holding only `merge=union`. | open |
+| R7-2 | P2 | standards | scripts/ci/check_catalogue_changes.py:66 | VI, FR-20 | The comment scan takes `//` and `/*` inside string literals for comments, so a directive after such a string is missed (a regression from the line scan). | fixed in `9878f06` |
+| R7-3 | P2 | standards | stacks/react/template/eslint.config.js:42 | VI, FR-006, FR-20 | A CSS file outside `src/styles/` or a `<style>` in `index.html` can override the organisation token values. | fixed in `9878f06` |
+| R7-4 | P3 | standards | stacks/react/template/eslint.config.js:86 | FR-20 | `.mjs`, `.cjs`, `.mts` and `.cts` files under `src/` escape the catalogue, token and boundary rules. | fixed in `9878f06` |
+| R7-5 | P3 | spec | docs/structure.md:41 | II | `docs/structure.md` describes the core `.gitattributes` as holding only `merge=union`. | fixed in `9878f06` |
 
 Verdict: pass with remarks
+
+## Round 8 – 2026-11-30 – `9878f06`
+
+Axes: spec, standards
+
+R7-1 appears again as R8-2.
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R8-1 | P1 | standards | stacks/react/template/eslint.rules.test.ts:16 | ADR-0024, VI, FR-004 | No test shows that a guarded rule still fires under an ESLint comment or a nested configuration when ESLint runs with the `lint` script's flags. | open |
+| R8-2 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3 | The amendments during implementation still need the maintainer's explicit yes before merge. | open |
+| R8-3 | P2 | standards | stacks/react/template/eslint.config.js:62 | VI, FR-006, FR-20 | A JSX `<style>` or `<link rel="stylesheet">`, a stylesheet outside `web/src/` or a package stylesheet import can still override the tokens. | open |
+| R8-4 | P3 | standards | stacks/react/template/scripts/check-catalogue.mjs:22 | – | `walk` swallows every read error, not only a missing directory. | open |
+| R8-5 | P3 | spec | docs/adr/ADR-0032-visual-foundation-base-ui-rhea-geist-dark-mode-and-motion.md:42 | II | ADR-0032 names two darkened values; `destructive` is the third. | open |
+| R8-6 | P3 | spec | docs/tech.md:84 | II | `docs/tech.md` describes `check-catalogue.mjs` only as the lock check. | open |
+| R8-7 | P3 | spec | specs/062-design-system-foundation/tasks.md:31 | I | T013 still says to add `shadcn` and to change the template's `globals.css`. | open |
+
+Verdict: blocked
