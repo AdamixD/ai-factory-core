@@ -58,6 +58,7 @@ class ClaudeTarget(RepoCase):
         self.assertTrue((self.root / ".claude/rules/af-secrets.md").exists())
 
     def test_scope_selects_policies(self) -> None:
+        self.write("stacks/ts/stack.yaml", "schema: 1\ndirectory: web\n")
         self.write("policies/react/POLICY.md", policy("react", "[source]", [("GR-RCT-001", "MUST", "A.")], scope="stack:ts"))
         self.write("policies/api/POLICY.md", policy("api", "[source]", [("GR-API-001", "MUST", "A.")], scope="type:service"))
         sync(self.root)
@@ -94,6 +95,62 @@ class ClaudeTarget(RepoCase):
     def test_skill_without_prefix_fails(self) -> None:
         self.write("skills/merge/SKILL.md", SKILL.format(name="merge"))
         self.assertTrue(any("start with 'af-'" in e for e in sync(self.root).errors))
+
+
+def scoped_skill(name: str, scope: str) -> str:
+    return SKILL.format(name=name).replace("\n---\n#", f"\nmetadata:\n  scope: \"{scope}\"\n---\n#", 1)
+
+
+class SkillSelection(RepoCase):
+    """Skills selected by `metadata.scope` (spec 041 US1, ADR-0026)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write("stacks/react/stack.yaml", "schema: 1\ndirectory: web\nui: true\n")
+        self.write("skills/af-product/SKILL.md", scoped_skill("af-product", "kind:product"))
+        self.write("skills/af-ui/SKILL.md", scoped_skill("af-ui", "stack:react"))
+
+    def generated(self) -> list[str]:
+        base = self.root / ".claude/skills"
+        return sorted(p.name for p in base.iterdir() if p.name.startswith("af-"))
+
+    def test_core_gets_only_org_skills_and_loses_product_skills(self) -> None:
+        self.write(".factory/factory.yaml", "kind: product\nstacks: [react]\n")
+        self.write("stacks/common/stack.yaml", "schema: 1\n")
+        self.assertEqual(sync(self.root).errors, [])
+        self.assertEqual(self.generated(), ["af-demo", "af-product", "af-ui"])
+        self.write(".factory/factory.yaml", "kind: core\nstacks: []\n")
+        result = sync(self.root)
+        self.assertEqual(result.errors, [])
+        self.assertEqual(self.generated(), ["af-demo"])
+        self.assertIn(".claude/skills/af-product/SKILL.md", result.orphaned)
+
+    def test_product_without_the_stack_skips_stack_skills(self) -> None:
+        self.write(".factory/factory.yaml", "kind: product\nstacks: []\n")
+        self.write("stacks/common/stack.yaml", "schema: 1\n")
+        self.assertEqual(sync(self.root).errors, [])
+        self.assertEqual(self.generated(), ["af-demo", "af-product"])
+
+    def test_selectors_are_or(self) -> None:
+        self.write("skills/af-ui/SKILL.md", scoped_skill("af-ui", "kind:core stack:react"))
+        self.write(".factory/factory.yaml", "kind: core\nstacks: []\n")
+        sync(self.root)
+        self.assertEqual(self.generated(), ["af-demo", "af-ui"])
+
+    def test_unknown_stack_or_kind_fails_and_writes_nothing(self) -> None:
+        for scope, fragment in (("stack:vue", "unknown stack"), ("kind:service", "unknown kind"), ("team", "scope selector 'team'")):
+            with self.subTest(scope=scope):
+                self.write("skills/af-ui/SKILL.md", scoped_skill("af-ui", scope))
+                result = sync(self.root)
+                self.assertTrue(any("skills/af-ui/SKILL.md" in e and fragment in e for e in result.errors), result.errors)
+                self.assertFalse((self.root / ".claude/skills/af-demo").exists())
+
+    def test_skill_without_scope_goes_everywhere(self) -> None:
+        for profile in ("kind: core\nstacks: []\n", "stacks: [py]\n"):
+            with self.subTest(profile=profile):
+                self.write(".factory/factory.yaml", profile)
+                sync(self.root)
+                self.assertIn("af-demo", self.generated())
 
 
 class CheckAndOrphans(RepoCase):

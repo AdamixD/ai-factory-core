@@ -13,10 +13,11 @@
 | Tracker | GitHub Issues | branch names use issue numbers |
 | Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-10; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
-| Product skills | `af-intake` (source materials, ADR-0023) | FR-12; evals in `skills/af-intake/evals/` |
+| Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage), `af-prototype` (P1 build, P2 acceptance; stack `react`), `af-derive-model` (P3 data model and contract) | FR-12, FR-14, FR-15, FR-16; ADR-0025; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-11; ADR-0022, ADR-0024 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, shadcn/ui, Vitest, Playwright with axe; npm with exact pins | FR-13; ADR-0024; template in `stacks/react/template/`, pins below |
 | Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format), exported by `@google/design.md` 0.4.0 | managed into UI products as `.factory/design/DESIGN.md` |
+| Product checks | `check_roadmap.py` (CI `Roadmap`), `check_contract.py` (CI `Contract`), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx` | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
 | Document conversion (in products) | MarkItDown 0.1.9 (MIT) through `uvx`, called by `af-intake`; EML with a standard-library script | ADR-0023; no OCR |
 | Products' target platform | Azure | relevant to stack packages, not to core itself |
 

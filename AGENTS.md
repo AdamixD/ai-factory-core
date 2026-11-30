@@ -21,6 +21,9 @@ repositories – and is built with that same process.
   `.claude/skills/speckit-*`). Upgrades go through the pin in `.factory/speckit.lock.json`.
 - Never edit generated files (`CLAUDE.md`, `.claude/rules/af-*`, `.claude/skills/af-*`):
   edit `policies/<domain>/POLICY.md` or `skills/<name>/` and run `uv run generator/factory_sync.py`.
+  A skill for products only declares `metadata.scope` (`kind:product`, `stack:<name>`;
+  ADR-0026): core then keeps no generated copy of it, and its evals run in a fresh
+  product (`skills/<name>/evals/evals.json`).
 - Files under `stacks/` reach products through `factory init` (ADR-0022): `template/`
   once, the `managed:` list until product sync. Test init with the `Init smoke`
   steps in `.github/workflows/ci.yml`; a change to a stack package also needs the

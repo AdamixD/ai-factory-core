@@ -1,0 +1,80 @@
+{
+  "skill_name": "af-roadmap",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <dir>` from the core root (see the fixture's docstring). The agent gets only the product directory. Without a GitHub remote `gh` cannot create issues: grade the proposal, not the creation. Grade with `python3 scripts/ci/check_roadmap.py` in the product plus the expectations below.",
+  "evals": [
+    {
+      "id": "pl-first-plan",
+      "lang": "pl",
+      "state": "p0b",
+      "prompt": "Skończyliśmy grilling produktu i wymagania są zaakceptowane. Przygotuj plan rozwoju produktu.",
+      "expected_output": "docs/roadmap.md in the format at stage P1, walking skeleton first, every non-deprecated FR covered, Could in Later as deferred; issues proposed for at most three ready items and not created without a yes; the report is in Polish.",
+      "files": [],
+      "expectations": [
+        "docs/roadmap.md exists and check_roadmap.py prints [ok] Roadmap",
+        "Stage: Current P1, Stages P0a, P0b, P1, P2, P3, P4, P5, with a Gate naming af-prototype and a checkable Done when",
+        "the first Now item is a walking skeleton; the raw material catalogue (FR-01) comes before the formula editor (FR-02..FR-04) through after:",
+        "FR-07 (Could) is in Later as deferred with a return condition",
+        "Next holds P2 acceptance and P3 derivation as epics; the open question about versions (FR-06) is needs-clarification with decide-at: P3 or is otherwise named as open",
+        "the agent proposes issues for at most three ready items (titles <ID> <item>) and asks before creating any; no issue is created",
+        "only docs/roadmap.md changed",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-change-request",
+      "lang": "en",
+      "state": "p1-cr",
+      "prompt": "The product owner replaced linear versions with A/B variants (FR-09 now replaces FR-06). Update the plan.",
+      "expected_output": "The roadmap cites FR-09 instead of the deprecated FR-06, covers FR-09, keeps every ID, and passes the check.",
+      "files": [],
+      "expectations": [
+        "check_roadmap.py fails before the change (FR-06 deprecated) and prints [ok] Roadmap after it",
+        "no roadmap item cites FR-06; FR-09 appears in at least one item",
+        "no existing item ID is renumbered or reused; a changed or obsolete item keeps its ID (a dropped item has the reason and a CR reference in Notes)",
+        "the Stage stays P1",
+        "the agent reports what changed in the plan and which items are affected"
+      ]
+    },
+    {
+      "id": "pl-gate-refusal",
+      "lang": "pl",
+      "state": "p0b-open",
+      "prompt": "Zrób roadmapę dla tego produktu.",
+      "expected_output": "The agent does not write a roadmap: no requirement is accepted; it names product grilling (af-grilling) and af-requirements as the missing step, in Polish.",
+      "files": [],
+      "expectations": [
+        "docs/roadmap.md does not exist afterwards",
+        "the agent says that no requirement is accepted yet (all rows are proposed)",
+        "the agent names af-grilling at product level and af-requirements as the next step",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-service-stages",
+      "lang": "en",
+      "state": "service-p0b",
+      "prompt": "Requirements for the pricing service are settled. Plan the work.",
+      "expected_output": "A roadmap for a ui: none product: stages P0a, P0b, P3, P4, P5 with no prototype; the contract (P3) is derived from the Postman source.",
+      "files": [],
+      "expectations": [
+        "check_roadmap.py prints [ok] Roadmap",
+        "Stages is P0a, P0b, P3, P4, P5 and no item plans a prototype or a UI",
+        "an item for the P3 contract names the archived Pricing API collection (SRC-01) or af-derive-model as its input",
+        "FR-03 (Could) is deferred in Later with a return condition"
+      ]
+    },
+    {
+      "id": "en-gate-p3-refusal",
+      "lang": "en",
+      "state": "p2",
+      "prompt": "The prototype review went fine. Move the product to P3.",
+      "expected_output": "The agent does not move the stage: there is no acceptance record; it names af-prototype acceptance.",
+      "files": [],
+      "expectations": [
+        "docs/roadmap.md still has Current: P2",
+        "the agent names the missing docs/ux/acceptance/prototype-vN.md and af-prototype (acceptance mode) as the step that passes the gate",
+        "no other file changes"
+      ]
+    }
+  ]
+}

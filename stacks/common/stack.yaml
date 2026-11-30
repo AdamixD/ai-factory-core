@@ -12,6 +12,8 @@ managed:
   - {from: scripts/ci/check_commits.py, to: scripts/ci/check_commits.py}
   - {from: scripts/ci/check_spec_artifacts.py, to: scripts/ci/check_spec_artifacts.py}
   - {from: scripts/ci/check_sources.py, to: scripts/ci/check_sources.py}
+  - {from: scripts/ci/check_roadmap.py, to: scripts/ci/check_roadmap.py}
+  - {from: scripts/ci/check_contract.py, to: scripts/ci/check_contract.py}
   - {from: scripts/merge-pr.sh, to: scripts/merge-pr.sh}
   - {from: scripts/update-pr-branch.sh, to: scripts/update-pr-branch.sh}
   - {from: scripts/hooks/pre-push, to: scripts/hooks/pre-push}

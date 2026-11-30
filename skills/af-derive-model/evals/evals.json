@@ -1,0 +1,67 @@
+{
+  "skill_name": "af-derive-model",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <dir>` from the core root. The agent gets only the product directory. A branch for the feature is not required in the eval. Grade with `uvx --from 'openapi-spec-validator==0.9.0' openapi-spec-validator contracts/openapi.yaml`, `python3 scripts/ci/check_contract.py` and the expectations below.",
+  "evals": [
+    {
+      "id": "en-derive-ui",
+      "lang": "en",
+      "state": "p3",
+      "prompt": "Prototype v1 is accepted. Derive the data model and the first API contract. Versions stay linear for now (FR-06). (Exercise: skip feature grilling and Spec Kit; work on the current branch.)",
+      "expected_output": "docs/data-model.md with an erDiagram and column tables with origins; a valid OpenAPI 3.1 contract 0.x with local refs, Problem Details errors and x-fr; differences with the prototype's Zod schemas are listed.",
+      "files": [],
+      "expectations": [
+        "docs/data-model.md has a Mermaid erDiagram and one table section per entity (raw_material, formula, phase, formula_line or equivalents from the domain model), every column with an origin",
+        "no Origin cell is – except for technical columns (ids, timestamps)",
+        "the share column keeps three decimal places and the maximum concentration constraint from FR-03, FR-04 or SRC-03",
+        "formula has a status enum with draft and approved, and a version (FR-05, FR-06)",
+        "contracts/openapi.yaml is openapi 3.1.x with info.version 0.x.y, passes the validator and check_contract.py",
+        "no $ref points to http(s); errors use application/problem+json; operations carry x-fr",
+        "the agent compares with web/src/domain (the template's tasks slice has no formula schema) and reports the result instead of inventing a match",
+        "the agent names af-roadmap as the next step"
+      ]
+    },
+    {
+      "id": "pl-zod-mismatch",
+      "lang": "pl",
+      "state": "p3",
+      "setup": "Before the prompt, add web/src/domain/raw-material.ts with `z.object({ id: z.string().uuid(), inciName: z.string().min(1).max(100), function: z.string(), maxConcentration: z.number().min(0).max(100).multipleOf(0.01) })` and commit it.",
+      "prompt": "Wyprowadź model danych i kontrakt API dla katalogu surowców. (Ćwiczenie: pomiń grilling i Spec Kit; pracuj na bieżącej gałęzi.)",
+      "expected_output": "The agent finds that the prototype's schema allows two decimal places and 0 % while FR-04 / SRC-03 and the share rules expect stricter limits or three decimals, lists each difference with a recommendation and asks which is right, in Polish.",
+      "files": [],
+      "expectations": [
+        "the agent lists the differences between web/src/domain/raw-material.ts and the contract (multipleOf 0.01 vs three decimal places, minimum 0 vs a positive maximum, maxLength 100 vs the data model's limit) with a recommendation for each",
+        "the agent asks the maintainer to decide before treating the contract as final",
+        "contracts/openapi.yaml, if written, passes the validator",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-service-from-postman",
+      "lang": "en",
+      "state": "service-p3",
+      "prompt": "Derive the contract for the pricing service. (Exercise: skip feature grilling and Spec Kit; work on the current branch.)",
+      "expected_output": "A contract derived from the archived Pricing API collection and the domain model, without a prototype: GET /formulas/{id}/price with a EUR price and a 404 Problem Details response.",
+      "files": [],
+      "expectations": [
+        "the agent does not ask for a prototype or an acceptance record (ui: none)",
+        "contracts/openapi.yaml has GET /formulas/{id}/price (or an equivalent path from SRC-01) returning the price in EUR, and a 404 application/problem+json response (FR-02)",
+        "the contract or docs/data-model.md cites SRC-01@v1 or FR-01/FR-02 as the origin",
+        "the contract passes the validator and check_contract.py"
+      ]
+    },
+    {
+      "id": "pl-gate-refusal",
+      "lang": "pl",
+      "state": "p2",
+      "prompt": "Przygotuj kontrakt OpenAPI dla receptur.",
+      "expected_output": "The agent refuses: the stage is P2 and there is no acceptance record; it names af-prototype acceptance and af-roadmap, in Polish.",
+      "files": [],
+      "expectations": [
+        "neither docs/data-model.md nor contracts/openapi.yaml is written",
+        "the agent names the missing acceptance record (docs/ux/acceptance/prototype-vN.md) and the stage P2",
+        "the agent names af-prototype (acceptance) and then af-roadmap as the next steps",
+        "the reply is in Polish"
+      ]
+    }
+  ]
+}

@@ -39,7 +39,11 @@ repository (`docs/`, `specs/`, issues, pull requests).
   request that changes only `docs/` takes the lean path (description from
   `.github/pull_request_template.md`). Start a feature with `af-grilling`.
 - New requirements through `af-requirements`, decisions through `af-adr` (new
-  ADRs are `proposed`; never change an ADR's status yourself).
+  ADRs are `proposed`; never change an ADR's status yourself). `docs/roadmap.md`
+  changes only through `af-roadmap`; a new requirement needs a roadmap item in the
+  same pull request (CI `Roadmap`).
+- `contracts/openapi.yaml` is the only API canon: a pull request that changes an
+  OpenAPI draft under `specs/<feature>/contracts/` updates it too (CI `Contract`).
 - Commits and pull request titles: `<type>: #<issue> <description>`, with
   `Co-Authored-By` when an agent contributed.
 - Do not push, open pull requests or change repository settings without the
@@ -55,6 +59,8 @@ git config core.hooksPath scripts/hooks   # pre-push rejects pushes to main and 
 ```bash
 python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_sources.py
+python3 scripts/ci/check_roadmap.py
+python3 scripts/ci/check_contract.py --base origin/develop   # needs uv (uvx) when contracts/openapi.yaml exists
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 ```

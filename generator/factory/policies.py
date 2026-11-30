@@ -8,12 +8,13 @@ from pathlib import Path
 
 import yaml
 
+from .scope import known_stacks, parse_scope
+
 POLICIES = Path("policies")
 FILE_CLASSES = ("source", "contract")
 KEYS = ("domain", "scope", "applies-to", "version")
 
 DOMAIN = re.compile(r"^[a-z][a-z0-9-]*$")
-SCOPE = re.compile(r"^(org|type:[a-z][a-z0-9-]*|stack:[a-z][a-z0-9-]*)$")
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 RULE_ID = re.compile(r"^GR-([A-Z]{2,5})-\d{3}$")
 SEVERITY = re.compile(r"^\*\*(MUST|SHOULD)\*\*(?: \((scope: [^)]+)\))? – (\S.*)$")
@@ -36,7 +37,7 @@ class Rule:
 @dataclass(frozen=True)
 class Policy:
     domain: str
-    scope: str
+    scope: tuple[str, ...]  # selectors (scope.py); any match selects
     applies_to: tuple[str, ...] | None  # None means `always`
     version: str
     intro: str
@@ -123,9 +124,8 @@ def parse_policy(root: Path, path: Path) -> tuple[Policy | None, list[str]]:
     domain = str(meta.get("domain", ""))
     if domain != path.parent.name or not DOMAIN.match(domain):
         errors.append(f"{where}: domain {domain!r} must equal the directory name {path.parent.name!r}")
-    scope = str(meta.get("scope", ""))
-    if not SCOPE.match(scope):
-        errors.append(f"{where}: scope {scope!r} must be org, type:<type> or stack:<stack>")
+    scope, found = parse_scope(meta.get("scope"), known_stacks(root), where)
+    errors += found
     if not SEMVER.match(str(meta.get("version", ""))):
         errors.append(f"{where}: version {meta.get('version')!r} is not MAJOR.MINOR.PATCH")
     applies = meta.get("applies-to")

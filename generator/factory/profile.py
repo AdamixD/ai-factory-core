@@ -13,6 +13,7 @@ from pathlib import Path
 import yaml
 
 from .policies import FILE_CLASSES, Policy
+from .scope import matches
 
 PROFILE = Path(".factory/factory.yaml")
 STACKS = Path("stacks")
@@ -25,14 +26,11 @@ class Profile:
     stacks: tuple[str, ...]
     type: str | None
     globs: dict[str, tuple[str, ...]]  # file class -> globs of all selected stacks, in profile order
+    kind: str | None = None  # core | product
 
-    def selects(self, policy: Policy) -> bool:
-        if policy.scope == "org":
-            return True
-        kind, _, name = policy.scope.partition(":")
-        if kind == "stack":
-            return name in self.stacks
-        return kind == "type" and name == self.type
+    def selects(self, scope: tuple[str, ...]) -> bool:
+        """Whether a policy or skill with these scope selectors applies to this repository."""
+        return matches(scope, self.kind, self.stacks, self.type)
 
     def paths(self, policy: Policy) -> tuple[str, ...] | None:
         """Globs for a path-scoped policy; None for an `always` policy."""
@@ -147,9 +145,10 @@ def load_profile(source: Path, target: Path | None = None) -> tuple[Profile, lis
     if not isinstance(stacks, list) or not all(isinstance(s, str) for s in stacks):
         errors.append(f"{PROFILE}: stacks must be a list of names")
         stacks = []
-    kind = data.get("type")
+    product_type = data.get("type")
+    kind = data.get("kind")
     layers: list[tuple[str, dict, str]] = []  # (name, stack.yaml, glob prefix)
-    if data.get("kind") == "product":
+    if kind == "product":
         spec = load_stack(source, COMMON, errors, common=True)
         if spec is not None:
             layers.append((COMMON, spec, ""))
@@ -167,7 +166,8 @@ def load_profile(source: Path, target: Path | None = None) -> tuple[Profile, lis
             target_globs.extend(p for p in patterns if p not in target_globs)
     profile = Profile(
         stacks=tuple(stacks),
-        type=kind if isinstance(kind, str) else None,
+        type=product_type if isinstance(product_type, str) else None,
         globs={cls: tuple(patterns) for cls, patterns in globs.items()},
+        kind=kind if isinstance(kind, str) else None,
     )
     return profile, errors

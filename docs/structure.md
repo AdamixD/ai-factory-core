@@ -36,9 +36,12 @@ ai-factory-core/
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
 │   ├── hooks/pre-push       rejects pushes to main/develop (`git config core.hooksPath scripts/hooks`)
 │   ├── tests/               tests of scripts, hooks and the local update
-│   └── ci/                  CI checks (`check_sources.py` and others also run in products)
+│   └── ci/                  CI checks (`check_sources.py`, `check_roadmap.py`, `check_contract.py`
+│                            and others also run in products)
 ├── skills/                  source of skills (now: af-merge, af-grilling, af-requirements,
-│                            af-adr, af-handoff, af-intake; more in F1.4, F1.6);
+│                            af-adr, af-handoff; for products af-intake, af-roadmap,
+│                            af-prototype, af-derive-model; more in F1.4); `metadata.scope`
+│                            selects the repositories that get a skill (ADR-0026);
 │                            `evals/` of a skill stays in core (not generated)
 ├── agents/                  source of agents (planned F1.4)
 ├── speckit/                 source of presets, the extension and bundles

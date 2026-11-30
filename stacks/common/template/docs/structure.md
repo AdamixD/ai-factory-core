@@ -10,7 +10,11 @@
 ├── docs/                living state: product, tech, structure, requirements, ADRs, sources
 │   ├── sources/         source materials as versioned evidence (only through af-intake)
 │   ├── requirements/    requirements register (FR/NFR)
-│   └── adr/             decisions of this product
+│   ├── adr/             decisions of this product
+│   ├── GLOSSARY.md      terms and their source terms; domain-model.md (af-grilling)
+│   ├── roadmap.md       stage, gate and plan (only through af-roadmap; CI Roadmap)
+│   ├── ux/acceptance/   prototype acceptance records prototype-vN.md (af-prototype)
+│   └── data-model.md    logical relational model (af-derive-model)
 ├── contracts/           openapi.yaml – the only canon of the API (from the data-model step)
 ├── specs/               feature history, one directory per feature (never changed after merge)
 ├── .specify/            Spec Kit, installed at the pin (never edited by hand)
@@ -26,7 +30,12 @@
 - Shared files stay at the root: `docs/`, `contracts/`, `specs/`. A stack never
   writes outside its directory except its managed workflow.
 - `specs/<feature>/contracts/` is the feature's draft of an API change; the same
-  pull request updates `contracts/openapi.yaml`, which stays the only canon.
+  pull request updates `contracts/openapi.yaml`, which stays the only canon
+  (OpenAPI 3.1, `info.version` 0.x until the backend is accepted, no remote
+  `$ref`). CI `Contract` enforces it and validates the canon.
+- Files in `docs/` that a skill writes (roadmap, glossary, domain and data model,
+  acceptance records) are created by that skill in its format; they have no
+  template.
 - Managed files (`.github/workflows/`, `scripts/`, `.claude/settings.json`,
   `.factory/design/`) change only in ai-factory-core.
 - Binaries live in plain git; source materials are limited to 25 MB per file

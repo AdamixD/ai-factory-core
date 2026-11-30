@@ -2,7 +2,8 @@
 
 - `.claude/rules/af-<domain>.md`: `paths` as a YAML list for path-scoped policies, no
   frontmatter for `always` policies; rule sentence and example only, no rationale.
-- `.claude/skills/af-<name>/`: byte copies of `skills/<name>/`.
+- `.claude/skills/af-<name>/`: byte copies of `skills/<name>/` for skills the profile selects
+  (`metadata.scope`, ADR-0026).
 - `CLAUDE.md`: exactly `@AGENTS.md`.
 Nothing else is written or removed (Spec Kit's `speckit-*` files stay untouched).
 """
@@ -42,13 +43,15 @@ class ClaudeTarget:
     def render(self, policies: list[Policy], profile: Profile, skills: list[Skill]) -> dict[str, bytes]:
         out: dict[str, bytes] = {CLAUDE_MD: b"@AGENTS.md\n"}
         for policy in policies:
-            if not profile.selects(policy):
+            if not profile.selects(policy.scope):
                 continue
             paths = profile.paths(policy)
             if paths is not None and not paths:
                 continue  # no selected stack has files of these classes
             out[f"{RULES}/{PREFIX}{policy.domain}.md"] = render_rules(policy, paths).encode()
         for skill in skills:
+            if not profile.selects(skill.scope):
+                continue
             for rel, content in skill.files.items():
                 out[f"{SKILLS}/{skill.name}/{rel}"] = content
         return out
