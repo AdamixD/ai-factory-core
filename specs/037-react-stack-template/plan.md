@@ -130,8 +130,8 @@ web/
     ├── api/tasks.ts                              fetch + schema parse
     ├── mocks/handlers/tasks.ts  handlers.ts  browser.ts  node.ts
     ├── features/tasks/  TaskList.tsx  AddTaskForm.tsx  TasksPage.tsx (+ test)
-    ├── components/ui/   button, input, label, card (shadcn, committed)
-    ├── lib/utils.ts     cn()
+    ├── components/ui/   button, input, label, card (shadcn, committed; `cn` from the
+    │                    shadcn `cn` package, which shadcn 4.23 writes instead of lib/utils)
     └── test/setup.ts    jest-dom, MSW server
 ```
 

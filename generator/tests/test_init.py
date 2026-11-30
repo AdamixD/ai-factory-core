@@ -45,6 +45,15 @@ class InitCase(RepoCase):
         hook.chmod(0o755)
         self.write(".factory/speckit.lock.json", "{}\n")
         self.write("stacks/py/template/pyproject.toml", "[project]\n")
+        self.write("stacks/common/template/docs/tech.md", "# Tech\n\nCommon part.\n")
+        self.write("stacks/common/template/docs/structure.md", "# Structure\n\nRoot layout.\n")
+        self.write("stacks/py/sections/tech.md", "Python tools.\n")
+        self.write("stacks/py/sections/structure.md", "Python layout.\n")
+        self.write("stacks/ui/stack.yaml", "schema: 1\ndirectory: web\nui: true\nmanaged:\n  - {from: stacks/ui/managed/ci.yml, to: .github/workflows/ui.yml}\n")
+        self.write("stacks/ui/template/package.json", "{}\n")
+        self.write("stacks/ui/sections/tech.md", "\nUI tools.\n\n")
+        self.write("stacks/ui/sections/structure.md", "UI layout.\n")
+        self.write("stacks/ui/managed/ci.yml", "name: ui\n")
         self.write("policies/errors/POLICY.md", policy("errors", "[source, contract]", [("GR-ERR-001", "MUST", "A.")]))
         self._out = tempfile.TemporaryDirectory()
         self.target = Path(self._out.name) / "ai-factory-demo"
@@ -88,6 +97,25 @@ class CreatesProduct(InitCase):
         self.assertIn('  - "contracts/**"', rules)
         self.assertIn('  - "py/src/**/*.py"', rules)
 
+    def test_no_stack_keeps_common_docs(self) -> None:
+        self.assertEqual(self.run_init(), [])
+        self.assertEqual(self.out("docs/tech.md"), "# Tech\n\nCommon part.\n")
+        self.assertEqual(self.out("docs/structure.md"), "# Structure\n\nRoot layout.\n")
+
+    def test_sections_appended_in_profile_order(self) -> None:
+        self.assertEqual(self.run_init("py", "ui", ui="web"), [])
+        self.assertEqual(
+            self.out("docs/tech.md"),
+            "# Tech\n\nCommon part.\n\n## Stack py (`py/`)\n\nPython tools.\n\n## Stack ui (`web/`)\n\nUI tools.\n",
+        )
+        self.assertTrue(self.out("docs/structure.md").endswith("## Stack ui (`web/`)\n\nUI layout.\n"))
+
+    def test_ui_stack_managed_files(self) -> None:
+        self.assertEqual(self.run_init("ui", ui="web"), [])
+        self.assertEqual(self.out(".github/workflows/ui.yml"), "name: ui\n")
+        self.assertEqual(self.out("web/package.json"), "{}\n")
+        self.assertIn("ui: web", self.out(".factory/factory.yaml"))
+
     def test_existing_empty_directory_is_accepted(self) -> None:
         self.target.mkdir()
         self.assertEqual(self.run_init(), [])
@@ -122,6 +150,28 @@ class Refuses(InitCase):
     def test_same_path_from_two_layers(self) -> None:
         self.write("stacks/common/template/.github/workflows/ci.yml", "template\n")
         self.assertRefused(self.run_init(), "produced by both layer common and managed")
+
+    def test_web_without_ui_stack(self) -> None:
+        self.assertRefused(self.run_init("py", ui="web"), "needs a stack with a user interface")
+
+    def test_ui_stack_with_ui_none(self) -> None:
+        self.assertRefused(self.run_init("ui"), "stack 'ui' is a user interface")
+
+    def test_ui_flag_must_be_boolean(self) -> None:
+        self.write("stacks/ui/stack.yaml", "schema: 1\ndirectory: web\nui: yes please\n")
+        self.assertRefused(self.run_init("ui", ui="web"), "ui must be true or false")
+
+    def test_missing_section(self) -> None:
+        (self.root / "stacks/py/sections/structure.md").unlink()
+        self.assertRefused(self.run_init("py"), "stacks/py/sections/structure.md is missing")
+
+    def test_missing_common_doc(self) -> None:
+        (self.root / "stacks/common/template/docs/tech.md").unlink()
+        self.assertRefused(self.run_init("py"), "docs/tech.md is missing")
+
+    def test_stack_managed_path_collides_with_common(self) -> None:
+        self.write("stacks/ui/stack.yaml", "schema: 1\ndirectory: web\nui: true\nmanaged:\n  - {from: stacks/ui/managed/ci.yml, to: .github/workflows/ci.yml}\n")
+        self.assertRefused(self.run_init("ui", ui="web"), ".github/workflows/ci.yml: produced by both managed stacks/common/managed/ci.yml and managed stacks/ui/managed/ci.yml")
 
     def test_bad_product_name(self) -> None:
         self.assertRefused(self.run_init(product="Demo App"), "product name")

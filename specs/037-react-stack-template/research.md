@@ -36,6 +36,7 @@ GitHub tags, nodejs.org, fetched 2026-11-30) and a local spike the same day
   old API, so the stack's tech section names the version.
 - **`@testing-library/jest-dom` 8.0.0** needs `vitest >=5 <6` and an explicit
   `@testing-library/dom` 10.4.2.
+- **`cn` 0.5.2 instead of clsx and tailwind-merge** (implementation): `shadcn add` in 4.23.1 rewrites `@/lib/utils` imports to the `cn` package (MIT, shadcn-ui/cn, maintained by shadcn) and installs it; the template follows the CLI instead of patching its output.
 - **Prettier**: not included (shadcn files have their own style).
 - **Licences**: all runtime packages MIT, Apache-2.0 or ISC;
   `@axe-core/playwright` and axe-core are MPL-2.0 (development only).
@@ -57,9 +58,8 @@ GitHub tags, nodejs.org, fetched 2026-11-30) and a local spike the same day
 | @axe-core/playwright | 4.14.1 | 2026-11-24 | v4.14.1 / 722c21c130c574ad0aa52b27dc8eef12f03c89cd | MPL-2.0 |
 | tailwindcss, @tailwindcss/vite | 4.3.5 | 2026-11-06 | v4.3.5 / 9b2c925c19aae46ff4f9cf54a2fa6d2dbac7fa19 | MIT |
 | shadcn (CLI, not a dependency) | 4.23.1 | 2026-11-25 | shadcn@4.23.1 / d24297f0208925d2a5efafbb29c3f293a9eb368f | MIT |
+| cn (shadcn's class helper; replaces clsx + tailwind-merge, written by `shadcn add`) | 0.5.2 | 2026-11-02 | cn@0.5.2 / b6a8dbe5ef67bbcafe70bf8548e640ab34a38206 | MIT |
 | class-variance-authority | 0.7.1 | 2024-11-26 | v0.7.1 / 45462dd239546f570bca7821ab56bcef61feb900 | Apache-2.0 |
-| clsx | 2.1.1 | 2024-04-23 | v2.1.1 / 925494cf31bcd97d3337aacd34e659e80cae7fe2 | MIT |
-| tailwind-merge | 3.7.1 | 2026-11-19 | tailwind-merge@3.7.1 (SHA not resolved) | MIT |
 | lucide-react | 1.84.0 | 2026-11-29 | 1.84.0 / 44bfe3f3ba0ec3667e1d282aa639e9f1c9bfb975 | ISC |
 | radix-ui | 1.8.1 | 2026-10-12 | (tag not found) | MIT |
 | tw-animate-css | 1.4.0 | 2025-09-24 | v1.4.0 / c20dc32e2b532a8e74546879b4ce7d9ce89ba710 | MIT |
@@ -81,5 +81,5 @@ GitHub tags, nodejs.org, fetched 2026-11-30) and a local spike the same day
 | @google/design.md | 0.4.0 | 2026-07-27 | 0.4.0 / 9bf8eae67128b6cc55ad9bf86665767deb4c11cd | Apache-2.0 (repo) |
 | actions/setup-node | v7.1.0 | 2026-10-08 | 949feb2413d6458794dcd2491c4babbbce0c15c1 | MIT |
 
-TODO (not blocking): tag SHAs of `@types/*`, `tailwind-merge`, `radix-ui`,
+TODO (not blocking): tag SHAs of `@types/*`, `radix-ui`,
 `@testing-library/dom`.

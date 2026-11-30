@@ -80,6 +80,43 @@ def load_stack(source: Path, name: str, errors: list[str], *, common: bool = Fal
     return spec
 
 
+@dataclass(frozen=True)
+class Managed:
+    source: str  # core path
+    target: str  # product path
+
+
+@dataclass(frozen=True)
+class StackOptions:
+    """Parts of `stack.yaml` used by init and the template smoke (ADR-0024)."""
+
+    ui: bool
+    managed: tuple[Managed, ...]
+    smoke: tuple[str, ...]
+
+
+def stack_options(spec: dict, path: Path, errors: list[str]) -> StackOptions:
+    ui = spec.get("ui", False)
+    if not isinstance(ui, bool):
+        errors.append(f"{path}: ui must be true or false")
+        ui = False
+    managed: list[Managed] = []
+    entries = spec.get("managed") or []
+    if not isinstance(entries, list):
+        errors.append(f"{path}: managed must be a list")
+        entries = []
+    for entry in entries:
+        if not isinstance(entry, dict) or not isinstance(entry.get("from"), str) or not isinstance(entry.get("to"), str):
+            errors.append(f"{path}: managed entries are {{from: <core path>, to: <product path>}}")
+            continue
+        managed.append(Managed(entry["from"], entry["to"]))
+    smoke = spec.get("smoke") or []
+    if not isinstance(smoke, list) or not all(isinstance(c, str) and c.strip() for c in smoke):
+        errors.append(f"{path}: smoke must be a list of shell commands")
+        smoke = []
+    return StackOptions(ui, tuple(managed), tuple(smoke))
+
+
 def stack_globs(spec: dict, path: Path, prefix: str, errors: list[str]) -> dict[str, list[str]]:
     globs: dict[str, list[str]] = {}
     classes = spec.get("file-classes") or {}

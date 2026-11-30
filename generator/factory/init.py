@@ -1,8 +1,10 @@
 """`factory init` v0: create a product repository from core (F1.6, FR-11, ADR-0022).
 
 Layers are copied once (kind: template): `stacks/common/template/` to the root and
-each stack's `template/` to its `directory`. Managed files listed under `managed:`
-in `stacks/common/stack.yaml` are copied until product sync owns them (F2.3).
+each stack's `template/` to its `directory`; each stack's `sections/tech.md` and
+`sections/structure.md` are appended to the common `docs/` files (ADR-0024).
+Managed files listed under `managed:` in `stacks/common/stack.yaml` and in each
+selected stack's `stack.yaml` are copied until product sync owns them (F2.3).
 Everything is validated before anything is written.
 """
 
@@ -16,7 +18,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import sync
-from .profile import COMMON, DIRECTORY, STACKS, read_yaml
+from .profile import COMMON, STACKS, StackOptions, load_stack, read_yaml, stack_options
 from .skills import IGNORED
 
 PRODUCT = re.compile(r"[a-z][a-z0-9-]*")
@@ -24,6 +26,7 @@ UIS = ("none", "web")
 PROFILE = ".factory/factory.yaml"
 LOCK = ".factory/speckit.lock.json"
 EXTENSIONS = Path("speckit/extensions")
+SECTIONS = ("tech.md", "structure.md")  # per-stack fragments appended by init
 
 Runner = Callable[[list[str], Path], None]
 
@@ -93,28 +96,24 @@ def plan(core: Path, request: Request) -> Plan:
     if target.exists() and (not target.is_dir() or any(target.iterdir())):
         errors.append(f"{target}: the target must be a new or empty directory")
 
-    common_dir = core / STACKS / COMMON
-    common = read_yaml(core, STACKS / COMMON / "stack.yaml", errors)
-    common_files = layer_files(common_dir / "template")
+    common_path = STACKS / COMMON / "stack.yaml"
+    common = stack_options(read_yaml(core, common_path, errors), common_path, errors)
+    common_files = layer_files(core / STACKS / COMMON / "template")
     top_level = {rel.split("/", 1)[0] for rel in common_files}
 
-    stacks: list[tuple[str, str]] = []  # (name, directory)
+    stacks: list[tuple[str, str, StackOptions]] = []  # (name, directory, options)
     seen_dirs: dict[str, str] = {}
     for name in request.stacks:
         if name == COMMON:
             errors.append(f"stack {COMMON!r} is always applied; do not list it")
             continue
-        if name in (s for s, _ in stacks):
+        if name in (s for s, _, _ in stacks):
             errors.append(f"stack {name!r} is listed twice")
             continue
-        path = STACKS / name / "stack.yaml"
-        if not (core / path).is_file():
-            errors.append(f"unknown stack {name!r} ({path} is missing)")
+        spec = load_stack(core, name, errors)
+        if spec is None:
             continue
-        directory = read_yaml(core, path, errors).get("directory")
-        if not isinstance(directory, str) or not DIRECTORY.fullmatch(directory):
-            errors.append(f"{path}: directory must be one path segment such as web or api")
-            continue
+        directory = spec["directory"]
         if directory in seen_dirs:
             errors.append(f"stacks {seen_dirs[directory]!r} and {name!r} both use directory {directory!r}")
             continue
@@ -122,7 +121,13 @@ def plan(core: Path, request: Request) -> Plan:
             errors.append(f"stack {name!r}: directory {directory!r} is used by the common layer")
             continue
         seen_dirs[directory] = name
-        stacks.append((name, directory))
+        stacks.append((name, directory, stack_options(spec, STACKS / name / "stack.yaml", errors)))
+
+    ui_stacks = [name for name, _, options in stacks if options.ui]
+    if request.ui == "web" and not ui_stacks:
+        errors.append("ui 'web' needs a stack with a user interface (ui: true in its stack.yaml), for example --stack react")
+    if request.ui == "none" and ui_stacks:
+        errors.append(f"stack {ui_stacks[0]!r} is a user interface; use --ui web")
 
     commit = core_commit(core)
     for rel, path in common_files.items():
@@ -130,29 +135,44 @@ def plan(core: Path, request: Request) -> Plan:
         if rel == PROFILE:
             content = render_profile(content.decode("utf-8"), request, commit).encode("utf-8")
         result.add(rel, FileOut(content, path.stat().st_mode & 0o777, f"layer {COMMON}"))
-    for name, directory in stacks:
+    for name, directory, _ in stacks:
         for rel, path in layer_files(core / STACKS / name / "template").items():
             result.add(f"{directory}/{rel}", FileOut(path.read_bytes(), path.stat().st_mode & 0o777, f"stack {name}"))
+    add_sections(core, stacks, result)
 
-    managed = common.get("managed") or []
-    if not isinstance(managed, list):
-        errors.append(f"{STACKS / COMMON / 'stack.yaml'}: managed must be a list")
-        managed = []
-    for entry in managed:
-        if not isinstance(entry, dict) or not isinstance(entry.get("from"), str) or not isinstance(entry.get("to"), str):
-            errors.append(f"{STACKS / COMMON / 'stack.yaml'}: managed entries are {{from: <core path>, to: <product path>}}")
-            continue
-        source = core / entry["from"]
+    for entry in common.managed + tuple(m for _, _, options in stacks for m in options.managed):
+        source = core / entry.source
         if not source.is_file():
-            errors.append(f"managed file {entry['from']} is missing in core")
+            errors.append(f"managed file {entry.source} is missing in core")
             continue
-        result.add(entry["to"], FileOut(source.read_bytes(), source.stat().st_mode & 0o777, f"managed {entry['from']}"))
+        result.add(entry.target, FileOut(source.read_bytes(), source.stat().st_mode & 0o777, f"managed {entry.source}"))
     lock = core / LOCK
     if lock.is_file():
         result.add(LOCK, FileOut(lock.read_bytes(), 0o644, "Spec Kit pin"))
     else:
         errors.append(f"{LOCK} is missing in core")
     return result
+
+
+def add_sections(core: Path, stacks: list[tuple[str, str, StackOptions]], result: Plan) -> None:
+    """Append each stack's `sections/<doc>` to the common `docs/<doc>` (ADR-0024)."""
+    if not stacks:
+        return
+    for doc in SECTIONS:
+        rel = f"docs/{doc}"
+        base = result.files.get(rel)
+        if base is None:
+            result.errors.append(f"{STACKS / COMMON / 'template' / rel} is missing: stack sections are appended to it")
+            continue
+        text = base.content.decode("utf-8").rstrip("\n") + "\n"
+        for name, directory, _ in stacks:
+            fragment = core / STACKS / name / "sections" / doc
+            if not fragment.is_file():
+                result.errors.append(f"{STACKS / name / 'sections' / doc} is missing")
+                continue
+            body = fragment.read_text(encoding="utf-8").strip("\n")
+            text += f"\n## Stack {name} (`{directory}/`)\n\n{body}\n"
+        base.content = text.encode("utf-8")
 
 
 def subprocess_runner(cmd: list[str], cwd: Path) -> None:
