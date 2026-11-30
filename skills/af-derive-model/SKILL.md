@@ -40,9 +40,11 @@ docs/sources/ (ui: none)
    which creates the `feat/` branch. Write the files below on that branch. Done
    when you are on the feature branch.
 4. **Write `docs/data-model.md`** in the format of
-   [references/data-model-format.md](references/data-model-format.md). Done when
-   every domain-model concept that holds data has an entity, and every column has
-   an origin.
+   [references/data-model-format.md](references/data-model-format.md): tables for
+   what the product stores, computed values for what it returns without storing.
+   Done when every domain-model concept the product stores has a table, every
+   value it only computes has a section, and every column and field has an
+   origin.
 5. **Write `contracts/openapi.yaml`** by the rules of
    [references/contract-rules.md](references/contract-rules.md); a draft the
    feature's plan puts in `specs/<feature>/contracts/` changes in the same pull

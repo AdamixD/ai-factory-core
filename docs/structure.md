@@ -29,11 +29,12 @@ ai-factory-core/
 │   ├── speckit.lock.json    Spec Kit pin
 │   └── manifest.json        hashes of managed files (planned F2.3, ADR-0020)
 ├── docs/                    living state (product, tech, structure, architecture,
-│   ├── requirements/        domain model, glossary, roadmap, requirements, ADR)
+│   │                        domain model, glossary, roadmap, requirements, ADR)
+│   ├── requirements/        requirements.md (FR/NFR), changes.md (change requests CR-NNN)
 │   ├── adr/
 │   └── runbooks/
 ├── specs/                   immutable feature history (one folder per feature)
-├── .gitattributes           merge=union for the requirements register and ADR index (ADR-0003)
+├── .gitattributes           merge=union for the requirements register, change requests and ADR index (ADR-0003)
 ├── scripts/
 │   ├── merge-pr.sh          merge train – the only merge path (ADR-0002)
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)

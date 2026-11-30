@@ -9,7 +9,7 @@
 ├── AGENTS.md            instructions for agents (CLAUDE.md = @AGENTS.md, generated)
 ├── docs/                living state: product, tech, structure, requirements, ADRs, sources
 │   ├── sources/         source materials as versioned evidence (only through af-intake)
-│   ├── requirements/    requirements register (FR/NFR)
+│   ├── requirements/    requirements register (FR/NFR); changes.md – change requests CR-NNN
 │   ├── adr/             decisions of this product
 │   ├── GLOSSARY.md      terms and their source terms; domain-model.md (af-grilling)
 │   ├── roadmap.md       stage, gate and plan (only through af-roadmap; CI Roadmap)

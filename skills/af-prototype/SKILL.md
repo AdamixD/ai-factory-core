@@ -60,7 +60,11 @@ the Spec Kit steps); this skill shapes its plan and its implementation.
    `git tag -a prototype-vN <sha> -m "Prototype vN shown to the product owner on <date>"`.
    Push the tag only after the maintainer says yes. Done when the tag exists.
 6. **Hand over.** Each `changes` or `rejected` outcome and each decision that
-   changes a requirement becomes a request to the `af-requirements` skill (a change
-   request). Then tell the maintainer to run `af-roadmap` to pass the P2 gate (or
-   to plan the changes as prototype vN+1). The record goes in a `docs/` pull
-   request (lean path).
+   changes a requirement becomes a change request: record it with the
+   `af-requirements` skill (row in `docs/requirements/changes.md`, status
+   `proposed`) and cite its `CR-NNN` in the record's "Changes requested". An
+   outcome that only asks the prototype to meet an existing FR is a fix. Then tell
+   the maintainer to run `af-roadmap` to pass the P2 gate (or to plan the changes
+   as prototype vN+1). The record and the change requests go in one `docs/` pull
+   request (lean path). Done when every change requested has a `CR-NNN` with a row
+   and `python3 scripts/ci/check_doc_ids.py` passes.

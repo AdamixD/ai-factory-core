@@ -72,7 +72,7 @@ One table per horizon with exactly the header above. Columns:
 | `done` | merged | – |
 | `needs-clarification` | open questions block it | the questions and `decide-at: <stage>` |
 | `deferred` | consciously outside the current scope | the return condition |
-| `dropped` | no longer applies | the reason and the change request (for example `CR-003`) |
+| `dropped` | no longer applies | the reason and, after a change request, its ID from `docs/requirements/changes.md` (for example `CR-003`; CI `Document IDs` checks it exists) |
 
 Horizons: **Now** holds the current epic's user stories (issues only for the
 nearest one to three `ready` ones); **Next** the next stages as epics; **Later**

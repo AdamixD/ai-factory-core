@@ -1,6 +1,6 @@
 ---
 name: af-requirements
-description: "Add, change or withdraw FR/NFR rows in docs/requirements/requirements.md, or update a requirement's status. Use when a requirement is added, changed, withdrawn or implemented, or after grilling settles one."
+description: "Add, change or withdraw FR/NFR rows in docs/requirements/requirements.md, record change requests in docs/requirements/changes.md, or update a requirement's status. Use when a requirement is added, changed, withdrawn or implemented, when the product owner changes the requirements, or after grilling settles one."
 metadata:
   author: ai-factory-core
 ---
@@ -9,7 +9,10 @@ metadata:
 
 `docs/requirements/requirements.md` is the single register that specs, commits and
 pull requests cite by ID (FR-06, ADR-0007, constitution III). Its header holds the
-format rules; this skill holds the workflow.
+format rules; this skill holds the workflow. `docs/requirements/changes.md` records
+the **change requests** (`CR-NNN`, FR-18, ADR-0028): additions, changes and
+withdrawals after the baseline; its format is in
+[references/change-requests.md](references/change-requests.md).
 
 ## Steps
 
@@ -19,12 +22,18 @@ format rules; this skill holds the workflow.
    - **withdraw**: a row no longer applies;
    - **status**: a row moves along `proposed → accepted → implemented → verified`;
    - **wording**: a fix that keeps the meaning (typo, link, clearer phrasing).
+
+   An add, change or withdraw **after the baseline** (a product past stage P0b;
+   in core, a row already `accepted`) is also a **change request**: the request
+   as a whole gets one `CR-NNN`, whatever number of rows it touches. A prototype
+   or code that misses an existing requirement is a fix: the register stays.
 2. **Grill first** for add and change: when the requirement did not come out of a
    grilling session in this conversation, run the `af-grilling` skill before
-   writing (ADR-0019).
+   writing (ADR-0019); a change request is grilled at product level.
 3. **Number**: the next free ID is one above the highest FR or NFR in the register
    on the current `develop` (`git fetch` first); IDs of deprecated rows stay
-   taken.
+   taken. A change request takes the next free `CR-NNN` of `changes.md` the same
+   way.
 4. **Write** the rows:
    - **add**: append at the end of its table: short requirement, MoSCoW, roadmap
      phase, acceptance criterion in EARS (`WHEN … THE SYSTEM SHALL …`,
@@ -36,23 +45,47 @@ format rules; this skill holds the workflow.
      stays;
    - **withdraw**: set the status to `deprecated` and append `; withdrawn:
      <reason>` to the row's source;
+   - for a change request, the Source of every row written starts with its
+     `CR-NNN` (`CR-001; replaces FR-06`, `; withdrawn: <reason> (CR-001)`);
    - **status**, **wording**: edit the row in place.
-5. **Check the status rule** before saving:
+5. **Record the change request** (change requests only):
+   - append its row to `docs/requirements/changes.md` in the format of the
+     reference, status `proposed`; create the file from the reference when it is
+     missing;
+   - **domain model**: when the change adds, renames or removes a term, or alters
+     a relationship or a lifecycle, update `docs/GLOSSARY.md` and
+     `docs/domain-model.md` in the same pull request by the rules of the
+     `af-grilling` skill's `references/product-level.md`; otherwise leave both
+     unchanged;
+   - **Impact** names every document the change touches or makes stale: the
+     roadmap items, the GLOSSARY and domain model, `docs/data-model.md` and the
+     contract when they exist.
+   Done when the row exists and every document in Impact is either changed in
+   this pull request or named for the skill that changes it.
+6. **Check the status rule** before saving:
    - `implemented`: set it yourself, only in the pull request that implements
      the requirement (its spec cites the ID), when the row is `accepted`;
    - `accepted`, `verified` and `deprecated` (including through change and
-     withdraw): only on the maintainer's explicit instruction in this
-     conversation. Otherwise leave the status, and tell the maintainer which
-     instruction is needed.
-6. **Verify**: run `python3 scripts/ci/check_doc_ids.py` (unique IDs), then
+     withdraw), and a change request's `accepted` or `rejected`: only on the
+     maintainer's explicit instruction in this conversation. Otherwise leave the
+     status, and tell the maintainer which instruction is needed;
+   - a change request is **one decision**: an instruction to accept it, or to
+     deprecate or withdraw the rows it replaces or withdraws, does both – the CR
+     becomes `accepted` and those rows `deprecated`. Rows it adds stay `proposed`
+     until the maintainer accepts their wording. Rejecting it leaves the rows.
+7. **Verify**: run `python3 scripts/ci/check_doc_ids.py` (unique IDs, every cited
+   `CR-NNN` has its row, every requirement a change request names exists), then
    search the register for every ID you wrote after `→` or `replaces`. Done when
    the check passes and each of those IDs has its row. When `Document IDs` fails
    later because a parallel pull request took the same ID (NFR-05), renumber
    yours to the next free ID and update the references.
-7. **Route the change**: when only `docs/` changes, it is the lean path
+8. **Route the change**: when only `docs/` changes, it is the lean path
    (ADR-0019): issue, `docs/<issue>-<slug>` branch, pull request description from
    `.github/pull_request_template.md` with the grilling questions and answers.
    Otherwise the rows travel in the pull request of the feature that needs them.
+   After a change request in a product with `docs/roadmap.md`, name the
+   `af-roadmap` skill as the next step in the same pull request: it drops or
+   adds the items the change affects.
 
 A row of a closed spec is never edited there; specs cite the register, and the
 register is the place that changes.

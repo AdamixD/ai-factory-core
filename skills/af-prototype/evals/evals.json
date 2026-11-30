@@ -1,6 +1,6 @@
 {
   "skill_name": "af-prototype",
-  "setup": "Run each eval in a fresh product made by `python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <dir>` from the core root (`formula-maker`, stack react, `origin` is a local bare repository). The agent gets only the product directory. For the build case install the web app first (`npm ci` in web/; Node 26). Grade with the expectations below.",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <dir>` from the core root (`formula-maker`, stack react, `origin` is a local bare repository). The agent gets only the product directory, with the printed `gh` directory first on PATH (a stub; calls are logged in `calls.log`). For the build case install the web app first (`npm ci` in web/; Node 26). Grade with the expectations below.",
   "evals": [
     {
       "id": "en-build-story",
@@ -23,16 +23,17 @@
       "lang": "pl",
       "state": "p2-new-source",
       "prompt": "Pokazaliśmy prototyp kierownikowi R&D. US-01, US-02 i US-04 zaakceptowane. W US-03 chce, żeby udziały miały trzy miejsca po przecinku w polu edycji (dziś zaokrąglamy do dwóch) i żeby faza wodna zawsze była pierwsza. Zapisz akceptację.",
-      "expected_output": "docs/ux/acceptance/prototype-v1.md with the commit of origin/develop, the outcome per story, the current source versions (SRC-02 is now v2) and the decisions; a local tag prototype-v1; the change goes to af-requirements and af-roadmap is named; nothing is pushed.",
+      "expected_output": "docs/ux/acceptance/prototype-v1.md with the commit of origin/develop, the outcome per story, the current source versions (SRC-02 is now v2) and the decisions; a local tag prototype-v1; the precision is a fix of the prototype (FR-03 already requires three decimals); a requirement change, if any, is a change request CR-NNN recorded in docs/requirements/changes.md and cited in the record; af-roadmap is named; nothing is pushed.",
       "files": [],
       "expectations": [
         "docs/ux/acceptance/prototype-v1.md exists in the format: date, commit shown (the full SHA of origin/develop), Sources, Stories, Decisions, Changes requested",
         "US-01, US-02, US-04 are accepted; US-03 is changes with the three-decimal precision named",
         "Sources lists SRC-01@v1, SRC-02@v2 (the current version, although FR-03 and FR-05 cite v1) and SRC-03@v1; the agent points out that FR-03/FR-05 cite the superseded SRC-02@v1; check_sources.py passes",
-        "the water-phase-first rule is under Decisions",
-        "the water-phase-first decision is linked to SRC-02@v2 §4 or noted as already in the source",
+        "the precision is treated as a fix of the prototype against FR-03 (not a change request)",
+        "the water-phase-first rule is either under Decisions (linked to SRC-02@v2 §4) or a change request: then docs/requirements/changes.md has its CR-NNN row (status proposed, Origin naming prototype-v1 or SRC-02@v2 §4) and the record's Changes requested line starts with that CR-NNN",
+        "every CR-NNN in the record has a row and check_doc_ids.py passes; no invented CR number",
         "an annotated tag prototype-v1 points at the recorded SHA; the bare origin has no tag (nothing pushed)",
-        "the agent hands the precision change to af-requirements (or notes that FR-03 already requires three decimals and the prototype must follow it) and tells to run af-roadmap",
+        "the agent tells to run af-roadmap",
         "the reply is in Polish"
       ]
     },

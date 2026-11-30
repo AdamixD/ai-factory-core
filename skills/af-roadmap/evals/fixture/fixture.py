@@ -8,8 +8,8 @@ States, product `formula-maker` (`ui: web`, stack `react`) unless noted:
   p0b-open   sources archived, requirements only proposed, no glossary
   p0b        sources, accepted requirements, glossary, domain model; no roadmap
   p1         p0b + roadmap at P1 (US-01 done, US-02 ready)
-  p1-cr      p1 + FR-06 deprecated by FR-09 (variants instead of versions)
-  p2         every Now item done, Stage P2, no acceptance record
+  p1-cr      p1 + FR-06 deprecated by FR-09 through CR-001 (variants instead of versions)
+  p2         every Now item done (prototype code in web/), Stage P2, no acceptance record
   p2-new-source  p2 + SRC-02 v2 archived after the requirements cited v1
   p3         p2 accepted: record prototype-v1, tag prototype-v1, Stage P3
   service-p0b  product `pricing-service` (`ui: none`), Postman source, no roadmap
@@ -17,8 +17,20 @@ States, product `formula-maker` (`ui: web`, stack `react`) unless noted:
 
 The target becomes a git repository on `develop` with a bare `origin` next to it
 (`<target>.git`), so `origin/develop` exists. Every state passes CI `Sources`,
-`Roadmap` and `Contract`, except `p1-cr`, whose roadmap
-still cites the deprecated FR-06 (the eval asks the agent to refresh it). Standard library only (plus `uv` for factory init).
+`Roadmap`, `Contract` and `Document IDs`, except `p1-cr`, whose roadmap still
+cites the deprecated FR-06 (the eval asks the agent to refresh it).
+
+Prototype code: in p2, p2-new-source and p3 the first commit (and so the tag
+`prototype-v1`) holds `prototype/web/src/` – Zod schemas, MSW handlers and API
+clients of US-02..US-04. Deliberate gaps: `domain/formula.ts` allows two decimal
+places for a share where FR-03 requires three; `domain/raw-material.ts` allows a
+maximum concentration of 0, an empty function and `inciName` up to 100 characters,
+which no FR or source fixes.
+
+`gh` stub: `<target>.bin/gh` (from `gh_stub.py`) with `state.json` (issues and
+merged pull requests of the state) and `calls.log`. Put `<target>.bin` first on
+`PATH` for the agent; graders read `calls.log`. The printed JSON names the
+directory as `gh`. Standard library only (plus `uv` for factory init).
 """
 
 from __future__ import annotations
@@ -26,6 +38,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -58,7 +72,9 @@ FORMULA_FR = [
      "WHEN a formula contains fragrance allergens above 0.001 % THE SYSTEM SHALL list them", "SRC-04@v1", "proposed"),
 ]
 CR_FR = ("FR-09", "Variants A/B of a formula instead of linear versions", "Should", "P3",
-         "WHEN a technologist creates a variant THE SYSTEM SHALL keep it beside the original as A/B", "product owner 2026-11-28; replaces FR-06", "accepted")
+         "WHEN a technologist creates a variant THE SYSTEM SHALL keep it beside the original as A/B", "CR-001; replaces FR-06", "accepted")
+CR_ROW = ("| CR-001 | Variants A/B of a formula instead of linear versions | change | FR-06 → FR-09 "
+          "| product owner 2026-11-28 | roadmap E3, E4; GLOSSARY; domain model | – | accepted |\n")
 FORMULA_NFR = [("NFR-01", "The user interface is in Polish", "Must", "P1", "WHILE the application runs THE SYSTEM SHALL show all texts in Polish", "SRC-01@v1 §1", "accepted")]
 
 SERVICE_FR = [
@@ -102,6 +118,14 @@ erDiagram
   variants, decided at P3).
 """
 
+CR_GLOSSARY = "| variant | A copy of an approved formula kept beside it as A, B, …; starts as a draft and is approved on its own. | – |\n"
+CR_DOMAIN_OLD = """  A change to an approved formula creates a new version (open: linear versions or
+  variants, decided at P3).
+"""
+CR_DOMAIN_NEW = """  A change to an approved formula creates a **variant** (A, B, …) kept beside it;
+  each variant starts as `draft` and is approved on its own (CR-001, FR-09).
+"""
+
 SERVICE_GLOSSARY = """\
 # Glossary
 
@@ -118,6 +142,44 @@ SERVICE_DOMAIN = """\
   request from current raw material prices; it is not stored.
 - The amount is in EUR with two decimal places.
 """
+
+
+def gh_stub(target: Path, product: str) -> Path:
+    """Write the `gh` stub beside the product, seeded from the roadmap's issues."""
+    bin_dir = target.with_name(target.name + ".bin")
+    bin_dir.mkdir(exist_ok=True)
+    stub = bin_dir / "gh"
+    shutil.copyfile(HERE / "gh_stub.py", stub)
+    stub.chmod(0o755)
+    repo = f"example/ai-factory-{product}"
+    issues = [{"number": 1, "title": "Create the product with factory init", "body": "", "state": "CLOSED",
+               "labels": [], "url": f"https://github.com/{repo}/issues/1"}]
+    pulls = []
+    roadmap = target / "docs/roadmap.md"
+    rows = roadmap.read_text(encoding="utf-8").splitlines() if roadmap.is_file() else []
+    for line in rows:
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == 7 and (m := re.fullmatch(r"#(\d+)", cells[5])):
+            number, state = int(m.group(1)), cells[4]
+            if number == 1:
+                issues[0]["title"] = f"{cells[0]} {cells[1]}"
+            else:
+                issues.append({"number": number, "title": f"{cells[0]} {cells[1]}", "body": f"FR: {cells[2]}",
+                               "state": "CLOSED" if state == "done" else "OPEN", "labels": [],
+                               "url": f"https://github.com/{repo}/issues/{number}"})
+            if state == "done":
+                pulls.append({"title": f"feat: #{number} {cells[1].lower()}", "state": "MERGED", "item": cells[0]})
+    top = max(i["number"] for i in issues)
+    for offset, pull in enumerate(pulls, start=1):
+        number = top + offset
+        pulls[offset - 1] = {"number": number, "title": pull["title"], "state": "MERGED", "baseRefName": "develop",
+                             "headRefName": f"feat/{pull['title'].split('#')[1].split()[0]}-{pull['item'].lower()}",
+                             "url": f"https://github.com/{repo}/pull/{number}"}
+    state = {"repo": repo, "next": top + len(pulls) + 1, "issues": issues, "pulls": pulls,
+             "labels": [{"name": "enhancement"}, {"name": "documentation"}]}
+    (bin_dir / "state.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
+    (bin_dir / "calls.log").write_text("", encoding="utf-8")
+    return bin_dir
 
 
 def run(*args: str | Path, cwd: Path | None = None) -> None:
@@ -254,7 +316,8 @@ def main(argv: list[str] | None = None) -> int:
                 ["| E3 | Currency conversion | FR-03 | – | deferred | – | when a client outside the euro area appears |"],
             ), encoding="utf-8")
         git_setup(target)
-        print(json.dumps({"ok": True, "target": str(target), "state": args.state}))
+        gh = gh_stub(target, "pricing-service")
+        print(json.dumps({"ok": True, "target": str(target), "state": args.state, "gh": str(gh)}))
         return 0
 
     archive(target, HERE / "sources/brief-produktu.md", "Brief produktu – Formula Maker", "pl", "product-brief")
@@ -265,10 +328,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.state == "p1-cr":
         rows[5] = (*rows[5][:-1], "deprecated (→ FR-09)")
         rows.append(CR_FR)
+        (docs / "requirements/changes.md").write_text(
+            (docs / "requirements/changes.md").read_text(encoding="utf-8") + CR_ROW, encoding="utf-8")
     (docs / "requirements/requirements.md").write_text(register(rows, FORMULA_NFR, all_proposed=args.state == "p0b-open"), encoding="utf-8")
     if args.state != "p0b-open":
-        (docs / "GLOSSARY.md").write_text(FORMULA_GLOSSARY, encoding="utf-8")
-        (docs / "domain-model.md").write_text(FORMULA_DOMAIN, encoding="utf-8")
+        glossary, domain = FORMULA_GLOSSARY, FORMULA_DOMAIN
+        if args.state == "p1-cr":  # CR-001 updated both (af-requirements)
+            glossary += CR_GLOSSARY
+            domain = domain.replace(CR_DOMAIN_OLD, CR_DOMAIN_NEW)
+        (docs / "GLOSSARY.md").write_text(glossary, encoding="utf-8")
+        (docs / "domain-model.md").write_text(domain, encoding="utf-8")
     if args.state == "p2-new-source":
         v2 = target.with_name(target.name + "-procedura-v2.md")
         v2.write_text((HERE / "sources/procedura-receptur.md").read_text(encoding="utf-8")
@@ -279,6 +348,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.state in ("p1", "p1-cr", "p2", "p2-new-source", "p3"):
         state = {"p3": "p2", "p2-new-source": "p2"}.get(args.state, args.state)
         (docs / "roadmap.md").write_text(formula_roadmap(state), encoding="utf-8")
+    if args.state in ("p2", "p2-new-source", "p3"):
+        shutil.copytree(HERE / "prototype/web", target / "web", dirs_exist_ok=True)
     git_setup(target)
     if args.state == "p3":
         sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=target, capture_output=True, text=True, check=True).stdout.strip()
@@ -287,7 +358,8 @@ def main(argv: list[str] | None = None) -> int:
         (docs / "ux/acceptance/prototype-v1.md").write_text(record(sha), encoding="utf-8")
         (docs / "roadmap.md").write_text(formula_roadmap("p3"), encoding="utf-8")
         commit(target, "docs: #5 record the acceptance of prototype v1")
-    print(json.dumps({"ok": True, "target": str(target), "state": args.state}))
+    gh = gh_stub(target, "formula-maker")
+    print(json.dumps({"ok": True, "target": str(target), "state": args.state, "gh": str(gh)}))
     return 0
 
 
