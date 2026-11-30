@@ -26,9 +26,10 @@ yes and never merges: merging is a separate approval through `af-merge`.
    - Open P0 or P1 findings in the last round: **stop**. List them and say that
      they need fixes (then a new round) or the maintainer's explicit override.
    - An override counts only when the maintainer gives it in this conversation,
-     for named findings, with a reason. Record it in the round as
+     for named findings, with a reason. Full path: record it in the round as
      `overridden: <reason>` (the maintainer's words), commit `review.md` alone
-     (`chore: #<issue> record override of <IDs>`), and continue.
+     (`chore: #<issue> record override of <IDs>`), and continue. Lean path: write
+     it into the review summary of the description (step 5), with the reason.
 4. **Title.** `<type>: #<issue> <description>` from the branch (NFR-07,
    GR-GIT-001): the type and issue from the branch name, the description in the
    imperative, lowercase, without a trailing period, at most about 70 characters.
@@ -39,7 +40,8 @@ yes and never merges: merging is a separate approval through `af-merge`.
      (`Review: round <n> at <sha>, verdict <verdict>`).
    - Lean path: `Spec: lean path`, and fill every section: what and why, the IDs,
      the decisions (Q → A, or `None`), how it was checked with the review summary
-     (verdict, axes, findings and their status). This description is the record;
+     (verdict, axes, findings and their status, overrides with their reasons).
+     This description is the record;
      the merge train writes it into the squash commit body.
 6. **Checks.** Run, from the repository root:
    - `python3 scripts/ci/check_commits.py --title "<title>" --range origin/<base>..HEAD`

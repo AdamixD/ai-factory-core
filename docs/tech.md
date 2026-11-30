@@ -15,6 +15,7 @@
 | Tracker | GitHub Issues | branch names use issue numbers |
 | Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-10; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
+| Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`), `af-pr` (draft, gate, open on a yes) | FR-19; ADR-0030, ADR-0029 |
 | Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage), `af-prototype` (P1 build, P2 acceptance; stack `react`), `af-derive-model` (P3 data model and contract) | FR-12, FR-14, FR-15, FR-16; ADR-0025; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-11; ADR-0022, ADR-0024 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, shadcn/ui, Vitest, Playwright with axe; npm with exact pins | FR-13; ADR-0024; template in `stacks/react/template/`, pins below |

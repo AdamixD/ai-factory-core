@@ -80,7 +80,8 @@ and independent with one agent file, and the record makes the gate checkable.
 - Bad: a commit after the review needs a new round even for a trivial fix.
 
 ### Confirmation
-- `scripts/tests/test_check_review_record.py` and `scripts/tests/test_squash_body.py`.
+- `scripts/tests/test_check_review_record.py`, `scripts/tests/test_squash_body.py` and
+  `scripts/tests/test_merge_pr_body.sh` (squash body; release merges unchanged).
 - `generator/tests/test_sync.py` (`FileClasses`): class `data` and
   `.factory/file-classes.json`.
 - Evals of `af-code-review` and `af-pr` (`skills/*/evals/`), results in

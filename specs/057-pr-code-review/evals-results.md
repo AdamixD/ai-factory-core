@@ -15,6 +15,9 @@ with `af-reviewer` is covered by the agent load test below.
 
 ## Agent load test (ADR-0029 confirmation, SC-005)
 
+The plan named Claude Code v2.1.332; this machine had CLI 2.1.309, which already
+lists the agent; the run took place in the Claude desktop app's Code session.
+
 | Check | Date | Tool | Result |
 |---|---|---|---|
 | `.claude/agents/af-reviewer.md` is listed | 2026-11-30 | Claude Code CLI 2.1.309 (`claude -p`, stream-json `init`) | pass – `agents` contains `af-reviewer` (the run itself stopped on an expired CLI login) |

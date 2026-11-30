@@ -38,6 +38,7 @@ FIXED = re.compile(r"^fixed in `?[0-9a-f]{7,40}`?$")
 OVERRIDDEN = re.compile(r"^overridden:(.*)$")
 SEPARATOR = re.compile(r"^:?-{3,}:?$")
 BLOCKING = ("P0", "P1")
+CELL_BORDER = re.compile(r"(?<!\\)\|")  # a pipe not escaped as \| (GFM)
 
 
 def git(*args: str) -> str:
@@ -68,7 +69,7 @@ def last_round(text: str) -> tuple[str | None, str | None, list[str]]:
 
 
 def finding_problems(where: str, body: list[str]) -> list[str]:
-    rows = [[cell.strip() for cell in line.strip().strip("|").split("|")] for line in body if line.strip().startswith("|")]
+    rows = [[cell.strip() for cell in CELL_BORDER.split(line.strip().strip("|"))] for line in body if line.strip().startswith("|")]
     if not rows:
         if any(line.strip() == "No findings." for line in body):
             return []

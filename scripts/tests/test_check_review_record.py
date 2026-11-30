@@ -146,17 +146,17 @@ class ReviewRecord(unittest.TestCase):
         self.record(other)
         self.assertFails(f"commit {other} is not on the branch")
 
-    def test_malformed_tables_fail(self) -> None:
+    def test_row_with_wrong_cell_count_fails(self) -> None:
         self.record(self.feature(), TABLE + "| R1-1 | P2 | spec | x |\n")
         self.assertFails("has 4 cells, the header 7")
-        self.write("specs/002-x/review.md", "## Round 1 – 2026-11-30 – `abcdef1`\n\n| ID | Finding |\n|---|---|\n| R1-1 | x |\n")
-        self.git("add", "-A")
-        self.git("commit", "-q", "--amend", "--no-edit")
-        sha = self.git("rev-parse", "--short", "HEAD~1")
-        self.write("specs/002-x/review.md", f"## Round 1 – 2026-11-30 – `{sha}`\n\n| ID | Finding |\n|---|---|\n| R1-1 | x |\n")
-        self.git("add", "-A")
-        self.git("commit", "-q", "--amend", "--no-edit")
+
+    def test_table_without_severity_and_status_fails(self) -> None:
+        self.record(self.feature(), "| ID | Finding |\n|---|---|\n| R1-1 | x |\n")
         self.assertFails("needs the columns Severity and Status")
+
+    def test_escaped_pipe_stays_in_its_cell(self) -> None:
+        self.record(self.feature(), TABLE + "| R1-1 | P2 | spec | x.py | – | uses `a \\| b` | open |\n")
+        self.assertPasses()
 
     def test_each_new_spec_directory_is_checked(self) -> None:
         self.record(self.feature())
