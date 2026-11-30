@@ -1,0 +1,84 @@
+# Product CI (managed by ai-factory-core; copied by factory init until product sync, F2.3).
+# Do not edit here: change stacks/common/managed/ci.yml in core.
+name: ci
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  doc-ids:
+    name: Document IDs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check ADR and requirement IDs
+        run: python3 scripts/ci/check_doc_ids.py
+
+  base-is-current:
+    name: Base is current
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      # Check out the pull request head, not the merge ref: the merge ref always
+      # contains the base tip, so the check would always pass.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Head contains the tip of the base branch
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          base_tip="$(git rev-parse "origin/$BASE_REF")"
+          if git merge-base --is-ancestor "$base_tip" HEAD; then
+            echo "Head contains $BASE_REF at ${base_tip:0:7}."
+          else
+            echo "::error::Branch is behind $BASE_REF (${base_tip:0:7}). Update it: scripts/merge-pr.sh $PR_NUMBER (or 'Update branch' on GitHub)."
+            exit 1
+          fi
+
+  commit-messages:
+    name: Commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Title and commits follow Conventional Commits with the issue number
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD"
+
+  spec-artifacts:
+    name: Spec artefacts
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Lean path (docs/ only) or a complete new spec directory
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: python3 scripts/ci/check_spec_artifacts.py --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
+
+  sources:
+    name: Sources
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Source materials match their register (ADR-0023)
+        run: python3 scripts/ci/check_sources.py

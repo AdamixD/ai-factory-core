@@ -1,0 +1,18 @@
+# Common layer of every product (ADR-0022). Always applied to `kind: product`,
+# never listed in `stacks:`; `template/` is copied once to the product root by
+# `factory init`.
+schema: 1
+file-classes:
+  contract: ["contracts/**"]
+# Managed files outside skills: core path -> product path. `factory init` copies
+# them until product sync owns them (F2.3, ADR-0021).
+managed:
+  - {from: stacks/common/managed/ci.yml, to: .github/workflows/ci.yml}
+  - {from: scripts/ci/check_doc_ids.py, to: scripts/ci/check_doc_ids.py}
+  - {from: scripts/ci/check_commits.py, to: scripts/ci/check_commits.py}
+  - {from: scripts/ci/check_spec_artifacts.py, to: scripts/ci/check_spec_artifacts.py}
+  - {from: scripts/ci/check_sources.py, to: scripts/ci/check_sources.py}
+  - {from: scripts/merge-pr.sh, to: scripts/merge-pr.sh}
+  - {from: scripts/update-pr-branch.sh, to: scripts/update-pr-branch.sh}
+  - {from: scripts/hooks/pre-push, to: scripts/hooks/pre-push}
+  - {from: .claude/settings.json, to: .claude/settings.json}

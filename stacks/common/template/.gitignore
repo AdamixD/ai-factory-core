@@ -1,0 +1,20 @@
+# OS and editors
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Agent tools: machine-local settings
+.claude/settings.local.json
+
+# Spec Kit: active-feature pointer (machine-local, conflicts between branches)
+.specify/feature.json
+.specify/extensions/.cache/
+
+# Source materials waiting for intake (af-intake); only archived versions are committed
+docs/sources/incoming/
