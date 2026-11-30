@@ -35,8 +35,7 @@ repository (`docs/`, `specs/`, issues, pull requests).
   `.claude/skills/af-*`, `.claude/agents/af-*`, `.factory/file-classes.json`,
   `.claude/skills/speckit-*`, `.specify/` (except
   `memory/constitution.md`). Files copied from core as managed
-  (`.github/workflows/ci.yml`, `.github/pull_request_template.md`, `scripts/`,
-  `.claude/settings.json`) change only
+  (`.github/workflows/ci.yml`, `scripts/`, `.claude/settings.json`) change only
   through core.
 - Spec Kit's template resolution needs Python with PyYAML: Claude Code gets it from
   `.claude/settings.json`; other agents and terminals run

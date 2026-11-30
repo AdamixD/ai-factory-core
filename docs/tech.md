@@ -298,8 +298,8 @@ maintainability; P3 nit.
   heads. It proves that a review was recorded, not its quality (ADR-0010 L4).
 - **`af-pr`**: path, review gate (runs `af-code-review` when HEAD has no round;
   stops on open P0/P1 unless the maintainer overrides with a reason), title
-  (NFR-07), description from `.github/pull_request_template.md` (a managed file
-  in products), `check_commits.py`, `check_spec_artifacts.py`,
+  (NFR-07), description from `.github/pull_request_template.md` (products get
+  their copy from the common template), `check_commits.py`, `check_spec_artifacts.py`,
   `check_review_record.py`; pushes and runs `gh pr create` only on the
   maintainer's explicit yes, never merges and names `af-merge`.
 

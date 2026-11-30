@@ -23,8 +23,7 @@ ai-factory-core/
 │   ├── workflows/ci.yml     CI: document IDs, Spec Kit drift, base is current,
 │   │                        commit messages, spec artefacts, review record, generated
 │   │                        files, sources, init smoke, template smoke, shell scripts
-│   ├── pull_request_template.md  record sections of a lean change (ADR-0019); managed
-│   │                        into products
+│   ├── pull_request_template.md  record sections of a lean change (ADR-0019)
 │   └── skills/              Copilot skills (planned F2.5)
 ├── .factory/
 │   ├── factory.yaml         profile of this repository
