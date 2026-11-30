@@ -28,7 +28,7 @@ e2e); the skill is tested by evals.
 ## Phase 4: User Story 2 – product code uses only the catalogue and organisation tokens (P1)
 
 - [X] T012 [US2] Write `stacks/react/template/scripts/tokens.mjs` (write, `--check`, `--dtcg`; `:root`, `.dark`, `@theme inline`, motion variables, reduced-motion block) replacing `check-tokens.mjs`; `tokens.rules.test.ts` (generation, drift, contrast pairs AA in light and dark); manage the sidecars into `.factory/design/tokens/` via `stack.yaml` (FR-005, FR-006, plan decision 4)
-- [X] T013 [US2] Update `package.json` and regenerate `package-lock.json` in a product made by init (add `@base-ui/react`, `shadcn`, the chosen font package, `yaml`; remove `radix-ui`), `components.json` (`base-<style>`, lucide), `src/styles/globals.css`; allow OFL-1.1 for font packages in `scripts/check-licenses.mjs` (FR-012)
+- [X] T013 [US2] Update `package.json` and regenerate `package-lock.json` in a product made by init (add `@base-ui/react`, the chosen font package, `yaml`; remove `radix-ui`; `shadcn` not added and the stylesheet moved into the catalogue, see the plan's Implementation notes), `components.json` (`base-<style>`, lucide); allow OFL-1.1 for font packages in `scripts/check-licenses.mjs` (FR-012)
 - [X] T014 [US2] Lint rules in `stacks/react/template/eslint.config.js` (restricted imports, raw interactive elements naming the catalogue component; scoped away from `src/components/ui/`) with a positive and a negative case each in `eslint.rules.test.ts` (FR-004, SC-002)
 
 ## Phase 5: User Story 4 – dark mode and motion (P2)

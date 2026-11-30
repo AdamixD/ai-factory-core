@@ -82,7 +82,7 @@ fails while it differs.
   `web/src/components/ui/README.md` and writes `.factory/ui.lock.json` (SHA-256 per
   file, core commit). `generator/factory/catalogue.py` validates the manifest.
 - Products' lint: `scripts/check-catalogue.mjs` (the owned directories equal the
-  lock), `scripts/tokens.mjs --check` (tokens.css equals the generated export;
+  lock; no stylesheet elsewhere under `web/`, no styles in `index.html`), `scripts/tokens.mjs --check` (tokens.css equals the generated export;
   `DESIGN.md` has no lint error) and the ESLint rules confining primitives,
   `motion`, icon sets and UI libraries to the catalogue. Products' CI: job
   `Catalogue` (`scripts/ci/check_catalogue_changes.py`, run as it is at the merge

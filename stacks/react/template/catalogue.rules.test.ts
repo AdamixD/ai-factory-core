@@ -79,6 +79,12 @@ describe("catalogue lock check", () => {
     expect(checkCatalogue(root)).toEqual([expect.stringMatching(/brand\.css: a stylesheet outside web\/src\/styles/)]);
   });
 
+  it("fails on a stylesheet anywhere else under web/", () => {
+    write("web/brand.css", ":root { --primary: red; }\n");
+    write("web/node_modules/kit/style.css", "p {}\n"); // installed packages are not scanned
+    expect(checkCatalogue(root)).toEqual([expect.stringMatching(/^web\/brand\.css: a stylesheet outside/)]);
+  });
+
   it("fails on styles in index.html", () => {
     write("web/index.html", "<html><head><style>:root{--primary:red}</style></head></html>\n");
     expect(checkCatalogue(root)).toEqual([expect.stringMatching(/index\.html: a <style> element/)]);

@@ -1,6 +1,6 @@
 // Proof that the lint rules of eslint.config.js fire (ai-factory-core ADR-0024).
 // Each snippet is linted as if it lived at `file`; the listed rule must report it.
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ESLint } from "eslint";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -98,6 +98,13 @@ const catalogueCases: Array<{ name: string; code: string; rule: string }> = [
   { name: "a raw <select>", code: "export const A = () => <select aria-label=\"q\" />;\n", rule: "no-restricted-syntax" },
   { name: "a raw <textarea>", code: "export const A = () => <textarea aria-label=\"q\" />;\n", rule: "no-restricted-syntax" },
   { name: "a raw <dialog>", code: "export const A = () => <dialog open>x</dialog>;\n", rule: "no-restricted-syntax" },
+  { name: "a <style> element", code: "export const A = () => <style>{`p{}`}</style>;\n", rule: "no-restricted-syntax" },
+  {
+    name: "a stylesheet link",
+    code: 'export const A = () => <link rel="stylesheet" href="/x.css" />;\n',
+    rule: "no-restricted-syntax",
+  },
+  { name: "a stylesheet import", code: 'import "some-kit/dist/style.css";\n', rule: "no-restricted-imports" },
   {
     name: "black or white instead of a token",
     code: 'export const A = () => <p className="bg-black/30 text-white">x</p>;\n',
@@ -139,6 +146,43 @@ describe("catalogue rules of the stack", () => {
     expect(await rulesFor("src/components/ui/probe.tsx", 'export const accent = "#ff0000";\n')).toContain(
       "no-restricted-syntax",
     );
+  });
+});
+
+describe("lint cannot be switched off from product code", () => {
+  // The lint script of package.json, which product CI keeps exact (check_catalogue_changes.py).
+  const lint: string = JSON.parse(readFileSync(join(import.meta.dirname, "package.json"), "utf8")).scripts.lint;
+  const nested = join(import.meta.dirname, "src/features/lint-nested");
+  const strict = () => new ESLint({ cwd: import.meta.dirname, allowInlineConfig: false, overrideConfigFile: "eslint.config.js" });
+  const primitive = 'import { Dialog } from "@base-ui/react/dialog";\nexport const x = Dialog;\n';
+
+  beforeAll(() => {
+    mkdirSync(nested, { recursive: true });
+    writeFileSync(join(nested, "eslint.config.js"), "export default [{}];\n");
+  });
+  afterAll(() => rmSync(nested, { recursive: true, force: true }));
+
+  async function strictRules(file: string, code: string): Promise<string[]> {
+    const [result] = await strict().lintText(code, { filePath: file });
+    return (result?.messages ?? []).map((message) => message.ruleId ?? message.message);
+  }
+
+  it("runs ESLint without inline configuration and with the root configuration only", () => {
+    expect(lint.split(" && ")[0]).toBe("eslint . --max-warnings=0 --no-inline-config -c eslint.config.js");
+  });
+
+  it.each([
+    "// eslint-disable-next-line no-restricted-imports\n",
+    "/* eslint-disable */\n",
+    '/* eslint no-restricted-imports: "off" */\n',
+  ])("ignores %s", async (comment) => {
+    expect(await rulesFor("src/features/tasks/Probe.tsx", comment + primitive)).not.toContain("no-restricted-imports");
+    expect(await strictRules("src/features/tasks/Probe.tsx", comment + primitive)).toContain("no-restricted-imports");
+  });
+
+  it("ignores a nested ESLint configuration", async () => {
+    expect(await rulesFor("src/features/lint-nested/Probe.tsx", primitive)).not.toContain("no-restricted-imports");
+    expect(await strictRules("src/features/lint-nested/Probe.tsx", primitive)).toContain("no-restricted-imports");
   });
 });
 

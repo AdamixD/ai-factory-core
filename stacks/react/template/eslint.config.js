@@ -57,8 +57,12 @@ const restrictedImports = [
     ],
     message: `Other UI libraries are not used. ${CATALOGUE}`,
   },
+  {
+    group: ["*.css", "*.scss", "*.sass", "*.less", "*.styl", "*.pcss", "!@/styles/globals.css"],
+    message: "Stylesheets come only from the catalogue: src/main.tsx imports @/styles/globals.css once.",
+  },
 ];
-// Raw interactive elements that have a catalogue component.
+// Raw interactive elements that have a catalogue component, and elements that carry styles.
 const rawElements = [
   ["button", "Button from @/components/ui/button"],
   ["input", "Input or Checkbox from @/components/ui"],
@@ -68,6 +72,10 @@ const rawElements = [
 ].map(([element, component]) => ({
   selector: `JSXOpeningElement[name.name='${element}']`,
   message: `Use ${component} instead of a raw <${element}> (ai-factory-core UI catalogue).`,
+}));
+const styleElements = ["style", "link"].map((element) => ({
+  selector: `JSXOpeningElement[name.name='${element}']`,
+  message: `No <${element}> for styles: they come only from the catalogue stylesheet (src/styles/).`,
 }));
 const tokenSyntax = [
   { selector: `Literal[value=${colourLiteral}]`, message: "Colour literals bypass the design tokens; use a theme class." },
@@ -116,7 +124,7 @@ export default tseslint.config(
         },
       ],
       "no-restricted-imports": ["error", { patterns: restrictedImports }],
-      "no-restricted-syntax": ["error", ...tokenSyntax, ...rawElements],
+      "no-restricted-syntax": ["error", ...tokenSyntax, ...rawElements, ...styleElements],
     },
   },
   {

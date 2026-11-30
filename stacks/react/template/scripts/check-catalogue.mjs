@@ -1,7 +1,7 @@
 // UI catalogue lock (ai-factory-core ADR-0031, FR-20): every file in web/src/components/ui/
 // and web/src/styles/ must be listed in ../.factory/ui.lock.json with the same SHA-256, and
 // every listed file must exist. The catalogue is owned by core: products never change it.
-// Styles live only there: a stylesheet elsewhere under web/src/, or a <style> element or a
+// Styles live only there: a stylesheet elsewhere under web/, or a <style> element or a
 // stylesheet link in web/index.html, could override the organisation tokens.
 // Run by `npm run lint`; product CI also rejects pull requests that change these files.
 import { createHash } from "node:crypto";
@@ -15,16 +15,21 @@ const STYLESHEET = /\.(css|scss|sass|less|styl|pcss)$/i;
 const ADVICE =
   "the UI catalogue is owned by ai-factory-core: restore the file (git checkout) and request the change in core";
 
+// Generated or installed directories of web/ that hold no source.
+const SKIPPED = new Set(["node_modules", "dist", "coverage", "playwright-report", "test-results", ".vite"]);
+
 function walk(directory) {
   let entries;
   try {
     entries = readdirSync(directory, { withFileTypes: true });
-  } catch {
-    return [];
+  } catch (error) {
+    if (error?.code === "ENOENT") return []; // a missing directory holds no files
+    throw error;
   }
   return entries.flatMap((entry) => {
     const path = join(directory, entry.name);
-    return entry.isDirectory() ? walk(path) : [path];
+    if (entry.isDirectory()) return SKIPPED.has(entry.name) ? [] : walk(path);
+    return [path];
   });
 }
 
@@ -61,7 +66,7 @@ export function checkCatalogue(root) {
   for (const rel of Object.keys(files)) {
     if (owned(rel) && !present.has(rel)) problems.push(`${rel}: missing (removed in the product); ${ADVICE}`);
   }
-  for (const path of walk(join(root, "web/src"))) {
+  for (const path of walk(join(root, "web"))) {
     const rel = relative(root, path).split(sep).join("/");
     if (STYLESHEET.test(rel) && !owned(rel)) {
       problems.push(`${rel}: a stylesheet outside web/src/styles/; style with the catalogue's theme classes`);

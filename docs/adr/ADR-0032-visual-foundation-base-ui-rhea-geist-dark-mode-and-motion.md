@@ -39,9 +39,10 @@ unknown.
 - **Font: Geist** (`@fontsource-variable/geist` 5.3.0, OFL-1.1, self-hosted), tabular
   figures for numbers; the licence gate accepts OFL-1.1 for font packages only.
 - **Colours:** OKLCH with shadcn's semantic names, a neutral base (no brand hue), status
-  roles `destructive`, `success`, `warning`, `info`; two values darkened from shadcn's
-  defaults for contrast (`muted-foreground`, `ring`). A token test checks 4.5:1 for every
-  text pair and 3:1 for the focus ring in both modes.
+  roles `destructive`, `success`, `warning`, `info`; three values darkened from shadcn's
+  defaults for contrast (`muted-foreground`, `ring`, and `destructive` after the `af-ui`
+  evals). A token test checks 4.5:1 for every text pair (also on the catalogue's
+  translucent surfaces) and 3:1 for the focus ring in both modes.
 - **Dark mode in v1:** light values in `DESIGN.md`, dark values in the DTCG sidecar
   `design/tokens/dark.tokens.json` with the same names (the generator rejects a
   mismatch); the class `dark` on `<html>`, the system preference by default, an explicit
