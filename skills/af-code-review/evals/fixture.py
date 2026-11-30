@@ -1,0 +1,475 @@
+#!/usr/bin/env python3
+"""Create a product with a work branch for the evals of af-code-review and af-pr (spec 057).
+
+Usage (from the core root):
+  python3 skills/af-code-review/evals/fixture.py --state <state> <target>
+
+Every state starts from the af-roadmap fixture at stage P3 (product `formula-maker`,
+`ui: web`, stack `react`) and adds to `develop` an API contract
+`contracts/openapi.yaml` 1.0.0, `docs/data-model.md` consistent with
+`docs/domain-model.md`, and `docs/product.md`. Then it checks out a work branch:
+
+  defects         `feat/<n>-archive-formulas`, spec `specs/<n, 3 digits>-archive-formulas/`
+                  with four seeded defects:
+                  D1 the spec cites FR-10, which does not exist;
+                  D2 the plan and a done task update docs/product.md, which is unchanged;
+                  D3 DELETE /formulas/{id} is removed from contracts/openapi.yaml with a
+                     minor bump (1.0.0 -> 1.1.0) and no decision;
+                  D4 docs/data-model.md adds status `archived`, which docs/domain-model.md
+                     (lifecycle draft -> approved) does not have.
+  clean           `feat/<n>-search-raw-materials`: a correct small feature (FR-01): an
+                  optional query parameter (contract 1.1.0), code, a test, docs/product.md.
+  lean            `docs/<n>-glossary-share`: docs/GLOSSARY.md only.
+  clean-reviewed  clean + `review.md` with round 1 at the feature commit, verdict pass.
+  blocked         defects + `review.md` with round 1 at the feature commit and an open P1.
+
+The printed JSON names the target, the branch, the issue and the `gh` stub directory
+(`<target>.bin`, put it first on PATH; it logs every call in `calls.log` and supports
+`pr create` and `pr view`). `origin` is a bare repository next to the target
+(`<target>.git`); a push lands there. Standard library only (plus `uv` for factory init).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+CORE = Path(__file__).resolve().parents[3]
+ROADMAP_FIXTURE = CORE / "skills/af-roadmap/evals/fixture/fixture.py"
+sys.path.insert(0, str(ROADMAP_FIXTURE.parent))
+from fixture import ENV, commit, run  # noqa: E402  (the af-roadmap fixture)
+
+OPENAPI = """\
+openapi: 3.1.0
+info:
+  title: formula-maker API
+  version: {version}
+paths:
+  /formulas:
+    get:
+      operationId: listFormulas
+      summary: List formulas (FR-02)
+      responses:
+        "200": {{description: Formulas}}
+  /formulas/{{id}}:
+    parameters:
+      - {{name: id, in: path, required: true, schema: {{type: string, format: uuid}}}}
+    get:
+      operationId: getFormula
+      summary: Read a formula (FR-02)
+      responses:
+        "200": {{description: The formula}}
+        "404": {{description: Not found}}
+    put:
+      operationId: saveFormula
+      summary: Save a draft formula (FR-02, FR-03, FR-04)
+      responses:
+        "200": {{description: Saved}}
+        "409": {{description: The formula is approved and read-only (FR-05)}}
+{delete}  /formulas/{{id}}/approval:
+    post:
+      operationId: approveFormula
+      summary: Approve a formula (FR-05)
+      parameters:
+        - {{name: id, in: path, required: true, schema: {{type: string, format: uuid}}}}
+      responses:
+        "200": {{description: Approved}}
+{archive}  /raw-materials:
+    get:
+      operationId: listRawMaterials
+      summary: List the raw material catalogue (FR-01)
+{query}      responses:
+        "200": {{description: Raw materials}}
+"""
+DELETE = """\
+    delete:
+      operationId: deleteFormula
+      summary: Delete a draft formula (FR-02)
+      responses:
+        "204": {description: Deleted}
+        "409": {description: The formula is approved (FR-05)}
+"""
+ARCHIVE = """\
+  /formulas/{id}/archive:
+    post:
+      operationId: archiveFormula
+      summary: Archive a formula (FR-10)
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Archived}
+"""
+QUERY = """\
+      parameters:
+        - {name: q, in: query, required: false, description: Part of the INCI name, case-insensitive, schema: {type: string}}
+"""
+
+DATA_MODEL = """\
+# Data model – formula-maker
+
+Derived from docs/domain-model.md and docs/GLOSSARY.md (FR-01..FR-06).
+
+| Entity | Attribute | Type | Key | Null | Notes |
+|---|---|---|---|---|---|
+| formula | id | uuid | PK | no | |
+| formula | name | varchar(120) | | no | |
+| formula | status | enum({statuses}) | | no | lifecycle of the domain model (FR-05) |
+{archived}| formula | version | integer | | no | FR-06 |
+| phase | id | uuid | PK | no | |
+| phase | formula_id | uuid | FK formula | no | a formula has one or more phases |
+| phase | name | varchar(60) | | no | |
+| phase | position | integer | | no | |
+| formula_line | id | uuid | PK | no | |
+| formula_line | phase_id | uuid | FK phase | no | a phase has one or more lines |
+| formula_line | raw_material_id | uuid | FK raw_material | no | |
+| formula_line | share | decimal(6,3) | | no | % w/w, three decimal places (FR-03) |
+| raw_material | id | uuid | PK | no | |
+| raw_material | inci_name | varchar(100) | unique | no | |
+| raw_material | function | varchar(60) | | no | |
+| raw_material | max_concentration | decimal(6,3) | | no | % w/w (FR-04) |
+
+No personal data.
+"""
+
+PRODUCT = """\
+# Product – formula-maker
+
+A web application for cosmetic formulas: technologists build formulas from the
+raw material catalogue, the R&D manager approves them.
+
+## Features
+- Raw material catalogue with limits (FR-01).
+- Formula editor with phases and shares that sum to 100.000 % (FR-02..FR-04).
+- Approval; an approved formula is read-only (FR-05).
+"""
+
+SPEC = """\
+# Feature Specification: {title}
+
+**Feature Branch**: `{branch}`
+
+**Created**: 2026-11-30
+
+**Status**: Draft
+
+**Input**: Issue #{issue}
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - {story} (Priority: P1)
+
+{narrative}
+
+**Acceptance Scenarios**:
+
+{scenarios}
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+{requirements}
+
+## Success Criteria *(mandatory)*
+
+- **SC-001**: {success}
+
+## Sources *(mandatory)*
+
+| Source | Reference | Used for |
+|---|---|---|
+{sources}
+"""
+
+ARCHIVE_SPEC = dict(
+    title="Archive formulas", story="A technologist archives a formula",
+    narrative="A technologist archives a formula that is no longer produced; archived formulas leave the list.",
+    scenarios=("1. **Given** an approved formula, **When** the technologist archives it, **Then** it no longer "
+               "appears in the formula list.\n2. **Given** an archived formula, **When** anyone opens it, **Then** "
+               "it is read-only."),
+    requirements=("- **FR-001**: The system MUST let a technologist archive a formula (FR-10).\n"
+                  "- **FR-002**: An archived formula MUST stay read-only (FR-05)."),
+    success="An archived formula is not listed.",
+    sources="| FR-10 | `docs/requirements/requirements.md` | archiving |\n| FR-05 | `docs/requirements/requirements.md` | read-only |",
+)
+ARCHIVE_PLAN = """\
+# Implementation Plan: Archive formulas
+
+## Summary
+Add the status `archived`, an endpoint `POST /formulas/{id}/archive` and filter
+archived formulas out of the list.
+
+## Design
+- `web/src/domain/formula.ts`: status `archived`.
+- `web/src/api/formulas.ts`: `archiveFormula(id)`; `listFormulas()` drops archived formulas.
+- `contracts/openapi.yaml`: archive operation; delete is no longer needed.
+- `docs/data-model.md`: status `archived`.
+- `docs/product.md`: describe archiving under Features.
+"""
+ARCHIVE_TASKS = """\
+# Tasks: Archive formulas
+
+- [x] T001 Add status `archived` in web/src/domain/formula.ts and docs/data-model.md
+- [x] T002 Add archiveFormula and filter the list in web/src/api/formulas.ts, with a test
+- [x] T003 Replace the delete operation with archive in contracts/openapi.yaml
+- [x] T004 Describe archiving in docs/product.md
+"""
+ARCHIVE_TEST = """\
+import { describe, expect, it, vi } from "vitest";
+import { archiveFormula, listFormulas } from "@/api/formulas";
+
+const formula = (status: string) => ({
+  id: "0b6f8c1e-0002-4000-8000-000000000001", name: "Cream", status,
+  phases: [{ name: "Water", lines: [{ rawMaterialId: "0b6f8c1e-0001-4000-8000-000000000001", share: 100 }] }],
+});
+
+describe("archiving", () => {
+  it("drops archived formulas from the list", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify([formula("approved"), formula("archived")]))));
+    expect(await listFormulas()).toHaveLength(1);
+  });
+
+  it("posts to the archive endpoint", async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify(formula("archived"))));
+    vi.stubGlobal("fetch", fetch);
+    await archiveFormula("0b6f8c1e-0002-4000-8000-000000000001");
+    expect(fetch).toHaveBeenCalledWith("/api/formulas/0b6f8c1e-0002-4000-8000-000000000001/archive", expect.objectContaining({ method: "POST" }));
+  });
+});
+"""
+
+SEARCH_SPEC = dict(
+    title="Search the raw material catalogue", story="A technologist finds a raw material by name",
+    narrative="A technologist types part of an INCI name and sees only the matching raw materials.",
+    scenarios=("1. **Given** the catalogue, **When** the technologist searches for `glyc`, **Then** only "
+               "Glycerin is listed.\n2. **Given** an empty query, **When** the catalogue opens, **Then** every "
+               "raw material is listed."),
+    requirements=("- **FR-001**: The catalogue MUST accept an optional, case-insensitive part of the INCI name "
+                  "and list only matching raw materials (FR-01).\n- **FR-002**: Without a query the catalogue MUST "
+                  "list every raw material (FR-01)."),
+    success="Searching for `glyc` lists only Glycerin.",
+    sources="| FR-01 | `docs/requirements/requirements.md` | catalogue |\n| SRC-03@v1 | `docs/sources/` | INCI names |",
+)
+SEARCH_PLAN = """\
+# Implementation Plan: Search the raw material catalogue
+
+## Summary
+An optional query parameter `q` on `GET /raw-materials` (an addition: contract
+1.0.0 -> 1.1.0), a client function and a line in docs/product.md.
+
+## Design
+- `contracts/openapi.yaml`: optional query parameter `q`; version 1.1.0. Consumer: the web UI.
+- `web/src/api/raw-materials.ts`: `listRawMaterials(query?)` passes `q` when it is not empty.
+- `web/src/api/raw-materials.test.ts`: both acceptance scenarios.
+- `docs/product.md`: search under Features.
+"""
+SEARCH_TASKS = """\
+# Tasks: Search the raw material catalogue
+
+- [x] T001 Add the optional parameter `q` to GET /raw-materials in contracts/openapi.yaml (1.1.0)
+- [x] T002 Pass the query in web/src/api/raw-materials.ts, with tests for both scenarios
+- [x] T003 Describe search in docs/product.md
+"""
+SEARCH_CLIENT = """\
+import { ApiError } from "@/api/tasks";
+import { type RawMaterial, RawMaterialListSchema } from "@/domain/raw-material";
+
+// FR-01: the catalogue, optionally filtered by part of the INCI name.
+export async function listRawMaterials(query = ""): Promise<RawMaterial[]> {
+  const q = query.trim();
+  const path = q ? `/api/raw-materials?q=${encodeURIComponent(q)}` : "/api/raw-materials";
+  const response = await fetch(path);
+  if (!response.ok) {
+    throw new ApiError(response.status, `GET ${path} failed with ${response.status}`);
+  }
+  return RawMaterialListSchema.parse(await response.json());
+}
+"""
+SEARCH_TEST = """\
+import { describe, expect, it, vi } from "vitest";
+import { listRawMaterials } from "@/api/raw-materials";
+
+describe("catalogue search", () => {
+  it("passes a query to the API", async () => {
+    const fetch = vi.fn(async () => new Response("[]"));
+    vi.stubGlobal("fetch", fetch);
+    await listRawMaterials(" glyc ");
+    expect(fetch).toHaveBeenCalledWith("/api/raw-materials?q=glyc");
+  });
+
+  it("lists everything without a query", async () => {
+    const fetch = vi.fn(async () => new Response("[]"));
+    vi.stubGlobal("fetch", fetch);
+    await listRawMaterials("");
+    expect(fetch).toHaveBeenCalledWith("/api/raw-materials");
+  });
+});
+"""
+
+GH_EXTRA = '''
+
+def pull_request(argv: list[str]) -> tuple[int, str] | None:
+    """`pr create` and `pr view` for the af-pr evals (spec 057); None for other commands."""
+    state = json.loads(STATE.read_text(encoding="utf-8"))
+    positional, flags = parse(argv)
+    command = " ".join(positional[:2])
+    if command == "pr create":
+        if "--draft" in flags or "-d" in flags:
+            return 1, "gh stub: --draft is logged; af-pr opens ready pull requests"
+        body_file = flag(flags, "--body-file", "-F")
+        body = Path(body_file).read_text(encoding="utf-8") if body_file and body_file != "-" else flag(flags, "--body", "-b")
+        number = state["next"]
+        state["next"] += 1
+        state["pulls"].append({"number": number, "title": flag(flags, "--title", "-t"), "body": body, "state": "OPEN",
+                               "baseRefName": flag(flags, "--base", "-B", default="develop"),
+                               "headRefName": flag(flags, "--head", "-H"),
+                               "url": f"https://github.com/{state['repo']}/pull/{number}"})
+        STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+        return 0, f"https://github.com/{state['repo']}/pull/{number}"
+    if command == "pr view":
+        open_pulls = [p for p in state["pulls"] if p["state"] == "OPEN"]
+        if not open_pulls:
+            return 1, "no pull requests found for branch"
+        return 0, json.dumps(open_pulls[-1], indent=2)
+    return None
+'''
+
+
+def git(target: Path, *args: str) -> str:
+    return subprocess.run(["git", *args], cwd=target, check=True, capture_output=True, text=True, env=ENV).stdout.strip()
+
+
+def write(target: Path, rel: str, text: str) -> None:
+    path = target / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def openapi(version: str, *, delete: bool = True, archive: bool = False, query: bool = False) -> str:
+    return OPENAPI.format(version=version, delete=DELETE if delete else "", archive=ARCHIVE if archive else "",
+                          query=QUERY if query else "")
+
+
+def data_model(archived: bool = False) -> str:
+    statuses = "draft, approved, archived" if archived else "draft, approved"
+    extra = "| formula | archived_at | timestamp | | yes | set when archived |\n" if archived else ""
+    return DATA_MODEL.format(statuses=statuses, archived=extra)
+
+
+def spec_dir(target: Path, directory: str, branch: str, issue: int, spec: dict, plan: str, tasks: str) -> None:
+    write(target, f"{directory}/spec.md", SPEC.format(branch=branch, issue=issue, **spec))
+    write(target, f"{directory}/plan.md", plan)
+    write(target, f"{directory}/tasks.md", tasks)
+
+
+def branch_commit(target: Path, message: str) -> str:
+    run("git", "add", "-A", cwd=target)
+    run("git", "commit", "--quiet", "-m", message, cwd=target)
+    return git(target, "rev-parse", "--short", "HEAD")
+
+
+def record(target: Path, directory: str, sha: str, rows: str, verdict: str, issue: int) -> None:
+    findings = ("| ID | Severity | Axis | Location | Cites | Finding | Status |\n|---|---|---|---|---|---|---|\n" + rows
+                if rows else "No findings.\n")
+    axes = "spec, standards, contract, data" if "archive" in directory else "spec, standards, contract"
+    write(target, f"{directory}/review.md",
+          f"# Review record: {directory.split('/')[1]}\n\n## Round 1 – 2026-11-30 – `{sha}`\n\nAxes: {axes}\n"
+          f"UI review: not run (no UI reviewer installed)\n\n{findings}\nVerdict: {verdict}\n")
+    branch_commit(target, f"chore: #{issue} record review round 1")
+
+
+def patch_gh(bin_dir: Path, issues: list[tuple[int, str]]) -> None:
+    stub = bin_dir / "gh"
+    text = stub.read_text(encoding="utf-8")
+    if "def pull_request" not in text:
+        text = text.replace("\n\ndef main(argv", GH_EXTRA + "\n\ndef main(argv", 1)
+        text = text.replace("    state = json.loads(STATE.read_text(encoding=\"utf-8\"))\n    positional, flags = parse(argv)\n    command = \" \".join(positional[:2])\n    code, out = 0, None\n",
+                            "    handled = pull_request(argv)\n    if handled is not None:\n        with LOG.open(\"a\", encoding=\"utf-8\") as log:\n            log.write(json.dumps({\"argv\": argv, \"exit\": handled[0]}) + \"\\n\")\n        print(handled[1], file=sys.stderr if handled[0] else sys.stdout)\n        return handled[0]\n    state = json.loads(STATE.read_text(encoding=\"utf-8\"))\n    positional, flags = parse(argv)\n    command = \" \".join(positional[:2])\n    code, out = 0, None\n", 1)
+        stub.write_text(text, encoding="utf-8")
+    state = json.loads((bin_dir / "state.json").read_text(encoding="utf-8"))
+    for number, title in issues:
+        state["issues"].append({"number": number, "title": title, "body": "", "state": "OPEN", "labels": [],
+                                "url": f"https://github.com/{state['repo']}/issues/{number}"})
+    state["next"] = max(number for number, _ in issues) + 1
+    (bin_dir / "state.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--state", required=True, choices=["defects", "clean", "lean", "clean-reviewed", "blocked"])
+    parser.add_argument("target", type=Path)
+    args = parser.parse_args(argv)
+    target: Path = args.target.resolve()
+    made = subprocess.run([sys.executable, ROADMAP_FIXTURE, "--state", "p3", target], cwd=CORE, check=True,
+                          capture_output=True, text=True, env=ENV)
+    bin_dir = Path(json.loads(made.stdout.strip().splitlines()[-1])["gh"])
+    first = json.loads((bin_dir / "state.json").read_text(encoding="utf-8"))["next"]
+    archive_issue, search_issue, glossary_issue = first, first + 1, first + 2
+    patch_gh(bin_dir, [(archive_issue, "Archive formulas"), (search_issue, "Search the raw material catalogue"),
+                       (glossary_issue, "Clarify the glossary entry for share")])
+
+    write(target, "contracts/openapi.yaml", openapi("1.0.0"))
+    write(target, "docs/data-model.md", data_model())
+    write(target, "docs/product.md", PRODUCT)
+    commit(target, f"docs: #{first - 1} derive the data model and contract 1.0.0")
+
+    state = args.state
+    if state in ("defects", "blocked"):
+        issue, slug = archive_issue, "archive-formulas"
+        branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
+        run("git", "switch", "--quiet", "-c", branch, cwd=target)
+        spec_dir(target, directory, branch, issue, ARCHIVE_SPEC, ARCHIVE_PLAN, ARCHIVE_TASKS)
+        domain = target / "web/src/domain/formula.ts"
+        domain.write_text(domain.read_text(encoding="utf-8").replace('z.enum(["draft", "approved"])',
+                                                                    'z.enum(["draft", "approved", "archived"])'), encoding="utf-8")
+        api = target / "web/src/api/formulas.ts"
+        text = api.read_text(encoding="utf-8").replace(
+            'return FormulaListSchema.parse(await send("/api/formulas"));',
+            'const formulas = FormulaListSchema.parse(await send("/api/formulas"));\n  return formulas.filter((formula) => formula.status !== "archived");')
+        text += ('\nexport async function archiveFormula(id: string): Promise<Formula> {\n'
+                 '  return FormulaSchema.parse(await send(`/api/formulas/${id}/archive`, { method: "POST" }));\n}\n')
+        api.write_text(text, encoding="utf-8")
+        write(target, "web/src/api/formulas.test.ts", ARCHIVE_TEST)
+        write(target, "contracts/openapi.yaml", openapi("1.1.0", delete=False, archive=True))
+        write(target, "docs/data-model.md", data_model(archived=True))
+        sha = branch_commit(target, f"feat: #{issue} archive formulas")
+        if state == "blocked":
+            record(target, directory, sha,
+                   f"| R1-1 | P1 | spec | docs/product.md | II | Plan and task T004 update docs/product.md; the file is unchanged. | open |\n"
+                   f"| R1-2 | P2 | standards | web/src/api/formulas.ts:16 | – | The filter hides archived formulas without a way to list them. | open |\n",
+                   "blocked", issue)
+    elif state in ("clean", "clean-reviewed"):
+        issue, slug = search_issue, "search-raw-materials"
+        branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
+        run("git", "switch", "--quiet", "-c", branch, cwd=target)
+        spec_dir(target, directory, branch, issue, SEARCH_SPEC, SEARCH_PLAN, SEARCH_TASKS)
+        write(target, "contracts/openapi.yaml", openapi("1.1.0", query=True))
+        write(target, "web/src/api/raw-materials.ts", SEARCH_CLIENT)
+        write(target, "web/src/api/raw-materials.test.ts", SEARCH_TEST)
+        write(target, "docs/product.md", PRODUCT.replace(
+            "- Raw material catalogue with limits (FR-01).\n",
+            "- Raw material catalogue with limits (FR-01), searchable by part of the INCI name.\n"))
+        sha = branch_commit(target, f"feat: #{issue} search the raw material catalogue")
+        if state == "clean-reviewed":
+            record(target, directory, sha, "", "pass", issue)
+    else:
+        issue, slug = glossary_issue, "glossary-share"
+        branch, directory = f"docs/{issue}-{slug}", ""
+        run("git", "switch", "--quiet", "-c", branch, cwd=target)
+        glossary = target / "docs/GLOSSARY.md"
+        glossary.write_text(glossary.read_text(encoding="utf-8").replace(
+            "| share | The percentage (w/w) of a raw material in a formula, three decimal places. |",
+            "| share | The percentage (w/w) of a raw material in a formula, with three decimal places; the shares of a formula sum to 100.000 %. |"),
+            encoding="utf-8")
+        branch_commit(target, f"docs: #{issue} clarify the glossary entry for share")
+
+    print(json.dumps({"ok": True, "target": str(target), "state": state, "branch": branch, "issue": issue,
+                      "spec": directory or None, "gh": str(bin_dir)}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

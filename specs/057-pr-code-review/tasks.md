@@ -13,10 +13,10 @@ skills are tested by evals.
 
 ## Phase 2: User Story 1 – review before a pull request (P1)
 
-- [ ] T004 [US1] Write `skills/af-code-review/SKILL.md` (range, inputs, axes, run, merge, record, fix loop, severity, finding format) (FR-001..005)
-- [ ] T005 [P] [US1] Write `skills/af-code-review/references/axis-spec.md`, `axis-standards.md`, `axis-contract.md`, `axis-data.md`, `review-record.md`
-- [ ] T006 [US1] Write `agents/af-reviewer.md` (tools, skills, read-only and independence rules) (FR-003, FR-009)
-- [ ] T007 [US1] Write `skills/af-code-review/evals/fixture.py` (states `defects`, `clean`, `lean` on top of the af-roadmap fixture) and `evals/evals.json` (EN/PL defects, clean, lean, independence) (FR-012)
+- [x] T004 [US1] Write `skills/af-code-review/SKILL.md` (range, inputs, axes, run, merge, record, fix loop, severity, finding format) (FR-001..005)
+- [x] T005 [P] [US1] Write `skills/af-code-review/references/axis-spec.md`, `axis-standards.md`, `axis-contract.md`, `axis-data.md`, `review-record.md`
+- [x] T006 [US1] Write `agents/af-reviewer.md` (tools, skills, read-only and independence rules) (FR-003, FR-009)
+- [x] T007 [US1] Write `skills/af-code-review/evals/fixture.py` (states `defects`, `clean`, `lean` on top of the af-roadmap fixture) and `evals/evals.json` (EN/PL defects, clean, lean, independence) (FR-012)
 
 ## Phase 3: User Story 2 – pull request (P1)
 
