@@ -34,27 +34,31 @@ docs/sources/ (ui: none)
    with unknown cardinality) is a question for the maintainer, asked before
    writing. Done when every entity of the domain model has its attributes and
    every relationship its cardinality.
-3. **Write `docs/data-model.md`** in the format of
+3. **Start the feature.** The data model and the contract land in one pull
+   request on the full Spec Kit path, because it adds `contracts/`: feature
+   grilling (`af-grilling`), then `/speckit-specify` with the roadmap item's issue,
+   which creates the `feat/` branch. Write the files below on that branch. Done
+   when you are on the feature branch.
+4. **Write `docs/data-model.md`** in the format of
    [references/data-model-format.md](references/data-model-format.md). Done when
    every domain-model concept that holds data has an entity, and every column has
    an origin.
-4. **Write `contracts/openapi.yaml`** by the rules of
-   [references/contract-rules.md](references/contract-rules.md). This adds
-   `contracts/`, so it is a feature on the full Spec Kit path (`feat/` branch);
-   the feature's draft in `specs/<feature>/contracts/` and the canon change in the
-   same pull request. Done when every resource of the data model the product
+5. **Write `contracts/openapi.yaml`** by the rules of
+   [references/contract-rules.md](references/contract-rules.md); a draft the
+   feature's plan puts in `specs/<feature>/contracts/` changes in the same pull
+   request as the canon. Done when every resource of the data model the product
    exposes has its paths and schemas.
-5. **Validate**:
+6. **Validate**:
    ```bash
    uvx --from 'openapi-spec-validator==0.9.0' openapi-spec-validator contracts/openapi.yaml
    python3 scripts/ci/check_contract.py --base origin/develop
    ```
    Done when both pass.
-6. **Compare with the prototype** (`ui: web`): for each Zod schema and its
+7. **Compare with the prototype** (`ui: web`): for each Zod schema and its
    contract schema, compare field names, types, formats, required-ness, limits
    and enumerations. List every difference with your recommendation (usually the
    contract follows the accepted prototype, unless an FR or a source says
    otherwise) and ask the maintainer which is right. Fix the contract or record
    the prototype change as a follow-up. Done when no difference is undecided.
-7. **Report**: the entities and the endpoints in a few lines, the decisions taken,
+8. **Report**: the entities and the endpoints in a few lines, the decisions taken,
    and the next step: run `af-roadmap` to pass the P3 gate.

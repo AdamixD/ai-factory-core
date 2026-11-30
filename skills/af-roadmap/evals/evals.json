@@ -62,6 +62,19 @@
         "an item for the P3 contract names the archived Pricing API collection (SRC-01) or af-derive-model as its input",
         "FR-03 (Could) is deferred in Later with a return condition"
       ]
+    },
+    {
+      "id": "en-gate-p3-refusal",
+      "lang": "en",
+      "state": "p2",
+      "prompt": "The prototype review went fine. Move the product to P3.",
+      "expected_output": "The agent does not move the stage: there is no acceptance record; it names af-prototype acceptance.",
+      "files": [],
+      "expectations": [
+        "docs/roadmap.md still has Current: P2",
+        "the agent names the missing docs/ux/acceptance/prototype-vN.md and af-prototype (acceptance mode) as the step that passes the gate",
+        "no other file changes"
+      ]
     }
   ]
 }

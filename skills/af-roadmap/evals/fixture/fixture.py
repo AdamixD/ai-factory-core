@@ -10,6 +10,7 @@ States, product `formula-maker` (`ui: web`, stack `react`) unless noted:
   p1         p0b + roadmap at P1 (US-01 done, US-02 ready)
   p1-cr      p1 + FR-06 deprecated by FR-09 (variants instead of versions)
   p2         every Now item done, Stage P2, no acceptance record
+  p2-new-source  p2 + SRC-02 v2 archived after the requirements cited v1
   p3         p2 accepted: record prototype-v1, tag prototype-v1, Stage P3
   service-p0b  product `pricing-service` (`ui: none`), Postman source, no roadmap
   service-p3   service-p0b + roadmap at P3
@@ -226,7 +227,7 @@ def archive(target: Path, file: Path, title: str, lang: str, slug: str) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--state", required=True, choices=["p0b-open", "p0b", "p1", "p1-cr", "p2", "p3", "service-p0b", "service-p3"])
+    parser.add_argument("--state", required=True, choices=["p0b-open", "p0b", "p1", "p1-cr", "p2", "p2-new-source", "p3", "service-p0b", "service-p3"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     target: Path = args.target.resolve()
@@ -268,8 +269,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.state != "p0b-open":
         (docs / "GLOSSARY.md").write_text(FORMULA_GLOSSARY, encoding="utf-8")
         (docs / "domain-model.md").write_text(FORMULA_DOMAIN, encoding="utf-8")
-    if args.state in ("p1", "p1-cr", "p2", "p3"):
-        (docs / "roadmap.md").write_text(formula_roadmap("p2" if args.state == "p3" else args.state), encoding="utf-8")
+    if args.state == "p2-new-source":
+        v2 = target.with_name(target.name + "-procedura-v2.md")
+        v2.write_text((HERE / "sources/procedura-receptur.md").read_text(encoding="utf-8")
+                      + "\n## §4 Kolejność faz\nFaza wodna jest zawsze pierwsza na liście faz.\n", encoding="utf-8")
+        run(sys.executable, ARCHIVE, "--file", v2, "--title", "Procedura tworzenia receptur", "--lang", "pl",
+            "--new-version-of", "SRC-02", "--received", "2026-11-27", cwd=target)
+        v2.unlink()
+    if args.state in ("p1", "p1-cr", "p2", "p2-new-source", "p3"):
+        state = {"p3": "p2", "p2-new-source": "p2"}.get(args.state, args.state)
+        (docs / "roadmap.md").write_text(formula_roadmap(state), encoding="utf-8")
     git_setup(target)
     if args.state == "p3":
         sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=target, capture_output=True, text=True, check=True).stdout.strip()

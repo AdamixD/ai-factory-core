@@ -58,7 +58,7 @@ One table per horizon with exactly the header above. Columns:
 |---|---|
 | ID | `E<n>` (epic) or `US-<nn>` (user story); unique; never reused, also after `dropped` |
 | Item | one sentence, in English |
-| FR | FR IDs, comma-separated, or `–`; never a `deprecated` row |
+| FR | FR IDs, comma-separated, or `–`; never a `deprecated` row (a `dropped` item after a change request cites the replacing FR or `–`; its Notes carry the trace) |
 | After | IDs that must be `done` first, comma-separated, or `–`; no cycles |
 | State | see below |
 | Issue | `#<number>` or `–` |

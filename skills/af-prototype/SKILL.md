@@ -34,6 +34,9 @@ the Spec Kit steps); this skill shapes its plan and its implementation.
 3. **Implement and check** in `web/`: `npm run lint`, `npm run typecheck`,
    `npm test`, `npm run e2e`. Done when all four pass and the story's e2e test
    ends with the axe scan.
+4. **Close the loop.** After the story's pull request merges, run `af-roadmap`:
+   it marks the story `done` and makes the next ones `ready`. Done when the
+   roadmap shows the story `done`.
 
 ## Acceptance
 
@@ -53,7 +56,7 @@ the Spec Kit steps); this skill shapes its plan and its implementation.
 4. **Write** `docs/ux/acceptance/prototype-vN.md` in the format of
    [references/acceptance-record.md](references/acceptance-record.md), then run
    `python3 scripts/ci/check_sources.py`. Done when it passes.
-5. **Tag** the commit shown locally:
+5. **Tag** the commit shown (the recorded SHA, not your current HEAD) locally:
    `git tag -a prototype-vN <sha> -m "Prototype vN shown to the product owner on <date>"`.
    Push the tag only after the maintainer says yes. Done when the tag exists.
 6. **Hand over.** Each `changes` or `rejected` outcome and each decision that
