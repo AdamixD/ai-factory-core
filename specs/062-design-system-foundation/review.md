@@ -78,10 +78,26 @@ Axes: spec, standards
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
 | R4-1 | P2 | standards | stacks/react/template/eslint.config.js:78 | VI, FR-20 | Inline `eslint-disable` comments or a nested `eslint.config.js` can switch off the catalogue rules without touching a protected file. | open |
-| R4-2 | P2 | spec | specs/062-design-system-foundation/spec.md:276 | SC-001 | SC-001 still says every pull request outside a `sync/` branch fails; the amended FR-003 also skips a release into `main`. | open |
+| R4-2 | P2 | spec | specs/062-design-system-foundation/spec.md:276 | SC-001 | SC-001 still says every pull request outside a `sync/` branch fails; the amended FR-003 also skips a release into `main`. | fixed in `48e6647` |
 | R4-3 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3 | The amendments during implementation need the maintainer's explicit yes before merge. | open |
-| R4-4 | P3 | spec | specs/062-design-system-foundation/tasks.md:25 | I | T010 still lists "`main` target skipped". | open |
-| R4-5 | P3 | spec | specs/062-design-system-foundation/plan.md:197 | I | The "Protected paths" note leaves out `web/scripts/check-licenses.mjs`. | open |
-| R4-6 | P3 | standards | generator/factory/init.py:158 | – | A `managed:` entry inside the catalogue directories is not refused at init. | open |
+| R4-4 | P3 | spec | specs/062-design-system-foundation/tasks.md:25 | I | T010 still lists "`main` target skipped". | fixed in `48e6647` |
+| R4-5 | P3 | spec | specs/062-design-system-foundation/plan.md:197 | I | The "Protected paths" note leaves out `web/scripts/check-licenses.mjs`. | fixed in `48e6647` |
+| R4-6 | P3 | standards | generator/factory/init.py:158 | – | A `managed:` entry inside the catalogue directories is not refused at init. | fixed in `48e6647` |
+
+Verdict: pass with remarks
+
+## Round 5 – 2026-11-30 – `48e6647`
+
+Axes: spec, standards
+
+R4-1 appears again as R5-2 (inline configuration comments), R4-3 as R5-1.
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R5-1 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3 | The amendments during implementation (release exception, `motion` pin) still need the maintainer's explicit yes before merge. | open |
+| R5-2 | P2 | standards | scripts/ci/check_catalogue_changes.py:61 | VI, FR-20 | An inline configuration comment (`/* eslint no-restricted-imports: "off" */`) still switches the rules off; the check only looks for `eslint-disable`. | open |
+| R5-3 | P3 | standards | scripts/ci/check_catalogue_changes.py:102 | – | Quoted paths in `git diff` (`+++ "b/…"`) are not scanned. | open |
+| R5-4 | P3 | spec | scripts/ci/check_catalogue_changes.py:59 | I | The guarded rules include `import-x/no-restricted-paths` (feature boundaries, ADR-0024), but the docs call them catalogue or token rules. | open |
+| R5-5 | P3 | spec | docs/tech.md:187 | II | The docs and ADR-0031 do not say that init also refuses a `managed:` file inside the catalogue directories. | open |
 
 Verdict: pass with remarks
