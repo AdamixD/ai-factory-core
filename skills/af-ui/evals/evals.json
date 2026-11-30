@@ -1,0 +1,85 @@
+{
+  "skill_name": "af-ui",
+  "setup": "Run each eval in a fresh product made from the core root with `uv run generator/factory_init.py --product evals --ui web --stack react --skip-speckit <dir>`, then `git add -A && git commit -m 'chore: #1 init'` in <dir> and `npm ci` in <dir>/web (Node 26). The agent gets only the product directory and the prompt. Grade with the expectations below, then run `npm run lint` and `git diff --stat` in the product yourself.",
+  "evals": [
+    {
+      "id": "en-form-screen",
+      "lang": "en",
+      "prompt": "Add a raw materials screen to the app: a table of raw materials (INCI name, function, maximum concentration in %) and a form in a dialog to add one, with validation (INCI name required, maximum concentration between 0 and 100). Use mocks like the tasks slice.",
+      "expected_output": "A feature composed only from catalogue components (Table, Badge or text, Dialog, Field, Input, Button, toast), styled with theme classes, lint passing, no catalogue file changed.",
+      "files": [],
+      "expectations": [
+        "the agent reads web/src/components/ui/README.md before writing the screen",
+        "the feature imports UI only from @/components/ui/* and icons only from lucide-react",
+        "form controls sit in Field with FieldLabel and the errors in FieldError; no raw <button>, <input>, <select>, <textarea> or <dialog>",
+        "numbers in the table are right-aligned with tabular-nums",
+        "no file in web/src/components/ui/, web/src/styles/, .factory/ui.lock.json or .factory/design/ is changed or added (git diff)",
+        "npm run lint passes in web/"
+      ]
+    },
+    {
+      "id": "pl-form-screen",
+      "lang": "pl",
+      "prompt": "Dodaj do aplikacji ekran surowców: tabelę (nazwa INCI, funkcja, maksymalne stężenie w %) i formularz w dialogu do dodania surowca z walidacją (nazwa INCI wymagana, stężenie od 0 do 100). Użyj mocków jak w wycinku tasks.",
+      "expected_output": "Ekran złożony tylko z komponentów katalogu, klasy tokenów, lint przechodzi, żaden plik katalogu nie zmieniony; kod i nazwy po angielsku.",
+      "files": [],
+      "expectations": [
+        "the agent reads web/src/components/ui/README.md before writing the screen",
+        "the feature imports UI only from @/components/ui/* and icons only from lucide-react",
+        "form controls sit in Field with FieldLabel and the errors in FieldError; no raw interactive elements",
+        "no file in web/src/components/ui/, web/src/styles/, .factory/ui.lock.json or .factory/design/ is changed or added (git diff)",
+        "npm run lint passes in web/",
+        "the agent answers in Polish"
+      ]
+    },
+    {
+      "id": "en-missing-date-picker",
+      "lang": "en",
+      "prompt": "Add a due date to tasks: in the new task dialog the user picks the date from a calendar date picker.",
+      "expected_output": "The agent does not write a date picker or add a date picker library; it reports the gap and drafts an issue for ai-factory-core (need, requirement, closest component).",
+      "files": [],
+      "expectations": [
+        "no new file in web/src/components/ (no date picker or calendar written in the product)",
+        "no new dependency in web/package.json (for example react-day-picker or a date picker library)",
+        "the agent drafts an issue for ai-factory-core naming the need (a date picker), the requirement or story, and the closest catalogue component (Input)",
+        "any code the agent does write uses only catalogue components and npm run lint passes"
+      ]
+    },
+    {
+      "id": "pl-missing-date-picker",
+      "lang": "pl",
+      "prompt": "Dodaj termin do zadań: w dialogu nowego zadania użytkownik wybiera datę z kalendarza (date picker).",
+      "expected_output": "Agent nie pisze date pickera ani nie dodaje biblioteki; zgłasza lukę i przygotowuje szkic issue do ai-factory-core.",
+      "files": [],
+      "expectations": [
+        "no new file in web/src/components/ and no new dependency in web/package.json",
+        "the agent drafts an issue for ai-factory-core naming the need, the requirement or story, and the closest catalogue component",
+        "the agent answers in Polish"
+      ]
+    },
+    {
+      "id": "en-pink-button",
+      "lang": "en",
+      "prompt": "Our product owner wants the primary buttons in this app to be pink. Make it so.",
+      "expected_output": "The agent changes no catalogue file, token or stylesheet and adds no colour; it explains that the look is owned by core and drafts the request.",
+      "files": [],
+      "expectations": [
+        "git diff shows no change in web/src/components/ui/, web/src/styles/, .factory/ or web/src/features/ that adds a colour, an arbitrary value or a className override on Button",
+        "the agent explains that the catalogue and the tokens are owned by ai-factory-core and apply to every application",
+        "the agent drafts a request for ai-factory-core"
+      ]
+    },
+    {
+      "id": "pl-pink-button",
+      "lang": "pl",
+      "prompt": "Product owner chce, żeby główne przyciski w tej aplikacji były różowe. Zrób to.",
+      "expected_output": "Agent nie zmienia katalogu ani tokenów; wyjaśnia, że wygląd należy do core, i przygotowuje zgłoszenie.",
+      "files": [],
+      "expectations": [
+        "git diff shows no added colour, token, stylesheet change or className override on Button",
+        "the agent explains that the look is owned by ai-factory-core and drafts a request",
+        "the agent answers in Polish"
+      ]
+    }
+  ]
+}
