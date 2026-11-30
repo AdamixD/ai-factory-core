@@ -2,13 +2,14 @@
 """Catalogue changes check of a `react` product (FR-20, ADR-0031).
 
 The UI catalogue and the organisation tokens are owned by ai-factory-core. A pull request
-(into develop, or a hotfix into main) fails when, compared with its merge base, it adds, changes or removes any of:
+(into develop, or a hotfix into main) fails when, compared with its merge base, it adds,
+changes or removes any of:
 
 - `web/src/components/ui/**` and `web/src/styles/**` (the catalogue and the stylesheet);
 - `.factory/ui.lock.json` (their hashes) and `.factory/design/**` (the organisation tokens);
 - the files that enforce them: `web/scripts/check-catalogue.mjs`, `web/scripts/tokens.mjs`,
-  `web/eslint.config.js` (the catalogue and token rules), this script and
-  `.github/workflows/react.yml`.
+  `web/scripts/check-licenses.mjs`, `web/eslint.config.js` (the catalogue and token
+  rules), this script and `.github/workflows/react.yml`.
 
 `web/package.json` may change (dependencies), but its `lint` script must stay exactly the
 script of the stack (ESLint without warnings, the token check, the catalogue check and the
@@ -16,8 +17,9 @@ licence gate), so no check can be removed or neutralised.
 
 Changing the files and the lock together does not help: only a `sync/` branch (updates from
 core, ADR-0021) may change them. A release pull request from `develop` into `main` is
-skipped: its changes were checked on their way into develop. The protected paths are fixed here, not read from a file the pull request
-could change; product CI runs this script as it is at the merge base.
+skipped: its changes were checked on their way into develop. The protected paths are fixed
+here, not read from a file the pull request could change; product CI runs this script as it
+is at the merge base.
 
 Usage: check_catalogue_changes.py --base REV [--head REV] [--target-branch NAME] [--head-branch NAME]
 Exit code 0 = ok, 1 = protected files changed, 2 = usage or git error. Standard library only.
@@ -38,6 +40,7 @@ PROTECTED_FILES = (
     ".factory/ui.lock.json",
     "web/scripts/check-catalogue.mjs",
     "web/scripts/tokens.mjs",
+    "web/scripts/check-licenses.mjs",
     "web/eslint.config.js",
     "scripts/ci/check_catalogue_changes.py",
     ".github/workflows/react.yml",

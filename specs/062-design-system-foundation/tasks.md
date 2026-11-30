@@ -17,7 +17,7 @@ e2e); the skill is tested by evals.
 - [X] T005 Write `design/DESIGN.md` v1 (OKLCH light values with shadcn semantic names incl. `chart-*` and `sidebar-*`, typography scale with base 13 (spike decision), radius, spacing, prose) and the DTCG sidecars `design/tokens/dark.tokens.json` and `design/tokens/motion.tokens.json`, values tuned to the chosen variant (FR-005)
 - [X] T006 Read `catalogue:` in `generator/factory/profile.py` (`stack_options`: path exists, manifest parses, files exist, names unique) and add it to `stacks/react/stack.yaml` (plan decision 1)
 - [X] T007 Materialise the catalogue in `generator/factory/init.py`: item files with modes, the index `web/src/components/ui/README.md`, the lock `.factory/ui.lock.json`; remove `src/components/ui/` from the template (FR-002, FR-006, plan decision 2)
-- [X] T008 [P] Generator tests in `generator/tests/test_init.py` (files and modes, index, lock, collision with a template file, missing catalogue file, invalid manifest; no catalogue for `--ui none`) and `generator/tests/test_sync.py` if validation is shared (FR-002)
+- [X] T008 [P] Generator tests in `generator/tests/test_catalogue.py` (planned in `test_init.py`) (files and modes, index, lock, collision with a template file, missing catalogue file, invalid manifest; no catalogue for `--ui none`) and `generator/tests/test_sync.py` if validation is shared (FR-002)
 
 ## Phase 3: User Story 1 – the catalogue is protected in products (P1)
 

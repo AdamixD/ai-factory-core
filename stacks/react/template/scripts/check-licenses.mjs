@@ -1,9 +1,9 @@
 // Licence gate (ai-factory-core ADR-0024): every package in package-lock.json must
 // carry an allowed licence. Runtime dependencies (they reach the bundle) only
 // permissive licences; development dependencies may also be MPL-2.0 (unmodified
-// tools such as @axe-core/playwright) and CC-BY-4.0 (browser data); font packages may be
-// OFL-1.1. A missing or
-// any other licence fails. Legal approval stays with each organisation's policy.
+// tools such as @axe-core/playwright) and CC-BY-4.0 (browser data); font packages
+// may be OFL-1.1 (ADR-0032). A missing or any other licence fails. Legal approval
+// stays with each organisation's policy.
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 

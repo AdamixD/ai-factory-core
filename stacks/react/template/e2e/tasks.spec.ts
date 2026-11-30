@@ -1,20 +1,8 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expectAccessible } from "./axe";
 
-// Every page test ends with an accessibility scan (WCAG 2.1 A and AA); any violation
-// fails (ai-factory-core ADR-0024). The projects run each test in light and in dark mode.
-async function expectAccessible(page: Page) {
-  // scan the settled state, not a frame of an enter animation (looping ones never settle)
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
-      .every((animation) => animation.playState !== "running"),
-  );
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  expect(results.violations).toEqual([]);
-}
-
+// Every page test ends with an accessibility scan (ai-factory-core ADR-0024); the projects
+// run each test in light and in dark mode (ADR-0032).
 test("lists, validates and adds tasks", async ({ page }, testInfo) => {
   await page.goto("/");
   const table = page.getByRole("table", { name: "Tasks" });
@@ -62,6 +50,8 @@ async function freezeAnimations(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Animation.enable");
   await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
+  // let them run again, so that the test can end with its accessibility scan
+  return () => cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
 }
 
 // [scaleX, skewY, skewX, scaleY, translateX, translateY] of the computed transform
@@ -79,14 +69,14 @@ async function matrix(locator: Locator): Promise<number[]> {
 async function openDialogAndToast(page: Page) {
   await page.goto("/");
   await expect(page.getByRole("table", { name: "Tasks" })).toBeVisible();
-  await freezeAnimations(page);
+  const resume = await freezeAnimations(page);
   await page.getByRole("button", { name: "New task" }).click();
-  return page.getByRole("dialog", { name: "New task" });
+  return { dialog: page.getByRole("dialog", { name: "New task" }), resume };
 }
 
 test.describe("motion", () => {
   test("with motion, the dialog scales in and the toast slides in (the checks below can fail)", async ({ page }) => {
-    const dialog = await openDialogAndToast(page);
+    const { dialog, resume } = await openDialogAndToast(page);
     const [scale] = await matrix(dialog);
     expect(scale).toBeLessThan(1);
 
@@ -96,13 +86,16 @@ test.describe("motion", () => {
     await expect(toast).toBeAttached();
     const [, , , , , y] = await matrix(toast);
     expect(y).toBeGreaterThan(0);
+
+    await resume();
+    await expectAccessible(page);
   });
 
   test.describe("with reduced motion", () => {
     test.use({ reducedMotion: "reduce" });
 
     test("dialog and toast open without moving", async ({ page }) => {
-      const dialog = await openDialogAndToast(page);
+      const { dialog, resume } = await openDialogAndToast(page);
       expect(await matrix(dialog)).toEqual([1, 0, 0, 1, 0, 0]);
 
       await dialog.getByLabel("Title").fill("Check reduced motion");
@@ -111,6 +104,9 @@ test.describe("motion", () => {
       await expect(toast).toBeAttached();
       const [, , , , x, y] = await matrix(toast);
       expect([x, y]).toEqual([0, 0]);
+
+      await resume();
+      await expectAccessible(page);
     });
   });
 });

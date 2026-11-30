@@ -51,8 +51,9 @@ channel and makes every deviation a failing check.
 - **Protection.** Product lint (`check-catalogue.mjs`) fails on a changed, missing or
   added file in the owned directories; product CI (`Catalogue`) fails a pull request
   that changes them, the lock, `.factory/design/`, the enforcing scripts or the ESLint
-  configuration, or drops a check from the `lint` script, against its merge base, unless the head is a `sync/` branch, and runs the check as it is at the
-  merge base. The protected paths are fixed in the check, not read from a product file.
+  configuration, or drops a check from the `lint` script, against its merge base, unless
+  the head is a `sync/` branch or it is a release from `develop` into `main`, and runs
+  the check as it is at the merge base. The protected paths are fixed in the check, not read from a product file.
 - **Use.** Lint confines primitives (`@base-ui/react`, Radix), `motion`, icon sets other
   than `lucide-react` and other UI libraries to the catalogue, and rejects raw
   `<button>`, `<input>`, `<select>`, `<textarea>` and `<dialog>` in product code, naming

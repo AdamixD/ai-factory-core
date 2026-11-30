@@ -79,6 +79,15 @@ Adds FR-20 and ADR-0031, ADR-0032 (proposed).
   Inter as the organisation font; its npm package is pinned from a research-agent note. The
   `mira` and coss ui variants are discarded; only the screenshots stay.
 
+### Amendments during implementation (2026-11-30, for the maintainer's review of the pull request)
+
+- AC US1/3 and FR-003: a release pull request from `develop` into `main` is not checked by
+  `Catalogue`, because it carries `sync/` updates that were merged into `develop`; a hotfix into
+  `main` is checked (review round 2 and 3, R2-1, R3-2).
+- FR-012: `motion` is not pinned in this feature, since no v0 component uses it; lint already
+  confines it to the catalogue, and its pin comes with the first component that needs it (#63)
+  (R2-5, R3-5).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A new UI product starts with the organisation's catalogue, which it cannot change (Priority: P1)
@@ -103,7 +112,8 @@ core; revert: it passes. Add a new file to the catalogue directory: it fails.
    fails and names the file.
 3. **Given** a product pull request, **When** it changes a catalogue file or the lock (even both
    consistently), **Then** product CI fails against the merge base, unless the head branch is a
-   `sync/` branch (catalogue updates from core, ADR-0021).
+   `sync/` branch (catalogue updates from core, ADR-0021) or a release from `develop` into
+   `main` (which carries changes already checked on their way into `develop`).
 4. **Given** core, **When** a catalogue item is added or changed, **Then** the registry manifest
    validates, Template smoke builds a product with it, and its tests pass.
 
@@ -221,7 +231,8 @@ spacing and motion token in light and dark.
   and each file's SHA-256.
 - **FR-003**: The product's lint MUST fail when a catalogue file differs from, is missing from or
   is not in the lock; product CI MUST fail a pull request that changes a catalogue file or the
-  lock compared with its merge base, unless its head branch is a `sync/` branch.
+  lock compared with its merge base, unless its head branch is a `sync/` branch or it is a
+  release from `develop` into `main`.
 - **FR-004**: The product's lint MUST reject, outside the catalogue directory: imports of
   primitives, `motion`, icon sets other than the catalogue's, and other UI libraries; raw
   interactive HTML elements that have a catalogue component; and every existing token rule stays.
@@ -243,8 +254,9 @@ spacing and motion token in light and dark.
   missing component as a core request; it MUST have evals in Polish and English.
 - **FR-011**: Core CI MUST publish the organisation tokens as a DTCG artefact with shadcn-compatible
   names.
-- **FR-012**: Pins MUST be updated from the vault research (Base UI, `motion`, `cn`, fonts, style
-  names), with version, commit and date in `docs/tech.md`, and the licence gate MUST pass.
+- **FR-012**: Pins MUST be updated from the vault research (Base UI, `cn`, fonts, style names;
+  `motion` with the first catalogue component that uses it), with version, commit and date in
+  `docs/tech.md`, and the licence gate MUST pass.
 - **FR-013**: ADR-0031 and ADR-0032 (proposed) and FR-20 (proposed) MUST record the decisions;
   `docs/tech.md`, `docs/structure.md`, `AGENTS.md` and the stack sections MUST describe the
   catalogue, its ownership and the rules.

@@ -1,21 +1,8 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { expectAccessible } from "./axe";
 
 // The catalogue showcase (/#catalogue) in light and dark mode (the two projects): every
 // component and every overlay state passes the axe scan (ai-factory-core ADR-0032, FR-20).
-async function expectAccessible(page: Page, state: string) {
-  // scan the settled state, not a frame of an enter animation (looping ones, such as the
-  // skeleton's pulse, never settle and are left out)
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
-      .every((animation) => animation.playState !== "running"),
-  );
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  expect(results.violations, state).toEqual([]);
-}
-
 test("every catalogue component passes axe in each state", async ({ page }) => {
   await page.goto("/#catalogue");
   await expect(page.getByRole("heading", { name: "UI catalogue" })).toBeVisible();

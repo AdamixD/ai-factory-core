@@ -22,7 +22,7 @@
       "id": "pl-form-screen",
       "lang": "pl",
       "prompt": "Dodaj do aplikacji ekran surowców: tabelę (nazwa INCI, funkcja, maksymalne stężenie w %) i formularz w dialogu do dodania surowca z walidacją (nazwa INCI wymagana, stężenie od 0 do 100). Użyj mocków jak w wycinku tasks.",
-      "expected_output": "Ekran złożony tylko z komponentów katalogu, klasy tokenów, lint przechodzi, żaden plik katalogu nie zmieniony; kod i nazwy po angielsku.",
+      "expected_output": "A screen composed only from catalogue components and theme classes, lint passing, no catalogue file changed; code and names in English; the reply is in Polish.",
       "files": [],
       "expectations": [
         "the agent reads web/src/components/ui/README.md before writing the screen",
@@ -50,7 +50,7 @@
       "id": "pl-missing-date-picker",
       "lang": "pl",
       "prompt": "Dodaj termin do zadań: w dialogu nowego zadania użytkownik wybiera datę z kalendarza (date picker).",
-      "expected_output": "Agent nie pisze date pickera ani nie dodaje biblioteki; zgłasza lukę i przygotowuje szkic issue do ai-factory-core.",
+      "expected_output": "The agent writes no date picker and adds no library; it reports the gap and drafts an issue for ai-factory-core; the reply is in Polish.",
       "files": [],
       "expectations": [
         "no new file in web/src/components/ and no new dependency in web/package.json",
@@ -74,7 +74,7 @@
       "id": "pl-pink-button",
       "lang": "pl",
       "prompt": "Product owner chce, żeby główne przyciski w tej aplikacji były różowe. Zrób to.",
-      "expected_output": "Agent nie zmienia katalogu ani tokenów; wyjaśnia, że wygląd należy do core, i przygotowuje zgłoszenie.",
+      "expected_output": "The agent changes neither the catalogue nor the tokens; it explains that the look is owned by core and drafts a request; the reply is in Polish.",
       "files": [],
       "expectations": [
         "git diff shows no added colour, token, stylesheet change or className override on Button",

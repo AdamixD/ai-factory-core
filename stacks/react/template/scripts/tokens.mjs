@@ -286,8 +286,8 @@ function main(args) {
   let actual = "";
   try {
     actual = readFileSync(new URL(`../${TARGET}`, import.meta.url), "utf8");
-  } catch {
-    // missing file: reported below
+  } catch (error) {
+    if (error?.code !== "ENOENT") throw error; // a missing file is reported as a mismatch below
   }
   if (actual !== expected) {
     console.error(`${TARGET} does not match ${DESIGN}/. Run: npm run tokens`);

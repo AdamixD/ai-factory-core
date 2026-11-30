@@ -71,7 +71,8 @@ Re-checked after design: no change.
    catalogue is owned by ai-factory-core"). `scripts/ci/check_catalogue_changes.py` (managed into
    `react` products, job `Catalogue` in `react.yml`, pull requests only): fails when the diff
    against the merge base touches `web/src/components/ui/**` or `.factory/ui.lock.json`, unless
-   the head branch starts with `sync/`; skips `main` targets like the other checks.
+   the head branch starts with `sync/`; a release from `develop` into `main` is skipped (see
+   Implementation notes).
 4. **Token pipeline.** `design/DESIGN.md` v1 (light values in OKLCH, typography scale 12/13/16/
    20/24/30 with base 13 after the spike (spec, Clarifications), `--radius` and its shadcn scale, spacing in 4 px steps, shadcn semantic
    names incl. `chart-1..5` and `sidebar-*`), `design/tokens/dark.tokens.json` (DTCG, same names)
@@ -153,7 +154,8 @@ descriptions; MIT notice; `README.md` authoring procedure (re-run the CLI at the
 ### Phase E – CI check, skill, docs
 - `scripts/ci/check_catalogue_changes.py` + `scripts/tests/test_check_catalogue_changes.py`
   (temporary git repositories: unchanged passes; file change fails; lock-only change fails;
-  `sync/` head passes; `main` target skipped).
+  `sync/` head passes; a release from `develop` into `main` skipped, a hotfix into `main`
+  checked).
 - `skills/af-ui/` (SKILL.md, `evals/evals.json`, results in `specs/062-*/evals-results.md`).
 - Core CI: `Init smoke` asserts the catalogue, index and lock in the `react` product and their
   absence in the `--ui none` product; `Template smoke` uploads the merged DTCG export as an
