@@ -78,12 +78,12 @@ const tokenSyntax = [
 export default tseslint.config(
   { ignores: ["dist", "coverage", "playwright-report", "test-results", "public/mockServiceWorker.js"] },
   {
-    files: ["**/*.{ts,tsx,js,mjs}"],
+    files: ["**/*.{ts,tsx,js,jsx,mjs}"],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     languageOptions: { ecmaVersion: 2023, globals: { ...globals.browser, ...globals.node } },
   },
   {
-    files: ["src/**/*.{ts,tsx}"],
+    files: ["src/**/*.{ts,tsx,js,jsx}"],
     plugins: {
       "import-x": importX,
       "react-hooks": reactHooks,
@@ -122,7 +122,7 @@ export default tseslint.config(
   {
     // The catalogue (owned by ai-factory-core, from the shadcn CLI) keeps its own arbitrary
     // values (sizes, selectors) and uses the primitives; colours still come only from the tokens.
-    files: ["src/components/ui/**/*.tsx"],
+    files: ["src/components/ui/**/*.{ts,tsx,js,jsx}"],
     rules: {
       "react-refresh/only-export-components": "off",
       "better-tailwindcss/no-restricted-classes": "off",

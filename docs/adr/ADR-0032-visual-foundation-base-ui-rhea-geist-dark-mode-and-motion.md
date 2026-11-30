@@ -45,9 +45,9 @@ unknown.
 - **Dark mode in v1:** light values in `DESIGN.md`, dark values in the DTCG sidecar
   `design/tokens/dark.tokens.json` with the same names (the generator rejects a
   mismatch); the class `dark` on `<html>`, the system preference by default, an explicit
-  choice kept for the session (`ThemeProvider`, `ModeToggle`); every end-to-end page test runs
-  in both modes and ends with an axe scan (the motion tests measure transforms
-  instead); the catalogue showcase (`/#catalogue`) scans every component state.
+  choice kept for the session (`ThemeProvider`, `ModeToggle`); every end-to-end test runs
+  in both modes and ends with an axe scan (the motion tests first measure transforms);
+  the catalogue showcase (`/#catalogue`) scans every component state.
 - **Motion:** CSS by default with tokens in `design/tokens/motion.tokens.json` – three
   durations (`instant` 100 ms, `fast` 150 ms, `surface` 200 ms) and three curves
   (`standard`, `enter`, `exit`), as Tailwind utilities `duration-*` and `ease-*`;
@@ -74,8 +74,9 @@ unknown.
 
 ### Confirmation
 - `specs/062-design-system-foundation/spike/` and the spec's Clarifications (the choice).
-- `tokens.rules.test.ts` (generation, parity, contrast) and `e2e/tasks.spec.ts`
-  (light, dark, axe, reduced motion, mode toggle) in the stack template.
+- `tokens.rules.test.ts` (generation, parity, contrast), `e2e/tasks.spec.ts` (light,
+  dark, axe, reduced motion, mode toggle) and `e2e/catalogue.spec.ts` (every catalogue
+  component and state, axe in both modes) in the stack template.
 - `stacks/react/catalogue/postprocess.py --check` in the generator tests.
 
 ## Pros and Cons of the Options

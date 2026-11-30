@@ -11,8 +11,9 @@ changes or removes any of:
   `web/scripts/check-licenses.mjs`, `web/eslint.config.js` (the catalogue and token
   rules), this script and `.github/workflows/react.yml`.
 
-Lint cannot be switched off around them either: an added line under `web/` with an ESLint
-comment (`eslint-disable…` or an inline `/* eslint <rule>: … */` configuration) that names a
+Lint cannot be switched off around them either: an ESLint
+comment (`eslint-disable…` or an inline `/* eslint <rule>: … */` configuration, also over
+several lines) in a changed script file that names a
 guarded rule – the catalogue, token and import-boundary rules of the stack (ADR-0024,
 ADR-0031) – or that disables every rule, and any ESLint configuration file under `web/`
 besides `web/eslint.config.js`, fail the check.
@@ -60,8 +61,11 @@ GUARDED_RULES = (
     "better-tailwindcss/no-restricted-classes",
     "import-x/no-restricted-paths",
 )
-# An ESLint directive comment: eslint-disable[-line|-next-line] or an inline rule configuration.
-DIRECTIVE = re.compile(r"(?://|/\*)\s*(eslint(?:-disable(?:-next-line|-line)?)?)\b(.*)")
+# ESLint reads a directive from a comment whose trimmed text starts with `eslint-disable`,
+# `eslint-disable-line`, `eslint-disable-next-line` or `eslint ` (inline rule configuration).
+COMMENT = re.compile(r"//[^\n]*|/\*[\s\S]*?\*/")
+DIRECTIVE = re.compile(r"(eslint(?:-disable(?:-next-line|-line)?)?)(?:\s|$)([\s\S]*)")
+SCRIPT = re.compile(r"\.(?:[cm]?[jt]s|[jt]sx)$")
 ESLINT_CONFIG = re.compile(r"(^|/)(eslint\.config\.[cm]?[jt]s|\.eslintrc(\.[a-z]+)?)$")
 PACKAGE = "web/package.json"
 LINT = (
@@ -91,31 +95,41 @@ def lint_problems(head: str) -> list[str]:
     return []
 
 
-def lint_bypasses(merge_base: str, head: str, changed: list[str]) -> list[str]:
-    """Added `eslint-disable` comments for guarded rules and extra ESLint configurations under web/."""
-    problems = [
-        f"{path}: an ESLint configuration besides web/eslint.config.js"
-        for path in changed
-        if path.startswith("web/") and path != "web/eslint.config.js" and ESLINT_CONFIG.search(path)
-    ]
-    diff = git("-c", "core.quotePath=false", "diff", "--unified=0", "--no-renames", merge_base, head,
-               "--", "web/")
-    path = ""
-    for line in diff.splitlines():
-        if line.startswith("+++ "):
-            target = line[4:].strip('"')
-            path = target[2:] if target.startswith("b/") else ""
-            continue
-        if not line.startswith("+") or not path:
-            continue
-        match = DIRECTIVE.search(line)
+def directive_problems(path: str, text: str) -> list[str]:
+    """ESLint directives in `text` that switch off a guarded rule or every rule."""
+    problems = []
+    for comment in COMMENT.finditer(text):
+        raw = comment.group(0)
+        value = (raw[2:] if raw.startswith("//") else raw[2:-2]).strip()
+        match = DIRECTIVE.match(value)
         if not match:
             continue
         kind, rest = match.groups()
-        named = rest.split("*/")[0].split("--")[0]  # rule names, without the comment end
+        named = rest.split("--")[0]  # rule names, without the description
         blanket = kind.startswith("eslint-disable") and not named.strip()
         if blanket or any(rule in named for rule in GUARDED_RULES):
-            problems.append(f"{path}: `{line[1:].strip()}` switches off a guarded lint rule")
+            line = text.count("\n", 0, comment.start()) + 1
+            problems.append(f"{path}:{line}: `{' '.join(raw.split())}` switches off a guarded lint rule")
+    return problems
+
+
+def lint_bypasses(head: str, changed: list[str]) -> list[str]:
+    """ESLint directives for guarded rules in changed script files, and extra ESLint
+    configurations, under web/ at `head`."""
+    problems = []
+    for path in changed:
+        if not path.startswith("web/"):
+            continue
+        if path != "web/eslint.config.js" and ESLINT_CONFIG.search(path):
+            problems.append(f"{path}: an ESLint configuration besides web/eslint.config.js")
+            continue
+        if not SCRIPT.search(path):
+            continue
+        try:
+            text = git("show", f"{head}:{path}")
+        except subprocess.CalledProcessError:
+            continue  # removed in the pull request
+        problems.extend(directive_problems(path, text))
     return problems
 
 
@@ -135,14 +149,15 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     try:
         merge_base = git("merge-base", args.base, args.head).strip()
-        changed = git("diff", "--name-only", "--no-renames", merge_base, args.head).splitlines()
+        changed = git("-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", merge_base,
+                      args.head).splitlines()
     except subprocess.CalledProcessError as exc:
         print(f"{PREFIX} git {' '.join(exc.cmd[1:])} failed: {exc.stderr.strip()}", file=sys.stderr)
         return 2
     touched = sorted(path for path in changed if protected(path))
     weakened = lint_problems(args.head) if PACKAGE in changed else []
     try:
-        weakened += lint_bypasses(merge_base, args.head, changed)
+        weakened += lint_bypasses(args.head, changed)
     except subprocess.CalledProcessError as exc:
         print(f"{PREFIX} git {' '.join(exc.cmd[1:])} failed: {exc.stderr.strip()}", file=sys.stderr)
         return 2

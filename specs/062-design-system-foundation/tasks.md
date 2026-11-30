@@ -50,7 +50,7 @@ e2e); the skill is tested by evals.
 - [X] T020 Core CI `Init smoke`: assert catalogue files, index and lock in the `react` product and their absence in the `--ui none` product, and the managed sidecars (spec US1 AS1, US2 AS4)
 - [X] T021 Write ADR-0031 and ADR-0032 (proposed), add their rows to `docs/adr/README.md`, add FR-20 (proposed) to `docs/requirements/requirements.md` (FR-013)
 - [X] T022 Update `docs/tech.md` (pins with version, commit, date; catalogue authoring and upgrade; token pipeline; checks), `docs/structure.md`, `AGENTS.md`, `stacks/react/sections/tech.md` and `structure.md` (FR-012, FR-013)
-- [ ] T023 Run every check in `AGENTS.md`, Init smoke and Template smoke locally; fix failures (SC-006)
+- [X] T023 Run every check in `AGENTS.md`, Init smoke and Template smoke locally; fix failures (SC-006)
 - [ ] T024 Review with `af-code-review` (record in `specs/062-design-system-foundation/review.md`), then `af-pr`; push, open and merge only with the maintainer's yes, merge through `af-merge`
 
 ## Added during implementation

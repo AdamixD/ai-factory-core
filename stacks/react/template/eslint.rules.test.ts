@@ -123,6 +123,12 @@ describe("catalogue rules of the stack", () => {
     );
   });
 
+  it("applies to JavaScript files too", async () => {
+    expect(
+      await rulesFor("src/features/tasks/Probe.jsx", 'import { Dialog } from "@base-ui/react/dialog";\nexport const x = Dialog;\n'),
+    ).toContain("no-restricted-imports");
+  });
+
   it("does not take font-black for a colour", async () => {
     expect(
       await rulesFor("src/features/tasks/Probe.tsx", 'export const A = () => <p className="font-black">x</p>;\n'),

@@ -4,3 +4,7 @@
 docs/requirements/requirements.md merge=union
 docs/requirements/changes.md merge=union
 docs/adr/README.md merge=union
+
+# The UI catalogue is hashed into products' .factory/ui.lock.json (ADR-0031): keep it in LF
+# on every platform, so a checkout with core.autocrlf writes the same hashes.
+stacks/react/catalogue/** text eol=lf

@@ -75,7 +75,7 @@ async function openDialogAndToast(page: Page) {
 }
 
 test.describe("motion", () => {
-  test("with motion, the dialog scales in and the toast slides in (the checks below can fail)", async ({ page }) => {
+  test("with motion, the dialog scales in and the toast slides in (control for the reduced-motion test)", async ({ page }) => {
     const { dialog, resume } = await openDialogAndToast(page);
     const [scale] = await matrix(dialog);
     expect(scale).toBeLessThan(1);
