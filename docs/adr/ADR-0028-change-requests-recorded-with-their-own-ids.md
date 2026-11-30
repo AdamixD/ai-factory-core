@@ -6,7 +6,7 @@ deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
 ---
-# ADR-0027 Change requests recorded in the repository with their own IDs
+# ADR-0028 Change requests recorded in the repository with their own IDs
 
 ## Context and Problem Statement
 After product grilling (stage P0b, ADR-0025) the requirements are the baseline the
@@ -113,6 +113,6 @@ keeping history out of the register of the current state.
   has no common handle; the formats that already cite CRs lose their target.
 
 ## More Information
-- Related: FR-06, FR-14, FR-15, FR-17, NFR-02, NFR-05; ADR-0003, ADR-0007,
+- Related: FR-06, FR-14, FR-15, FR-18, NFR-02, NFR-05; ADR-0003, ADR-0007,
   ADR-0019, ADR-0023, ADR-0025.
 - Issue #46; spec `specs/046-stage-eval-follow-ups/`.

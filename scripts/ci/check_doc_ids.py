@@ -7,7 +7,7 @@
 - Change request IDs (CR-NNN) in docs/requirements/changes.md are unique; every CR-NNN
   cited in the register, docs/roadmap.md or docs/ux/acceptance/*.md has a row there;
   every FR/NFR named in a change request's Requirements column is in the register
-  (ADR-0027). Other files (ADRs, specs, skills) may use CR IDs as examples.
+  (ADR-0028). Other files (ADRs, specs, skills) may use CR IDs as examples.
 
 Exit code 0 = ok, 1 = problems found. Standard library only.
 """

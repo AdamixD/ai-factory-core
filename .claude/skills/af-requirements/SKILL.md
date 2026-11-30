@@ -10,7 +10,7 @@ metadata:
 `docs/requirements/requirements.md` is the single register that specs, commits and
 pull requests cite by ID (FR-06, ADR-0007, constitution III). Its header holds the
 format rules; this skill holds the workflow. `docs/requirements/changes.md` records
-the **change requests** (`CR-NNN`, FR-17, ADR-0027): additions, changes and
+the **change requests** (`CR-NNN`, FR-18, ADR-0028): additions, changes and
 withdrawals after the baseline; its format is in
 [references/change-requests.md](references/change-requests.md).
 

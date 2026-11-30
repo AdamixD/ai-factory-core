@@ -12,7 +12,7 @@ when a change alters them; make `af-prototype` and `af-roadmap` cite those IDs;
 extend `check_doc_ids.py` (CI `Document IDs`) with CR uniqueness and reference
 integrity; add computed values to the data model format of `af-derive-model`;
 give the eval fixture a `gh` stub and prototype code; add three eval cases, re-run
-the affected ones and record the results. Record ADR-0027 and FR-17.
+the affected ones and record the results. Record ADR-0028 and FR-18.
 
 ## Technical Context
 
@@ -48,16 +48,16 @@ eval cases, one ADR, one register row
 |---|---|
 | I. Spec-driven, built with itself | Pass – full path; skills reach products through sync |
 | II. Specs are history, `docs/` is living state | Pass – register, ADR index, `docs/structure.md`, `docs/requirements/changes.md` in this PR |
-| III. Stable identifiers | Pass – FR-17 and ADR-0027 appended with the next free IDs; CR IDs follow the same rule |
+| III. Stable identifiers | Pass – FR-18 and ADR-0028 appended with the next free IDs; CR IDs follow the same rule |
 | IV. No fork of Spec Kit | Pass – nothing under `.specify/` changes (except the git-ignored `feature.json`) |
 | V. One source, two agents | Pass – skills in the Agent Skills format |
 | VI. Guardrails are checks | Pass – CR integrity is a CI check with tests |
-| VII. Decisions are recorded | Pass – ADR-0027 (proposed) |
+| VII. Decisions are recorded | Pass – ADR-0028 (proposed) |
 | VIII. English, attributed, reviewable | Pass – Polish only in eval prompts (ADR-0023) |
 
 ## Design
 
-### 1. Change request register (US1, ADR-0027)
+### 1. Change request register (US1, ADR-0028)
 
 `docs/requirements/changes.md` (product template and core):
 
@@ -185,9 +185,9 @@ entity, every computed value its section, and every column or field an origin."
 
 ### 8. Documents
 
-- Register: FR-17 "Change requests recorded in `docs/requirements/changes.md` with
+- Register: FR-18 "Change requests recorded in `docs/requirements/changes.md` with
   `CR-NNN` IDs and checked in CI" (Must, F1, EARS, source `#46`, `proposed`).
-- ADR-0027 "Change requests recorded in the repository with their own IDs"
+- ADR-0028 "Change requests recorded in the repository with their own IDs"
   (`proposed`; options: own CR-NNN in changes.md, table in requirements.md, file
   per CR, GitHub issue number as the ID, no ID) and its index row.
 - `docs/structure.md` (core) and `stacks/common/template/docs/structure.md`:
@@ -198,7 +198,7 @@ entity, every computed value its section, and every column or field an origin."
 ## Project Structure
 
 ```text
-docs/adr/ADR-0027-change-requests-recorded-with-their-own-ids.md   new
+docs/adr/ADR-0028-change-requests-recorded-with-their-own-ids.md   new
 docs/adr/README.md, docs/requirements/requirements.md, docs/requirements/changes.md (new)
 docs/structure.md, .gitattributes
 scripts/ci/check_doc_ids.py, scripts/tests/test_check_doc_ids.py (new)

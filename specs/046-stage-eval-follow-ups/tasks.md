@@ -29,7 +29,7 @@
 
 ## Phase 5: Documents
 
-- [x] T014 ADR-0027 (`proposed`) through `af-adr` and its index row; FR-17 through `af-requirements` (`proposed`); `docs/structure.md` and the template's `docs/structure.md` name `changes.md` (FR-010)
+- [x] T014 ADR-0028 (`proposed`) through `af-adr` and its index row; FR-18 through `af-requirements` (`proposed`); `docs/structure.md` and the template's `docs/structure.md` name `changes.md` (FR-010)
 
 ## Phase 6: Verification
 

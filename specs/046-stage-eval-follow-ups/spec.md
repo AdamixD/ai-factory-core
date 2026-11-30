@@ -12,7 +12,7 @@ requests have no register or ID format; nobody updates `docs/domain-model.md`
 after a change request; `data-model-format.md` assumes tables; the eval fixture
 cannot exercise issue creation after a yes nor the Zod ↔ contract comparison end
 to end. Cites FR-06, FR-14, FR-15, FR-16, NFR-02, NFR-05; ADR-0006, ADR-0007,
-ADR-0019, ADR-0025. Adds FR-17 and ADR-0027.
+ADR-0019, ADR-0025. Adds FR-18 and ADR-0028.
 
 ## Clarifications
 
@@ -65,7 +65,7 @@ ADR-0019, ADR-0025. Adds FR-17 and ADR-0027.
   issue creation after a yes.
 - Q: Evals for `af-requirements`? → A: Yes, two cases (English and Polish): a
   change request with a domain-model impact, and a withdrawal without one.
-- Q: Agent's proposals (confirmed with the grounded input)? → A: FR-17 in the
+- Q: Agent's proposals (confirmed with the grounded input)? → A: FR-18 in the
   core register (`proposed`); core gets its own empty `docs/requirements/changes.md`
   (`af-requirements` runs in core and in products); the product template gets the
   file and the `merge=union` line, and the register template's header points to
@@ -275,7 +275,7 @@ skills themselves work without it.
   `pl-zod-mismatch` MUST drop its manual setup.
 - **FR-009**: The affected evals MUST be re-run with sub-agents in fresh fixture
   products and the results recorded in `specs/046-stage-eval-follow-ups/`.
-- **FR-010**: The register MUST add FR-17; ADR-0027 MUST be added as `proposed`
+- **FR-010**: The register MUST add FR-18; ADR-0028 MUST be added as `proposed`
   with its index row; `docs/structure.md` of core and of the common template MUST
   name `changes.md`.
 - **FR-011**: Unit tests MUST cover each acceptance scenario of US2.
