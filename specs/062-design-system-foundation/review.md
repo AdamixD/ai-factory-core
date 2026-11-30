@@ -145,12 +145,27 @@ R7-1 appears again as R8-2.
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R8-1 | P1 | standards | stacks/react/template/eslint.rules.test.ts:16 | ADR-0024, VI, FR-004 | No test shows that a guarded rule still fires under an ESLint comment or a nested configuration when ESLint runs with the `lint` script's flags. | open |
+| R8-1 | P1 | standards | stacks/react/template/eslint.rules.test.ts:16 | ADR-0024, VI, FR-004 | No test shows that a guarded rule still fires under an ESLint comment or a nested configuration when ESLint runs with the `lint` script's flags. | fixed in `b263bd5` |
 | R8-2 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3 | The amendments during implementation still need the maintainer's explicit yes before merge. | open |
-| R8-3 | P2 | standards | stacks/react/template/eslint.config.js:62 | VI, FR-006, FR-20 | A JSX `<style>` or `<link rel="stylesheet">`, a stylesheet outside `web/src/` or a package stylesheet import can still override the tokens. | open |
-| R8-4 | P3 | standards | stacks/react/template/scripts/check-catalogue.mjs:22 | – | `walk` swallows every read error, not only a missing directory. | open |
-| R8-5 | P3 | spec | docs/adr/ADR-0032-visual-foundation-base-ui-rhea-geist-dark-mode-and-motion.md:42 | II | ADR-0032 names two darkened values; `destructive` is the third. | open |
-| R8-6 | P3 | spec | docs/tech.md:84 | II | `docs/tech.md` describes `check-catalogue.mjs` only as the lock check. | open |
-| R8-7 | P3 | spec | specs/062-design-system-foundation/tasks.md:31 | I | T013 still says to add `shadcn` and to change the template's `globals.css`. | open |
+| R8-3 | P2 | standards | stacks/react/template/eslint.config.js:62 | VI, FR-006, FR-20 | A JSX `<style>` or `<link rel="stylesheet">`, a stylesheet outside `web/src/` or a package stylesheet import can still override the tokens. | fixed in `b263bd5` |
+| R8-4 | P3 | standards | stacks/react/template/scripts/check-catalogue.mjs:22 | – | `walk` swallows every read error, not only a missing directory. | fixed in `b263bd5` |
+| R8-5 | P3 | spec | docs/adr/ADR-0032-visual-foundation-base-ui-rhea-geist-dark-mode-and-motion.md:42 | II | ADR-0032 names two darkened values; `destructive` is the third. | fixed in `b263bd5` |
+| R8-6 | P3 | spec | docs/tech.md:84 | II | `docs/tech.md` describes `check-catalogue.mjs` only as the lock check. | fixed in `b263bd5` |
+| R8-7 | P3 | spec | specs/062-design-system-foundation/tasks.md:31 | I | T013 still says to add `shadcn` and to change the template's `globals.css`. | fixed in `b263bd5` |
 
 Verdict: blocked
+
+## Round 9 – 2026-11-30 – `b263bd5`
+
+Axes: spec, standards
+
+R8-2 appears again as R9-1.
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R9-1 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3 | The amendments during implementation still need the maintainer's explicit yes before merge. | open |
+| R9-2 | P2 | standards | scripts/ci/check_catalogue_changes.py:72 | VI, FR-20 | Only the `lint` script is held exact; a `prelint` or install lifecycle script could rewrite the lint configuration in CI. | open |
+| R9-3 | P3 | spec | docs/adr/ADR-0031-design-system-catalogue-owned-by-core.md:59 | II | ADR-0031, the plan and the stack docs do not describe the stylesheet scan of all of `web/` and the ESLint bans on stylesheet imports and `<style>`/`<link>`. | open |
+| R9-4 | P3 | standards | stacks/react/template/eslint.config.js:76 | – | Every JSX `<link>` is banned, also non-style links such as `rel="icon"`. | open |
+
+Verdict: pass with remarks
