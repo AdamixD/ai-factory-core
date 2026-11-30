@@ -63,3 +63,4 @@ move to product repositories.
 | [ADR-0026](ADR-0026-skills-selected-per-repository-profile.md) | Skills selected per repository profile | accepted |
 | [ADR-0028](ADR-0028-change-requests-recorded-with-their-own-ids.md) | Change requests recorded in the repository with their own IDs | accepted |
 | [ADR-0027](ADR-0027-base-preset-product-constitution-and-bundles-installed-from-core.md) | Base preset, product constitution and bundles installed from core | accepted |
+| [ADR-0029](ADR-0029-tool-neutral-agent-sources-and-the-claude-agents-target.md) | Tool-neutral agent sources and the Claude agents target | proposed |
