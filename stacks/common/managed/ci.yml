@@ -82,3 +82,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Source materials match their register (ADR-0023)
         run: python3 scripts/ci/check_sources.py
+
+  roadmap:
+    name: Roadmap
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: docs/roadmap.md follows the af-roadmap format and covers every requirement (ADR-0025)
+        run: python3 scripts/ci/check_roadmap.py
+
+  contract:
+    name: Contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: contracts/openapi.yaml is the only API canon and is valid (ADR-0024)
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            python3 scripts/ci/check_contract.py --base "origin/$BASE_REF"
+          else
+            python3 scripts/ci/check_contract.py
+          fi

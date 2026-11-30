@@ -3,6 +3,7 @@ name: af-intake
 description: "Archive a source material (document, e-mail, spreadsheet, API collection, image) from the product owner or a customer as versioned evidence in docs/sources/. Use when material is attached or pointed to in the chat, dropped into docs/sources/incoming/, or a new version of an archived source arrives."
 metadata:
   author: ai-factory-core
+  scope: "kind:product"
 ---
 
 # af-intake

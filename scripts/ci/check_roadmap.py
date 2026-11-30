@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""Check the product roadmap `docs/roadmap.md` (CI `Roadmap`, FR-14, ADR-0025).
+
+The format is owned by the `af-roadmap` skill (`references/roadmap-format.md`):
+a `## Stage` list (`- Current: <stage>`, `- Stages: <stage>, …`, `- Gate: …`,
+`- Done when: …`), then `## Now`, `## Next` and `## Later`, each one table
+  | ID | Item | FR | After | State | Issue | Notes |
+
+Errors:
+1. the Stage list is missing an item, `Stages` differs from the list for the
+   profile's `ui` (`web`: P0a, P0b, P1, P2, P3, P4, P5; `none`: P0a, P0b, P3, P4,
+   P5) or `Current` is not one of them;
+2. a horizon section or its table header is missing, or a row is malformed (ID
+   `E<n>` or `US-<nn>`, unique; a known state; Issue `#<n>` or `–`);
+3. `After` names an unknown ID or the `after` links form a cycle;
+4. a `ready` item has an `after` item that is not `done`;
+5. `needs-clarification` has no `decide-at: <stage>` of the list in Notes;
+   `deferred` and `dropped` have empty Notes;
+6. an FR ID is not in `docs/requirements/requirements.md` or is deprecated;
+7. an FR row of the register that is not deprecated appears in no item.
+
+Without `docs/roadmap.md` the check passes (the plan is made at the P0 → P1 gate);
+in core (`kind: core`) it passes too: core's roadmap is a summary, not this format.
+Exit code 0 = ok, 1 = errors. Standard library only; products run it with plain
+python3.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+ROADMAP = Path("docs/roadmap.md")
+REGISTER = Path("docs/requirements/requirements.md")
+PROFILE = Path(".factory/factory.yaml")
+HORIZONS = ("Now", "Next", "Later")
+COLUMNS = ("ID", "Item", "FR", "After", "State", "Issue", "Notes")
+STAGES = {
+    "web": ("P0a", "P0b", "P1", "P2", "P3", "P4", "P5"),
+    "none": ("P0a", "P0b", "P3", "P4", "P5"),
+}
+STAGE_KEYS = ("Current", "Stages", "Gate", "Done when")
+STATES = ("planned", "ready", "in-progress", "done", "needs-clarification", "deferred", "dropped")
+ITEM_ID = re.compile(r"E[1-9]\d*|US-\d{2,}")
+FR_ID = re.compile(r"FR-\d{2,}")
+ISSUE = re.compile(r"#[1-9]\d*")
+DECIDE_AT = re.compile(r"decide-at:\s*(P[0-9][a-z]?)")
+NONE = ("–", "-", "")
+
+
+@dataclass(frozen=True)
+class Item:
+    line: int
+    id: str
+    fr: tuple[str, ...]
+    after: tuple[str, ...]
+    state: str
+    notes: str
+
+
+def cells(line: str) -> list[str]:
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+def id_list(value: str) -> list[str]:
+    return [] if value in NONE else [part.strip() for part in value.split(",")]
+
+
+def profile_ui(root: Path) -> str:
+    """`ui` of `.factory/factory.yaml` (written by init); `web` when it cannot be read."""
+    path = root / PROFILE
+    if path.is_file():
+        match = re.search(r"^ui:\s*([a-z]+)", path.read_text(encoding="utf-8"), re.MULTILINE)
+        if match and match.group(1) in STAGES:
+            return match.group(1)
+    return "web"
+
+
+def sections(lines: list[str]) -> dict[str, list[tuple[int, str]]]:
+    """Lines of each `## ` section by heading, with 1-based line numbers."""
+    found: dict[str, list[tuple[int, str]]] = {}
+    current: str | None = None
+    for number, line in enumerate(lines, 1):
+        if line.startswith("## "):
+            current = line[3:].strip()
+            found[current] = []
+        elif current is not None:
+            found[current].append((number, line))
+    return found
+
+
+def check_stage(body: list[tuple[int, str]] | None, expected: tuple[str, ...], ui: str) -> tuple[list[str], tuple[str, ...]]:
+    if body is None:
+        return [f"{ROADMAP}: missing section '## Stage'"], expected
+    values: dict[str, tuple[int, str]] = {}
+    for number, line in body:
+        match = re.match(r"^- ([A-Za-z ]+):\s*(.*)$", line)
+        if match and match.group(1) in STAGE_KEYS:
+            values[match.group(1)] = (number, match.group(2).strip())
+    errors = [f"{ROADMAP}: Stage has no '- {key}: …' item" for key in STAGE_KEYS if not values.get(key, (0, ""))[1]]
+    if "Stages" in values:
+        number, text = values["Stages"]
+        stages = tuple(part.strip() for part in text.split(","))
+        if stages != expected:
+            errors.append(f"{ROADMAP}:{number}: Stages must be {', '.join(expected)} for ui: {ui}")
+    if "Current" in values:
+        number, text = values["Current"]
+        if text not in expected:
+            errors.append(f"{ROADMAP}:{number}: Current {text!r} is not one of {', '.join(expected)}")
+    return errors, expected
+
+
+def parse_items(found: dict[str, list[tuple[int, str]]]) -> tuple[list[Item], list[str]]:
+    items: list[Item] = []
+    errors: list[str] = []
+    for horizon in HORIZONS:
+        body = found.get(horizon)
+        if body is None:
+            errors.append(f"{ROADMAP}: missing section '## {horizon}'")
+            continue
+        rows = [(number, line) for number, line in body if line.startswith("|")]
+        if not rows or tuple(cells(rows[0][1])) != COLUMNS:
+            errors.append(f"{ROADMAP}: '## {horizon}' must start with the table | {' | '.join(COLUMNS)} |")
+            continue
+        for number, line in rows[2:]:
+            where = f"{ROADMAP}:{number}"
+            row = cells(line)
+            if len(row) != len(COLUMNS):
+                errors.append(f"{where}: expected {len(COLUMNS)} columns, found {len(row)}")
+                continue
+            item_id, _, fr, after, state, issue, notes = row
+            if not ITEM_ID.fullmatch(item_id):
+                errors.append(f"{where}: ID {item_id!r} must be E<n> or US-<nn>")
+            frs = id_list(fr)
+            for value in frs:
+                if not FR_ID.fullmatch(value):
+                    errors.append(f"{where}: FR {value!r} must be FR-NN (comma-separated, or –)")
+            if state not in STATES:
+                errors.append(f"{where}: state {state!r} must be one of {', '.join(STATES)}")
+            if issue not in NONE and not ISSUE.fullmatch(issue):
+                errors.append(f"{where}: Issue {issue!r} must be #<number> or –")
+            items.append(Item(number, item_id, tuple(frs), tuple(id_list(after)), state, "" if notes in NONE else notes))
+    return items, errors
+
+
+def find_cycle(items: dict[str, Item]) -> list[str] | None:
+    state: dict[str, int] = {}  # 1 = visiting, 2 = done
+
+    def visit(node: str, path: list[str]) -> list[str] | None:
+        state[node] = 1
+        for nxt in items[node].after:
+            if nxt not in items:
+                continue
+            if state.get(nxt) == 1:
+                return path[path.index(nxt):] + [nxt] if nxt in path else [node, nxt]
+            if state.get(nxt) is None:
+                found = visit(nxt, path + [nxt])
+                if found:
+                    return found
+        state[node] = 2
+        return None
+
+    for node in items:
+        if state.get(node) is None:
+            found = visit(node, [node])
+            if found:
+                return found
+    return None
+
+
+def check_items(items: list[Item], stages: tuple[str, ...]) -> list[str]:
+    errors: list[str] = []
+    by_id: dict[str, Item] = {}
+    for item in items:
+        if item.id in by_id:
+            errors.append(f"{ROADMAP}:{item.line}: ID {item.id} repeats (first on line {by_id[item.id].line})")
+        else:
+            by_id[item.id] = item
+    for item in items:
+        where = f"{ROADMAP}:{item.line}"
+        for dep in item.after:
+            if dep not in by_id:
+                errors.append(f"{where}: After names unknown ID {dep!r}")
+            elif item.state == "ready" and by_id[dep].state != "done":
+                errors.append(f"{where}: {item.id} is ready but {dep} is {by_id[dep].state}, not done")
+        if item.state == "needs-clarification":
+            match = DECIDE_AT.search(item.notes)
+            if not match or match.group(1) not in stages:
+                errors.append(f"{where}: needs-clarification needs 'decide-at: <stage>' ({', '.join(stages)}) in Notes")
+        if item.state in ("deferred", "dropped") and not item.notes:
+            reason = "the return condition" if item.state == "deferred" else "the reason and the change request"
+            errors.append(f"{where}: {item.state} needs {reason} in Notes")
+    cycle = find_cycle(by_id)
+    if cycle:
+        errors.append(f"{ROADMAP}: After links form a cycle: {' -> '.join(cycle)}")
+    return errors
+
+
+def register(root: Path) -> dict[str, str]:
+    """FR ID -> status of `docs/requirements/requirements.md`."""
+    path = root / REGISTER
+    rows: dict[str, str] = {}
+    if not path.is_file():
+        return rows
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("| FR-"):
+            row = cells(line)
+            rows[row[0]] = row[-1]
+    return rows
+
+
+def check_requirements(items: list[Item], rows: dict[str, str]) -> list[str]:
+    errors: list[str] = []
+    cited: set[str] = set()
+    for item in items:
+        for fr in item.fr:
+            cited.add(fr)
+            if fr not in rows:
+                errors.append(f"{ROADMAP}:{item.line}: {fr} is not in {REGISTER}")
+            elif rows[fr].startswith("deprecated"):
+                errors.append(f"{ROADMAP}:{item.line}: {fr} is {rows[fr]}; cite its replacement")
+    for fr, status in rows.items():
+        if not status.startswith("deprecated") and fr not in cited:
+            errors.append(f"{ROADMAP}: {fr} is in no roadmap item (add it to an item, deferred if it waits)")
+    return errors
+
+
+def check(root: Path) -> list[str] | None:
+    """Errors, or None when the repository has no roadmap in this format yet."""
+    path = root / ROADMAP
+    profile = root / PROFILE
+    if not path.is_file() or (profile.is_file() and re.search(r"^kind:\s*core\b", profile.read_text(encoding="utf-8"), re.MULTILINE)):
+        return None
+    ui = profile_ui(root)
+    found = sections(path.read_text(encoding="utf-8").splitlines())
+    errors, stages = check_stage(found.get("Stage"), STAGES[ui], ui)
+    items, found_errors = parse_items(found)
+    errors += found_errors
+    errors += check_items(items, stages)
+    errors += check_requirements(items, register(root))
+    return errors
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("root", nargs="?", type=Path, default=Path("."), help="repository root (default: .)")
+    args = parser.parse_args(argv)
+    errors = check(args.root)
+    if errors is None:
+        print("[ok] Roadmap: no product roadmap")
+        return 0
+    print(f"[{'FAIL' if errors else 'ok'}] Roadmap")
+    for error in errors:
+        print(f"  - {error}")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -100,7 +100,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Source materials match their register (FR-12, ADR-0023)
         run: python3 scripts/ci/check_sources.py
-      - name: Tests of the Sources check and the af-intake scripts
+      - name: Tests of the Sources, Roadmap and Contract checks and the af-intake scripts
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
   init-smoke:
@@ -125,6 +125,8 @@ jobs:
           test -f .claude/skills/af-intake/SKILL.md
           python3 scripts/ci/check_doc_ids.py
           python3 scripts/ci/check_sources.py
+          python3 scripts/ci/check_roadmap.py
+          python3 scripts/ci/check_contract.py --base develop
           python3 scripts/ci/check_commits.py --title "docs: #2 add the first requirement" --range develop..HEAD
           python3 scripts/ci/check_spec_artifacts.py --base develop --head-branch docs/2-first-requirement
 

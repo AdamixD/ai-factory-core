@@ -82,7 +82,17 @@ class PolicyDefects(RepoCase):
 
     def test_bad_scope(self) -> None:
         self.write("policies/logging/POLICY.md", policy("logging", "[source]", [("GR-LOG-001", "MUST", "A.")], scope="team"))
-        self.assertReported("scope 'team'")
+        self.assertReported("scope selector 'team'")
+
+    def test_kind_and_several_selectors_are_accepted(self) -> None:
+        self.write("policies/logging/POLICY.md", policy("logging", "[source]", [("GR-LOG-001", "MUST", "A.")], scope="kind:product stack:py"))
+        policies, errors = load_policies(self.root)
+        self.assertEqual(errors, [])
+        self.assertEqual([p.scope for p in policies if p.domain == "logging"], [("kind:product", "stack:py")])
+
+    def test_unknown_stack_in_scope(self) -> None:
+        self.write("policies/logging/POLICY.md", policy("logging", "[source]", [("GR-LOG-001", "MUST", "A.")], scope="stack:vue"))
+        self.assertReported("unknown stack")
 
     def test_scope_note_is_parsed(self) -> None:
         text = policy("logging", "[source]", [("GR-LOG-001", "MUST", "A.")]).replace(

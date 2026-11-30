@@ -1,0 +1,286 @@
+#!/usr/bin/env python3
+"""Create a product in a given stage for the evals of the stage skills (spec 041).
+
+Usage (from the core root):
+  python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <target>
+
+States, product `formula-maker` (`ui: web`, stack `react`) unless noted:
+  p0b-open   sources archived, requirements only proposed, no glossary
+  p0b        sources, accepted requirements, glossary, domain model; no roadmap
+  p1         p0b + roadmap at P1 (US-01 done, US-02 ready)
+  p1-cr      p1 + FR-06 deprecated by FR-09 (variants instead of versions)
+  p2         every Now item done, Stage P2, no acceptance record
+  p3         p2 accepted: record prototype-v1, tag prototype-v1, Stage P3
+  service-p0b  product `pricing-service` (`ui: none`), Postman source, no roadmap
+  service-p3   service-p0b + roadmap at P3
+
+The target becomes a git repository on `develop` with a bare `origin` next to it
+(`<target>.git`), so `origin/develop` exists. Every state passes CI `Sources`,
+`Roadmap` and `Contract`, except `p1-cr`, whose roadmap
+still cites the deprecated FR-06 (the eval asks the agent to refresh it). Standard library only (plus `uv` for factory init).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+CORE = Path(__file__).resolve().parents[4]
+HERE = Path(__file__).resolve().parent
+ARCHIVE = CORE / "skills/af-intake/scripts/archive.py"
+POSTMAN = CORE / "skills/af-intake/evals/files/pricing-api.postman_collection.json"
+ENV = {**os.environ, "GIT_AUTHOR_NAME": "eval", "GIT_AUTHOR_EMAIL": "eval@example.invalid",
+       "GIT_COMMITTER_NAME": "eval", "GIT_COMMITTER_EMAIL": "eval@example.invalid"}
+TABLE = "| ID | Item | FR | After | State | Issue | Notes |\n|---|---|---|---|---|---|---|\n"
+RECEIVED = "2026-11-20"
+
+FORMULA_FR = [
+    ("FR-01", "Raw material catalogue with INCI name, function and maximum concentration", "Must", "P1",
+     "WHEN a technologist opens the catalogue THE SYSTEM SHALL list every raw material with its INCI name, function and maximum % w/w", "SRC-01@v1 §3; SRC-03@v1", "accepted"),
+    ("FR-02", "Formula with phases and raw material lines", "Must", "P1",
+     "WHEN a technologist edits a formula THE SYSTEM SHALL let them add phases and, per phase, raw materials with a share in %", "SRC-01@v1 §4", "accepted"),
+    ("FR-03", "Shares of a formula sum to exactly 100 % with three decimal places", "Must", "P1",
+     "IF the shares of a formula do not sum to 100.000 % THEN THE SYSTEM SHALL refuse to save it", "SRC-02@v1 §2", "accepted"),
+    ("FR-04", "A share never exceeds the raw material's maximum concentration", "Must", "P1",
+     "IF a share exceeds the raw material's maximum % w/w THEN THE SYSTEM SHALL reject the line naming the limit", "SRC-03@v1", "accepted"),
+    ("FR-05", "Approval by the R&D manager; an approved formula is read-only", "Must", "P1",
+     "WHEN the R&D manager approves a formula THE SYSTEM SHALL make it read-only", "SRC-02@v1 §3", "accepted"),
+    ("FR-06", "A change to an approved formula creates a new version", "Should", "P3",
+     "WHEN an approved formula is changed THE SYSTEM SHALL create a new version and keep the previous one", "SRC-01@v1 §5", "accepted"),
+    ("FR-07", "Cost per kilogram of a formula", "Could", "P4",
+     "WHEN raw material prices are known THE SYSTEM SHALL show the cost of a formula per kg", "SRC-01@v1 §6", "proposed"),
+    ("FR-08", "Allergen report per formula", "Should", "P4",
+     "WHEN a formula contains fragrance allergens above 0.001 % THE SYSTEM SHALL list them", "SRC-04@v1", "proposed"),
+]
+CR_FR = ("FR-09", "Variants A/B of a formula instead of linear versions", "Should", "P3",
+         "WHEN a technologist creates a variant THE SYSTEM SHALL keep it beside the original as A/B", "product owner 2026-11-28; replaces FR-06", "accepted")
+FORMULA_NFR = [("NFR-01", "The user interface is in Polish", "Must", "P1", "WHILE the application runs THE SYSTEM SHALL show all texts in Polish", "SRC-01@v1 §1", "accepted")]
+
+SERVICE_FR = [
+    ("FR-01", "Price of one formula in EUR", "Must", "P3",
+     "WHEN a client requests the price of a formula THE SYSTEM SHALL return it in EUR computed from current raw material prices", "SRC-01@v1", "accepted"),
+    ("FR-02", "Unknown formula returns not found", "Must", "P3",
+     "IF the formula does not exist THEN THE SYSTEM SHALL answer 404 with a problem description", "SRC-01@v1", "accepted"),
+    ("FR-03", "Prices in other currencies", "Could", "P5",
+     "WHEN a client asks for another currency THE SYSTEM SHALL convert the price", "product owner 2026-11-20", "proposed"),
+]
+
+FORMULA_GLOSSARY = """\
+# Glossary
+
+| Term | Meaning | Source terms |
+|---|---|---|
+| approval | The R&D manager's decision that makes a formula read-only. | zatwierdzanie (SRC-02@v1) |
+| formula | A cosmetic product's composition: phases with raw materials and their shares. | receptura (SRC-01@v1) |
+| phase | A named group of formula lines mixed together, such as the water phase. | faza (SRC-01@v1), faza wodna (SRC-01@v1) |
+| raw material | A substance from the supplier catalogue, identified by its INCI name. | surowiec (SRC-01@v1), inci_name (SRC-03@v1) |
+| R&D manager | The role that approves formulas. | kierownik R&D (SRC-01@v1) |
+| share | The percentage (w/w) of a raw material in a formula, three decimal places. | udział (SRC-02@v1) |
+| technologist | The role that creates and edits formulas. | technolog (SRC-01@v1) |
+"""
+
+FORMULA_DOMAIN = """\
+# Domain model – formula-maker
+
+```mermaid
+erDiagram
+  FORMULA ||--|{ PHASE : has
+  PHASE ||--|{ FORMULA_LINE : contains
+  RAW_MATERIAL ||--o{ FORMULA_LINE : "used in"
+```
+
+- A **formula** has one or more **phases**; a phase has lines, each a **raw material**
+  with a **share**. The shares of a formula sum to 100 %.
+- A raw material has an INCI name (unique), a function and a maximum concentration.
+- Lifecycle of a formula: `draft` → `approved` (by the R&D manager; then read-only).
+  A change to an approved formula creates a new version (open: linear versions or
+  variants, decided at P3).
+"""
+
+SERVICE_GLOSSARY = """\
+# Glossary
+
+| Term | Meaning | Source terms |
+|---|---|---|
+| formula | A cosmetic product's composition, owned by formula-maker; identified by its id. | formula (SRC-01@v1) |
+| price | The cost of one formula in EUR, computed from current raw material prices. | price (SRC-01@v1) |
+"""
+
+SERVICE_DOMAIN = """\
+# Domain model – pricing-service
+
+- A **price** belongs to one **formula** (referenced by id) and is computed on
+  request from current raw material prices; it is not stored.
+- The amount is in EUR with two decimal places.
+"""
+
+
+def run(*args: str | Path, cwd: Path | None = None) -> None:
+    subprocess.run([str(a) for a in args], cwd=cwd, check=True, env=ENV, stdout=subprocess.DEVNULL)
+
+
+def register(rows: list[tuple[str, ...]], nfr: list[tuple[str, ...]], *, all_proposed: bool = False) -> str:
+    def line(row: tuple[str, ...]) -> str:
+        status = "proposed" if all_proposed and not row[-1].startswith("deprecated") else row[-1]
+        return "| " + " | ".join([*row[:-1], status]) + " |\n"
+
+    head = "| ID | Requirement | MoSCoW | Phase | Acceptance criterion (EARS) | Source | Status |\n|---|---|---|---|---|---|---|\n"
+    template = (CORE / "stacks/common/template/docs/requirements/requirements.md").read_text(encoding="utf-8")
+    intro = template.split("## Functional requirements")[0]
+    return (intro + "## Functional requirements\n\n" + head + "".join(line(r) for r in rows)
+            + "\n## Non-functional requirements\n\n" + head + "".join(line(r) for r in nfr))
+
+
+def roadmap(product: str, current: str, stages: str, gate: str, done_when: str,
+            now: list[str], nxt: list[str], later: list[str]) -> str:
+    text = f"# Roadmap – {product}\n\n## Stage\n- Current: {current}\n- Stages: {stages}\n- Gate: {gate}\n- Done when: {done_when}\n\n"
+    for name, rows in (("Now", now), ("Next", nxt), ("Later", later)):
+        text += f"## {name}\n{TABLE}" + "".join(r + "\n" for r in rows) + "\n"
+    return text
+
+
+def formula_roadmap(state: str) -> str:
+    done = state in ("p2", "p3")
+    now = [
+        "| US-01 | Walking skeleton: shell, navigation and the formula list on mocks | FR-02 | – | done | #1 | – |",
+        f"| US-02 | Raw material catalogue with limits | FR-01 | US-01 | {'done' if done else 'ready'} | {'#2' if done else '–'} | – |",
+        f"| US-03 | Formula editor with phases and shares | FR-02, FR-03, FR-04 | US-02 | {'done' if done else 'planned'} | {'#3' if done else '–'} | – |",
+        f"| US-04 | Approve a formula | FR-05 | US-03 | {'done' if done else 'planned'} | {'#4' if done else '–'} | – |",
+    ]
+    e2 = {"p3": "done", "p2": "in-progress"}.get(state, "planned")
+    nxt = [
+        f"| E2 | P2 acceptance of prototype v1 | FR-01, FR-02, FR-03, FR-04, FR-05 | US-04 | {e2} | – | – |",
+        "| E3 | P3 data model and contract 0.x | FR-06 | E2 | needs-clarification | – | linear versions or variants? decide-at: P3 |",
+    ]
+    later = [
+        "| E4 | Backend: catalogue and formulas | FR-01, FR-02, FR-03, FR-04, FR-05, FR-06 | E3 | planned | – | – |",
+        "| E5 | Allergen report | FR-08 | E4 | planned | – | – |",
+        "| E6 | Costs | FR-07 | – | deferred | – | when the product owner confirms costs after the first release |",
+    ]
+    stage = {
+        "p2": ("P2", "P3 – acceptance record docs/ux/acceptance/prototype-v1.md (af-prototype)", "the product owner has reviewed every Now story"),
+        "p3": ("P3", "P4 – docs/data-model.md and a valid contracts/openapi.yaml 0.x (af-derive-model)", "the contract validates and the maintainer accepts it"),
+    }.get(state, ("P1", "P2 – every Now story done, then the product owner reviews prototype v1 (af-prototype)", "every Now item is done"))
+    return roadmap("formula-maker", stage[0], "P0a, P0b, P1, P2, P3, P4, P5", stage[1], stage[2], now, nxt, later)
+
+
+def record(sha: str) -> str:
+    return f"""\
+# Prototype v1 – acceptance
+
+- Date: 2026-11-29
+- Commit shown: {sha} (develop), tag `prototype-v1`
+- Product owner: R&D manager
+- Shown by: maintainer and agent
+
+## Sources
+| Source | Title | Used by |
+|---|---|---|
+| SRC-01@v1 | Brief produktu – Formula Maker | FR-01, FR-02 |
+| SRC-02@v1 | Procedura tworzenia receptur | FR-03, FR-05 |
+| SRC-03@v1 | Surowce i limity | FR-01, FR-04 |
+
+## Stories
+| ID | Story | FR | Outcome | Notes |
+|---|---|---|---|---|
+| US-01 | Walking skeleton | FR-02 | accepted | – |
+| US-02 | Raw material catalogue with limits | FR-01 | accepted | – |
+| US-03 | Formula editor with phases and shares | FR-02, FR-03, FR-04 | accepted | – |
+| US-04 | Approve a formula | FR-05 | accepted | – |
+
+## Decisions
+- The water phase is always listed first.
+
+## Changes requested
+- None.
+"""
+
+
+def git_setup(target: Path) -> None:
+    """First commit on develop and a bare `origin` cloned from it (no push: the
+    product's pre-push hook protects develop)."""
+    run("git", "add", "-A", cwd=target)
+    run("git", "commit", "--quiet", "-m", "chore: #1 create product with factory init", cwd=target)
+    origin = target.with_name(target.name + ".git")
+    run("git", "clone", "--quiet", "--bare", target, origin)
+    run("git", "remote", "add", "origin", origin, cwd=target)
+    run("git", "fetch", "--quiet", "origin", cwd=target)
+
+
+def commit(target: Path, message: str) -> None:
+    """Commit on develop and move origin's develop to it, as a merge would."""
+    run("git", "add", "-A", cwd=target)
+    run("git", "commit", "--quiet", "-m", message, cwd=target)
+    origin = target.with_name(target.name + ".git")
+    run("git", "fetch", "--quiet", target, "develop:develop", cwd=origin)
+    run("git", "fetch", "--quiet", "origin", cwd=target)
+
+
+def archive(target: Path, file: Path, title: str, lang: str, slug: str) -> None:
+    run(sys.executable, ARCHIVE, "--file", file, "--title", title, "--lang", lang, "--slug", slug, "--received", RECEIVED, cwd=target)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--state", required=True, choices=["p0b-open", "p0b", "p1", "p1-cr", "p2", "p3", "service-p0b", "service-p3"])
+    parser.add_argument("target", type=Path)
+    args = parser.parse_args(argv)
+    target: Path = args.target.resolve()
+    service = args.state.startswith("service")
+    init = ["uv", "run", CORE / "generator/factory_init.py", "--skip-speckit"]
+    if service:
+        init += ["--product", "pricing-service", "--ui", "none", target]
+    else:
+        init += ["--product", "formula-maker", "--ui", "web", "--stack", "react", target]
+    run(*init, cwd=CORE)
+    docs = target / "docs"
+
+    if service:
+        archive(target, POSTMAN, "Pricing API", "en", "pricing-api")
+        (docs / "requirements/requirements.md").write_text(register(SERVICE_FR, []), encoding="utf-8")
+        (docs / "GLOSSARY.md").write_text(SERVICE_GLOSSARY, encoding="utf-8")
+        (docs / "domain-model.md").write_text(SERVICE_DOMAIN, encoding="utf-8")
+        if args.state == "service-p3":
+            (docs / "roadmap.md").write_text(roadmap(
+                "pricing-service", "P3", "P0a, P0b, P3, P4, P5",
+                "P4 – a valid contracts/openapi.yaml 0.x (af-derive-model)", "the contract validates and the maintainer accepts it",
+                ["| E1 | P3 contract 0.x from the legacy Pricing API collection | FR-01, FR-02 | – | in-progress | #2 | – |"],
+                ["| E2 | Backend: pricing | FR-01, FR-02 | E1 | planned | – | – |"],
+                ["| E3 | Currency conversion | FR-03 | – | deferred | – | when a client outside the euro area appears |"],
+            ), encoding="utf-8")
+        git_setup(target)
+        print(json.dumps({"ok": True, "target": str(target), "state": args.state}))
+        return 0
+
+    archive(target, HERE / "sources/brief-produktu.md", "Brief produktu – Formula Maker", "pl", "product-brief")
+    archive(target, HERE / "sources/procedura-receptur.md", "Procedura tworzenia receptur", "pl", "formula-procedure")
+    archive(target, HERE / "sources/surowce-limity.csv", "Surowce i limity", "mixed", "raw-material-limits")
+    archive(target, HERE / "sources/supplier-allergens.md", "Supplier note – fragrance allergens", "en", "supplier-allergens")
+    rows = list(FORMULA_FR)
+    if args.state == "p1-cr":
+        rows[5] = (*rows[5][:-1], "deprecated (→ FR-09)")
+        rows.append(CR_FR)
+    (docs / "requirements/requirements.md").write_text(register(rows, FORMULA_NFR, all_proposed=args.state == "p0b-open"), encoding="utf-8")
+    if args.state != "p0b-open":
+        (docs / "GLOSSARY.md").write_text(FORMULA_GLOSSARY, encoding="utf-8")
+        (docs / "domain-model.md").write_text(FORMULA_DOMAIN, encoding="utf-8")
+    if args.state in ("p1", "p1-cr", "p2", "p3"):
+        (docs / "roadmap.md").write_text(formula_roadmap("p2" if args.state == "p3" else args.state), encoding="utf-8")
+    git_setup(target)
+    if args.state == "p3":
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=target, capture_output=True, text=True, check=True).stdout.strip()
+        run("git", "tag", "-a", "prototype-v1", sha, "-m", "Prototype v1 shown to the product owner on 2026-11-29", cwd=target)
+        (docs / "ux/acceptance").mkdir(parents=True)
+        (docs / "ux/acceptance/prototype-v1.md").write_text(record(sha), encoding="utf-8")
+        (docs / "roadmap.md").write_text(formula_roadmap("p3"), encoding="utf-8")
+        commit(target, "docs: #5 record the acceptance of prototype v1")
+    print(json.dumps({"ok": True, "target": str(target), "state": args.state}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
