@@ -15,26 +15,26 @@ e2e); the skill is tested by evals.
 
 - [X] T004 Author the catalogue v0 with the pinned CLI in the chosen style (`iconLibrary: lucide`) and copy it into `stacks/react/catalogue/ui/`; write `stacks/react/catalogue/registry.json` (items, descriptions, dependencies, files), the shadcn/ui MIT notice and `stacks/react/catalogue/README.md` (authoring and upgrade procedure); replace the components' literal animation durations and easings with the motion token classes (FR-001, FR-007, plan Phase B)
 - [X] T005 Write `design/DESIGN.md` v1 (OKLCH light values with shadcn semantic names incl. `chart-*` and `sidebar-*`, typography scale with base 13 (spike decision), radius, spacing, prose) and the DTCG sidecars `design/tokens/dark.tokens.json` and `design/tokens/motion.tokens.json`, values tuned to the chosen variant (FR-005)
-- [ ] T006 Read `catalogue:` in `generator/factory/profile.py` (`stack_options`: path exists, manifest parses, files exist, names unique) and add it to `stacks/react/stack.yaml` (plan decision 1)
-- [ ] T007 Materialise the catalogue in `generator/factory/init.py`: item files with modes, the index `web/src/components/ui/README.md`, the lock `.factory/ui.lock.json`; remove `src/components/ui/` from the template (FR-002, FR-006, plan decision 2)
-- [ ] T008 [P] Generator tests in `generator/tests/test_init.py` (files and modes, index, lock, collision with a template file, missing catalogue file, invalid manifest; no catalogue for `--ui none`) and `generator/tests/test_sync.py` if validation is shared (FR-002)
+- [X] T006 Read `catalogue:` in `generator/factory/profile.py` (`stack_options`: path exists, manifest parses, files exist, names unique) and add it to `stacks/react/stack.yaml` (plan decision 1)
+- [X] T007 Materialise the catalogue in `generator/factory/init.py`: item files with modes, the index `web/src/components/ui/README.md`, the lock `.factory/ui.lock.json`; remove `src/components/ui/` from the template (FR-002, FR-006, plan decision 2)
+- [X] T008 [P] Generator tests in `generator/tests/test_init.py` (files and modes, index, lock, collision with a template file, missing catalogue file, invalid manifest; no catalogue for `--ui none`) and `generator/tests/test_sync.py` if validation is shared (FR-002)
 
 ## Phase 3: User Story 1 – the catalogue is protected in products (P1)
 
-- [ ] T009 [US1] Write `stacks/react/template/scripts/check-catalogue.mjs` and `catalogue.rules.test.ts` (unchanged passes; edit, delete, add fail with the file named) and add it to `npm run lint` (FR-003)
-- [ ] T010 [P] [US1] Write `scripts/ci/check_catalogue_changes.py` and `scripts/tests/test_check_catalogue_changes.py` (unchanged passes; catalogue file change fails; lock-only change fails; `sync/` head passes; `main` target skipped) (FR-003, plan decision 3)
-- [ ] T011 [US1] Add the check to `stacks/react/stack.yaml` `managed:` and a job `Catalogue` to `stacks/react/managed/ci.yml` (pull requests, `fetch-depth: 0`) (FR-003)
+- [X] T009 [US1] Write `stacks/react/template/scripts/check-catalogue.mjs` and `catalogue.rules.test.ts` (unchanged passes; edit, delete, add fail with the file named) and add it to `npm run lint` (FR-003)
+- [X] T010 [P] [US1] Write `scripts/ci/check_catalogue_changes.py` and `scripts/tests/test_check_catalogue_changes.py` (unchanged passes; catalogue file change fails; lock-only change fails; `sync/` head passes; `main` target skipped) (FR-003, plan decision 3)
+- [X] T011 [US1] Add the check to `stacks/react/stack.yaml` `managed:` and a job `Catalogue` to `stacks/react/managed/ci.yml` (pull requests, `fetch-depth: 0`) (FR-003)
 
 ## Phase 4: User Story 2 – product code uses only the catalogue and organisation tokens (P1)
 
-- [ ] T012 [US2] Write `stacks/react/template/scripts/tokens.mjs` (write, `--check`, `--dtcg`; `:root`, `.dark`, `@theme inline`, motion variables, reduced-motion block) replacing `check-tokens.mjs`; `tokens.rules.test.ts` (generation, drift, contrast pairs AA in light and dark); manage the sidecars into `.factory/design/tokens/` via `stack.yaml` (FR-005, FR-006, plan decision 4)
-- [ ] T013 [US2] Update `package.json` and regenerate `package-lock.json` in a product made by init (add `@base-ui/react`, `shadcn`, the chosen font package, `yaml`; remove `radix-ui`), `components.json` (`base-<style>`, lucide), `src/styles/globals.css`; allow OFL-1.1 for font packages in `scripts/check-licenses.mjs` (FR-012)
-- [ ] T014 [US2] Lint rules in `stacks/react/template/eslint.config.js` (restricted imports, raw interactive elements naming the catalogue component; scoped away from `src/components/ui/`) with a positive and a negative case each in `eslint.rules.test.ts` (FR-004, SC-002)
+- [X] T012 [US2] Write `stacks/react/template/scripts/tokens.mjs` (write, `--check`, `--dtcg`; `:root`, `.dark`, `@theme inline`, motion variables, reduced-motion block) replacing `check-tokens.mjs`; `tokens.rules.test.ts` (generation, drift, contrast pairs AA in light and dark); manage the sidecars into `.factory/design/tokens/` via `stack.yaml` (FR-005, FR-006, plan decision 4)
+- [X] T013 [US2] Update `package.json` and regenerate `package-lock.json` in a product made by init (add `@base-ui/react`, `shadcn`, the chosen font package, `yaml`; remove `radix-ui`), `components.json` (`base-<style>`, lucide), `src/styles/globals.css`; allow OFL-1.1 for font packages in `scripts/check-licenses.mjs` (FR-012)
+- [X] T014 [US2] Lint rules in `stacks/react/template/eslint.config.js` (restricted imports, raw interactive elements naming the catalogue component; scoped away from `src/components/ui/`) with a positive and a negative case each in `eslint.rules.test.ts` (FR-004, SC-002)
 
 ## Phase 5: User Story 4 – dark mode and motion (P2)
 
-- [ ] T015 [US4] Add `theme-provider.tsx` and `mode-toggle.tsx` to the catalogue (class `dark`, system default, `sessionStorage`), `TooltipProvider` and `Toaster` in `src/app/`; port the reference slice `tasks` to catalogue components (table, badge, dialog, toast, field) (FR-007, plan decision 6)
-- [ ] T016 [US4] Playwright: light and dark projects with axe on every page test, one reduced-motion test (no transform animation on dialog and toast open), one mode-toggle test (switch applies, persists after reload in the session) (FR-009, SC-003, US4 AS3)
+- [X] T015 [US4] Add `theme-provider.tsx` and `mode-toggle.tsx` to the catalogue (class `dark`, system default, `sessionStorage`), `TooltipProvider` and `Toaster` in `src/app/`; port the reference slice `tasks` to catalogue components (table, badge, dialog, toast, field) (FR-007, plan decision 6)
+- [X] T016 [US4] Playwright: light and dark projects with axe on every page test, one reduced-motion test (no transform animation on dialog and toast open), one mode-toggle test (switch applies, persists after reload in the session) (FR-009, SC-003, US4 AS3)
 
 ## Phase 6: User Story 5 – agents build UI from the catalogue (P2)
 

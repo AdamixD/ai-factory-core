@@ -4,6 +4,34 @@
   "homepage": "https://github.com/AdamixD/ai-factory-core",
   "items": [
     {
+      "name": "styles",
+      "type": "registry:file",
+      "title": "Styles",
+      "description": "The organisation stylesheet: globals.css (Tailwind, animations, Geist, base styles), shadcn.css (the shadcn/ui variants and keyframes from shadcn 4.23.1 dist/tailwind.css) and tokens.css generated from the organisation tokens by npm run tokens.",
+      "dependencies": [
+        "tailwindcss",
+        "tw-animate-css",
+        "@fontsource-variable/geist"
+      ],
+      "files": [
+        {
+          "path": "styles/globals.css",
+          "type": "registry:file",
+          "target": "src/styles/globals.css"
+        },
+        {
+          "path": "styles/shadcn.css",
+          "type": "registry:file",
+          "target": "src/styles/shadcn.css"
+        },
+        {
+          "path": "styles/tokens.css",
+          "type": "registry:file",
+          "target": "src/styles/tokens.css"
+        }
+      ]
+    },
+    {
       "name": "badge",
       "type": "registry:ui",
       "title": "Badge",

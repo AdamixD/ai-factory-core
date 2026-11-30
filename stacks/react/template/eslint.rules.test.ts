@@ -73,6 +73,63 @@ const cases: Array<{ name: string; file: string; code: string; rule: string }> =
   },
 ];
 
+// Catalogue rules (ai-factory-core ADR-0031): each fires in product code and not inside the
+// catalogue (src/components/ui), which is the one place allowed to use primitives and motion.
+const catalogueCases: Array<{ name: string; code: string; rule: string }> = [
+  {
+    name: "a Base UI primitive",
+    code: 'import { Dialog } from "@base-ui/react/dialog";\nexport const x = Dialog;\n',
+    rule: "no-restricted-imports",
+  },
+  { name: "Radix", code: 'import { Dialog } from "radix-ui";\nexport const x = Dialog;\n', rule: "no-restricted-imports" },
+  { name: "the motion library", code: 'import { motion } from "motion/react";\nexport const x = motion;\n', rule: "no-restricted-imports" },
+  {
+    name: "another icon set",
+    code: 'import { FaBeer } from "react-icons/fa";\nexport const x = FaBeer;\n',
+    rule: "no-restricted-imports",
+  },
+  {
+    name: "another UI library",
+    code: 'import { Button } from "@mui/material";\nexport const x = Button;\n',
+    rule: "no-restricted-imports",
+  },
+  { name: "a raw <button>", code: "export const A = () => <button>Save</button>;\n", rule: "no-restricted-syntax" },
+  { name: "a raw <input>", code: "export const A = () => <input aria-label=\"q\" />;\n", rule: "no-restricted-syntax" },
+  { name: "a raw <select>", code: "export const A = () => <select aria-label=\"q\" />;\n", rule: "no-restricted-syntax" },
+  { name: "a raw <textarea>", code: "export const A = () => <textarea aria-label=\"q\" />;\n", rule: "no-restricted-syntax" },
+  { name: "a raw <dialog>", code: "export const A = () => <dialog open>x</dialog>;\n", rule: "no-restricted-syntax" },
+  {
+    name: "black or white instead of a token",
+    code: 'export const A = () => <p className="bg-black/30 text-white">x</p>;\n',
+    rule: "better-tailwindcss/no-restricted-classes",
+  },
+];
+
+describe("catalogue rules of the stack", () => {
+  it.each(catalogueCases)("$name fires in a feature → $rule", async ({ code, rule }) => {
+    expect(await rulesFor("src/features/tasks/Probe.tsx", code)).toContain(rule);
+  });
+
+  it.each(catalogueCases)("$name is allowed inside the catalogue", async ({ code, rule }) => {
+    expect(await rulesFor("src/components/ui/probe.tsx", code)).not.toContain(rule);
+  });
+
+  it("names the catalogue component to use", async () => {
+    const [result] = await eslint.lintText("export const A = () => <button>Save</button>;\n", {
+      filePath: "src/features/tasks/Probe.tsx",
+    });
+    expect(result?.messages.map((m) => m.message)).toContain(
+      "Use Button from @/components/ui/button instead of a raw <button> (ai-factory-core UI catalogue).",
+    );
+  });
+
+  it("keeps the token rules inside the catalogue", async () => {
+    expect(await rulesFor("src/components/ui/probe.tsx", 'export const accent = "#ff0000";\n')).toContain(
+      "no-restricted-syntax",
+    );
+  });
+});
+
 describe("lint rules of the stack", () => {
   it.each(cases)("$name → $rule", async ({ file, code, rule }) => {
     expect(await rulesFor(file, code)).toContain(rule);

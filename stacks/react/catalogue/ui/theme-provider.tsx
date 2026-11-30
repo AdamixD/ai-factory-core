@@ -28,7 +28,8 @@ function storedTheme(): Theme {
 }
 
 function systemTheme(): ResolvedTheme {
-  return window.matchMedia(DARK_QUERY).matches ? "dark" : "light"
+  // matchMedia is missing in some test environments: they get the light mode
+  return window.matchMedia?.(DARK_QUERY).matches ? "dark" : "light"
 }
 
 function ThemeProvider({ children }: { children: React.ReactNode }) {
@@ -37,6 +38,7 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
   const resolvedTheme = theme === "system" ? system : theme
 
   React.useEffect(() => {
+    if (!window.matchMedia) return
     const query = window.matchMedia(DARK_QUERY)
     const update = () => setSystem(query.matches ? "dark" : "light")
     query.addEventListener("change", update)

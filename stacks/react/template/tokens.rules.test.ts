@@ -1,0 +1,76 @@
+// Organisation tokens (ai-factory-core ADR-0031, ADR-0032): tokens.css is generated from the
+// managed design files, light and dark have the same names, and every text and focus pair
+// meets WCAG 2.1 AA contrast in both modes.
+// @vitest-environment node
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { build, contrast, parseOklch, readDesign, renderCss, renderDtcg } from "./scripts/tokens.mjs";
+
+const tokens = readDesign();
+
+// [foreground, background]: text must reach 4.5:1.
+const TEXT_PAIRS: Array<[string, string]> = [
+  ["foreground", "background"],
+  ["card-foreground", "card"],
+  ["popover-foreground", "popover"],
+  ["primary-foreground", "primary"],
+  ["secondary-foreground", "secondary"],
+  ["muted-foreground", "background"],
+  ["muted-foreground", "muted"],
+  ["muted-foreground", "card"],
+  ["accent-foreground", "accent"],
+  ["destructive", "background"],
+  ["destructive", "card"],
+  ["success", "background"],
+  ["warning", "background"],
+  ["info", "background"],
+  ["sidebar-foreground", "sidebar"],
+  ["sidebar-primary-foreground", "sidebar-primary"],
+  ["sidebar-accent-foreground", "sidebar-accent"],
+];
+// The focus indicator must reach 3:1 against the surfaces it appears on.
+const FOCUS_PAIRS: Array<[string, string]> = [
+  ["ring", "background"],
+  ["ring", "card"],
+  ["sidebar-ring", "sidebar"],
+];
+
+describe("organisation tokens", () => {
+  it("tokens.css is generated from the managed design files", () => {
+    expect(readFileSync(new URL("./src/styles/tokens.css", import.meta.url), "utf8")).toBe(renderCss(tokens));
+  });
+
+  for (const mode of ["light", "dark"] as const) {
+    it.each(TEXT_PAIRS)(`${mode}: %s on %s has at least 4.5:1`, (fg, bg) => {
+      expect(contrast(tokens[mode][fg], tokens[mode][bg])).toBeGreaterThanOrEqual(4.5);
+    });
+    it.each(FOCUS_PAIRS)(`${mode}: %s on %s has at least 3:1`, (fg, bg) => {
+      expect(contrast(tokens[mode][fg], tokens[mode][bg])).toBeGreaterThanOrEqual(3);
+    });
+  }
+
+  it("rejects a colour without a dark value", () => {
+    const design = { colors: { background: "oklch(1 0 0)", brand: "oklch(0.5 0.2 30)" }, typography: {}, rounded: {} };
+    const dark = { color: { background: { $type: "color", $value: parseOklch("oklch(0.1 0 0)") } } };
+    expect(() => build(design, dark, {})).toThrow(/same names.*brand/);
+  });
+
+  it("generates the motion tokens, the duration utilities and reduced motion", () => {
+    const css = renderCss(tokens);
+    for (const name of ["instant", "fast", "surface"]) {
+      expect(css).toContain(`--motion-duration-${name}:`);
+      expect(css).toContain(`@utility duration-${name} {`);
+    }
+    for (const name of ["standard", "enter", "exit"]) expect(css).toContain(`--ease-${name}: cubic-bezier(`);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*--tw-enter-scale: 1 !important/);
+  });
+
+  it("exports every token to DTCG in light and dark", () => {
+    const dtcg = renderDtcg(tokens);
+    expect(Object.keys(dtcg.dark.color)).toEqual(Object.keys(dtcg.light.color));
+    expect(dtcg.light.color.background.$value).toEqual({ colorSpace: "oklch", components: [1, 0, 0] });
+    expect(Object.keys(dtcg.duration)).toEqual(["instant", "fast", "surface"]);
+    expect(Object.keys(dtcg.easing)).toEqual(["standard", "enter", "exit"]);
+    expect(dtcg.typography.sm.$value.fontSize).toEqual({ value: 13, unit: "px" });
+  });
+});

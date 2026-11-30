@@ -1,0 +1,120 @@
+"""Product CI check `Catalogue` (spec 062 FR-003, SC-001; FR-20, ADR-0031).
+
+Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+CHECK = Path(__file__).resolve().parents[1] / "ci" / "check_catalogue_changes.py"
+ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+       "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+
+
+class CatalogueChanges(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.git("init", "-q", "-b", "develop")
+        for rel in ("web/src/components/ui/button.tsx", "web/src/styles/globals.css", ".factory/ui.lock.json",
+                    ".factory/design/DESIGN.md", "web/src/features/tasks/TasksPage.tsx", "web/scripts/tokens.mjs",
+                    ".github/workflows/react.yml", "scripts/ci/check_catalogue_changes.py"):
+            self.write(rel, "v1\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "seed")
+        self.git("switch", "-q", "-c", "feat/2-x")
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def git(self, *args: str) -> str:
+        return subprocess.run(["git", *args], cwd=self.root, env=ENV, check=True, capture_output=True, text=True).stdout
+
+    def write(self, rel: str, text: str) -> None:
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def change(self, *rels: str) -> None:
+        for rel in rels:
+            self.write(rel, "v2\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "feat: #2 change")
+
+    def run_check(self, *extra: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([sys.executable, str(CHECK), "--base", "develop", *extra], cwd=self.root,
+                              capture_output=True, text=True)
+
+    def test_feature_change_passes(self) -> None:
+        self.change("web/src/features/tasks/TasksPage.tsx")
+        done = self.run_check("--head-branch", "feat/2-x")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("ok", done.stdout)
+
+    def test_catalogue_file_change_fails_and_names_it(self) -> None:
+        self.change("web/src/components/ui/button.tsx")
+        done = self.run_check("--head-branch", "feat/2-x")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("web/src/components/ui/button.tsx", done.stderr)
+        self.assertIn("owned by ai-factory-core", done.stderr)
+
+    def test_file_and_lock_changed_together_still_fail(self) -> None:
+        self.change("web/src/components/ui/button.tsx", ".factory/ui.lock.json")
+        done = self.run_check("--head-branch", "feat/2-x")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn(".factory/ui.lock.json", done.stderr)
+
+    def test_lock_only_change_fails(self) -> None:
+        self.change(".factory/ui.lock.json")
+        self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 1)
+
+    def test_added_catalogue_file_fails(self) -> None:
+        self.change("web/src/components/ui/date-picker.tsx")
+        self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 1)
+
+    def test_removed_catalogue_file_fails(self) -> None:
+        self.git("rm", "-q", "web/src/components/ui/button.tsx")
+        self.git("commit", "-q", "-m", "feat: #2 remove")
+        self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 1)
+
+    def test_product_tokens_and_enforcement_files_fail(self) -> None:
+        for rel in ("web/src/styles/brand.css", ".factory/design/DESIGN.md", "web/scripts/tokens.mjs",
+                    ".github/workflows/react.yml", "scripts/ci/check_catalogue_changes.py"):
+            with self.subTest(rel=rel):
+                self.git("reset", "-q", "--hard", "develop")
+                self.change(rel)
+                done = self.run_check("--head-branch", "feat/2-x")
+                self.assertEqual(done.returncode, 1)
+                self.assertIn(rel, done.stderr)
+
+    def test_sync_branch_passes(self) -> None:
+        self.change("web/src/components/ui/button.tsx", ".factory/ui.lock.json")
+        done = self.run_check("--head-branch", "sync/core-abc123")
+        self.assertEqual(done.returncode, 0)
+        self.assertIn("skipped", done.stdout)
+
+    def test_main_target_skipped(self) -> None:
+        self.change("web/src/components/ui/button.tsx")
+        done = self.run_check("--target-branch", "main", "--head-branch", "develop")
+        self.assertEqual(done.returncode, 0)
+        self.assertIn("skipped", done.stdout)
+
+    def test_change_on_the_base_after_branching_is_not_counted(self) -> None:
+        self.change("web/src/features/tasks/TasksPage.tsx")
+        self.git("switch", "-q", "develop")
+        self.change("web/src/components/ui/button.tsx")  # e.g. a sync merged into develop
+        self.git("switch", "-q", "feat/2-x")
+        self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 0)
+
+    def test_bad_base_is_a_usage_error(self) -> None:
+        self.assertEqual(self.run_check("--base", "no-such-ref").returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

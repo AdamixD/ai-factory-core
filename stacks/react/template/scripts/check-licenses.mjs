@@ -1,7 +1,8 @@
 // Licence gate (ai-factory-core ADR-0024): every package in package-lock.json must
 // carry an allowed licence. Runtime dependencies (they reach the bundle) only
 // permissive licences; development dependencies may also be MPL-2.0 (unmodified
-// tools such as @axe-core/playwright) and CC-BY-4.0 (browser data). A missing or
+// tools such as @axe-core/playwright) and CC-BY-4.0 (browser data); font packages may be
+// OFL-1.1. A missing or
 // any other licence fails. Legal approval stays with each organisation's policy.
 import { readFileSync } from "node:fs";
 
@@ -9,6 +10,10 @@ const PERMISSIVE = new Set([
   "MIT", "MIT-0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "CC0-1.0", "BlueOak-1.0.0", "Unlicense",
 ]);
 const DEV_ONLY = new Set(["MPL-2.0", "CC-BY-4.0", "Python-2.0"]);
+// Fonts: the SIL Open Font License allows bundling and self-hosting the font files; it is
+// accepted only for font packages (ai-factory-core ADR-0032).
+const FONT_ONLY = new Set(["OFL-1.1"]);
+const FONT_PACKAGE = /^@fontsource(-variable)?\//;
 // Packages whose lockfile entry lacks a licence, reviewed by hand. Keyed by
 // name@version, so an upgrade must be reviewed again.
 const EXCEPTIONS = {
@@ -22,11 +27,13 @@ const EXCEPTIONS = {
   },
 };
 
-function allowed(expression, dev) {
+function allowed(expression, dev, font) {
   // SPDX: "(A OR B)" passes when one side passes; "A AND B" needs both.
   const text = expression.replace(/[()]/g, " ").trim();
-  if (/\sAND\s/.test(text)) return text.split(/\s+AND\s+/).every((part) => allowed(part, dev));
-  return text.split(/\s+OR\s+/).some((id) => PERMISSIVE.has(id) || (dev && DEV_ONLY.has(id)));
+  if (/\sAND\s/.test(text)) return text.split(/\s+AND\s+/).every((part) => allowed(part, dev, font));
+  return text
+    .split(/\s+OR\s+/)
+    .some((id) => PERMISSIVE.has(id) || (dev && DEV_ONLY.has(id)) || (font && FONT_ONLY.has(id)));
 }
 
 const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
@@ -38,7 +45,7 @@ for (const [path, meta] of Object.entries(lock.packages ?? {})) {
   const dev = meta.dev === true || meta.devOptional === true;
   const license = meta.license ?? EXCEPTIONS[`${name}@${meta.version}`]?.license;
   count += 1;
-  if (typeof license !== "string" || !allowed(license, dev)) {
+  if (typeof license !== "string" || !allowed(license, dev, FONT_PACKAGE.test(name))) {
     problems.push(`${name}@${meta.version}: ${license ?? "no licence"} (${dev ? "development" : "runtime"} dependency)`);
   }
 }

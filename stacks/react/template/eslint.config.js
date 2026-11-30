@@ -35,6 +35,46 @@ const zones = [
 
 const colourLiteral = "/#[0-9a-fA-F]{3,8}\\b|\\b(rgba?|hsla?|oklch|oklab|lab|lch|hwb)\\(/";
 
+// The UI catalogue (src/components/ui, owned by ai-factory-core, ADR-0031) is the only place
+// that may use primitives, motion and other UI libraries; product code composes catalogue
+// components. A missing component is requested from core, never added here.
+const CATALOGUE = "Use the UI catalogue (@/components/ui, see src/components/ui/README.md); request a missing component from ai-factory-core.";
+const restrictedImports = [
+  { group: ["@base-ui/react", "@base-ui/react/*", "radix-ui", "@radix-ui/*"], message: `Primitives are used only inside the catalogue. ${CATALOGUE}` },
+  { group: ["motion", "motion/*", "framer-motion", "framer-motion/*"], message: `Motion is used only inside the catalogue; use the motion token classes. ${CATALOGUE}` },
+  {
+    group: [
+      "react-icons", "react-icons/*", "@heroicons/*", "@hugeicons/*", "@tabler/icons-react", "@phosphor-icons/*",
+      "@fortawesome/*", "@iconify/*", "@mui/icons-material", "@mui/icons-material/*",
+    ],
+    message: "Icons come only from lucide-react (one icon set for the organisation).",
+  },
+  {
+    group: [
+      "@mui/*", "@mantine/*", "@chakra-ui/*", "@heroui/*", "antd", "antd/*", "@fluentui/*", "react-bootstrap",
+      "react-bootstrap/*", "@headlessui/*", "react-aria-components", "react-aria", "@ark-ui/*", "@coss/*", "@radix-ui/themes",
+      "sonner", "vaul", "cmdk",
+    ],
+    message: `Other UI libraries are not used. ${CATALOGUE}`,
+  },
+];
+// Raw interactive elements that have a catalogue component.
+const rawElements = [
+  ["button", "Button from @/components/ui/button"],
+  ["input", "Input or Checkbox from @/components/ui"],
+  ["select", "Select from @/components/ui/select"],
+  ["textarea", "Textarea from @/components/ui/textarea"],
+  ["dialog", "Dialog from @/components/ui/dialog"],
+].map(([element, component]) => ({
+  selector: `JSXOpeningElement[name.name='${element}']`,
+  message: `Use ${component} instead of a raw <${element}> (ai-factory-core UI catalogue).`,
+}));
+const tokenSyntax = [
+  { selector: `Literal[value=${colourLiteral}]`, message: "Colour literals bypass the design tokens; use a theme class." },
+  { selector: `TemplateElement[value.raw=${colourLiteral}]`, message: "Colour literals bypass the design tokens; use a theme class." },
+  { selector: "JSXAttribute[name.name='style']", message: "Inline styles bypass the design tokens; use theme classes." },
+];
+
 export default tseslint.config(
   { ignores: ["dist", "coverage", "playwright-report", "test-results", "public/mockServiceWorker.js"] },
   {
@@ -65,23 +105,29 @@ export default tseslint.config(
       "better-tailwindcss/no-unknown-classes": "error",
       "better-tailwindcss/no-restricted-classes": [
         "error",
-        { restrict: [{ pattern: "\\[.*\\]", message: "Arbitrary values bypass the design tokens; use a theme class." }] },
+        {
+          restrict: [
+            { pattern: "\\[.*\\]", message: "Arbitrary values bypass the design tokens; use a theme class." },
+            {
+              pattern: "^(.*:)?[a-z-]+-(black|white)(/.*)?$",
+              message: "Black and white are reserved for catalogue overlays; use a semantic token class.",
+            },
+          ],
+        },
       ],
-      "no-restricted-syntax": [
-        "error",
-        { selector: `Literal[value=${colourLiteral}]`, message: "Colour literals bypass the design tokens; use a theme class." },
-        { selector: `TemplateElement[value.raw=${colourLiteral}]`, message: "Colour literals bypass the design tokens; use a theme class." },
-        { selector: "JSXAttribute[name.name='style']", message: "Inline styles bypass the design tokens; use theme classes." },
-      ],
+      "no-restricted-imports": ["error", { patterns: restrictedImports }],
+      "no-restricted-syntax": ["error", ...tokenSyntax, ...rawElements],
     },
   },
   {
-    // The shadcn/ui kit is added with the shadcn CLI and keeps its own arbitrary
-    // values (sizes, selectors); colours still come only from the tokens.
+    // The catalogue (owned by ai-factory-core, from the shadcn CLI) keeps its own arbitrary
+    // values (sizes, selectors) and uses the primitives; colours still come only from the tokens.
     files: ["src/components/ui/**/*.tsx"],
     rules: {
       "react-refresh/only-export-components": "off",
       "better-tailwindcss/no-restricted-classes": "off",
+      "no-restricted-imports": "off",
+      "no-restricted-syntax": ["error", ...tokenSyntax],
     },
   },
 );
