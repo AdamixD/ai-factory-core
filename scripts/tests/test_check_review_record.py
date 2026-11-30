@@ -137,6 +137,35 @@ class ReviewRecord(unittest.TestCase):
         self.commit()
         self.assertFails("no round")
 
+    def test_round_not_on_the_branch_fails(self) -> None:
+        self.feature()
+        self.git("switch", "-q", "develop")
+        self.write("docs/c.md", "elsewhere\n")
+        other = self.commit("docs: #4 elsewhere")
+        self.git("switch", "-q", "feat/2-x")
+        self.record(other)
+        self.assertFails(f"commit {other} is not on the branch")
+
+    def test_malformed_tables_fail(self) -> None:
+        self.record(self.feature(), TABLE + "| R1-1 | P2 | spec | x |\n")
+        self.assertFails("has 4 cells, the header 7")
+        self.write("specs/002-x/review.md", "## Round 1 – 2026-11-30 – `abcdef1`\n\n| ID | Finding |\n|---|---|\n| R1-1 | x |\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "--amend", "--no-edit")
+        sha = self.git("rev-parse", "--short", "HEAD~1")
+        self.write("specs/002-x/review.md", f"## Round 1 – 2026-11-30 – `{sha}`\n\n| ID | Finding |\n|---|---|\n| R1-1 | x |\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "--amend", "--no-edit")
+        self.assertFails("needs the columns Severity and Status")
+
+    def test_each_new_spec_directory_is_checked(self) -> None:
+        self.record(self.feature())
+        self.write("specs/003-y/spec.md", "spec\n")
+        self.commit("feat: #2 second spec")
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("specs/003-y/review.md: missing", result.stderr)
+
     def test_skipped_target_and_sync_branch(self) -> None:
         self.feature()
         self.assertIn("skipped (target main)", self.assertPasses("--target-branch", "main"))

@@ -332,6 +332,7 @@ python3 scripts/ci/check_speckit_drift.py --offline  # version, integrity, exten
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
+bash scripts/tests/test_merge_pr_body.sh
 uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, .claude/agents/af-*, CLAUDE.md, .factory/file-classes.json
 uv run generator/factory_sync.py --check
 python3 scripts/ci/check_sources.py

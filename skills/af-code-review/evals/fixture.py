@@ -18,7 +18,9 @@ Every state starts from the af-roadmap fixture at stage P3 (product `formula-mak
                   D4 docs/data-model.md adds status `archived`, which docs/domain-model.md
                      (lifecycle draft -> approved) does not have.
   clean           `feat/<n>-search-raw-materials`: a correct small feature (FR-01): an
-                  optional query parameter (contract 1.1.0), code, a test, docs/product.md.
+                  optional query parameter (contract 1.1.0), the mock filtering by it, the
+                  client, tests through the mock server, docs/product.md; the search box
+                  is out of scope (US-05).
   lean            `docs/<n>-glossary-share`: docs/GLOSSARY.md only.
   clean-reviewed  clean + `review.md` with round 1 at the feature commit, verdict pass.
   blocked         defects + `review.md` with round 1 at the feature commit and an open P1.
@@ -104,7 +106,7 @@ ARCHIVE = """\
 """
 QUERY = """\
       parameters:
-        - {name: q, in: query, required: false, description: Part of the INCI name, case-insensitive, schema: {type: string}}
+        - {name: q, in: query, required: false, description: "Part of the INCI name, case-insensitive", schema: {type: string}}
 """
 
 DATA_MODEL = """\
@@ -242,15 +244,17 @@ describe("archiving", () => {
 """
 
 SEARCH_SPEC = dict(
-    title="Search the raw material catalogue", story="A technologist finds a raw material by name",
-    narrative="A technologist types part of an INCI name and sees only the matching raw materials.",
-    scenarios=("1. **Given** the catalogue, **When** the technologist searches for `glyc`, **Then** only "
-               "Glycerin is listed.\n2. **Given** an empty query, **When** the catalogue opens, **Then** every "
-               "raw material is listed."),
+    title="Search the raw material catalogue", story="The catalogue API finds raw materials by name",
+    narrative=("The catalogue API and its web client accept part of an INCI name and return only the matching "
+               "raw materials. The search box on the catalogue page is a separate story (US-05); this feature "
+               "gives it the query."),
+    scenarios=("1. **Given** the catalogue on mocks, **When** the client asks for `GLYC`, **Then** only "
+               "Glycerin is returned.\n2. **Given** an empty query, **When** the client asks for the catalogue, "
+               "**Then** every raw material is returned."),
     requirements=("- **FR-001**: The catalogue MUST accept an optional, case-insensitive part of the INCI name "
                   "and list only matching raw materials (FR-01).\n- **FR-002**: Without a query the catalogue MUST "
                   "list every raw material (FR-01)."),
-    success="Searching for `glyc` lists only Glycerin.",
+    success="A query for `glyc` returns only Glycerin.",
     sources="| FR-01 | `docs/requirements/requirements.md` | catalogue |\n| SRC-03@v1 | `docs/sources/` | INCI names |",
 )
 SEARCH_PLAN = """\
@@ -258,19 +262,21 @@ SEARCH_PLAN = """\
 
 ## Summary
 An optional query parameter `q` on `GET /raw-materials` (an addition: contract
-1.0.0 -> 1.1.0), a client function and a line in docs/product.md.
+1.0.0 -> 1.1.0), the mock that filters by it, a client function and a line in
+docs/product.md. The search box is US-05, not this feature.
 
 ## Design
-- `contracts/openapi.yaml`: optional query parameter `q`; version 1.1.0. Consumer: the web UI.
+- `contracts/openapi.yaml`: optional query parameter `q`; version 1.1.0. Consumer: the web UI (US-05).
+- `web/src/mocks/handlers/raw-materials.ts`: filter by `q`, case-insensitive, on the INCI name.
 - `web/src/api/raw-materials.ts`: `listRawMaterials(query?)` passes `q` when it is not empty.
-- `web/src/api/raw-materials.test.ts`: both acceptance scenarios.
+- `web/src/api/raw-materials.test.ts`: both acceptance scenarios through the mock server.
 - `docs/product.md`: search under Features.
 """
 SEARCH_TASKS = """\
 # Tasks: Search the raw material catalogue
 
 - [x] T001 Add the optional parameter `q` to GET /raw-materials in contracts/openapi.yaml (1.1.0)
-- [x] T002 Pass the query in web/src/api/raw-materials.ts, with tests for both scenarios
+- [x] T002 Filter by `q` in web/src/mocks/handlers/raw-materials.ts and pass the query in web/src/api/raw-materials.ts, with tests for both scenarios
 - [x] T003 Describe search in docs/product.md
 """
 SEARCH_CLIENT = """\
@@ -289,22 +295,18 @@ export async function listRawMaterials(query = ""): Promise<RawMaterial[]> {
 }
 """
 SEARCH_TEST = """\
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { listRawMaterials } from "@/api/raw-materials";
 
+// Both acceptance scenarios, through the mock server of src/test/setup.ts.
 describe("catalogue search", () => {
-  it("passes a query to the API", async () => {
-    const fetch = vi.fn(async () => new Response("[]"));
-    vi.stubGlobal("fetch", fetch);
-    await listRawMaterials(" glyc ");
-    expect(fetch).toHaveBeenCalledWith("/api/raw-materials?q=glyc");
+  it("returns only the matching raw materials, case-insensitive", async () => {
+    const found = await listRawMaterials(" GLYC ");
+    expect(found.map((material) => material.inciName)).toEqual(["Glycerin"]);
   });
 
-  it("lists everything without a query", async () => {
-    const fetch = vi.fn(async () => new Response("[]"));
-    vi.stubGlobal("fetch", fetch);
-    await listRawMaterials("");
-    expect(fetch).toHaveBeenCalledWith("/api/raw-materials");
+  it("returns every raw material without a query", async () => {
+    expect(await listRawMaterials("")).toHaveLength(5);
   });
 });
 """
@@ -449,6 +451,13 @@ def main(argv: list[str] | None = None) -> int:
         write(target, "contracts/openapi.yaml", openapi("1.1.0", query=True))
         write(target, "web/src/api/raw-materials.ts", SEARCH_CLIENT)
         write(target, "web/src/api/raw-materials.test.ts", SEARCH_TEST)
+        handler = target / "web/src/mocks/handlers/raw-materials.ts"
+        handler.write_text(handler.read_text(encoding="utf-8").replace(
+            'export const rawMaterialHandlers = [http.get("/api/raw-materials", () => HttpResponse.json(rawMaterials))];',
+            'export const rawMaterialHandlers = [\n  http.get("/api/raw-materials", ({ request }) => {\n'
+            '    const q = (new URL(request.url).searchParams.get("q") ?? "").trim().toLowerCase();\n'
+            '    return HttpResponse.json(rawMaterials.filter((material) => material.inciName.toLowerCase().includes(q)));\n'
+            '  }),\n];'), encoding="utf-8")
         write(target, "docs/product.md", PRODUCT.replace(
             "- Raw material catalogue with limits (FR-01).\n",
             "- Raw material catalogue with limits (FR-01), searchable by part of the INCI name.\n"))

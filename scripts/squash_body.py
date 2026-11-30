@@ -20,22 +20,37 @@ import sys
 
 # Leftmost wins: a complete HTML comment (removed, code inside it included), a fenced
 # code block (``` or ~~~ at line start, up to the matching fence) or an inline code
-# span (both kept, so a `<!--` inside code is not taken for a comment).
+# span within one paragraph (both kept verbatim, so a `<!--` inside code is not taken
+# for a comment).
 TOKEN = re.compile(
     r"(?P<comment><!--.*?-->)"
     r"|(?P<fence>^(?P<mark>```|~~~)[^\n]*\n.*?^(?P=mark)[^\n]*$)"
-    r"|(?P<span>(?P<ticks>`+)(?!`).+?(?<!`)(?P=ticks)(?!`))",
+    r"|(?P<span>(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)(?P=ticks)(?!`))",
     re.DOTALL | re.MULTILINE,
 )
 BLANK_RUN = re.compile(r"\n[ \t]*(\n[ \t]*)+\n")
 
 
+def tidy(text: str) -> str:
+    """Strip trailing spaces and collapse runs of blank lines (prose only)."""
+    lines = text.split("\n")
+    # the last piece continues on the line of the code that follows it: keep its spaces
+    text = "\n".join([line.rstrip() for line in lines[:-1]] + lines[-1:])
+    return BLANK_RUN.sub("\n\n", text)
+
+
 def squash_body(text: str) -> str:
     text = text.replace("\r\n", "\n")
-    body = TOKEN.sub(lambda m: "" if m.group("comment") else m.group(0), text)
-    body = "\n".join(line.rstrip() for line in body.split("\n"))
-    body = BLANK_RUN.sub("\n\n", body)
-    return body.strip("\n")
+    parts: list[str] = []
+    prose, last = "", 0
+    for match in TOKEN.finditer(text):
+        prose += text[last : match.start()]
+        last = match.end()
+        if not match.group("comment"):
+            parts += [tidy(prose), match.group(0)]
+            prose = ""
+    parts.append(tidy(prose + text[last:]))
+    return "".join(parts).strip("\n")
 
 
 def main() -> int:

@@ -43,6 +43,13 @@ class SquashBody(unittest.TestCase):
         text = "Example:\n\n```html\n<!-- kept -->\n```\n\n<!-- removed -->\nend\n"
         self.assertEqual(run(text), "Example:\n\n```html\n<!-- kept -->\n```\n\nend\n")
 
+    def test_whitespace_inside_a_fence_is_kept(self) -> None:
+        text = "x\n\n```\na = 1  \n\n\n\nb\n```\n"
+        self.assertEqual(run(text), text)
+
+    def test_stray_backtick_does_not_protect_a_later_paragraph(self) -> None:
+        self.assertEqual(run("a ` stray\n\n<!-- hint -->\nand `x`\n"), "a ` stray\n\nand `x`\n")
+
     def test_unclosed_comment_is_kept(self) -> None:
         self.assertEqual(run("text <!-- never closed\n"), "text <!-- never closed\n")
 
