@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -18,7 +19,7 @@ class ClaudeTarget(RepoCase):
     def test_path_scoped_policy_gets_paths(self) -> None:
         sync(self.root)
         text = self.read(".claude/rules/af-logging.md")
-        self.assertTrue(text.startswith('---\npaths:\n  - "src/**/*.py"\n---\n'))
+        self.assertTrue(text.startswith('---\npaths:\n  - "py/src/**/*.py"\n---\n'))
         self.assertIn("- GR-LOG-001 MUST: Log JSON.", text)
         self.assertIn("- GR-LOG-002 SHOULD: Name events.", text)
         self.assertIn("  # Incorrect", text)
@@ -38,12 +39,16 @@ class ClaudeTarget(RepoCase):
 
     def test_several_classes_and_stacks_merge_globs(self) -> None:
         self.write(".factory/factory.yaml", "stacks: [py, ts]\n")
-        self.write("stacks/ts/stack.yaml", 'schema: 1\nfile-classes:\n  source: ["src/**/*.{ts,tsx}", "src/**/*.py"]\n')
+        self.write("stacks/ts/stack.yaml", 'schema: 1\ndirectory: web\nfile-classes:\n  source: ["src/**/*.{ts,tsx}", "src/**/*.py"]\n')
         self.write("policies/errors/POLICY.md", policy("errors", "[source, contract]", [("GR-ERR-001", "MUST", "A.")]))
         sync(self.root)
         text = self.read(".claude/rules/af-errors.md")
         self.assertTrue(
-            text.startswith('---\npaths:\n  - "src/**/*.py"\n  - "src/**/*.{ts,tsx}"\n  - "contracts/**/*.yaml"\n---\n'), text
+            text.startswith(
+                '---\npaths:\n  - "py/src/**/*.py"\n  - "web/src/**/*.{ts,tsx}"\n  - "web/src/**/*.py"\n'
+                '  - "py/contracts/**/*.yaml"\n---\n'
+            ),
+            text,
         )
 
     def test_no_stack_no_scoped_rules(self) -> None:
@@ -128,6 +133,77 @@ class CheckAndOrphans(RepoCase):
         self.assertEqual(bad.returncode, 1)
         self.assertIn(".claude/rules/af-secrets.md: differs", bad.stdout)
         self.assertIn("run: uv run generator/factory_sync.py", bad.stdout)
+
+
+
+class Layers(RepoCase):
+    """Stack directories and the common layer (F1.6 PR 1, ADR-0022)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write("stacks/common/stack.yaml", 'schema: 1\nfile-classes:\n  contract: ["contracts/**"]\n')
+        self.write("policies/errors/POLICY.md", policy("errors", "[contract]", [("GR-ERR-001", "MUST", "A.")]))
+
+    def test_product_gets_common_globs_first(self) -> None:
+        self.write(".factory/factory.yaml", "kind: product\nstacks: [py]\n")
+        sync(self.root)
+        text = self.read(".claude/rules/af-errors.md")
+        self.assertTrue(text.startswith('---\npaths:\n  - "contracts/**"\n  - "py/contracts/**/*.yaml"\n---\n'), text)
+
+    def test_core_does_not_get_common(self) -> None:
+        self.write(".factory/factory.yaml", "kind: core\nstacks: []\n")
+        sync(self.root)
+        self.assertFalse((self.root / ".claude/rules/af-errors.md").exists())
+
+    def test_common_is_never_listed(self) -> None:
+        self.write(".factory/factory.yaml", "kind: product\nstacks: [common]\n")
+        self.assertTrue(any("never listed" in e for e in sync(self.root).errors))
+
+    def test_stack_needs_a_directory(self) -> None:
+        self.write("stacks/py/stack.yaml", "schema: 1\nfile-classes: {}\n")
+        self.assertTrue(any("directory must be one path segment" in e for e in sync(self.root).errors))
+
+    def test_common_has_no_directory(self) -> None:
+        self.write("stacks/common/stack.yaml", "schema: 1\ndirectory: base\n")
+        self.write(".factory/factory.yaml", "kind: product\nstacks: []\n")
+        self.assertTrue(any("has no directory" in e for e in sync(self.root).errors))
+
+
+class SeparateTarget(RepoCase):
+    """Core sources, product profile and output (`--target`, F1.6 PR 1)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self._product = tempfile.TemporaryDirectory()
+        self.product = Path(self._product.name)
+        (self.product / ".factory").mkdir()
+        (self.product / ".factory/factory.yaml").write_text("kind: product\nstacks: []\n", encoding="utf-8")
+        self.write("stacks/common/stack.yaml", "schema: 1\n")
+        self.write("skills/af-demo/evals/evals.json", "{}\n")
+
+    def tearDown(self) -> None:
+        self._product.cleanup()
+        super().tearDown()
+
+    def test_output_goes_to_the_target_only(self) -> None:
+        result = sync(self.root, self.product)
+        self.assertEqual(result.errors, [])
+        self.assertTrue((self.product / ".claude/skills/af-demo/SKILL.md").is_file())
+        self.assertTrue((self.product / ".claude/rules/af-secrets.md").is_file())
+        self.assertEqual((self.product / "CLAUDE.md").read_text(), "@AGENTS.md\n")
+        self.assertFalse((self.root / ".claude/rules").exists())
+        self.assertEqual(compare(self.root, self.product)[0].changes, [])
+
+    def test_evals_are_not_distributed(self) -> None:
+        sync(self.root, self.product)
+        self.assertFalse((self.product / ".claude/skills/af-demo/evals").exists())
+
+    def test_cli_target(self) -> None:
+        run = subprocess.run(
+            [sys.executable, str(GENERATOR), "--root", str(self.root), "--target", str(self.product)], capture_output=True, text=True
+        )
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertTrue((self.product / "CLAUDE.md").is_file())
 
 
 if __name__ == "__main__":

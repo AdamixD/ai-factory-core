@@ -43,7 +43,7 @@ class RepoCase(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
         self.write(".factory/factory.yaml", "schema: 1\nproduct: demo\nstacks: [py]\n")
-        self.write("stacks/py/stack.yaml", 'schema: 1\nfile-classes:\n  source: ["src/**/*.py"]\n  contract: ["contracts/**/*.yaml"]\n')
+        self.write("stacks/py/stack.yaml", 'schema: 1\ndirectory: py\nfile-classes:\n  source: ["src/**/*.py"]\n  contract: ["contracts/**/*.yaml"]\n')
         self.write("AGENTS.md", "# AGENTS\n")
         self.write(
             "policies/logging/POLICY.md",

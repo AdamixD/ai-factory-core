@@ -23,28 +23,34 @@ class Result:
         return sorted(self.differs + self.missing + self.orphaned)
 
 
-def build(root: Path) -> tuple[dict[str, bytes], set[str], list[str]]:
-    """Expected output, files currently owned on disk, and validation errors."""
+def build(root: Path, target: Path | None = None) -> tuple[dict[str, bytes], set[str], list[str]]:
+    """Expected output, files currently owned on disk in `target`, and validation errors.
+
+    Sources (policies, skills, stacks) come from `root`; the profile and the output
+    belong to `target`, which defaults to `root` (a product created by init, F1.6).
+    """
+    target = root if target is None else target
     policies, errors = load_policies(root)
-    profile, found = load_profile(root)
+    profile, found = load_profile(root, target)
     errors += found
     skills, found = load_skills(root)
     errors += found
     expected: dict[str, bytes] = {}
     existing: set[str] = set()
-    for target in targets():
-        expected.update(target.render(policies, profile, skills))
-        existing |= target.existing(root)
+    for agent in targets():
+        expected.update(agent.render(policies, profile, skills))
+        existing |= agent.existing(target)
     return expected, existing, errors
 
 
-def compare(root: Path) -> tuple[Result, dict[str, bytes]]:
-    expected, existing, errors = build(root)
+def compare(root: Path, target: Path | None = None) -> tuple[Result, dict[str, bytes]]:
+    target = root if target is None else target
+    expected, existing, errors = build(root, target)
     result = Result(errors=errors)
     if errors:
         return result, expected
     for rel, content in sorted(expected.items()):
-        path = root / rel
+        path = target / rel
         if not path.is_file():
             result.missing.append(rel)
         elif path.read_bytes() != content:
@@ -53,9 +59,10 @@ def compare(root: Path) -> tuple[Result, dict[str, bytes]]:
     return result, expected
 
 
-def sync(root: Path) -> Result:
+def sync(root: Path, target: Path | None = None) -> Result:
     """Write the expected output and remove orphans; nothing is written on validation errors."""
-    result, expected = compare(root)
+    source, root = root, (root if target is None else target)
+    result, expected = compare(source, root)
     if result.errors:
         return result
     for rel in result.missing + result.differs:
