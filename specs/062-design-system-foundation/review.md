@@ -215,8 +215,8 @@ R11-1 appears again as R12-1, R11-2 as R12-2.
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R12-1 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3, FR-003, FR-012 | The amendments during implementation (release exception, reach of the `Catalogue` job, `motion` not pinned) wait for the maintainer's explicit yes before merge. | open |
-| R12-2 | P2 | spec | docs/adr/ADR-0031-design-system-catalogue-owned-by-core.md:127 | VII, ADR-0024, ADR-0015 | ADR-0031 amends accepted ADR-0024 and narrows accepted ADR-0015 while it is only `proposed`. | open |
+| R12-1 | P2 | spec | specs/062-design-system-foundation/spec.md:82 | AC US1/3, FR-003, FR-012 | The amendments during implementation (release exception, reach of the `Catalogue` job, `motion` not pinned) wait for the maintainer's explicit yes before merge. | overridden: the maintainer approved the amendments on 2026-11-30 ("Zatwierdzam") |
+| R12-2 | P2 | spec | docs/adr/ADR-0031-design-system-catalogue-owned-by-core.md:127 | VII, ADR-0024, ADR-0015 | ADR-0031 amends accepted ADR-0024 and narrows accepted ADR-0015 while it is only `proposed`. | overridden: the maintainer keeps ADR-0031, ADR-0032 and FR-20 proposed ("Zostaw proposed"); their status is decided in the ADR review, ADR-0015 in #61 |
 | R12-3 | P3 | standards | stacks/react/template/scripts/tokens.mjs:296 | FR-20 | On a mismatch, `--check` tells a product developer to run `npm run tokens`, which rewrites a protected catalogue file. | open |
 | R12-4 | P3 | spec | docs/tech.md:95 | II | `docs/tech.md` and `docs/structure.md` describe LF only for the catalogue, not for `design/` and `.factory/design/`. | open |
 
