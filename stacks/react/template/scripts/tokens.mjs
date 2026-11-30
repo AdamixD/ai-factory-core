@@ -14,8 +14,10 @@ import { parse } from "yaml";
 const web = fileURLToPath(new URL("..", import.meta.url));
 const DESIGN = "../.factory/design";
 const TARGET = "src/styles/tokens.css";
-const SANS_FALLBACK = "ui-sans-serif, system-ui, sans-serif";
-const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
+const SANS_FALLBACK = ["ui-sans-serif", "system-ui", "sans-serif"];
+const MONO = ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", "monospace"];
+// CSS font-family list: names with a space are quoted, generic families are not.
+const cssFamilies = (names) => names.map((n) => (n.includes(" ") ? `"${n}"` : n)).join(", ");
 const DURATIONS = ["instant", "fast", "surface"];
 const EASINGS = ["standard", "enter", "exit"];
 const OKLCH = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+)(%?)\s*)?\)$/;
@@ -119,9 +121,9 @@ export function renderCss(tokens) {
     "",
     "@theme inline {",
     ...Object.keys(tokens.light).map((n) => `  --color-${n}: var(--${n});`),
-    `  --font-sans: "${tokens.family}", ${SANS_FALLBACK};`,
-    `  --font-heading: "${tokens.family}", ${SANS_FALLBACK};`,
-    `  --font-mono: ${MONO};`,
+    `  --font-sans: ${cssFamilies([tokens.family, ...SANS_FALLBACK])};`,
+    `  --font-heading: ${cssFamilies([tokens.family, ...SANS_FALLBACK])};`,
+    `  --font-mono: ${cssFamilies(MONO)};`,
     "}",
     "",
     "@theme {",
@@ -201,8 +203,8 @@ export function renderDtcg(tokens) {
     light: { color: colours(tokens.light) },
     dark: { color: colours(tokens.dark) },
     font: {
-      sans: { $type: "fontFamily", $value: [tokens.family, "ui-sans-serif", "system-ui", "sans-serif"] },
-      mono: { $type: "fontFamily", $value: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"] },
+      sans: { $type: "fontFamily", $value: [tokens.family, ...SANS_FALLBACK] },
+      mono: { $type: "fontFamily", $value: MONO },
     },
     typography: Object.fromEntries(
       tokens.typography.map((t) => [

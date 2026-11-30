@@ -58,7 +58,9 @@ web/
 `TasksPage.test.tsx`) → `e2e/tasks.spec.ts` (light and dark, axe, reduced
 motion). Copy its shape for a new feature. To remove it: delete `src/features/tasks/`,
 `src/domain/task.ts`, `src/api/tasks.ts`, `src/mocks/handlers/tasks.ts` (and its
-entry in `mocks/handlers.ts`), `e2e/tasks.spec.ts` and its reset in
+entry in `mocks/handlers.ts`), `e2e/tasks.spec.ts` (first move its mode-toggle and
+motion tests to your feature's e2e file: they cover the colour mode and reduced motion)
+and its reset in
 `src/test/setup.ts`, then render your own feature in `app/App.tsx`.
 
 ### API contract

@@ -1,5 +1,5 @@
 import { InfoIcon, MoreHorizontalIcon, PlusIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,9 +43,10 @@ const phases = [
 ];
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
   return (
-    <section aria-labelledby={`showcase-${title}`} className="flex flex-col gap-3">
-      <h2 id={`showcase-${title}`} className="text-base font-semibold">
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <h2 id={id} className="text-base font-semibold">
         {title}
       </h2>
       {children}

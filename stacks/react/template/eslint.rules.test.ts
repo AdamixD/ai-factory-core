@@ -109,6 +109,11 @@ const catalogueCases: Array<{ name: string; code: string; rule: string }> = [
     code: 'export const A = () => <link rel={"alternate stylesheet"} href="/x.css" />;\n',
     rule: "no-restricted-syntax",
   },
+  {
+    name: "a stylesheet link in a template literal",
+    code: "export const A = () => <link rel={`stylesheet`} href=\"/x.css\" />;\n",
+    rule: "no-restricted-syntax",
+  },
   { name: "a stylesheet import", code: 'import "some-kit/dist/style.css";\n', rule: "no-restricted-imports" },
   {
     name: "black or white instead of a token",

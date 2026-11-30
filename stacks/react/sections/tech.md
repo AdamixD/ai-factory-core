@@ -8,7 +8,7 @@ committed `package-lock.json`); change one only in a pull request that runs
 | Runtime | Node.js 26 LTS (`.nvmrc`, `engines`), npm 11 | `npm ci` only from the lockfile |
 | Build | Vite 8, `@vitejs/plugin-react` 6, TypeScript 6.0 | TypeScript 7 waits for typescript-eslint support |
 | UI | React 19, Tailwind CSS 4 (CSS-first), the organisation's UI catalogue in `src/components/ui/` (shadcn/ui style `base-rhea` on Base UI, managed by ai-factory-core, ADR-0031), `cn` helper, lucide-react icons, Geist font | compose catalogue components (skill `af-ui`); a missing component is a request to core, never written here |
-| Design tokens | organisation tokens only: `../.factory/design/DESIGN.md` (light colours in OKLCH, type scale, radii, spacing) and `../.factory/design/tokens/` (dark colours, motion), all managed; `npm run tokens` generates `src/styles/tokens.css` | light and dark mode (class `dark`, `ThemeProvider`, `ModeToggle`); motion with `duration-instant\|fast\|surface` and `ease-standard\|enter\|exit`; reduced motion honoured; the Tailwind palette, type scale and radii are removed (ADR-0032) |
+| Design tokens | organisation tokens only: `../.factory/design/DESIGN.md` (light colours in OKLCH, type scale, radii, spacing) and `../.factory/design/tokens/` (dark colours, motion), all managed; core delivers `src/styles/tokens.css` generated from them (`scripts/tokens.mjs`; lint compares) | light and dark mode (class `dark`, `ThemeProvider`, `ModeToggle`); motion with `duration-instant\|fast\|surface` and `ease-standard\|enter\|exit`; reduced motion honoured; the Tailwind palette, type scale and radii are removed (ADR-0032) |
 | Domain and validation | Zod 4 schemas in `src/domain/` | the API client, mocks and tests parse with them |
 | Mocks | MSW 3 (`setupWorker` in the browser, `setupServer` in tests; option `onUnhandledFrame`, not MSW 2's `onUnhandledRequest`) | `VITE_API_MOCKING=disabled` calls a real API |
 | Unit tests | Vitest 5, Testing Library, jsdom | `*.test.ts(x)` next to the code |
@@ -27,5 +27,5 @@ npm test                                 # unit tests and the lint-rule test
 npm run build
 npx playwright install --with-deps chromium   # once per machine
 npm run e2e                              # end-to-end with axe
-npm run tokens                           # regenerate tokens.css (core delivers it; only to compare)
+npm run tokens -- --check                # compare tokens.css with .factory/design/ (part of lint)
 ```
