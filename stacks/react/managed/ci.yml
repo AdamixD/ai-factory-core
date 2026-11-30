@@ -1,0 +1,43 @@
+# Product CI of the stack `react` (managed by ai-factory-core; copied by factory init
+# until product sync, F2.3). Do not edit here: change stacks/react/managed/ci.yml in core.
+# The steps are the `smoke:` commands of stacks/react/stack.yaml.
+name: react
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install from the lockfile
+        run: npm ci --no-audit --no-fund
+      - name: Lint (import boundaries, design tokens, licences)
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests with axe
+        run: npm run e2e

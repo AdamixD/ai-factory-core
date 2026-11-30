@@ -1,0 +1,21 @@
+# Stack package `react` (ADR-0024): a web user interface in `web/`.
+# `template/` is copied once to `web/`; `sections/` are appended to the product's
+# docs/tech.md and docs/structure.md; `managed:` files are copied by init until
+# product sync owns them (F2.3); `smoke:` runs in `web/` (core CI `Template smoke`
+# and the product workflow run the same commands).
+schema: 1
+directory: web
+ui: true
+file-classes:
+  source: ["src/**", "e2e/**"]
+managed:
+  - {from: stacks/react/managed/ci.yml, to: .github/workflows/react.yml}
+  - {from: design/DESIGN.md, to: .factory/design/DESIGN.md}
+smoke:
+  - npm ci --no-audit --no-fund
+  - npm run lint
+  - npm run typecheck
+  - npm test
+  - npm run build
+  - npx playwright install --with-deps chromium
+  - npm run e2e

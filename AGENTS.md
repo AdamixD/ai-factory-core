@@ -23,7 +23,8 @@ repositories – and is built with that same process.
   edit `policies/<domain>/POLICY.md` or `skills/<name>/` and run `uv run generator/factory_sync.py`.
 - Files under `stacks/` reach products through `factory init` (ADR-0022): `template/`
   once, the `managed:` list until product sync. Test init with the `Init smoke`
-  steps in `.github/workflows/ci.yml`.
+  steps in `.github/workflows/ci.yml`; a change to a stack package also needs the
+  template smoke (below, ADR-0024).
 - Test files that stand for source material (for example `skills/af-intake/evals/`)
   may be Polish: the language exception of ADR-0023.
 - Changes go through Spec Kit, every step: specify → clarify → plan → tasks →
@@ -70,6 +71,7 @@ python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest discover -s generator/tests -t generator
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
+d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --ui web --stack react --skip-speckit "$d" && uv run generator/stack_smoke.py --stack react "$d"   # after changing stacks/ or design/; Node 26
 bash scripts/tests/test_pre_push.sh
 bash scripts/tests/test_update_branch.sh
 bash scripts/tests/test_create_feature_branch.sh

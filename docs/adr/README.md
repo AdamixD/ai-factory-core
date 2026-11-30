@@ -58,3 +58,4 @@ move to product repositories.
 | [ADR-0020](ADR-0020-factory-sync-v0-scope-and-dependencies.md) | `factory sync` v0 – scope, dependencies and deferred parts | accepted |
 | [ADR-0022](ADR-0022-product-file-kinds-and-docs-format-owned-by-skills.md) | Product file kinds – template, managed, authored – and `docs/` formats owned by the writing skill | accepted |
 | [ADR-0023](ADR-0023-source-materials-as-versioned-evidence-with-a-language-exception.md) | Source materials as versioned evidence in the repository, with a language exception | accepted |
+| [ADR-0024](ADR-0024-product-repository-structure-conventions.md) | Product repository structure conventions – one directory per stack, one API canon, enforced boundaries | proposed |

@@ -128,6 +128,22 @@ jobs:
           python3 scripts/ci/check_commits.py --title "docs: #2 add the first requirement" --range develop..HEAD
           python3 scripts/ci/check_spec_artifacts.py --base develop --head-branch docs/2-first-requirement
 
+  template-smoke:
+    name: Template smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: stacks/react/template/.nvmrc
+          cache: npm
+          cache-dependency-path: stacks/react/template/package-lock.json
+      - name: factory init with the react stack (FR-11, FR-13; Spec Kit is covered by Init smoke)
+        run: uv run generator/factory_init.py --product smoke --ui web --stack react --skip-speckit "$RUNNER_TEMP/react-smoke"
+      - name: The stack's smoke commands pass in web/ (ADR-0024)
+        run: uv run generator/stack_smoke.py --stack react "$RUNNER_TEMP/react-smoke"
+
   shell-scripts:
     name: Shell scripts
     runs-on: ubuntu-latest

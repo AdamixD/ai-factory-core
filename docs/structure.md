@@ -18,7 +18,7 @@ ai-factory-core/
 ├── .github/
 │   ├── workflows/ci.yml     CI: document IDs, Spec Kit drift, base is current,
 │   │                        commit messages, spec artefacts, generated files, sources,
-│   │                        init smoke, shell scripts
+│   │                        init smoke, template smoke, shell scripts
 │   ├── pull_request_template.md  record sections of a lean change (ADR-0019)
 │   └── skills/              Copilot skills (planned F2.5)
 ├── .factory/
@@ -49,10 +49,16 @@ ai-factory-core/
 │   │   ├── stack.yaml       file classes and the `managed:` list (core path -> product path)
 │   │   ├── template/        copied once to the product root (registers, profile, AGENTS.md, …)
 │   │   └── managed/ci.yml   product CI workflow
-│   └── <stack>/             stack.yaml (`directory`, `file-classes`) + template/ copied to
-│                            `<directory>/` in the product (first real stack: F1.6 PR 2)
+│   └── react/               stack `react` (ADR-0024): stack.yaml (`directory: web`, `ui`,
+│       ├── sections/        `file-classes`, `managed`, `smoke`); tech.md and structure.md
+│       │                    appended to the product's docs/
+│       ├── managed/ci.yml   product workflow `.github/workflows/react.yml`
+│       └── template/        web app copied to `web/` (npm project with its lockfile)
+├── design/DESIGN.md         organisation design tokens (managed into UI products as
+│                            `.factory/design/DESIGN.md`, ADR-0024)
 ├── generator/               `factory sync` v0: Claude target (F1.5), `--target` for products;
-│                            `factory init` v0 (`factory_init.py`, F1.6); tests in generator/tests/
+│                            `factory init` v0 (`factory_init.py`, F1.6); `stack_smoke.py`
+│                            (template smoke); tests in generator/tests/
 ├── dashboard/               status dashboard (planned F2.4)
 ```
 
@@ -68,7 +74,8 @@ ai-factory-core/
 | `AGENTS.md` | core maintainers (generated part from F2.3) | yes |
 | `docs/`, `scripts/`, `.factory/`, `.github/workflows/` | core maintainers | yes |
 | `specs/<feature>/` | the Spec Kit process | only while the feature is open |
-| `stacks/<name>/` | core maintainers | yes – product layers; init copies `template/` and the `managed:` files (ADR-0022) |
+| `stacks/<name>/` | core maintainers | yes – product layers; init copies `template/` and the `managed:` files (ADR-0022, ADR-0024); `template/package-lock.json` and `public/mockServiceWorker.js` of `react` are regenerated, not edited (`docs/tech.md`) |
+| `design/DESIGN.md` | core maintainers | yes – lint it with `@google/design.md`; products re-export their tokens |
 
 ## Branches
 `develop` (default, integration) and `main` (production). See the constitution,

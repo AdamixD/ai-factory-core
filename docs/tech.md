@@ -14,7 +14,9 @@
 | Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-10; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
 | Product skills | `af-intake` (source materials, ADR-0023) | FR-12; evals in `skills/af-intake/evals/` |
-| Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-11; ADR-0022 |
+| Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-11; ADR-0022, ADR-0024 |
+| Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, shadcn/ui, Vitest, Playwright with axe; npm with exact pins | FR-13; ADR-0024; template in `stacks/react/template/`, pins below |
+| Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format), exported by `@google/design.md` 0.4.0 | managed into UI products as `.factory/design/DESIGN.md` |
 | Document conversion (in products) | MarkItDown 0.1.9 (MIT) through `uvx`, called by `af-intake`; EML with a standard-library script | ADR-0023; no OCR |
 | Products' target platform | Azure | relevant to stack packages, not to core itself |
 
@@ -23,6 +25,51 @@
   `scripts/ci/check_speckit_drift.py`. An upgrade is a pull request that reinstalls
   Spec Kit at the new commit, updates the lock, and passes the drift test.
 - GitHub Actions: pinned by commit SHA with the version in a comment.
+
+## Stack packages and the template smoke (ADR-0024)
+A stack package is `stacks/<name>/` with `stack.yaml` (`schema`, `directory`, `ui`,
+`file-classes`, `managed`, `smoke`), `sections/tech.md` and `sections/structure.md`
+(appended by init to the product's `docs/` files) and `template/` (copied once to
+the directory). `uv run generator/stack_smoke.py --stack <name> <product>` runs the
+`smoke:` commands in `<product>/<directory>` and stops at the first failure. CI
+`Template smoke` creates a product with `--ui web --stack react --skip-speckit`
+and runs them (Node from the template's `.nvmrc`, Chromium for Playwright).
+
+### Stack `react` pins (research 2026-11-30, vault "Wersje narzędzi stacku react")
+Exact versions in `stacks/react/template/package.json` and `package-lock.json`;
+the full table with release dates and commits is in
+`specs/037-react-stack-template/research.md`. Main pins:
+
+| Package | Version | Released | Tag / commit |
+|---|---|---|---|
+| Node.js (`.nvmrc` 26) | 26.13.1, npm 11.20.0 | 2026-11-10 | v26.13.1 `e9c27764` |
+| vite / @vitejs/plugin-react | 8.4.0 / 6.3.0 | 2026-11-26 / 2026-11-09 | v8.4.0 `841132ea` / `0e95069a` |
+| typescript | 6.0.3 (not 7: typescript-eslint 8.74.0 needs `<6.1`) | 2026-04-16 | v6.0.3 `050880ce` |
+| react, react-dom | 19.3.1 | 2026-10-14 | v19.3.1 `61aa00df` |
+| zod | 4.6.7 | 2026-10-12 | v4.6.7 `b500a2ee` |
+| msw | 3.0.8 | 2026-11-26 | v3.0.8 `0f87d469` |
+| tailwindcss, @tailwindcss/vite | 4.3.5 | 2026-11-06 | v4.3.5 `9b2c925c` |
+| shadcn (CLI) / cn | 4.23.1 / 0.5.2 | 2026-11-25 / 2026-11-02 | `d24297f0` / `b6a8dbe5` |
+| vitest / jsdom | 5.1.2 / 31.0.1 | 2026-11-25 / 2026-11-13 | v5.1.2 `a718e121` / v31.0.1 `b76da26f` |
+| @playwright/test / @axe-core/playwright | 1.65.1 / 4.14.1 | 2026-11-13 / 2026-11-24 | v1.65.1 `bbd94834` / v4.14.1 `722c21c1` |
+| eslint / typescript-eslint | 10.16.0 / 8.74.0 | 2026-11-27 / 2026-11-23 | v10.16.0 `e369c141` / v8.74.0 `5987e7c9` |
+| eslint-plugin-import-x / eslint-plugin-better-tailwindcss | 4.18.1 / 4.11.0 | 2026-11-09 | v4.18.1 `522c2c25` / v4.11.0 `d2cc5d2e` |
+| @google/design.md | 0.4.0 | 2026-07-27 | `9bf8eae6` |
+| actions/setup-node | v7.1.0 | 2026-10-08 | `949feb24` |
+
+An upgrade is a pull request: `npm install <pkg>@<version>` in a product made by
+init (the template has no `.factory/` next to it), copy `package.json` and
+`package-lock.json` back, update this table, and pass `Template smoke`.
+New shadcn components: `npx shadcn@4.23.1 add <name>` in such a product, then copy
+`src/components/ui/<name>.tsx` back; replace colours outside the tokens (lint
+reports them, for example `text-white`).
+
+### Licence gate
+`scripts/check-licenses.mjs` in the template reads `package-lock.json`: runtime
+dependencies only permissive licences, development dependencies also MPL-2.0
+(`@axe-core/playwright`), CC-BY-4.0 and Python-2.0; exceptions per `name@version`
+with evidence (`@google/design.md@0.4.0` – Apache-2.0 in its repository;
+`format@0.2.2` – legacy `licenses` field). ADR-0024.
 
 ## Generator `factory sync` v0 (ADR-0016, ADR-0017, ADR-0020)
 `uv run generator/factory_sync.py` reads `policies/<domain>/POLICY.md`, `skills/af-*/`,
@@ -76,8 +123,11 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
 5. `git init -b develop`, `core.hooksPath scripts/hooks`; no commit. The maintainer
    reviews, commits and creates the GitHub repository with approval.
 
-Not in v0: the product constitution (base preset, F1.6 PR 4), per-stack sections of
-`tech.md` / `structure.md` (F1.6 PR 2), skill selection per profile (F1.6 PR 3),
+Stacks (ADR-0024): init refuses `--ui web` without a stack with `ui: true` and such
+a stack with `--ui none`, copies each selected stack's `managed:` files, and appends
+each stack's `sections/` to the common `docs/tech.md` and `docs/structure.md`.
+
+Not in v0: the product constitution (base preset, F1.6 PR 4), skill selection per profile (F1.6 PR 3),
 Spec Kit drift and `Generated files` in products and tracking of managed files
 (product sync, F2.3). CI `Init smoke` creates a product (with network) and runs its
 `Document IDs`, `Sources`, `Commit messages` and `Spec artefacts` checks.
@@ -194,5 +244,6 @@ uv run generator/factory_sync.py --check
 python3 scripts/ci/check_sources.py
 python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 uv run generator/factory_init.py --product smoke --ui none "$(mktemp -d)/smoke"   # needs network
+d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --ui web --stack react --skip-speckit "$d" && uv run generator/stack_smoke.py --stack react "$d"   # Node 26, network
 uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest discover -s generator/tests -t generator
 ```

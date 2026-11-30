@@ -16,7 +16,9 @@ repository (`docs/`, `specs/`, issues, pull requests).
 
 ## Read first
 1. `.specify/memory/constitution.md` – principles.
-2. Only what the task needs: `docs/sources/README.md` (source materials),
+2. `docs/structure.md` and `docs/tech.md` – what lives where, the tools and
+   the commands of each stack.
+3. Only what the task needs: `docs/sources/README.md` (source materials),
    `docs/requirements/requirements.md` (by ID), `docs/adr/README.md`, and the
    `docs/` files named by the skill you use.
 

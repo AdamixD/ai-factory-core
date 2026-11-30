@@ -1,0 +1,50 @@
+// Licence gate (ai-factory-core ADR-0024): every package in package-lock.json must
+// carry an allowed licence. Runtime dependencies (they reach the bundle) only
+// permissive licences; development dependencies may also be MPL-2.0 (unmodified
+// tools such as @axe-core/playwright) and CC-BY-4.0 (browser data). A missing or
+// any other licence fails. Legal approval stays with each organisation's policy.
+import { readFileSync } from "node:fs";
+
+const PERMISSIVE = new Set([
+  "MIT", "MIT-0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "CC0-1.0", "BlueOak-1.0.0", "Unlicense",
+]);
+const DEV_ONLY = new Set(["MPL-2.0", "CC-BY-4.0", "Python-2.0"]);
+// Packages whose lockfile entry lacks a licence, reviewed by hand. Keyed by
+// name@version, so an upgrade must be reviewed again.
+const EXCEPTIONS = {
+  "@google/design.md@0.4.0": {
+    license: "Apache-2.0",
+    evidence: "https://github.com/google-labs-code/design.md/blob/9bf8eae67128b6cc55ad9bf86665767deb4c11cd/LICENSE",
+  },
+  "format@0.2.2": {
+    license: "MIT",
+    evidence: "legacy `licenses: [{type: MIT}]` in its package.json; https://github.com/samsonjs/format",
+  },
+};
+
+function allowed(expression, dev) {
+  // SPDX: "(A OR B)" passes when one side passes; "A AND B" needs both.
+  const text = expression.replace(/[()]/g, " ").trim();
+  if (/\sAND\s/.test(text)) return text.split(/\s+AND\s+/).every((part) => allowed(part, dev));
+  return text.split(/\s+OR\s+/).some((id) => PERMISSIVE.has(id) || (dev && DEV_ONLY.has(id)));
+}
+
+const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
+const problems = [];
+let count = 0;
+for (const [path, meta] of Object.entries(lock.packages ?? {})) {
+  if (!path) continue; // the project itself
+  const name = path.slice(path.lastIndexOf("node_modules/") + "node_modules/".length);
+  const dev = meta.dev === true || meta.devOptional === true;
+  const license = meta.license ?? EXCEPTIONS[`${name}@${meta.version}`]?.license;
+  count += 1;
+  if (typeof license !== "string" || !allowed(license, dev)) {
+    problems.push(`${name}@${meta.version}: ${license ?? "no licence"} (${dev ? "development" : "runtime"} dependency)`);
+  }
+}
+if (problems.length) {
+  console.error("Licences outside the allow-list (scripts/check-licenses.mjs):");
+  for (const problem of problems) console.error(`  ${problem}`);
+  process.exit(1);
+}
+console.log(`licences ok: ${count} packages`);
