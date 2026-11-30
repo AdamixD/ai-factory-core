@@ -4,6 +4,7 @@
 schema: 1
 file-classes:
   contract: ["contracts/**"]
+  data: ["docs/data-model.md", "docs/domain-model.md"]
 # Managed files outside skills: core path -> product path. `factory init` copies
 # them until product sync owns them (F2.3, ADR-0021).
 managed:
@@ -14,6 +15,8 @@ managed:
   - {from: scripts/ci/check_sources.py, to: scripts/ci/check_sources.py}
   - {from: scripts/ci/check_roadmap.py, to: scripts/ci/check_roadmap.py}
   - {from: scripts/ci/check_contract.py, to: scripts/ci/check_contract.py}
+  - {from: scripts/ci/check_review_record.py, to: scripts/ci/check_review_record.py}
+  - {from: scripts/squash_body.py, to: scripts/squash_body.py}
   - {from: scripts/merge-pr.sh, to: scripts/merge-pr.sh}
   - {from: scripts/update-pr-branch.sh, to: scripts/update-pr-branch.sh}
   - {from: scripts/hooks/pre-push, to: scripts/hooks/pre-push}

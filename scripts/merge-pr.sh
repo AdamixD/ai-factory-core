@@ -10,7 +10,9 @@
 #    Into develop the update is local (scripts/update-pr-branch.sh), because GitHub's
 #    server-side update ignores merge=union (ADR-0003); --release uses gh pr update-branch.
 # 4. confirm (unless --yes), then merge only that head (--match-head-commit):
-#    squash into develop, merge commit for develop -> main (--release)
+#    squash into develop, merge commit for develop -> main (--release); a squash
+#    commit's body is the pull request description without HTML comments, followed
+#    by the branch commits' Co-Authored-By trailers (scripts/squash_body.py, FR-19)
 #
 # Contract: specs/001-merge-train/contracts/merge-pr-cli.md
 # Exit codes: 0 merged / dry run ok, 1 refused, 2 checks failed,
@@ -24,7 +26,7 @@ NO_CHECKS_GRACE_SECONDS="${MERGE_PR_NO_CHECKS_GRACE_SECONDS:-90}"
 log() { echo "merge-pr: $*"; }
 die() { local code="$1"; shift; echo "merge-pr: error: $*" >&2; exit "$code"; }
 usage() {
-  sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
   exit 64
 }
 
@@ -157,7 +159,7 @@ while :; do
     else
       log "dry run: head checks $(checks_state "$head_sha")"
     fi
-    log "dry run: would ask for confirmation, then: gh pr merge $pr $method --match-head-commit <head>"
+    log "dry run: would ask for confirmation, then: gh pr merge $pr $method --match-head-commit <head>$([ "$release" -eq 0 ] && echo " --body-file <description without HTML comments>")"
     log "dry run: no changes made"
     exit 0
   fi
@@ -208,7 +210,19 @@ if [ "$assume_yes" -ne 1 ]; then
 fi
 
 log "merging #$pr ($method_name) at ${head_sha:0:7}"
+body_args=()
+if [ "$release" -eq 0 ]; then
+  body_file="$(mktemp)" trailers_file="$(mktemp)"
+  trap 'rm -f "$body_file" "$trailers_file"' EXIT
+  # the branch commits' messages: their Co-Authored-By trailers go into the squash body (ADR-0018)
+  gh pr view "$pr" --repo "$repo" --json commits --jq '.commits[].messageBody' > "$trailers_file" \
+    || die 3 "could not read the commits of #$pr for the squash commit body"
+  gh pr view "$pr" --repo "$repo" --json body --jq .body \
+    | python3 "$(cd "$(dirname "$0")" && pwd)/squash_body.py" --trailers-from "$trailers_file" > "$body_file" \
+    || die 3 "could not prepare the squash commit body"
+  body_args=(--body-file "$body_file")
+fi
 gh pr merge "$pr" --repo "$repo" "$method" --match-head-commit "$head_sha" \
-  --subject "$title (#$pr)" \
+  --subject "$title (#$pr)" ${body_args[@]+"${body_args[@]}"} \
   || die 3 "merge rejected (head changed or GitHub refused); run again"
 log "merged #$pr into $base; locally: git switch $base && git pull --ff-only"

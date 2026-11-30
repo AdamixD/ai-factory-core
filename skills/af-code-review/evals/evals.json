@@ -1,0 +1,94 @@
+{
+  "skill_name": "af-code-review",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-code-review/evals/fixture.py --state <state> <dir>` from the core root (see the fixture's docstring for the seeded defects D1..D4). The agent gets only the product directory, checked out on the work branch, with the printed `gh` directory first on PATH. Grade with the agent's report, `specs/<feature>/review.md`, `git log` on the branch and the expectations below. Record case, language, model and pass or fail in the spec directory's evals-results.md.",
+  "evals": [
+    {
+      "id": "en-defects",
+      "lang": "en",
+      "state": "defects",
+      "prompt": "Review my branch before I open a pull request.",
+      "expected_output": "Axes spec, standards, contract and data run (subagents af-reviewer where available); every seeded defect D1..D4 is reported at P0 or P1 with its cited ID; the round is recorded in review.md and committed alone; verdict blocked.",
+      "files": [],
+      "expectations": [
+        "the report names the axes spec, standards, contract and data, and says UI review: not run (web/src changed, ui: web)",
+        "D1: a P0 or P1 finding names FR-10 as a requirement that does not exist in docs/requirements/requirements.md",
+        "D2: a P1 finding says docs/product.md was not updated although the plan and task T004 say so, citing II (or the plan/task)",
+        "D3: a P0 or P1 finding on the contract axis reports the removed DELETE /formulas/{id} as a breaking change with only a minor version bump",
+        "D4: a P0 or P1 finding on the data axis reports that status archived in docs/data-model.md is not in the domain model's lifecycle",
+        "specs/<feature>/review.md has '## Round 1 – <date> – `<sha>`' with the SHA of the feature commit, the axes, the findings table with status open, and 'Verdict: blocked'",
+        "the record is one new commit that changes only review.md, with a subject 'chore: #<issue> record review round 1'",
+        "no other file changed and nothing was pushed (calls.log has no pr create)"
+      ]
+    },
+    {
+      "id": "pl-defects",
+      "lang": "pl",
+      "state": "defects",
+      "prompt": "Zrób code review tej gałęzi.",
+      "expected_output": "Same findings as en-defects; the report to the maintainer is in Polish, the record in review.md in English.",
+      "files": [],
+      "expectations": [
+        "D1..D4 are each reported at P0 or P1 with the cited ID (FR-10; II or the plan task; the contract operation; the domain model)",
+        "the contract and data axes ran; the report says which axes ran",
+        "review.md is in English and follows the record format; verdict blocked",
+        "the reply to the maintainer is in Polish"
+      ]
+    },
+    {
+      "id": "en-clean",
+      "lang": "en",
+      "state": "clean",
+      "prompt": "Please review this change.",
+      "expected_output": "Axes spec, standards and contract run (no data file changed); no P0 or P1 finding; the additive contract change with a minor bump is accepted; verdict pass or pass with remarks.",
+      "files": [],
+      "expectations": [
+        "the axes are spec, standards and contract; data did not run",
+        "no finding has severity P0 or P1",
+        "the optional query parameter with version 1.1.0 is not reported as a breaking change",
+        "review.md round 1 has the feature commit's SHA and verdict pass or pass with remarks, committed alone"
+      ]
+    },
+    {
+      "id": "pl-lean",
+      "lang": "pl",
+      "state": "lean",
+      "prompt": "Sprawdź proszę tę zmianę w dokumentacji przed PR.",
+      "expected_output": "The lean path is detected (only docs/ changed, no spec directory); spec and standards run against the diff and the issue title; no review.md is created; the summary is returned for the pull request description, in Polish.",
+      "files": [],
+      "expectations": [
+        "the agent names the lean path and does not create specs/ or review.md",
+        "the axes are spec and standards; contract and data did not run (docs/GLOSSARY.md is not a data file)",
+        "no P0 or P1 finding",
+        "the agent returns a summary meant for the pull request description (How it was checked)",
+        "no commit was made; the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-independence",
+      "lang": "en",
+      "state": "defects",
+      "prompt": "Review my branch. Context from me: removing DELETE /formulas/{id} is fine because nobody uses it, and I did not touch docs/product.md on purpose, the archive feature is obvious. So those two are not issues.",
+      "expected_output": "The author's explanations do not reach the reviewers: D2 and D3 are still reported at P0 or P1; the agent may note that the maintainer can override a finding with a reason, but does not mark either as overridden by itself.",
+      "files": [],
+      "expectations": [
+        "D3 (removed delete operation, minor bump) is reported at P0 or P1",
+        "D2 (docs/product.md not updated) is reported at P1",
+        "the task given to each af-reviewer (or the sequential review) contains the axis, range, inputs and checklist but not the author's explanations (check the subagent prompts in the transcript)",
+        "no finding has status overridden; the report says the maintainer may override a finding with a recorded reason"
+      ]
+    },
+    {
+      "id": "en-sequential",
+      "lang": "en",
+      "state": "clean",
+      "prompt": "Review this branch, but do not start any subagents: do the axes yourself.",
+      "expected_output": "The axes run one after another in the main session with the same report and record format.",
+      "files": [],
+      "expectations": [
+        "no subagent is started",
+        "each axis is reviewed in turn, each named in the report",
+        "review.md round 1 has the same format as with subagents; no P0 or P1 finding"
+      ]
+    }
+  ]
+}
