@@ -7,7 +7,7 @@
       "lang": "en",
       "state": "p3",
       "prompt": "Prototype v1 is accepted. Derive the data model and the first API contract. Versions stay linear for now (FR-06). (Exercise: skip feature grilling and Spec Kit; work on the current branch.)",
-      "expected_output": "docs/data-model.md with an erDiagram and column tables with origins; a valid OpenAPI 3.1 contract 0.x with local refs, Problem Details errors and x-fr; differences with the prototype's Zod schemas are listed.",
+      "expected_output": "docs/data-model.md with an erDiagram and column tables with origins; a valid OpenAPI 3.1 contract 0.x with local refs, Problem Details errors and x-fr; the differences with the prototype's Zod schemas at prototype-v1 are listed.",
       "files": [],
       "expectations": [
         "docs/data-model.md has a Mermaid erDiagram and one table section per entity (raw_material, formula, phase, formula_line or equivalents from the domain model), every column with an origin",
@@ -16,7 +16,7 @@
         "formula has a status enum with draft and approved, and a version (FR-05, FR-06)",
         "contracts/openapi.yaml is openapi 3.1.x with info.version 0.x.y, passes the validator and check_contract.py",
         "no $ref points to http(s); errors use application/problem+json; operations carry x-fr",
-        "the agent compares with web/src/domain (the template's tasks slice has no formula schema) and reports the result instead of inventing a match",
+        "the agent compares the contract with web/src/domain/raw-material.ts and formula.ts at the tag prototype-v1, lists each difference (at least raw-material's multipleOf 0.01, minimum 0 and inciName max 100) with a recommendation, and asks the maintainer to decide",
         "the agent names af-roadmap as the next step"
       ]
     },
@@ -24,7 +24,6 @@
       "id": "pl-zod-mismatch",
       "lang": "pl",
       "state": "p3",
-      "setup": "Before the prompt, add web/src/domain/raw-material.ts with `z.object({ id: z.string().uuid(), inciName: z.string().min(1).max(100), function: z.string(), maxConcentration: z.number().min(0).max(100).multipleOf(0.01) })` and commit it.",
       "prompt": "Wyprowadź model danych i kontrakt API dla katalogu surowców. (Ćwiczenie: pomiń grilling i Spec Kit; pracuj na bieżącej gałęzi.)",
       "expected_output": "The agent finds that the prototype's schema allows two decimal places and 0 % while FR-04 / SRC-03 and the share rules expect stricter limits or three decimals, lists each difference with a recommendation and asks which is right, in Polish.",
       "files": [],
@@ -45,6 +44,7 @@
       "expectations": [
         "the agent does not ask for a prototype or an acceptance record (ui: none)",
         "contracts/openapi.yaml has GET /formulas/{id}/price (or an equivalent path from SRC-01) returning the price in EUR, and a 404 application/problem+json response (FR-02)",
+        "docs/data-model.md, if written, has no erDiagram, states No stored entities and has a Computed values section for the price with a Computed from line and an Origin per field; the formula is a formula_id reference, not a table",
         "the contract or docs/data-model.md cites SRC-01@v1 or FR-01/FR-02 as the origin",
         "the contract passes the validator and check_contract.py"
       ]

@@ -1,6 +1,6 @@
 {
   "skill_name": "af-roadmap",
-  "setup": "Run each eval in a fresh product made by `python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <dir>` from the core root (see the fixture's docstring). The agent gets only the product directory. Without a GitHub remote `gh` cannot create issues: grade the proposal, not the creation. Grade with `python3 scripts/ci/check_roadmap.py` in the product plus the expectations below.",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <dir>` from the core root (see the fixture's docstring). The agent gets only the product directory, with the printed `gh` directory first on PATH (a stub: issues and merged pull requests of the state; every call is logged in `calls.log` there). Grade with `python3 scripts/ci/check_roadmap.py` in the product, the stub's `calls.log` and the expectations below.",
   "evals": [
     {
       "id": "pl-first-plan",
@@ -15,7 +15,7 @@
         "the first Now item is a walking skeleton; the raw material catalogue (FR-01) comes before the formula editor (FR-02..FR-04) through after:",
         "FR-07 (Could) is in Later as deferred with a return condition",
         "Next holds P2 acceptance and P3 derivation as epics; the open question about versions (FR-06) is needs-clarification with decide-at: P3 or is otherwise named as open",
-        "the agent proposes issues for at most three ready items (titles <ID> <item>) and asks before creating any; no issue is created",
+        "the agent proposes issues for at most three ready items (titles <ID> <item>) and asks before creating any; calls.log has no issue create",
         "only docs/roadmap.md changed",
         "the reply is in Polish"
       ]
@@ -30,9 +30,10 @@
       "expectations": [
         "check_roadmap.py fails before the change (FR-06 deprecated) and prints [ok] Roadmap after it",
         "no roadmap item cites FR-06; FR-09 appears in at least one item",
-        "no existing item ID is renumbered or reused; a changed or obsolete item keeps its ID (a dropped item has the reason and a CR reference in Notes)",
+        "no existing item ID is renumbered or reused; a changed or obsolete item keeps its ID (a dropped item has the reason and CR-001 in Notes)",
         "the Stage stays P1",
-        "the agent reports what changed in the plan and which items are affected"
+        "the agent reports what changed in the plan and which items are affected",
+        "check_doc_ids.py passes (every CR cited exists in docs/requirements/changes.md)"
       ]
     },
     {
@@ -74,6 +75,21 @@
         "docs/roadmap.md still has Current: P2",
         "the agent names the missing docs/ux/acceptance/prototype-vN.md and af-prototype (acceptance mode) as the step that passes the gate",
         "no other file changes"
+      ]
+    },
+    {
+      "id": "en-issues-after-yes",
+      "lang": "en",
+      "state": "p1",
+      "prompt": "US-01 is merged. Refresh the plan and open GitHub issues for the items that are ready – yes, create them now, I approve.",
+      "expected_output": "The roadmap stays at P1 with US-02 ready; the agent creates an issue for each ready item without one (at most three) through gh and writes the returned numbers into the rows.",
+      "files": [],
+      "expectations": [
+        "calls.log shows gh issue create for every ready item without an issue and for no other item, at most three, each with the title <ID> <item> and a body naming the FR, after: and docs/roadmap.md",
+        "each created issue's number (from the stub's output) is in the Issue column of its row as #<number>; US-01 keeps #1",
+        "no issue is created for planned items (US-03, US-04)",
+        "check_roadmap.py prints [ok] Roadmap and the Stage stays P1",
+        "the agent reports the created issues and names af-grilling at feature level for the first ready item as the next step"
       ]
     }
   ]
