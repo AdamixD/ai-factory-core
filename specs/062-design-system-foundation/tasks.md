@@ -38,17 +38,17 @@ e2e); the skill is tested by evals.
 
 ## Phase 6: User Story 5 – agents build UI from the catalogue (P2)
 
-- [ ] T017 [US5] Write `skills/af-ui/SKILL.md` (`metadata.scope: "stack:react"`; catalogue index first, compose, tokens only, never write primitives, icons, tokens or catalogue files, missing component → core request, reference slice, lint and e2e) (FR-010)
+- [X] T017 [US5] Write `skills/af-ui/SKILL.md` (`metadata.scope: "stack:react"`; catalogue index first, compose, tokens only, never write primitives, icons, tokens or catalogue files, missing component → core request, reference slice, lint and e2e) (FR-010)
 - [ ] T018 [US5] Write `skills/af-ui/evals/evals.json` (form screen; missing date picker; "make the button pink"; PL and EN), run them by hand and record results in `specs/062-design-system-foundation/evals-results.md` (FR-010, SC-005)
 
 ## Phase 7: User Story 6 – tokens ready for design tools (P3)
 
-- [ ] T019 [US6] Core CI: `Template smoke` writes `design-tokens.json` with `npm run tokens -- --dtcg` and uploads it as an artefact (actions pinned by SHA) (FR-011)
+- [X] T019 [US6] Core CI: `Template smoke` writes `design-tokens.json` with `npm run tokens -- --dtcg` and uploads it as an artefact (actions pinned by SHA) (FR-011)
 
 ## Phase 8: Polish and cross-cutting
 
-- [ ] T020 Core CI `Init smoke`: assert catalogue files, index and lock in the `react` product and their absence in the `--ui none` product, and the managed sidecars (spec US1 AS1, US2 AS4)
-- [ ] T021 Write ADR-0031 and ADR-0032 (proposed), add their rows to `docs/adr/README.md`, add FR-20 (proposed) to `docs/requirements/requirements.md` (FR-013)
+- [X] T020 Core CI `Init smoke`: assert catalogue files, index and lock in the `react` product and their absence in the `--ui none` product, and the managed sidecars (spec US1 AS1, US2 AS4)
+- [X] T021 Write ADR-0031 and ADR-0032 (proposed), add their rows to `docs/adr/README.md`, add FR-20 (proposed) to `docs/requirements/requirements.md` (FR-013)
 - [ ] T022 Update `docs/tech.md` (pins with version, commit, date; catalogue authoring and upgrade; token pipeline; checks), `docs/structure.md`, `AGENTS.md`, `stacks/react/sections/tech.md` and `structure.md` (FR-012, FR-013)
 - [ ] T023 Run every check in `AGENTS.md`, Init smoke and Template smoke locally; fix failures (SC-006)
 - [ ] T024 Review with `af-code-review` (record in `specs/062-design-system-foundation/review.md`), then `af-pr`; push, open and merge only with the maintainer's yes, merge through `af-merge`

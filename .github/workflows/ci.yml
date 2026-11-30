@@ -142,6 +142,8 @@ jobs:
           test -f .claude/skills/af-code-review/references/axis-data.md
           test -f .claude/skills/af-pr/SKILL.md
           test -f .github/pull_request_template.md
+          # no UI stack: no catalogue, lock or organisation tokens (ADR-0031)
+          test ! -e .factory/ui.lock.json && test ! -e .factory/design && test ! -e web
           grep -q '"docs/data-model.md"' .factory/file-classes.json
           python3 scripts/ci/check_doc_ids.py
           python3 scripts/ci/check_sources.py
@@ -175,6 +177,28 @@ jobs:
           .specify/scripts/bash/resolve-template.sh spec-template --json | grep -qF '## Sources'
           grep -q '"bundle_id": "ai-factory-react"' .specify/bundle-records.json
           grep -q '"bundle_id": "ai-factory"' .specify/bundle-records.json
+      - name: The react product has the UI catalogue, its index and lock, and the organisation tokens (FR-20, ADR-0031)
+        working-directory: ${{ runner.temp }}/ai-factory-smoke-web
+        run: |
+          test -f web/src/components/ui/button.tsx
+          test -f web/src/components/ui/theme-provider.tsx
+          grep -q '`@/components/ui/dialog`' web/src/components/ui/README.md
+          test -f web/src/styles/globals.css && test -f web/src/styles/tokens.css
+          test -f .factory/design/DESIGN.md
+          test -f .factory/design/tokens/dark.tokens.json && test -f .factory/design/tokens/motion.tokens.json
+          test -f scripts/ci/check_catalogue_changes.py && grep -q 'name: Catalogue' .github/workflows/react.yml
+          test -f .claude/skills/af-ui/SKILL.md
+          # no product tokens: the only DESIGN.md is the managed one
+          test "$(find . -name DESIGN.md -not -path './.factory/design/*' -not -path './node_modules/*' | wc -l)" -eq 0
+          python3 - <<'PY'
+          import hashlib, json, pathlib
+          lock = json.loads(pathlib.Path(".factory/ui.lock.json").read_text())
+          owned = sorted(str(p) for d in ("web/src/components/ui", "web/src/styles") for p in pathlib.Path(d).rglob("*") if p.is_file())
+          assert sorted(lock["files"]) == owned, "lock and files differ"
+          bad = [p for p, h in lock["files"].items() if hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest() != h]
+          assert not bad, bad
+          print(f"ui.lock.json: {len(owned)} files match")
+          PY
 
   template-smoke:
     name: Template smoke
@@ -191,6 +215,15 @@ jobs:
         run: uv run generator/factory_init.py --product smoke --ui web --stack react --skip-speckit "$RUNNER_TEMP/react-smoke"
       - name: The stack's smoke commands pass in web/ (ADR-0024)
         run: uv run generator/stack_smoke.py --stack react "$RUNNER_TEMP/react-smoke"
+      - name: Export the organisation tokens in the DTCG format (ADR-0031)
+        working-directory: ${{ runner.temp }}/react-smoke/web
+        run: npm run tokens -- --dtcg "$RUNNER_TEMP/design-tokens.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: design-tokens-dtcg
+          path: ${{ runner.temp }}/design-tokens.json
+          retention-days: 7
+          if-no-files-found: error
 
   shell-scripts:
     name: Shell scripts
