@@ -123,6 +123,12 @@ describe("catalogue rules of the stack", () => {
     );
   });
 
+  it("does not take font-black for a colour", async () => {
+    expect(
+      await rulesFor("src/features/tasks/Probe.tsx", 'export const A = () => <p className="font-black">x</p>;\n'),
+    ).not.toContain("better-tailwindcss/no-restricted-classes");
+  });
+
   it("keeps the token rules inside the catalogue", async () => {
     expect(await rulesFor("src/components/ui/probe.tsx", 'export const accent = "#ff0000";\n')).toContain(
       "no-restricted-syntax",

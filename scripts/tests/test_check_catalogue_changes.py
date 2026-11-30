@@ -110,13 +110,20 @@ class CatalogueChanges(unittest.TestCase):
         self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 0)
 
     def test_weakened_lint_script_fails(self) -> None:
-        self.write("web/package.json", self.package("eslint . && node scripts/check-licenses.mjs"))
-        self.git("add", "-A")
-        self.git("commit", "-q", "-m", "feat: #2 faster lint")
-        done = self.run_check("--head-branch", "feat/2-x")
-        self.assertEqual(done.returncode, 1)
-        self.assertIn("node scripts/tokens.mjs --check", done.stderr)
-        self.assertIn("node scripts/check-catalogue.mjs", done.stderr)
+        for lint in (
+            "eslint . && node scripts/check-licenses.mjs",
+            LINT.replace("node scripts/check-catalogue.mjs", "node scripts/check-catalogue.mjs || true"),
+            LINT.replace("--max-warnings=0", "--max-warnings=9999"),
+            LINT + "; true",
+        ):
+            with self.subTest(lint=lint):
+                self.git("reset", "-q", "--hard", "develop")
+                self.write("web/package.json", self.package(lint))
+                self.git("add", "-A")
+                self.git("commit", "-q", "-m", "feat: #2 faster lint")
+                done = self.run_check("--head-branch", "feat/2-x")
+                self.assertEqual(done.returncode, 1)
+                self.assertIn("the lint script must be", done.stderr)
 
     def test_sync_branch_passes(self) -> None:
         self.change("web/src/components/ui/button.tsx", ".factory/ui.lock.json")
@@ -124,11 +131,17 @@ class CatalogueChanges(unittest.TestCase):
         self.assertEqual(done.returncode, 0)
         self.assertIn("skipped", done.stdout)
 
-    def test_main_target_skipped(self) -> None:
+    def test_release_into_main_skipped(self) -> None:
         self.change("web/src/components/ui/button.tsx")
         done = self.run_check("--target-branch", "main", "--head-branch", "develop")
         self.assertEqual(done.returncode, 0)
         self.assertIn("skipped", done.stdout)
+
+    def test_hotfix_into_main_is_checked(self) -> None:
+        self.change("web/src/components/ui/button.tsx", ".factory/ui.lock.json")
+        done = self.run_check("--target-branch", "main", "--head-branch", "hotfix/9-x")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("web/src/components/ui/button.tsx", done.stderr)
 
     def test_change_on_the_base_after_branching_is_not_counted(self) -> None:
         self.change("web/src/features/tasks/TasksPage.tsx")
@@ -136,6 +149,16 @@ class CatalogueChanges(unittest.TestCase):
         self.change("web/src/components/ui/button.tsx")  # e.g. a sync merged into develop
         self.git("switch", "-q", "feat/2-x")
         self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 0)
+
+    def test_lint_matches_the_template(self) -> None:
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("check_catalogue_changes", CHECK)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        template = json.loads((CHECK.parents[2] / "stacks/react/template/package.json").read_text(encoding="utf-8"))
+        self.assertEqual(module.LINT, template["scripts"]["lint"])
+        self.assertEqual(LINT, module.LINT)
 
     def test_bad_base_is_a_usage_error(self) -> None:
         self.assertEqual(self.run_check("--base", "no-such-ref").returncode, 2)

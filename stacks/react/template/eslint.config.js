@@ -52,7 +52,7 @@ const restrictedImports = [
   {
     group: [
       "@mui/*", "@mantine/*", "@chakra-ui/*", "@heroui/*", "antd", "antd/*", "@fluentui/*", "react-bootstrap",
-      "react-bootstrap/*", "@headlessui/*", "react-aria-components", "react-aria", "@ark-ui/*", "@coss/*", "@radix-ui/themes",
+      "react-bootstrap/*", "@headlessui/*", "react-aria-components", "react-aria", "@ark-ui/*", "@coss/*",
       "sonner", "vaul", "cmdk",
     ],
     message: `Other UI libraries are not used. ${CATALOGUE}`,
@@ -109,7 +109,7 @@ export default tseslint.config(
           restrict: [
             { pattern: "\\[.*\\]", message: "Arbitrary values bypass the design tokens; use a theme class." },
             {
-              pattern: "^(.*:)?[a-z-]+-(black|white)(/.*)?$",
+              pattern: "^(.*:)?(bg|text|border|ring|outline|fill|stroke|from|via|to|divide|placeholder|caret|accent|decoration|shadow)(-[a-z]+)?-(black|white)(/.*)?$",
               message: "Black and white are reserved for catalogue overlays; use a semantic token class.",
             },
           ],

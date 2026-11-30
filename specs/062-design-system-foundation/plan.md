@@ -204,3 +204,13 @@ stack (D) → CI check, skill, docs (E) → all checks, Init smoke, Template smo
   transitions from the tokens, so components without explicit classes follow them too.
 - **DTCG export** groups colours as `light.color` and `dark.color`; DTCG 2025.10 has no mode
   construct.
+- **No `motion` pin yet.** FR-012 lists `motion` among the pins, but no v0 component uses it
+  (research R1); lint already confines it to the catalogue. Its pin (14.14.0 in the vault
+  research) is added with the first catalogue component that needs it (#63).
+- **Protected lint.** The `Catalogue` job also protects `web/eslint.config.js` and requires
+  the `lint` script of `web/package.json` to stay exactly the stack's; it checks hotfix pull
+  requests into `main` too (only a release from `develop` is skipped). A `sync/` branch is
+  trusted by name until product sync (F2.3) can verify it (ADR-0031, consequences).
+- **Catalogue showcase.** `src/app/CatalogueShowcase.tsx` (at `/#catalogue`) and
+  `e2e/catalogue.spec.ts` render every catalogue component and scan each state with axe in
+  both modes (US4); `skills/af-prototype/references/build.md` points features at `af-ui`.

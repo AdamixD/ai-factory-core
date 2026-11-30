@@ -11,6 +11,8 @@ type ThemeContextValue = {
   theme: Theme
   resolvedTheme: ResolvedTheme
   setTheme: (theme: Theme) => void
+  // false when session storage refused the choice: it then lasts until a reload
+  persisted: boolean
 }
 
 const STORAGE_KEY = "ai-factory-theme"
@@ -35,6 +37,7 @@ function systemTheme(): ResolvedTheme {
 function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = React.useState<Theme>(storedTheme)
   const [system, setSystem] = React.useState<ResolvedTheme>(systemTheme)
+  const [persisted, setPersisted] = React.useState(true)
   const resolvedTheme = theme === "system" ? system : theme
 
   React.useEffect(() => {
@@ -55,16 +58,16 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
     try {
       if (next === "system") window.sessionStorage.removeItem(STORAGE_KEY)
       else window.sessionStorage.setItem(STORAGE_KEY, next)
-    } catch (error) {
-      // storage unavailable: the choice still applies until the page reloads
-      console.warn("The colour mode could not be kept for the session.", error)
+      setPersisted(true)
+    } catch {
+      setPersisted(false)
     }
     setThemeState(next)
   }, [])
 
   const value = React.useMemo(
-    () => ({ theme, resolvedTheme, setTheme }),
-    [theme, resolvedTheme, setTheme]
+    () => ({ theme, resolvedTheme, setTheme, persisted }),
+    [theme, resolvedTheme, setTheme, persisted]
   )
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }

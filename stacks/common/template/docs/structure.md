@@ -20,8 +20,9 @@
 ├── .specify/            Spec Kit at the pin with core's extension, presets and bundles
 │                        (never edited by hand), except memory/constitution.md: the
 │                        product's constitution (amend with /speckit-constitution)
-├── .factory/            profile (factory.yaml), Spec Kit pin, design/DESIGN.md of the
-│                        organisation (managed, UI products)
+├── .factory/            profile (factory.yaml), Spec Kit pin; in UI products the
+│                        organisation tokens design/DESIGN.md and design/tokens/ and the
+│                        UI catalogue lock ui.lock.json (managed by ai-factory-core)
 ├── .claude/             generated rules and skills, settings (managed)
 ├── .github/             workflows (managed), pull request template
 ├── scripts/             CI checks, merge train, hooks (managed)

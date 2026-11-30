@@ -53,6 +53,11 @@ e2e); the skill is tested by evals.
 - [ ] T023 Run every check in `AGENTS.md`, Init smoke and Template smoke locally; fix failures (SC-006)
 - [ ] T024 Review with `af-code-review` (record in `specs/062-design-system-foundation/review.md`), then `af-pr`; push, open and merge only with the maintainer's yes, merge through `af-merge`
 
+## Added during implementation
+
+- [X] T025 [US4] Catalogue showcase `src/app/CatalogueShowcase.tsx` at `/#catalogue` and `e2e/catalogue.spec.ts` (every component, each state, axe in light and dark) (FR-009, review R1-2)
+- [X] T026 [US5] Point the feature layer of `skills/af-prototype/references/build.md` at `af-ui` (FR-010)
+
 ## Dependencies
 
 Phase 1 → Phase 2 → Phases 3–7 (T009–T011 and T012–T014 can run in parallel; T015 needs T004

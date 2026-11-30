@@ -295,3 +295,5 @@ spacing and motion token in light and dark.
 | https://github.com/motiondivision/motion | 14.14.0, `f95ab9418d9524b906c8681994b95d15cb03d5fc`, 2026-11-13 | motion inside the catalogue |
 | https://github.com/cosscom/ui | `106c20b6`, 2026-11-26 | spike variant, source of variants |
 | https://github.com/google-labs-code/design.md | npm 0.4.0, 2026-07-27 | token format and export |
+| `@fontsource-variable/geist` | npm 5.3.0, 2026-07-19, fontsource/font-files `02b28c06`; vault note "fontsource-geist" (research-agent, 2026-11-30) | the organisation font |
+| https://github.com/actions/upload-artifact | v7.0.2, `cf430e030ddbb5b0abf93d22962f4752f3646cd9`, 2026-10-07; vault note "actions-upload-artifact" (research-agent, 2026-11-30) | DTCG artefact in core CI |

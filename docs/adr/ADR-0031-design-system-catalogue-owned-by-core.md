@@ -75,6 +75,9 @@ channel and makes every deviation a failing check.
   migrated.
 - Bad: GitHub Free cannot enforce required checks on private repositories: a pull
   request that removes the `Catalogue` job is caught by review, not by CI.
+- Bad: a branch named `sync/…` skips the `Catalogue` job, and the lock check then only
+  proves that files and lock agree; until product sync (F2.3) verifies the content
+  against a core tag, a hand-made `sync/` branch is caught only in review.
 - Neutral: the lock proves the files equal core's copy, not who wrote core's copy;
   provenance comes from core's own review and merge train.
 
