@@ -4,6 +4,7 @@
 schema: 1
 file-classes:
   contract: ["contracts/**"]
+  data: ["docs/data-model.md", "docs/domain-model.md"]
 # Managed files outside skills: core path -> product path. `factory init` copies
 # them until product sync owns them (F2.3, ADR-0021).
 managed:

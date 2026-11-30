@@ -7,9 +7,9 @@ skills are tested by evals.
 
 ## Phase 1: Foundation (blocks the user stories)
 
-- [ ] T001 Add file class `data` to `FILE_CLASSES` in `generator/factory/policies.py` and `data` globs to `stacks/common/stack.yaml` (FR-010)
-- [ ] T002 Render `.factory/file-classes.json` in `generator/factory/targets/claude.py` (render + existing) (plan §4)
-- [ ] T003 [P] Generator tests: class `data` in `stack.yaml` and `applies-to`, `.factory/file-classes.json` for core and for a react product, `--check` drift, in `generator/tests/`
+- [x] T001 Add file class `data` to `FILE_CLASSES` in `generator/factory/policies.py` and `data` globs to `stacks/common/stack.yaml` (FR-010)
+- [x] T002 Render `.factory/file-classes.json` in `generator/factory/targets/claude.py` (render + existing) (plan §4)
+- [x] T003 [P] Generator tests: class `data` in `stack.yaml` and `applies-to`, `.factory/file-classes.json` for core and for a react product, `--check` drift, in `generator/tests/`
 
 ## Phase 2: User Story 1 – review before a pull request (P1)
 
