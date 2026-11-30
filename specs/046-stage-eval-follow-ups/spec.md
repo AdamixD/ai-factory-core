@@ -321,3 +321,13 @@ skills themselves work without it.
   template; it is not a reference implementation.
 - Updating `docs/data-model.md` and the contract after a change request at P4 is a
   later feature.
+
+## Sources
+
+| Source | Reference | Used for |
+|---|---|---|
+| #46 | issue body, 2026-11-30 | scope and grilling decisions |
+| spec 041 | `specs/041-stage-skills-p0-p3/evals-results.md`, section Findings | the four follow-ups |
+| FR-06, FR-14, FR-15, FR-16, NFR-02, NFR-05 | requirements register | register, roadmap, acceptance, derivation, ID rules |
+| ADR-0003, ADR-0007, ADR-0019, ADR-0025 | Decision Outcome | union merge, ID format, lean path, product stages |
+| `skills/af-requirements`, `af-roadmap`, `af-prototype`, `af-derive-model`, `af-grilling` | SKILL.md and `references/` at `9d9614d` | the formats and steps changed here |
