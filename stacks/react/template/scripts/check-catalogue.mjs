@@ -78,7 +78,7 @@ export function checkCatalogue(root) {
   } catch (error) {
     if (error?.code !== "ENOENT") throw error; // no index.html: nothing to check
   }
-  if (/<style[\s>]/i.test(html) || /<link[^>]*rel=["']?stylesheet/i.test(html)) {
+  if (/<style[\s>]/i.test(html) || /<link\b[^>]*\brel\s*=\s*["']?[^"'>]*stylesheet/i.test(html)) {
     problems.push("web/index.html: a <style> element or a stylesheet link; styles come only from web/src/styles/");
   }
   return problems.sort();

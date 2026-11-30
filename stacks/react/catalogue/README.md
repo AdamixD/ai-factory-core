@@ -2,7 +2,8 @@
 
 The organisation's UI components (FR-20, ADR-0031, ADR-0032): shadcn/ui on Base UI in the
 style `base-rhea`, icons from `lucide-react`, motion from the motion tokens. Products receive
-every file here through `factory init` as `web/src/components/ui/` with a lock of their hashes
+every file here through `factory init` in `web/src/components/ui/` (components) and
+`web/src/styles/` (stylesheet) with a lock of their hashes
 (`.factory/ui.lock.json`); products never change them. Only core changes the catalogue.
 
 - `registry.json`: the catalogue in shadcn registry format: one item per component with a

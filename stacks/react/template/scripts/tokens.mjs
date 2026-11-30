@@ -233,7 +233,8 @@ export function renderDtcg(tokens) {
 // ---- contrast (WCAG 2.1) -------------------------------------------------------------------
 
 /** Gamma-encoded sRGB channels (0..1) of an OKLCH colour, gamut-clipped. */
-export function srgb({ components: [L, C, H] }) {
+export function srgb(colour) {
+  const [L, C, H] = colour.components;
   const a = C * Math.cos((H * Math.PI) / 180);
   const b = C * Math.sin((H * Math.PI) / 180);
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;

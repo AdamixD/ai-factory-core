@@ -84,6 +84,11 @@ Adds FR-20 and ADR-0031, ADR-0032 (proposed).
 - AC US1/3, FR-003, SC-001 and FR-20: a release pull request from `develop` into `main` is not
   checked by `Catalogue`, because it carries `sync/` updates that were merged into `develop`; a hotfix into
   `main` is checked (review round 2 and 3, R2-1, R3-2).
+- FR-003 and FR-20 (reach of the check): besides the catalogue, the stylesheet and the lock,
+  the `Catalogue` job fails a pull request that changes `.factory/design/`, the enforcing
+  scripts, `web/eslint.config.js` or `.github/workflows/react.yml`, or any npm script of
+  `web/package.json` (lint runs with `--no-inline-config`), so a product cannot switch the
+  rules off or add scripts (review rounds 1–9).
 - FR-012: `motion` is not pinned in this feature, since no v0 component uses it; lint already
   confines it to the catalogue, and its pin comes with the first component that needs it (#63)
   (R2-5, R3-5).

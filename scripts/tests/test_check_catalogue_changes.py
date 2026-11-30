@@ -127,7 +127,7 @@ class CatalogueChanges(unittest.TestCase):
                 self.git("commit", "-q", "-m", "feat: #2 faster lint")
                 done = self.run_check("--head-branch", "feat/2-x")
                 self.assertEqual(done.returncode, 1)
-                self.assertIn("the lint script must be", done.stderr)
+                self.assertIn("the script `lint` must be", done.stderr)
 
     def test_added_lifecycle_script_fails(self) -> None:
         for name in ("prelint", "postinstall", "prepare"):

@@ -88,8 +88,15 @@ describe("catalogue lock check", () => {
   it("fails on styles in index.html", () => {
     write("web/index.html", "<html><head><style>:root{--primary:red}</style></head></html>\n");
     expect(checkCatalogue(root)).toEqual([expect.stringMatching(/index\.html: a <style> element/)]);
-    write("web/index.html", '<html><head><link rel="stylesheet" href="/brand.css"></head></html>\n');
-    expect(checkCatalogue(root)).toHaveLength(1);
+    for (const link of [
+      '<link rel="stylesheet" href="/brand.css">',
+      '<link rel = "stylesheet" href="/brand.css">',
+      '<link href="/brand.css" rel="alternate stylesheet">',
+      "<link rel=stylesheet href=/brand.css>",
+    ]) {
+      write("web/index.html", `<html><head>${link}</head></html>\n`);
+      expect(checkCatalogue(root), link).toHaveLength(1);
+    }
   });
 
   it("accepts the template's index.html", () => {

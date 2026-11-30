@@ -75,7 +75,7 @@ def protected(path: str) -> bool:
     return path.startswith(PROTECTED_DIRS) or path in PROTECTED_FILES
 
 
-def lint_problems(head: str) -> list[str]:
+def script_problems(head: str) -> list[str]:
     """Why the `scripts` of `web/package.json` at `head` are not the stack's (empty when they are)."""
     try:
         package = json.loads(git("show", f"{head}:{PACKAGE}"))
@@ -84,11 +84,9 @@ def lint_problems(head: str) -> list[str]:
     scripts = package.get("scripts") if isinstance(package, dict) else None
     scripts = scripts if isinstance(scripts, dict) else {}
     problems = []
-    if scripts.get("lint") != LINT:
-        problems.append(f"{PACKAGE}: the lint script must be `{LINT}`, found `{scripts.get('lint')}`")
     for name in sorted(set(scripts) | set(SCRIPTS)):
-        if name != "lint" and scripts.get(name) != SCRIPTS.get(name):
-            expected, found = SCRIPTS.get(name), scripts.get(name)
+        expected, found = SCRIPTS.get(name), scripts.get(name)
+        if found != expected:
             problems.append(f"{PACKAGE}: the script `{name}` must be `{expected}`, found `{found}`")
     return problems
 
@@ -115,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{PREFIX} git {' '.join(exc.cmd[1:])} failed: {exc.stderr.strip()}", file=sys.stderr)
         return 2
     touched = sorted(path for path in changed if protected(path))
-    weakened = lint_problems(args.head) if PACKAGE in changed else []
+    weakened = script_problems(args.head) if PACKAGE in changed else []
     if weakened:
         for problem in weakened:
             print(f"{PREFIX} {problem}", file=sys.stderr)

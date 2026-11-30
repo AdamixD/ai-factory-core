@@ -76,7 +76,9 @@ const rawElements = [
 const styleElements = [
   { selector: "JSXOpeningElement[name.name='style']", element: "<style>" },
   {
-    selector: "JSXOpeningElement[name.name='link']:has(JSXAttribute[name.name='rel'][value.value=/stylesheet/i])",
+    // rel="…", rel={"…"} or rel={`…`} that names a stylesheet
+    selector:
+      "JSXOpeningElement[name.name='link']:has(JSXAttribute[name.name='rel'] :matches(Literal[value=/stylesheet/i], TemplateElement[value.raw=/stylesheet/i]))",
     element: '<link rel="stylesheet">',
   },
 ].map(({ selector, element }) => ({

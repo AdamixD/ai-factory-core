@@ -4,7 +4,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { build, contrast, over, parseOklch, readDesign, renderCss, renderDtcg } from "./scripts/tokens.mjs";
+import { build, contrast, luminance, over, parseOklch, readDesign, renderCss, renderDtcg, srgb } from "./scripts/tokens.mjs";
 
 const tokens = readDesign();
 
@@ -45,6 +45,36 @@ const FOCUS_PAIRS: Array<[string, string]> = [
   ["ring", "card"],
   ["sidebar-ring", "sidebar"],
 ];
+
+describe("contrast maths (reference values)", () => {
+  const white = parseOklch("oklch(1 0 0)");
+  const black = parseOklch("oklch(0 0 0)");
+  // sRGB red #ff0000 is oklch(0.627955 0.257683 29.2339) (Björn Ottosson's OKLab reference)
+  const red = parseOklch("oklch(0.627955 0.257683 29.2339)");
+
+  it("converts OKLCH to sRGB", () => {
+    for (const [value, expected] of [
+      [white, [1, 1, 1]],
+      [black, [0, 0, 0]],
+      [red, [1, 0, 0]],
+    ] as const) {
+      srgb(value).forEach((channel: number, i: number) => expect(channel).toBeCloseTo(expected[i], 3));
+    }
+  });
+
+  it("computes WCAG luminance and contrast", () => {
+    expect(luminance(white)).toBeCloseTo(1, 4);
+    expect(luminance(red)).toBeCloseTo(0.2126, 3);
+    expect(contrast(white, black)).toBeCloseTo(21, 3);
+    expect(contrast(red, white)).toBeCloseTo(4, 1); // #ff0000 on white is 3.998:1
+  });
+
+  it("composites a translucent colour over a background", () => {
+    const halfBlack = over(black, 0.5, white);
+    halfBlack.rgb.forEach((channel: number) => expect(channel).toBeCloseTo(0.5, 6));
+    expect(luminance(halfBlack)).toBeCloseTo(0.214, 3); // sRGB 50 % grey
+  });
+});
 
 describe("organisation tokens", () => {
   it("tokens.css is generated from the managed design files", () => {
