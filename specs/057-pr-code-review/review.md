@@ -59,8 +59,8 @@ Axes: spec, standards
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P2 | standards | skills/af-code-review/evals/fixture.py | – | Patches by `str.replace` (gh stub, seeded defects, mock handler) fail silently when the pattern is missing. | open |
-| R4-2 | P3 | standards | skills/af-code-review/evals/fixture.py | – | The af-roadmap fixture is imported as module `fixture` by path order; an explicit load by path would be clearer. | open |
+| R4-1 | P2 | standards | skills/af-code-review/evals/fixture.py | – | Patches by `str.replace` (gh stub, seeded defects, mock handler) fail silently when the pattern is missing. | fixed in `a7ed85f` |
+| R4-2 | P3 | standards | skills/af-code-review/evals/fixture.py | – | The af-roadmap fixture is imported as module `fixture` by path order; an explicit load by path would be clearer. | fixed in `a7ed85f` |
 | R4-3 | P3 | spec | specs/057-pr-code-review/plan.md:218 | FR-011 | Plan §7 and T010/T011 do not mention the `Co-Authored-By` trailers or `test_merge_pr_body.sh`. | open |
 
 Verdict: pass with remarks
@@ -73,8 +73,41 @@ Axes: spec, standards
 |---|---|---|---|---|---|---|
 | R5-1 | P1 | spec | specs/057-pr-code-review/tasks.md:52 | FR-005, FR-014 | T020 and T021 are marked done, but the rounds were not yet recorded in review.md. | fixed in `d0eb6be` |
 | R5-2 | P2 | spec | skills/af-code-review/SKILL.md:44 | plan §1 | The UI line triggers on any `source` glob; with a backend stack and `ui: web`, a backend-only change would report a skipped UI review. | open |
-| R5-3 | P2 | spec | skills/af-pr/SKILL.md:29 | FR-003 | On the lean path `af-pr` runs the review before drafting the description, so the description cannot be checked against the diff (axis-spec item 7). | open |
-| R5-4 | P2 | standards | skills/af-code-review/evals/fixture.py | – | Same as R4-1: patches by `str.replace` fail silently when the anchor is missing. | open |
-| R5-5 | P3 | standards | skills/af-code-review/references/review-record.md:44 | – | The rule omits that commits of the base after the round are allowed, as the check does. | open |
+| R5-3 | P2 | spec | skills/af-pr/SKILL.md:29 | FR-003 | On the lean path `af-pr` runs the review before drafting the description, so the description cannot be checked against the diff (axis-spec item 7). | fixed in `a7ed85f` |
+| R5-4 | P2 | standards | skills/af-code-review/evals/fixture.py | – | Same as R4-1: patches by `str.replace` fail silently when the anchor is missing. | fixed in `a7ed85f` |
+| R5-5 | P3 | standards | skills/af-code-review/references/review-record.md:44 | – | The rule omits that commits of the base after the round are allowed, as the check does. | fixed in `a242549` |
 
 Verdict: blocked
+
+## Round 6 – 2026-11-30 – `21856d0`
+
+Axes: spec, standards
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R6-1 | P2 | spec | skills/af-pr/evals/evals.json:86 | FR-012 | The `en-missing-review` expectation still says the review runs before drafting, the old order of `af-pr`. | fixed in `a242549` |
+| R6-2 | P2 | spec | skills/af-code-review/SKILL.md:59 | plan §1 | Same as R5-2: the UI line triggers on any `source` glob. Deferred by the maintainer (2026-11-30) to F1.6 PR 5, which adds `af-reviewer-ui` and owns the UI axis. | open |
+| R6-3 | P3 | spec | skills/af-pr/evals/evals.json:40 | FR-003 | `pl-lean-draft` has no expectation that the description is drafted before the review and given to it. | fixed in `a242549` |
+| R6-4 | P3 | spec | specs/057-pr-code-review/plan.md:152 | plan §2 | Plan §2 lists the old order of the `af-pr` steps. | fixed in `a242549` |
+| R6-5 | P3 | spec | scripts/tests/test_af_code_review_fixture.py | I | New test file not named by a task or the plan. | open |
+| R6-6 | P3 | standards | scripts/ci/check_review_record.py:52 | – | Same as R2-4: detection duplicated with `check_spec_artifacts.py`. | open |
+| R6-7 | P3 | standards | scripts/ci/check_review_record.py:119 | – | `diff-tree` output split on whitespace breaks paths with spaces. | fixed in `a242549` |
+| R6-8 | P3 | standards | .github/workflows/ci.yml:118 | – | The step name does not mention the eval fixture test it now runs. | fixed in `a242549` |
+
+Verdict: pass with remarks
+
+## Round 7 – 2026-11-30 – `a242549`
+
+Axes: spec, standards
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R7-1 | P2 | spec | skills/af-code-review/SKILL.md:60 | plan §1 | Same as R5-2 and R6-2: the "UI review: not run" line fires on any `source` glob, also for a backend-only change. Deferred by the maintainer (2026-11-30) to F1.6 PR 5 (`af-reviewer-ui` owns the UI axis). | open |
+| R7-2 | P3 | spec | specs/057-pr-code-review/plan.md:219 | FR-011 | Plan §7 and T010/T011 do not mention the `Co-Authored-By` trailers or `test_merge_pr_body.sh` (R4-3). | open |
+| R7-3 | P3 | spec | skills/af-pr/evals/evals.json:84 | AC US2/5 | The `expected_output` of `en-missing-review` still describes review first, then draft. | open |
+| R7-4 | P3 | spec | specs/057-pr-code-review/spec.md:137 | AC US2/5 | The User Story 2 narrative gives the old order (review, then draft). | open |
+| R7-5 | P3 | spec | scripts/tests/test_af_code_review_fixture.py | I | Same as R6-5: the test is not recorded in tasks.md or the plan. | open |
+| R7-6 | P3 | standards | scripts/ci/check_review_record.py:52 | – | Same as R2-4: detection and skip rules duplicated with `check_spec_artifacts.py`; kept on purpose, each managed check stands alone in products. | open |
+| R7-7 | P3 | standards | skills/af-code-review/evals/fixture.py:463 | – | The register split with a NUL sentinel is hard to follow; `partition` after `patch` would be clearer. | open |
+
+Verdict: pass with remarks
