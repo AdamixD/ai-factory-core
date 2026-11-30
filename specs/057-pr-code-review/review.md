@@ -31,7 +31,7 @@ Axes: spec, standards
 |---|---|---|---|---|---|---|
 | R2-1 | P2 | standards | scripts/ci/check_review_record.py:71 | – | Cells were split on every pipe, so an escaped `\|` inside a finding broke a valid record. | fixed in `d8ef197` |
 | R2-2 | P2 | spec | skills/af-pr/SKILL.md:30 | FR-008 | The skill did not say where a lean-path override and its reason are recorded. | fixed in `d8ef197` |
-| R2-3 | P2 | spec | specs/057-pr-code-review/review.md | FR-005 | Round 1 was addressed (`c9931ab`) but not yet recorded. | open |
+| R2-3 | P2 | spec | specs/057-pr-code-review/review.md | FR-005 | Round 1 was addressed (`c9931ab`) but not yet recorded. | fixed in `d0eb6be` |
 | R2-4 | P3 | standards | scripts/ci/check_review_record.py:20 | – | New-spec-directory detection and skip rules duplicate `check_spec_artifacts.py`; the two could drift. | open |
 | R2-5 | P3 | standards | scripts/tests/test_check_review_record.py | – | One test method covered two cases with an unchecked intermediate amend. | fixed in `d8ef197` |
 | R2-6 | P3 | spec | skills/af-code-review/SKILL.md:58 | plan §1 | The UI line triggers on any `source` glob, the plan says under the UI stack's directory (equivalent today: only `react` declares `source`). | open |
@@ -71,7 +71,7 @@ Axes: spec, standards
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R5-1 | P1 | spec | specs/057-pr-code-review/tasks.md:52 | FR-005, FR-014 | T020 and T021 are marked done, but the rounds were not yet recorded in review.md. | open |
+| R5-1 | P1 | spec | specs/057-pr-code-review/tasks.md:52 | FR-005, FR-014 | T020 and T021 are marked done, but the rounds were not yet recorded in review.md. | fixed in `d0eb6be` |
 | R5-2 | P2 | spec | skills/af-code-review/SKILL.md:44 | plan §1 | The UI line triggers on any `source` glob; with a backend stack and `ui: web`, a backend-only change would report a skipped UI review. | open |
 | R5-3 | P2 | spec | skills/af-pr/SKILL.md:29 | FR-003 | On the lean path `af-pr` runs the review before drafting the description, so the description cannot be checked against the diff (axis-spec item 7). | open |
 | R5-4 | P2 | standards | skills/af-code-review/evals/fixture.py | – | Same as R4-1: patches by `str.replace` fail silently when the anchor is missing. | open |
