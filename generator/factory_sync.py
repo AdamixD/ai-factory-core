@@ -10,9 +10,10 @@ Usage:
   uv run generator/factory_sync.py --check    fail if they differ from the sources
   uv run generator/factory_sync.py --target <product>   generate into a product (F1.6)
 
-Sources: policies/<domain>/POLICY.md, skills/af-*/, .factory/factory.yaml and
-stacks/<stack>/stack.yaml. Output: .claude/rules/af-*.md, .claude/skills/af-*/,
-CLAUDE.md (ADR-0017, ADR-0020). Exit code 0 = ok, 1 = errors or differences.
+Sources: policies/<domain>/POLICY.md, skills/af-*/, agents/af-*.md, .factory/factory.yaml
+and stacks/<stack>/stack.yaml. Output: .claude/rules/af-*.md, .claude/skills/af-*/,
+.claude/agents/af-*.md, CLAUDE.md (ADR-0017, ADR-0020, ADR-0029). Exit code 0 = ok,
+1 = errors or differences.
 """
 
 from __future__ import annotations

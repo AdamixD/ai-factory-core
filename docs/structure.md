@@ -16,8 +16,9 @@ ai-factory-core/
 │   ├── settings.json        agent deny rules (pushes to main/develop, force push);
 │   │                        `SPECKIT_PYTHON_EXECUTABLE` for template resolution
 │   ├── rules/af-<domain>.md generated from policies/ (ADR-0017); core: only `always` domains
-│   └── skills/              Spec Kit skills (installed, incl. speckit-ai-factory-*)
-│                            + af-* generated from skills/
+│   ├── skills/              Spec Kit skills (installed, incl. speckit-ai-factory-*)
+│   │                        + af-* generated from skills/
+│   └── agents/af-*.md       generated from agents/ (ADR-0029)
 ├── .github/
 │   ├── workflows/ci.yml     CI: document IDs, Spec Kit drift, base is current,
 │   │                        commit messages, spec artefacts, generated files, sources,
@@ -48,7 +49,9 @@ ai-factory-core/
 │                            af-prototype, af-derive-model; more in F1.4); `metadata.scope`
 │                            selects the repositories that get a skill (ADR-0026);
 │                            `evals/` of a skill stays in core (not generated)
-├── agents/                  source of agents (planned F1.4)
+├── agents/                  source of agents, one tool-neutral file `af-<name>.md` each
+│                            (ADR-0029; none yet: `af-reviewer` F1.4, `reviewer-ui` F1.6);
+│                            `metadata.scope` selects repositories as for skills
 ├── speckit/                 source of presets, the extension and bundles (ADR-0005, ADR-0027)
 │   ├── extensions/ai-factory/   branch step (ADR-0004)
 │   ├── presets/ai-factory-base/ product constitution template, Sources section in specs
@@ -80,8 +83,9 @@ ai-factory-core/
 | `speckit/extensions/<id>/`, `speckit/presets/<id>/`, `speckit/bundles/<id>/` | core maintainers | yes – then reinstall (`docs/tech.md`) |
 | `.specify/presets/`, `.specify/bundle-records.json` | `specify preset add` / `specify bundle install` | no – the drift test fails |
 | `skills/<name>/` | core maintainers | yes – the source of the skill |
+| `agents/af-<name>.md` | core maintainers | yes – the source of the agent; then run `factory sync` |
 | `policies/<domain>/` | core maintainers | yes – the source of rules; then run `factory sync` |
-| `.claude/skills/af-*`, `.claude/rules/af-*`, `CLAUDE.md` | `factory sync` (`uv run generator/factory_sync.py`) | no – CI `Generated files` fails |
+| `.claude/skills/af-*`, `.claude/rules/af-*`, `.claude/agents/af-*`, `CLAUDE.md` | `factory sync` (`uv run generator/factory_sync.py`) | no – CI `Generated files` fails |
 | `.specify/memory/constitution.md` | core maintainers | yes, through a pull request |
 | `AGENTS.md` | core maintainers (generated part from F2.3) | yes |
 | `docs/`, `scripts/`, `.factory/`, `.github/workflows/` | core maintainers | yes |

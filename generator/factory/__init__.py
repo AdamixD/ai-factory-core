@@ -1,13 +1,14 @@
-"""`factory sync`: generate agent files from neutral sources (F1.5, ADR-0016, ADR-0017, ADR-0020)."""
+"""`factory sync`: generate agent files from neutral sources (F1.5, ADR-0016, ADR-0017, ADR-0020, ADR-0029)."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .agents import Agent, load_agents
 from .policies import load_policies
-from .profile import load_profile
-from .skills import load_skills
+from .profile import Profile, load_profile
+from .skills import Skill, load_skills
 from .targets import targets
 
 
@@ -23,6 +24,19 @@ class Result:
         return sorted(self.differs + self.missing + self.orphaned)
 
 
+def unselected_skills(agents: list[Agent], skills: list[Skill], profile: Profile) -> list[str]:
+    """A selected agent may preload only skills the same repository gets (ADR-0029)."""
+    selected = {skill.name for skill in skills if profile.selects(skill.scope)}
+    errors: list[str] = []
+    for agent in agents:
+        if not profile.selects(agent.scope):
+            continue
+        for name in agent.skills:
+            if name not in selected:
+                errors.append(f"agents/{agent.name}.md: skill {name!r} is not selected for this repository (check the skill's metadata.scope)")
+    return errors
+
+
 def build(root: Path, target: Path | None = None) -> tuple[dict[str, bytes], set[str], list[str]]:
     """Expected output, files currently owned on disk in `target`, and validation errors.
 
@@ -35,11 +49,14 @@ def build(root: Path, target: Path | None = None) -> tuple[dict[str, bytes], set
     errors += found
     skills, found = load_skills(root)
     errors += found
+    agents, found = load_agents(root, skills)
+    errors += found
+    errors += unselected_skills(agents, skills, profile)
     expected: dict[str, bytes] = {}
     existing: set[str] = set()
-    for agent in targets():
-        expected.update(agent.render(policies, profile, skills))
-        existing |= agent.existing(target)
+    for tool in targets():
+        expected.update(tool.render(policies, profile, skills, agents))
+        existing |= tool.existing(target)
     return expected, existing, errors
 
 

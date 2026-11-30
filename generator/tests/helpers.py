@@ -15,6 +15,20 @@ description: Test skill {name}. Use when testing the generator.
 # {name}
 """
 
+AGENT = """\
+---
+name: {name}
+description: Test agent {name}. Use when testing the generator.
+{extra}---
+You review the change and report findings.
+"""
+
+
+def agent(name: str, extra: str = "") -> str:
+    """An agent source; `extra` is frontmatter lines (each ending in a newline)."""
+    return AGENT.format(name=name, extra=extra)
+
+
 RULE = """\
 ### {id}
 **{severity}** – {sentence}

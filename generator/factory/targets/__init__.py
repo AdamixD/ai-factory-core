@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Protocol
 
+from ..agents import Agent
 from ..policies import Policy
 from ..profile import Profile
 from ..skills import Skill
@@ -16,7 +17,7 @@ from ..skills import Skill
 class Target(Protocol):
     name: str
 
-    def render(self, policies: list[Policy], profile: Profile, skills: list[Skill]) -> dict[str, bytes]:
+    def render(self, policies: list[Policy], profile: Profile, skills: list[Skill], agents: list[Agent]) -> dict[str, bytes]:
         """Expected content of every file the target owns, keyed by POSIX path from the root."""
         ...
 

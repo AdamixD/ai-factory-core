@@ -4,6 +4,8 @@
   frontmatter for `always` policies; rule sentence and example only, no rationale.
 - `.claude/skills/af-<name>/`: byte copies of `skills/<name>/` for skills the profile selects
   (`metadata.scope`, ADR-0026).
+- `.claude/agents/af-<name>.md`: byte copies of `agents/af-<name>.md` for agents the profile
+  selects (`metadata.scope`, ADR-0029).
 - `CLAUDE.md`: exactly `@AGENTS.md`.
 Nothing else is written or removed (Spec Kit's `speckit-*` files stay untouched).
 """
@@ -13,12 +15,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from ..agents import Agent
 from ..policies import Policy
 from ..profile import Profile
 from ..skills import IGNORED, PREFIX, Skill
 
 RULES = ".claude/rules"
 SKILLS = ".claude/skills"
+AGENTS = ".claude/agents"
 CLAUDE_MD = "CLAUDE.md"
 
 
@@ -40,7 +44,7 @@ def render_rules(policy: Policy, paths: tuple[str, ...] | None) -> str:
 class ClaudeTarget:
     name = "claude"
 
-    def render(self, policies: list[Policy], profile: Profile, skills: list[Skill]) -> dict[str, bytes]:
+    def render(self, policies: list[Policy], profile: Profile, skills: list[Skill], agents: list[Agent]) -> dict[str, bytes]:
         out: dict[str, bytes] = {CLAUDE_MD: b"@AGENTS.md\n"}
         for policy in policies:
             if not profile.selects(policy.scope):
@@ -54,6 +58,9 @@ class ClaudeTarget:
                 continue
             for rel, content in skill.files.items():
                 out[f"{SKILLS}/{skill.name}/{rel}"] = content
+        for agent in agents:
+            if profile.selects(agent.scope):
+                out[f"{AGENTS}/{agent.name}.md"] = agent.content
         return out
 
     def existing(self, root: Path) -> set[str]:
@@ -63,6 +70,9 @@ class ClaudeTarget:
         rules = root / RULES
         if rules.is_dir():
             found |= {f"{RULES}/{p.name}" for p in rules.glob(f"{PREFIX}*") if p.is_file()}
+        agents = root / AGENTS
+        if agents.is_dir():
+            found |= {f"{AGENTS}/{p.name}" for p in agents.glob(f"{PREFIX}*") if p.is_file() and p.name not in IGNORED}
         skills = root / SKILLS
         if skills.is_dir():
             for directory in skills.glob(f"{PREFIX}*"):

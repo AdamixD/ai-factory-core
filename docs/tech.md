@@ -4,7 +4,7 @@
 |---|---|---|
 | Process foundation | [github/spec-kit](https://github.com/github/spec-kit) v1.4.5, commit `6ba8bee` | pinned in `.factory/speckit.lock.json`; no fork |
 | Spec Kit runner | `uv` / `uvx` | `uvx --from git+https://github.com/github/spec-kit.git@<commit> specify …` |
-| Agents | Claude Code, GitHub Copilot (VS Code, cloud agent) | one source of skills and policies; `factory sync` generates the Claude files (F1.5), Copilot in F2.5 |
+| Agents | Claude Code, GitHub Copilot (VS Code, cloud agent) | one source of skills, agents and policies; `factory sync` generates the Claude files (F1.5, agents F1.12), Copilot in F2.5 |
 | Spec Kit integrations | `claude` (installed); `copilot` (PoC F1.2) | |
 | Spec Kit extensions | `ai-factory` (core, `speckit/extensions/ai-factory/`); upstream `git` not installed | ADR-0004; listed in the lock |
 | Spec Kit presets and bundles | presets `ai-factory-base` (product constitution, Sources section in specs) and `ai-factory-<stack>` (now `react`: plan and tasks sections); local bundles `ai-factory` and `ai-factory-<stack>` | ADR-0027; core installs `ai-factory-base` and bundle `ai-factory`; listed in the lock |
@@ -95,8 +95,20 @@ run needs network.
 - **Output**: `.claude/rules/af-<domain>.md` (`paths` list, or no frontmatter for
   `always`; rule sentence and example only), `.claude/skills/af-*` (byte copies of
   skills that pass `skills_ref.validate` – only standard Agent Skills frontmatter
-  fields), `CLAUDE.md` = `@AGENTS.md`. Orphaned `af-*` files are removed; nothing
-  else is touched.
+  fields), `.claude/agents/af-*.md` (byte copies of agent sources),
+  `CLAUDE.md` = `@AGENTS.md`. Orphaned `af-*` files are removed; nothing else is
+  touched.
+- **Agents** (ADR-0029): `agents/af-<name>.md`, one tool-neutral file per agent
+  that Claude Code and VS Code read unchanged. The frontmatter allows only `name`
+  (= the file name, `af-` and kebab-case), `description` (non-empty), `tools` (a
+  comma-separated string of `Read`, `Edit`, `Write`, `Grep`, `Glob`, `Bash`,
+  `WebFetch`, `WebSearch`, `TodoWrite` – Claude names that Copilot accepts as
+  aliases; omitted = every tool), `skills` (1–32 `af-*` skills that the same
+  profile selects) and `metadata` (strings; `metadata.scope` selects as for
+  skills). No `model`: an agent inherits the session's model. The body is the
+  prompt, non-empty and at most 30,000 characters (Copilot's limit). Any other
+  field or invalid YAML fails sync, because Claude Code skips a broken agent file
+  silently (Claude Code v2.1.332, `specs/052-agent-target/research.md`).
 - **Products** (F1.6, ADR-0022): `--target <dir>` reads the profile from and writes
   into another repository, while policies, skills and stacks come from `--root`
   (core). A stack declares `directory:`; its globs are prefixed with it. For
@@ -280,7 +292,7 @@ python3 scripts/ci/check_speckit_drift.py            # needs network
 python3 scripts/ci/check_speckit_drift.py --offline  # version, integrity, extension copies
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
-uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, CLAUDE.md
+uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, .claude/agents/af-*, CLAUDE.md
 uv run generator/factory_sync.py --check
 python3 scripts/ci/check_sources.py
 python3 -m unittest discover -s scripts/tests -p 'test_*.py'
