@@ -20,8 +20,8 @@ skills are tested by evals.
 
 ## Phase 3: User Story 2 – pull request (P1)
 
-- [ ] T008 [US2] Write `skills/af-pr/SKILL.md` (path, review gate, title, description, checks, approval, push and create, next step) (FR-006..008)
-- [ ] T009 [US2] Write `skills/af-pr/evals/evals.json` using the af-code-review fixture (FR-012)
+- [x] T008 [US2] Write `skills/af-pr/SKILL.md` (path, review gate, title, description, checks, approval, push and create, next step) (FR-006..008)
+- [x] T009 [US2] Write `skills/af-pr/evals/evals.json` using the af-code-review fixture (FR-012)
 
 ## Phase 4: User Story 3 – lean record in git history and the review record check (P2)
 

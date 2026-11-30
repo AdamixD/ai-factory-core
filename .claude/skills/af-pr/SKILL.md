@@ -1,0 +1,69 @@
+---
+name: af-pr
+description: "Prepare and, on the maintainer's yes, open a pull request: review gate, conventional title, description from the template, local checks. Use when asked to open, create or prepare a pull request, or to ship or hand in a finished branch."
+---
+
+# af-pr
+
+Every change reaches `develop` (or `main` for a hotfix) through a pull request
+(ADR-0002). This skill prepares it so CI passes and the record is complete
+(NFR-07, NFR-08, ADR-0019, FR-19). It opens the pull request only on an explicit
+yes and never merges: merging is a separate approval through `af-merge`.
+
+## Steps
+
+1. **Branch and base.** Read the branch name `<type>/<issue>-<slug>` (GR-GIT-003);
+   the base is `develop`, or `main` for `hotfix/`. On `develop` or `main` itself,
+   stop: the change needs a work branch. Run `git fetch origin <base>`.
+2. **Path.** Lean when the range `origin/<base>...HEAD` changes only `docs/`
+   (ADR-0019); full otherwise, with the spec directory `specs/<feature>/` the
+   branch adds.
+3. **Review gate.** Full path: read `specs/<feature>/review.md`. A review covers
+   HEAD when its last round's SHA is HEAD, or every commit after that SHA is a
+   merge or changes only `review.md`. Without such a round, run `af-code-review`
+   first. Lean path: run `af-code-review` unless it already ran on this HEAD in
+   this session, and keep its summary. Then:
+   - Open P0 or P1 findings in the last round: **stop**. List them and say that
+     they need fixes (then a new round) or the maintainer's explicit override.
+   - An override counts only when the maintainer gives it in this conversation,
+     for named findings, with a reason. Record it in the round as
+     `overridden: <reason>` (the maintainer's words), commit `review.md` alone
+     (`chore: #<issue> record override of <IDs>`), and continue.
+4. **Title.** `<type>: #<issue> <description>` from the branch (NFR-07,
+   GR-GIT-001): the type and issue from the branch name, the description in the
+   imperative, lowercase, without a trailing period, at most about 70 characters.
+5. **Description** from `.github/pull_request_template.md`: start with
+   `Closes #<issue>`, drop the HTML comments, keep the headings.
+   - Full path: `Spec: \`specs/<feature>/\``, then one or two sentences per
+     section; "How it was checked" names the checks run and the review round
+     (`Review: round <n> at <sha>, verdict <verdict>`).
+   - Lean path: `Spec: lean path`, and fill every section: what and why, the IDs,
+     the decisions (Q → A, or `None`), how it was checked with the review summary
+     (verdict, axes, findings and their status). This description is the record;
+     the merge train writes it into the squash commit body.
+6. **Checks.** Run, from the repository root:
+   - `python3 scripts/ci/check_commits.py --title "<title>" --range origin/<base>..HEAD`
+   - `python3 scripts/ci/check_spec_artifacts.py --base origin/<base> --head-branch "<branch>"`
+   - `python3 scripts/ci/check_review_record.py --base origin/<base> --head-branch "<branch>"`
+     (when the script exists).
+   Fix what fails (a commit message is fixed only with the maintainer's consent,
+   since that rewrites history) and run them again.
+7. **Show and ask.** Show the title, the description, the path, the review
+   verdict and the check results, then ask whether to push and open the pull
+   request. Continue only on an explicit yes given in this conversation for this
+   draft; a yes to an earlier draft or to something else does not count.
+8. **Push and open.** `git push -u origin <branch>`, then
+   `gh pr create --base <base> --head <branch> --title "<title>" --body-file <file>`
+   (a ready pull request, never `--draft`). Write the body to a temporary file.
+9. **Report** the pull request URL and the next step: when CI is green, merge
+   through the merge train with `af-merge`. Do not merge, and do not enable
+   auto-merge.
+
+## Gotchas
+
+- Never push to `develop` or `main`, never force push, never open a pull request
+  without the yes of step 7.
+- A commit after the review (other than `review.md` or a merge of the base)
+  needs a new round; CI `Review record` fails otherwise.
+- The title becomes the squash subject: it must pass `check_commits.py` exactly
+  as shown.
