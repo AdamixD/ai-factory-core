@@ -77,6 +77,14 @@ ADR-0019, ADR-0025. Adds FR-18 and ADR-0028.
   and recorded in this spec directory; `specs/041-…/evals-results.md` stays as it
   is (a closed spec).
 
+### Session 2026-11-30 (maintainer, after the eval run)
+
+- Q: Does an instruction to deprecate or withdraw the rows of a change request
+  also accept it? → A: Yes. Accepting a change request and deprecating the rows it
+  replaces or withdraws are one decision: either instruction sets the CR to
+  `accepted` and those rows to `deprecated`; rows it adds stay `proposed` until
+  the maintainer accepts their wording.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A change request has an ID and a record (Priority: P1)
@@ -102,9 +110,9 @@ re-run.
 1. **Given** an accepted FR-06 and the product owner's request to replace it,
    **When** the maintainer asks to record the change and instructs to deprecate
    FR-06, **Then** `changes.md` has `CR-001` of type `change` with `FR-06 → FR-09`,
-   FR-09 is appended with the source citing `CR-001; replaces FR-06`, FR-06 is
-   `deprecated (→ FR-09)`, and the CR status stays `proposed` unless the maintainer
-   instructed `accepted`.
+   FR-09 is appended `proposed` with the source citing `CR-001; replaces FR-06`,
+   FR-06 is `deprecated (→ FR-09)`, and the CR is `accepted` (the instruction to
+   deprecate FR-06 accepts the change).
 2. **Given** a requirement the product owner no longer wants, **When** the change
    is recorded, **Then** the CR has type `withdraw`, the row's source gets
    `; withdrawn: <reason> (CR-NNN)` and the status only changes on instruction.

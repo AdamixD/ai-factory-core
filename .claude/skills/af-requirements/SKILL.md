@@ -68,7 +68,11 @@ withdrawals after the baseline; its format is in
    - `accepted`, `verified` and `deprecated` (including through change and
      withdraw), and a change request's `accepted` or `rejected`: only on the
      maintainer's explicit instruction in this conversation. Otherwise leave the
-     status, and tell the maintainer which instruction is needed.
+     status, and tell the maintainer which instruction is needed;
+   - a change request is **one decision**: an instruction to accept it, or to
+     deprecate or withdraw the rows it replaces or withdraws, does both – the CR
+     becomes `accepted` and those rows `deprecated`. Rows it adds stay `proposed`
+     until the maintainer accepts their wording. Rejecting it leaves the rows.
 7. **Verify**: run `python3 scripts/ci/check_doc_ids.py` (unique IDs, every cited
    `CR-NNN` has its row, every requirement a change request names exists), then
    search the register for every ID you wrote after `→` or `replaces`. Done when

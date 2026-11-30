@@ -37,7 +37,7 @@ Rules:
 | Origin | where it came from: an acceptance record (`prototype-vN` and date), a source (`SRC-NN@vN §<section>`), or a person's role and date |
 | Impact | the documents it changes or makes stale: roadmap items, GLOSSARY, domain model, data model, contract; `–` when none |
 | Issue | the GitHub issue of the pull request that records it, `#<number>`, or `–` |
-| Status | `proposed` when recorded; `accepted` or `rejected` only on the maintainer's explicit instruction |
+| Status | `proposed` when recorded; `accepted` or `rejected` only on the maintainer's explicit instruction. Accepting the change and deprecating the rows it replaces or withdraws are one decision: either instruction sets both. Rows it adds are accepted separately (their wording) |
 
 Rules:
 - One row per request; a request that touches several rows lists them all.

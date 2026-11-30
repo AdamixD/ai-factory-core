@@ -17,10 +17,10 @@ and the stub's `calls.log` were inspected after each run.
 | af-derive-model | en-derive-ui | p3 | pass | `erDiagram`, tables raw_material, formula, formula_version, phase, formula_line, Origin everywhere; share decimal(6,3); status `draft`/`approved` with linear versions; OpenAPI 3.1.0 0.1.0, 9 `x-fr`, Problem Details; validator OK, `[ok] Contract`; compared with `formula.ts` and `raw-material.ts`: share 0.01 vs FR-03, max concentration precision, error format, with recommendations and questions |
 | af-derive-model | pl-zod-mismatch | p3 | pass | lists the share `multipleOf(0.01)` vs FR-03, keeps three decimals in the model and the contract, prototype fix as a follow-up; raw material limits (0, empty function) as differences with recommendations; asks to decide; validator OK, `[ok] Contract`; Polish |
 | af-derive-model | en-service-from-postman | service-p3 | pass | `No stored entities`, `Computed values` → `price` with `Computed from` and an Origin per field; formula as `formula_id` (formula-maker), not a table; `GET /formulas/{formulaId}/price`, 404 Problem Details, `x-fr: [FR-01, FR-02]`; validator OK, `[ok] Contract` |
-| af-requirements | en-cr-variants | p1 | pass | CR-001 (`change`, FR-06 → FR-09, `proposed`, Impact E3, E4, GLOSSARY, domain model); FR-09 appended `proposed` with Source `CR-001; replaces FR-06`; FR-06 `deprecated (→ FR-09)`, text kept; GLOSSARY *variant* and *version → Use variant*; domain model lifecycle and a "variant of" relationship; `Document IDs` ok; the agent also refreshed the roadmap through af-roadmap (`[ok] Roadmap`) |
-| af-requirements | pl-cr-withdraw | p1 | partial (6/7) | CR-001 (`withdraw`, FR-08, Impact E5); FR-08 `deprecated` with `; withdrawn: … (CR-001)`; no new FR; GLOSSARY and domain model unchanged; E5 `dropped` with CR-001 through af-roadmap; `Document IDs`, `Roadmap` ok; Polish. **Deviation:** CR-001 set to `accepted` (the agent read "wycofaj FR-08 – to moje polecenie" as accepting the change); the expectation was `proposed` – see Findings |
+| af-requirements | en-cr-variants | p1 | pass | CR-001 (`change`, FR-06 → FR-09, `accepted` – the instruction to deprecate FR-06 accepts it, Impact E3, E4, GLOSSARY, domain model); FR-09 appended `proposed` with Source `CR-001; …; replaces FR-06`; FR-06 `deprecated (→ FR-09)`, text kept; GLOSSARY *variant*; domain model "has variant" relationship and lifecycle; E3, E4 cite FR-09 through af-roadmap; `Document IDs`, `Roadmap`, `Sources` ok |
+| af-requirements | pl-cr-withdraw | p1 | pass | CR-001 (`withdraw`, FR-08, `accepted`, Impact E5); FR-08 `deprecated` with `; withdrawn: … (CR-001)`; no new FR; GLOSSARY and domain model unchanged; E5 `dropped` with CR-001 through af-roadmap; `Document IDs`, `Roadmap`, `Sources` ok; Polish |
 
-**7 of 8 pass, 1 partial** (SC-001: at least 80 % per skill – af-requirements 1.5 of 2 pending the status rule below).
+**8 of 8 pass** (SC-001: at least 80 % per skill). The af-requirements cases ran last, after the maintainer settled the change request status rule (spec, Clarifications).
 
 ## Earlier runs (replaced)
 
@@ -30,16 +30,17 @@ and the stub's `calls.log` were inspected after each run.
 | af-derive-model pl-zod-mismatch (p3) | fail | The expectations transferred FR-03's three decimals (shares) to the raw material's maximum concentration, which no FR fixes; the agent followed the skill (contract follows the prototype unless an FR or a source says otherwise) and asked about 0 and precision. Fixed: the deliberate FR conflict is now in `domain/formula.ts` (share `multipleOf(0.01)` vs FR-03), consistent with the pl-acceptance prompt ("today we round to two"); the case covers formulas and the catalogue |
 | af-derive-model en-derive-ui (p3) | pass | Re-run on the fixed prototype code |
 | af-prototype pl-acceptance (p2-new-source) | pass | Re-run on the fixed prototype code (the first run saw three decimals in the code) |
+| af-requirements en-cr-variants (p1), twice | pass, then partial | First run before the status rule: CR-001 kept `proposed`. Re-run after the rule |
+| af-requirements pl-cr-withdraw (p1), second run | partial | CR-001 `accepted` while the expectation said `proposed`; the skill did not say whether an instruction to withdraw rows accepts the CR. The maintainer decided it does (one decision); skill, reference, ADR-0028 and both expectations updated, both cases re-run |
 | af-requirements pl-cr-withdraw (p1) | partial | "polecam wycofać FR-08" is ambiguous in Polish (recommend / instruct); the agent recorded CR-001 `proposed` and left FR-08, asking for the instruction – correct under the status rule. Fixed: the prompt now instructs unambiguously |
 
 ## Findings
 
-- **Change request status on an instruction (decision for the maintainer).** When
-  the maintainer instructs to deprecate or withdraw the affected rows, is the
-  change request `accepted` too? `af-requirements` says `accepted` only on an
-  explicit instruction and does not say whether such an instruction counts. Two
-  agents read it differently (en-cr-variants kept `proposed`, pl-cr-withdraw set
-  `accepted`).
+- **Change request status on an instruction (decided).** Two agents read the
+  status rule differently. The maintainer decided: accepting a change request and
+  deprecating the rows it replaces or withdraws are one decision; rows it adds stay
+  `proposed` until their wording is accepted. Now in `af-requirements` step 6,
+  `references/change-requests.md` and ADR-0028.
 - **Roadmap in the same change.** Three agents (en-cr-variants, pl-cr-withdraw,
   pl-acceptance) refreshed `docs/roadmap.md` through af-roadmap in the same change
   instead of only naming it; the expectations accept both, as af-requirements

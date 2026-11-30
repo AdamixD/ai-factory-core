@@ -56,8 +56,10 @@ keeping history out of the register of the current state.
   Impact names the documents the change touches or makes stale (roadmap items,
   glossary, domain model, data model, contract); Issue is a cross-level reference
   `#N` or `–`; Status `proposed → accepted | rejected`, changed only on the
-  maintainer's explicit instruction. Implementation progress stays in the FR
-  statuses and the roadmap.
+  maintainer's explicit instruction. Accepting a change request and deprecating
+  the rows it replaces or withdraws are one decision: either instruction sets
+  both; rows it adds are accepted separately (their wording). Implementation
+  progress stays in the FR statuses and the roadmap.
 - **IDs**: `CR-NNN`, the next free one on `develop`, never reused; a collision with
   a parallel pull request is renumbered, as for requirements (NFR-05).
 - **Writer**: `af-requirements`. A change request is product-level grilling
