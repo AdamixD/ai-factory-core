@@ -82,6 +82,21 @@ jobs:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: python3 scripts/ci/check_spec_artifacts.py --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
 
+  review-record:
+    name: Review record
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: A new spec directory has a review record whose last round covers the head (FR-19, ADR-0030)
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: python3 scripts/ci/check_review_record.py --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
+
   generated-files:
     name: Generated files
     runs-on: ubuntu-latest
@@ -100,7 +115,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Source materials match their register (FR-12, ADR-0023)
         run: python3 scripts/ci/check_sources.py
-      - name: Tests of the Sources, Roadmap and Contract checks and the af-intake scripts
+      - name: Tests of the Python checks (Sources, Roadmap, Contract, Review record), the squash body and the af-intake scripts
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
   init-smoke:

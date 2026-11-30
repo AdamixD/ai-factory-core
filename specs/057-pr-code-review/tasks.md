@@ -25,10 +25,10 @@ skills are tested by evals.
 
 ## Phase 4: User Story 3 – lean record in git history and the review record check (P2)
 
-- [ ] T010 [P] [US3] Write `scripts/squash_body.py` and `scripts/tests/test_squash_body.py` (FR-011)
-- [ ] T011 [US3] Use the squash body in `scripts/merge-pr.sh` (squash merges only) (FR-011)
-- [ ] T012 [P] Write `scripts/ci/check_review_record.py` and `scripts/tests/test_check_review_record.py` (FR-014)
-- [ ] T013 Add job `Review record` to `.github/workflows/ci.yml` and `stacks/common/managed/ci.yml`; add `check_review_record.py` and `squash_body.py` to the common `managed:` list (FR-014, plan decision 1)
+- [x] T010 [P] [US3] Write `scripts/squash_body.py` and `scripts/tests/test_squash_body.py` (FR-011)
+- [x] T011 [US3] Use the squash body in `scripts/merge-pr.sh` (squash merges only) (FR-011)
+- [x] T012 [P] Write `scripts/ci/check_review_record.py` and `scripts/tests/test_check_review_record.py` (FR-014)
+- [x] T013 Add job `Review record` to `.github/workflows/ci.yml` and `stacks/common/managed/ci.yml`; add `check_review_record.py` and `squash_body.py` to the common `managed:` list (FR-014, plan decision 1)
 
 ## Phase 5: User Story 4 – generation and docs (P2)
 
