@@ -62,6 +62,23 @@ Adds FR-20 and ADR-0031, ADR-0032 (proposed).
   ADR-0032 visual foundation (Base UI, style and font chosen in the spike, dark mode, motion).
 - Q: Impeccable? → A: Decided in the grilling of #61; not part of this feature.
 
+### Session 2026-11-30 (maintainer, decision cards after the visual spike)
+
+- Q: Which style and font does the catalogue freeze? → A: shadcn `rhea` on Base UI
+  (`components.json` `style: base-rhea`) with slightly smaller text, and Geist. Evidence: the 12
+  screenshots in `spike/` (shadcn `mira` and `rhea` from CLI 4.23.1, coss ui from `cosscom/ui`
+  `106c20b6`; Inter and Geist; light and dark) and the review page; measured in the browser
+  (Inter, light): `mira` 12 px control text, 28 px controls, 41 px table rows, 10 px badges;
+  `rhea` 14 px, 32 px, 45 px, 12 px; coss ui 14 px, 30–32 px, 49 px, 12 px. Reasons: `rhea` is a
+  native shadcn style (authored and upgraded with the pinned CLI and `add --diff`), stays compact
+  without `mira`'s 12 px control text, and looks current in both modes; coss ui has a different
+  component API, `clsx` and `tailwind-merge` instead of `cn`, and no CLI upgrade path. "Slightly
+  smaller" is an organisation token, not a component change: `--text-sm` is 13 px with an 18 px
+  line height (controls stay 32 px), so the typography scale becomes 12 / 13 / 16 / 20 / 24 / 30
+  with base 13 (screenshots `spike/rhea-geist-13px-light.png` and `-dark.png`). Geist replaces
+  Inter as the organisation font; its npm package is pinned from a research-agent note. The
+  `mira` and coss ui variants are discarded; only the screenshots stay.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A new UI product starts with the organisation's catalogue, which it cannot change (Priority: P1)

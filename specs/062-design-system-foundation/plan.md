@@ -22,7 +22,7 @@ icons and UI libraries to the catalogue and bans raw interactive elements in fea
 
 **Language/Version**: Python 3.11+ (generator, CI check); Node 26 ES modules (stack scripts); TypeScript 6.0 / React 19.3 (catalogue); Markdown (skill, docs)
 
-**Primary Dependencies**: new in the template: `@base-ui/react` 1.9.0, `shadcn` 4.23.1 (runtime CSS), the chosen font package (`@fontsource-variable/inter` 5.3.0 or Geist, after the spike), `yaml` 2.9.1 promoted to direct; removed: `radix-ui`. Exact pins and lockfile from the vault research and a regenerated lockfile.
+**Primary Dependencies**: new in the template: `@base-ui/react` 1.9.0, `shadcn` 4.23.1 (runtime CSS), the chosen font package (Geist, chosen in the spike; pin from the research-agent note), `yaml` 2.9.1 promoted to direct; removed: `radix-ui`. Exact pins and lockfile from the vault research and a regenerated lockfile.
 
 **Storage**: files in the repository
 
@@ -72,8 +72,8 @@ Re-checked after design: no change.
    `react` products, job `Catalogue` in `react.yml`, pull requests only): fails when the diff
    against the merge base touches `web/src/components/ui/**` or `.factory/ui.lock.json`, unless
    the head branch starts with `sync/`; skips `main` targets like the other checks.
-4. **Token pipeline.** `design/DESIGN.md` v1 (light values in OKLCH, typography scale 12/13/14/16/
-   20/24/30 with base 14, `--radius` and its shadcn scale, spacing in 4 px steps, shadcn semantic
+4. **Token pipeline.** `design/DESIGN.md` v1 (light values in OKLCH, typography scale 12/13/16/
+   20/24/30 with base 13 after the spike (spec, Clarifications), `--radius` and its shadcn scale, spacing in 4 px steps, shadcn semantic
    names incl. `chart-1..5` and `sidebar-*`), `design/tokens/dark.tokens.json` (DTCG, same names)
    and `design/tokens/motion.tokens.json` (DTCG `duration` ×3, `cubicBezier` ×3). All three are
    managed into products under `.factory/design/`. `web/scripts/tokens.mjs` (replaces

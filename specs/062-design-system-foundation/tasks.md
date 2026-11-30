@@ -9,12 +9,12 @@ e2e); the skill is tested by evals.
 
 - [X] T001 [US3] Build the spike screen (page header, data table with numeric columns and tabular figures, row actions menu, status badges; form in a card with field, input, select, checkbox, textarea and a validation error; an open dialog; a toast) in three scratch products outside the repository: shadcn `mira` and `rhea` on Base UI (CLI 4.23.1) and coss ui (its registry, Base UI) (FR-008, plan Phase A)
 - [X] T002 [US3] Capture 12 screenshots (3 variants × Inter/Geist × light/dark, 1440×900, PNG < 1 MB) with Playwright into `specs/062-design-system-foundation/spike/` and publish a review page with them side by side (FR-008)
-- [ ] T003 [US3] Record the maintainer's choice of style and font and the reason in the spec's Clarifications; discard the other variants (FR-008, SC-004)
+- [X] T003 [US3] Record the maintainer's choice of style and font and the reason in the spec's Clarifications; discard the other variants (FR-008, SC-004)
 
 ## Phase 2: Foundation (blocks the remaining user stories)
 
 - [ ] T004 Author the catalogue v0 with the pinned CLI in the chosen style (`iconLibrary: lucide`) and copy it into `stacks/react/catalogue/ui/`; write `stacks/react/catalogue/registry.json` (items, descriptions, dependencies, files), the shadcn/ui MIT notice and `stacks/react/catalogue/README.md` (authoring and upgrade procedure); replace the components' literal animation durations and easings with the motion token classes (FR-001, FR-007, plan Phase B)
-- [ ] T005 Write `design/DESIGN.md` v1 (OKLCH light values with shadcn semantic names incl. `chart-*` and `sidebar-*`, typography scale with base 14, radius, spacing, prose) and the DTCG sidecars `design/tokens/dark.tokens.json` and `design/tokens/motion.tokens.json`, values tuned to the chosen variant (FR-005)
+- [ ] T005 Write `design/DESIGN.md` v1 (OKLCH light values with shadcn semantic names incl. `chart-*` and `sidebar-*`, typography scale with base 13 (spike decision), radius, spacing, prose) and the DTCG sidecars `design/tokens/dark.tokens.json` and `design/tokens/motion.tokens.json`, values tuned to the chosen variant (FR-005)
 - [ ] T006 Read `catalogue:` in `generator/factory/profile.py` (`stack_options`: path exists, manifest parses, files exist, names unique) and add it to `stacks/react/stack.yaml` (plan decision 1)
 - [ ] T007 Materialise the catalogue in `generator/factory/init.py`: item files with modes, the index `web/src/components/ui/README.md`, the lock `.factory/ui.lock.json`; remove `src/components/ui/` from the template (FR-002, FR-006, plan decision 2)
 - [ ] T008 [P] Generator tests in `generator/tests/test_init.py` (files and modes, index, lock, collision with a template file, missing catalogue file, invalid manifest; no catalogue for `--ui none`) and `generator/tests/test_sync.py` if validation is shared (FR-002)
