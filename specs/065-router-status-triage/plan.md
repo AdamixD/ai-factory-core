@@ -61,7 +61,8 @@ Re-checked after design: no change.
   reads `scripts/ci/check_roadmap.py` and `scripts/ci/check_review_record.py`
   next to it as modules (both are managed into products), so the roadmap and
   review rules exist once; after review round 3 also `check_spec_artifacts.py`
-  (`classify`, the lean rule), whose check behaviour does not change.
+  (`classify`, the lean rule), whose check behaviour does not change
+  (`scripts/tests/test_check_spec_artifacts.sh` passes unchanged).
 - Exit 0 whenever the state was read (gates are data, not errors); exit 2 for
   a directory that is not a git repository or has no `.factory/factory.yaml`.
 - `--offline`: no `gh` call; GitHub reported as `{"available": false, "reason": "offline"}`.
@@ -123,7 +124,7 @@ rule of `check_review_record.py`, applied to the working repository).
 | `id` | `blocks` | When |
 |---|---|---|
 | `incoming-sources` | `new-work` | a product has files in `docs/sources/incoming/` |
-| `not-lean` | `pr` | a `docs/` branch whose commits change paths outside `docs/` and `specs/` (added after review round 1) |
+| `not-lean` | `pr` | a `docs/` branch whose commits change paths outside `docs/` and `specs/` without a new spec directory (added after review round 1, narrowed after round 6) |
 | `spec-artefacts` | `pr` | the commits change a spec directory on the base or a file directly under `specs/` (added after review round 4) |
 | `roadmap-invalid` | `new-work` | `check_roadmap` reports errors |
 | `clarification-due` | `specify` | a `needs-clarification` item's `decide-at` is reached |
