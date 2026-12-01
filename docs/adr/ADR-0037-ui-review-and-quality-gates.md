@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-01
-decision-date:
+decision-date: 2026-12-01
 deciders: Adam Dąbkowski
 supersedes: ADR-0015
 superseded-by:
@@ -135,6 +135,9 @@ second voice on style with its own runtime.
 - Bad: product screens change unseen; one mechanism in both is simpler than two.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-01 after the implementation merged in #71
+  (issue #61); supersedes ADR-0015. Override reasons quoted verbatim are data in their own
+  language under constitution VIII (amended to 1.2.0 with this acceptance).
 - Amends ADR-0030 (axis `ui`, the record format without the UI line, verbatim overrides) and
   ADR-0017 (file class `ui`, core's own classes in its profile).
 - Issue #61, spec `specs/061-ui-review-gates/` (Clarifications, plan decisions 1–12 and the

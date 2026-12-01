@@ -28,13 +28,13 @@ first) and a requirements change.
    `docs/` files named by the skill you use.
 
 ## Rules
-- Everything in this repository is in English, with one exception: source
-  materials in `docs/sources/**` (originals and their `content.md`) stay in the
-  language they were received in. Never translate or "fix" them; derived
-  artefacts cite them as `SRC-NN@vN §<section>`.
-  The maintainer's reasons after `overridden:` in a review record or a pull
-  request description are quoted verbatim in the language they were given in
-  (ai-factory-core ADR-0037).
+- Everything this repository writes is in English. Data in another language keeps
+  its language: source materials in `docs/sources/**` (originals and their
+  `content.md`) stay in the language they were received in – never translate or
+  "fix" them; derived artefacts cite them as `SRC-NN@vN §<section>`. So do UI
+  translations (such as the catalogue's Polish dictionary) and the maintainer's
+  reasons after `overridden:` in a review record or a pull request description,
+  quoted verbatim in the language they were given in (ai-factory-core ADR-0037).
 - Add source materials only with the `af-intake` skill; never edit
   `docs/sources/` by hand.
 - Never edit generated or installed files: `CLAUDE.md`, `.claude/rules/af-*`,

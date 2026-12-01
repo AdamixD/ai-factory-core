@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "presets": {
     "ai-factory-base": {
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source": "local",
-      "manifest_hash": "sha256:7ae48c299a21373306ed272788f506b518357ab4bc7ca3e51fe9b5d4ba731ca8",
+      "manifest_hash": "sha256:6126dd7ae5e08bfe4385114dc8a5130acfc5181a466de17621cf7f6098b097d4",
       "enabled": true,
       "priority": 10,
       "registered_commands": {},
       "registered_skills": {},
-      "installed_at": "2026-11-30T13:35:45.302737+00:00"
+      "installed_at": "2026-12-01T21:00:19.757083+00:00"
     }
   }
 }

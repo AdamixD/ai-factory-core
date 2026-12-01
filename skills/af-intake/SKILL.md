@@ -15,7 +15,8 @@ format is in [references/register.md](references/register.md). CI `Sources` chec
 every hash, file and citation.
 
 Talk to the product owner in their language. Originals and `content.md` stay in the
-original's language: this is the one exception to English in the repository.
+original's language: they are data in another language, which keeps its language
+(constitution VIII).
 
 ## Steps
 

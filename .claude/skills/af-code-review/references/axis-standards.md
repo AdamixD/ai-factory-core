@@ -24,10 +24,12 @@ Check, citing the rule ID or principle:
    that only exercises a mock. Missing or meaningless: P1.
 4. **Secrets.** No secret value in code, config, tests, fixtures or docs
    (`GR-SEC-001`): P0.
-5. **Language.** Everything in the repository is in English, except test
-   material that stands for a source in another language (ADR-0023) and the
-   maintainer's reasons quoted after `overridden:` in a review record or a pull
-   request description (ADR-0037): never report those.
+5. **Language.** What the repository writes is in English (constitution VIII).
+   Data in another language keeps its language – never report it: test material
+   that stands for a source in another language (ADR-0023), UI translations such
+   as the catalogue's Polish dictionary (ADR-0036) and the maintainer's reasons
+   quoted after `overridden:` in a review record or a pull request description
+   (ADR-0037).
 6. **Maintainability.** Dead code, duplicated logic, unclear names, an error
    swallowed silently: P2 (P3 for a nit).
 

@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-01
-decision-date:
+decision-date: 2026-12-01
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -74,6 +74,8 @@ of router must stay reversible at a bounded cost.
 - Bad: every product writes its own URL state, titles and not-found handling.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-01 after the implementation merged in #69
+  (issue #63).
 - Issue #63, spec `specs/063-design-system-catalogue/` (Clarifications of 2026-12-01, plan
   decision 3, research R3); vault note "TanStack-router" (research-agent, 2026-12-01).
 - https://github.com/TanStack/router `@tanstack/react-router` 1.170.46, 2026-10-22.
