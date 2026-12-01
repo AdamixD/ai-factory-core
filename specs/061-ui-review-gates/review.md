@@ -137,8 +137,8 @@ Axes: spec, standards, ui
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R6-1 | P1 | spec | specs/061-ui-review-gates/tasks.md:32 | SC-006, T014 | No control series is recorded at the final configuration (R5-1); the series at `6bdd4d5` had one failing run. | open |
-| R6-2 | P2 | spec | stacks/react/template/playwright.config.ts:22 | SC-003 | No recorded check that a one-token change fails the comparison in core CI (R5-4). | open |
+| R6-1 | P1 | spec | specs/061-ui-review-gates/tasks.md:32 | SC-006, T014 | No control series is recorded at the final configuration (R5-1); the series at `6bdd4d5` had one failing run. | fixed in `daf9dbd` |
+| R6-2 | P2 | spec | stacks/react/template/playwright.config.ts:22 | SC-003 | No recorded check that a one-token change fails the comparison in core CI (R5-4). | fixed in `daf9dbd` |
 | R6-3 | P2 | ui | stacks/react/template/playwright.config.ts:22 | SC-003, FR-006 | 250 pixels per capture let a one-digit change pass the visual comparison; the plan records the trade-off and the text assertions (R5-5). | open |
 | R6-4 | P2 | ui | stacks/react/template/e2e/tasks.spec.ts:79 | SC-003, UX-TABLE-02 | "after delete" and "outdated URL defaults" end partway down the table; the asserted footer is not in their baselines (R5-6). | open |
 | R6-5 | P2 | standards | stacks/react/managed/ci.yml:92 | – | The re-render step swallows its own failure (`|| true`, `if-no-files-found: ignore`); a missing `baselines` artefact has no explanation. | open |
