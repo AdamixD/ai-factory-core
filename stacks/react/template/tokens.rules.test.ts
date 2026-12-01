@@ -3,8 +3,21 @@
 // meets WCAG 2.1 AA contrast in both modes.
 // @vitest-environment node
 import { readFileSync } from "node:fs";
+import { spring as motionSpring } from "motion";
 import { describe, expect, it } from "vitest";
-import { build, contrast, luminance, over, parseOklch, readDesign, renderCss, renderDtcg, srgb } from "./scripts/tokens.mjs";
+import {
+  build,
+  contrast,
+  luminance,
+  over,
+  parseOklch,
+  readDesign,
+  renderCss,
+  renderDtcg,
+  renderMotion,
+  springEasing,
+  srgb,
+} from "./scripts/tokens.mjs";
 
 const tokens = readDesign();
 
@@ -95,6 +108,10 @@ describe("organisation tokens", () => {
     });
   }
 
+  it("motion.ts is generated from the managed motion tokens", () => {
+    expect(readFileSync(new URL("./src/styles/motion.ts", import.meta.url), "utf8")).toBe(renderMotion(tokens));
+  });
+
   it("rejects a colour without a dark value", () => {
     const design = { colors: { background: "oklch(1 0 0)", brand: "oklch(0.5 0.2 30)" }, typography: {}, rounded: {} };
     const dark = { color: { background: { $type: "color", $value: parseOklch("oklch(0.1 0 0)") } } };
@@ -109,6 +126,40 @@ describe("organisation tokens", () => {
     }
     for (const name of ["standard", "enter", "exit"]) expect(css).toContain(`--ease-${name}: cubic-bezier(`);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*--tw-enter-scale: 1 !important/);
+    for (const name of ["surface", "small"]) {
+      expect(css).toMatch(new RegExp(`--ease-spring-${name}: linear\\(0, [^)]*, 1\\);`));
+      expect(css).toContain(`--motion-duration-spring-${name}:`);
+      expect(css).toContain(`@utility duration-spring-${name} {`);
+    }
+  });
+
+  // The CSS spring easing (toast, sidebar) and the motion springs (dialogs, rows) are one curve.
+  it.each([
+    [320, 0.16],
+    [260, 0.12],
+    [400, 0.3],
+    [180, 0.5],
+  ])("the CSS spring of %s ms and bounce %s equals motion's spring", (visualDuration, bounce) => {
+    const { duration, easing } = springEasing(visualDuration, bounce);
+    expect(`${duration}ms ${easing}`).toBe(motionSpring(visualDuration / 1000, bounce).toString());
+  });
+
+  it("uses the spring tokens for the CSS easings and the motion values", () => {
+    for (const [name, value] of tokens.springs as Array<[string, { visualDuration: number; bounce: number }]>) {
+      const { duration, easing } = springEasing(value.visualDuration, value.bounce);
+      expect(renderCss(tokens)).toContain(`--ease-spring-${name}: ${easing};`);
+      expect(renderCss(tokens)).toContain(`--motion-duration-spring-${name}: ${duration}ms;`);
+      expect(renderMotion(tokens)).toContain(
+        `${name}: { type: "spring", visualDuration: ${value.visualDuration / 1000}, bounce: ${value.bounce} },`,
+      );
+    }
+  });
+
+  it("rejects a spring that is not underdamped", () => {
+    const motion = JSON.parse(readFileSync(new URL("../.factory/design/tokens/motion.tokens.json", import.meta.url), "utf8"));
+    motion.spring.small.bounce.$value = 0;
+    const design = { colors: {}, typography: { body: { fontFamily: "Geist", fontSize: "13px", lineHeight: "20px", fontWeight: 400 } }, rounded: { lg: "8px" }, spacing: { "1": "4px" } };
+    expect(() => build(design, { color: {} }, motion)).toThrow(/spring\.small\.bounce/);
   });
 
   it("exports every token to DTCG in light and dark", () => {
@@ -117,6 +168,8 @@ describe("organisation tokens", () => {
     expect(dtcg.light.color.background.$value).toEqual({ colorSpace: "oklch", components: [1, 0, 0] });
     expect(Object.keys(dtcg.duration)).toEqual(["instant", "fast", "surface"]);
     expect(Object.keys(dtcg.easing)).toEqual(["standard", "enter", "exit"]);
+    expect(dtcg.spring.surface.visualDuration.$value).toEqual({ value: 320, unit: "ms" });
+    expect(dtcg.spring.surface.bounce).toEqual({ $type: "number", $value: 0.16 });
     expect(dtcg.typography.sm.$value.fontSize).toEqual({ value: 13, unit: "px" });
     expect(Object.keys(dtcg.spacing)).toEqual(tokens.spacing.map((entry: unknown[]) => entry[0]));
     expect(dtcg.spacing["4"].$value).toEqual({ value: 16, unit: "px" });

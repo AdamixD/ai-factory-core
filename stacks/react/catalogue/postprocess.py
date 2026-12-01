@@ -1,8 +1,17 @@
-"""Replace the literal motion values of shadcn/ui components with the motion tokens.
+"""Adapt the shadcn/ui components copied from the pinned CLI to the organisation catalogue.
 
-Run after copying components from the pinned shadcn CLI into `ui/` (README.md, step 4).
-Idempotent: a second run changes nothing. `--check` exits 1 when a file would change or
-when a literal duration or easing is left (core generator tests run the same check).
+Run after copying components from the pinned shadcn CLI into `ui/` (README.md, step 4). In order:
+
+1. apply the patches in `patches/` (`<file>.patch`, unified diffs against the CLI output),
+   which make dialogs, alert dialogs and sheets animate with `motion` (ADR-0036);
+2. replace literal durations and easings with the motion tokens, and type sizes outside the
+   organisation scale with the nearest step;
+3. move the `use-mobile` hook into the catalogue (`ui/use-mobile.ts`; the CLI writes it to
+   `src/hooks/`, which the catalogue does not own) and rewrite its import;
+4. remove an `import * as React` the file does not use (`tsc -b` fails under `noUnusedLocals`).
+
+Idempotent: a second run changes nothing. `--check` exits 1 when a file would change, a patch
+is not applied, or a literal duration or easing is left (core generator tests run the same check).
 
 Usage: python3 stacks/react/catalogue/postprocess.py [--check]
 """
@@ -13,23 +22,37 @@ import re
 import sys
 from pathlib import Path
 
-UI = Path(__file__).resolve().parent / "ui"
+ROOT = Path(__file__).resolve().parent
+UI = ROOT / "ui"
+PATCHES = ROOT / "patches"
 
 # (file, literal, token) – the token utilities come from the generated tokens.css:
 # duration-instant (state changes), duration-fast (popovers, menus, tooltips),
-# duration-surface (dialogs, toasts); ease-standard, ease-enter, ease-exit.
+# duration-surface (surfaces); ease-standard, ease-enter, ease-exit; the CSS springs
+# duration-spring-surface with ease-spring-surface (toast, sidebar width).
 REPLACEMENTS: list[tuple[str, str, str]] = [
-    ("dialog.tsx", "duration-100", "duration-surface"),
     ("dropdown-menu.tsx", "duration-100", "duration-fast"),
+    ("popover.tsx", "duration-100", "duration-fast"),
     ("select.tsx", "duration-100", "duration-fast"),
     ("select.tsx", "duration-200", "duration-instant"),
     ("input.tsx", "duration-200", "duration-instant"),
+    ("input-group.tsx", "duration-200", "duration-instant"),
     ("textarea.tsx", "duration-200", "duration-instant"),
+    ("sidebar.tsx", "duration-200 ease-linear", "duration-spring-surface ease-spring-surface"),
+    (
+        "sidebar.tsx",
+        "transition-[width,height,padding] duration-200",
+        "transition-[width,height,padding] duration-spring-surface ease-spring-surface",
+    ),
+    ("sidebar.tsx", '"@/hooks/use-mobile"', '"@/components/ui/use-mobile"'),
     ("toast.tsx", "duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]", "duration-surface ease-enter"),
+    # titles: the organisation type scale has no `lg` (DESIGN.md); titles use `base` as in dialog.tsx
+    ("alert-dialog.tsx", "font-heading text-lg", "font-heading text-base"),
+    ("empty.tsx", "font-heading text-lg", "font-heading text-base"),
     (
         "toast.tsx",
         "[transition:transform_500ms_cubic-bezier(0.22,1,0.36,1),opacity_500ms,height_150ms]",
-        "[transition:transform_var(--motion-duration-surface)_var(--ease-enter),"
+        "[transition:transform_var(--motion-duration-spring-surface)_var(--ease-spring-surface),"
         "opacity_var(--motion-duration-surface)_var(--ease-enter),"
         "height_var(--motion-duration-fast)_var(--ease-standard)]",
     ),
@@ -37,26 +60,102 @@ REPLACEMENTS: list[tuple[str, str, str]] = [
 
 # Literal motion values that must not stay in the catalogue.
 LITERAL = re.compile(r"\bduration-\d+\b|\bease-\[|\d+m?s_|cubic-bezier\(")
+REACT_IMPORT = 'import * as React from "react"\n'
+HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
+class PatchError(Exception):
+    pass
+
+
+def parse_patch(text: str) -> tuple[str, list[list[str]]]:
+    """The target file name (`ui/<file>`) and the hunks of a unified diff of one file."""
+    lines = text.splitlines(keepends=True)
+    target = ""
+    hunks: list[list[str]] = []
+    for line in lines:
+        if line.startswith("+++ "):
+            target = line[4:].strip().split("\t")[0].removeprefix("b/")
+        elif HUNK.match(line):
+            hunks.append([])
+        elif hunks and line[:1] in (" ", "+", "-"):
+            hunks[-1].append(line)
+        elif hunks and line.startswith("\\"):
+            continue  # "\ No newline at end of file"
+    if not target.startswith("ui/") or not hunks:
+        raise PatchError("not a unified diff of one file under ui/")
+    return target, hunks
+
+
+def apply_hunks(text: str, hunks: list[list[str]], reverse: bool = False) -> str:
+    """Apply (or revert) hunks exactly: every context and removed line must match."""
+    lines = text.splitlines(keepends=True)
+    out: list[str] = []
+    position = 0
+    for hunk in hunks:
+        old = [line[1:] for line in hunk if line[0] in (" ", "+" if reverse else "-")]
+        new = [line[1:] for line in hunk if line[0] in (" ", "-" if reverse else "+")]
+        for start in range(position, len(lines) - len(old) + 1):
+            if lines[start : start + len(old)] == old:
+                break
+        else:
+            raise PatchError("a hunk does not match")
+        out.extend(lines[position:start])
+        out.extend(new)
+        position = start + len(old)
+    out.extend(lines[position:])
+    return "".join(out)
+
+
+def patched(path: Path, text: str, problems: list[str]) -> str:
+    """`text` with the patch for `path` applied; unchanged when it is applied already."""
+    patch = PATCHES / f"{path.name}.patch"
+    if not patch.is_file():
+        return text
+    _, hunks = parse_patch(patch.read_text(encoding="utf-8"))
+    try:
+        apply_hunks(text, hunks, reverse=True)
+        return text  # applied already
+    except PatchError:
+        pass
+    try:
+        return apply_hunks(text, hunks)
+    except PatchError:
+        problems.append(
+            f"{path.name}: patches/{patch.name} does not apply; re-create it against the new CLI output (README.md)"
+        )
+        return text
 
 
 def process(check: bool) -> list[str]:
     problems: list[str] = []
-    for name in sorted({file for file, _, _ in REPLACEMENTS}):
-        path = UI / name
+    for patch in sorted(PATCHES.glob("*.patch")):
+        try:
+            target, _ = parse_patch(patch.read_text(encoding="utf-8"))
+        except PatchError as exc:
+            problems.append(f"patches/{patch.name}: {exc}")
+            continue
+        if target != f"ui/{patch.name.removesuffix('.patch')}" or not (ROOT / target).is_file():
+            problems.append(f"patches/{patch.name}: must patch {target}, an existing file named like the patch")
+    for path in sorted([*UI.glob("*.tsx"), *UI.glob("*.ts")]):
         text = path.read_text(encoding="utf-8")
-        new = text
+        new = patched(path, text, problems)
         for file, literal, token in REPLACEMENTS:
-            if file == name:
+            if file == path.name:
                 new = new.replace(literal, token)
+        if REACT_IMPORT in new and "React." not in new.replace(REACT_IMPORT, ""):
+            new = new.replace(REACT_IMPORT, "", 1)
         if new != text:
             if check:
-                problems.append(f"{path.name}: literal motion values; run postprocess.py")
+                problems.append(f"{path.name}: not post-processed; run postprocess.py")
             else:
                 path.write_text(new, encoding="utf-8")
-    for path in sorted(UI.glob("*.tsx")):
+    for path in sorted([*UI.glob("*.tsx"), *UI.glob("*.ts")]):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             for match in LITERAL.finditer(line):
                 problems.append(f"{path.name}:{number}: literal motion value {match.group(0)!r}; use a motion token")
+            if "@/hooks/" in line:
+                problems.append(f"{path.name}:{number}: imports from src/hooks/, which the catalogue does not own")
     return problems
 
 
