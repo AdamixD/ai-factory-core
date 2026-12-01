@@ -15,7 +15,7 @@ Axes: spec, standards
 | R1-7 | P2 | standards | stacks/react/template/eslint.config.js:64 | AC US7/1, ADR-0035 | The router lint message names `useTableUrlState`, which does not exist (the adapter is `useUrlState`); the same stale name is in plan.md decision 4 and tasks.md T013. | fixed in `21d806c` |
 | R1-8 | P2 | standards | stacks/react/catalogue/postprocess.py:71 | – | The patch parser and applier, its error paths, the unused `React` import removal and the `@/hooks/` detection have no tests; only `--check` on the current tree runs. | fixed in `21d806c` |
 | R1-9 | P2 | standards | stacks/react/catalogue/blocks/form-page/form-page.tsx:142 | – | An `onSubmit` that throws becomes an unhandled rejection with no form error or summary; the block's contract does not say products must catch. | fixed in `21d806c` |
-| R1-10 | P2 | spec | specs/063-design-system-catalogue/evals-results.md:20 | AC US8/1 | The list evals are recorded at 47/48 and 46/48 e2e; no re-run after the fix shows the list scenario passing. | open |
+| R1-10 | P2 | spec | specs/063-design-system-catalogue/evals-results.md:20 | AC US8/1 | The list evals are recorded at 47/48 and 46/48 e2e; no re-run after the fix shows the list scenario passing. | fixed in `7a8b8dc` |
 | R1-11 | P2 | spec | stacks/react/catalogue/blocks/data-table/search.ts:38 | Spec edge cases | The URL schema caps `q` at 200 characters with `.catch("")` while the search field has no limit: a longer search is lost on reload or when shared. | fixed in `21d806c` |
 | R1-12 | P3 | standards | stacks/react/template/e2e/motion.ts:30 | – | `bodyRows` is a table helper kept in the motion helper module. | fixed in `21d806c` |
 | R1-13 | P3 | standards | docs/tech.md:43 | ADR-0023 | The heading adds Polish vault note titles to an English doc. | fixed in `21d806c` |
@@ -31,19 +31,41 @@ Axes: spec, standards
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | design/UX.md:35 | SC-003, AC US4/3 | UX-FORM-01 (validate on submit; a corrected field clears its error as it changes) has no check that fails when the validation modes change; its named test never types after a failed submit. | open |
-| R2-2 | P1 | spec | design/UX.md:249 | SC-003, AC US4/3 | UX-FILTER-03 (no history entry per keystroke; the field stops at the 200 characters the URL keeps) has no test of either part. | open |
-| R2-3 | P2 | spec | stacks/react/template/e2e/motion.spec.ts:41 | AC US6/1 | Reduced-motion tests sample only the opening of the dialog, sheet and toast, not their closing. | open |
-| R2-4 | P2 | spec | specs/063-design-system-catalogue/evals-results.md:62 | AC US8/1 | No recorded run shows the Polish list result passing e2e (48/50 in round 2). | open |
-| R2-5 | P2 | standards | stacks/react/catalogue/blocks/confirm-dialog.tsx:46 | GR-ERR-001 | `ConfirmDialog` swallows an error thrown by `onConfirm` and relies on every caller to report it. | open |
-| R2-6 | P2 | standards | stacks/react/template/src/features/tasks/TasksPage.tsx:83 | GR-ERR-001 | The row action "Mark as done" leaves a rejection unhandled; a failed single delete shows nothing. | open |
-| R2-7 | P2 | standards | stacks/react/catalogue/postprocess.py:115 | – | A malformed patch named like an existing file crashes `process()` with a traceback instead of a problem. | open |
-| R2-8 | P3 | spec | docs/tech.md:85 | II | The section "UI catalogue and organisation tokens" leaves out `web/src/components/blocks/` among the directories init writes. | open |
-| R2-9 | P3 | spec | stacks/react/sections/tech.md:11 | II | The "Design tokens" row does not mention `src/styles/motion.ts` or the spring easings. | open |
+| R2-1 | P1 | spec | design/UX.md:35 | SC-003, AC US4/3 | UX-FORM-01 (validate on submit; a corrected field clears its error as it changes) has no check that fails when the validation modes change; its named test never types after a failed submit. | fixed in `7a8b8dc` |
+| R2-2 | P1 | spec | design/UX.md:249 | SC-003, AC US4/3 | UX-FILTER-03 (no history entry per keystroke; the field stops at the 200 characters the URL keeps) has no test of either part. | fixed in `7a8b8dc` |
+| R2-3 | P2 | spec | stacks/react/template/e2e/motion.spec.ts:41 | AC US6/1 | Reduced-motion tests sample only the opening of the dialog, sheet and toast, not their closing. | fixed in `7a8b8dc` |
+| R2-4 | P2 | spec | specs/063-design-system-catalogue/evals-results.md:62 | AC US8/1 | No recorded run shows the Polish list result passing e2e (48/50 in round 2). | fixed in `7a8b8dc` |
+| R2-5 | P2 | standards | stacks/react/catalogue/blocks/confirm-dialog.tsx:46 | GR-ERR-001 | `ConfirmDialog` swallows an error thrown by `onConfirm` and relies on every caller to report it. | fixed in `7a8b8dc` |
+| R2-6 | P2 | standards | stacks/react/template/src/features/tasks/TasksPage.tsx:83 | GR-ERR-001 | The row action "Mark as done" leaves a rejection unhandled; a failed single delete shows nothing. | fixed in `7a8b8dc` |
+| R2-7 | P2 | standards | stacks/react/catalogue/postprocess.py:115 | – | A malformed patch named like an existing file crashes `process()` with a traceback instead of a problem. | fixed in `7a8b8dc` |
+| R2-8 | P3 | spec | docs/tech.md:85 | II | The section "UI catalogue and organisation tokens" leaves out `web/src/components/blocks/` among the directories init writes. | fixed in `7a8b8dc` |
+| R2-9 | P3 | spec | stacks/react/sections/tech.md:11 | II | The "Design tokens" row does not mention `src/styles/motion.ts` or the spring easings. | fixed in `7a8b8dc` |
 | R2-10 | P3 | standards | stacks/react/catalogue/blocks/data-table/data-table.tsx:185 | GR-LOG-002 | A development diagnostic uses `console.warn`; the stack does not say this is the accepted way to warn in the browser. | open |
-| R2-11 | P3 | standards | stacks/react/catalogue/blocks/states.tsx:130 | – | `RouteError` leaves a rejected `router.invalidate()` unhandled. | open |
-| R2-12 | P3 | standards | stacks/react/catalogue/blocks/form-page/fields.tsx:213 | – | The "(optional)" marker is drawn in two ways with different spacing. | open |
-| R2-13 | P3 | standards | stacks/react/catalogue/blocks/app-shell.tsx:245 | – | The children of `<Breadcrumb>` are not indented. | open |
-| R2-14 | P3 | standards | scripts/tests/test_design_rules.py:40 | – | `parse()` keeps a string counter and the title in the rule's field dict. | open |
+| R2-11 | P3 | standards | stacks/react/catalogue/blocks/states.tsx:130 | – | `RouteError` leaves a rejected `router.invalidate()` unhandled. | fixed in `7a8b8dc` |
+| R2-12 | P3 | standards | stacks/react/catalogue/blocks/form-page/fields.tsx:213 | – | The "(optional)" marker is drawn in two ways with different spacing. | fixed in `7a8b8dc` |
+| R2-13 | P3 | standards | stacks/react/catalogue/blocks/app-shell.tsx:245 | – | The children of `<Breadcrumb>` are not indented. | fixed in `7a8b8dc` |
+| R2-14 | P3 | standards | scripts/tests/test_design_rules.py:40 | – | `parse()` keeps a string counter and the title in the rule's field dict. | fixed in `7a8b8dc` |
+
+Verdict: blocked
+
+## Round 3 – 2026-12-01 – `7a8b8dc`
+
+Axes: spec, standards
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P1 | spec | design/UX.md:243 | SC-003, AC US4/3 | UX-FILTER-02 (counts of matching rows, a reset while anything filters) has no test of the counts or of the toolbar's Reset. | open |
+| R3-2 | P2 | standards | stacks/react/catalogue/blocks/data-table/data-table.tsx:185 | GR-LOG-002 | The client-mode warning still uses `console.warn` in product source; a docs row is not a recorded exception to the logger rule. | open |
+| R3-3 | P2 | spec | stacks/react/template/e2e/motion.spec.ts:51 | AC US6/1 | Nothing checks that a leaving toast does not slide under reduced motion. | open |
+| R3-4 | P2 | spec | stacks/react/catalogue/blocks/data-table/data-table.test.tsx:170 | AC US2/3 | Server mode's loading state is never asserted. | open |
+| R3-5 | P2 | spec | stacks/react/template/e2e/shell.spec.ts:91 | SC-003, UX-NAV-04 | The focus pass accepts any box-shadow as a ring, so a removed focus ring may pass. | open |
+| R3-6 | P2 | spec | design/UX.md:84 | Clarifications | The clarification "long settings are split into sub-pages of the router" is in no rule, skill or doc. | open |
+| R3-7 | P3 | standards | stacks/react/catalogue/postprocess.py:9 | – | The docstring says the script moves the `use-mobile` hook; it only rewrites the import. | open |
+| R3-8 | P3 | standards | stacks/react/template/src/app/routes.test.tsx:12 | – | The runtime assertion of the typed-link test adds nothing to the `@ts-expect-error`. | open |
+| R3-9 | P3 | standards | stacks/react/template/src/features/tasks/TasksPage.tsx:69 | – | The reference page rebuilds `columns`, `filters` and `rowLabel` on every render; the block does not say they should be stable. | open |
+| R3-10 | P3 | standards | stacks/react/template/src/api/activity.ts:9 | – | The sort parameter is formatted by hand, duplicating `formatSort`, which the block does not export. | open |
+| R3-11 | P3 | standards | stacks/react/template/e2e/axe.ts:15 | – | Fixed waits copy the spring settle time; a change of the motion tokens silently invalidates them. | open |
+| R3-12 | P3 | spec | design/UX.md:259 | SC-003 | UX-NAV-01 does not name the test that checks the current item (`aria-current`). | open |
+| R3-13 | P3 | spec | design/DESIGN.md:271 | FR-009 | E8's "state changes use the motion tokens" has no named check and no `review (#61)`. | open |
 
 Verdict: blocked
