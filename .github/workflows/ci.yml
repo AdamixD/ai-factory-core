@@ -277,7 +277,8 @@ jobs:
       - name: Render the new baselines
         if: failure() && steps.smoke.outcome == 'failure'
         working-directory: ${{ runner.temp }}/react-smoke/web
-        run: test -d test-results && npx playwright test --update-snapshots=changed --reporter=list || true
+        # Without CI, Playwright reuses the dev server the failed run may have left on its port.
+        run: test -d test-results && env -u CI npx playwright test --update-snapshots=changed --reporter=list || true
       - name: Upload the new baselines
         if: failure() && steps.smoke.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
