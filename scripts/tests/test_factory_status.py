@@ -425,10 +425,34 @@ class OtherBranches(Base):
         self.p1()
         self.feature_branch("docs/5-fix-links")
         self.write("scripts/x.py", "print(1)\n")
+        self.commit("docs: #5 x")
         state = self.state()
         self.assertEqual((state["branch"]["path"], state["branch"]["changed"]), ("full", 1))
         self.assertEqual(state["step"], "specify")
         self.assertEqual(self.gates(state), {"not-lean": "pr"})
+
+    def test_uncommitted_files_do_not_change_the_path(self) -> None:
+        self.p1()
+        self.feature_branch("docs/5-fix-links")
+        self.write("docs/tech.md", "x\n")
+        self.commit("docs: #5 wording")
+        self.write("scratch.py", "print(1)\n")
+        state = self.state()
+        self.assertEqual((state["branch"]["path"], state["branch"]["uncommitted"], state["step"]), ("lean", 1, "lean"))
+        self.assertEqual(state["gates"], [])
+
+    def test_review_on_a_branch_whose_base_does_not_exist(self) -> None:
+        self.p1()
+        self.feature_branch("hotfix/7-crash")  # no main: the base is unknown
+        self.write("specs/007-crash/spec.md", "s\n")
+        self.write("specs/007-crash/plan.md", "p\n")
+        self.write("specs/007-crash/tasks.md", "- [x] T001 a\n")
+        sha = self.commit("fix: #7 x")
+        self.write("specs/007-crash/review.md", f"# R\n\n## Round 1 – 2026-12-01 – `{sha}`\n\nNo findings.\n\nVerdict: pass\n")
+        self.commit("chore: #7 record review round 1")
+        state = self.state()
+        self.assertEqual(state["feature"]["review"], {"blocking": [], "covers_head": True, "round": 1})
+        self.assertEqual(state["step"], "pr")
 
     def test_unborn_head(self) -> None:
         self.product()
@@ -512,6 +536,18 @@ class CommandBehaviour(Base):
         state = self.state(offline=False, path=self.gh_stub(fail="To get started with GitHub CLI, please run:  gh auth login"))
         self.assertEqual(state["github"]["available"], False)
         self.assertIn("gh auth login", state["github"]["reason"])
+
+    def test_gh_timeout_makes_github_unavailable(self) -> None:
+        import importlib.util
+        from unittest import mock
+        spec = importlib.util.spec_from_file_location("factory_status_under_test", SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        timeout = subprocess.TimeoutExpired(["gh"], module.GH_TIMEOUT)
+        with mock.patch.object(module.subprocess, "run", side_effect=timeout):
+            github = module.read_github({"name": "feat/4-x"}, offline=False)
+        self.assertEqual(github["available"], False)
+        self.assertEqual(github["reason"], f"gh did not answer within {module.GH_TIMEOUT} s")
 
     def test_text_output(self) -> None:
         self.p1()

@@ -18,9 +18,9 @@ test that is **red** before the fix; NFR-08 applies as to any change.
    `docs/requirements/requirements.md` (and their ADRs and `SRC-NN@vN` sources),
    and the code or document that produces the behaviour. Done when you can name
    the candidate FR rows and their status, or say that none applies.
-2. **Reproduce.** Make the behaviour observable: a command or a test that shows
-   it, or – when nothing in the repository runs it – the exact line of code or
-   configuration that produces it (`file:line`, with the value). Done when you
+2. **Reproduce.** Make the behaviour observable with what already exists: a
+   command or an existing test that shows it, or – when nothing in the
+   repository runs it – the exact line of code or configuration that produces it (`file:line`, with the value). Done when you
    hold the evidence. Without evidence after reasonable attempts, stop: ask for
    the missing information ([references/defect-spec.md](references/defect-spec.md),
    "Not reproduced") and create nothing.

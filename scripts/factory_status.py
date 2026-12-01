@@ -170,13 +170,15 @@ def merge_base(base: str | None) -> str | None:
 
 
 def changed_paths(base: str | None) -> list[str]:
-    """Paths the branch changes against its merge base, committed or not (the rule of CI Spec artefacts)."""
+    """Paths the branch's commits change against the merge base: what CI Spec artefacts sees (ADR-0019).
+
+    Uncommitted files never change the path; spec artefacts and task checkboxes, by contrast,
+    are read from the working tree, so the step follows the files an agent has just written.
+    """
     start = merge_base(base)
     if start is None:
         return []
-    tracked = git("diff", "--name-only", "--no-renames", start).splitlines()
-    untracked = git("ls-files", "--others", "--exclude-standard").splitlines()
-    return sorted({path for path in tracked + untracked if path})
+    return sorted(path for path in git("diff", "--name-only", "--no-renames", start, "HEAD").splitlines() if path)
 
 
 def read_feature(branch: dict) -> dict | None:

@@ -357,7 +357,8 @@ library, managed into products) prints the repository state; the document,
 schema 1, is defined in `skills/af-factory/references/status.md`. It reads the
 profile, `docs/roadmap.md` (through `check_roadmap.py`), the source register and
 `docs/sources/incoming/`, the requirements register, the branch
-`<type>/<issue>-<slug>` and the spec directory it adds, the changed paths (lean when only `docs/` changes, ADR-0019 – never the branch type),
+`<type>/<issue>-<slug>` and the spec directory it adds, the paths the branch's commits change (lean when only `docs/` changes, ADR-0019 –
+never the branch type or uncommitted files),
 the task checkboxes and the review record (the covering rule of
 `check_review_record.py`), and with `gh`
 the branch's pull request and its checks. From these it computes `step`, `next`
