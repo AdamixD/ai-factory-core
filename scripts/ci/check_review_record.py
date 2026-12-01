@@ -68,21 +68,40 @@ def last_round(text: str) -> tuple[str | None, str | None, list[str]]:
     return match.group(3), f"round {match.group(1)}", lines[start + 1 : end]
 
 
-def finding_problems(where: str, body: list[str]) -> list[str]:
+def findings_table(body: list[str]) -> tuple[list[str], list[list[str]]] | None:
+    """(lower-case header, data rows) of the findings table of a round; None without a table."""
     rows = [[cell.strip() for cell in CELL_BORDER.split(line.strip().strip("|"))] for line in body if line.strip().startswith("|")]
     if not rows:
+        return None
+    data = [cells for cells in rows[1:] if not all(SEPARATOR.match(cell) for cell in cells)]
+    return [cell.lower() for cell in rows[0]], data
+
+
+def open_blocking(body: list[str]) -> list[str]:
+    """IDs (or whole rows without an ID column) of the open P0 and P1 findings of a round."""
+    table = findings_table(body)
+    if table is None or "severity" not in table[0] or "status" not in table[0]:
+        return []
+    header, data = table
+    sev, stat = header.index("severity"), header.index("status")
+    ident = header.index("id") if "id" in header else None
+    return [cells[ident] if ident is not None else " | ".join(cells) for cells in data
+            if len(cells) == len(header) and cells[stat] == "open" and cells[sev] in BLOCKING]
+
+
+def finding_problems(where: str, body: list[str]) -> list[str]:
+    table = findings_table(body)
+    if table is None:
         if any(line.strip() == "No findings." for line in body):
             return []
         return [f"{where}: neither a findings table nor 'No findings.'"]
-    header = [cell.lower() for cell in rows[0]]
+    header, data = table
     if "severity" not in header or "status" not in header:
         return [f"{where}: the findings table needs the columns Severity and Status"]
     sev, stat = header.index("severity"), header.index("status")
     ident = header.index("id") if "id" in header else None
     problems: list[str] = []
-    for cells in rows[1:]:
-        if all(SEPARATOR.match(cell) for cell in cells):
-            continue
+    for cells in data:
         if len(cells) != len(header):
             problems.append(f"{where}: row {' | '.join(cells)!r} has {len(cells)} cells, the header {len(header)}")
             continue
@@ -102,6 +121,18 @@ def finding_problems(where: str, body: list[str]) -> list[str]:
     return problems
 
 
+def commits_after(sha: str, head: str, base: str | None, path: str) -> list[tuple[str, list[str]]]:
+    """Non-merge commits after the reviewed SHA, not on the base, that change files other than the record."""
+    exclude = ["--not", base] if base else []
+    found: list[tuple[str, list[str]]] = []
+    for commit in git("rev-list", "--no-merges", f"{sha}..{head}", *exclude).split():
+        files = git("diff-tree", "--no-commit-id", "--name-only", "-r", commit).splitlines()
+        others = [f for f in files if f != path]
+        if others:
+            found.append((commit, others))
+    return found
+
+
 def check_dir(directory: str, base: str, head: str) -> list[str]:
     path = f"{directory}/{RECORD}"
     if not succeeds("cat-file", "-e", f"{head}:{path}"):
@@ -114,15 +145,11 @@ def check_dir(directory: str, base: str, head: str) -> list[str]:
         return [f"{where}: commit {sha} not found"]
     if not succeeds("merge-base", "--is-ancestor", sha, head):
         return [f"{where}: commit {sha} is not on the branch"]
-    problems: list[str] = []
-    for commit in git("rev-list", "--no-merges", f"{sha}..{head}", "--not", base).split():
-        files = git("diff-tree", "--no-commit-id", "--name-only", "-r", commit).splitlines()
-        others = [f for f in files if f != path]
-        if others:
-            problems.append(
-                f"{where}: commit {commit[:7]} after the reviewed {sha} changes {', '.join(others[:5])}; "
-                "review the new HEAD (af-code-review) and record a new round"
-            )
+    problems = [
+        f"{where}: commit {commit[:7]} after the reviewed {sha} changes {', '.join(others[:5])}; "
+        "review the new HEAD (af-code-review) and record a new round"
+        for commit, others in commits_after(sha, head, base, path)
+    ]
     return problems + finding_problems(where, body)
 
 

@@ -165,6 +165,8 @@ jobs:
           state = json.load(open(sys.argv[1]))
           assert state["schema"] == 1, state["schema"]
           assert state["profile"]["kind"] == "product", state["profile"]
+          assert state["stage"]["current"] is None and state["stage"]["reason"] == "no docs/roadmap.md", state["stage"]
+          assert state["branch"]["path"] == "lean", state["branch"]
           assert state["step"] == "lean" and state["next"][0]["run"] == "af-pr", (state["step"], state["next"])
           assert state["github"] == {"available": False, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline"}
           PY

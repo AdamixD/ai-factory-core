@@ -8,12 +8,12 @@ path is a chain of skills; the router names the first link that is not done.
 | new material | an attachment, "I have a document", a file in `incoming/` | `af-intake`, then a requirements change if it changes what is wanted | `docs/` (lean) |
 | product idea, epic | no accepted FR, stage P0a/P0b, "new product" | `af-intake` → `af-grilling` (product) → `af-requirements` → `af-roadmap` | `docs/` (lean) |
 | requirements change | "we change / drop / add …" to agreed behaviour | `af-grilling` (product) → `af-requirements` (change request) → `af-roadmap` | `docs/` (lean) |
-| feature | a `ready` roadmap item, an issue for new behaviour | `af-grilling` (feature) → `speckit-specify` … `speckit-implement` (`af-prototype` at P1, `af-ui` for screens) → `af-code-review` → `af-pr` → `af-merge` | `feat/` (full) |
+| feature | a `ready` roadmap item (product), an open issue (core); new behaviour that no roadmap item names goes to `af-roadmap` first, and to the requirements path when no FR covers it | `af-grilling` (feature) → `speckit-specify` … `speckit-implement` (`af-prototype` at P1, `af-ui` for screens) → `af-code-review` → `af-pr` → `af-merge` | `feat/` (full) |
 | bug | "does not work", "broken", a failing test, wrong output | `af-triage`: a violated FR → defect (full path with a defect spec); no FR → requirements change | `fix/` (full) |
 | hotfix | a defect on `main` the maintainer wants fixed in production | `af-triage` → full path; two pull requests: into `develop`, then `main` (ADR-0006) | `hotfix/` from `main` |
 | spike | "let's check whether …", an experiment | the experiment; the outcome through `af-adr` or `af-requirements`; never merged | `spike/` |
 | chore, refactor | a change without new behaviour outside `docs/` | full path (NFR-08) | `chore/`, `refactor/` |
-| documentation | only `docs/` changes: wording, links, catching up | lean path: `af-pr` | `docs/` |
+| documentation | only `docs/` changes: wording, links, catching up | lean path: `af-pr`; the changed paths decide, not the branch type (ADR-0019) | `docs/` |
 | decision | "decide", "record", choosing between options | `af-grilling` → `af-adr` | `docs/` (lean) |
 | acceptance | stage P2: the prototype is shown to the product owner | `af-prototype` (acceptance) | `docs/` (lean) |
 | derivation | stage P3: data model and contract | `af-derive-model` | `feat/` (full) |

@@ -26,10 +26,13 @@ it names do the work; the router hands over to them.
    question that decides it.
 3. **Hold the gates.** A gate in `gates` whose `blocks` matches what the request
    needs (`new-work`, `specify`, `pr`, `merge`) is closed: refuse that step, give
-   the gate's reason and name the step that opens it. Judge two more yourself:
+   the gate's reason and name the step that opens it. Judge these yourself:
    - `speckit-specify` while feature or product decisions are still open (no
      grounded input from `af-grilling` in this session or the issue) → grilling
      first (ADR-0012);
+   - a product feature that no roadmap item names (before its branch exists, so
+     `not-in-roadmap` cannot show it yet) → `af-roadmap` first, and the
+     requirements path when no FR covers it;
    - a "bug" that asks for new behaviour → `af-triage` decides, not the branch
      name.
    Done when every closed gate on the request's path is named with its reason.
@@ -39,6 +42,8 @@ it names do the work; the router hands over to them.
    - the next skill or command and why, from `next` (show Spec Kit commands the
      way this agent invokes them, for example `/speckit-plan`);
    - closed gates and what opens them;
+   - core on `develop` with GitHub available: list the open issues
+     (`gh issue list --state open`) and recommend one to grill;
    - GitHub unavailable: say so and what was not checked (pull request, CI).
    Done when the user has one next step to take.
 5. **Hand over.** Offer to start the named skill. On a yes, load that skill and
@@ -52,3 +57,5 @@ it names do the work; the router hands over to them.
   in this feature before moving on.
 - Creating issues, branches, commits, pushes and merges belong to the named
   skills and need the maintainer's yes there.
+- A direct request for a pull request may go to `af-pr`: its own review gate runs
+  `af-code-review` first when no round covers HEAD, so the gate holds either way.

@@ -18,8 +18,8 @@ its definition, and a change of meaning bumps `schema`.
 | `roadmap` | `present`; `errors` (the messages of `check_roadmap.py`); `ready` (Now items in state `ready`: `id`, `issue` number or `null`); `due` (`needs-clarification` items whose `decide-at` stage is at or before Current: `id`, `decide_at`) |
 | `sources` | `registered` (rows of `docs/sources/README.md`), `incoming` (paths under `docs/sources/incoming/`); `null` in core |
 | `requirements` | `accepted` (FR rows `accepted`, `implemented` or `verified`), `proposed` (FR rows) |
-| `branch` | `name` (`null` when detached), `type` and `issue` from `<type>/<issue>-<slug>` (else `null`), `base` (`develop`; `main` for `hotfix`), `head` (short SHA), `uncommitted` (lines of `git status --porcelain`) |
-| `feature` | `null`, or for a full-path branch (`feat`, `fix`, `chore`, `refactor`, `hotfix`) with a spec directory `specs/<issue, 3 digits>-*` that is not on the merge base: `directory`; `artefacts` (`spec`, `plan`, `tasks`, `review`: booleans); `tasks` (`done`, `total` checkboxes of `tasks.md`); `review` (`null` without `review.md`, else `round`, `covers_head`, `blocking`: IDs of open P0/P1 findings of the last round) |
+| `branch` | `name` (`null` when detached), `type` and `issue` from `<type>/<issue>-<slug>` (else `null`), `base` (`develop`; `main` for `hotfix`), `head` (short SHA, `null` before the first commit), `uncommitted` (lines of `git status --porcelain`), `changed` (paths changed against the merge base, committed or not) and `path`: `lean` when every changed path is under `docs/` (a `docs/` branch without changes yet too), else `full` – the rule of CI `Spec artefacts` (ADR-0019); `null` for `spike`, `sync` and no work branch |
+| `feature` | `null`, or for a branch whose `path` is `full` with a spec directory `specs/<issue, 3 digits>-*` that is not on the merge base: `directory`; `artefacts` (`spec`, `plan`, `tasks`, `review`: booleans); `tasks` (`done`, `total` checkboxes of `tasks.md`); `review` (`null` without `review.md`, else `round`, `covers_head`, `blocking`: IDs of open P0/P1 findings of the last round) |
 | `step` | see Steps |
 | `next` | ordered list of `{"run", "why"}`: a skill (`af-*`), a Spec Kit command (`speckit-*`) or a shell command, and one sentence |
 | `gates` | list of `{"id", "blocks", "reason"}`, sorted by `id`; see Gates |
@@ -31,7 +31,8 @@ rule of CI `Review record`).
 
 ## Steps
 
-The first matching row decides.
+The first matching row decides. The branch type never selects the lean path:
+the changed paths do (ADR-0019).
 
 | `step` | When | `next` |
 |---|---|---|
@@ -39,8 +40,8 @@ The first matching row decides.
 | `no-feature` | detached, or a branch outside `<type>/<issue>-<slug>` | `speckit-specify` (its hook creates the branch) |
 | `spike` | `spike/` | `af-adr`, `af-requirements` (never merged) |
 | `sync` | `sync/` | `af-merge` |
-| `lean` | `docs/` | `af-pr` |
 | `done` | the branch's pull request is merged | `af-factory` (on `develop`) |
+| `lean` | `branch.path` is `lean`, whatever the branch type | `af-pr` |
 | `specify` | no feature directory | `af-grilling`, `speckit-specify` |
 | `clarify-plan` | `spec.md` only | `speckit-clarify`, `speckit-plan` |
 | `tasks` | no `tasks.md` | `speckit-tasks` |
@@ -66,6 +67,7 @@ ran (ADR-0019 leaves that to review).
 | `id` | `blocks` | When |
 |---|---|---|
 | `incoming-sources` | `new-work` | a product has files in `docs/sources/incoming/` |
+| `not-lean` | `pr` | a `docs/` branch changes paths outside `docs/` (it needs the full path) |
 | `roadmap-invalid` | `new-work` | `roadmap.errors` is not empty |
 | `clarification-due` | `specify` | `roadmap.due` is not empty |
 | `not-in-roadmap` | `specify` | a product `feat/` branch whose issue no roadmap item names |

@@ -50,5 +50,3 @@ test that is **red** before the fix; NFR-08 applies as to any change.
 
 - Triage changes no code and no test file: the fix starts after specify, with
   the red regression test as its first task.
-- A defect in a feature that is still on its branch is fixed on that branch
-  (the feature's own tasks), not through a new `fix/` branch.

@@ -147,10 +147,12 @@ class Base(unittest.TestCase):
         for name in files:
             self.write(f"specs/004-edit-formulas/{name}", tasks if name == "tasks.md" else f"# {name}\n")
 
-    def gh_stub(self, pr: dict | None = None, prs: int = 0, issues: int = 0, fail: str | None = None) -> str:
+    def gh_stub(self, pr: dict | None = None, prs: int = 0, issues: int = 0, fail: str | None = None,
+                view_error: str | None = None, raw: str | None = None) -> str:
         """A `gh` on PATH that answers the three calls of the script; returns PATH."""
         data = {"pr": pr, "prs": [{"number": n} for n in range(1, prs + 1)],
-                "issues": [{"number": n} for n in range(1, issues + 1)], "fail": fail}
+                "issues": [{"number": n} for n in range(1, issues + 1)], "fail": fail,
+                "view_error": view_error, "raw": raw}
         (self.bin / "data.json").write_text(json.dumps(data), encoding="utf-8")
         stub = self.bin / "gh"
         stub.write_text(
@@ -161,6 +163,10 @@ class Base(unittest.TestCase):
             "if data['fail']:\n"
             "    print(data['fail'], file=sys.stderr); sys.exit(1)\n"
             "if args[:2] == ['pr', 'view']:\n"
+            "    if data.get('view_error'):\n"
+            "        print(data['view_error'], file=sys.stderr); sys.exit(1)\n"
+            "    if data.get('raw') is not None:\n"
+            "        print(data['raw']); sys.exit(0)\n"
             "    if data['pr'] is None:\n"
             "        print('no pull requests found for branch', file=sys.stderr); sys.exit(1)\n"
             "    print(json.dumps(data['pr']))\n"
@@ -383,8 +389,53 @@ class FeatureSteps(Base):
         self.git("switch", "-q", "-C", "feat/4-edit-formulas")
         self.assertStep("specify", ["af-grilling", "speckit-specify"])
 
+    def test_closed_pull_request_means_a_new_one(self) -> None:
+        state = self.pr("CLOSED", ("COMPLETED", "SUCCESS"))
+        self.assertEqual((state["step"], self.runs(state)), ("pr", ["af-pr"]))
+
+    def test_status_context_state(self) -> None:
+        self.review()
+        path = self.gh_stub(pr={"number": 70, "state": "OPEN", "statusCheckRollup": [{"state": "ERROR"}]})
+        state = self.state(offline=False, path=path)
+        self.assertEqual(state["github"]["pull_request"]["checks"], "failure")
+
+    def test_pr_view_error_makes_github_unavailable(self) -> None:
+        state = self.state(offline=False, path=self.gh_stub(view_error="HTTP 502: Bad Gateway", prs=1, issues=1))
+        self.assertEqual(state["github"], {"available": False, "open_issues": None, "open_pull_requests": None,
+                                           "pull_request": None, "reason": "HTTP 502: Bad Gateway"})
+        self.assertEqual(state["step"], "specify")
+
+    def test_invalid_json_makes_github_unavailable(self) -> None:
+        state = self.state(offline=False, path=self.gh_stub(raw="not json"))
+        self.assertFalse(state["github"]["available"])
+        self.assertIn("unexpected gh output", state["github"]["reason"])
+
 
 class OtherBranches(Base):
+    def test_chore_branch_with_only_docs_changes_is_lean(self) -> None:
+        self.p1()
+        self.feature_branch("chore/8-wording")
+        self.write("docs/tech.md", "x\n")
+        self.commit("docs: #8 wording")
+        state = self.state()
+        self.assertEqual((state["branch"]["path"], state["step"]), ("lean", "lean"))
+        self.assertIsNone(state["feature"])
+
+    def test_docs_branch_changing_scripts_takes_the_full_path(self) -> None:
+        self.p1()
+        self.feature_branch("docs/5-fix-links")
+        self.write("scripts/x.py", "print(1)\n")
+        state = self.state()
+        self.assertEqual((state["branch"]["path"], state["branch"]["changed"]), ("full", 1))
+        self.assertEqual(state["step"], "specify")
+        self.assertEqual(self.gates(state), {"not-lean": "pr"})
+
+    def test_unborn_head(self) -> None:
+        self.product()
+        state = self.state()
+        self.assertEqual((state["branch"]["name"], state["branch"]["head"]), ("develop", None))
+        self.assertEqual(state["step"], "no-feature")
+
     def test_lean_docs_branch(self) -> None:
         self.p1()
         self.feature_branch("docs/5-fix-links")

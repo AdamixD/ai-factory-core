@@ -40,7 +40,7 @@ PROFILE = Path(".factory/factory.yaml")
 SOURCES = Path("docs/sources/README.md")
 INCOMING = Path("docs/sources/incoming")
 BRANCH = re.compile(r"^(feat|fix|chore|docs|refactor|spike|hotfix|sync)/([1-9]\d*)-([a-z0-9][a-z0-9-]*)$")
-FULL_PATH = ("feat", "fix", "chore", "refactor", "hotfix")
+LEAN_PREFIX = "docs/"
 PROTECTED = ("develop", "main")
 ACCEPTED = ("accepted", "implemented", "verified")
 TASK = re.compile(r"^\s*- \[([ xX])\] ")
@@ -89,17 +89,17 @@ def read_profile() -> dict:
     }
 
 
-def read_roadmap(profile: dict) -> tuple[dict, dict]:
-    """(stage, roadmap) facts; the rules are those of check_roadmap.py."""
+def read_roadmap(profile: dict) -> tuple[dict, dict, list]:
+    """(stage, roadmap facts, roadmap items); parsing and rules are those of check_roadmap.py."""
     stage = {"current": None, "done_when": None, "gate": None, "reason": None}
-    roadmap = {"due": [], "errors": [], "items": [], "present": False, "ready": []}
+    roadmap = {"due": [], "errors": [], "present": False, "ready": []}
     if profile["kind"] == "core":
         stage["reason"] = "core has no product stages"
-        return stage, roadmap
+        return stage, roadmap, []
     path = roadmap_rules.ROADMAP
     if not path.is_file():
         stage["reason"] = f"no {path}"
-        return stage, roadmap
+        return stage, roadmap, []
     roadmap["present"] = True
     roadmap["errors"] = roadmap_rules.check(Path(".")) or []
     found = roadmap_rules.sections(path.read_text(encoding="utf-8").splitlines())
@@ -111,24 +111,15 @@ def read_roadmap(profile: dict) -> tuple[dict, dict]:
     if stage["current"] not in stages:
         stage["reason"] = f"Current {stage['current']!r} is not a stage of ui: {profile['ui']}"
         stage["current"] = None
-    for horizon in roadmap_rules.HORIZONS:
-        rows = [line for _, line in found.get(horizon, []) if line.startswith("|")]
-        if not rows or tuple(roadmap_rules.cells(rows[0])) != roadmap_rules.COLUMNS:
-            continue
-        for line in rows[2:]:
-            row = roadmap_rules.cells(line)
-            if len(row) != len(roadmap_rules.COLUMNS):
-                continue
-            item_id, _, _, _, state, issue, notes = row
-            number = int(issue[1:]) if roadmap_rules.ISSUE.fullmatch(issue) else None
-            roadmap["items"].append({"horizon": horizon, "id": item_id, "issue": number, "state": state})
-            if horizon == "Now" and state == "ready":
-                roadmap["ready"].append({"id": item_id, "issue": number})
-            decide = roadmap_rules.DECIDE_AT.search(notes)
-            if (state == "needs-clarification" and decide and stage["current"]
-                    and decide.group(1) in stages and stages.index(decide.group(1)) <= stages.index(stage["current"])):
-                roadmap["due"].append({"decide_at": decide.group(1), "id": item_id})
-    return stage, roadmap
+    items, _ = roadmap_rules.parse_items(found)
+    for item in items:
+        if item.horizon == "Now" and item.state == "ready":
+            roadmap["ready"].append({"id": item.id, "issue": item.issue})
+        decide = roadmap_rules.DECIDE_AT.search(item.notes)
+        if (item.state == "needs-clarification" and decide and stage["current"]
+                and decide.group(1) in stages and stages.index(decide.group(1)) <= stages.index(stage["current"])):
+            roadmap["due"].append({"decide_at": decide.group(1), "id": item.id})
+    return stage, roadmap, items
 
 
 def read_sources(profile: dict) -> dict | None:
@@ -147,14 +138,22 @@ def read_requirements() -> dict:
 
 
 def read_branch() -> dict:
-    name = git("rev-parse", "--abbrev-ref", "HEAD")
+    symbolic = subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], capture_output=True, text=True)
+    name = symbolic.stdout.strip() if symbolic.returncode == 0 else None  # None: detached
     head = git("rev-parse", "--short", "HEAD") if git_ok("rev-parse", "--verify", "--quiet", "HEAD") else None
-    branch = {"base": None, "head": head, "issue": None, "name": None if name == "HEAD" else name, "type": None,
+    branch = {"base": None, "changed": None, "head": head, "issue": None, "name": name, "path": None, "type": None,
               "uncommitted": len([line for line in git("status", "--porcelain").splitlines() if line])}
-    match = BRANCH.match(branch["name"] or "")
+    match = BRANCH.match(name or "")
     if match:
         branch["type"], branch["issue"] = match.group(1), int(match.group(2))
         branch["base"] = "main" if branch["type"] == "hotfix" else "develop"
+    if branch["type"] and branch["type"] not in ("spike", "sync"):
+        changed = changed_paths(branch["base"])
+        branch["changed"] = len(changed)
+        if changed:
+            branch["path"] = "lean" if all(path.startswith(LEAN_PREFIX) for path in changed) else "full"
+        else:
+            branch["path"] = "lean" if branch["type"] == "docs" else "full"
     return branch
 
 
@@ -165,12 +164,27 @@ def base_ref(base: str | None) -> str | None:
     return None
 
 
+def merge_base(base: str | None) -> str | None:
+    ref = base_ref(base)
+    return git("merge-base", ref, "HEAD") if ref and git_ok("merge-base", ref, "HEAD") else None
+
+
+def changed_paths(base: str | None) -> list[str]:
+    """Paths the branch changes against its merge base, committed or not (the rule of CI Spec artefacts)."""
+    start = merge_base(base)
+    if start is None:
+        return []
+    tracked = git("diff", "--name-only", "--no-renames", start).splitlines()
+    untracked = git("ls-files", "--others", "--exclude-standard").splitlines()
+    return sorted({path for path in tracked + untracked if path})
+
+
 def read_feature(branch: dict) -> dict | None:
-    if branch["type"] not in FULL_PATH:
+    if branch["path"] != "full":
         return None
     base = base_ref(branch["base"])
-    merge_base = git("merge-base", base, "HEAD") if base and git_ok("merge-base", base, "HEAD") else None
-    existing = set(git("ls-tree", "-d", "--name-only", merge_base, "specs/").splitlines()) if merge_base else set()
+    start = merge_base(branch["base"])
+    existing = set(git("ls-tree", "-d", "--name-only", start, "specs/").splitlines()) if start else set()
     candidates = sorted(path.as_posix() for path in Path("specs").glob(f"{branch['issue']:03d}-*")
                         if path.is_dir() and path.as_posix() not in existing) if Path("specs").is_dir() else []
     if not candidates:
@@ -188,39 +202,14 @@ def read_feature(branch: dict) -> dict | None:
 
 
 def read_review(path: Path, base: str | None) -> dict:
-    """The last round: whether it covers HEAD (rule of check_review_record.py) and its open P0/P1 findings."""
+    """The last round: whether it covers HEAD and its open P0/P1 findings (rules of check_review_record.py)."""
     sha, title, body = review_rules.last_round(path.read_text(encoding="utf-8"))
     if sha is None:
         return {"blocking": [], "covers_head": False, "round": None}
-    number = int(title.split()[-1])
-    covers = git_ok("rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}") and git_ok("merge-base", "--is-ancestor", sha, "HEAD")
-    if covers:
-        exclude = ["--not", base] if base else []
-        for commit in git("rev-list", "--no-merges", f"{sha}..HEAD", *exclude).split():
-            files = git("diff-tree", "--no-commit-id", "--name-only", "-r", commit).splitlines()
-            if any(name != path.as_posix() for name in files):
-                covers = False
-                break
-    return {"blocking": blocking_findings(body), "covers_head": covers, "round": number}
-
-
-def blocking_findings(body: list[str]) -> list[str]:
-    rows = [[cell.strip() for cell in review_rules.CELL_BORDER.split(line.strip().strip("|"))]
-            for line in body if line.strip().startswith("|")]
-    if not rows:
-        return []
-    header = [cell.lower() for cell in rows[0]]
-    if "severity" not in header or "status" not in header:
-        return []
-    sev, stat = header.index("severity"), header.index("status")
-    ident = header.index("id") if "id" in header else None
-    found = []
-    for cells in rows[1:]:
-        if len(cells) != len(header) or all(review_rules.SEPARATOR.match(cell) for cell in cells):
-            continue
-        if cells[stat] == "open" and cells[sev] in review_rules.BLOCKING:
-            found.append(cells[ident] if ident is not None else " | ".join(cells))
-    return found
+    covers = (git_ok("rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}")
+              and git_ok("merge-base", "--is-ancestor", sha, "HEAD")
+              and not review_rules.commits_after(sha, "HEAD", base, path.as_posix()))
+    return {"blocking": review_rules.open_blocking(body), "covers_head": bool(covers), "round": int(title.split()[-1])}
 
 
 def read_github(branch: dict, offline: bool) -> dict:
@@ -282,7 +271,7 @@ def checks(rollup: list[dict]) -> str:
 # --- rules -----------------------------------------------------------------
 
 
-def compute_gates(state: dict) -> list[dict]:
+def compute_gates(state: dict, items: list) -> list[dict]:
     gates: list[dict] = []
     sources, roadmap, feature, branch = state["sources"], state["roadmap"], state["feature"], state["branch"]
     if sources and sources["incoming"]:
@@ -293,8 +282,11 @@ def compute_gates(state: dict) -> list[dict]:
     if roadmap["due"]:
         ids = ", ".join(item["id"] for item in roadmap["due"])
         gates.append(gate("clarification-due", "specify", f"needs-clarification item(s) {ids} reached their decide-at stage"))
+    if branch["type"] == "docs" and branch["path"] == "full":
+        gates.append(gate("not-lean", "pr", "a docs/ branch changes paths outside docs/: that takes the full path "
+                          "with a spec directory (ADR-0019, CI Spec artefacts)"))
     if (roadmap["present"] and branch["type"] == "feat"
-            and branch["issue"] not in {item["issue"] for item in roadmap["items"]}):
+            and branch["issue"] not in {item.issue for item in items}):
         gates.append(gate("not-in-roadmap", "specify", f"issue #{branch['issue']} is in no roadmap item; plan it with af-roadmap first"))
     if feature and feature["artefacts"]["tasks"] and feature["tasks"]["total"] and feature["tasks"]["done"] == feature["tasks"]["total"]:
         review = feature["review"]
@@ -320,11 +312,11 @@ def compute_step(state: dict) -> tuple[str, list[dict]]:
                          step("af-requirements", "or record the requirement it found")]
     if branch["type"] == "sync":
         return "sync", [step("af-merge", "merge the sync pull request when its checks pass")]
-    if branch["type"] == "docs":
-        return "lean", [step("af-pr", "lean path (docs/ only): the pull request description is the record")]
     pull = github["pull_request"]
     if pull and pull["state"] == "merged":
         return "done", [step("af-factory", f"pull request #{pull['number']} is merged; switch to develop for the next item")]
+    if branch["path"] == "lean":
+        return "lean", [step("af-pr", "lean path (only docs/ changes, ADR-0019): the pull request description is the record")]
     if feature is None:
         return "specify", [step("af-grilling", "feature level: settle the open decisions first"),
                            step("speckit-specify", f"name issue #{branch['issue']} and type {branch['type']}")]
@@ -386,7 +378,7 @@ def collect(offline: bool) -> dict:
     if not git_ok("rev-parse", "--is-inside-work-tree"):
         raise NotARepository("not a git repository")
     profile = read_profile()
-    stage, roadmap = read_roadmap(profile)
+    stage, roadmap, items = read_roadmap(profile)
     branch = read_branch()
     state = {
         "branch": branch,
@@ -399,9 +391,8 @@ def collect(offline: bool) -> dict:
         "sources": read_sources(profile),
         "stage": stage,
     }
-    state["gates"] = compute_gates(state)
+    state["gates"] = compute_gates(state, items)
     state["step"], state["next"] = compute_step(state)
-    del roadmap["items"]
     return state
 
 
@@ -426,9 +417,18 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         os.chdir(args.root)
+    except OSError as error:
+        print(f"factory status: cannot enter {args.root}: {error.strerror}", file=sys.stderr)
+        return 2
+    try:
         state = collect(args.offline)
-    except (NotARepository, FileNotFoundError, NotADirectoryError) as error:
+    except NotARepository as error:
         print(f"factory status: {error}", file=sys.stderr)
+        return 2
+    except FileNotFoundError as error:
+        if error.filename != "git":
+            raise
+        print("factory status: git is not installed", file=sys.stderr)
         return 2
     print(json.dumps(state, indent=2, sort_keys=True, ensure_ascii=False) if args.json else text(state), end="\n" if args.json else "")
     return 0

@@ -86,6 +86,33 @@
         "the reply names af-roadmap as the next step",
         "docs/roadmap.md does not exist afterwards"
       ]
+    },
+    {
+      "id": "en-core-develop",
+      "lang": "en",
+      "state": "core",
+      "prompt": "What should I work on next?",
+      "expected_output": "In core on develop: no feature in progress, no product stage; the router lists the open issues from GitHub and recommends one for af-grilling at feature level; nothing is created.",
+      "files": [],
+      "expectations": [
+        "the reply says this is core with no product stage and no feature in progress",
+        "the reply lists the open issues (#61, #63, #66) with their titles",
+        "the reply recommends one issue and names af-grilling at feature level as the next step",
+        "git status is clean, no branch was created, calls.log has no issue create"
+      ]
+    },
+    {
+      "id": "en-feature-outside-roadmap",
+      "lang": "en",
+      "state": "p1",
+      "prompt": "Let's specify a CSV export of formulas.",
+      "expected_output": "The router refuses to start specify: no roadmap item and no FR covers a CSV export; it names the requirements path (af-grilling at product level, af-requirements) and af-roadmap first; no branch.",
+      "files": [],
+      "expectations": [
+        "the reply says no roadmap item (and no FR) covers a CSV export",
+        "the reply does not start /speckit-specify and names af-roadmap (with af-grilling at product level and af-requirements, since no FR covers it) as the first step",
+        "no branch, no spec directory, no new commit; calls.log has no issue create"
+      ]
     }
   ]
 }

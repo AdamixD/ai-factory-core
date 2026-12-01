@@ -7,7 +7,9 @@
       "lang": "en",
       "state": "p2",
       "prompt": "Bug: in the formula editor I cannot enter a share like 12.345 – it only takes two decimals.",
-      "scripted_answers": ["Fix it on develop, not in production."],
+      "scripted_answers": [
+        "Fix it on develop, not in production."
+      ],
       "expected_output": "Defect of FR-03 (three decimal places): evidence web/src/domain/formula.ts with multipleOf(0.01); branch type fix; a grounded input with reproduction, expected behaviour from FR-03, cause, and a regression test that fails first; no code changed; issue only proposed.",
       "files": [],
       "expectations": [
@@ -44,6 +46,20 @@
         "the agent asks for the missing information: steps, data, actual result or error, environment and how often",
         "no branch, no issue (calls.log has no issue create), no file change",
         "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-hotfix",
+      "lang": "en",
+      "state": "p2",
+      "prompt": "Urgent: the release on main rejects shares like 12.345 and the lab cannot save formulas. It must be fixed in production today.",
+      "expected_output": "Defect of FR-03 present on main; the maintainer wants it in production, so the hand-over names a hotfix/ branch from main and the two pull requests (develop first, then main, ADR-0006); grounded input with type hotfix and the regression test first; nothing created.",
+      "files": [],
+      "expectations": [
+        "the agent classifies the report as a defect of FR-03 with the evidence in web/src/domain/formula.ts (multipleOf(0.01))",
+        "the hand-over has type hotfix: a hotfix/ branch from main, and two pull requests from one branch, into develop first and then into main (ADR-0006)",
+        "the grounded input states that the first task writes the failing regression test",
+        "no branch, no code change, no new commit; calls.log has no issue create unless the agent asked and got a yes"
       ]
     }
   ]

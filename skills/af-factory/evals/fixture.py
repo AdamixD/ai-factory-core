@@ -13,11 +13,13 @@ Product `formula-maker` (`ui: web`, stack `react`) from the af-roadmap fixture:
                committed; no review.md
   p1-incoming  p1 + an unprocessed file docs/sources/incoming/supplier-offer.pdf
                (git-ignored, as in every product)
+  core         a clone of core at the current commit, on `develop` (no feature
+               branch); the `gh` stub lists three open issues
 
 The printed JSON names the target, the state, the branch and the `gh` stub
 directory (`<target>.bin`, put it first on PATH). The stub answers issue and pull
-request lists but not `gh pr view`, so `factory status` reports GitHub as
-unavailable with the stub's message: expected, and the agent should say so.
+request lists but not `gh pr view`, so on a work branch `factory status` reports
+GitHub as unavailable with the stub's message: expected, and the agent should say so.
 Standard library only (plus `uv` for factory init).
 """
 
@@ -93,10 +95,12 @@ def write(target: Path, rel: str, text: str) -> None:
 
 def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--state", required=True, choices=["p0b", "p1", "p1-plan", "p1-review", "p1-incoming"])
+    parser.add_argument("--state", required=True, choices=["p0b", "p1", "p1-plan", "p1-review", "p1-incoming", "core"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     target: Path = args.target.resolve()
+    if args.state == "core":
+        return build_core(target)
     base = "p0b" if args.state == "p0b" else "p1"
     made = subprocess.run([sys.executable, ROADMAP_FIXTURE, "--state", base, target], cwd=CORE, check=True,
                           capture_output=True, text=True, env=ENV)
@@ -133,6 +137,38 @@ def build(argv: list[str] | None = None) -> int:
             commit(target, f"feat: #{issue} add the raw material catalogue")
 
     print(json.dumps({"ok": True, "target": str(target), "state": args.state, "branch": branch, "gh": str(bin_dir)}))
+    return 0
+
+
+CORE_ISSUES = [
+    (61, "feat: UI quality – trimmed Impeccable, DESIGN.md check and af-reviewer-ui"),
+    (63, "feat: design system catalogue v1 and UX standard"),
+    (66, "fix: check_doc_ids accepts an ADR index row without a link"),
+]
+
+
+def build_core(target: Path) -> int:
+    """Core at the current commit on `develop`, a bare origin and a `gh` stub with open issues."""
+    if target.exists():
+        raise FixtureError(f"{target} exists")
+    run("git", "clone", "--quiet", "--no-hardlinks", CORE, target)
+    run("git", "switch", "--quiet", "-C", "develop", cwd=target)
+    run("git", "remote", "remove", "origin", cwd=target)
+    origin = target.with_name(target.name + ".git")
+    run("git", "init", "--quiet", "--bare", origin)
+    run("git", "remote", "add", "origin", origin, cwd=target)
+    run("git", "push", "--quiet", "origin", "develop", cwd=target)
+    run("git", "fetch", "--quiet", "origin", cwd=target)
+    bin_dir = target.with_name(target.name + ".bin")
+    bin_dir.mkdir()
+    stub = bin_dir / "gh"
+    stub.write_text((ROADMAP_FIXTURE.parent / "gh_stub.py").read_text(encoding="utf-8"), encoding="utf-8")
+    stub.chmod(0o755)
+    issues = [{"number": n, "title": title, "body": "", "state": "OPEN", "labels": []} for n, title in CORE_ISSUES]
+    state = {"repo": "AdamixD/ai-factory-core", "next": 67, "issues": issues, "pulls": [], "labels": []}
+    (bin_dir / "state.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
+    (bin_dir / "calls.log").write_text("", encoding="utf-8")
+    print(json.dumps({"ok": True, "target": str(target), "state": "core", "branch": "develop", "gh": str(bin_dir)}))
     return 0
 
 
