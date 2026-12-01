@@ -105,11 +105,28 @@ Axes: spec, standards
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R7-1 | P2 | standards | scripts/factory_status.py:166 | – | Without `origin/<base>` or `<base>` the branch counts zero changes: a `docs/` branch that changes `scripts/` is reported lean with no reason or gate. | open |
-| R7-2 | P2 | standards | scripts/factory_status.py:132 | – | Hidden files such as `.DS_Store` in `docs/sources/incoming/` open `incoming-sources`, which `af-intake` can never clear. | open |
-| R7-3 | P3 | standards | scripts/factory_status.py:252 | – | "No pull request" is recognised by the English stderr text of `gh pr view`; `gh pr list --head` needs no message parsing. | open |
-| R7-4 | P3 | standards | scripts/factory_status.py:201 | – | A conditional glob and a walrus comprehension over a conditional file read on long single lines. | open |
-| R7-5 | P3 | spec | specs/065-router-status-triage/evals-results.md:63 | SC-003 | The note on the eval runs covers rounds 3 to 5, not round 6's `not-lean` change. | open |
-| R7-6 | P3 | spec | specs/065-router-status-triage/tasks.md:19 | – | T007 and T010 still count six and three cases; `evals.json` has eight and four. | open |
+| R7-1 | P2 | standards | scripts/factory_status.py:166 | – | Without `origin/<base>` or `<base>` the branch counts zero changes: a `docs/` branch that changes `scripts/` is reported lean with no reason or gate. | fixed in `1b74818` |
+| R7-2 | P2 | standards | scripts/factory_status.py:132 | – | Hidden files such as `.DS_Store` in `docs/sources/incoming/` open `incoming-sources`, which `af-intake` can never clear. | fixed in `1b74818` |
+| R7-3 | P3 | standards | scripts/factory_status.py:252 | – | "No pull request" is recognised by the English stderr text of `gh pr view`; `gh pr list --head` needs no message parsing. | fixed in `1b74818` |
+| R7-4 | P3 | standards | scripts/factory_status.py:201 | – | A conditional glob and a walrus comprehension over a conditional file read on long single lines. | fixed in `1b74818` |
+| R7-5 | P3 | spec | specs/065-router-status-triage/evals-results.md:63 | SC-003 | The note on the eval runs covers rounds 3 to 5, not round 6's `not-lean` change. | fixed in `d9e2386` |
+| R7-6 | P3 | spec | specs/065-router-status-triage/tasks.md:19 | – | T007 and T010 still count six and three cases; `evals.json` has eight and four. | fixed in `d9e2386` |
+
+Verdict: pass with remarks
+
+## Round 8 – 2026-12-01 – `d9e2386`
+
+Axes: spec, standards
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R8-1 | P2 | standards | scripts/factory_status.py:180 | – | Without a base the document still states `changed: 0`, `path: lean`, step `lean` and `covers_head: true`, while `base-missing` says both are unknown; the test only checks the gate exists. | open |
+| R8-2 | P3 | spec | specs/065-router-status-triage/spec.md:257 | – | FR-004 places the hidden-files rule after the `base-missing` clause and reads as a review log. | open |
+| R8-3 | P3 | spec | specs/065-router-status-triage/plan.md:126 | – | The plan's `incoming-sources` row lacks the hidden-file exclusion. | open |
+| R8-4 | P3 | spec | docs/adr/ADR-0033-router-as-a-thin-dispatcher-with-state-from-factory-status.md:54 | – | ADR-0033's list of fact gates lacks `base-missing`. | open |
+| R8-5 | P3 | spec | skills/af-factory/references/status.md:70 | – | `base-missing` says the review coverage cannot be computed, yet the document reports `covers_head: true` (same cause as R8-1). | open |
+| R8-6 | P3 | spec | specs/065-router-status-triage/evals-results.md:14 | – | The fixture note says the stub did not filter `gh pr view`; it did not answer it at all. | open |
+| R8-7 | P3 | spec | skills/af-roadmap/evals/fixture/gh_stub.py:113 | – | The `--head` filter of the `af-roadmap` stub is in no plan section or task. | open |
+| R8-8 | P3 | standards | scripts/tests/test_factory_status.py:165 | – | The test stub ignores `--state` of `pr list --head`; names `view_error` and `test_pr_view_error_…` remain from the removed call. | open |
 
 Verdict: pass with remarks
