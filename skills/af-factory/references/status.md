@@ -40,7 +40,7 @@ the changed paths do (ADR-0019).
 | `no-feature` | detached, or a branch outside `<type>/<issue>-<slug>` | `speckit-specify` (its hook creates the branch) |
 | `spike` | `spike/` | `af-adr`, `af-requirements` (never merged) |
 | `sync` | `sync/` | `af-merge` |
-| `no-base` | a work branch whose base (`origin/<base>`, `<base>`) or merge base with HEAD is not available locally | `git fetch origin <base>` |
+| `no-base` | a work branch whose base (`origin/<base>`, `<base>`) or merge base with HEAD is not available locally | `git fetch origin <base>`, or `git fetch --unshallow origin <base>` without a merge base |
 | `done` | the branch's pull request is merged | `af-factory` (on `develop`) |
 | `lean` | `branch.path` is `lean`, whatever the branch type | `af-pr` |
 | `specify` | no feature directory | `af-grilling`, `speckit-specify` |
@@ -73,7 +73,7 @@ ran (ADR-0019 leaves that to review).
 | `spec-artefacts` | `pr` | the commits change a spec directory that exists on the base or a file directly under `specs/` (CI `Spec artefacts` will fail) |
 | `roadmap-invalid` | `new-work` | `roadmap.errors` is not empty |
 | `clarification-due` | `specify` | `roadmap.due` is not empty |
-| `not-in-roadmap` | `specify` | a product `feat/` branch whose issue no roadmap item names |
+| `not-in-roadmap` | `specify` | a product `feat/` branch whose issue no roadmap item names, or a product without `docs/roadmap.md` |
 | `review-missing` | `pr` | every task is checked and no round covers HEAD |
 | `review-blocking` | `pr` | the covering round has open P0/P1 findings |
 | `checks-failing` | `merge` | the open pull request's checks report `failure` |

@@ -152,6 +152,7 @@ class BranchContext:
         self.new_dirs: set[str] = set()
         self.problems: list[str] = []
         self.missing: str | None = None  # why the base cannot be used, when it cannot
+        self.fetch: str | None = None  # the command that makes it usable
 
 
 def read_branch() -> tuple[dict, BranchContext]:
@@ -170,13 +171,14 @@ def read_branch() -> tuple[dict, BranchContext]:
         # say so (gate base-missing, step no-base) instead of guessing
         context.base = base_ref(branch["base"])
         if context.base is None:
-            context.missing = (f"neither origin/{branch['base']} nor {branch['base']} exists: "
-                               f"run `git fetch origin {branch['base']}`")
+            context.fetch = f"git fetch origin {branch['base']}"
+            context.missing = f"neither origin/{branch['base']} nor {branch['base']} exists: run `{context.fetch}`"
             return branch, context
         found = subprocess.run(["git", "merge-base", context.base, "HEAD"], capture_output=True, text=True)
         if found.returncode != 0:
-            context.missing = (f"{context.base} and HEAD have no merge base (a shallow clone?): "
-                               f"fetch {branch['base']} with its history (`git fetch --unshallow`)")
+            context.fetch = f"git fetch --unshallow origin {branch['base']}"
+            context.missing = (f"{context.base} and HEAD have no merge base: in a shallow clone run `{context.fetch}`; "
+                               "unrelated histories need a branch made from the base")
             return branch, context
         context.start = found.stdout.strip()
         context.existing = path_rules.existing_spec_dirs(context.start)
@@ -324,9 +326,11 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
     if branch["type"] == "docs" and context.outside and not context.new_dirs:
         gates.append(gate("not-lean", "pr", "a docs/ branch changes paths outside docs/ and specs/ without a spec "
                           "directory: take the full path (ADR-0019, CI Spec artefacts)"))
-    if (roadmap["present"] and branch["type"] == "feat"
-            and branch["issue"] not in {item.issue for item in items}):
-        gates.append(gate("not-in-roadmap", "specify", f"issue #{branch['issue']} is in no roadmap item; plan it with af-roadmap first"))
+    if state["profile"]["kind"] == "product" and branch["type"] == "feat":
+        if not roadmap["present"]:
+            gates.append(gate("not-in-roadmap", "specify", "there is no docs/roadmap.md: plan the feature with af-roadmap first"))
+        elif branch["issue"] not in {item.issue for item in items}:
+            gates.append(gate("not-in-roadmap", "specify", f"issue #{branch['issue']} is in no roadmap item; plan it with af-roadmap first"))
     if feature and feature["artefacts"]["tasks"] and feature["tasks"]["total"] and feature["tasks"]["done"] == feature["tasks"]["total"]:
         review = feature["review"]
         if not review or not review["covers_head"]:
@@ -339,7 +343,7 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
     return sorted(gates, key=lambda g: g["id"])
 
 
-def compute_step(state: dict) -> tuple[str, list[dict]]:
+def compute_step(state: dict, context: BranchContext) -> tuple[str, list[dict]]:
     branch, feature, github = state["branch"], state["feature"], state["github"]
     if branch["name"] in PROTECTED:
         return "no-feature", start_work(state)
@@ -352,8 +356,9 @@ def compute_step(state: dict) -> tuple[str, list[dict]]:
     if branch["type"] == "sync":
         return "sync", [step("af-merge", "merge the sync pull request when its checks pass")]
     if branch["path"] is None:
-        return "no-base", [step(f"git fetch origin {branch['base']}", f"{branch['base']} or its merge base with HEAD is not "
-                                "available locally, so the path, the feature and its review cannot be read (gate base-missing)")]
+        return "no-base", [step(context.fetch or f"git fetch origin {branch['base']}", f"{branch['base']} or its merge base "
+                                "with HEAD is not available locally, so the path, the feature and its review cannot be read "
+                                "(gate base-missing)")]
     pull = github["pull_request"]
     if pull and pull["state"] == "merged":
         return "done", [step("af-factory", f"pull request #{pull['number']} is merged; switch to develop for the next item")]
@@ -435,7 +440,7 @@ def collect(offline: bool) -> dict:
         "stage": stage,
     }
     state["gates"] = compute_gates(state, items, context)
-    state["step"], state["next"] = compute_step(state)
+    state["step"], state["next"] = compute_step(state, context)
     return state
 
 

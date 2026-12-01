@@ -377,6 +377,15 @@ class FeatureSteps(Base):
         self.assertEqual(state["step"], "done")
         self.assertEqual(self.runs(state), ["af-factory"])
 
+    def test_product_feature_without_a_roadmap_is_a_gate(self) -> None:
+        self.git("switch", "-q", "develop")
+        self.git("rm", "-q", "docs/roadmap.md")
+        self.commit("no roadmap yet")
+        self.feature_branch("feat/9-early")
+        state = self.state()
+        self.assertEqual(self.gates(state), {"not-in-roadmap": "specify"})
+        self.assertIn("no docs/roadmap.md", state["gates"][0]["reason"])
+
     def test_feature_outside_roadmap_is_a_gate(self) -> None:
         self.git("switch", "-q", "develop")
         self.feature_branch("feat/9-unplanned")
@@ -496,6 +505,7 @@ class OtherBranches(Base):
         self.assertEqual((state["branch"]["changed"], state["branch"]["path"], state["step"]), (None, None, "no-base"))
         self.assertEqual(self.gates(state), {"base-missing": "pr"})
         self.assertIn("no merge base", state["gates"][0]["reason"])
+        self.assertEqual(self.runs(state), ["git fetch --unshallow origin develop"])
 
     def test_hidden_files_in_incoming_are_not_sources(self) -> None:
         self.p1()
