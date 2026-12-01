@@ -60,7 +60,8 @@ Re-checked after design: no change.
 - `--root` defaults to the current directory; the script changes into it and
   reads `scripts/ci/check_roadmap.py` and `scripts/ci/check_review_record.py`
   next to it as modules (both are managed into products), so the roadmap and
-  review rules exist once.
+  review rules exist once; after review round 3 also `check_spec_artifacts.py`
+  (`classify`, the lean rule), whose check behaviour does not change.
 - Exit 0 whenever the state was read (gates are data, not errors); exit 2 for
   a directory that is not a git repository or has no `.factory/factory.yaml`.
 - `--offline`: no `gh` call; GitHub reported as `{"available": false, "reason": "offline"}`.
