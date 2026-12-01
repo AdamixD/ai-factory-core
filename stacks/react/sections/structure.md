@@ -15,7 +15,8 @@ web/
     ├── features/<feature>/  one directory per feature: components, hooks, its own api calls
     ├── domain/              Zod schemas and types shared by api, mocks and tests
     ├── api/                 shared API client (parses with domain schemas)
-    ├── mocks/               MSW: handlers/<feature>.ts, handlers.ts, browser.ts, node.ts
+    ├── mocks/               MSW: handlers/<feature>.ts, handlers.ts, browser.ts, node.ts,
+    │                        scenario.ts (e2e: an endpoint hangs, fails or answers empty)
     ├── components/blocks/   catalogue blocks, managed by ai-factory-core: never edited here
     ├── components/ui/       catalogue components, managed by ai-factory-core: never edited here;
     │                        README.md lists every block and component (read it first)
@@ -64,9 +65,11 @@ web/
 `/activity` (data table in server mode over a paginated mock endpoint) and `/settings`
 (settings page), plus `/catalogue`. Each feature follows `domain/` → `api/` →
 `mocks/handlers/` → `features/<feature>/` (with feature tests rendering the app through
-`test/render.tsx`) → `e2e/<page>.spec.ts` (light and dark, axe on every state). Copy their
+`test/render.tsx`) → `e2e/<page>.spec.ts` (light and dark, axe on every state; the loading,
+error and empty states through the mock scenarios, `e2e/states.spec.ts`). Copy their
 shape for new pages. To remove a page: delete its feature, domain, api, mock handler (and
-its entry in `mocks/handlers.ts` and reset in `test/setup.ts`), its e2e spec and its routes
+its entry in `mocks/handlers.ts` and reset in `test/setup.ts`), its e2e spec, its tests in
+`e2e/states.spec.ts` and its routes
 in `app/routes.tsx`; keep `e2e/shell.spec.ts`, `catalogue.spec.ts` and `motion.spec.ts` working
 against your own pages.
 

@@ -3,7 +3,8 @@
 Run after copying components from the pinned shadcn CLI into `ui/` (README.md, step 4). In order:
 
 1. apply the patches in `patches/` (`<file>.patch`, unified diffs against the CLI output),
-   which make dialogs, alert dialogs and sheets animate with `motion` (ADR-0036);
+   which make dialogs, alert dialogs and sheets animate with `motion` (ADR-0036) and give the
+   sidebar and the toast their accessible names from `labels.tsx` (the product's locale);
 2. replace literal durations and easings with the motion tokens, and type sizes outside the
    organisation scale with the nearest step;
 3. rewrite the import of the `use-mobile` hook to `@/components/ui/use-mobile` (the CLI writes

@@ -3,7 +3,7 @@ import { expectAccessible } from "./axe";
 import { bodyRows } from "./table";
 
 // The data table block in server mode (spec 063 US2 AS3, SC-004): the API searches, filters,
-// sorts and pages; the URL keeps the state and restores it.
+// sorts and pages; the URL keeps the state (filter, sort, page) and a copied URL restores it.
 test("server mode keeps its query in the URL", async ({ page, context }) => {
   await page.goto("/activity");
   const table = page.getByRole("table", { name: "Activity" });
@@ -13,6 +13,9 @@ test("server mode keeps its query in the URL", async ({ page, context }) => {
   await page.getByRole("menuitemcheckbox", { name: "Completed" }).click();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/action=/);
+  await page.getByRole("button", { name: /^Who/ }).click();
+  await expect(page).toHaveURL(/sort=actor/);
+  await expect(page.getByRole("columnheader", { name: /Who/ })).toHaveAttribute("aria-sort", "ascending");
   await page.getByRole("button", { name: "Next page" }).click();
   await expect(page).toHaveURL(/page=2/);
   await expect(bodyRows(table)).toHaveCount(25);
@@ -25,4 +28,5 @@ test("server mode keeps its query in the URL", async ({ page, context }) => {
   await expect(bodyRows(copy.getByRole("table", { name: "Activity" }))).toHaveCount(texts.length);
   await expect(bodyRows(copy.getByRole("table", { name: "Activity" })).first()).toContainText("Completed");
   expect(await bodyRows(copy.getByRole("table", { name: "Activity" })).allInnerTexts()).toEqual(texts);
+  await expect(copy.getByRole("columnheader", { name: /Who/ })).toHaveAttribute("aria-sort", "ascending");
 });

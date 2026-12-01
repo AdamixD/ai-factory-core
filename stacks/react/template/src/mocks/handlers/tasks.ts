@@ -2,6 +2,7 @@ import { HttpResponse, http } from "msw";
 import { z } from "zod";
 import { NewTaskSchema, type Task, TaskStatusSchema } from "@/domain/task";
 import { seedTasks } from "../data/seed";
+import { scenarioResponse } from "../scenario";
 
 // In-memory tasks of the prototype; reset by `resetTasks()` in tests.
 let tasks: Task[] = seedTasks();
@@ -13,7 +14,7 @@ export function resetTasks(): void {
 const Ids = z.object({ ids: z.array(z.string()).min(1) });
 
 export const taskHandlers = [
-  http.get("/api/tasks", () => HttpResponse.json(tasks)),
+  http.get("/api/tasks", async () => (await scenarioResponse("tasks", [])) ?? HttpResponse.json(tasks)),
   http.post("/api/tasks", async ({ request }) => {
     const parsed = NewTaskSchema.safeParse(await request.json());
     if (!parsed.success) {

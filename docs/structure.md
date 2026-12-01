@@ -106,7 +106,7 @@ ai-factory-core/
 | `specs/<feature>/` | the Spec Kit process | only while the feature is open |
 | `stacks/<name>/` | core maintainers | yes – product layers; init copies `template/` and the `managed:` files (ADR-0022, ADR-0024); `template/package-lock.json` and `public/mockServiceWorker.js` of `react` are regenerated, not edited (`docs/tech.md`) |
 | `design/DESIGN.md`, `design/UX.md`, `design/tokens/` | core maintainers | yes – lint `DESIGN.md` with `@google/design.md`; regenerate `stacks/react/catalogue/styles/tokens.css` and `motion.ts` (`docs/tech.md`); `scripts/tests/test_design_rules.py` checks the rules |
-| `stacks/react/catalogue/ui/` | the pinned shadcn CLI, `patches/` and `postprocess.py` (`theme-provider.tsx`, `mode-toggle.tsx`, `motion.tsx` by hand) | only through the procedure in `stacks/react/catalogue/README.md` |
+| `stacks/react/catalogue/ui/` | the pinned shadcn CLI, `patches/` and `postprocess.py` (`theme-provider.tsx`, `mode-toggle.tsx`, `motion.tsx`, `labels.tsx` by hand) | only through the procedure in `stacks/react/catalogue/README.md` |
 | `stacks/react/catalogue/blocks/` | core maintainers | yes – blocks and their tests; register them in `registry.json` and run the template smoke |
 
 ## Branches

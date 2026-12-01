@@ -123,7 +123,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** An irreversible action MUST ask first: the title asks the question with the verb and the count ("Delete 3 tasks?"), the description says what happens and whether it can be undone, and the confirm button repeats the verb ("Delete 3 tasks"); the result MUST be reported, and a failure MUST keep the dialog open and say so.
 **Source:** Carbon Design System – Dialogs (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/dialogs
 **Implemented by:** `ConfirmDialog` (confirm-dialog block), `confirm` of bulk actions
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › runs a confirmed bulk action on the selected rows and reports it; e2e: web/e2e/tasks.spec.ts › selected tasks are deleted after a confirmation and the result is announced; unit: web/src/components/blocks/confirm-dialog.test.tsx › keeps the dialog open and says so when the action fails; review (#61)
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › runs a confirmed bulk action on the selected rows and reports it; e2e: web/e2e/tasks.spec.ts › selected tasks are deleted after a confirmation and the result is announced; unit: web/src/components/blocks/confirm-dialog.test.tsx › keeps the dialog open and says so when the action fails; unit: web/src/components/blocks/data-table/data-table.test.tsx › keeps the confirmation open and says so when a confirmed action fails, without a second report; unit: web/src/components/blocks/data-table/data-table.test.tsx › reports a failed action by a toast and keeps the selection; review (#61)
 
 ### UX-ACT-04 Links go, buttons do
 **Rule:** Controls that navigate MUST be links (`Link`, `ButtonLink`); controls that change data MUST be buttons.
@@ -163,7 +163,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** A list without records MUST say what will appear and offer to create the first record.
 **Source:** Carbon Design System – Empty states (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/empty-states
 **Implemented by:** `EmptyState` (states block), `empty` of `DataTable`
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the empty state of an empty data set; review (#61)
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the empty state of an empty data set; e2e: web/e2e/states.spec.ts › the tasks table without any data; e2e: web/e2e/states.spec.ts › the activity table without any data; review (#61)
 
 ### UX-STATE-02 Tell no results from no data
 **Rule:** When the search or filters match nothing, the list MUST say so and offer to clear them, distinct from an empty data set.
@@ -175,13 +175,13 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** Loading MUST keep the layout with skeletons in the shape of the content and announce it once to screen readers.
 **Source:** Carbon Design System – Loading (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/loading
 **Implemented by:** `LoadingState`, `RoutePending` (states block), loading rows of `DataTable`
-**Checked by:** review (#61); unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the loading state until the page arrives
+**Checked by:** review (#61); unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the loading state until the page arrives; e2e: web/e2e/states.spec.ts › the tasks table while loading; e2e: web/e2e/states.spec.ts › the activity table while loading; e2e: web/e2e/states.spec.ts › settings while loading
 
 ### UX-STATE-04 Recover from errors
 **Rule:** A failure MUST say what could not be done, keep the user's input and filters, and offer a retry.
 **Source:** GOV.UK Design System – There is a problem with the service pages (adapted, OGL v3.0): https://design-system.service.gov.uk/patterns/problem-with-the-service-pages/
 **Implemented by:** `ErrorState`, `RouteError` (states block)
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the error state with a retry; unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the error state and retries with the same query; unit: web/src/components/blocks/states.test.tsx › shows a loading error inside the shell and retries the route
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the error state with a retry; unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the error state and retries with the same query; unit: web/src/components/blocks/states.test.tsx › shows a loading error inside the shell and retries the route; e2e: web/e2e/states.spec.ts › the tasks table when loading fails; e2e: web/e2e/states.spec.ts › the activity table when loading fails; e2e: web/e2e/states.spec.ts › settings when loading fails
 
 ### UX-STATE-05 Handle unknown addresses
 **Rule:** An unknown address MUST show a not-found page inside the application with a way back.

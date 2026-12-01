@@ -3,7 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { ToastProvider } from "@/components/ui/toast";
+import { Toaster } from "@/components/ui/toast";
 import { LocaleProvider } from "../i18n";
 import { routeSearch } from "../navigation";
 import { EmptyState } from "../states";
@@ -41,9 +41,9 @@ async function show(table: ReactNode, url = "/") {
   const router = createRouter({ routeTree: root.addChildren([page]), history: createMemoryHistory({ initialEntries: [url] }) });
   render(
     <LocaleProvider locale="en">
-      <ToastProvider>
+      <Toaster>
         <RouterProvider router={router} />
-      </ToastProvider>
+      </Toaster>
     </LocaleProvider>,
   );
   await screen.findByRole("table", { name: "Tasks" });
@@ -239,7 +239,48 @@ describe("selection and bulk actions", () => {
     expect(run).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "Delete 2 tasks" }));
     await waitFor(() => expect(run).toHaveBeenCalledWith([rows[0], rows[1]]));
+    expect(await screen.findByText("2 tasks deleted")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("toolbar", { name: "Actions for the selected rows" })).not.toBeInTheDocument());
+  });
+
+  it("reports a failed action by a toast and keeps the selection", async () => {
+    const user = userEvent.setup();
+    const run = vi.fn().mockRejectedValue(new Error("down"));
+    await show(<DataTable mode="client" data={rows} {...common()} selection={{ actions: [{ label: "Mark done", run }] }} />);
+    await user.click(screen.getByRole("checkbox", { name: "Select Task 01" }));
+    const bar = screen.getByRole("toolbar", { name: "Actions for the selected rows" });
+    await user.click(within(bar).getByRole("button", { name: "Mark done" }));
+    expect(await screen.findByText("The action failed. Try again.")).toBeInTheDocument();
+    expect(run).toHaveBeenCalledWith([rows[0]]);
+    expect(within(bar).getByText("1 selected")).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Mark done" })).toBeEnabled();
+  });
+
+  it("keeps the confirmation open and says so when a confirmed action fails, without a second report", async () => {
+    const user = userEvent.setup();
+    const run = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue("1 task deleted");
+    await show(
+      <DataTable
+        mode="client"
+        data={rows}
+        {...common()}
+        selection={{
+          actions: [{ label: "Delete", destructive: true, confirm: () => ({ title: "Delete 1 task?", description: "This cannot be undone.", confirmLabel: "Delete 1 task" }), run }],
+        }}
+      />,
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Select Task 01" }));
+    await user.click(within(screen.getByRole("toolbar", { name: "Actions for the selected rows" })).getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete 1 task?" });
+    await user.click(within(dialog).getByRole("button", { name: "Delete 1 task" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("The action could not be completed. Try again or cancel.");
+    expect(screen.queryByText("The action failed. Try again.")).not.toBeInTheDocument();
+    expect(screen.getByRole("alertdialog", { name: "Delete 1 task?" })).toBeInTheDocument();
+    expect(within(screen.getByRole("toolbar", { name: "Actions for the selected rows" })).getByText("1 selected")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Delete 1 task" })); // try again
+    expect(await screen.findByText("1 task deleted")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(run).toHaveBeenCalledTimes(2);
   });
 
   it("selects the whole page and clears the selection on a new query", async () => {

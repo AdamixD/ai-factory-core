@@ -1,9 +1,11 @@
 import { HttpResponse, http } from "msw";
 import type { Activity } from "@/domain/activity";
 import { seedActivity, seedTasks } from "../data/seed";
+import { scenarioResponse } from "../scenario";
 
 // A paginated list endpoint (server mode of the data table): search, filters, sorting and paging
-// happen on the "server". `failNextActivity()` makes the next request fail (error state tests).
+// happen on the "server". `failNextActivity()` makes the next request fail (error state tests);
+// end-to-end tests use the scenarios of ../scenario.
 const entries: Activity[] = seedActivity(seedTasks());
 let fail = false;
 
@@ -16,7 +18,9 @@ export function resetActivity(): void {
 }
 
 export const activityHandlers = [
-  http.get("/api/activity", ({ request }) => {
+  http.get("/api/activity", async ({ request }) => {
+    const response = await scenarioResponse("activity", { rows: [], total: 0 });
+    if (response) return response;
     if (fail) {
       fail = false;
       return HttpResponse.json({ message: "The activity service did not respond" }, { status: 503 });
