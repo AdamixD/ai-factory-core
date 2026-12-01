@@ -71,6 +71,15 @@ E1–E10, ADR-0035, ADR-0036, FR-23, all proposed). Adds ADR-0037 and FR-24 (pro
 - Motion skills and kits (Emil Kowalski's skills, Motion AI Kit) stay with F2.2.
 - Implementation starts after #63 merges into `develop`; this branch is then rebased.
 
+### Session 2026-12-01 (clarify)
+
+- Q: How are baselines updated when the developer's machine has no container runtime (the
+  maintainer's has none today)? → A: Two ways from the start, with the same image pinned by
+  digest, so the output is identical: an npm script takes the new images from a CI run's artefact
+  (works without a container runtime), and another renders them locally in the container (stops
+  with a clear message when no runtime is installed). CI never commits; it stays the gate. Having
+  a container runtime later changes nothing but speed.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A UI change gets a UI review against the organisation standard (Priority: P1)
@@ -312,8 +321,10 @@ holds the sentence verbatim; the `standards` reviewer does not flag it as a lang
   adapts with the Apache-2.0 attribution; core MUST NOT depend on Impeccable at runtime.
 - **FR-006**: The stack's end-to-end state helper MUST scan each state with axe and compare a
   screenshot with its baseline in light and dark mode, with a fixed clock and settled animations;
-  the comparison MUST run only on Linux in the pinned Playwright container (an npm script renders
-  and updates baselines there) and MUST be skipped elsewhere.
+  the comparison MUST run only on Linux in the Playwright container pinned by digest and MUST be
+  skipped elsewhere; one npm script MUST take new baselines from a CI run's artefact and another
+  MUST render them locally in the same container, stopping with a clear message when no container
+  runtime is installed.
 - **FR-007**: The product workflow and core CI MUST run the end-to-end tests in the pinned
   container, fail on a missing or different baseline, and upload the expected, actual and
   difference images and the screenshots as an artefact.
@@ -390,6 +401,7 @@ holds the sentence verbatim; the `standards` reviewer does not flag it as a lang
 | Vault review "Piny Vercel web-design-guidelines i Impeccable npm 2026-11-30" | research-agent, 2026-11-30 | Vercel and Impeccable pins |
 | Vault review "Katalog komponentów UI, estetyka 2026 i Figma 2026-11-30" | research-agent, 2026-11-30 | E1–E10, review in the enforcement chain |
 | Vault review "Piny 5c – kontener Playwright, wzorce Impeccable i Vercel 2026-12-01" | research-agent, 2026-12-01 | container pin, adopted patterns |
+| Playwright container | `mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579`, 2026-11-13, Apache-2.0 | baseline rendering |
 | https://github.com/vercel-labs/web-interface-guidelines | `434b7f91364665f2f733b310ec54809bf8f37937`, 2026-10-05, MIT | reviewer guidelines |
 | https://github.com/pbakaus/impeccable | `skill-v4.12.0` = `e8bb44356318379e054dc61c46b1340060945d4f`, 2026-11-28, Apache-2.0 | adopted anti-patterns and rubric |
 | Old #61 work | `specs/061-ui-quality/` on `feat/61-ui-quality` (not merged) | sandbox facts of `detect`, superseded plan |
