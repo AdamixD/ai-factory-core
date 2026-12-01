@@ -15,7 +15,7 @@
 | Tracker | GitHub Issues | branch names use issue numbers |
 | Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-10; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
-| Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`), `af-pr` (draft, gate, open on a yes) | FR-19; ADR-0030, ADR-0029 |
+| Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`; axis `ui` on screenshots), `af-pr` (draft, gate, open on a yes) | FR-19, FR-24; ADR-0030, ADR-0029, ADR-0037 |
 | Router and triage | `af-factory` (state from `scripts/factory_status.py`, paths, gates), `af-triage` (defect or requirements change, defect grounded input) | FR-04, FR-21, FR-22; ADR-0033, ADR-0034; evals in `skills/<name>/evals/` |
 | Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage), `af-prototype` (P1 build, P2 acceptance; stack `react`), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; stack `react`), `af-derive-model` (P3 data model and contract) | FR-12, FR-14, FR-15, FR-16, FR-20, FR-23; ADR-0025, ADR-0031, ADR-0036; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-11; ADR-0022, ADR-0024 |
@@ -60,6 +60,7 @@ the full table with release dates and commits is in
 | yaml (DESIGN.md frontmatter in `tokens.mjs`) | 2.9.1 (already in the lockfile, now a direct pin) | 2026-09-11 | `1440ecd3` |
 | vitest / jsdom | 5.1.2 / 31.0.1 | 2026-11-25 / 2026-11-13 | v5.1.2 `a718e121` / v31.0.1 `b76da26f` |
 | @playwright/test / @axe-core/playwright | 1.65.1 / 4.14.1 | 2026-11-13 / 2026-11-24 | v1.65.1 `bbd94834` / v4.14.1 `722c21c1` |
+| Playwright container (baselines, ADR-0037) | `mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579` (Ubuntu 24.04, Node 26, Chromium 159 rev 1255; Geist self-hosted) | 2026-11-13 | tag `v1.65.1`; the digest is in `web/scripts/baselines.mjs`, `stacks/react/managed/ci.yml` and core CI, and moves with `@playwright/test` (`scripts/tests/test_playwright_pins.py`) |
 | eslint / typescript-eslint | 10.16.0 / 8.74.0 | 2026-11-27 / 2026-11-23 | v10.16.0 `e369c141` / v8.74.0 `5987e7c9` |
 | eslint-plugin-import-x / eslint-plugin-better-tailwindcss | 4.18.1 / 4.11.0 | 2026-11-09 | v4.18.1 `522c2c25` / v4.11.0 `d2cc5d2e` |
 | @google/design.md | 0.4.0 | 2026-07-27 | `9bf8eae6` |
@@ -160,14 +161,16 @@ run needs network.
 
 - **Policies** are validated: the four frontmatter keys (`domain` = directory,
   `scope` `org` | `type:<t>` | `stack:<s>`, `applies-to` `always` or file classes
-  `source` / `contract` / `data`, semver `version`), `### GR-<DOM>-NNN` rules with one prefix
+  `source` / `contract` / `data` / `ui`, semver `version`), `### GR-<DOM>-NNN` rules with one prefix
   per domain and unique IDs, `**MUST**` / `**SHOULD**`, one fenced block with
   `# Incorrect` before `# Correct`, a `Rationale:` line; an `always` policy opens with
   `Always on: <why>`.
 - **Selection**: `org` always; `stack:<s>` when the profile lists the stack;
   `type:<t>` when the profile's `type` is `t`. File classes expand to the globs of
-  the profile's stacks (`file-classes` in `stack.yaml`); a path-scoped policy with no
-  globs produces no file. Core has `stacks: []`, so only `always` policies are
+  the profile's stacks (`file-classes` in `stack.yaml`; class `ui` only in a stack with
+  `ui: true`); a path-scoped policy with no globs produces no file. A `kind: core` profile
+  may declare its own `file-classes:` (globs from the root; core declares `ui` for its
+  catalogue, the template's UI files and `design/`, spec 061); a product profile may not. Core has `stacks: []`, so only `always` policies are
   emitted here.
 - **Output**: `.claude/rules/af-<domain>.md` (`paths` list, or no frontmatter for
   `always`; rule sentence and example only), `.claude/skills/af-*` (byte copies of
@@ -175,7 +178,7 @@ run needs network.
   fields), `.claude/agents/af-*.md` (byte copies of agent sources),
   `CLAUDE.md` = `@AGENTS.md`, and `.factory/file-classes.json` – the profile's
   resolved globs per file class (`{"schema": 1, "classes": {…}}`, every known class,
-  stack prefixes applied; empty in core), which `af-code-review` reads to select
+  stack prefixes applied; in core only its own `ui` globs), which `af-code-review` reads to select
   review axes because products do not contain `stacks/` (ADR-0030). Orphaned `af-*` files are removed; nothing else is
   touched.
 - **Agents** (ADR-0029): `agents/af-<name>.md`, one tool-neutral file per agent
@@ -357,9 +360,9 @@ Before a pull request, `af-code-review` reviews the branch against the merge bas
 with its base (`develop`, `main` for a hotfix) along **axes**: `spec` and
 `standards` always, `contract` when a changed path matches class `contract`, `data`
 when one matches class `data` (globs from `.factory/file-classes.json`; the common
-layer declares `data`: `docs/data-model.md`, `docs/domain-model.md`). With
-`ui: web` and changed `source` files the report says "UI review: not run" until
-F1.6 PR 5 adds the UI reviewer. Each axis runs in a fresh context in the agent
+layer declares `data`: `docs/data-model.md`, `docs/domain-model.md`), and `ui` when one
+matches class `ui` (FR-24, ADR-0037; a change without one gets no `ui` axis and no line
+about it). Each axis runs in a fresh context in the agent
 `af-reviewer` (`agents/af-reviewer.md`: `Read, Grep, Glob, Bash`, preloaded
 `af-code-review`, read-only by its prompt), which receives only the range, the
 feature's `spec.md`, `plan.md` and `tasks.md` (or the description) and the axis
@@ -388,6 +391,43 @@ maintainability; P3 nit.
   the maintainer overrides with a reason), `check_commits.py`, `check_spec_artifacts.py`,
   `check_review_record.py`; pushes and runs `gh pr create` only on the
   maintainer's explicit yes, never merges and names `af-merge`.
+
+## UI review and quality gates (FR-24, ADR-0037)
+- **Axis `ui`** runs the agent `af-reviewer` with `skills/af-code-review/references/axis-ui.md`:
+  catalogue and E1–E10, `UX-…` rules (the `Checked by: review (ui)` parts), fit to the job per
+  user story, end-to-end coverage of acceptance states, adopted patterns and Vercel's
+  guidelines (severities in the checklist). Before it runs, `af-code-review` captures
+  screenshots: `npm run e2e:shots -- <dir>` in `web/` (in core, in a product made by
+  `factory init` from the working tree), one PNG per checked state and mode, plus changed
+  baselines as before and after. No screenshots, no `ui` review.
+- **Adopted references** (vendored, not run): `references/web-interface-guidelines.md` =
+  vercel-labs/web-interface-guidelines `434b7f91364665f2f733b310ec54809bf8f37937`
+  `command.md`, unchanged, SHA-256
+  `d246b026f4f29b5823a9cc857f9edf3d2507002e055e32040cadeaf3b38e0234`, MIT
+  (`LICENSE-web-interface-guidelines.txt`); `references/ui-patterns.md` adapted from
+  pbakaus/impeccable `skill-v4.12.0` = `e8bb44356318379e054dc61c46b1340060945d4f`
+  (`antipatterns.json`, `critique-rubric.md`), Apache-2.0 (`LICENSE-impeccable.txt`).
+  `scripts/tests/test_ui_references.py` checks the hash, the pins and the licences. A
+  quarterly scan in the vault brings new patterns as pull requests.
+- **Visual baselines**: `web/e2e/state.ts` `checkState(page, state)` settles the state (fixed
+  clock 2026-01-15T09:00:00Z, fonts, finite animations, springs), runs axe and compares a
+  viewport screenshot with `e2e/__screenshots__/<spec>/<state>-<light|dark>.png`
+  (`maxDiffPixels: 0`). The comparison runs only with `AF_BASELINES=1`, set only in the
+  container (product job `Web`, core `Template smoke`); elsewhere it is skipped. On a failure
+  CI uploads `e2e-results` (expected, actual, diff) and `baselines` (re-rendered with
+  `--update-snapshots=changed`), 7 days; it never commits. Update:
+  `docs/runbooks/visual-baselines.md`.
+- **Protected gates**: the `Catalogue` job also covers `web/e2e/state.ts`,
+  `web/playwright.config.ts`, `web/scripts/baselines.mjs`, `web/scripts/e2e-shots.mjs`, the
+  showcase baselines and the npm scripts `e2e:shots`, `e2e:accept`, `e2e:update`; lint in
+  `e2e/` rejects value imports of Playwright and axe outside `state.ts`, `.skip`, `.only`,
+  `.fail`, own screenshots and scans, and `test.fixme` without an ai-factory-core issue link.
+- **Anti-slop lint** in product code: gradients and gradient text, `animate-*`,
+  `transition-all` (catalogue included; `postprocess.py` rewrites the CLI's), one-sided
+  borders wider than 1 px, `tracking-*`, `leading-*`, `text-justify`, `clip-*`, a `Card` in a
+  `Card`.
+- **Overrides** are quoted verbatim in the maintainer's language (language exception of
+  ADR-0037).
 
 ## Repository state and the router (FR-04, FR-22, ADR-0033)
 `python3 scripts/factory_status.py [--json] [--offline] [--root <dir>]` (standard

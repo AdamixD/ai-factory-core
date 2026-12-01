@@ -1,0 +1,61 @@
+# Runbook – visual baselines
+
+Every state that an end-to-end test checks with `checkState` (`web/e2e/state.ts`) is compared
+with an approved screenshot in light and dark mode (FR-24, ADR-0037). The approved
+screenshots – baselines – live in `web/e2e/__screenshots__/<spec>.spec.ts/<state>-<light|dark>.png`
+(in core: `stacks/react/template/e2e/__screenshots__/`). They are rendered only on Linux in the
+Playwright container pinned by digest, so CI and every machine produce the same pixels.
+
+## When
+- CI fails in `End-to-end tests with axe and the visual baselines` (product job `Web`) or in
+  `Template smoke` (core) with "screenshot comparison failed" or "a snapshot doesn't exist".
+- You changed how a screen looks on purpose: a new screen, a new state, a token, a block.
+
+Locally on macOS the comparison is skipped (`AF_BASELINES` is set only in the container);
+axe still runs. CI is the gate.
+
+## Look first
+Open the failed run's artefact `e2e-results`: for each state, `*-expected.png`, `*-actual.png`
+and `*-diff.png`. If the change is not intended, fix the code, not the baseline.
+
+## Take the new baselines from CI (no container runtime needed)
+In `web/` of the product (core: the template):
+
+```bash
+npm run e2e:accept -- <run id>
+```
+
+The run id is the number in the failed run's URL (`…/actions/runs/<run id>`). The script
+downloads the artefact `baselines` with `gh run download` and copies the new and changed
+images into `e2e/__screenshots__/` (in core add
+`--into ../../stacks/react/template/e2e/__screenshots__` when you run it in a scratch product;
+run in `stacks/react/template/` it writes there directly). Review the images (`git diff`
+shows them, and the pull request shows them as image diffs), commit them in the same pull
+request and push. The next run must pass.
+
+## Render them locally (Docker)
+
+```bash
+npm run e2e:update
+```
+
+Runs the end-to-end tests in the pinned container (`docker run --ipc=host`, a named volume for
+the Linux `node_modules`) with `--update-snapshots=changed`. Without `docker` it stops and
+points to `e2e:accept`. The output is identical to CI's.
+
+## Rules
+- Never commit a baseline rendered outside the container (macOS or Windows fonts and
+  antialiasing differ).
+- CI never commits baselines; a person reviews and commits them.
+- A product never changes the baselines of the catalogue showcase
+  (`e2e/__screenshots__/catalogue.spec.ts/`); the `Catalogue` job fails. They come with core.
+- A flaky state is a test defect: fix the data (deterministic mocks), the clock (fixed by the
+  helper) or the wait, never the comparison.
+- The image digest and `@playwright/test` move together (`docs/tech.md`,
+  `scripts/tests/test_playwright_pins.py`).
+
+## Verification status
+- Local run of the helper without comparison and `npm run e2e:shots`: verified on macOS
+  (2026-12-01, 64 tests, 80 screenshots).
+- The container run in CI and the first baselines: TODO – needs the first CI run of the
+  branch (the maintainer's approval to push).

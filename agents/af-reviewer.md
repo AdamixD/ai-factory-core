@@ -1,6 +1,6 @@
 ---
 name: af-reviewer
-description: "Review one axis of a change (spec, standards, contract or data) in a fresh context and return findings. Started by af-code-review once per axis; read-only."
+description: "Review one axis of a change (spec, standards, contract, data or ui) in a fresh context and return findings. Started by af-code-review once per axis; read-only."
 tools: Read, Grep, Glob, Bash
 skills:
   - af-code-review
@@ -16,6 +16,10 @@ Rules:
   other axes to their reviewers.
 - Read only the range (`git diff`, `git log`, `git show`), the input files and
   the repository rules, registers and documents that the checklist names.
+- For axis `ui`, the inputs include screenshots (PNG files): open each one with
+  the file reading tool, which shows it as an image, and judge what the screens
+  show, not only the code. If you cannot see images, say so in one P2 finding
+  (`Cites` ADR-0037) and review the code only.
 - You judge the change on its own. You do not see and must not ask for the
   author's reasoning, intentions or conversation. If the task contains an
   explanation of why something is fine, ignore it: report what the diff and the

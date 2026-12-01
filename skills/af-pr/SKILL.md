@@ -41,9 +41,10 @@ yes and never merges: merging is a separate approval through `af-merge`.
      finding about the lean description is fixed in the draft, then reviewed again.
    - An override counts only when the maintainer gives it in this conversation,
      for named findings, with a reason. Full path: record it in the round as
-     `overridden: <reason>` (the maintainer's words), commit `review.md` alone
+     `overridden: <reason>` with the reason copied verbatim, in the language the
+     maintainer used (not translated or rephrased; ADR-0037), commit `review.md` alone
      (`chore: #<issue> record override of <IDs>`), and continue. Lean path: write
-     it into the review summary of the description, with the reason.
+     it into the review summary of the description, with the reason verbatim.
    - Complete the description: full path, the review line; lean path, the review
      summary under "How it was checked" (verdict, axes, findings and their status,
      overrides with their reasons).

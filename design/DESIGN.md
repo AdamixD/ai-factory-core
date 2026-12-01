@@ -232,7 +232,7 @@ their contrast.
 ## Aesthetic rules
 The visual identity as ten checkable rules (spec 063, ADR-0036). Each names the catalogue
 part that implements it and how it is checked; `unit:` and `e2e:` name a test of the stack
-template by file and title, `review (#61)` the UI review of the quality gates. Paths are
+template by file and title, `review (ui)` the UI review (axis `ui` of `af-code-review`). Paths are
 those of a product (`web/…`).
 
 ### E1 Semantic tokens only
@@ -253,7 +253,7 @@ those of a product (`web/…`).
 ### E4 Operate density
 **Rule:** Screens MUST use the 13 px body size and the 4 px spacing unit; a page MUST keep its content within the page container widths of the page block.
 **Implemented by:** `PageContainer`, `PageHeader` and `PageSection` of the page block.
-**Checked by:** review (#61)
+**Checked by:** review (ui)
 
 ### E5 One radius scale
 **Rule:** Shapes MUST use the radius scale above; product code MUST NOT set arbitrary radii.
@@ -263,24 +263,24 @@ those of a product (`web/…`).
 ### E6 Tonal layers, shadows only when floating
 **Rule:** Product surfaces MUST be separated by tone and quiet borders; shadows MUST appear only on floating layers drawn by the catalogue (menus, popovers, dialogs, toasts, the bulk action bar).
 **Implemented by:** the catalogue components and blocks.
-**Checked by:** unit: web/eslint.rules.test.ts › allows shadows only in the catalogue (aesthetic rule E6); review (#61)
+**Checked by:** unit: web/eslint.rules.test.ts › allows shadows only in the catalogue (aesthetic rule E6); review (ui)
 
 ### E7 One icon set
 **Rule:** Icons MUST come from `lucide-react`, at the sizes the catalogue gives them; an icon-only control MUST have an accessible name.
 **Implemented by:** the catalogue components; the `aria-label` of icon buttons in the blocks.
-**Checked by:** unit: web/eslint.rules.test.ts › another icon set; unit: web/eslint.rules.test.ts › rejects an icon-only button without an accessible name (E7); e2e: web/e2e/catalogue.spec.ts › every catalogue component and block passes axe in each state; review (#61)
+**Checked by:** unit: web/eslint.rules.test.ts › another icon set; unit: web/eslint.rules.test.ts › rejects an icon-only button without an accessible name (E7); e2e: web/e2e/catalogue.spec.ts › every catalogue component and block passes axe in each state; review (ui)
 
 ### E8 Purposeful motion
 **Rule:** State changes MUST use the motion tokens; surfaces, rows and page changes MUST move on the organisation springs inside the catalogue only; only transform and opacity MUST animate, except the sidebar's width and the toast stack's height; with reduced motion nothing MUST move, scale or slide; every interactive element MUST show a visible focus indicator.
 **Implemented by:** `tokens/motion.tokens.json`, `web/src/styles/motion.ts`, `MotionProvider`, the motion patches of dialog, alert dialog and sheet.
-**Checked by:** e2e: web/e2e/motion.spec.ts › the dialog, the alert dialog, the sheet and the rows move in; e2e: web/e2e/motion.spec.ts › the dialog, the alert dialog, the sheet and the rows appear without moving; e2e: web/e2e/motion.spec.ts › the dialog, the alert dialog and the sheet close without moving; e2e: web/e2e/shell.spec.ts › keyboard focus is visible on every stop of the tasks page; unit: web/bundle.rules.test.ts › fails when the full motion component is bundled; review (#61)
+**Checked by:** e2e: web/e2e/motion.spec.ts › the dialog, the alert dialog, the sheet and the rows move in; e2e: web/e2e/motion.spec.ts › the dialog, the alert dialog, the sheet and the rows appear without moving; e2e: web/e2e/motion.spec.ts › the dialog, the alert dialog and the sheet close without moving; e2e: web/e2e/shell.spec.ts › keyboard focus is visible on every stop of the tasks page; unit: web/bundle.rules.test.ts › fails when the full motion component is bundled; review (ui)
 
 ### E9 Subdued navigation
 **Rule:** The sidebar MUST sit behind the content surface (app shell variant inset) in the sidebar tokens; the content, not the navigation, MUST carry the emphasis.
 **Implemented by:** `AppShell` of the app-shell block.
-**Checked by:** review (#61)
+**Checked by:** review (ui)
 
 ### E10 One accent per screen
 **Rule:** A screen MUST have at most one primary action in the primary colour; status colours MUST carry meaning only together with a label.
 **Implemented by:** `PageHeader` (one action slot), `StatusBadge` and `statusColumn` of the data-table block.
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows a status with its label, never by colour alone; unit: web/eslint.rules.test.ts › rejects a status shown by colour alone (E10); review (#61)
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows a status with its label, never by colour alone; unit: web/eslint.rules.test.ts › rejects a status shown by colour alone (E10); review (ui)

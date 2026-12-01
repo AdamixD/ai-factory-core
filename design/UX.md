@@ -9,14 +9,14 @@ description: Behaviour rules for every AI Factory application with a UI; each ru
 How screens behave, as rules every product with a UI follows (FR-23, ADR-0036). The UI
 catalogue implements them – blocks and components in `web/src/components/` – and the
 checks named under each rule enforce the automated ones; the rest are the reference for the
-UI review of the quality gates (#61). Products receive this file as `.factory/design/UX.md`
+UI review (axis `ui` of `af-code-review`). Products receive this file as `.factory/design/UX.md`
 and never change it: a rule that does not fit is a request to ai-factory-core.
 
 Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number), a
 **Rule** written as MUST / MUST NOT (SHOULD only where judgement is needed), its
 **Source**, the catalogue part that **Implements** it, and how it is **Checked**:
 `unit:` or `e2e:` a test of the stack by file and title (paths of a product), or
-`review (#61)`. A rule with both has tests for the parts a test can check; the rest of the rule
+`review (ui)`. A rule with both has tests for the parts a test can check; the rest of the rule
 (wording, placement, judgement) is reviewed.
 
 ## Sources and licences
@@ -49,31 +49,31 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** Each invalid field MUST show its message between its label (and hint) and the control, say how to fix the answer ("Enter a title"), be marked invalid, and be prefixed "Error:" for screen readers; browser validation bubbles MUST NOT appear.
 **Source:** GOV.UK Design System – Error message (adapted, OGL v3.0): https://design-system.service.gov.uk/components/error-message/
 **Implemented by:** form fields of the form-page block (`noValidate` form)
-**Checked by:** unit: web/src/components/blocks/form-page/form-page.test.tsx › lists every error in a focused summary with links, and next to each field; review (#61)
+**Checked by:** unit: web/src/components/blocks/form-page/form-page.test.tsx › lists every error in a focused summary with links, and next to each field; review (ui)
 
 ### UX-FORM-04 Mark optional fields, not required ones
 **Rule:** Fields MUST be required unless marked "(optional)" after the label; required fields MUST NOT carry asterisks.
 **Source:** GOV.UK Design System – Question pages (adapted, OGL v3.0): https://design-system.service.gov.uk/patterns/question-pages/
 **Implemented by:** `optional` property of the form fields
-**Checked by:** unit: web/src/components/blocks/form-page/form-page.test.tsx › explains an out-of-range value and marks optional fields; review (#61)
+**Checked by:** unit: web/src/components/blocks/form-page/form-page.test.tsx › explains an out-of-range value and marks optional fields; review (ui)
 
 ### UX-FORM-05 Size fields for the expected answer
 **Rule:** The width of a text field MUST suggest the length of the answer (short for codes and numbers, medium for names and dates, full for free text).
 **Source:** GOV.UK Design System – Text input (adapted, OGL v3.0): https://design-system.service.gov.uk/components/text-input/
 **Implemented by:** `width` property of `FormInput`
-**Checked by:** review (#61)
+**Checked by:** review (ui)
 
 ### UX-FORM-06 Ask for numbers in text fields
 **Rule:** Numbers MUST be asked for in text fields that open the numeric keyboard (`inputmode`), never in `type="number"` fields; the schema converts and checks them.
 **Source:** GOV.UK Design System – Text input (adapted, OGL v3.0): https://design-system.service.gov.uk/components/text-input/
 **Implemented by:** `numeric` property of `FormInput`
-**Checked by:** review (#61)
+**Checked by:** review (ui)
 
 ### UX-FORM-07 Explain the format in hint text
 **Rule:** A field that expects a format MUST show an example in its hint text under the label ("For example, 2026-12-24"); placeholders MUST NOT carry instructions.
 **Source:** GOV.UK Design System – Dates (adapted, OGL v3.0): https://design-system.service.gov.uk/patterns/dates/
 **Implemented by:** `description` property of the form fields
-**Checked by:** review (#61)
+**Checked by:** review (ui)
 
 ### UX-FORM-08 Keep what the user entered
 **Rule:** Entered values MUST stay after a validation error or a rejected save; errors returned by the API MUST be shown at their fields and in the summary.
@@ -91,13 +91,13 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** Leaving a form with unsaved changes MUST ask for confirmation inside the application and through the browser's prompt when the tab closes; a successful save MUST NOT ask.
 **Source:** AI Factory
 **Implemented by:** `useLeaveGuard` (navigation block) in `FormPage`
-**Checked by:** unit: web/src/components/blocks/form-page/form-page.test.tsx › asks before leaving with unsaved changes; unit: web/src/components/blocks/form-page/form-page.test.tsx › does not ask after a successful save; e2e: web/e2e/new-task.spec.ts › leaving with unsaved changes asks first; review (#61)
+**Checked by:** unit: web/src/components/blocks/form-page/form-page.test.tsx › asks before leaving with unsaved changes; unit: web/src/components/blocks/form-page/form-page.test.tsx › does not ask after a successful save; e2e: web/e2e/new-task.spec.ts › leaving with unsaved changes asks first; review (ui)
 
 ### UX-FORM-11 Group fields into sections
 **Rule:** Related fields MUST be grouped into sections with a title and a short description on the left and the fields on the right; a page MUST have one save action. Settings that outgrow one page (more than about five sections) MUST be split into sub-pages, one route per group, each with its own save.
 **Source:** Carbon Design System – Forms (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/forms
 **Implemented by:** `FormSection` / `PageSection` (form-page and page blocks)
-**Checked by:** review (#61)
+**Checked by:** review (ui)
 
 ### UX-FORM-12 Save settings only after a change
 **Rule:** On a settings page "Save changes" MUST be enabled only after a change, with "No changes to save" next to it until then (UX-ACT-05), and a successful save MUST be confirmed by a toast.
@@ -111,37 +111,37 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** A screen MUST have at most one primary button; buttons MUST say what happens with a verb ("Create task", not "OK").
 **Source:** GOV.UK Design System – Button (adapted, OGL v3.0): https://design-system.service.gov.uk/components/button/; Carbon Design System – Common actions (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/common-actions
 **Implemented by:** `PageHeader` action slot (page block), `Button`
-**Checked by:** review (#61)
+**Checked by:** review (ui)
 
 ### UX-ACT-02 Destructive actions look destructive
 **Rule:** Destructive actions MUST use the destructive style and come last among their peers.
 **Source:** Carbon Design System – Common actions (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/common-actions
 **Implemented by:** `destructive` variants of `Button`, row actions and bulk actions
-**Checked by:** review (#61)
+**Checked by:** review (ui)
 
 ### UX-ACT-03 Confirm irreversible actions
 **Rule:** An irreversible action MUST ask first: the title asks the question with the verb and the count ("Delete 3 tasks?"), the description says what happens and whether it can be undone, and the confirm button repeats the verb ("Delete 3 tasks"); the result MUST be reported, and a failure MUST keep the dialog open and say so.
 **Source:** Carbon Design System – Dialogs (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/dialogs
 **Implemented by:** `ConfirmDialog` (confirm-dialog block), `confirm` of bulk actions
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › runs a confirmed bulk action on the selected rows and reports it; e2e: web/e2e/tasks.spec.ts › selected tasks are deleted after a confirmation and the result is announced; unit: web/src/components/blocks/confirm-dialog.test.tsx › keeps the dialog open and says so when the action fails; unit: web/src/components/blocks/data-table/data-table.test.tsx › keeps the confirmation open and says so when a confirmed action fails, without a second report; unit: web/src/components/blocks/data-table/data-table.test.tsx › reports a failed action by a toast and keeps the selection; review (#61)
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › runs a confirmed bulk action on the selected rows and reports it; e2e: web/e2e/tasks.spec.ts › selected tasks are deleted after a confirmation and the result is announced; unit: web/src/components/blocks/confirm-dialog.test.tsx › keeps the dialog open and says so when the action fails; unit: web/src/components/blocks/data-table/data-table.test.tsx › keeps the confirmation open and says so when a confirmed action fails, without a second report; unit: web/src/components/blocks/data-table/data-table.test.tsx › reports a failed action by a toast and keeps the selection; review (ui)
 
 ### UX-ACT-04 Links go, buttons do
 **Rule:** Controls that navigate MUST be links (`Link`, `ButtonLink`); controls that change data MUST be buttons.
 **Source:** AI Factory
 **Implemented by:** `Link`, `ButtonLink` (navigation block)
-**Checked by:** e2e: web/e2e/shell.spec.ts › navigation, breadcrumbs and the title follow the route; review (#61)
+**Checked by:** e2e: web/e2e/shell.spec.ts › navigation, breadcrumbs and the title follow the route; review (ui)
 
 ### UX-ACT-05 Explain disabled controls
 **Rule:** Controls SHOULD stay enabled and explain a problem when used; a control that MUST be disabled has its reason visible nearby.
 **Source:** Carbon Design System – Disabled states (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/disabled-states
 **Implemented by:** form-page and data-table blocks
-**Checked by:** review (#61)
+**Checked by:** review (ui)
 
 ### UX-ACT-06 Show read-only values as text
 **Rule:** Values the user cannot change MUST be shown as text, not as disabled fields.
 **Source:** Carbon Design System – Read-only states (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/read-only-states
 **Implemented by:** page and form-page blocks
-**Checked by:** review (#61)
+**Checked by:** review (ui)
 
 ## Feedback
 
@@ -149,13 +149,13 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** The result of an action MUST be announced by a toast that says what happened, in the past tense with the count ("2 tasks deleted").
 **Source:** Carbon Design System – Notifications (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/notifications
 **Implemented by:** `toast` (catalogue), bulk actions of the data-table block, `SettingsPage`
-**Checked by:** e2e: web/e2e/tasks.spec.ts › selected tasks are deleted after a confirmation and the result is announced; review (#61)
+**Checked by:** e2e: web/e2e/tasks.spec.ts › selected tasks are deleted after a confirmation and the result is announced; review (ui)
 
 ### UX-FEED-02 Keep lasting messages on the page
 **Rule:** A message the user must act on or read later MUST be an inline alert on the page, not a toast.
 **Source:** Carbon Design System – Notifications (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/notifications
 **Implemented by:** `Alert` (catalogue)
-**Checked by:** review (#61)
+**Checked by:** review (ui)
 
 ## States
 
@@ -163,7 +163,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** A list without records MUST say what will appear and offer to create the first record.
 **Source:** Carbon Design System – Empty states (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/empty-states
 **Implemented by:** `EmptyState` (states block), `empty` of `DataTable`
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the empty state of an empty data set; e2e: web/e2e/states.spec.ts › the tasks table without any data; e2e: web/e2e/states.spec.ts › the activity table without any data; review (#61)
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the empty state of an empty data set; e2e: web/e2e/states.spec.ts › the tasks table without any data; e2e: web/e2e/states.spec.ts › the activity table without any data; review (ui)
 
 ### UX-STATE-02 Tell no results from no data
 **Rule:** When the search or filters match nothing, the list MUST say so and offer to clear them, distinct from an empty data set.
@@ -175,7 +175,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** Loading MUST keep the layout with skeletons in the shape of the content and announce it once to screen readers.
 **Source:** Carbon Design System – Loading (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/loading
 **Implemented by:** `LoadingState`, `RoutePending` (states block), loading rows of `DataTable`
-**Checked by:** review (#61); unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the loading state until the page arrives; e2e: web/e2e/states.spec.ts › the tasks table while loading; e2e: web/e2e/states.spec.ts › the activity table while loading; e2e: web/e2e/states.spec.ts › settings while loading
+**Checked by:** review (ui); unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the loading state until the page arrives; e2e: web/e2e/states.spec.ts › the tasks table while loading; e2e: web/e2e/states.spec.ts › the activity table while loading; e2e: web/e2e/states.spec.ts › settings while loading
 
 ### UX-STATE-04 Recover from errors
 **Rule:** A failure MUST say what could not be done, keep the user's input and filters, and offer a retry.
@@ -195,7 +195,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** A list of records MUST use the data-table block: the naming column first in strong text, codes in the monospace face, row actions in one menu at the end.
 **Source:** Carbon Design System – Data table (paraphrased): https://carbondesignsystem.com/building-blocks/core/components/data-table
 **Implemented by:** `DataTable` and its column helpers (data-table block)
-**Checked by:** review (#61)
+**Checked by:** review (ui)
 
 ### UX-TABLE-02 Page long lists
 **Rule:** Lists MUST be paged with 25 rows by default (10, 25, 50, 100), showing the number of rows and the page of all pages.
@@ -219,7 +219,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** A list of more than 1,000 records MUST be fetched a page at a time from the API (server mode).
 **Source:** AI Factory
 **Implemented by:** `mode` of `DataTable`; the `data` property documents the limit
-**Checked by:** review (#61)
+**Checked by:** review (ui)
 
 ### UX-TABLE-06 Act only on visible selections
 **Rule:** Row selection MUST be opt-in; bulk actions MUST act only on rows selected in the current view, and a new search, filter, sort or page MUST clear the selection.
@@ -245,7 +245,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** Filters MUST sit above the list, one per filtered column, show the chosen values, show the number of matching rows where known, and offer a reset while anything filters the list.
 **Source:** Carbon Design System – Filtering (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/filtering
 **Implemented by:** `FacetedFilter`, toolbar of `DataTable`
-**Checked by:** e2e: web/e2e/tasks.spec.ts › filters, sorting and the page survive a copied URL; unit: web/src/components/blocks/data-table/data-table.test.tsx › counts the matching rows per filter value and resets every filter; review (#61)
+**Checked by:** e2e: web/e2e/tasks.spec.ts › filters, sorting and the page survive a copied URL; unit: web/src/components/blocks/data-table/data-table.test.tsx › counts the matching rows per filter value and resets every filter; review (ui)
 
 ### UX-FILTER-03 Search as the user types, gently
 **Rule:** Search MUST apply shortly after typing stops, without adding a history entry per keystroke, and MUST keep the text exactly, including reserved characters; the field accepts up to 200 characters, the length the URL keeps.
@@ -271,7 +271,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** Every page MUST start with a skip link to the main content.
 **Source:** GOV.UK Design System – Skip link (adapted, OGL v3.0): https://design-system.service.gov.uk/components/skip-link/
 **Implemented by:** `AppShell` (app-shell block)
-**Checked by:** review (#61)
+**Checked by:** review (ui)
 
 ### UX-NAV-04 Show where the focus is
 **Rule:** Every interactive element MUST show a visible focus indicator.
@@ -297,7 +297,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** Labels, hints and errors MUST be plain and specific: an error says what to do ("Enter a due date"), without "invalid", codes or apologies.
 **Source:** GOV.UK Design System – Error message (adapted, OGL v3.0): https://design-system.service.gov.uk/components/error-message/
 **Implemented by:** texts of the blocks and the reference application
-**Checked by:** review (#61)
+**Checked by:** review (ui)
 
 ### UX-TEXT-03 Pass the accessibility scan
 **Rule:** Every screen and state MUST pass WCAG 2.1 A and AA checks in light and dark mode.

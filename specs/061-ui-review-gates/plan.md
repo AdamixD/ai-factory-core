@@ -153,6 +153,17 @@ Re-checked after design: no change.
     a pull request that changes UI files gets a `ui` review on screenshots, and its visual changes
     are compared with approved baselines.
 
+## Implementation notes
+
+- Decision 2, screenshot extent (2026-12-01, found in implementation): `checkState` compares and
+  saves a screenshot of the **viewport** (1280 × 720, Desktop Chrome), not the full page. A
+  full-page capture resizes the page: Base UI closes the open select (the catalogue test then
+  times out) and the fixed app shell is stretched over the page height. A state below the fold
+  is scrolled into view by its test before `checkState`. Everything else in decision 2 holds.
+- Decision 7, `transition-all` everywhere: the catalogue used it in `button`, `badge`,
+  `switch`, `tabs` and the sidebar rail; `postprocess.py` (and the sidebar patch) now write
+  `transition` instead, which animates the same visible properties.
+
 ## Design
 
 ### Phase A – File class and core profile

@@ -50,14 +50,23 @@ and any colour or size outside the tokens.
      from `lucide-react`; motion is the blocks' business.
    Done when the screen uses blocks, components and theme classes only.
 4. **Check** in `web/`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run e2e`. The
-   e2e test scans every state the screen shows (empty, no results, invalid, dialog open) with
-   axe in the light and dark projects. Done when all four pass with every state scanned.
+   e2e test imports `test`, `expect` and `checkState` from `./state` and ends every state of
+   every acceptance scenario (empty, no results, invalid, error, dialog open) with
+   `await checkState(page, "<state in words>")`: the helper scans it with axe and compares its
+   screenshot with the baseline in light and dark mode (spec 061, ADR-0037). Never skip, focus
+   or weaken a test, scan or screenshot yourself: lint fails. Locally the comparison is
+   skipped; CI compares in the pinned Linux container. A screen that looks different needs new
+   baselines in the same pull request: after CI fails, `npm run e2e:accept -- <run id>`
+   (from the CI run's artefact), or `npm run e2e:update` where Docker is installed; look at
+   the changed images before committing them. Done when all four pass with every state
+   checked.
 5. **Report a gap or a defect.** When the screen needs a block, component, variant, icon or
    token the catalogue lacks (a date picker, a combobox, a chart, a brand colour), or a
    catalogue part fails a check, stop that part and draft an issue for ai-factory-core: what
    the screen needs or what fails, the user story or requirement, and the closest block or
    component. Use the closest part as it is until core adds or fixes it, mark a failing state
-   in the e2e test with the issue (`test.fixme`), and tell the user the draft is ready for the
+   in the e2e test with `test.fixme` and the link to the core issue in its title or the comment
+   above it (lint rejects it without), and tell the user the draft is ready for the
    maintainer. Done when the draft names the need, the requirement and the closest part.
 
 ## When asked to change the look or the behaviour

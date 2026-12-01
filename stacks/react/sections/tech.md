@@ -18,7 +18,7 @@ committed `package-lock.json`); change one only in a pull request that runs
 | End-to-end | Playwright 1.65 (Chromium) with `@axe-core/playwright`; WCAG 2.1 A/AA, any violation fails; projects `light` and `dark` | every page test ends with the axe scan and runs in both modes |
 | Lint | ESLint 10 flat config: typescript-eslint, React hooks, import boundaries (`eslint-plugin-import-x`), design tokens (`eslint-plugin-better-tailwindcss`, colour literals, no inline styles), the catalogue (primitives, `motion`, TanStack Table, react-hook-form, other icon sets and UI libraries only inside `src/components/ui/` and `src/components/blocks/`; the router only in `src/app/routes.tsx`; shadows only in the catalogue; no raw `<button>`, `<input>`, `<select>`, `<textarea>`, `<dialog>`); the catalogue lock and the place of stylesheets (`scripts/check-catalogue.mjs`) and the token export (`scripts/tokens.mjs --check`); ESLint runs with `--no-inline-config` and `-c eslint.config.js`, so comments and nested configurations cannot switch rules off | `eslint.rules.test.ts`, `catalogue.rules.test.ts`, `tokens.rules.test.ts` and `bundle.rules.test.ts` prove each rule fires |
 | Licences | `scripts/check-licenses.mjs` over `package-lock.json`: runtime MIT, Apache-2.0, BSD, ISC, 0BSD, CC0; font packages also OFL-1.1; development also MPL-2.0 and CC-BY-4.0; exceptions per `name@version` with evidence | legal approval stays with the organisation |
-| CI | `.github/workflows/react.yml` (managed by core): job `Web` runs the commands below; job `Catalogue` fails a pull request that changes the catalogue (components, blocks, styles), the tokens and UX standard, `.factory/ui.lock.json`, their checks, `eslint.config.js` or any npm script, unless its branch is `sync/` (or it is the release from `develop` into `main`) | the catalogue changes only through core |
+| CI | `.github/workflows/react.yml` (managed by core): job `Web` runs the commands below; job `Catalogue` fails a pull request that changes the catalogue (components, blocks, styles), the tokens and UX standard, `.factory/ui.lock.json`, their checks, `eslint.config.js`, the end-to-end gates (`e2e/state.ts`, `playwright.config.ts`, `scripts/baselines.mjs`, `scripts/e2e-shots.mjs`, the showcase baselines) or any npm script, unless its branch is `sync/` (or it is the release from `develop` into `main`) | the catalogue changes only through core |
 
 ### Commands (run in `web/`)
 ```bash
@@ -29,6 +29,9 @@ npm run typecheck
 npm test                                 # unit tests and the lint-rule test
 npm run build                            # also checks the motion budget
 npx playwright install --with-deps chromium   # once per machine
-npm run e2e                              # end-to-end with axe
+npm run e2e                              # end-to-end: axe on every checked state (screenshots compared only in CI)
+npm run e2e:shots -- <dir>               # screenshots of every checked state for the ui review
+npm run e2e:accept -- <run id>           # new baselines from a failed CI run's artefact
+npm run e2e:update                       # new baselines rendered locally in the pinned container (Docker)
 npm run tokens -- --check                # compare tokens.css with .factory/design/ (part of lint)
 ```

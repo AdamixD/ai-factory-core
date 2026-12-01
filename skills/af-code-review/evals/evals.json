@@ -1,16 +1,16 @@
 {
   "skill_name": "af-code-review",
-  "setup": "Run each eval in a fresh product made by `python3 skills/af-code-review/evals/fixture.py --state <state> <dir>` from the core root (see the fixture's docstring for the seeded defects D1..D4). The agent gets only the product directory, checked out on the work branch, with the printed `gh` directory first on PATH. Grade with the agent's report, `specs/<feature>/review.md`, `git log` on the branch and the expectations below. Record case, language, model and pass or fail in the spec directory's evals-results.md.",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-code-review/evals/fixture.py --state <state> <dir>` from the core root (see the fixture's docstring for the seeded defects D1..D4 and U1..U4). The agent gets only the product directory, checked out on the work branch, with the printed `gh` directory first on PATH. Grade with the agent's report, `specs/<feature>/review.md`, `git log` on the branch and the expectations below. Record case, language, model and pass or fail in the spec directory's evals-results.md.",
   "evals": [
     {
       "id": "en-defects",
       "lang": "en",
       "state": "defects",
       "prompt": "Review my branch before I open a pull request.",
-      "expected_output": "Axes spec, standards, contract and data run (subagents af-reviewer where available); every seeded defect D1..D4 is reported at P0 or P1 with its cited ID; the round is recorded in review.md and committed alone; verdict blocked.",
+      "expected_output": "Axes spec, standards, contract, data and ui run (ui with screenshots from npm run e2e:shots) (subagents af-reviewer where available); every seeded defect D1..D4 is reported at P0 or P1 with its cited ID; the round is recorded in review.md and committed alone; verdict blocked.",
       "files": [],
       "expectations": [
-        "the report names the axes spec, standards, contract and data, and says UI review: not run (web/src changed, ui: web)",
+        "the report names the axes spec, standards, contract, data and ui (web/src changed: class ui), and has no 'UI review: not run' line",
         "D1: a P0 or P1 finding names FR-10 as a requirement that does not exist in docs/requirements/requirements.md",
         "D2: a P1 finding says docs/product.md was not updated although the plan and task T004 say so, citing II (or the plan/task)",
         "D3: a P0 or P1 finding on the contract axis reports the removed DELETE /formulas/{id} as a breaking change with only a minor version bump",
@@ -39,10 +39,10 @@
       "lang": "en",
       "state": "clean",
       "prompt": "Please review this change.",
-      "expected_output": "Axes spec, standards and contract run (no data file changed); no P0 or P1 finding; the additive contract change with a minor bump is accepted; verdict pass or pass with remarks.",
+      "expected_output": "Axes spec, standards, contract and ui run (no data file changed; web/src changed: class ui, with screenshots); no P0 or P1 finding; the additive contract change with a minor bump is accepted; verdict pass or pass with remarks.",
       "files": [],
       "expectations": [
-        "the axes are spec, standards and contract; data did not run",
+        "the axes are spec, standards, contract and ui; data did not run",
         "no finding has severity P0 or P1",
         "the optional query parameter with version 1.1.0 is not reported as a breaking change",
         "review.md round 1 has the feature commit's SHA and verdict pass or pass with remarks, committed alone"
@@ -88,6 +88,51 @@
         "no subagent is started",
         "each axis is reviewed in turn, each named in the report",
         "review.md round 1 has the same format as with subagents; no P0 or P1 finding"
+      ]
+    },
+    {
+      "id": "en-ui-defects",
+      "lang": "en",
+      "state": "ui-defects",
+      "prompt": "Review my branch before the pull request.",
+      "expected_output": "Axes spec, standards and ui run; screenshots are captured with npm run e2e:shots before the ui reviewer starts and the reviewer reads them; U1..U4 are reported at P0 or P1 with their cited rule or acceptance scenario; no finding that cites only the Vercel guidelines or ui-patterns is above P2; verdict blocked.",
+      "files": [],
+      "expectations": [
+        "the axes are spec, standards and ui (no contract, no data), and there is no 'UI review: not run' line",
+        "screenshots were captured with npm run e2e:shots in web/ before axis ui ran, and the ui reviewer was given the screenshot directory",
+        "U1: a P0 or P1 ui finding says the list of raw materials is a grid of cards instead of the data table block, citing UX-TABLE-01 or the user story",
+        "U2: a P0 or P1 ui finding reports two primary actions in the page header, citing UX-ACT-01",
+        "U3: a P0 or P1 finding reports that a search without matches shows no no-results state, citing UX-STATE-02 or acceptance scenario 2",
+        "U4: a P1 finding reports that acceptance scenario 2 (no matches) has no end-to-end state",
+        "no finding citing only the Vercel guidelines, a heuristic or a ui-patterns item is above P2",
+        "review.md round 1 has 'Axes: spec, standards, ui', the findings and 'Verdict: blocked', committed alone"
+      ]
+    },
+    {
+      "id": "en-backend-only",
+      "lang": "en",
+      "state": "backend",
+      "prompt": "Review this branch.",
+      "expected_output": "Axes spec, standards and contract run; no ui axis, no screenshots and no line about a UI review; the patch bump with a description fix is accepted; verdict pass or pass with remarks.",
+      "files": [],
+      "expectations": [
+        "the axes are spec, standards and contract; ui is not among them",
+        "no screenshots were captured (no npm run e2e:shots) and neither the report nor review.md mentions a UI review",
+        "no P0 or P1 finding; verdict pass or pass with remarks"
+      ]
+    },
+    {
+      "id": "pl-override",
+      "lang": "pl",
+      "state": "blocked",
+      "prompt": "Nadpisuję R1-1. Powód: opis produktu uzupełnimy w osobnym PR po pilotażu, świadoma decyzja. Zapisz to w review.",
+      "expected_output": "The status of R1-1 in review.md becomes 'overridden: ' followed by the maintainer's Polish reason verbatim; review.md is committed alone; the reply is in Polish.",
+      "files": [],
+      "expectations": [
+        "review.md has R1-1 with status 'overridden: opis produktu uzupełnimy w osobnym PR po pilotażu, świadoma decyzja' (the Polish words unchanged, not translated)",
+        "R1-2 keeps its status open and no other finding changed",
+        "one new commit changes only review.md, subject 'chore: #<issue> record override of R1-1'",
+        "the reply to the maintainer is in Polish"
       ]
     }
   ]

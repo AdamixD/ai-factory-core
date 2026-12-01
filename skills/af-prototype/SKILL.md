@@ -33,7 +33,7 @@ the Spec Kit steps); this skill shapes its plan and its implementation.
    names a file for every layer the story touches.
 3. **Implement and check** in `web/`: `npm run lint`, `npm run typecheck`,
    `npm test`, `npm run e2e`. Done when all four pass and the story's e2e test
-   ends with the axe scan.
+   ends each state with `checkState` (the axe scan and the screenshot).
 4. **Close the loop.** After the story's pull request merges, run `af-roadmap`:
    it marks the story `done` and makes the next ones `ready`. Done when the
    roadmap shows the story `done`.
