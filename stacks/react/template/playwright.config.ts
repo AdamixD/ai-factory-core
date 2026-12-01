@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const port = 5173;
+const viewport = { width: 1280, height: 1080 };
 
 // This file is protected (ai-factory-core spec 061, ADR-0037): a product never edits it.
 // Screenshots of every checked state (e2e/state.ts) are compared with baselines rendered on Linux
@@ -17,9 +18,11 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: `http://localhost:${port}`, trace: "on-first-retry" },
   // Every test runs in light and in dark mode (organisation tokens, ai-factory-core ADR-0032).
+  // The viewport is a full-HD desktop height, so a whole page of the reference application is
+  // in the screenshot that checkState compares (it captures the viewport, not the full page).
   projects: [
-    { name: "light", use: { ...devices["Desktop Chrome"], colorScheme: "light" } },
-    { name: "dark", use: { ...devices["Desktop Chrome"], colorScheme: "dark" } },
+    { name: "light", use: { ...devices["Desktop Chrome"], viewport, colorScheme: "light" } },
+    { name: "dark", use: { ...devices["Desktop Chrome"], viewport, colorScheme: "dark" } },
   ],
   webServer: {
     command: "npm run dev",

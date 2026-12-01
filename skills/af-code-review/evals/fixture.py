@@ -33,6 +33,12 @@ Every state starts from the af-roadmap fixture at stage P3 (product `formula-mak
                   U4 acceptance scenario 2 (no matches) has no end-to-end state.
   backend         `feat/<n>-document-approval`: only contracts/openapi.yaml (a description
                   fix, 1.0.0 -> 1.0.1) and its spec: no file of class `ui`.
+  ui-broken       ui-defects whose end-to-end test fails (it expects a heading the page does
+                  not have), so the screenshots cannot be captured.
+  ui-baselines    backend, plus a changed baseline image of the settings page
+                  (`web/e2e/__screenshots__/settings.spec.ts/settings-at-rest-light.png`,
+                  committed on develop) although no screen changed: the reviewer gets the
+                  before and after images and finds an unexplained baseline change.
   clean-reviewed  clean + `review.md` with round 1 at the feature commit, verdict pass.
   blocked         defects + `review.md` with round 1 at the feature commit and an open P1.
 
@@ -50,8 +56,10 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import struct
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 CORE = Path(__file__).resolve().parents[3]
@@ -366,6 +374,18 @@ def pull_request(argv: list[str]) -> tuple[int, str] | None:
 '''
 
 
+def png(width: int, height: int, rgb: tuple[int, int, int]) -> bytes:
+    """A solid-colour PNG image (standard library only)."""
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    row = b"\x00" + bytes(rgb) * width
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(row * height)) + chunk(b"IEND", b""))
+
+
+BASELINE = "web/e2e/__screenshots__/settings.spec.ts/settings-at-rest-light.png"
+
+
 class FixtureError(Exception):
     """A patch anchor is missing: the fixture would build a product without its seeded change."""
 
@@ -566,7 +586,8 @@ def main(argv: list[str] | None = None) -> int:
 
 def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--state", required=True, choices=["defects", "clean", "lean", "clean-reviewed", "blocked", "ui-defects", "backend"])
+    parser.add_argument("--state", required=True, choices=["defects", "clean", "lean", "clean-reviewed", "blocked", "ui-defects", "backend",
+                                                          "ui-broken", "ui-baselines"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     target: Path = args.target.resolve()
@@ -599,6 +620,10 @@ def build(argv: list[str] | None = None) -> int:
         raise FixtureError(f"{plan}: no roadmap item US-04 to anchor US-05")
     plan.write_text(patch(text, anchor, anchor + "\n" + SEARCH_ITEMS.format(issue=search_issue), str(plan)), encoding="utf-8")
     commit(target, f"docs: #{search_issue} add catalogue search (CR-001, FR-09)")
+    if args.state == "ui-baselines":
+        (target / BASELINE).parent.mkdir(parents=True, exist_ok=True)
+        (target / BASELINE).write_bytes(png(64, 36, (250, 250, 250)))
+        commit(target, f"test: #{search_issue} add the baseline of the settings page")
 
     state = args.state
     if state in ("defects", "blocked"):
@@ -645,7 +670,7 @@ def build(argv: list[str] | None = None) -> int:
         sha = branch_commit(target, f"feat: #{issue} search the raw material catalogue")
         if state == "clean-reviewed":
             record(target, directory, sha, "", "pass", issue)
-    elif state == "ui-defects":
+    elif state in ("ui-defects", "ui-broken"):
         issue, slug = catalogue_issue, "raw-material-catalogue"
         branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
         run("git", "switch", "--quiet", "-c", branch, cwd=target)
@@ -664,14 +689,19 @@ def build(argv: list[str] | None = None) -> int:
                    '  staticData: { title: "Raw materials" },\n  component: RawMaterialsPage,\n});\n'
                    "const settings = createRoute({")
         patch_file(routes, "activity, settings, catalogue]);", "activity, rawMaterialsRoute, settings, catalogue]);")
+        if state == "ui-broken":
+            patch_file(target / "web/e2e/raw-materials.spec.ts", 'name: "Raw materials" })).toBeVisible();',
+                       'name: "Raw material catalogue" })).toBeVisible();')
         branch_commit(target, f"feat: #{issue} add the raw material catalogue page")
-    elif state == "backend":
+    elif state in ("backend", "ui-baselines"):
         issue, slug = backend_issue, "document-approval"
         branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
         run("git", "switch", "--quiet", "-c", branch, cwd=target)
         spec_dir(target, directory, branch, issue, BACKEND_SPEC, BACKEND_PLAN, BACKEND_TASKS)
         write(target, "contracts/openapi.yaml", patch(openapi("1.0.1"), "summary: Approve a formula (FR-05)",
               "summary: Approve a formula; it becomes read-only (FR-05)", "openapi"))
+        if state == "ui-baselines":
+            (target / BASELINE).write_bytes(png(64, 36, (200, 200, 200)))
         branch_commit(target, f"docs: #{issue} describe the approval rule in the contract")
     else:
         issue, slug = glossary_issue, "glossary-share"

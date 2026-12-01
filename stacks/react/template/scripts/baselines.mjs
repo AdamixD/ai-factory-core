@@ -74,11 +74,12 @@ function accept(args) {
 }
 
 function update(args) {
-  const docker = spawnSync("docker", ["--version"], { stdio: "ignore" });
-  if (docker.error || docker.status !== 0) {
+  const docker = spawnSync("docker", ["info"], { stdio: "ignore" });
+  if (docker.error) {
     fail("no container runtime (docker) found. Baselines are rendered only on Linux in the pinned container; " +
       "push the branch and take them from the CI run with npm run e2e:accept -- <run-id>");
   }
+  if (docker.status !== 0) fail("docker is installed but not running; start it, or take the baselines from CI with npm run e2e:accept -- <run-id>");
   // node_modules for Linux live in a named volume, so the host's own install is left alone.
   const volume = `af-web-node-modules-${createHash("sha256").update(WEB).digest("hex").slice(0, 12)}`;
   const command = ["npm ci --no-audit --no-fund", `npx playwright test --update-snapshots=changed ${args.map((a) => `'${a.replaceAll("'", "'\\''")}'`).join(" ")}`].join(" && ");

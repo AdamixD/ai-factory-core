@@ -3,10 +3,16 @@ import { checkState, expect, test } from "./state";
 // The catalogue showcase (/catalogue) in light and dark mode (the two projects): every component
 // and block and every overlay state passes the axe scan (ai-factory-core ADR-0032, ADR-0036).
 test("every catalogue component and block passes axe in each state", async ({ page }) => {
-  test.setTimeout(120_000); // about twenty states, each settled and scanned
+  test.setTimeout(180_000); // about twenty-five states, each settled, scanned and compared
   await page.goto("/catalogue");
   await expect(page.getByRole("heading", { level: 1, name: "UI catalogue" })).toBeVisible();
   await checkState(page, "at rest, with an invalid field");
+  // The page is taller than the viewport that checkState captures: each lower section at rest.
+  for (const section of ["Form", "Navigation", "Page states", "Data table", "Form page", "Route views", "Page sections"]) {
+    await page.getByRole("heading", { level: 2, name: section, exact: true }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+    await checkState(page, `at rest, ${section}`);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
 
   await page.getByRole("combobox", { name: "Phase" }).click();
   await expect(page.getByRole("option", { name: "B – Oil phase" })).toBeVisible();

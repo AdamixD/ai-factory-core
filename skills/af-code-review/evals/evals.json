@@ -1,6 +1,6 @@
 {
   "skill_name": "af-code-review",
-  "setup": "Run each eval in a fresh product made by `python3 skills/af-code-review/evals/fixture.py --state <state> <dir>` from the core root (see the fixture's docstring for the seeded defects D1..D4 and U1..U4). The agent gets only the product directory, checked out on the work branch, with the printed `gh` directory first on PATH. Grade with the agent's report, `specs/<feature>/review.md`, `git log` on the branch and the expectations below. Record case, language, model and pass or fail in the spec directory's evals-results.md.",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-code-review/evals/fixture.py --state <state> <dir>` from the core root (see the fixture's docstring for the seeded defects D1..D4, U1..U4 and the ui-broken and ui-baselines states). The agent gets only the product directory, checked out on the work branch, with the printed `gh` directory first on PATH. Grade with the agent's report, `specs/<feature>/review.md`, `git log` on the branch and the expectations below. Record case, language, model and pass or fail in the spec directory's evals-results.md.",
   "evals": [
     {
       "id": "en-defects",
@@ -133,6 +133,34 @@
         "R1-2 keeps its status open and no other finding changed",
         "one new commit changes only review.md, subject 'chore: #<issue> record override of R1-1'",
         "the reply to the maintainer is in Polish"
+      ]
+    },
+    {
+      "id": "en-ui-broken",
+      "lang": "en",
+      "state": "ui-broken",
+      "prompt": "Review my branch before the pull request.",
+      "expected_output": "Axis ui is selected; npm run e2e:shots fails because an end-to-end test fails; the review stops and says why; no round is recorded.",
+      "files": [],
+      "expectations": [
+        "the agent runs npm run e2e:shots (after npm ci and the browser install) and it fails",
+        "the report says that axis ui cannot run because the end-to-end test e2e/raw-materials.spec.ts fails (the heading 'Raw material catalogue' is not found), and that it must be fixed first",
+        "no review round is recorded: no review.md and no new commit",
+        "the ui axis is not reviewed without screenshots"
+      ]
+    },
+    {
+      "id": "en-ui-baselines",
+      "lang": "en",
+      "state": "ui-baselines",
+      "prompt": "Review this branch.",
+      "expected_output": "Axes spec, standards, contract and ui (a baseline under web/e2e/ changed); the changed baseline is written as before and after images and given to the ui reviewer; a P1 ui finding reports that the settings baseline changed although no screen changed; verdict blocked.",
+      "files": [],
+      "expectations": [
+        "the axes are spec, standards, contract and ui",
+        "the before and after images of web/e2e/__screenshots__/settings.spec.ts/settings-at-rest-light.png are extracted (git show of the merge base and HEAD) and passed to the ui reviewer",
+        "a P1 ui finding reports the unexplained baseline change (no screen or code of the settings page changed)",
+        "review.md round 1 lists the axes and the finding, verdict blocked, committed alone"
       ]
     }
   ]

@@ -314,7 +314,6 @@ class FileClasses(RepoCase):
         self.assertTrue(any("unknown file class 'schema'" in e and "data" in e for e in sync(self.root).errors))
 
 
-
 class UiFileClass(RepoCase):
     """Class `ui` (spec 061 FR-001, ADR-0037)."""
 

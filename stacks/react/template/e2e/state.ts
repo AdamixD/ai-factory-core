@@ -49,7 +49,7 @@ export function stateName(state: string): string {
 const owners = new Map<string, string>();
 
 function claim(testInfo: TestInfo, name: string) {
-  const key = `${testInfo.file}::${name}`;
+  const key = `${testInfo.project.name}::${testInfo.file}::${name}`;
   const owner = owners.get(key);
   if (owner !== undefined && owner !== testInfo.testId) {
     throw new Error(`checkState: the state "${name}" is already used by another test of ${path.basename(testInfo.file)}`);

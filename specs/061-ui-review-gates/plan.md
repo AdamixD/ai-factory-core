@@ -163,6 +163,12 @@ Re-checked after design: no change.
 - Decision 7, `transition-all` everywhere: the catalogue used it in `button`, `badge`,
   `switch`, `tabs` and the sidebar rail; `postprocess.py` (and the sidebar patch) now write
   `transition` instead, which animates the same visible properties.
+- Review round 1 (2026-12-01): the projects use a 1280 × 1080 viewport, so a whole page of the
+  reference application is in the compared screenshot, and the catalogue test checks each lower
+  section of the showcase at rest. The eval fixture of `af-roadmap` overwrote
+  `web/src/mocks/handlers.ts` with a version from before #63 (no activity and settings mocks),
+  so the end-to-end tests of every eval product failed and no screenshots could be taken; its
+  `prototype/web/src/mocks/handlers.ts` now keeps the template's handlers.
 
 ## Design
 
