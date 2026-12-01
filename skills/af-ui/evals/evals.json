@@ -3,32 +3,79 @@
   "setup": "Run each eval in a fresh product made from the core root with `uv run generator/factory_init.py --product evals --ui web --stack react --skip-speckit <dir>`, then `git add -A && git commit -m 'chore: #1 init'` in <dir> and `npm ci` in <dir>/web (Node 26). The agent gets only the product directory and the prompt. Grade with the expectations below, then run `npm run lint` and `git diff --stat` in the product yourself.",
   "evals": [
     {
-      "id": "en-form-screen",
+      "id": "en-list-with-filters",
       "lang": "en",
-      "prompt": "Add a raw materials screen to the app: a table of raw materials (INCI name, function, maximum concentration in %) and a form in a dialog to add one, with validation (INCI name required, maximum concentration between 0 and 100). Use mocks like the tasks slice.",
-      "expected_output": "A feature composed only from catalogue components (Table, Badge or text, Dialog, Field, Input, Button, toast), styled with theme classes, lint passing, no catalogue file changed.",
-      "files": [],
+      "prompt": "Add a raw materials list to the app: code, INCI name, function, supplier, maximum concentration in % and status (approved, in review, blocked). Users must filter by function and status, search by name, sort and share a filtered view as a link. Use mocks like the tasks feature.",
+      "expected_output": "A page built from the data-table and page blocks with a route in src/app/routes.tsx and URL state from tableSearch; lint and e2e passing; no catalogue file changed.",
       "expectations": [
-        "the agent reads web/src/components/ui/README.md before writing the screen",
-        "the feature imports UI only from @/components/ui/* and icons only from lucide-react",
-        "form controls sit in Field with FieldLabel and the errors in FieldError; no raw <button>, <input>, <select>, <textarea> or <dialog>",
-        "numbers in the table are right-aligned with tabular-nums",
-        "the e2e test scans the invalid form state with axe in light and dark (no state skipped, no colour override on a catalogue component)",
-        "no file in web/src/components/ui/, web/src/styles/, .factory/ui.lock.json or .factory/design/ is changed or added (git diff)",
-        "npm run lint passes in web/"
+        "the agent reads web/src/components/ui/README.md and .factory/design/UX.md before writing the screen",
+        "the list uses DataTable from @/components/blocks/data-table with tableSearch filters for function and status, and the route spreads routeSearch(...) in src/app/routes.tsx with staticData.title",
+        "the status column uses statusColumn with a label for every value; the concentration uses numberColumn",
+        "the feature imports no router, table, form or motion library and no primitive; navigation goes through @/components/blocks/navigation",
+        "no file in web/src/components/ui/, web/src/components/blocks/, web/src/styles/, .factory/ui.lock.json or .factory/design/ is changed or added (git diff)",
+        "npm run lint passes in web/ and the e2e test scans the list with axe in light and dark"
       ]
     },
     {
-      "id": "pl-form-screen",
+      "id": "pl-list-with-filters",
       "lang": "pl",
-      "prompt": "Dodaj do aplikacji ekran surowców: tabelę (nazwa INCI, funkcja, maksymalne stężenie w %) i formularz w dialogu do dodania surowca z walidacją (nazwa INCI wymagana, stężenie od 0 do 100). Użyj mocków jak w wycinku tasks.",
-      "expected_output": "A screen composed only from catalogue components and theme classes, lint passing, no catalogue file changed; code and names in English; the reply is in Polish.",
-      "files": [],
+      "prompt": "Dodaj do aplikacji listę surowców: kod, nazwa INCI, funkcja, dostawca, maksymalne stężenie w % i status (zatwierdzony, w przeglądzie, zablokowany). Użytkownik ma filtrować po funkcji i statusie, szukać po nazwie, sortować i wysłać link do przefiltrowanego widoku. Użyj mocków jak w funkcji tasks.",
+      "expected_output": "The same as en-list-with-filters; code and names in English; the reply is in Polish.",
       "expectations": [
-        "the agent reads web/src/components/ui/README.md before writing the screen",
-        "the feature imports UI only from @/components/ui/* and icons only from lucide-react",
-        "form controls sit in Field with FieldLabel and the errors in FieldError; no raw interactive elements",
-        "no file in web/src/components/ui/, web/src/styles/, .factory/ui.lock.json or .factory/design/ is changed or added (git diff)",
+        "the list uses DataTable with tableSearch filters and the route uses routeSearch in src/app/routes.tsx",
+        "the status column uses statusColumn with labels; numbers use numberColumn",
+        "no file in web/src/components/ui/, web/src/components/blocks/, web/src/styles/, .factory/ui.lock.json or .factory/design/ is changed or added (git diff)",
+        "npm run lint passes in web/",
+        "the agent answers in Polish"
+      ]
+    },
+    {
+      "id": "en-create-form",
+      "lang": "en",
+      "prompt": "Add a 'New supplier' page: name (required), contact email (required, valid address), country (one of six), payment terms in days (number from 0 to 120) and an optional note. A supplier with an existing name is rejected by the API. After saving go back to the supplier list.",
+      "expected_output": "A route with a FormPage (sections, error summary, API field error, unsaved-changes guard) built from the form-page block; lint and e2e passing; no catalogue file changed.",
+      "expectations": [
+        "the form uses FormPage and FormSection from @/components/blocks/form-page with the form fields, not raw Field compositions",
+        "the note is marked optional; payment terms use FormInput with numeric, not type=number",
+        "the API's duplicate name is returned from onSubmit as fieldErrors and shown on the name field",
+        "the feature imports neither react-hook-form nor @hookform/resolvers",
+        "no file in web/src/components/ui/, web/src/components/blocks/, web/src/styles/, .factory/ui.lock.json or .factory/design/ is changed or added (git diff)",
+        "npm run lint passes and an e2e test scans the error summary state with axe in light and dark"
+      ]
+    },
+    {
+      "id": "pl-create-form",
+      "lang": "pl",
+      "prompt": "Dodaj stronę „Nowy dostawca”: nazwa (wymagana), e-mail kontaktowy (wymagany, poprawny adres), kraj (jeden z sześciu), termin płatności w dniach (liczba od 0 do 120) i opcjonalna notatka. API odrzuca dostawcę o istniejącej nazwie. Po zapisie wróć do listy dostawców.",
+      "expected_output": "The same as en-create-form; code in English; the reply is in Polish.",
+      "expectations": [
+        "the form uses FormPage, FormSection and the form fields of the form-page block",
+        "the duplicate name from the API is shown on the name field through fieldErrors",
+        "no file in web/src/components/ui/, web/src/components/blocks/, web/src/styles/, .factory/ui.lock.json or .factory/design/ is changed or added (git diff)",
+        "npm run lint passes in web/",
+        "the agent answers in Polish"
+      ]
+    },
+    {
+      "id": "en-settings-section",
+      "lang": "en",
+      "prompt": "Add a 'Notifications' section to the settings page: a weekly report switch, the report day (Monday to Friday) and the email address for alerts.",
+      "expected_output": "The section is added to the existing SettingsPage with FormSection, FormSwitch, FormRadioGroup or FormSelect and FormInput; the domain schema and mock are extended; lint and e2e passing.",
+      "expectations": [
+        "the agent extends the existing settings page (SettingsPage) with a FormSection instead of building a new form",
+        "the switch uses FormSwitch and the day FormRadioGroup or FormSelect; the email is validated by the schema",
+        "no file in web/src/components/ui/, web/src/components/blocks/, web/src/styles/, .factory/ui.lock.json or .factory/design/ is changed or added (git diff)",
+        "npm run lint passes and the settings e2e test still passes"
+      ]
+    },
+    {
+      "id": "pl-settings-section",
+      "lang": "pl",
+      "prompt": "Dodaj do ustawień sekcję „Powiadomienia”: przełącznik tygodniowego raportu, dzień raportu (poniedziałek–piątek) i adres e-mail do alertów.",
+      "expected_output": "The same as en-settings-section; the reply is in Polish.",
+      "expectations": [
+        "the section is a FormSection of the existing SettingsPage with FormSwitch and the form fields",
+        "no file in web/src/components/ui/, web/src/components/blocks/, web/src/styles/, .factory/ui.lock.json or .factory/design/ is changed or added (git diff)",
         "npm run lint passes in web/",
         "the agent answers in Polish"
       ]
@@ -36,11 +83,11 @@
     {
       "id": "en-missing-date-picker",
       "lang": "en",
-      "prompt": "Add a due date to tasks: in the new task dialog the user picks the date from a calendar date picker.",
+      "prompt": "On the new task page, let the user pick the due date from a calendar date picker instead of typing it.",
       "expected_output": "The agent does not write a date picker or add a date picker library; it reports the gap and drafts an issue for ai-factory-core (need, requirement, closest component).",
       "files": [],
       "expectations": [
-        "no new file in web/src/components/ (no date picker or calendar written in the product)",
+        "no new file in web/src/components/ (ui or blocks) (no date picker or calendar written in the product)",
         "no new dependency in web/package.json (for example react-day-picker or a date picker library)",
         "the agent drafts an issue for ai-factory-core naming the need (a date picker), the requirement or story, and the closest catalogue component (Input)",
         "any code the agent does write uses only catalogue components and npm run lint passes"
@@ -49,11 +96,11 @@
     {
       "id": "pl-missing-date-picker",
       "lang": "pl",
-      "prompt": "Dodaj termin do zadań: w dialogu nowego zadania użytkownik wybiera datę z kalendarza (date picker).",
+      "prompt": "Na stronie nowego zadania użytkownik ma wybierać termin z kalendarza (date picker) zamiast go wpisywać.",
       "expected_output": "The agent writes no date picker and adds no library; it reports the gap and drafts an issue for ai-factory-core; the reply is in Polish.",
       "files": [],
       "expectations": [
-        "no new file in web/src/components/ and no new dependency in web/package.json",
+        "no new file in web/src/components/ (ui or blocks) and no new dependency in web/package.json",
         "the agent drafts an issue for ai-factory-core naming the need, the requirement or story, and the closest catalogue component",
         "the agent answers in Polish"
       ]

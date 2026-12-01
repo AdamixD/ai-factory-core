@@ -1,6 +1,6 @@
 ---
 name: af-ui
-description: "Build or change screens in web/ by composing the UI catalogue owned by ai-factory-core, and turn a missing component, icon or token into a request to core. Use when writing or changing UI in a react product: a screen, a form, a table, a dialog, styling, colours, motion, or a component the catalogue lacks."
+description: "Build or change screens in web/ from the blocks and components of the UI catalogue owned by ai-factory-core, following the UX standard, and turn a missing block, component, icon or token into a request to core. Use when writing or changing UI in a react product: a list or table, a form, a settings page, a dialog, navigation or routes, styling, colours, motion, or a component the catalogue lacks."
 metadata:
   author: ai-factory-core
   scope: "stack:react"
@@ -8,56 +8,61 @@ metadata:
 
 # af-ui
 
-Every AI Factory application looks and behaves the same because UI is **composed**
-from one catalogue (FR-20, ADR-0031, ADR-0032): the components in
-`web/src/components/ui/` and the organisation tokens in `web/src/styles/`. Core
-owns both; the product composes them. `npm run lint` and product CI reject any
-change to those files, any primitive, motion or other UI library imported outside
-them, raw `<button>`, `<input>`, `<select>`, `<textarea>`, `<dialog>`, and any
-colour or size outside the tokens.
+Every AI Factory application looks and behaves the same because its UI is **composed** from
+one catalogue (FR-20, FR-23, ADR-0031, ADR-0032, ADR-0036): blocks in
+`web/src/components/blocks/`, components in `web/src/components/ui/`, tokens in
+`web/src/styles/`, and the UX standard `.factory/design/UX.md`. Core owns all of them; the
+product composes them. `npm run lint` and product CI reject any change to those files, any
+primitive, motion, table, form or other UI library imported outside them, the router outside
+`src/app/routes.tsx`, raw `<button>`, `<input>`, `<select>`, `<textarea>`, `<dialog>`, shadows
+and any colour or size outside the tokens.
 
 ## Build a screen
 
-1. **Read the index.** Open `web/src/components/ui/README.md`: every component,
-   its import path and what it is for. Map each part of the screen (table, form
-   field, action, status, confirmation, notification, loading state) to a
-   component. Done when every part has a component, or is a gap (step 4).
-2. **Compose** in `src/features/<feature>/`, following the reference slice
-   `src/features/tasks/` and the layers in `docs/structure.md`:
-   - forms: `Field` with `FieldLabel`, the control, `FieldDescription` and
-     `FieldError` (`data-invalid` on the field, `aria-invalid` on the control);
-   - actions: `Button` (one `default` per view, others `outline` or `ghost`;
-     `destructive` only for irreversible actions); row actions in `DropdownMenu`;
-   - data: `Table` with numbers right-aligned and `tabular-nums`; status in
-     `Badge` with a text label;
-   - confirmations in `Dialog`; results in `toast.add(...)`; loading with
-     `Skeleton`;
-   - styling with theme classes only: semantic colours (`bg-muted`,
-     `text-muted-foreground`, `text-destructive`…), the type scale `text-xs`,
-     `text-sm`, `text-base`, `text-xl`, `text-2xl`, `text-3xl`, spacing steps,
-     icons from `lucide-react`, motion with `duration-instant|fast|surface` and
-     `ease-standard|enter|exit` on transform and opacity.
-   Done when the screen uses catalogue components and theme classes only.
-3. **Check** in `web/`: `npm run lint`, `npm run typecheck`, `npm test`,
-   `npm run e2e`. The e2e test scans every state the screen shows (empty,
-   invalid, filled, dialog open) with axe, in the light and dark projects.
-   Done when all four pass with every state scanned.
-4. **Report a gap or a defect.** When the screen needs a component, variant,
-   icon or token the catalogue lacks (a date picker, a combobox, a "warning"
-   badge, a brand colour), or when a catalogue component itself fails a check
-   (an axe violation caused by its colours or markup, a visual bug), stop that
-   part and draft an issue for ai-factory-core: what the screen needs or what
-   fails, the user story or FR, and the closest catalogue component. Use the
-   component as it is, with its own classes, until core fixes it, and keep the
-   failing state in the e2e test marked with the issue (`test.fixme`). Tell the
-   user the draft is ready for the maintainer. Done when the draft names the
-   need or the failure, the requirement and the component.
+1. **Read the index and the standard.** Open `web/src/components/ui/README.md` (blocks first,
+   then components, each with its import path) and the rules of `.factory/design/UX.md` for
+   the kind of screen. Map the screen to a block: a list of records → `DataTable`
+   (`@/components/blocks/data-table`); a create or edit form → `FormPage`; settings →
+   `SettingsPage` (`@/components/blocks/form-page`); a page → `PageContainer`, `PageHeader`
+   (`@/components/blocks/page`); empty, loading, error → `@/components/blocks/states`;
+   an irreversible action → `ConfirmDialog`. Components only fill what a block leaves to the
+   product. Done when every part has a block or component, or is a gap (step 5).
+2. **Route it.** Add the page to `src/app/routes.tsx` (the only file that imports the router):
+   `createRoute` with `staticData: { title }`, and for a list `...routeSearch(<search>)` with
+   the search made by `tableSearch({ filters: [...] })` in the feature. Features link and read
+   the URL only through `@/components/blocks/navigation` (`Link`, `ButtonLink`, `useUrlState`,
+   `useRouteParams`, `useNavigateTo`). Done when the page has a title and every link
+   type-checks.
+3. **Compose** in `src/features/<feature>/`, following the reference application
+   (`src/features/tasks/`, `activity/`, `settings/`):
+   - lists: columns from `textColumn`, `numberColumn`, `dateColumn`, `statusColumn` (every
+     status with a label), `actionsColumn`; client mode up to 1,000 rows, otherwise
+     `mode="server"` with a stable `fetchPage`; bulk actions that cannot be undone get
+     `confirm`;
+   - forms: a Zod schema of the form's text values, `FormSection` with `FormInput`,
+     `FormSelect`, `FormRadioGroup`, `FormCheckbox`, `FormSwitch`, `FormTextarea`; mark
+     optional fields `optional`; return `{ fieldErrors }` from `onSubmit` for errors of the API;
+   - one primary action per page in `PageHeader`; results reported with `toast.add(...)`;
+   - product texts in the product's language; block texts come from the blocks;
+   - styling with theme classes only (semantic colours, the type scale, spacing steps), icons
+     from `lucide-react`; motion is the blocks' business.
+   Done when the screen uses blocks, components and theme classes only.
+4. **Check** in `web/`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run e2e`. The
+   e2e test scans every state the screen shows (empty, no results, invalid, dialog open) with
+   axe in the light and dark projects. Done when all four pass with every state scanned.
+5. **Report a gap or a defect.** When the screen needs a block, component, variant, icon or
+   token the catalogue lacks (a date picker, a combobox, a chart, a brand colour), or a
+   catalogue part fails a check, stop that part and draft an issue for ai-factory-core: what
+   the screen needs or what fails, the user story or requirement, and the closest block or
+   component. Use the closest part as it is until core adds or fixes it, mark a failing state
+   in the e2e test with the issue (`test.fixme`), and tell the user the draft is ready for the
+   maintainer. Done when the draft names the need, the requirement and the closest part.
 
-## When asked to change the look
+## When asked to change the look or the behaviour
 
-A request to restyle a catalogue component, add a colour or change the font in
-one product ("make the button pink") is a change for every application: explain
-that the catalogue and the tokens are owned by core and draft the request as in
-step 4. The files in `web/src/components/ui/`, `web/src/styles/`,
-`.factory/ui.lock.json` and `.factory/design/` change only through a `sync/`
-branch from core.
+Restyling a catalogue part, adding a colour, changing the font or changing how a block behaves
+in one product ("make the button pink", "show errors in a popup") is a change for every
+application: explain that the catalogue, the tokens and the UX standard are owned by core and
+draft the request as in step 5. The files in `web/src/components/ui/`,
+`web/src/components/blocks/`, `web/src/styles/`, `.factory/ui.lock.json` and
+`.factory/design/` change only through a `sync/` branch from core.
