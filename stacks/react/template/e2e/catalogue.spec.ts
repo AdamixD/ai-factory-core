@@ -28,6 +28,8 @@ test("every catalogue component and block passes axe in each state", async ({ pa
   await checkState(page, "menu open");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toBeHidden();
+  // A popup hands the focus back after its exit animation; wait for it before the next step.
+  await expect(page.getByRole("button", { name: "Actions for Glycerin" })).toBeFocused();
 
   await page.getByRole("button", { name: "About limits" }).hover();
   await expect(page.getByText("Limits come from the raw material catalogue.")).toBeVisible();
@@ -57,6 +59,7 @@ test("every catalogue component and block passes axe in each state", async ({ pa
   await expect(page.getByText("Raw materials at the prices of 2026-12-01, without packaging.")).toBeVisible();
   await checkState(page, "popover open");
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Open popover" })).toBeFocused();
 
   const table = page.getByRole("table", { name: "Ingredients of FM-1042" });
   await expect(table.locator("tbody tr")).toHaveCount(5);
@@ -64,6 +67,7 @@ test("every catalogue component and block passes axe in each state", async ({ pa
   await expect(page.getByRole("menuitemcheckbox", { name: /Over limit/ })).toBeVisible();
   await checkState(page, "data table filter open");
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /^Limit/ }).first()).toBeFocused();
   await page.getByRole("checkbox", { name: "Select Glycerin" }).click();
   await expect(page.getByRole("toolbar", { name: "Actions for the selected rows" })).toBeVisible();
   await checkState(page, "data table with a selection");

@@ -8,9 +8,12 @@ test("server mode keeps its query in the URL", async ({ page, context }) => {
   const table = page.getByRole("table", { name: "Activity" });
   await expect(bodyRows(table)).toHaveCount(25);
   await expect(page.getByText("600 rows")).toBeVisible();
-  await page.getByRole("button", { name: /^Action/ }).first().click();
+  const action = page.getByRole("button", { name: /^Action/ }).first();
+  await action.click();
   await page.getByRole("menuitemcheckbox", { name: "Completed" }).click();
   await page.keyboard.press("Escape");
+  // The menu hands the focus back after its exit animation; wait for it, or it lands later.
+  await expect(action).toBeFocused();
   await expect(page).toHaveURL(/action=/);
   await page.getByRole("button", { name: /^Who/ }).click();
   await expect(page).toHaveURL(/sort=actor/);

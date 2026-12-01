@@ -16,6 +16,7 @@ test("filters, sorting and the page survive a copied URL", async ({ page, contex
   await page.getByRole("heading", { level: 1, name: "Tasks" }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
   await checkState(page, "filter menu open");
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /^Status/ }).first()).toBeFocused();
   await page.getByRole("button", { name: /^Estimate/ }).click();
   await page.getByRole("button", { name: /^Estimate/ }).click();
   await expect(page.getByRole("columnheader", { name: /Estimate/ })).toHaveAttribute("aria-sort", /ascending|descending/);

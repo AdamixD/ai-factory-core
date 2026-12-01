@@ -144,5 +144,10 @@ second voice on style with its own runtime.
 - https://github.com/vercel-labs/web-interface-guidelines `434b7f9`, 2026-10-05, MIT;
   https://github.com/pbakaus/impeccable `skill-v4.12.0` = `e8bb443`, 2026-11-28, Apache-2.0;
   https://github.com/microsoft/playwright v1.65.1 `bbd9483`, image built 2026-11-13.
+- The comparison is strict: a per-pixel threshold of 1 % and at most 25 differing pixels per
+  capture, after control runs in CI showed 9–13 pixels of rendering noise at an exact
+  comparison. Tighten it when the noise disappears; loosen it only for noise, never for a cause
+  in the page.
 - Revisit when pilot reviews keep missing the same aesthetic problem (a candidate for lint or
-  a new E rule), or when a container runtime is available on every developer machine.
+  a new E rule), when a container runtime is available on every developer machine, or when the
+  screenshot comparison produces differences without a cause in the page.

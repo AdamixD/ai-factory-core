@@ -194,6 +194,10 @@ Re-checked after design: no change.
   failed and was never re-rendered; the comparison now uses `threshold: 0` and every stale
   baseline is re-rendered once. Open toasts are paused before a capture (a window blur), so a
   slow runner cannot capture one leaving. `npm run e2e:update` renders amd64 like CI.
+- Control runs (2026-12-01): an exact comparison showed 9–13 pixels of rendering noise (a
+  tooltip arrow, glyph edges); with the maintainer's consent the comparison allows a per-pixel
+  threshold of 1 % and at most 25 pixels per capture. A popup hands the focus back after its exit
+  animation, so the tests wait for the focus before the next step (activity, tasks, catalogue).
 
 ## Design
 
