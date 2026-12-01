@@ -92,7 +92,9 @@ export async function checkState(page: Page, state: string, options: { hover?: b
 
   if (!options.hover) {
     const size = page.viewportSize();
-    if (size) await page.mouse.move(size.width - 1, Math.round(size.height / 2));
+    // In steps, then a frame: headless Chromium recomputes :hover only on a move it sees.
+    if (size) await page.mouse.move(size.width - 1, Math.round(size.height / 2), { steps: 4 });
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))));
   }
 
   // Settle: fonts loaded, finite CSS and Web Animations finished (looping ones, such as the

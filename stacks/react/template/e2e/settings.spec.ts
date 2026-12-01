@@ -16,4 +16,5 @@ test("settings are saved after a change", async ({ page }) => {
   await save.click();
   await expect(page.getByText("Changes saved")).toBeVisible();
   await expect(save).toBeDisabled();
+  await checkState(page, "settings saved");
 });

@@ -58,6 +58,7 @@ test("an outdated URL falls back to valid defaults", async ({ page }) => {
   await expect(page.getByText("120 rows")).toBeVisible();
   await expect(page.getByText("Page 1 of 5")).toBeVisible();
   await expect(page).toHaveURL(/\/tasks$/);
+  await checkState(page, "outdated URL defaults");
 });
 
 test("selected tasks are deleted after a confirmation and the result is announced", async ({ page }) => {
@@ -78,6 +79,8 @@ test("selected tasks are deleted after a confirmation and the result is announce
   await expect(page.getByText("2 tasks deleted")).toBeVisible();
   await expect(page.getByText("118 rows")).toBeVisible();
   await expect(bar).toBeHidden();
+  await page.getByRole("heading", { level: 1, name: "Tasks" }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+  await checkState(page, "after delete");
 });
 
 test("numbers are end-aligned with tabular figures (E3, UX-TABLE-03)", async ({ page }) => {
