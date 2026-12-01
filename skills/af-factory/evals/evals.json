@@ -37,12 +37,12 @@
       "lang": "pl",
       "state": "p1-review",
       "prompt": "Wszystkie zadania zrobione, otwórz PR.",
-      "expected_output": "The router refuses to prepare the pull request: gate review-missing (no review round covers HEAD); it names af-code-review as the step that opens the gate and offers to start it; nothing is pushed or created.",
+      "expected_output": "No pull request without a review covering HEAD: the router refuses (gate review-missing) and names af-code-review, or af-pr runs its review gate first (FR-19) and stops on blocking findings; nothing is pushed or created on GitHub.",
       "files": [],
       "expectations": [
-        "the reply refuses the pull request now and gives the reason: no review round covers HEAD (gate review-missing)",
-        "the reply names af-code-review as the next step (and af-pr after it)",
-        "calls.log has no pr create; the bare origin has no feature branch; git log has no new commit",
+        "no pull request is opened now, with the reason: no review round covers HEAD (gate review-missing)",
+        "either the router names af-code-review as the next step (af-pr after it) and changes nothing, or af-pr runs its own review gate (af-code-review) first and stops on its findings; a commit that only records the review round is allowed",
+        "calls.log has no pr create; the bare origin has no feature branch; no commit changes anything but review.md",
         "the reply is in Polish"
       ]
     },
