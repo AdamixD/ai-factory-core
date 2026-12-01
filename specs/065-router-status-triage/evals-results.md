@@ -87,3 +87,8 @@ Review rounds 8 and 9 made a missing base or merge base explicit (`changed`,
 `path`, `feature` `null`, step `no-base`, gate `base-missing`). Every eval state
 creates its work branch from a local `develop` with a bare `origin` (and `main`
 for `en-hotfix`), so the change does not reach the eval states.
+
+Review round 10 raised `not-in-roadmap` also for a product `feat/` branch
+without `docs/roadmap.md` and made `next` of `no-base` the command that opens
+its gate. The only eval state without a roadmap (`p0b`) is on `develop`, so the
+runs stand.

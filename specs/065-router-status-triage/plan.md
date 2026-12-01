@@ -96,7 +96,7 @@ always present, printed with sorted keys and two-space indentation:
 | on `develop` or `main` | `no-feature` | by profile, see below |
 | type `spike` | `spike` | `af-adr` or `af-requirements` for the outcome; never merged |
 | type `sync` | `sync` | `af-merge` when checks pass |
-| base branch missing locally (after review round 8) | `no-base` | `git fetch origin <base>` |
+| base branch or merge base missing locally (after review rounds 8 and 9) | `no-base` | `git fetch origin <base>`, or `git fetch --unshallow origin <base>` without a merge base (round 10) |
 | pull request merged (checked before the lean and full-path rows, review round 3) | `done` | `af-factory` on `develop` for the next item |
 | every changed path under `docs/` (or a `docs/` branch without changes; ADR-0019, amended after review round 1) | `lean` | `af-pr` (lean description) |
 | no feature directory | `specify` | `af-grilling` (feature), `speckit-specify` |
@@ -127,10 +127,10 @@ rule of `check_review_record.py`, applied to the working repository).
 | `incoming-sources` | `new-work` | a product has files in `docs/sources/incoming/` (hidden files excluded after review round 7) |
 | `not-lean` | `pr` | a `docs/` branch whose commits change paths outside `docs/` and `specs/` without a new spec directory (added after review round 1, narrowed after round 6) |
 | `spec-artefacts` | `pr` | the commits change a spec directory on the base or a file directly under `specs/` (added after review round 4) |
-| `base-missing` | `pr` | neither `origin/<base>` nor `<base>` exists: path, feature and review are `null` and the step is `no-base` (added after review rounds 7 and 8) |
+| `base-missing` | `pr` | neither `origin/<base>` nor `<base>` exists, or it has no merge base with HEAD: path, feature and review are `null` and the step is `no-base` (added after review rounds 7 to 9) |
 | `roadmap-invalid` | `new-work` | `check_roadmap` reports errors |
 | `clarification-due` | `specify` | a `needs-clarification` item's `decide-at` is reached |
-| `not-in-roadmap` | `specify` | a product `feat/` branch whose issue no roadmap item names |
+| `not-in-roadmap` | `specify` | a product `feat/` branch whose issue no roadmap item names, or a product without `docs/roadmap.md` (after review round 10) |
 | `review-missing` | `pr` | all tasks checked and no round covers HEAD |
 | `review-blocking` | `pr` | the covering round has open P0/P1 findings |
 | `checks-failing` | `merge` | the pull request's checks report `failure` |
@@ -149,7 +149,7 @@ The `af-roadmap` eval stub filters `pr list` by `--head` for the first call
 `gh` missing, not authenticated, or any call failing → `available: false` with the
 first line of the error as `reason`; the rest of the state is unchanged. Check
 summary: `failure` if any conclusion is `FAILURE`, `CANCELLED`, `TIMED_OUT`,
-`ACTION_REQUIRED` or `STARTUP_FAILURE`; `pending` if any run is not completed;
+`ACTION_REQUIRED`, `STARTUP_FAILURE` or (status contexts) `ERROR`; `pending` if any run is not completed;
 `success` if all are `SUCCESS`, `NEUTRAL` or `SKIPPED`; `none` if there are none.
 "No pull request for the branch" is not an error (`pull_request: null`).
 

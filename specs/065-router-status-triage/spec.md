@@ -249,7 +249,7 @@ behaviour of stories 1–3 does not depend on it.
   unprocessed files in `docs/sources/incoming/` (hidden files such as
   `.DS_Store` do not count); roadmap errors; roadmap items needing clarification
   whose decision stage has been reached; a feature branch whose issue is not in
-  the roadmap (products); a `docs/` branch whose commits change paths outside
+  the roadmap, or a feature branch in a product without a roadmap (products); a `docs/` branch whose commits change paths outside
   `docs/` and `specs/` without a new spec directory; commits that change a spec
   directory on the base or a file directly under `specs/` (both fail CI `Spec
   artefacts`); a base branch, or a merge base with it, that is not available
