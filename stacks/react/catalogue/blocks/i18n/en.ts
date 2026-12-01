@@ -72,6 +72,7 @@ export const en = {
     leave: "Leave without saving",
     stay: "Stay on this page",
     submitFailed: "The changes could not be saved. Try again.",
+    errorPrefix: "Error:",
   },
 } as const;
 

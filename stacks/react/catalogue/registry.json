@@ -960,6 +960,61 @@
       ]
     },
     {
+      "name": "form-page",
+      "type": "registry:block",
+      "title": "Form page",
+      "description": "FormPage and SettingsPage on react-hook-form with Zod: error summary with links and focus, inline errors, pending submit, API errors on fields, unsaved-changes guard; FormSection and the fields FormInput, FormTextarea, FormSelect, FormCheckbox, FormSwitch, FormRadioGroup.",
+      "dependencies": [
+        "@hookform/resolvers",
+        "@tanstack/react-router",
+        "react-hook-form",
+        "zod"
+      ],
+      "registryDependencies": [
+        "alert-dialog",
+        "button",
+        "checkbox",
+        "field",
+        "i18n",
+        "input",
+        "navigation",
+        "page",
+        "radio-group",
+        "select",
+        "spinner",
+        "switch",
+        "textarea",
+        "toast"
+      ],
+      "files": [
+        {
+          "path": "blocks/form-page/index.ts",
+          "type": "registry:block",
+          "target": "src/components/blocks/form-page/index.ts"
+        },
+        {
+          "path": "blocks/form-page/context.ts",
+          "type": "registry:block",
+          "target": "src/components/blocks/form-page/context.ts"
+        },
+        {
+          "path": "blocks/form-page/fields.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/form-page/fields.tsx"
+        },
+        {
+          "path": "blocks/form-page/form-page.test.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/form-page/form-page.test.tsx"
+        },
+        {
+          "path": "blocks/form-page/form-page.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/form-page/form-page.tsx"
+        }
+      ]
+    },
+    {
       "name": "notice",
       "type": "registry:file",
       "title": "Notice",

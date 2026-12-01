@@ -74,5 +74,6 @@ export const pl = {
     leave: "Wyjdź bez zapisywania",
     stay: "Zostań na stronie",
     submitFailed: "Nie udało się zapisać zmian. Spróbuj ponownie.",
+    errorPrefix: "Błąd:",
   },
 } satisfies Messages;

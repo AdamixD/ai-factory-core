@@ -11,7 +11,7 @@ import {
   useRouterState,
   useSearch,
 } from "@tanstack/react-router";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { z } from "zod";
 
 // Router adapters of the catalogue (ai-factory-core ADR-0035): the product defines its routes in
@@ -123,6 +123,8 @@ export interface LeaveGuard {
   leave: () => void;
   /** Cancel the navigation and stay. */
   stay: () => void;
+  /** Stop guarding before navigating on purpose (after a successful save). */
+  release: () => void;
 }
 
 /**
@@ -131,10 +133,21 @@ export interface LeaveGuard {
  * shows the browser's own prompt.
  */
 export function useLeaveGuard(when: boolean): LeaveGuard {
-  const blocker = useBlocker({ shouldBlockFn: () => when, enableBeforeUnload: () => when, withResolver: true });
+  const active = useRef(when);
+  useEffect(() => {
+    active.current = when;
+  }, [when]);
+  const blocker = useBlocker({
+    shouldBlockFn: () => active.current,
+    enableBeforeUnload: () => active.current,
+    withResolver: true,
+  });
   return {
     blocked: blocker.status === "blocked",
     leave: () => blocker.proceed?.(),
     stay: () => blocker.reset?.(),
+    release: () => {
+      active.current = false;
+    },
   };
 }

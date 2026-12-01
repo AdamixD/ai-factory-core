@@ -36,8 +36,8 @@ blocks, e2e, design rules); the skill is tested by evals.
 
 ## Phase 5: User Story 3 – forms and settings (P1)
 
-- [ ] T018 [US3] Block `form-page.tsx` (react-hook-form with the Zod resolver; error summary with links and focus; inline errors; `noValidate`; pending submit; API field errors; unsaved-changes guard through the adapter and `beforeunload`; sticky action footer) and form field components; `settings-page.tsx` (save enabled when dirty, toast on success) (FR-004)
-- [ ] T019 [US3] Vitest for the form page and settings: summary and focus, API errors kept with values, pending prevents double submit, dirty rule, optional marker (FR-004)
+- [x] T018 [US3] Block `form-page.tsx` (react-hook-form with the Zod resolver; error summary with links and focus; inline errors; `noValidate`; pending submit; API field errors; unsaved-changes guard through the adapter and `beforeunload`; sticky action footer) and form field components; `settings-page.tsx` (save enabled when dirty, toast on success) (FR-004)
+- [x] T019 [US3] Vitest for the form page and settings: summary and focus, API errors kept with values, pending prevents double submit, dirty rule, optional marker (FR-004)
 
 ## Phase 6: User Story 7 – routing and the reference application (P2)
 
