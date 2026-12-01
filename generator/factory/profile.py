@@ -2,6 +2,8 @@
 
 A stack declares `directory:`; its file-class globs are relative to it. The common
 layer `stacks/common/` has no directory and applies to every `kind: product` profile.
+Class `ui` is accepted only in a stack with `ui: true`. A `kind: core` profile may
+declare its own `file-classes:` (globs from the repository root, spec 061 FR-001).
 """
 
 from __future__ import annotations
@@ -123,7 +125,7 @@ def stack_options(spec: dict, path: Path, errors: list[str]) -> StackOptions:
     return StackOptions(ui, tuple(managed), tuple(smoke), catalogue)
 
 
-def stack_globs(spec: dict, path: Path, prefix: str, errors: list[str]) -> dict[str, list[str]]:
+def stack_globs(spec: dict, path: Path, prefix: str, errors: list[str], *, ui_allowed: bool = True) -> dict[str, list[str]]:
     globs: dict[str, list[str]] = {}
     classes = spec.get("file-classes") or {}
     if not isinstance(classes, dict):
@@ -132,6 +134,9 @@ def stack_globs(spec: dict, path: Path, prefix: str, errors: list[str]) -> dict[
     for cls, patterns in classes.items():
         if cls not in FILE_CLASSES:
             errors.append(f"{path}: unknown file class {cls!r} (known: {', '.join(FILE_CLASSES)})")
+            continue
+        if cls == "ui" and not ui_allowed:
+            errors.append(f"{path}: file class 'ui' needs ui: true (only a user interface stack declares it)")
             continue
         if not isinstance(patterns, list) or not all(isinstance(p, str) and p for p in patterns):
             errors.append(f"{path}: file-classes.{cls} must be a list of globs")
@@ -169,9 +174,18 @@ def load_profile(source: Path, target: Path | None = None) -> tuple[Profile, lis
             layers.append((stack, spec, f"{spec['directory']}/"))
     globs: dict[str, list[str]] = {}
     for name, spec, prefix in layers:
-        for cls, patterns in stack_globs(spec, STACKS / name / "stack.yaml", prefix, errors).items():
+        ui_allowed = spec.get("ui", False) is True
+        for cls, patterns in stack_globs(spec, STACKS / name / "stack.yaml", prefix, errors, ui_allowed=ui_allowed).items():
             target_globs = globs.setdefault(cls, [])
             target_globs.extend(p for p in patterns if p not in target_globs)
+    if "file-classes" in data:
+        if kind == "core":
+            # Core's own paths (its catalogue, the stack templates' UI files, design/): spec 061 FR-001.
+            for cls, patterns in stack_globs(data, PROFILE, "", errors).items():
+                target_globs = globs.setdefault(cls, [])
+                target_globs.extend(p for p in patterns if p not in target_globs)
+        else:
+            errors.append(f"{PROFILE}: file-classes is allowed only for kind: core (products get them from their stacks)")
     profile = Profile(
         stacks=tuple(stacks),
         type=product_type if isinstance(product_type, str) else None,

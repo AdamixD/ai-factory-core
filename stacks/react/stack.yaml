@@ -12,6 +12,8 @@ ui: true
 catalogue: catalogue/registry.json
 file-classes:
   source: ["src/**", "e2e/**"]
+  # Class `ui` selects axis `ui` of af-code-review (spec 061 FR-001, ADR-0037).
+  ui: ["src/**", "e2e/**", "index.html", "playwright.config.ts"]
 managed:
   - {from: stacks/react/managed/ci.yml, to: .github/workflows/react.yml}
   - {from: design/DESIGN.md, to: .factory/design/DESIGN.md}
