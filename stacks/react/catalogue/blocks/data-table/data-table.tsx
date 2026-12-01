@@ -9,6 +9,7 @@ import {
   type ColumnVisibilityState,
   useTable,
 } from "@tanstack/react-table";
+import { cn } from "cn";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
@@ -25,7 +26,7 @@ import { FacetedFilter, type FilterOption } from "./faceted-filter";
 import { type DataColumn, type Features, features } from "./features";
 import { Pagination } from "./pagination";
 import {
-    formatSort,
+  formatSort,
   type PageSize,
   parseSort,
   type TablePage,
@@ -294,7 +295,7 @@ export function DataTable<TData extends RowData, TFilter extends string = never>
   }
 
   return (
-    <div className={`flex flex-col gap-3 ${selectedRows.length ? "pb-16" : ""}`}>
+    <div className={cn("flex flex-col gap-3", selectedRows.length > 0 && "pb-16")}>
       <Toolbar
         query={url.q}
         onQuery={(q) => setUrl({ q, page: 1 } as Partial<TableUrlState<TFilter>>, { replace: true })}

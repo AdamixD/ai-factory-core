@@ -81,7 +81,9 @@ def check_problems(checks: str) -> list[str]:
             problems.append(f"{check!r}: {file.relative_to(CORE)} does not exist")
             continue
         text = file.read_text(encoding="utf-8")
-        if not any(f"{quote}{title}{quote}" in text for quote in ('"', "'", "`")):
+        # a test's title: the first argument of it(…) or test(…), or a `name:` line of a case table
+        titled = re.compile(r"(?:\b(?:it|test)\(\s*|^\s*name:\s*)([\"'`])" + re.escape(title) + r"\1", re.M)
+        if not titled.search(text):
             problems.append(f"{check!r}: no test titled {title!r} in {file.relative_to(CORE)}")
     return problems
 
@@ -94,8 +96,8 @@ def rule_problems(rules: dict[str, Rule], fields: tuple[str, ...]) -> list[str]:
         for name in fields:
             if not rule.get(name):
                 problems.append(f"{rule_id}: no {name}")
-        if "MUST" not in rule.get("Rule"):
-            problems.append(f"{rule_id}: the rule is not phrased with MUST or MUST NOT")
+        if not re.search(r"\b(MUST|SHOULD)\b", rule.get("Rule")):
+            problems.append(f"{rule_id}: the rule is not phrased with MUST, MUST NOT or SHOULD")
         problems += [f"{rule_id}: {p}" for p in check_problems(rule.get("Checked by"))]
     return problems
 
@@ -179,6 +181,11 @@ class SeededViolations(unittest.TestCase):
     def test_a_rule_without_must_fails(self) -> None:
         text = RULE.format(check="review (#61)").replace("MUST run", "runs")
         self.assertIn("not phrased with MUST", "\n".join(self.problems(text)))
+
+    def test_a_quoted_string_that_is_not_a_test_title_fails(self) -> None:
+        # "Delete 2 tasks" is a string in form-page.test.tsx, not a test title
+        check = "unit: web/src/components/blocks/form-page/form-page.test.tsx › Create task"
+        self.assertIn("no test titled", "\n".join(self.problems(RULE.format(check=check))))
 
     def test_an_unattributed_govuk_source_fails(self) -> None:
         text = RULE.format(check="review (#61)").replace(

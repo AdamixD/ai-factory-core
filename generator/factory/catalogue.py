@@ -144,6 +144,15 @@ def load_catalogue(core: Path, stack_dir: Path, manifest: str, errors: list[str]
                 continue
             targets[target] = name
             files.append(CatalogueFile(base / source.as_posix(), target))
+        if kind == "registry:block" and files:
+            entry = PurePosixPath(files[0].target)
+            modules = [f for f in files if ".test." not in PurePosixPath(f.target).name]
+            if ".test." in entry.name or (len(modules) > 1 and entry.stem != "index"):
+                errors.append(
+                    f"{label}: the first file of a block is the module products import "
+                    f"(index.ts or index.tsx for a block of several modules), not {entry.name}"
+                )
+                continue
         title = raw.get("title") if isinstance(raw.get("title"), str) else name
         result.append(Item(name, kind, title, description.strip(), tuple(files)))
     for name, deps in pending:

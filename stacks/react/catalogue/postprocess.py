@@ -69,18 +69,22 @@ class PatchError(Exception):
     pass
 
 
-def parse_patch(text: str) -> tuple[str, list[list[str]]]:
+Hunk = tuple[int, int, list[str]]  # start line in the old file, in the new file (1-based), lines
+WINDOW = 20  # how far from its stated line a hunk may be found (the CLI output moves a little)
+
+
+def parse_patch(text: str) -> tuple[str, list[Hunk]]:
     """The target file name (`ui/<file>`) and the hunks of a unified diff of one file."""
     lines = text.splitlines(keepends=True)
     target = ""
-    hunks: list[list[str]] = []
+    hunks: list[Hunk] = []
     for line in lines:
         if line.startswith("+++ "):
             target = line[4:].strip().split("\t")[0].removeprefix("b/")
-        elif HUNK.match(line):
-            hunks.append([])
+        elif match := HUNK.match(line):
+            hunks.append((int(match.group(1)), int(match.group(3)), []))
         elif hunks and line[:1] in (" ", "+", "-"):
-            hunks[-1].append(line)
+            hunks[-1][2].append(line)
         elif hunks and line.startswith("\\"):
             continue  # "\ No newline at end of file"
     if not target.startswith("ui/") or not hunks:
@@ -88,19 +92,26 @@ def parse_patch(text: str) -> tuple[str, list[list[str]]]:
     return target, hunks
 
 
-def apply_hunks(text: str, hunks: list[list[str]], reverse: bool = False) -> str:
-    """Apply (or revert) hunks exactly: every context and removed line must match."""
+def apply_hunks(text: str, hunks: list[Hunk], reverse: bool = False) -> str:
+    """Apply (or revert) hunks exactly: every context and removed line must match, at the line
+    the hunk states or within `WINDOW` lines of it (the nearest match wins)."""
     lines = text.splitlines(keepends=True)
     out: list[str] = []
     position = 0
-    for hunk in hunks:
+    for old_start, new_start, hunk in hunks:
         old = [line[1:] for line in hunk if line[0] in (" ", "+" if reverse else "-")]
         new = [line[1:] for line in hunk if line[0] in (" ", "-" if reverse else "+")]
-        for start in range(position, len(lines) - len(old) + 1):
-            if lines[start : start + len(old)] == old:
-                break
-        else:
+        if not any(line[0] == " " for line in hunk):
+            raise PatchError("a hunk has no context lines")
+        stated = (new_start if reverse else old_start) - 1  # a line of `text`, the input
+        candidates = [
+            start
+            for start in range(max(position, stated - WINDOW), min(len(lines) - len(old), stated + WINDOW) + 1)
+            if lines[start : start + len(old)] == old
+        ]
+        if not candidates:
             raise PatchError("a hunk does not match")
+        start = min(candidates, key=lambda c: abs(c - stated))
         out.extend(lines[position:start])
         out.extend(new)
         position = start + len(old)

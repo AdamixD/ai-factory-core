@@ -163,6 +163,11 @@ class Refuses(CatalogueCase):
         self.registry({"items": [item]})
         self.assertRefused("a registry:block needs a relative target")
 
+    def test_block_that_does_not_start_with_its_module(self) -> None:
+        files = list(reversed(REGISTRY["items"][3]["files"]))  # toolbar.tsx before index.ts
+        self.registry({"items": [REGISTRY["items"][1], {**REGISTRY["items"][3], "files": files}]})
+        self.assertRefused("the first file of a block is the module products import")
+
     def test_template_file_in_an_owned_directory(self) -> None:
         self.write("stacks/ui/template/src/styles/brand.css", ":root {}\n")
         self.assertRefused("web/src/styles/brand.css: stack ui writes into")

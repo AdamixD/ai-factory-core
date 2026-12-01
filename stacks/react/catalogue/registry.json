@@ -782,6 +782,7 @@
       "title": "Page states",
       "description": "EmptyState, NoResults, LoadingState, ErrorState with retry, NotFound, RoutePending, RouteError and StateTransition (cross-fade between states and content).",
       "dependencies": [
+        "@tanstack/react-router",
         "lucide-react",
         "motion"
       ],
@@ -799,6 +800,11 @@
           "path": "blocks/states.tsx",
           "type": "registry:block",
           "target": "src/components/blocks/states.tsx"
+        },
+        {
+          "path": "blocks/states.test.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/states.test.tsx"
         }
       ]
     },
@@ -887,6 +893,7 @@
       "dependencies": [
         "@tanstack/react-router",
         "@tanstack/react-table",
+        "cn",
         "lucide-react",
         "motion",
         "zod"

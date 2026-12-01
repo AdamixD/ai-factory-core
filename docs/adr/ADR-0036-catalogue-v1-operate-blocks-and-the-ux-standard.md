@@ -44,7 +44,11 @@ and the aesthetic rules of the identity were implicit.
   dialogs, sheets, page changes, table rows and the bulk action bar on two spring tokens
   (`spring.surface` 320 ms / bounce 0.16, `spring.small` 260 ms / 0.12, chosen in the motion
   lab), leaving on the exit curve; toasts and the sidebar stay on CSS with a `linear()` easing
-  generated from the same springs. Only the lazy `m` components under `LazyMotion strict` with
+  generated from the same springs. **One exception to ADR-0032's "only transform and opacity
+  animate":** the sidebar collapses by animating its width (with its position, margins and
+  the menu buttons' size), as the shadcn sidebar does and as the maintainer chose in the motion
+  lab (spec 063, Clarifications); scaling it with a transform would distort its content. With
+  reduced motion it does not animate (only colours and opacity transition). Only the lazy `m` components under `LazyMotion strict` with
   `domMax`; the full `motion` component is banned by lint and by the bundle check; the motion
   chunk stays within 55 kB gzip (`npm run build`). With reduced motion no frame is moved or
   scaled. shadcn files changed for motion are changed by patches in
@@ -95,8 +99,9 @@ and the aesthetic rules of the identity were implicit.
 - Bad: behaviour depends on each team reading the guide.
 
 ## More Information
-- Amends ADR-0031 (catalogue directories, item types and protected files) and broadens the
-  motion scope of ADR-0032 within its boundary (motion only inside the catalogue).
+- Amends ADR-0031 (catalogue directories, item types and protected files) and ADR-0032 (the
+  motion scope broadened within its boundary – motion only inside the catalogue – and the one
+  layout animation of the sidebar's width).
 - Issue #63, spec `specs/063-design-system-catalogue/` (Clarifications, plan decisions 1–11,
   research R1–R6); visual spike and motion lab review pages linked in the spec.
 - Vault research "Piny katalogu UI v1 – TanStack Table, motion, formularze 2026-12-01"

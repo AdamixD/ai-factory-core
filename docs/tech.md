@@ -130,7 +130,8 @@ fails while it differs.
   CSS easings `--ease-spring-*` (`linear()`, sampled as `motion` samples the same spring; a
   test compares them) with `duration-spring-*`. Dialog, alert dialog and sheet animate with
   `motion` through `stacks/react/catalogue/patches/*.patch` (applied by `postprocess.py`);
-  toast and sidebar use the CSS springs. `vite.config.ts` names the motion chunk and lists
+  toast and sidebar use the CSS springs (the sidebar's width is the one layout animation,
+  ADR-0036). `vite.config.ts` names the motion chunk and lists
   each chunk's modules in `dist/.vite/modules.json`; `scripts/check-bundle.mjs` (part of
   `npm run build`; it and `vite.config.ts` are protected by the `Catalogue` job) fails above 55 kB gzip or when the full
   `motion` component is bundled. Unit tests skip animations (`MotionConfig`); with reduced

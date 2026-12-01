@@ -181,7 +181,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** A failure MUST say what could not be done, keep the user's input and filters, and offer a retry.
 **Source:** GOV.UK Design System – There is a problem with the service pages (adapted, OGL v3.0): https://design-system.service.gov.uk/patterns/problem-with-the-service-pages/
 **Implemented by:** `ErrorState`, `RouteError` (states block)
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the error state with a retry; unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the error state and retries with the same query
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the error state with a retry; unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the error state and retries with the same query; unit: web/src/components/blocks/states.test.tsx › shows a loading error inside the shell and retries the route
 
 ### UX-STATE-05 Handle unknown addresses
 **Rule:** An unknown address MUST show a not-found page inside the application with a way back.
@@ -218,7 +218,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 ### UX-TABLE-05 Switch to server mode for large lists
 **Rule:** A list of more than 1,000 records MUST be fetched a page at a time from the API (server mode).
 **Source:** AI Factory
-**Implemented by:** `mode` of `DataTable` (a warning in development above the limit)
+**Implemented by:** `mode` of `DataTable`; the `data` property documents the limit
 **Checked by:** review (#61)
 
 ### UX-TABLE-06 Act only on visible selections
