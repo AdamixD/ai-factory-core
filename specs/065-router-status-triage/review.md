@@ -60,10 +60,27 @@ Axes: spec, standards
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P1 | spec | scripts/factory_status.py:155 | FR-003; ADR-0019; II | `read_branch` drops the problems `classify` returns: a branch whose commits only edit a spec directory on the base (or a file directly under `specs/`) is reported `lean` with next `af-pr` and no gate, while the clarification says lean only when every changed path is under `docs/` and CI `Spec artefacts` rejects it. | open |
-| R4-2 | P3 | standards | scripts/factory_status.py:18 | – | The docstring and the plan name only `check_roadmap.py` and `check_review_record.py`; the script now also imports `check_spec_artifacts.py`, which `docs/tech.md` does not name either. | open |
-| R4-3 | P3 | standards | scripts/factory_status.py:151 | – | One run computes the merge base three times and the base's spec directories twice. | open |
-| R4-4 | P3 | standards | scripts/ci/check_review_record.py:88 | – | `open_blocking` for a findings table without an ID column has no test. | open |
-| R4-5 | P3 | standards | skills/af-triage/SKILL.md:23 | – | A line of about 110 characters, and unwrapped lines in the new `docs/tech.md` paragraph. | open |
+| R4-1 | P1 | spec | scripts/factory_status.py:155 | FR-003; ADR-0019; II | `read_branch` drops the problems `classify` returns: a branch whose commits only edit a spec directory on the base (or a file directly under `specs/`) is reported `lean` with next `af-pr` and no gate, while the clarification says lean only when every changed path is under `docs/` and CI `Spec artefacts` rejects it. | fixed in `06e27aa` |
+| R4-2 | P3 | standards | scripts/factory_status.py:18 | – | The docstring and the plan name only `check_roadmap.py` and `check_review_record.py`; the script now also imports `check_spec_artifacts.py`, which `docs/tech.md` does not name either. | fixed in `987745b` |
+| R4-3 | P3 | standards | scripts/factory_status.py:151 | – | One run computes the merge base three times and the base's spec directories twice. | fixed in `06e27aa` |
+| R4-4 | P3 | standards | scripts/ci/check_review_record.py:88 | – | `open_blocking` for a findings table without an ID column has no test. | fixed in `06e27aa` |
+| R4-5 | P3 | standards | skills/af-triage/SKILL.md:23 | – | A line of about 110 characters, and unwrapped lines in the new `docs/tech.md` paragraph. | fixed in `06e27aa` |
 
 Verdict: blocked
+
+## Round 5 – 2026-12-01 – `987745b`
+
+Axes: spec, standards
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R5-1 | P2 | spec | specs/065-router-status-triage/plan.md:126 | plan Design; FR-004 | The new gate `spec-artefacts` is in the code and status.md, but not in the plan's Gates table or the spec's FR-004 list. | open |
+| R5-2 | P3 | spec | docs/adr/ADR-0033-router-as-a-thin-dispatcher-with-state-from-factory-status.md:47 | – | ADR-0033 names only `check_roadmap.py` and `check_review_record.py` and lists the fact gates without `not-lean` and `spec-artefacts`. | open |
+| R5-3 | P3 | spec | scripts/factory_status.py:298 | spec Edge Cases | A `docs/` branch that only edits an old spec directory gets both `spec-artefacts` and `not-lean`; `not-lean` advises a new spec directory, which would not fix it. | open |
+| R5-4 | P3 | spec | specs/065-router-status-triage/evals-results.md:56 | SC-003 | The note after run 2 covers only round 2; rounds 3 and 4 changed status.md and the lean rule without saying whether the eval states are affected. | open |
+| R5-5 | P3 | standards | scripts/ci/check_spec_artifacts.py:77 | – | The `classify` docstring defines lean as no outside paths and no new directories; the router also counts problems as full. | open |
+| R5-6 | P3 | standards | scripts/tests/test_factory_status.py | – | The old-spec-directory test uses `assertIn` and misses the gate overlap; no test for a file directly under `specs/`. | open |
+| R5-7 | P3 | standards | scripts/tests/test_check_review_record.py:181 | – | Three blank lines before `class OpenBlocking`. | open |
+| R5-8 | P3 | standards | scripts/factory_status.py:154 | – | The merge base is still computed twice (`git_ok` then `git`). | open |
+
+Verdict: pass with remarks
