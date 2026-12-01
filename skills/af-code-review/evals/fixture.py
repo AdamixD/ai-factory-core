@@ -508,6 +508,7 @@ BACKEND_TASKS = """\
 # Tasks: Document the approval rule
 
 - [x] T001 Describe the read-only rule on POST /formulas/{id}/approval in contracts/openapi.yaml (1.0.1)
+- [x] T002 Manual check of US1/1 (2026-11-30): the summary of approveFormula in contracts/openapi.yaml names the read-only rule; CI `Contract` validates the file
 """
 
 
