@@ -18,8 +18,9 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: `http://localhost:${port}`, trace: "on-first-retry" },
   // Every test runs in light and in dark mode (organisation tokens, ai-factory-core ADR-0032).
-  // The viewport is a full-HD desktop height, so a whole page of the reference application is
-  // in the screenshot that checkState compares (it captures the viewport, not the full page).
+  // The viewport is a full-HD desktop height: checkState compares the viewport, not the full
+  // page, so most screens fit; a test scrolls a part below the fold (a long table's footer, the
+  // lower sections of the catalogue showcase) into view and checks it as a state of its own.
   projects: [
     { name: "light", use: { ...devices["Desktop Chrome"], viewport, colorScheme: "light" } },
     { name: "dark", use: { ...devices["Desktop Chrome"], viewport, colorScheme: "dark" } },

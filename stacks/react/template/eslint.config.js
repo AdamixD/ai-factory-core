@@ -197,10 +197,15 @@ const e2eImports = {
   ],
 };
 const e2eSyntax = [
+  // Any .skip, .only or .fail: test.skip, describe.only, testInfo.skip(), test.info().fail(), …
   ...["skip", "only", "fail"].map((name) => ({
-    selector: `MemberExpression[object.name=/^(test|it|describe)$/][property.name='${name}'], MemberExpression[object.object.name='test'][object.property.name='describe'][property.name='${name}']`,
-    message: `No test.${name} or describe.${name}: a test that does not run is not a gate. A catalogue defect: test.fixme with a link to an ai-factory-core issue.`,
+    selector: `MemberExpression[property.name='${name}']`,
+    message: `No .${name}: a test that does not run is not a gate. A catalogue defect: test.fixme with a link to an ai-factory-core issue.`,
   })),
+  {
+    selector: "VariableDeclarator[init.name=/^(test|it|describe)$/] > ObjectPattern",
+    message: "Do not destructure test: call test(), test.describe() and test.fixme() on it.",
+  },
   {
     selector: "CallExpression[callee.property.name='toHaveScreenshot']",
     message: `Screenshots are compared only in checkState. ${STATE}`,

@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { checkState, expect, FIXED_TIME, test } from "./state";
+import { checkState, collectUncaughtErrors, expect, expectNoUncaughtErrors, FIXED_TIME, test } from "./state";
 
 // The helper of every end-to-end test (ai-factory-core spec 061 FR-006): the fixed clock, the
 // failure on uncaught page errors, the screenshot copy for the ui review, and the guards of
@@ -14,16 +14,25 @@ test("the clock is fixed", async ({ page }) => {
   expect(await page.evaluate(() => new Date().toISOString())).toBe(new Date(FIXED_TIME).toISOString());
 });
 
-test("an uncaught error in the page is collected and fails the test", async ({ page, uncaughtErrors }) => {
-  await page.goto("/settings");
-  // A script that throws (a timer would not do: the fixed clock runs timers and logs their errors).
-  await page.evaluate(() => {
-    const script = document.createElement("script");
-    script.textContent = 'throw new Error("seeded page error");';
-    document.body.append(script);
-  });
-  await expect.poll(() => uncaughtErrors.join("\n")).toContain("seeded page error");
-  uncaughtErrors.length = 0; // the fixture would fail this test; the error was expected here
+test("an uncaught error in a page fails the test", async ({ browser }) => {
+  // A context of its own, so the seeded error does not reach this test's fixture.
+  const context = await browser.newContext();
+  try {
+    const errors = collectUncaughtErrors(context);
+    const page = await context.newPage();
+    await page.goto("/settings");
+    expectNoUncaughtErrors(errors);
+    // A script that throws (a timer would not do: the fixed clock runs timers and logs their errors).
+    await page.evaluate(() => {
+      const script = document.createElement("script");
+      script.textContent = 'throw new Error("seeded page error");';
+      document.body.append(script);
+    });
+    await expect.poll(() => errors.join("\n")).toContain("seeded page error");
+    expect(() => expectNoUncaughtErrors(errors)).toThrow("uncaught errors in the page");
+  } finally {
+    await context.close();
+  }
 });
 
 test("a state name needs letters or digits", async ({ page }) => {

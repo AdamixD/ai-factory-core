@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { test as base, expect, type Page, type TestInfo } from "@playwright/test";
+import { test as base, type BrowserContext, expect, type Page, type TestInfo } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 
@@ -11,22 +11,28 @@ import path from "node:path";
 /** The fixed time of every test, so dates on a screen are the same in every run. */
 export const FIXED_TIME = "2026-01-15T09:00:00Z";
 
+/** Collect the uncaught errors of every page of a context, including pages a test opens itself. */
+export function collectUncaughtErrors(context: BrowserContext): readonly string[] {
+  const errors: string[] = [];
+  context.on("page", (page) => page.on("pageerror", (error) => errors.push(String(error))));
+  return errors;
+}
+
+/** Fail when a page threw an uncaught error (an error in a timer is run by the fixed clock and only logged). */
+export function expectNoUncaughtErrors(errors: readonly string[]): void {
+  expect(errors, "uncaught errors in the page").toEqual([]);
+}
+
 /**
  * Playwright's `test` with a fixed clock for every page of the context and a failure when a page
- * throws an uncaught error. `uncaughtErrors` lists those errors while the test runs.
+ * throws an uncaught error.
  */
-export const test = base.extend<{ uncaughtErrors: string[] }>({
-  // A fixture needs a destructured first argument; browserName is the cheapest one.
-  uncaughtErrors: async ({ browserName }, use) => {
-    void browserName;
-    await use([]);
-  },
-  context: async ({ context, uncaughtErrors }, use) => {
+export const test = base.extend({
+  context: async ({ context }, use) => {
     await context.clock.setFixedTime(FIXED_TIME);
-    // Every page of the context, including pages a test opens itself.
-    context.on("page", (page) => page.on("pageerror", (error) => uncaughtErrors.push(String(error))));
+    const errors = collectUncaughtErrors(context);
     await use(context);
-    expect(uncaughtErrors, "uncaught errors in the page").toEqual([]);
+    expectNoUncaughtErrors(errors);
   },
 });
 

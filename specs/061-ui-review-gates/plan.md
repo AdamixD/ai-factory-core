@@ -174,6 +174,10 @@ Re-checked after design: no change.
   new test (`e2e/check-state.spec.ts`) showed. An error thrown in a timer is run by the fixed
   clock and only logged, so it does not fail a test. Core's class `ui` also lists
   `stacks/react/template/playwright.config.ts`.
+- Review round 3 (2026-12-01): the collected errors stay private to the fixture
+  (`collectUncaughtErrors`, `expectNoUncaughtErrors`; a test checks both on a context of its own),
+  and e2e lint rejects any `.skip`, `.only` or `.fail` (also on `testInfo` and `test.info()`) and
+  a destructured `test`.
 
 ## Design
 
