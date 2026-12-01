@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-30
-decision-date:
+decision-date: 2026-12-01
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -120,6 +120,8 @@ channel and makes every deviation a failing check.
 - Bad: every product drifts from the first day; no single identity.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-01 after the implementation merged in #64
+  (issue #62).
 - Issue #62, spec `specs/062-design-system-foundation/`; decisions by the maintainer on
   2026-11-30 after the vault research "Katalog komponentów UI, estetyka 2026 i Figma
   2026-11-30" (research-agent).
