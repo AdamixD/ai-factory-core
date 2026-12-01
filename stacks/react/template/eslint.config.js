@@ -151,6 +151,87 @@ const restrictedClasses = [
     message: "Black and white are reserved for catalogue overlays; use a semantic token class.",
   },
 ];
+// "AI slop" (ai-factory-core spec 061 FR-009, ADR-0037; patterns adapted from Impeccable,
+// skills/af-code-review/references/ui-patterns.md): looks that make generated screens generic.
+// Product code only; the catalogue and the blocks own their few deliberate uses.
+const antiSlopClasses = [
+  {
+    pattern: "^(.*:)?(bg-(linear|radial|conic|gradient)(-.*)?|bg-clip-text|(from|via|to)-.+)$",
+    message: "No gradients or gradient text (AI slop): use a solid token surface (bg-card, bg-muted) and text-foreground.",
+  },
+  {
+    pattern: "^(.*:)?animate-.+$",
+    message: "No CSS animation classes in product code (AI slop: bouncing, pulsing, blinking); use Spinner or Skeleton from @/components/ui, or the motion of the blocks.",
+  },
+  {
+    pattern: "^(.*:)?border-[lrtbse]-([2-9]|\\d{2,})$",
+    message: "No thick one-sided border as an accent (AI slop: side stripe); use a border, a tonal surface or StatusBadge.",
+  },
+  {
+    pattern: "^(.*:)?(tracking|leading)-.+$",
+    message: "Letter spacing and line height come with the type scale (text-sm, text-base, …; DESIGN.md); do not override them.",
+  },
+  { pattern: "^(.*:)?text-justify$", message: "No justified text: it makes uneven gaps between words; keep text-start." },
+  { pattern: "^(.*:)?clip-.+$", message: "No clip-path shapes (AI slop: organic shapes); use the catalogue's radius tokens." },
+];
+// Animating every property is slow and animates layout by accident, everywhere (catalogue included).
+const transitionAll = {
+  pattern: "^(.*:)?transition-all$",
+  message: "No transition-all: use transition (colours, opacity, shadow, transform) or transition-[<properties>] in the catalogue.",
+};
+// A card inside a card in one file (AI slop: nested containers).
+const nestedCards = {
+  selector: "JSXElement[openingElement.name.name='Card'] JSXElement[openingElement.name.name='Card']",
+  message: "No Card inside a Card (AI slop: nested containers); group the content inside one Card with spacing or a Separator.",
+};
+
+// End-to-end tests (ai-factory-core spec 061 FR-008, ADR-0037): every state ends with
+// checkState from e2e/state.ts (protected); tests cannot be skipped, focused, expected to fail,
+// scanned or photographed their own way. The only escape is test.fixme with a link to an
+// ai-factory-core issue (a catalogue defect, af-ui).
+const STATE = "Import test, expect and checkState from ./state (e2e/state.ts): it fixes the clock, scans with axe and compares the screenshot.";
+const e2eImports = {
+  paths: [
+    { name: "@playwright/test", allowTypeImports: true, message: STATE },
+    { name: "@axe-core/playwright", allowTypeImports: true, message: `The axe scan runs only in checkState. ${STATE}` },
+  ],
+};
+const e2eSyntax = [
+  ...["skip", "only", "fail"].map((name) => ({
+    selector: `MemberExpression[object.name=/^(test|it|describe)$/][property.name='${name}'], MemberExpression[object.object.name='test'][object.property.name='describe'][property.name='${name}']`,
+    message: `No test.${name} or describe.${name}: a test that does not run is not a gate. A catalogue defect: test.fixme with a link to an ai-factory-core issue.`,
+  })),
+  {
+    selector: "CallExpression[callee.property.name='toHaveScreenshot']",
+    message: `Screenshots are compared only in checkState. ${STATE}`,
+  },
+  {
+    selector: "CallExpression[callee.property.name='screenshot']",
+    message: `Screenshots are taken only in checkState. ${STATE}`,
+  },
+  {
+    selector: "NewExpression[callee.name='AxeBuilder'], CallExpression[callee.property.name=/^(disableRules|exclude|withRules|include)$/]",
+    message: `The axe scan runs only in checkState, with every WCAG 2.1 A and AA rule. ${STATE}`,
+  },
+];
+// test.fixme needs a link to an ai-factory-core issue in its title or in a comment right above it.
+const CORE_ISSUE = /github\.com\/[\w.-]+\/ai-factory-core\/issues\/\d+/;
+const fixmeRule = {
+  meta: { type: "problem", schema: [], messages: { link: "test.fixme needs a link to an ai-factory-core issue (…/ai-factory-core/issues/<n>) in its title or the comment above it." } },
+  create(context) {
+    return {
+      "CallExpression[callee.property.name='fixme']"(node) {
+        const source = context.sourceCode;
+        const title = node.arguments[0];
+        const text = title ? source.getText(title) : "";
+        const statement = node.parent?.type === "ExpressionStatement" || node.parent?.type === "AwaitExpression" ? node.parent : node;
+        const comments = source.getCommentsBefore(statement).map((comment) => comment.value).join("\n");
+        if (!CORE_ISSUE.test(text) && !CORE_ISSUE.test(comments)) context.report({ node, messageId: "link" });
+      },
+    };
+  },
+};
+
 const tokenSyntax = [
   { selector: `Literal[value=${colourLiteral}]`, message: "Colour literals bypass the design tokens; use a theme class." },
   { selector: `TemplateElement[value.raw=${colourLiteral}]`, message: "Colour literals bypass the design tokens; use a theme class." },
@@ -185,9 +266,12 @@ export default tseslint.config(
       "import-x/no-restricted-paths": ["error", { zones }],
       "import-x/no-cycle": "error",
       "better-tailwindcss/no-unknown-classes": "error",
-      "better-tailwindcss/no-restricted-classes": ["error", { restrict: [...restrictedClasses, shadowClasses, statusColourClasses] }],
+      "better-tailwindcss/no-restricted-classes": [
+        "error",
+        { restrict: [...restrictedClasses, shadowClasses, statusColourClasses, ...antiSlopClasses, transitionAll] },
+      ],
       "no-restricted-imports": ["error", { patterns: restrictedImports }],
-      "no-restricted-syntax": ["error", ...tokenSyntax, ...rawElements, ...styleElements, ...iconButtons],
+      "no-restricted-syntax": ["error", ...tokenSyntax, ...rawElements, ...styleElements, ...iconButtons, nestedCards],
     },
   },
   {
@@ -202,7 +286,7 @@ export default tseslint.config(
     rules: {
       "react-refresh/only-export-components": "off",
       "react-hooks/set-state-in-effect": "off",
-      "better-tailwindcss/no-restricted-classes": "off",
+      "better-tailwindcss/no-restricted-classes": ["error", { restrict: [transitionAll] }],
       "no-restricted-imports": ["error", motionComponent],
       "no-restricted-syntax": ["error", ...tokenSyntax.filter((rule) => !rule.selector.startsWith("JSXAttribute"))],
     },
@@ -214,8 +298,20 @@ export default tseslint.config(
     files: ["src/components/blocks/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
     rules: {
       "react-refresh/only-export-components": "off",
-      "better-tailwindcss/no-restricted-classes": ["error", { restrict: restrictedClasses }],
+      "better-tailwindcss/no-restricted-classes": ["error", { restrict: [...restrictedClasses, transitionAll] }],
       "no-restricted-imports": ["error", { paths: motionComponent.paths, patterns: [...blockImports, ...motionComponent.patterns] }],
+      "no-restricted-syntax": ["error", ...tokenSyntax, ...rawElements, ...styleElements, ...iconButtons],
+    },
+  },
+  {
+    // End-to-end tests: only e2e/state.ts runs Playwright's test, axe and screenshots.
+    files: ["e2e/**/*.{ts,tsx,mts,cts,js,mjs}"],
+    ignores: ["e2e/state.ts"],
+    plugins: { "ai-factory": { rules: { "fixme-needs-core-issue": fixmeRule } } },
+    rules: {
+      "@typescript-eslint/no-restricted-imports": ["error", e2eImports],
+      "no-restricted-syntax": ["error", ...e2eSyntax],
+      "ai-factory/fixme-needs-core-issue": "error",
     },
   },
 );

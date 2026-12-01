@@ -321,3 +321,116 @@ describe("lint rules of the stack", () => {
     expect(await rulesFor("src/features/tasks/Ok.tsx", code)).toEqual([]);
   });
 });
+
+// "AI slop" (spec 061 FR-009, US5, SC-005): each look fails in a feature and is silent in the
+// catalogue and the blocks; transition-all fails everywhere.
+const slop: Array<[string, string]> = [
+  ["gradient text", '<h1 className="bg-linear-to-r from-primary to-accent bg-clip-text text-transparent">x</h1>'],
+  ["a radial halo", '<div className="bg-radial from-primary/20">x</div>'],
+  ["a bounce animation", '<span className="animate-bounce">x</span>'],
+  ["a pulsing dot", '<span className="size-2 animate-pulse rounded-full bg-primary" />'],
+  ["a side stripe", '<div className="rounded-lg border-l-4 border-primary">x</div>'],
+  ["a logical side stripe", '<div className="border-s-2 border-primary">x</div>'],
+  ["tight letter spacing", '<h1 className="tracking-tighter">x</h1>'],
+  ["wide letter spacing", '<p className="text-xs tracking-widest uppercase">x</p>'],
+  ["a line height override", '<h1 className="leading-none">x</h1>'],
+  ["justified text", '<p className="text-justify">x</p>'],
+  ["a clip-path shape", '<div className="clip-circle">x</div>'],
+];
+
+describe("anti-slop rules (spec 061 FR-009)", () => {
+  it.each(slop)("%s fails in a feature", async (_name, jsx) => {
+    expect(await rulesFor(FEATURE, `export const A = () => ${jsx};\n`)).toContain("better-tailwindcss/no-restricted-classes");
+  });
+
+  it.each(slop)("%s is silent in a block and in the catalogue", async (_name, jsx) => {
+    expect(await rulesFor(BLOCK, `export const A = () => ${jsx};\n`)).not.toContain("better-tailwindcss/no-restricted-classes");
+    expect(await rulesFor(UI, `export const A = () => ${jsx};\n`)).not.toContain("better-tailwindcss/no-restricted-classes");
+  });
+
+  it.each([
+    ["a feature", FEATURE],
+    ["a block", BLOCK],
+    ["a catalogue component", UI],
+  ])("transition-all fails in %s", async (_name, file) => {
+    expect(await rulesFor(file, 'export const A = () => <p className="transition-all">x</p>;\n')).toContain(
+      "better-tailwindcss/no-restricted-classes",
+    );
+  });
+
+  it("names the alternative", async () => {
+    const [result] = await eslint.lintText('export const A = () => <p className="animate-bounce">x</p>;\n', { filePath: FEATURE });
+    expect(result?.messages.map((m) => m.message).join("\n")).toContain("Spinner or Skeleton");
+  });
+
+  it("allows a 1 px side border, transition and the type scale", async () => {
+    const code = 'export const A = () => <p className="border-b text-sm transition hover:text-foreground">x</p>;\n';
+    expect(await rulesFor(FEATURE, code)).toEqual([]);
+  });
+
+  const nested =
+    'import { Card, CardContent } from "@/components/ui/card";\nexport const A = () => <Card><CardContent><Card>x</Card></CardContent></Card>;\n';
+  it("rejects a Card inside a Card in a feature", async () => {
+    expect(await rulesFor(FEATURE, nested)).toContain("no-restricted-syntax");
+    expect(await rulesFor(BLOCK, nested)).not.toContain("no-restricted-syntax");
+  });
+
+  it("accepts sibling cards", async () => {
+    const code = 'import { Card } from "@/components/ui/card";\nexport const A = () => <div><Card>a</Card><Card>b</Card></div>;\n';
+    expect(await rulesFor(FEATURE, code)).not.toContain("no-restricted-syntax");
+  });
+});
+
+// End-to-end gates (spec 061 FR-008, US4, SC-004): tests use ./state and cannot skip, focus,
+// expect a failure, scan or take screenshots their own way.
+const SPEC = "e2e/probe.spec.ts";
+const header = 'import { checkState, expect, test } from "./state";\n';
+const testOnly = 'import { test } from "./state";\n';
+const e2eViolations: Array<[string, string, string]> = [
+  ["Playwright's own test", 'import { test } from "@playwright/test";\ntest("x", async () => {});\n', "@typescript-eslint/no-restricted-imports"],
+  ["an own axe scan", 'import AxeBuilder from "@axe-core/playwright";\nexport const x = AxeBuilder;\n', "@typescript-eslint/no-restricted-imports"],
+  ["test.skip", `${header}test.skip("x", async () => {});\n`, "no-restricted-syntax"],
+  ["test.only", `${header}test.only("x", async () => {});\n`, "no-restricted-syntax"],
+  ["test.fail", `${header}test.fail("x", async () => {});\n`, "no-restricted-syntax"],
+  ["test.describe.skip", `${header}test.describe.skip("x", () => {});\n`, "no-restricted-syntax"],
+  ["a skip inside a test", `${header}test("x", async () => { test.skip(); });\n`, "no-restricted-syntax"],
+  ["an own screenshot comparison", `${header}test("x", async ({ page }) => { await expect(page).toHaveScreenshot(); });\n`, "no-restricted-syntax"],
+  ["an own screenshot", `${header}test("x", async ({ page }) => { await page.screenshot({ path: "a.png" }); });\n`, "no-restricted-syntax"],
+  ["a new AxeBuilder", `${header}declare const AxeBuilder: any;\nexport const x = new AxeBuilder({});\n`, "no-restricted-syntax"],
+  ["a disabled axe rule", `${header}declare const scan: any;\nscan.disableRules(["color-contrast"]);\n`, "no-restricted-syntax"],
+  ["an excluded element", `${header}declare const scan: any;\nscan.exclude(".chart");\n`, "no-restricted-syntax"],
+  ["test.fixme without a core issue", `${header}test.fixme("x", async () => {});\n`, "ai-factory/fixme-needs-core-issue"],
+  [
+    "test.fixme linking another repository",
+    `${header}// https://github.com/acme/product/issues/3\ntest.fixme("x", async () => {});\n`,
+    "ai-factory/fixme-needs-core-issue",
+  ],
+];
+
+describe("end-to-end gates (spec 061 FR-008)", () => {
+  it.each(e2eViolations)("%s fails", async (_name, code, rule) => {
+    expect(await rulesFor(SPEC, code)).toContain(rule);
+  });
+
+  it("accepts a test that ends with checkState", async () => {
+    const code = `${header}test("x", async ({ page }) => {\n  await page.goto("/");\n  await expect(page).toHaveTitle("x");\n  await checkState(page, "home");\n});\n`;
+    expect(await rulesFor(SPEC, code)).toEqual([]);
+  });
+
+  it("accepts type imports from Playwright in helpers", async () => {
+    const code = 'import type { Page } from "@playwright/test";\nexport const open = (page: Page) => page.goto("/");\n';
+    expect(await rulesFor("e2e/helpers.ts", code)).toEqual([]);
+  });
+
+  it.each([
+    ["in a comment above it", `${testOnly}// Catalogue defect: https://github.com/AdamixD/ai-factory-core/issues/61\ntest.fixme("x", async () => {});\n`],
+    ["in its title", `${testOnly}test.fixme("waits for https://github.com/AdamixD/ai-factory-core/issues/61", async () => {});\n`],
+  ])("accepts test.fixme with a core issue link %s", async (_name, code) => {
+    expect(await rulesFor(SPEC, code)).toEqual([]);
+  });
+
+  it("leaves the state helper itself alone", async () => {
+    const code = 'import AxeBuilder from "@axe-core/playwright";\nimport { test } from "@playwright/test";\nexport const x = [AxeBuilder, test];\n';
+    expect(await rulesFor("e2e/state.ts", code)).toEqual([]);
+  });
+});

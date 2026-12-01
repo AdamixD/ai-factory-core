@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { expectAccessible } from "./axe";
+import { checkState, expect, test } from "./state";
 import { bodyRows } from "./table";
 
 // The data table block in server mode (spec 063 US2 AS3, SC-004): the API searches, filters,
@@ -21,7 +20,7 @@ test("server mode keeps its query in the URL", async ({ page, context }) => {
   await expect(bodyRows(table)).toHaveCount(25);
   await expect(bodyRows(table).first()).toContainText("Completed");
   const texts = await bodyRows(table).allInnerTexts();
-  await expectAccessible(page, "server mode filtered");
+  await checkState(page, "server mode filtered");
 
   const copy = await context.newPage();
   await copy.goto(page.url());

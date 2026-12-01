@@ -3,10 +3,12 @@
 Run after copying components from the pinned shadcn CLI into `ui/` (README.md, step 4). In order:
 
 1. apply the patches in `patches/` (`<file>.patch`, unified diffs against the CLI output),
-   which make dialogs, alert dialogs and sheets animate with `motion` (ADR-0036) and give the
-   sidebar and the toast their accessible names from `labels.tsx` (the product's locale);
-2. replace literal durations and easings with the motion tokens, and type sizes outside the
-   organisation scale with the nearest step;
+   which make dialogs, alert dialogs and sheets animate with `motion` (ADR-0036), give the
+   sidebar and the toast their accessible names from `labels.tsx` (the product's locale) and
+   animate the sidebar rail without `transition-all`;
+2. replace literal durations and easings with the motion tokens, type sizes outside the
+   organisation scale with the nearest step, and `transition-all` with `transition` (lint
+   forbids animating every property, spec 061 FR-009);
 3. rewrite the import of the `use-mobile` hook to `@/components/ui/use-mobile` (the CLI writes
    the hook to `src/hooks/`, which the catalogue does not own; README step 4 copies it into
    `ui/`), and report any other import from `@/hooks/`;
@@ -47,6 +49,11 @@ REPLACEMENTS: list[tuple[str, str, str]] = [
         "transition-[width,height,padding] duration-spring-surface ease-spring-surface",
     ),
     ("sidebar.tsx", '"@/hooks/use-mobile"', '"@/components/ui/use-mobile"'),
+    # animate the usual properties, not every property (anti-slop lint, spec 061 FR-009)
+    ("badge.tsx", "whitespace-nowrap transition-all focus-visible", "whitespace-nowrap transition focus-visible"),
+    ("button.tsx", "whitespace-nowrap transition-all outline-none", "whitespace-nowrap transition outline-none"),
+    ("switch.tsx", "border-2 transition-all outline-none", "border-2 transition outline-none"),
+    ("tabs.tsx", "text-foreground/60 transition-all", "text-foreground/60 transition"),
     ("toast.tsx", "duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]", "duration-surface ease-enter"),
     # titles: the organisation type scale has no `lg` (DESIGN.md); titles use `base` as in dialog.tsx
     ("alert-dialog.tsx", "font-heading text-lg", "font-heading text-base"),

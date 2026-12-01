@@ -4,7 +4,7 @@
 Implemented by and Checked by; the section "Aesthetic rules" of `design/DESIGN.md` holds E1–E10
 with Rule, Implemented by and Checked by. Every check named `unit: <file> › <title>` or
 `e2e: <file> › <title>` must be a test of the `react` stack with that title, so a rule never
-points at a test that does not exist; the other checks say `review (#61)`.
+points at a test that does not exist; the other checks say `review (ui)`.
 """
 
 from __future__ import annotations
@@ -67,11 +67,11 @@ def source_file(path: str) -> Path:
 def check_problems(checks: str) -> list[str]:
     problems: list[str] = []
     for check in (part.strip() for part in checks.split(";")):
-        if check == "review (#61)":
+        if check == "review (ui)":
             continue
         match = CHECK.match(check)
         if not match:
-            problems.append(f"{check!r}: not 'unit: web/<file> › <title>', 'e2e: …' or 'review (#61)'")
+            problems.append(f"{check!r}: not 'unit: web/<file> › <title>', 'e2e: …' or 'review (ui)'")
             continue
         kind, path, title = match.groups()
         file = source_file(path)
@@ -140,7 +140,7 @@ class DesignRules(unittest.TestCase):
 
     def test_every_automated_rule_names_a_check(self) -> None:
         rules = parse(UX.read_text(encoding="utf-8"))
-        automated = [rule_id for rule_id, rule in rules.items() if rule.get("Checked by") != "review (#61)"]
+        automated = [rule_id for rule_id, rule in rules.items() if rule.get("Checked by") != "review (ui)"]
         self.assertGreaterEqual(len(automated), len(rules) * 2 // 3, "most rules are checked automatically")
 
 
@@ -173,13 +173,13 @@ class SeededViolations(unittest.TestCase):
         self.assertIn("not 'unit:", "\n".join(self.problems(RULE.format(check="manual testing"))))
 
     def test_a_missing_field_and_a_duplicate_id_fail(self) -> None:
-        text = RULE.format(check="review (#61)").replace("**Source:** AI Factory\n", "") * 2
+        text = RULE.format(check="review (ui)").replace("**Source:** AI Factory\n", "") * 2
         problems = "\n".join(self.problems(text))
         self.assertIn("no Source", problems)
         self.assertIn("listed 2 times", problems)
 
     def test_a_rule_without_must_fails(self) -> None:
-        text = RULE.format(check="review (#61)").replace("MUST run", "runs")
+        text = RULE.format(check="review (ui)").replace("MUST run", "runs")
         self.assertIn("not phrased with MUST", "\n".join(self.problems(text)))
 
     def test_a_quoted_string_that_is_not_a_test_title_fails(self) -> None:
@@ -188,13 +188,13 @@ class SeededViolations(unittest.TestCase):
         self.assertIn("no test titled", "\n".join(self.problems(RULE.format(check=check))))
 
     def test_an_unattributed_govuk_source_fails(self) -> None:
-        text = RULE.format(check="review (#61)").replace(
+        text = RULE.format(check="review (ui)").replace(
             "AI Factory", "GOV.UK Design System – Validation (adapted, OGL v3.0): https://design-system.service.gov.uk/patterns/validation/"
         )
         self.assertIn("OGL v3.0 attribution", "\n".join(ux_problems(text)))
 
     def test_a_quoted_carbon_source_fails(self) -> None:
-        text = RULE.format(check="review (#61)").replace("AI Factory", "Carbon: filtering")
+        text = RULE.format(check="review (ui)").replace("AI Factory", "Carbon: filtering")
         self.assertIn("is not GOV.UK", "\n".join(ux_problems(text)))
 
     def test_missing_aesthetic_rules_fail(self) -> None:

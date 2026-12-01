@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { expectAccessible } from "./axe";
+import type { Page } from "@playwright/test";
+import { checkState, expect, test } from "./state";
 import { useScenario } from "./scenario";
 
 // The states of the UX standard as the pages compose them (spec 063 FR-010, SC-002): the data
@@ -13,20 +13,20 @@ async function tableLoading(page: Page, path: string, table: string) {
   await page.goto(path);
   await expect(page.getByRole("table", { name: table })).toHaveAttribute("aria-busy", "true");
   await expect(page.getByRole("status").filter({ hasText: "Loading" })).toBeAttached();
-  await expectAccessible(page, `${path} loading`);
+  await checkState(page, `${path} loading`);
 }
 
 async function tableFailed(page: Page, path: string) {
   await page.goto(path);
   await expect(page.getByRole("alert").filter({ hasText: "Something went wrong" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
-  await expectAccessible(page, `${path} error`);
+  await checkState(page, `${path} error`);
 }
 
 async function tableEmpty(page: Page, path: string, title: string) {
   await page.goto(path);
   await expect(page.getByText(title)).toBeVisible();
-  await expectAccessible(page, `${path} empty`);
+  await checkState(page, `${path} empty`);
 }
 
 test("the tasks table while loading", async ({ page }) => {
@@ -63,12 +63,12 @@ test("settings while loading", async ({ page }) => {
   await useScenario(page, { settings: "loading" });
   await page.goto("/settings");
   await expect(page.getByRole("status", { name: "Loading" })).toBeAttached();
-  await expectAccessible(page, "settings loading");
+  await checkState(page, "settings loading");
 });
 
 test("settings when loading fails", async ({ page }) => {
   await useScenario(page, { settings: "error" });
   await page.goto("/settings");
   await expect(page.getByRole("alert").filter({ hasText: "Something went wrong" })).toBeVisible();
-  await expectAccessible(page, "settings error");
+  await checkState(page, "settings error");
 });
