@@ -10,9 +10,12 @@ github/spec-kit). The process, skills, rules and CI checks come from
 ai-factory-core; the product owns its code, `docs/` and `specs/`.
 
 ## Start every session
-Start with the `af-factory` skill: it reads the state of the repository and names
-the stage and the next step. Do not rely on chat history; the state is in the
-repository (`docs/`, `specs/`, issues, pull requests).
+Start with the `af-factory` skill: it reads the state of the repository
+(`python3 scripts/factory_status.py --json`) and names the stage, the next step
+and the gates that block it. Do not rely on chat history; the state is in the
+repository (`docs/`, `specs/`, issues, pull requests). Report bugs through
+`af-triage`: it decides between a defect (a `fix/` branch, regression test
+first) and a requirements change.
 
 ## Read first
 1. `.specify/memory/constitution.md` – principles. The product owns it (written

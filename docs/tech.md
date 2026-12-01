@@ -16,6 +16,7 @@
 | Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-10; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
 | Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`), `af-pr` (draft, gate, open on a yes) | FR-19; ADR-0030, ADR-0029 |
+| Router and triage | `af-factory` (state from `scripts/factory_status.py`, paths, gates), `af-triage` (defect or requirements change, defect grounded input) | FR-04, FR-21, FR-22; ADR-0033, ADR-0034; evals in `skills/<name>/evals/` |
 | Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage), `af-prototype` (P1 build, P2 acceptance; stack `react`), `af-ui` (compose screens from the UI catalogue, report gaps to core; stack `react`), `af-derive-model` (P3 data model and contract) | FR-12, FR-14, FR-15, FR-16, FR-20; ADR-0025, ADR-0031; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-11; ADR-0022, ADR-0024 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist), Vitest, Playwright with axe; npm with exact pins | FR-13, FR-20; ADR-0024, ADR-0031, ADR-0032; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
@@ -349,6 +350,28 @@ maintainability; P3 nit.
   the maintainer overrides with a reason), `check_commits.py`, `check_spec_artifacts.py`,
   `check_review_record.py`; pushes and runs `gh pr create` only on the
   maintainer's explicit yes, never merges and names `af-merge`.
+
+## Repository state and the router (FR-04, FR-22, ADR-0033)
+`python3 scripts/factory_status.py [--json] [--offline] [--root <dir>]` (standard
+library, managed into products) prints the repository state; the document,
+schema 1, is defined in `skills/af-factory/references/status.md`. It reads the
+profile, `docs/roadmap.md` (through `check_roadmap.py`), the source register and
+`docs/sources/incoming/`, the requirements register, the branch
+`<type>/<issue>-<slug>` and the spec directory it adds, the task checkboxes and
+the review record (the covering rule of `check_review_record.py`), and with `gh`
+the branch's pull request and its checks. From these it computes `step`, `next`
+and `gates` by fixed rules. It never writes; exit 0 when the state was read,
+2 outside a repository with a profile; `gh` missing, unauthenticated or failing
+gives `github.available: false` with the reason. Tests:
+`scripts/tests/test_factory_status.py` (temporary repositories, a `gh` stub);
+CI `Init smoke` runs it in a fresh product.
+
+The skill `af-factory` runs it at the start of a session, classifies the request
+(`references/paths.md`), refuses a step whose gate is closed and hands over to
+the named skill. Bugs go through `af-triage` (ADR-0034): a defect of an FR takes
+the full path with a grounded input that maps the reproduction, the FR and a
+regression test (red first) onto the standard spec template; a behaviour no FR
+covers is a requirements change. NFR-08 is unchanged.
 
 ## Shared registers (ADR-0003)
 `docs/requirements/requirements.md` and `docs/adr/README.md` are appended to by

@@ -24,3 +24,8 @@
 | review round | One review of a branch's HEAD: its SHA, the axes run and the findings with severity P0–P3 and status (ADR-0030). | – |
 | review record | `specs/<feature>/review.md`, the review rounds of one feature, checked by CI `Review record` (FR-19). | – |
 | file class | A named set of paths (`source`, `contract`, `data`) declared in `stack.yaml`; selects path-scoped rules and review axes (ADR-0017, ADR-0030). | – |
+| router | The skill `af-factory`: reads the repository state, classifies a request, names the path and the next step, and holds the gates; the named skills do the work (FR-04, ADR-0033). | – |
+| repository state | The JSON document of `scripts/factory_status.py` (schema 1): profile, stage, branch, feature artefacts, review, step, next, gates, GitHub; read by the router and the dashboard (FR-22). | – |
+| gate | A condition that blocks a step (new work, specify, pull request, merge) with a reason, for example unprocessed sources or a missing review round. | – |
+| triage | The first handling of a bug report (`af-triage`): reproduce it, then classify it as a defect or a requirements change (FR-21, ADR-0034). | – |
+| defect | A bug that violates a requirement that is not deprecated; fixed on the full path with a regression test that fails first. | – |

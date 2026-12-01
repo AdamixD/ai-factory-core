@@ -67,3 +67,5 @@ move to product repositories.
 | [ADR-0030](ADR-0030-review-axes-with-a-generic-reviewer-and-a-review-record.md) | Review axes with a generic reviewer and a review record | proposed |
 | [ADR-0031](ADR-0031-design-system-catalogue-owned-by-core.md) | Design system – a UI catalogue owned by core, distributed through one channel with a lock | proposed |
 | [ADR-0032](ADR-0032-visual-foundation-base-ui-rhea-geist-dark-mode-and-motion.md) | Visual foundation – Base UI, shadcn style rhea at 13 px, Geist, dark mode and motion tokens | proposed |
+| [ADR-0033](ADR-0033-router-as-a-thin-dispatcher-with-state-from-factory-status.md) | Router as a thin dispatcher with state from `factory status` | proposed |
+| [ADR-0034](ADR-0034-bug-triage-and-the-defect-path.md) | Bug triage and the defect path | proposed |

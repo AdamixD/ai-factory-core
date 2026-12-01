@@ -43,15 +43,17 @@ ai-factory-core/
 ├── scripts/
 │   ├── merge-pr.sh          merge train – the only merge path (ADR-0002)
 │   ├── squash_body.py       squash commit body from the pull request description (FR-19)
+│   ├── factory_status.py    repository state for the router and the dashboard (FR-22, ADR-0033);
+│   │                        managed into products
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
 │   ├── hooks/pre-push       rejects pushes to main/develop (`git config core.hooksPath scripts/hooks`)
 │   ├── speckit-python       Python with PyYAML for Spec Kit template resolution (ADR-0027)
 │   ├── tests/               tests of scripts, hooks and the local update
 │   └── ci/                  CI checks (`check_sources.py`, `check_roadmap.py`, `check_contract.py`,
 │                            `check_review_record.py` and others also run in products)
-├── skills/                  source of skills (now: af-merge, af-grilling, af-requirements,
+├── skills/                  source of skills (now: af-factory, af-triage, af-merge, af-grilling, af-requirements,
 │                            af-adr, af-handoff, af-code-review, af-pr; for products af-intake, af-roadmap,
-│                            af-prototype, af-ui, af-derive-model; more in F1.4); `metadata.scope`
+│                            af-prototype, af-ui, af-derive-model); `metadata.scope`
 │                            selects the repositories that get a skill (ADR-0026);
 │                            `evals/` of a skill stays in core (not generated)
 ├── agents/                  source of agents, one tool-neutral file `af-<name>.md` each

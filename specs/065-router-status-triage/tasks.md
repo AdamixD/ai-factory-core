@@ -27,9 +27,9 @@ evals.
 ## Phase 4: User Story 4 – decisions, docs and generation (P3)
 
 - [x] T011 [US4] Run `uv run generator/factory_sync.py`; commit the generated `.claude/skills/af-factory/` and `.claude/skills/af-triage/`; validate both with `skills-ref` (FR-014)
-- [ ] T012 [P] [US4] Write ADR-0033 and ADR-0034 (`proposed`) and their index rows in `docs/adr/README.md`; add the ADR-0034 pointer to ADR-0006 "More Information" (FR-015, plan decision 3)
-- [ ] T013 [P] [US4] Add FR-21 and FR-22 (`proposed`) to `docs/requirements/requirements.md` (FR-015)
-- [ ] T014 [US4] Update `AGENTS.md` (start every session with `af-factory`), `stacks/common/template/AGENTS.md` (the command, bugs through `af-triage`), `docs/tech.md`, `docs/structure.md`, `docs/architecture.md`, `docs/GLOSSARY.md` (FR-016)
+- [x] T012 [P] [US4] Write ADR-0033 and ADR-0034 (`proposed`) and their index rows in `docs/adr/README.md`; add the ADR-0034 pointer to ADR-0006 "More Information" (FR-015, plan decision 3)
+- [x] T013 [P] [US4] Add FR-21 and FR-22 (`proposed`) to `docs/requirements/requirements.md` (FR-015)
+- [x] T014 [US4] Update `AGENTS.md` (start every session with `af-factory`), `stacks/common/template/AGENTS.md` (the command, bugs through `af-triage`), `docs/tech.md`, `docs/structure.md`, `docs/architecture.md`, `docs/GLOSSARY.md` (FR-016)
 
 ## Phase 5: Verification
 

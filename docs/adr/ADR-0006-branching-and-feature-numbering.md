@@ -108,4 +108,7 @@ CODEOWNERS on files managed by core.
     train on GitHub Free);
   - `branch_template`: not used; branches and spec directories come from the core
     extension (ADR-0004), as found in PoC F1.3.
+  - the path of `fix/`: ADR-0019 decides the path by changed paths, and ADR-0034
+    replaces the consequence that `fix/` takes the lean path (a defect takes the
+    full path with a short defect spec).
 - Related: ADR-0009 (AI attribution in commits).

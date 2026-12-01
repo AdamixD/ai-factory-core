@@ -9,6 +9,12 @@ ai-factory-core provides the spec-driven development process (built on
 github/spec-kit), skills, standards and guardrails for `ai-factory-<product>`
 repositories – and is built with that same process.
 
+## Start every session
+Start with the `af-factory` skill: it runs `python3 scripts/factory_status.py --json`,
+names the current step and the next skill or command, and holds the gates
+(ADR-0033). The state is in the repository, not in the chat history. Report bugs
+through `af-triage` (ADR-0034).
+
 ## Read first
 1. `.specify/memory/constitution.md` – non-negotiable principles.
 2. `docs/structure.md` – what lives where and which files must not be edited by hand.
