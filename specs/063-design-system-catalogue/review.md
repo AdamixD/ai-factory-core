@@ -76,14 +76,33 @@ Axes: spec, standards
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P1 | spec | stacks/react/catalogue/ui/sidebar.tsx:219 | ADR-0032, VII | The sidebar animates width, position, margin, height and padding on the spring easing, while accepted ADR-0032 and DESIGN.md say only transform and opacity animate; no ADR records the exception chosen in the motion lab. | open |
-| R4-2 | P2 | spec | design/UX.md:221 | FR-008 | UX-TABLE-05 still names a development warning that commit `4765957` removed. | open |
-| R4-3 | P2 | spec | stacks/react/template/src/app/routes.tsx:103 | Spec edge cases, FR-005 | No test throws from a route and checks the catalogue's error view and its retry inside the shell. | open |
-| R4-4 | P2 | spec | specs/063-design-system-catalogue/tasks.md:63 | SC-008 | T030 is open and no run of every check, Init smoke and Template smoke is recorded. | open |
-| R4-5 | P2 | standards | stacks/react/catalogue/blocks/states.tsx:131 | – | `RouteError` throws away a rejected `router.invalidate()` in an empty catch. | open |
-| R4-6 | P3 | standards | scripts/tests/test_design_rules.py:97 | – | The rule check accepts any text containing "MUST" and any quoted string as a test title. | open |
-| R4-7 | P3 | standards | stacks/react/catalogue/postprocess.py:99 | – | `apply_hunks` ignores the hunk line numbers, so a short-context hunk may land on an earlier duplicate. | open |
-| R4-8 | P3 | standards | generator/factory/catalogue.py:136 | – | Nothing checks that a block's first file is the module the index names. | open |
-| R4-9 | P3 | standards | stacks/react/catalogue/blocks/data-table/data-table.tsx:28 | – | A mis-indented import and a template-literal class name instead of `cn`. | open |
+| R4-1 | P1 | spec | stacks/react/catalogue/ui/sidebar.tsx:219 | ADR-0032, VII | The sidebar animates width, position, margin, height and padding on the spring easing, while accepted ADR-0032 and DESIGN.md say only transform and opacity animate; no ADR records the exception chosen in the motion lab. | fixed in `020a6a5` |
+| R4-2 | P2 | spec | design/UX.md:221 | FR-008 | UX-TABLE-05 still names a development warning that commit `4765957` removed. | fixed in `020a6a5` |
+| R4-3 | P2 | spec | stacks/react/template/src/app/routes.tsx:103 | Spec edge cases, FR-005 | No test throws from a route and checks the catalogue's error view and its retry inside the shell. | fixed in `020a6a5` |
+| R4-4 | P2 | spec | specs/063-design-system-catalogue/tasks.md:63 | SC-008 | T030 is open and no run of every check, Init smoke and Template smoke is recorded. | fixed in `0a2b4f8` |
+| R4-5 | P2 | standards | stacks/react/catalogue/blocks/states.tsx:131 | – | `RouteError` throws away a rejected `router.invalidate()` in an empty catch. | fixed in `020a6a5` |
+| R4-6 | P3 | standards | scripts/tests/test_design_rules.py:97 | – | The rule check accepts any text containing "MUST" and any quoted string as a test title. | fixed in `020a6a5` |
+| R4-7 | P3 | standards | stacks/react/catalogue/postprocess.py:99 | – | `apply_hunks` ignores the hunk line numbers, so a short-context hunk may land on an earlier duplicate. | fixed in `020a6a5` |
+| R4-8 | P3 | standards | generator/factory/catalogue.py:136 | – | Nothing checks that a block's first file is the module the index names. | fixed in `020a6a5` |
+| R4-9 | P3 | standards | stacks/react/catalogue/blocks/data-table/data-table.tsx:28 | – | A mis-indented import and a template-literal class name instead of `cn`. | fixed in `020a6a5` |
+
+Verdict: blocked
+
+## Round 5 – 2026-12-01 – `0a2b4f8`
+
+Axes: spec, standards
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R5-1 | P1 | spec | stacks/react/catalogue/blocks/data-table/data-table.tsx:262 | FR-006, Clarifications (motion lab), plan decision 6 | No block animates the switch between a state view and its content; the first rows after loading do not enter, and `StateTransition` is unused and not on a spring. | open |
+| R5-2 | P1 | spec | stacks/react/catalogue/blocks/app-shell.tsx:296 | FR-007, US9, UX-TEXT-01 | With locale `pl` the app shell still shows English texts of the components it composes: the sidebar rail, the mobile sidebar sheet, the mode toggle and the toast close button. | open |
+| R5-3 | P2 | spec | docs/adr/ADR-0036-catalogue-v1-operate-blocks-and-the-ux-standard.md:47 | II, ADR-0032 | The toast also animates its height, which ADR-0036 and E8 do not record as an exception. | open |
+| R5-4 | P2 | standards | stacks/react/catalogue/blocks/i18n/pl.ts:1 | VIII, ADR-0023 | The Polish dictionary is justified as the language exception of ADR-0023, which covers only source material; the extension rests on proposed ADR-0036 and constitution VIII is not qualified. | open |
+| R5-5 | P2 | standards | stacks/react/template/src/api/client.ts:20 | GR-ERR-001 | A JSON parse failure of a successful response is thrown away and resurfaces as a schema error about `undefined`. | open |
+| R5-6 | P3 | spec | stacks/react/catalogue/blocks/form-page/form-page.tsx:295 | UX-ACT-05 | "Save changes" is disabled until a change without a visible reason, against UX-ACT-05. | open |
+| R5-7 | P3 | standards | stacks/react/catalogue/blocks/data-table/bulk-actions.tsx:85 | – | `run` reports and re-throws; the direct path then swallows the re-thrown error. | open |
+| R5-8 | P3 | standards | stacks/react/template/e2e/motion.spec.ts:53 | – | The reduced-motion close test passes when no frame was sampled. | open |
+| R5-9 | P3 | standards | scripts/tests/test_design_rules.py:186 | – | A comment names a string the check does not use. | open |
+| R5-10 | P3 | standards | design/tokens/motion.tokens.json:2 | ADR-0036 | The tokens' description still says only transform and opacity animate. | open |
 
 Verdict: blocked
