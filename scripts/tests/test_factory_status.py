@@ -441,6 +441,19 @@ class OtherBranches(Base):
         self.assertEqual(state["step"], "specify")
         self.assertEqual(self.gates(state), {"not-lean": "pr"})
 
+    def test_docs_branch_on_the_full_path_has_no_not_lean_gate(self) -> None:
+        self.p1()
+        self.feature_branch("docs/5-fix-links")
+        self.write("scripts/x.py", "print(1)\n")
+        for name in ("spec.md", "plan.md"):
+            self.write(f"specs/005-fix-links/{name}", "x\n")
+        self.write("specs/005-fix-links/tasks.md", "- [x] T001 a\n")
+        sha = self.commit("docs: #5 x")
+        self.write("specs/005-fix-links/review.md", f"# R\n\n## Round 1 – 2026-12-01 – `{sha}`\n\nNo findings.\n\nVerdict: pass\n")
+        self.commit("chore: #5 record review round 1")
+        state = self.state()
+        self.assertEqual((state["branch"]["path"], state["step"], state["gates"]), ("full", "pr", []))
+
     def test_editing_an_old_spec_directory_is_not_lean(self) -> None:
         self.p1()
         self.write("specs/001-old/spec.md", "old\n")

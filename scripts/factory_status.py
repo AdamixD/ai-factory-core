@@ -138,7 +138,20 @@ def read_requirements() -> dict:
     return {"accepted": sum(1 for s in statuses if s in ACCEPTED), "proposed": sum(1 for s in statuses if s == "proposed")}
 
 
-def read_branch() -> tuple[dict, "BranchContext"]:
+class BranchContext:
+    """Facts of one run that the document does not print: base ref, merge base, the base's spec
+    directories and the problems CI `Spec artefacts` will report (computed once per run)."""
+
+    def __init__(self) -> None:
+        self.base: str | None = None
+        self.start: str | None = None
+        self.existing: set[str] = set()
+        self.outside: list[str] = []
+        self.new_dirs: set[str] = set()
+        self.problems: list[str] = []
+
+
+def read_branch() -> tuple[dict, BranchContext]:
     symbolic = subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], capture_output=True, text=True)
     name = symbolic.stdout.strip() if symbolic.returncode == 0 else None  # None: detached
     head = git("rev-parse", "--short", "HEAD") if git_ok("rev-parse", "--verify", "--quiet", "HEAD") else None
@@ -156,24 +169,12 @@ def read_branch() -> tuple[dict, "BranchContext"]:
         context.existing = path_rules.existing_spec_dirs(context.start) if context.start else set()
         changed = changed_paths(context.start)
         branch["changed"] = len(changed)
-        context.outside, new_dirs, context.problems = path_rules.classify(changed, context.existing)
-        if context.outside or new_dirs or context.problems:
+        context.outside, context.new_dirs, context.problems = path_rules.classify(changed, context.existing)
+        if context.outside or context.new_dirs or context.problems:
             branch["path"] = "full"
         else:
             branch["path"] = "lean" if changed or branch["type"] == "docs" else "full"
     return branch, context
-
-
-class BranchContext:
-    """Facts of one run that the document does not print: base ref, merge base, the base's spec
-    directories and the problems CI `Spec artefacts` will report (computed once per run)."""
-
-    def __init__(self) -> None:
-        self.base: str | None = None
-        self.start: str | None = None
-        self.existing: set[str] = set()
-        self.outside: list[str] = []
-        self.problems: list[str] = []
 
 
 def base_ref(base: str | None) -> str | None:
@@ -297,9 +298,9 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
     if context.problems:
         more = f" (and {len(context.problems) - 1} more)" if len(context.problems) > 1 else ""
         gates.append(gate("spec-artefacts", "pr", f"CI Spec artefacts will fail: {context.problems[0]}{more}"))
-    if branch["type"] == "docs" and context.outside:
-        gates.append(gate("not-lean", "pr", "a docs/ branch changes paths outside docs/: that takes the full path "
-                          "with a spec directory (ADR-0019, CI Spec artefacts)"))
+    if branch["type"] == "docs" and context.outside and not context.new_dirs:
+        gates.append(gate("not-lean", "pr", "a docs/ branch changes paths outside docs/ and specs/ without a spec "
+                          "directory: take the full path (ADR-0019, CI Spec artefacts)"))
     if (roadmap["present"] and branch["type"] == "feat"
             and branch["issue"] not in {item.issue for item in items}):
         gates.append(gate("not-in-roadmap", "specify", f"issue #{branch['issue']} is in no roadmap item; plan it with af-roadmap first"))

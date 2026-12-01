@@ -77,14 +77,21 @@ def findings_table(body: list[str]) -> tuple[list[str], list[list[str]]] | None:
     return [cell.lower() for cell in rows[0]], data
 
 
+def columns(header: list[str]) -> tuple[int, int, int | None] | None:
+    """Indexes of Severity, Status and ID (None without an ID column); None without Severity or Status."""
+    if "severity" not in header or "status" not in header:
+        return None
+    return header.index("severity"), header.index("status"), header.index("id") if "id" in header else None
+
+
 def open_blocking(body: list[str]) -> list[str]:
     """IDs (or whole rows without an ID column) of the open P0 and P1 findings of a round."""
     table = findings_table(body)
-    if table is None or "severity" not in table[0] or "status" not in table[0]:
+    found = columns(table[0]) if table else None
+    if found is None:
         return []
     header, data = table
-    sev, stat = header.index("severity"), header.index("status")
-    ident = header.index("id") if "id" in header else None
+    sev, stat, ident = found
     return [cells[ident] if ident is not None else " | ".join(cells) for cells in data
             if len(cells) == len(header) and cells[stat] == "open" and cells[sev] in BLOCKING]
 
@@ -96,10 +103,10 @@ def finding_problems(where: str, body: list[str]) -> list[str]:
             return []
         return [f"{where}: neither a findings table nor 'No findings.'"]
     header, data = table
-    if "severity" not in header or "status" not in header:
+    found = columns(header)
+    if found is None:
         return [f"{where}: the findings table needs the columns Severity and Status"]
-    sev, stat = header.index("severity"), header.index("status")
-    ident = header.index("id") if "id" in header else None
+    sev, stat, ident = found
     problems: list[str] = []
     for cells in data:
         if len(cells) != len(header):
