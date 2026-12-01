@@ -137,12 +137,25 @@ Axes: spec, standards
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R9-1 | P2 | standards | scripts/factory_status.py:174 | – | When `git merge-base` fails (a shallow clone), the branch silently counts zero changes and takes any `specs/<issue>-*` as the feature, with no gate: the guess `no-base` removed for a missing base ref. | open |
-| R9-2 | P2 | standards | scripts/tests/test_check_review_record.py:181 | – | `CommitsAfterWithoutBase` subclasses `ReviewRecord` and runs its 19 tests a second time. | open |
-| R9-3 | P3 | standards | scripts/factory_status.py:173 | – | After the early return, `if context.base else None` and `found is not None` are dead conditions. | open |
-| R9-4 | P3 | standards | scripts/ci/check_review_record.py:131 | – | No caller passes `base=None` any more; that branch of `commits_after` and its new test are unreachable. | open |
-| R9-5 | P3 | spec | specs/065-router-status-triage/plan.md:143 | – | The GitHub section mixes the eval stub and the missing base into the list of `gh` calls. | open |
-| R9-6 | P3 | spec | specs/065-router-status-triage/spec.md:258 | – | FR-004's closing note on which rounds added which gates is wrong. | open |
-| R9-7 | P3 | spec | specs/065-router-status-triage/evals-results.md:66 | SC-003 | No note on whether round 8 (`no-base`) reaches the eval states. | open |
+| R9-1 | P2 | standards | scripts/factory_status.py:174 | – | When `git merge-base` fails (a shallow clone), the branch silently counts zero changes and takes any `specs/<issue>-*` as the feature, with no gate: the guess `no-base` removed for a missing base ref. | fixed in `55d4cd3` |
+| R9-2 | P2 | standards | scripts/tests/test_check_review_record.py:181 | – | `CommitsAfterWithoutBase` subclasses `ReviewRecord` and runs its 19 tests a second time. | fixed in `55d4cd3` |
+| R9-3 | P3 | standards | scripts/factory_status.py:173 | – | After the early return, `if context.base else None` and `found is not None` are dead conditions. | fixed in `55d4cd3` |
+| R9-4 | P3 | standards | scripts/ci/check_review_record.py:131 | – | No caller passes `base=None` any more; that branch of `commits_after` and its new test are unreachable. | fixed in `55d4cd3` |
+| R9-5 | P3 | spec | specs/065-router-status-triage/plan.md:143 | – | The GitHub section mixes the eval stub and the missing base into the list of `gh` calls. | fixed in `3036e05` |
+| R9-6 | P3 | spec | specs/065-router-status-triage/spec.md:258 | – | FR-004's closing note on which rounds added which gates is wrong. | fixed in `3036e05` |
+| R9-7 | P3 | spec | specs/065-router-status-triage/evals-results.md:66 | SC-003 | No note on whether round 8 (`no-base`) reaches the eval states. | fixed in `3036e05` |
 
 Verdict: pass with remarks
+
+## Round 10 – 2026-12-01 – `3036e05`
+
+Axes: spec, standards
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R10-1 | P1 | spec | scripts/factory_status.py:327 | FR-009, FR-004 | `not-in-roadmap` needs `roadmap.present`: a product `feat/` branch without `docs/roadmap.md` gets step `specify` with no gate and no `af-roadmap`; no test. | open |
+| R10-2 | P2 | spec | scripts/factory_status.py:355 | FR-003 | Without a merge base, `next` is still `git fetch origin <base>`, which does not open the gate whose reason says `git fetch --unshallow`; status.md repeats the single remedy. | open |
+| R10-3 | P3 | spec | specs/065-router-status-triage/plan.md:99 | – | The plan's `no-base` and `base-missing` rows lack the missing merge base case. | open |
+| R10-4 | P3 | spec | scripts/factory_status.py:48 | – | `FAILED` includes `ERROR`; the plan's check summary does not list it. | open |
+
+Verdict: blocked
