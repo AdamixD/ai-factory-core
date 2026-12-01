@@ -14,8 +14,8 @@ Playwright and axe in light and dark mode; `motion` inside the catalogue; the UX
 `design/UX.md` managed into products (GOV.UK patterns under OGL v3 with attribution, Carbon
 paraphrased with links, each mapped to a catalogue component or block, written as testable
 rules); aesthetic rules E1–E10, each with how it is checked. Cites FR-11, FR-13, FR-20;
-ADR-0010, ADR-0021, ADR-0022, ADR-0024, ADR-0026, ADR-0031, ADR-0032. Adds ADR-0033,
-ADR-0034 and FR-21 (proposed).
+ADR-0010, ADR-0021, ADR-0022, ADR-0024, ADR-0026, ADR-0031, ADR-0032. Adds ADR-0035,
+ADR-0036 and FR-23 (proposed).
 
 ## Clarifications
 
@@ -79,9 +79,10 @@ ADR-0034 and FR-21 (proposed).
   has an actions slot).
 - The template's reference slice becomes a reference application built from the blocks: the app
   shell with a data table page, a form page and a settings page.
-- Durable decisions: ADR-0033 (router), ADR-0034 (catalogue v1 blocks and the UX standard),
-  FR-21 (products follow the UX standard), all proposed; IDs are the next free ones on
-  `develop` when the pull request is opened.
+- Durable decisions: ADR-0035 (UI routing with TanStack Router), ADR-0036 (catalogue v1 blocks
+  and the UX standard), FR-23 (products follow the UX standard), all proposed. ADR-0033,
+  ADR-0034, FR-21 and FR-22 are taken by the parallel pull request for #65 (F1.4 PR 4); if
+  `develop` has other new IDs when this pull request is opened, these move to the next free ones.
 
 ### Session 2026-12-01 (clarify)
 
@@ -370,7 +371,7 @@ in the other language; number and date formats follow the locale; dictionaries h
 - **FR-012**: New pins (`@tanstack/react-table`, `@tanstack/react-router`, `motion`,
   `react-hook-form`, `@hookform/resolvers`) MUST come from the vault research with version,
   commit and date in `docs/tech.md`, and the licence gate MUST pass.
-- **FR-013**: ADR-0033 and ADR-0034 and FR-21 (proposed) MUST record the decisions; `docs/tech.md`,
+- **FR-013**: ADR-0035, ADR-0036 and FR-23 (proposed) MUST record the decisions; `docs/tech.md`,
   `docs/structure.md`, `AGENTS.md`, the catalogue README and the stack sections MUST describe
   blocks, routing, motion, dictionaries and the UX standard.
 
