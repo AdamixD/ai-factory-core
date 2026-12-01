@@ -17,6 +17,7 @@ managed:
   - {from: scripts/ci/check_contract.py, to: scripts/ci/check_contract.py}
   - {from: scripts/ci/check_review_record.py, to: scripts/ci/check_review_record.py}
   - {from: scripts/squash_body.py, to: scripts/squash_body.py}
+  - {from: scripts/factory_status.py, to: scripts/factory_status.py}
   - {from: scripts/merge-pr.sh, to: scripts/merge-pr.sh}
   - {from: scripts/update-pr-branch.sh, to: scripts/update-pr-branch.sh}
   - {from: scripts/hooks/pre-push, to: scripts/hooks/pre-push}
