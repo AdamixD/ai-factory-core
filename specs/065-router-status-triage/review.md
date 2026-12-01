@@ -45,11 +45,25 @@ Axes: spec, standards
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P2 | standards | scripts/factory_status.py:172 | plan Design; ADR-0019 | `changed_paths`, `LEAN_PREFIX` and the new-spec-directory lookup copy the lean rule of `check_spec_artifacts.check`; the roadmap and review rules are shared, the lean rule (the cause of R1-1 and R2-1) is still a second copy. | open |
-| R3-2 | P3 | spec | specs/065-router-status-triage/plan.md:102 | – | The plan's Steps table lists `done` last though the code and status.md check it before `lean`, `specify` and `review`. | open |
-| R3-3 | P3 | spec | skills/af-factory/references/status.md:53 | – | An open pull request with checks `none` falls through to `ci` with "checks are running", which misleads when no check exists; neither the plan nor status.md defines it. | open |
-| R3-4 | P3 | standards | scripts/factory_status.py:214 | – | The round number comes from `int(title.split()[-1])`, coupling to the display string of `last_round`. | open |
-| R3-5 | P3 | standards | scripts/factory_status.py:240 | – | `read_github` catches only `JSONDecodeError` and `KeyError`; `"state": null` or non-object JSON gives a traceback. | open |
-| R3-6 | P3 | standards | scripts/tests/test_factory_status.py:541 | – | The timeout test executes the script in the test process and leaves `sys.dont_write_bytecode` and `scripts/ci` on `sys.path` for later tests. | open |
+| R3-1 | P2 | standards | scripts/factory_status.py:172 | plan Design; ADR-0019 | `changed_paths`, `LEAN_PREFIX` and the new-spec-directory lookup copy the lean rule of `check_spec_artifacts.check`; the roadmap and review rules are shared, the lean rule (the cause of R1-1 and R2-1) is still a second copy. | fixed in `85c190b` |
+| R3-2 | P3 | spec | specs/065-router-status-triage/plan.md:102 | – | The plan's Steps table lists `done` last though the code and status.md check it before `lean`, `specify` and `review`. | fixed in `705e1ee` |
+| R3-3 | P3 | spec | skills/af-factory/references/status.md:53 | – | An open pull request with checks `none` falls through to `ci` with "checks are running", which misleads when no check exists; neither the plan nor status.md defines it. | fixed in `85c190b` |
+| R3-4 | P3 | standards | scripts/factory_status.py:214 | – | The round number comes from `int(title.split()[-1])`, coupling to the display string of `last_round`. | fixed in `85c190b` |
+| R3-5 | P3 | standards | scripts/factory_status.py:240 | – | `read_github` catches only `JSONDecodeError` and `KeyError`; `"state": null` or non-object JSON gives a traceback. | fixed in `85c190b` |
+| R3-6 | P3 | standards | scripts/tests/test_factory_status.py:541 | – | The timeout test executes the script in the test process and leaves `sys.dont_write_bytecode` and `scripts/ci` on `sys.path` for later tests. | fixed in `85c190b` |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-01 – `6091c59`
+
+Axes: spec, standards
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P1 | spec | scripts/factory_status.py:155 | FR-003; ADR-0019; II | `read_branch` drops the problems `classify` returns: a branch whose commits only edit a spec directory on the base (or a file directly under `specs/`) is reported `lean` with next `af-pr` and no gate, while the clarification says lean only when every changed path is under `docs/` and CI `Spec artefacts` rejects it. | open |
+| R4-2 | P3 | standards | scripts/factory_status.py:18 | – | The docstring and the plan name only `check_roadmap.py` and `check_review_record.py`; the script now also imports `check_spec_artifacts.py`, which `docs/tech.md` does not name either. | open |
+| R4-3 | P3 | standards | scripts/factory_status.py:151 | – | One run computes the merge base three times and the base's spec directories twice. | open |
+| R4-4 | P3 | standards | scripts/ci/check_review_record.py:88 | – | `open_blocking` for a findings table without an ID column has no test. | open |
+| R4-5 | P3 | standards | skills/af-triage/SKILL.md:23 | – | A line of about 110 characters, and unwrapped lines in the new `docs/tech.md` paragraph. | open |
+
+Verdict: blocked
