@@ -12,6 +12,8 @@ test("filters, sorting and the page survive a copied URL", async ({ page, contex
 
   await page.getByRole("button", { name: /^Status/ }).first().click();
   await page.getByRole("menuitemcheckbox", { name: /In progress/ }).click();
+  // The menu may scroll the shell's content; the state is the page from its title down.
+  await page.getByRole("heading", { level: 1, name: "Tasks" }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
   await checkState(page, "filter menu open");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /^Estimate/ }).click();

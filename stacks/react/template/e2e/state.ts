@@ -105,6 +105,18 @@ export async function checkState(page: Page, state: string, options: { hover?: b
       .every((animation) => animation.playState !== "running"),
   );
   await page.waitForTimeout(await springSettle(page));
+  // Springs of motion run in JavaScript and write inline styles; rows that arrive from the server
+  // start theirs later. Wait until those styles are the same in two frames 100 ms apart.
+  await page.waitForFunction(async () => {
+    const read = () =>
+      Array.from(document.querySelectorAll("[style]"))
+        .map((element) => element.getAttribute("style") ?? "")
+        .filter((style) => /transform|opacity|translate|scale/.test(style))
+        .join("|");
+    const before = read();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return read() === before;
+  });
 
   // Base UI's focus guards (visually hidden, aria-hidden spans that hand the focus on at once)
   // are its focus management, not content; axe reads them as hidden focusable elements.
