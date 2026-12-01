@@ -94,6 +94,7 @@ always present, printed with sorted keys and two-space indentation:
 | on `develop` or `main` | `no-feature` | by profile, see below |
 | type `spike` | `spike` | `af-adr` or `af-requirements` for the outcome; never merged |
 | type `sync` | `sync` | `af-merge` when checks pass |
+| pull request merged (checked before the lean and full-path rows, review round 3) | `done` | `af-factory` on `develop` for the next item |
 | every changed path under `docs/` (or a `docs/` branch without changes; ADR-0019, amended after review round 1) | `lean` | `af-pr` (lean description) |
 | no feature directory | `specify` | `af-grilling` (feature), `speckit-specify` |
 | `spec.md` only | `clarify-plan` | `speckit-clarify`, `speckit-plan` |
@@ -102,9 +103,8 @@ always present, printed with sorted keys and two-space indentation:
 | a task open | `implement` | `speckit-implement` |
 | no round covers HEAD, or open P0/P1 | `review` | `af-code-review` (after fixes for blocking findings) |
 | no pull request (or GitHub unavailable) | `pr` | `af-pr` |
-| pull request open, checks `failure` or `pending` | `ci` | fix the failing check / wait |
+| pull request open, checks `failure`, `pending` or `none` | `ci` | fix the failing check / wait |
 | pull request open, checks `success` | `merge` | `af-merge` |
-| pull request merged | `done` | `af-factory` on `develop` for the next item |
 
 On `develop`/`main` (`no-feature`), products: files in `incoming/` → `af-intake`;
 no roadmap → no registered source: `af-intake`; no accepted FR: `af-grilling`
