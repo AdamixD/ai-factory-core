@@ -46,3 +46,25 @@ Axes: spec, standards, ui
 | R3-3 | P3 | ui | stacks/react/template/e2e/tasks.spec.ts:85 | – | In "after delete" the toast covers the right half of the footer; only the asserted row count is visible. | open |
 
 Verdict: pass with remarks
+
+## CI record (T013, SC-003, SC-004)
+
+Runs of `ci.yml` through `workflow_dispatch`, job `Template smoke` in the pinned container
+(`https://github.com/AdamixD/ai-factory-core/actions/runs/<id>`), `maxDiffPixels: 25`,
+`threshold: 0.01`, popup positions rounded by `checkState`:
+
+- Baselines: 46752181497 (at `f1d1e53`, the fix) failed on the changed states and uploaded
+  `baselines`, accepted in `8af3327`; 46756978748 (at `028f173`, round 1 fixes) failed on the
+  new Polish states and the showcase, accepted in `de2763c`.
+- Verification and a first control series at `8af3327`: 46755402741, 46755422645,
+  46755440478, 46755457573 – all green.
+- Control series at the final rendered configuration (`de2763c`; later commits change no
+  rendered output: tests, workflows, docs and a doc comment): 46760338492, 46760355693,
+  46760377182 – all green, no differing pixel reported, no flaky test.
+- One-token change (SC-003): throwaway branch `exp/70-token-change` from `8af3327`
+  (`primary` oklch(0.205 0 0) → oklch(0.25 0 0) in `design/DESIGN.md` and the generated
+  `tokens.css`), run 46755945172 – `Template smoke` failed, 17 tests, 2,295 to 7,956 differing
+  pixels per capture; the re-render passed and uploaded `baselines`. The branch was deleted.
+- SC-004: the limit is 25 pixels (was 250); the noise that needed 250 (the Select popup's
+  sub-pixel position, run 46727180505 of #61) is removed by rounding popup positions.
+- T015: review rounds 1–3 above; round 3 has no P0 or P1.
