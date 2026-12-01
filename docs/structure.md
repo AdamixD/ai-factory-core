@@ -38,7 +38,8 @@ ai-factory-core/
 │   └── runbooks/
 ├── specs/                   immutable feature history (one folder per feature);
 │                            `review.md` is the feature's review record (FR-19)
-├── .gitattributes           merge=union for the requirements register, change requests and ADR index (ADR-0003)
+├── .gitattributes           merge=union for the requirements register, change requests and ADR index (ADR-0003);
+│                            LF for the UI catalogue (ADR-0031)
 ├── scripts/
 │   ├── merge-pr.sh          merge train – the only merge path (ADR-0002)
 │   ├── squash_body.py       squash commit body from the pull request description (FR-19)
@@ -50,7 +51,7 @@ ai-factory-core/
 │                            `check_review_record.py` and others also run in products)
 ├── skills/                  source of skills (now: af-merge, af-grilling, af-requirements,
 │                            af-adr, af-handoff, af-code-review, af-pr; for products af-intake, af-roadmap,
-│                            af-prototype, af-derive-model; more in F1.4); `metadata.scope`
+│                            af-prototype, af-ui, af-derive-model; more in F1.4); `metadata.scope`
 │                            selects the repositories that get a skill (ADR-0026);
 │                            `evals/` of a skill stays in core (not generated)
 ├── agents/                  source of agents, one tool-neutral file `af-<name>.md` each
@@ -72,9 +73,12 @@ ai-factory-core/
 │       ├── sections/        `file-classes`, `managed`, `smoke`); tech.md and structure.md
 │       │                    appended to the product's docs/
 │       ├── managed/ci.yml   product workflow `.github/workflows/react.yml`
+│       ├── catalogue/       UI catalogue owned by core (ADR-0031): registry.json, ui/,
+│       │                    styles/, postprocess.py, README.md (authoring procedure)
 │       └── template/        web app copied to `web/` (npm project with its lockfile)
-├── design/DESIGN.md         organisation design tokens (managed into UI products as
-│                            `.factory/design/DESIGN.md`, ADR-0024)
+├── design/                  organisation tokens (managed into UI products as
+│   ├── DESIGN.md            `.factory/design/`, ADR-0031, ADR-0032): light colours,
+│   └── tokens/              type, radii, spacing; DTCG sidecars for dark mode and motion
 ├── generator/               `factory sync` v0: Claude target (F1.5), `--target` for products;
 │                            `factory init` v0 (`factory_init.py`, F1.6); `stack_smoke.py`
 │                            (template smoke); tests in generator/tests/
@@ -96,7 +100,8 @@ ai-factory-core/
 | `docs/`, `scripts/`, `.factory/`, `.github/workflows/` | core maintainers | yes |
 | `specs/<feature>/` | the Spec Kit process | only while the feature is open |
 | `stacks/<name>/` | core maintainers | yes – product layers; init copies `template/` and the `managed:` files (ADR-0022, ADR-0024); `template/package-lock.json` and `public/mockServiceWorker.js` of `react` are regenerated, not edited (`docs/tech.md`) |
-| `design/DESIGN.md` | core maintainers | yes – lint it with `@google/design.md`; products re-export their tokens |
+| `design/DESIGN.md`, `design/tokens/` | core maintainers | yes – lint `DESIGN.md` with `@google/design.md`; regenerate `stacks/react/catalogue/styles/tokens.css` (`docs/tech.md`) |
+| `stacks/react/catalogue/ui/` | the pinned shadcn CLI and `postprocess.py` (`theme-provider.tsx`, `mode-toggle.tsx` by hand) | only through the procedure in `stacks/react/catalogue/README.md` |
 
 ## Branches
 `develop` (default, integration) and `main` (production). See the constitution,

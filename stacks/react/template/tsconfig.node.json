@@ -3,7 +3,8 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
     "target": "ES2023",
     "lib": [
-      "ES2023"
+      "ES2023",
+      "DOM"
     ],
     "module": "ESNext",
     "moduleResolution": "bundler",
@@ -15,7 +16,8 @@
     "moduleDetection": "force",
     "noEmit": true,
     "skipLibCheck": true,
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "allowJs": true
   },
   "include": [
     "vite.config.ts",
@@ -23,6 +25,9 @@
     "playwright.config.ts",
     "eslint.config.js",
     "eslint.rules.test.ts",
+    "catalogue.rules.test.ts",
+    "tokens.rules.test.ts",
+    "licenses.rules.test.ts",
     "e2e",
     "scripts"
   ]

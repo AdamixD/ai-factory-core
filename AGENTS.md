@@ -31,6 +31,11 @@ repositories – and is built with that same process.
   once, the `managed:` list until product sync. Test init with the `Init smoke`
   steps in `.github/workflows/ci.yml`; a change to a stack package also needs the
   template smoke (below, ADR-0024).
+- The UI catalogue (`stacks/react/catalogue/`) and the organisation tokens
+  (`design/`) reach every product unchanged (FR-20, ADR-0031): change them only by
+  the procedure in `stacks/react/catalogue/README.md`, then regenerate
+  `stacks/react/catalogue/styles/tokens.css` and run the template smoke. A
+  product never edits its copy; it requests the change here.
 - Test files that stand for source material (for example `skills/af-intake/evals/`)
   may be Polish: the language exception of ADR-0023.
 - Changes go through Spec Kit, every step: specify → clarify → plan → tasks →

@@ -14,6 +14,30 @@ permissions:
   contents: read
 
 jobs:
+  catalogue:
+    name: Catalogue
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      # The check runs as it is at the merge base, so a pull request cannot weaken it
+      # (a product made before the check exists runs the pull request's copy).
+      - name: The UI catalogue, the organisation tokens and the lock are unchanged (FR-20, ADR-0031)
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          check=scripts/ci/check_catalogue_changes.py
+          base="$(git merge-base "origin/$BASE_REF" HEAD)"
+          if git cat-file -e "$base:$check" 2>/dev/null; then
+            git show "$base:$check" > "$RUNNER_TEMP/check_catalogue_changes.py"
+            check="$RUNNER_TEMP/check_catalogue_changes.py"
+          fi
+          python3 "$check" --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
+
   web:
     name: Web
     runs-on: ubuntu-latest
@@ -29,7 +53,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - name: Install from the lockfile
         run: npm ci --no-audit --no-fund
-      - name: Lint (import boundaries, design tokens, licences)
+      - name: Lint (import boundaries, catalogue and tokens, licences)
         run: npm run lint
       - name: Typecheck
         run: npm run typecheck

@@ -11,7 +11,7 @@ describe("bootstrap", () => {
   it("mounts the app when the mocks start", async () => {
     const container = document.body.appendChild(document.createElement("div"));
     await bootstrap(container, () => Promise.resolve());
-    expect(await screen.findByRole("list", { name: "Tasks" })).toBeInTheDocument();
+    expect(await screen.findByRole("table", { name: "Tasks" })).toBeInTheDocument();
   });
 
   it("shows an error instead of a blank page when the mocks fail", async () => {

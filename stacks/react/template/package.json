@@ -13,8 +13,8 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "lint": "eslint . --max-warnings=0 && node scripts/check-tokens.mjs && node scripts/check-licenses.mjs",
-    "tokens": "node scripts/check-tokens.mjs --write"
+    "lint": "eslint . --max-warnings=0 --no-inline-config -c eslint.config.js && node scripts/tokens.mjs --check && node scripts/check-catalogue.mjs && node scripts/check-licenses.mjs",
+    "tokens": "node scripts/tokens.mjs"
   },
   "msw": {
     "workerDirectory": [
@@ -22,10 +22,11 @@
     ]
   },
   "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "@fontsource-variable/geist": "5.3.0",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
     "lucide-react": "1.84.0",
-    "radix-ui": "1.8.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "4.6.7"
@@ -58,6 +59,7 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "vite": "8.4.0",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   }
 }

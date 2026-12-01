@@ -1,0 +1,61 @@
+{
+  "$description": "Motion tokens of the AI Factory organisation design system (DTCG 2025.10): three durations and three easing curves. Animate only transform and opacity; with reduced motion only opacity changes (ADR-0032).",
+  "duration": {
+    "instant": {
+      "$type": "duration",
+      "$value": {
+        "value": 100,
+        "unit": "ms"
+      },
+      "$description": "State changes: hover, press, focus, toggle."
+    },
+    "fast": {
+      "$type": "duration",
+      "$value": {
+        "value": 150,
+        "unit": "ms"
+      },
+      "$description": "Small floating layers: menu, select, tooltip, popover; exits."
+    },
+    "surface": {
+      "$type": "duration",
+      "$value": {
+        "value": 200,
+        "unit": "ms"
+      },
+      "$description": "Surfaces: dialog, sheet, toast."
+    }
+  },
+  "easing": {
+    "standard": {
+      "$type": "cubicBezier",
+      "$value": [
+        0.2,
+        0,
+        0,
+        1
+      ],
+      "$description": "Movement within the screen."
+    },
+    "enter": {
+      "$type": "cubicBezier",
+      "$value": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "$description": "Elements entering: decelerate."
+    },
+    "exit": {
+      "$type": "cubicBezier",
+      "$value": [
+        0.3,
+        0,
+        1,
+        1
+      ],
+      "$description": "Elements leaving: accelerate."
+    }
+  }
+}

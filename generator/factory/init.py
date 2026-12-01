@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import sync
+from .catalogue import INDEX, LOCK as UI_LOCK, OWNED, load_catalogue, render_index, render_lock
 from .profile import COMMON, STACKS, StackOptions, load_stack, read_yaml, stack_options
 from .skills import IGNORED
 
@@ -160,6 +161,10 @@ def plan(core: Path, request: Request) -> Plan:
             errors.append(f"managed file {entry.source} is missing in core")
             continue
         result.add(entry.target, FileOut(source.read_bytes(), source.stat().st_mode & 0o777, f"managed {entry.source}"))
+    # after templates and managed files, so that no other layer writes into its directories
+    for name, directory, options in stacks:
+        if options.catalogue is not None:
+            add_catalogue(core, name, directory, options.catalogue, commit, result)
     add_speckit(core, request, [name for name, _, _ in stacks], result)
     return result
 
@@ -216,6 +221,29 @@ def add_speckit(core: Path, request: Request, stacks: list[str], result: Plan) -
         result.errors.append(f"{CONSTITUTION_TEMPLATE}: placeholders init does not fill: {', '.join(left)}")
         return
     result.add(CONSTITUTION, FileOut(text.encode("utf-8"), 0o644, f"preset {BASE_PRESET}"))
+
+
+def add_catalogue(core: Path, name: str, directory: str, manifest: str, commit: str, result: Plan) -> None:
+    """The stack's UI catalogue, its index for agents and the lock of every file it owns (ADR-0031)."""
+    catalogue = load_catalogue(core, STACKS / name, manifest, result.errors)
+    if catalogue is None:
+        return
+    layer = f"catalogue {name}"
+    owned: dict[str, bytes] = {}
+    for file in catalogue.files:
+        source = core / file.source
+        content = source.read_bytes()
+        rel = f"{directory}/{file.target}"
+        result.add(rel, FileOut(content, source.stat().st_mode & 0o777, layer))
+        owned[rel] = content
+    index = render_index(catalogue).encode("utf-8")
+    result.add(f"{directory}/{INDEX}", FileOut(index, 0o644, layer))
+    owned[f"{directory}/{INDEX}"] = index
+    prefixes = tuple(f"{directory}/{owned_dir}" for owned_dir in OWNED)
+    for rel, out in result.files.items():
+        if rel.startswith(prefixes) and rel not in owned:
+            result.errors.append(f"{rel}: {out.layer} writes into {', '.join(prefixes)}, which the catalogue owns")
+    result.add(UI_LOCK, FileOut(render_lock(commit, owned).encode("utf-8"), 0o644, layer))
 
 
 def add_sections(core: Path, stacks: list[tuple[str, str, StackOptions]], result: Plan) -> None:

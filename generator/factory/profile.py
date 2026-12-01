@@ -91,6 +91,7 @@ class StackOptions:
     ui: bool
     managed: tuple[Managed, ...]
     smoke: tuple[str, ...]
+    catalogue: str | None = None  # manifest of the UI catalogue, relative to the stack (ADR-0031)
 
 
 def stack_options(spec: dict, path: Path, errors: list[str]) -> StackOptions:
@@ -98,6 +99,13 @@ def stack_options(spec: dict, path: Path, errors: list[str]) -> StackOptions:
     if not isinstance(ui, bool):
         errors.append(f"{path}: ui must be true or false")
         ui = False
+    catalogue = spec.get("catalogue")
+    if catalogue is not None and (not isinstance(catalogue, str) or not catalogue):
+        errors.append(f"{path}: catalogue must be the path of the catalogue manifest, such as catalogue/registry.json")
+        catalogue = None
+    if catalogue is not None and not ui:
+        errors.append(f"{path}: catalogue needs ui: true (the catalogue is a user interface)")
+        catalogue = None
     managed: list[Managed] = []
     entries = spec.get("managed") or []
     if not isinstance(entries, list):
@@ -112,7 +120,7 @@ def stack_options(spec: dict, path: Path, errors: list[str]) -> StackOptions:
     if not isinstance(smoke, list) or not all(isinstance(c, str) and c.strip() for c in smoke):
         errors.append(f"{path}: smoke must be a list of shell commands")
         smoke = []
-    return StackOptions(ui, tuple(managed), tuple(smoke))
+    return StackOptions(ui, tuple(managed), tuple(smoke), catalogue)
 
 
 def stack_globs(spec: dict, path: Path, prefix: str, errors: list[str]) -> dict[str, list[str]]:
