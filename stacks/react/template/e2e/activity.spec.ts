@@ -23,5 +23,6 @@ test("server mode keeps its query in the URL", async ({ page, context }) => {
   const copy = await context.newPage();
   await copy.goto(page.url());
   await expect(bodyRows(copy.getByRole("table", { name: "Activity" }))).toHaveCount(texts.length);
+  await expect(bodyRows(copy.getByRole("table", { name: "Activity" })).first()).toContainText("Completed");
   expect(await bodyRows(copy.getByRole("table", { name: "Activity" })).allInnerTexts()).toEqual(texts);
 });

@@ -207,3 +207,37 @@ rebase on `develop` after #65 merges (shared docs, ID check) → `af-pr`.
   scanning states, not every combination.
 - **#65 merges first** and touches `AGENTS.md`, `docs/tech.md`, `docs/structure.md`, registers
   and `ci.yml`: rebase before the pull request; registers use union merge.
+
+## Implementation notes (deviations from the plan, 2026-12-01)
+- **`MotionProvider` is a catalogue component, not a block** (`ui/motion.tsx`, written in
+  core): dialog, alert dialog and sheet need it, and components may not import blocks. It also
+  holds the open state that keeps a popup mounted while it animates out (`usePopupOpen`), and
+  `useMove`, which drops every transform from `initial`, `animate` and `exit` under reduced
+  motion (otherwise the first frame of an enter is already moved). Unit tests skip animations
+  (`MotionConfig skipAnimations` in Vitest's mode `test`).
+- **Patches are applied by `postprocess.py` itself** (a strict unified-diff applier in Python,
+  idempotent, `--check` fails when a patch is not applied), so authoring needs no `patch` or
+  `git apply` with path rules.
+- **The motion budget reads a module list.** Minified chunks do not reveal whether the full
+  `motion` component is bundled; `vite.config.ts` writes `dist/.vite/modules.json` (rendered
+  modules per chunk, paths relative to `web/`) and `check-bundle.mjs` fails on framer-motion's
+  `render/components/motion/` modules or a motion chunk above 55 kB gzip (measured 50.7 kB).
+- **Faceted filters use a `oneOf` filter function**: TanStack's `arrIncludesSome` filters
+  array-valued cells, not one value among several.
+- **`ButtonLink`** in the navigation block: Base UI's `Button` cannot render a link
+  (`nativeButton`), so a link styled as a button is a `Link` with `buttonVariants`.
+- **Typed links may leave out search parameters**: `routeSearch` declares the validator input
+  as `Partial<T> & SearchSchemaInput`, so `Link to="/tasks"` type-checks and the defaults fill in.
+- **Accessible names match visible text** (WCAG 2.5.3): the account and workspace menu
+  triggers have no `aria-label` of their own.
+- **The axe scan excludes Base UI's focus guards** (`[data-base-ui-focus-guard]`): visually
+  hidden `aria-hidden` spans that hand the focus on; axe reports them as hidden focusable
+  elements while a select is open. Nothing else is excluded.
+- **The reference locale** is English; `localStorage.locale = "pl"` shows the Polish
+  dictionary (the e2e Polish run uses it). The template has no language switch.
+- **Products keep blocks in LF** (`web/src/components/blocks/** text eol=lf` in the common
+  `.gitattributes`): blocks are hashed into the lock like components.
+- **UX.md** has 43 rules in eight areas (`FORM`, `ACT`, `FEED`, `STATE`, `TABLE`, `FILTER`,
+  `NAV`, `TEXT`); GOV.UK rules are adapted (not quoted) with the OGL v3.0 attribution, Carbon
+  rules paraphrased; the source links were taken from the GOV.UK and Carbon index pages on
+  2026-12-01.

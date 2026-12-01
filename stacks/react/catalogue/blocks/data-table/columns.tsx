@@ -83,6 +83,7 @@ export function textColumn<TData extends RowData>(
   } as DataColumn<TData>;
 }
 
+/** How a number is shown: `percent` takes a fraction (0.05 → 5 %); for a value stored in per cent use `number` and say "(%)" in the header. */
 export type NumberStyle = "number" | "integer" | "percent" | { currency: string };
 
 function NumberCell({ value, kind }: { value: unknown; kind: NumberStyle }) {

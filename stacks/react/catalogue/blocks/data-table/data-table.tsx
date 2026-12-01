@@ -229,6 +229,7 @@ export function DataTable<TData extends RowData, TFilter extends string = never>
     onRowSelectionChange: setRowSelection,
     onColumnVisibilityChange: setColumnVisibility,
     enableMultiSort: false,
+    sortDescFirst: false, // every column sorts ascending first, then descending (UX-TABLE-07)
     autoResetPageIndex: false, // the page lives in the URL; the table falls back on its own
     enableRowSelection: Boolean(selection),
     manualSorting: props.mode === "server",

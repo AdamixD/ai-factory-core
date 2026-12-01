@@ -53,7 +53,7 @@ blocks, e2e, design rules); the skill is tested by evals.
 
 ## Phase 8: User Story 8 – agents (P2)
 
-- [ ] T026 [US8] Update `skills/af-ui/SKILL.md` (blocks and `UX.md` first, routes in `routes.tsx`, URL state, dictionaries) and `skills/af-ui/evals/evals.json` (list with filters, create form, settings section, missing date picker; Polish and English); run them in a product made by init and record results in `specs/063-design-system-catalogue/evals-results.md` (FR-011, SC-007)
+- [x] T026 [US8] Update `skills/af-ui/SKILL.md` (blocks and `UX.md` first, routes in `routes.tsx`, URL state, dictionaries) and `skills/af-ui/evals/evals.json` (list with filters, create form, settings section, missing date picker; Polish and English); run them in a product made by init and record results in `specs/063-design-system-catalogue/evals-results.md` (FR-011, SC-007)
 
 ## Phase 9: Polish and cross-cutting
 

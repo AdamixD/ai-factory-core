@@ -227,7 +227,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › selects the whole page and clears the selection on a new query
 
 ### UX-TABLE-07 Sort by one column
-**Rule:** Sorting MUST be chosen in the column header, by one column at a time, and announced with `aria-sort`.
+**Rule:** Sorting MUST be chosen in the column header, by one column at a time, ascending first, and announced with `aria-sort`.
 **Source:** Carbon Design System – Data table (paraphrased): https://carbondesignsystem.com/building-blocks/core/components/data-table
 **Implemented by:** `SortHeader` (data-table block)
 **Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › restores filters, sorting and the page from the URL

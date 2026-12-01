@@ -24,6 +24,7 @@ test("filters, sorting and the page survive a copied URL", async ({ page, contex
   await expect(page).toHaveURL(/page=2/);
 
   await expect(bodyRows(table)).toHaveCount(10); // rows of the previous page have left
+  await expect(bodyRows(table).first()).toContainText("TSK-");
   const url = page.url();
   const sort = await page.getByRole("columnheader", { name: /Estimate/ }).getAttribute("aria-sort");
   const firstCodes = await bodyRows(table).locator("td:nth-child(2)").allInnerTexts();
@@ -31,6 +32,7 @@ test("filters, sorting and the page survive a copied URL", async ({ page, contex
   await copy.goto(url);
   const copied = copy.getByRole("table", { name: "Tasks" });
   await expect(bodyRows(copied)).toHaveCount(10);
+  await expect(bodyRows(copied).first()).toContainText("TSK-"); // loaded, not the skeleton
   expect(await bodyRows(copied).locator("td:nth-child(2)").allInnerTexts()).toEqual(firstCodes);
   await expect(copy.getByRole("columnheader", { name: /Estimate/ })).toHaveAttribute("aria-sort", sort ?? "");
   await expect(copy.getByRole("button", { name: /^Status/ }).first()).toContainText("In progress");
