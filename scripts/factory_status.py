@@ -151,7 +151,7 @@ class BranchContext:
         self.outside: list[str] = []
         self.new_dirs: set[str] = set()
         self.problems: list[str] = []
-        self.base_missing = False
+        self.missing: str | None = None  # why the base cannot be used, when it cannot
 
 
 def read_branch() -> tuple[dict, BranchContext]:
@@ -166,13 +166,20 @@ def read_branch() -> tuple[dict, BranchContext]:
         branch["type"], branch["issue"] = match.group(1), int(match.group(2))
         branch["base"] = "main" if branch["type"] == "hotfix" else "develop"
     if branch["type"] and branch["type"] not in ("spike", "sync"):
+        # without a base ref or a merge base the changed paths, the path and the review are unknown:
+        # say so (gate base-missing, step no-base) instead of guessing
         context.base = base_ref(branch["base"])
-        context.base_missing = context.base is None
-        if context.base_missing:  # changed paths, path and review coverage are unknown: say so, do not guess
+        if context.base is None:
+            context.missing = (f"neither origin/{branch['base']} nor {branch['base']} exists: "
+                               f"run `git fetch origin {branch['base']}`")
             return branch, context
-        found = subprocess.run(["git", "merge-base", context.base, "HEAD"], capture_output=True, text=True) if context.base else None
-        context.start = found.stdout.strip() if found is not None and found.returncode == 0 else None
-        context.existing = path_rules.existing_spec_dirs(context.start) if context.start else set()
+        found = subprocess.run(["git", "merge-base", context.base, "HEAD"], capture_output=True, text=True)
+        if found.returncode != 0:
+            context.missing = (f"{context.base} and HEAD have no merge base (a shallow clone?): "
+                               f"fetch {branch['base']} with its history (`git fetch --unshallow`)")
+            return branch, context
+        context.start = found.stdout.strip()
+        context.existing = path_rules.existing_spec_dirs(context.start)
         changed = changed_paths(context.start)
         branch["changed"] = len(changed)
         context.outside, context.new_dirs, context.problems = path_rules.classify(changed, context.existing)
@@ -190,14 +197,12 @@ def base_ref(base: str | None) -> str | None:
     return None
 
 
-def changed_paths(start: str | None) -> list[str]:
+def changed_paths(start: str) -> list[str]:
     """Paths the branch's commits change against the merge base: what CI Spec artefacts sees (ADR-0019).
 
     Uncommitted files never change the path; spec artefacts and task checkboxes, by contrast,
     are read from the working tree, so the step follows the files an agent has just written.
     """
-    if start is None:
-        return []
     return sorted(path for path in git("diff", "--name-only", "--no-renames", start, "HEAD").splitlines() if path)
 
 
@@ -227,7 +232,7 @@ def read_feature(branch: dict, context: BranchContext) -> dict | None:
     }
 
 
-def read_review(path: Path, base: str | None) -> dict:
+def read_review(path: Path, base: str) -> dict:
     """The last round: whether it covers HEAD and its open P0/P1 findings (rules of check_review_record.py)."""
     sha, number, body = review_rules.last_round(path.read_text(encoding="utf-8"))
     if sha is None:
@@ -311,9 +316,8 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
     if roadmap["due"]:
         ids = ", ".join(item["id"] for item in roadmap["due"])
         gates.append(gate("clarification-due", "specify", f"needs-clarification item(s) {ids} reached their decide-at stage"))
-    if context.base_missing:
-        gates.append(gate("base-missing", "pr", f"neither origin/{branch['base']} nor {branch['base']} exists: run "
-                          f"`git fetch origin {branch['base']}`; until then the path, the feature and its review are unknown"))
+    if context.missing:
+        gates.append(gate("base-missing", "pr", f"{context.missing}; until then the path, the feature and its review are unknown"))
     if context.problems:
         more = f" (and {len(context.problems) - 1} more)" if len(context.problems) > 1 else ""
         gates.append(gate("spec-artefacts", "pr", f"CI Spec artefacts will fail: {context.problems[0]}{more}"))
@@ -348,8 +352,8 @@ def compute_step(state: dict) -> tuple[str, list[dict]]:
     if branch["type"] == "sync":
         return "sync", [step("af-merge", "merge the sync pull request when its checks pass")]
     if branch["path"] is None:
-        return "no-base", [step(f"git fetch origin {branch['base']}", f"{branch['base']} is not available locally, "
-                                "so the path, the feature and its review cannot be read")]
+        return "no-base", [step(f"git fetch origin {branch['base']}", f"{branch['base']} or its merge base with HEAD is not "
+                                "available locally, so the path, the feature and its review cannot be read (gate base-missing)")]
     pull = github["pull_request"]
     if pull and pull["state"] == "merged":
         return "done", [step("af-factory", f"pull request #{pull['number']} is merged; switch to develop for the next item")]

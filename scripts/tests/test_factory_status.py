@@ -486,6 +486,17 @@ class OtherBranches(Base):
         self.assertEqual((state["branch"]["path"], state["step"]), (None, "no-base"))
         self.assertEqual(self.gates(state), {"base-missing": "pr"})
 
+    def test_no_merge_base_is_a_gate(self) -> None:
+        self.p1()
+        self.git("switch", "-q", "--orphan", "docs/5-unrelated")  # empties the tree: a new profile
+        self.product()
+        self.write("docs/tech.md", "x\n")
+        self.commit("docs: #5 unrelated history")
+        state = self.state()
+        self.assertEqual((state["branch"]["changed"], state["branch"]["path"], state["step"]), (None, None, "no-base"))
+        self.assertEqual(self.gates(state), {"base-missing": "pr"})
+        self.assertIn("no merge base", state["gates"][0]["reason"])
+
     def test_hidden_files_in_incoming_are_not_sources(self) -> None:
         self.p1()
         self.write("docs/sources/incoming/.DS_Store", "x")

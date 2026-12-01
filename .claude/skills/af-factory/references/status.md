@@ -18,7 +18,7 @@ its definition, and a change of meaning bumps `schema`.
 | `roadmap` | `present`; `errors` (the messages of `check_roadmap.py`); `ready` (Now items in state `ready`: `id`, `issue` number or `null`); `due` (`needs-clarification` items whose `decide-at` stage is at or before Current: `id`, `decide_at`) |
 | `sources` | `registered` (rows of `docs/sources/README.md`), `incoming` (paths under `docs/sources/incoming/`); `null` in core |
 | `requirements` | `accepted` (FR rows `accepted`, `implemented` or `verified`), `proposed` (FR rows) |
-| `branch` | `name` (`null` when detached), `type` and `issue` from `<type>/<issue>-<slug>` (else `null`), `base` (`develop`; `main` for `hotfix`), `head` (short SHA, `null` before the first commit), `uncommitted` (lines of `git status --porcelain`), `changed` (the number of paths the branch's commits change against the merge base) and `path`: `lean` when every such path is under `docs/` (a `docs/` branch without commits yet too), else `full` – the rule of CI `Spec artefacts` (`classify` in `check_spec_artifacts.py`, ADR-0019); uncommitted files never change `path`; `changed` and `path` are `null` for `spike`, `sync`, without a work branch, and when the base branch does not exist locally |
+| `branch` | `name` (`null` when detached), `type` and `issue` from `<type>/<issue>-<slug>` (else `null`), `base` (`develop`; `main` for `hotfix`), `head` (short SHA, `null` before the first commit), `uncommitted` (lines of `git status --porcelain`), `changed` (the number of paths the branch's commits change against the merge base) and `path`: `lean` when every such path is under `docs/` (a `docs/` branch without commits yet too), else `full` – the rule of CI `Spec artefacts` (`classify` in `check_spec_artifacts.py`, ADR-0019); uncommitted files never change `path`; `changed` and `path` are `null` for `spike`, `sync`, without a work branch, and when the base branch or its merge base with HEAD is not available locally |
 | `feature` | `null`, or for a branch whose `path` is `full` with a spec directory (read from the working tree, so files just written count) `specs/<issue, 3 digits>-*` that is not on the merge base: `directory`; `artefacts` (`spec`, `plan`, `tasks`, `review`: booleans); `tasks` (`done`, `total` checkboxes of `tasks.md`); `review` (`null` without `review.md`, else `round`, `covers_head`, `blocking`: IDs of open P0/P1 findings of the last round) |
 | `step` | see Steps |
 | `next` | ordered list of `{"run", "why"}`: a skill (`af-*`), a Spec Kit command (`speckit-*`) or a shell command, and one sentence |
@@ -40,7 +40,7 @@ the changed paths do (ADR-0019).
 | `no-feature` | detached, or a branch outside `<type>/<issue>-<slug>` | `speckit-specify` (its hook creates the branch) |
 | `spike` | `spike/` | `af-adr`, `af-requirements` (never merged) |
 | `sync` | `sync/` | `af-merge` |
-| `no-base` | a work branch whose base (`origin/<base>`, `<base>`) does not exist locally | `git fetch origin <base>` |
+| `no-base` | a work branch whose base (`origin/<base>`, `<base>`) or merge base with HEAD is not available locally | `git fetch origin <base>` |
 | `done` | the branch's pull request is merged | `af-factory` (on `develop`) |
 | `lean` | `branch.path` is `lean`, whatever the branch type | `af-pr` |
 | `specify` | no feature directory | `af-grilling`, `speckit-specify` |
@@ -68,7 +68,7 @@ ran (ADR-0019 leaves that to review).
 | `id` | `blocks` | When |
 |---|---|---|
 | `incoming-sources` | `new-work` | a product has files in `docs/sources/incoming/` (hidden files such as `.DS_Store` do not count) |
-| `base-missing` | `pr` | neither `origin/<base>` nor `<base>` exists: `branch.path`, `feature` and the review are `null` and the step is `no-base` (`git fetch origin <base>`) |
+| `base-missing` | `pr` | neither `origin/<base>` nor `<base>` exists, or it has no merge base with HEAD (a shallow clone): `branch.path`, `feature` and the review are `null` and the step is `no-base` |
 | `not-lean` | `pr` | a `docs/` branch changes paths outside `docs/` and `specs/` without a new spec directory (it needs the full path) |
 | `spec-artefacts` | `pr` | the commits change a spec directory that exists on the base or a file directly under `specs/` (CI `Spec artefacts` will fail) |
 | `roadmap-invalid` | `new-work` | `roadmap.errors` is not empty |

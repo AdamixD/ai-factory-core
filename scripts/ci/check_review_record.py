@@ -128,11 +128,10 @@ def finding_problems(where: str, body: list[str]) -> list[str]:
     return problems
 
 
-def commits_after(sha: str, head: str, base: str | None, path: str) -> list[tuple[str, list[str]]]:
+def commits_after(sha: str, head: str, base: str, path: str) -> list[tuple[str, list[str]]]:
     """Non-merge commits after the reviewed SHA, not on the base, that change files other than the record."""
-    exclude = ["--not", base] if base else []
     found: list[tuple[str, list[str]]] = []
-    for commit in git("rev-list", "--no-merges", f"{sha}..{head}", *exclude).split():
+    for commit in git("rev-list", "--no-merges", f"{sha}..{head}", "--not", base).split():
         files = git("diff-tree", "--no-commit-id", "--name-only", "-r", commit).splitlines()
         others = [f for f in files if f != path]
         if others:
