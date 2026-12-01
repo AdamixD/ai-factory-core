@@ -123,3 +123,15 @@ Axes: spec, standards
 | R6-8 | P3 | spec | stacks/react/template/e2e/activity.spec.ts:7 | SC-004 | The server-mode copied-URL round trip never sorts. | fixed in `68563ee` |
 
 Verdict: blocked
+
+## Round 7 – 2026-12-01 – `063d1a7`
+
+Axes: spec, standards
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R7-1 | P2 | spec | stacks/react/template/src/app/routes.tsx:50 | FR-010, SC-002, Clarifications (app shell) | The app shell's navigation counters, context switcher, header actions and open account menu are supported but rendered by no page, showcase or test, so axe never scans them. | open |
+| R7-2 | P3 | standards | docs/tech.md:79 | II | The catalogue procedure regenerates only `tokens.css` (not `motion.ts`) and calls the patches motion patches only. | open |
+| R7-3 | P3 | standards | stacks/react/template/eslint.config.js:64 | ADR-0035 | The router lint message and `docs/tech.md:120` leave out `useNavigateTo`. | open |
+
+Verdict: pass with remarks
