@@ -204,10 +204,20 @@ function FormShell({
   );
 }
 
-function SubmitButton({ pending, disabled, children }: { pending: boolean; disabled?: boolean; children: ReactNode }) {
+function SubmitButton({
+  pending,
+  disabled,
+  describedBy,
+  children,
+}: {
+  pending: boolean;
+  disabled?: boolean;
+  describedBy?: string;
+  children: ReactNode;
+}) {
   const t = useMessages();
   return (
-    <Button type="submit" disabled={pending || disabled} aria-busy={pending || undefined}>
+    <Button type="submit" disabled={pending || disabled} aria-busy={pending || undefined} aria-describedby={describedBy}>
       {pending ? <Spinner data-icon="inline-start" aria-hidden /> : null}
       {pending ? t.form.saving : children}
     </Button>
@@ -274,6 +284,7 @@ export interface SettingsPageProps<TSchema extends z.ZodType<FieldValues, FieldV
 /** Settings: the same sections and validation; "Save changes" is enabled only after a change. */
 export function SettingsPage<TSchema extends z.ZodType<FieldValues, FieldValues>>({ savedMessage, label, children, ...options }: SettingsPageProps<TSchema>) {
   const t = useMessages();
+  const noChangesId = useId();
   const { form, formError, focusKey, guard, submit } = useFormPage(options);
   const onSubmit = submit((values) => {
     form.reset(values as never);
@@ -293,8 +304,17 @@ export function SettingsPage<TSchema extends z.ZodType<FieldValues, FieldValues>
             <Button variant="ghost" onClick={() => form.reset()}>
               {t.form.cancel}
             </Button>
-          ) : null}
-          <SubmitButton pending={form.formState.isSubmitting} disabled={!form.formState.isDirty}>
+          ) : (
+            // why "Save changes" is disabled (UX-ACT-05)
+            <span id={noChangesId} className="text-muted-foreground">
+              {t.form.noChanges}
+            </span>
+          )}
+          <SubmitButton
+            pending={form.formState.isSubmitting}
+            disabled={!form.formState.isDirty}
+            describedBy={form.formState.isDirty ? undefined : noChangesId}
+          >
             {t.form.saveChanges}
           </SubmitButton>
         </>

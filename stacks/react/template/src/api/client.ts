@@ -17,9 +17,10 @@ export async function request(path: string, init?: RequestInit): Promise<unknown
     ...init,
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
-  const body: unknown = response.status === 204 ? undefined : await response.json().catch(() => undefined);
   if (!response.ok) {
+    // the body of an error response is optional (a field error, a message); it may be absent
+    const body: unknown = await response.json().catch(() => undefined);
     throw new ApiError(response.status, `${init?.method ?? "GET"} ${path} failed with ${response.status}`, body);
   }
-  return body;
+  return response.status === 204 ? undefined : response.json();
 }

@@ -1,5 +1,6 @@
-// Polish texts of the catalogue blocks (ai-factory-core ADR-0036): product UI data, the
-// language exception of ADR-0023. Same keys as `en.ts` (a unit test compares them).
+// Polish texts of the catalogue blocks (ai-factory-core ADR-0036): product UI data, a language
+// exception recorded in ADR-0036 and AGENTS.md, like ADR-0023's for source material. Same keys
+// as `en.ts` (a unit test compares them).
 import type { Messages } from "./en";
 
 const plural = new Intl.PluralRules("pl");
@@ -10,8 +11,14 @@ const count = (n: number, one: string, few: string, many: string) => {
 };
 
 export const pl = {
-  shell: {
+  ui: {
     toggleSidebar: "Pokaż lub ukryj panel boczny",
+    sidebar: "Nawigacja",
+    switchToDark: "Włącz tryb ciemny",
+    switchToLight: "Włącz tryb jasny",
+    closeToast: "Zamknij powiadomienie",
+  },
+  shell: {
     breadcrumbs: "Ścieżka nawigacji",
     switchContext: "Zmień obszar roboczy",
     navigation: "Nawigacja",
@@ -68,6 +75,7 @@ export const pl = {
     saving: "Zapisywanie…",
     cancel: "Anuluj",
     saveChanges: "Zapisz zmiany",
+    noChanges: "Brak zmian do zapisania",
     saved: "Zmiany zapisane",
     unsavedTitle: "Wyjść bez zapisywania?",
     unsavedDescription: "Zmiany na tej stronie zostaną utracone, jeśli wyjdziesz teraz.",

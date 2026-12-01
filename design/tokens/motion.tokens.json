@@ -1,5 +1,5 @@
 {
-  "$description": "Motion tokens of the AI Factory organisation design system (DTCG 2025.10): three durations, three easing curves and two springs. Animate only transform and opacity; with reduced motion only opacity changes (ADR-0032, ADR-0036).",
+  "$description": "Motion tokens of the AI Factory organisation design system (DTCG 2025.10): three durations, three easing curves and two springs. Animate only transform and opacity, except the sidebar's width and the toast stack's height; with reduced motion only opacity changes (ADR-0032, ADR-0036).",
   "duration": {
     "instant": {
       "$type": "duration",

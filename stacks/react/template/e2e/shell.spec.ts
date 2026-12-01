@@ -76,15 +76,19 @@ test("keyboard focus is visible on every stop of the tasks page", async ({ page 
     await page.keyboard.press("Tab");
     // The focused element must look different from the same element without focus: its outline
     // or its ring (box-shadow) changes. A resting shadow alone does not count.
-    const visible = await page.evaluate(() => {
+    // Both looks are read after the state transition (duration-instant) has settled.
+    const visible = await page.evaluate(async () => {
       const element = document.activeElement as HTMLElement | null;
       if (!element || element === document.body) return true;
+      const settle = () => new Promise((resolve) => setTimeout(resolve, 200));
       const look = () => {
         const style = getComputedStyle(element);
         return `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} | ${style.boxShadow}`;
       };
+      await settle();
       const focused = look();
       element.blur();
+      await settle();
       const resting = look();
       element.focus({ focusVisible: true } as FocusOptions);
       return focused !== resting;

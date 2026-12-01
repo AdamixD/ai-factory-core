@@ -38,6 +38,7 @@ import {
   SidebarRail,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { UiLabelsProvider } from "@/components/ui/labels";
 import { ThemeProvider } from "@/components/ui/theme-provider";
 import { Toaster } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -56,14 +57,21 @@ export function AppProviders({ locale, children }: { locale: Locale; children: R
   return (
     <ThemeProvider>
       <LocaleProvider locale={locale}>
-        <MotionProvider>
-          <TooltipProvider>
-            <Toaster>{children}</Toaster>
-          </TooltipProvider>
-        </MotionProvider>
+        <ComponentLabels>
+          <MotionProvider>
+            <TooltipProvider>
+              <Toaster>{children}</Toaster>
+            </TooltipProvider>
+          </MotionProvider>
+        </ComponentLabels>
       </LocaleProvider>
     </ThemeProvider>
   );
+}
+
+/** The accessible names of catalogue components (sidebar, mode toggle, toast) in the locale. */
+function ComponentLabels({ children }: { children: ReactNode }) {
+  return <UiLabelsProvider labels={useMessages().ui}>{children}</UiLabelsProvider>;
 }
 
 export interface NavItem {
@@ -297,7 +305,7 @@ export function AppShell({ appName, context, contexts, onContextChange, nav, acc
       </Sidebar>
       <SidebarInset id="main-content" tabIndex={-1} className="outline-none">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
-          <SidebarTrigger className="-ml-1" aria-label={t.shell.toggleSidebar} />
+          <SidebarTrigger className="-ml-1" />
           <Crumbs />
           <div className="ml-auto flex items-center gap-1">
             {actions}

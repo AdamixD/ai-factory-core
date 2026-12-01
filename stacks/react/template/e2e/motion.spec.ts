@@ -50,10 +50,12 @@ test.describe("with reduced motion", () => {
     await page.getByRole("button", { name: "Open dialog" }).click();
     await expect(page.getByRole("dialog", { name: "Submit for approval?" })).toBeVisible();
     const dialog = await transformsDuring(page, DIALOG, () => page.keyboard.press("Escape"));
+    expect(dialog.length).toBeGreaterThan(0); // the dialog was sampled while it closed
     expect(dialog.every((value) => value === "none")).toBe(true);
     await page.getByRole("button", { name: "Open sheet" }).click();
     await expect(page.getByRole("dialog", { name: "FM-1042 Hydrating day cream" })).toBeVisible();
     const sheet = await transformsDuring(page, SHEET, () => page.keyboard.press("Escape"));
+    expect(sheet.length).toBeGreaterThan(0);
     expect(sheet.every((value) => value === "none")).toBe(true);
   });
 
@@ -66,6 +68,7 @@ test.describe("with reduced motion", () => {
     // sample every frame until the toast has closed by itself (Base UI's timeout is 5 s)
     const seen = await transformsDuring(page, '[data-slot="toast"]', () => expect(toast).toBeHidden({ timeout: 8_000 }), 100);
     // no frames in between: the toast is at rest, then (at most) at its off-screen end
+    expect(seen.length).toBeGreaterThan(0);
     expect(seen.length).toBeLessThanOrEqual(2);
   });
 

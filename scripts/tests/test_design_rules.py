@@ -183,7 +183,7 @@ class SeededViolations(unittest.TestCase):
         self.assertIn("not phrased with MUST", "\n".join(self.problems(text)))
 
     def test_a_quoted_string_that_is_not_a_test_title_fails(self) -> None:
-        # "Delete 2 tasks" is a string in form-page.test.tsx, not a test title
+        # "Create task" is a string in form-page.test.tsx (a button name), not a test title
         check = "unit: web/src/components/blocks/form-page/form-page.test.tsx › Create task"
         self.assertIn("no test titled", "\n".join(self.problems(RULE.format(check=check))))
 

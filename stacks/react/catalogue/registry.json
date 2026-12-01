@@ -345,6 +345,20 @@
       ]
     },
     {
+      "name": "labels",
+      "type": "registry:ui",
+      "title": "Labels",
+      "description": "UiLabelsProvider and useUiLabels: the accessible names catalogue components use (sidebar, mode toggle, toast close) in the product's language; AppProviders fills them, product code does not use it.",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "ui/labels.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "mode-toggle",
       "type": "registry:ui",
       "title": "Mode toggle",
@@ -354,6 +368,7 @@
       ],
       "registryDependencies": [
         "button",
+        "labels",
         "theme-provider"
       ],
       "files": [
@@ -521,6 +536,7 @@
       "registryDependencies": [
         "button",
         "input",
+        "labels",
         "separator",
         "sheet",
         "skeleton",
@@ -662,7 +678,8 @@
         "lucide-react"
       ],
       "registryDependencies": [
-        "button"
+        "button",
+        "labels"
       ],
       "files": [
         {
@@ -740,6 +757,7 @@
         "breadcrumb",
         "dropdown-menu",
         "i18n",
+        "labels",
         "mode-toggle",
         "motion",
         "navigation",

@@ -44,18 +44,21 @@ and the aesthetic rules of the identity were implicit.
   dialogs, sheets, page changes, table rows and the bulk action bar on two spring tokens
   (`spring.surface` 320 ms / bounce 0.16, `spring.small` 260 ms / 0.12, chosen in the motion
   lab), leaving on the exit curve; toasts and the sidebar stay on CSS with a `linear()` easing
-  generated from the same springs. **One exception to ADR-0032's "only transform and opacity
-  animate":** the sidebar collapses by animating its width (with its position, margins and
-  the menu buttons' size), as the shadcn sidebar does and as the maintainer chose in the motion
-  lab (spec 063, Clarifications); scaling it with a transform would distort its content. With
-  reduced motion it does not animate (only colours and opacity transition). Only the lazy `m` components under `LazyMotion strict` with
+  generated from the same springs. **Two exceptions to ADR-0032's "only transform and opacity
+  animate",** both kept from the shadcn components the maintainer chose in the motion lab (spec
+  063, Clarifications): the sidebar collapses by animating its width (with its position,
+  margins and the menu buttons' size), and the toast stack animates its height when it expands
+  on hover; scaling either with a transform would distort its content. With reduced motion
+  neither animates (only colours and opacity transition). Only the lazy `m` components under `LazyMotion strict` with
   `domMax`; the full `motion` component is banned by lint and by the bundle check; the motion
   chunk stays within 55 kB gzip (`npm run build`). With reduced motion no frame is moved or
   scaled. shadcn files changed for motion are changed by patches in
   `stacks/react/catalogue/patches/` that `postprocess.py` applies.
 - **Dictionaries:** blocks take every text from typed `en` and `pl` dictionaries with the same
   keys (a unit test), numbers and dates through `Intl`; the product chooses the locale once.
-  The Polish dictionary is product UI data: the language exception of ADR-0023.
+  The Polish dictionary is product UI data, a second language exception to constitution VIII
+  ("everything in English"), recorded here and in `AGENTS.md` as ADR-0023 recorded its own; the
+  constitution is not amended.
 - **UX standard:** `design/UX.md`, managed into products as `.factory/design/UX.md` and
   protected by the `Catalogue` job: rules `UX-<AREA>-<NN>`, each MUST-phrased with its source
   (GOV.UK adapted under OGL v3.0 with the attribution, Carbon paraphrased with links, or AI
@@ -100,8 +103,8 @@ and the aesthetic rules of the identity were implicit.
 
 ## More Information
 - Amends ADR-0031 (catalogue directories, item types and protected files) and ADR-0032 (the
-  motion scope broadened within its boundary – motion only inside the catalogue – and the one
-  layout animation of the sidebar's width).
+  motion scope broadened within its boundary – motion only inside the catalogue – and the two
+  layout animations: the sidebar's width and the toast stack's height).
 - Issue #63, spec `specs/063-design-system-catalogue/` (Clarifications, plan decisions 1–11,
   research R1–R6); visual spike and motion lab review pages linked in the spec.
 - Vault research "Piny katalogu UI v1 – TanStack Table, motion, formularze 2026-12-01"

@@ -95,6 +95,9 @@ test.describe("in Polish", () => {
     await expect(page.getByText("Strona 1 z 12")).toBeVisible();
     await expect(page.getByRole("button", { name: "Następna strona" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "pl");
+    // the names of the shell's components come from the dictionary too
+    await expect(page.getByRole("button", { name: "Pokaż lub ukryj panel boczny", exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Włącz tryb (ciemny|jasny)$/ })).toBeVisible();
     await expect(page.getByRole("table", { name: "Tasks" }).locator("tbody tr").first().locator("td").nth(6)).toHaveText(/\d{1,2} (sty|lut|mar|kwi|maj|cze|lip|sie|wrz|paź|lis|gru) \d{4}/);
     await expectAccessible(page, "Polish table");
   });

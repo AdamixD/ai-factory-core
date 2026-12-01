@@ -18,7 +18,7 @@ describe("TasksPage", () => {
   it("restores the filters from the address", async () => {
     renderApp('/tasks?status=%5B%22done%22%5D&priority=%5B%22high%22%5D');
     const table = await screen.findByRole("table", { name: "Tasks" });
-    await waitFor(() => expect(within(table).getAllByRole("row").length).toBeGreaterThan(1));
+    await waitFor(() => expect(within(table).getAllByRole("row")[1]).toHaveTextContent(/TSK-/)); // loaded, not the skeleton
     for (const row of within(table).getAllByRole("row").slice(1)) {
       expect(within(row).getByText("Done")).toBeInTheDocument();
       expect(within(row).getByText("High")).toBeInTheDocument();

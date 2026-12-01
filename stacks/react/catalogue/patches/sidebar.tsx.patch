@@ -1,0 +1,68 @@
+--- a/ui/sidebar.tsx
++++ b/ui/sidebar.tsx
+@@ -11,11 +11,11 @@
+ import {
+   Sheet,
+   SheetContent,
+-  SheetDescription,
+   SheetHeader,
+   SheetTitle,
+ } from "@/components/ui/sheet"
+ import { Skeleton } from "@/components/ui/skeleton"
++import { useUiLabels } from "@/components/ui/labels"
+ import {
+   Tooltip,
+   TooltipContent,
+@@ -161,6 +161,7 @@
+   collapsible?: "offcanvas" | "icon" | "none"
+ }) {
+   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
++  const labels = useUiLabels()
+ 
+   if (collapsible === "none") {
+     return (
+@@ -194,8 +195,7 @@
+           side={side}
+         >
+           <SheetHeader className="sr-only">
+-            <SheetTitle>Sidebar</SheetTitle>
+-            <SheetDescription>Displays the mobile sidebar.</SheetDescription>
++            <SheetTitle>{labels.sidebar}</SheetTitle>
+           </SheetHeader>
+           <div className="flex h-full w-full flex-col">{children}</div>
+         </SheetContent>
+@@ -255,6 +255,7 @@
+   ...props
+ }: React.ComponentProps<typeof Button>) {
+   const { toggleSidebar } = useSidebar()
++  const labels = useUiLabels()
+ 
+   return (
+     <Button
+@@ -270,22 +271,23 @@
+       {...props}
+     >
+       <PanelLeftIcon />
+-      <span className="sr-only">Toggle Sidebar</span>
++      <span className="sr-only">{labels.toggleSidebar}</span>
+     </Button>
+   )
+ }
+ 
+ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
+   const { toggleSidebar } = useSidebar()
++  const labels = useUiLabels()
+ 
+   return (
+     <button
+       data-sidebar="rail"
+       data-slot="sidebar-rail"
+-      aria-label="Toggle Sidebar"
++      aria-label={labels.toggleSidebar}
+       tabIndex={-1}
+       onClick={toggleSidebar}
+-      title="Toggle Sidebar"
++      title={labels.toggleSidebar}
+       className={cn(
+         "absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
+         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",

@@ -12,7 +12,7 @@ import {
 import { cn } from "cn";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { type ComponentProps, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MotionProvider, useMove } from "@/components/ui/motion";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -259,39 +259,46 @@ export function DataTable<TData extends RowData, TFilter extends string = never>
   const selectedRows = table.getSelectedRowModel().rows.map((row) => row.original);
   const columnCount = table.getVisibleLeafColumns().length;
 
+  // Every view of the body (loading, error, empty, no results, rows) is a child of one
+  // AnimatePresence, so a state gives way to the rows with motion (FR-006): a state view fades in
+  // and leaves at once (nothing stale stays on screen or in the DOM), and the rows enter on the
+  // small spring; only the first view after mounting is still.
+  const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: { duration: 0 } }, transition: spring.small };
   let body: ReactNode;
   if (failed) {
     body = (
-      <StateRow columns={columnCount}>
+      <StateRow key="state-error" columns={columnCount} motion={fade}>
         <ErrorState onRetry={props.mode === "client" ? props.onRetry : server.retry} />
       </StateRow>
     );
   } else if (loading) {
-    body = <LoadingRows columns={columnCount} rows={Math.min(url.size, visibleRows.length || 10)} label={t.states.loading} />;
-  } else if (!visibleRows.length) {
-    body = <StateRow columns={columnCount}>{filtered ? <NoResults onClear={reset} /> : empty}</StateRow>;
-  } else {
     body = (
-      <AnimatePresence initial={false} mode="popLayout">
-        {visibleRows.map((row) => (
-          <MotionRow
-            key={row.id}
-            data-state={row.getIsSelected() ? "selected" : undefined}
-            layout={reduceMotion ? false : "position"}
-            initial={{ opacity: 0, ...move({ y: -8 }) }}
-            animate={{ opacity: 1, ...move({ y: 0 }) }}
-            exit={{ opacity: 0, ...move({ x: 24 }), transition: exit }}
-            transition={spring.small}
-          >
-            {row.getVisibleCells().map((cell) => (
-              <TableCell key={cell.id} className={cell.column.columnDef.meta?.align === "end" ? "text-right" : undefined}>
-                <table.FlexRender cell={cell} />
-              </TableCell>
-            ))}
-          </MotionRow>
-        ))}
-      </AnimatePresence>
+      <LoadingRows key="state-loading" columns={columnCount} rows={Math.min(url.size, visibleRows.length || 10)} label={t.states.loading} motion={fade} />
     );
+  } else if (!visibleRows.length) {
+    body = (
+      <StateRow key={filtered ? "state-no-results" : "state-empty"} columns={columnCount} motion={fade}>
+        {filtered ? <NoResults onClear={reset} /> : empty}
+      </StateRow>
+    );
+  } else {
+    body = visibleRows.map((row) => (
+      <MotionRow
+        key={row.id}
+        data-state={row.getIsSelected() ? "selected" : undefined}
+        layout={reduceMotion ? false : "position"}
+        initial={{ opacity: 0, ...move({ y: -8 }) }}
+        animate={{ opacity: 1, ...move({ y: 0 }) }}
+        exit={{ opacity: 0, ...move({ x: 24 }), transition: exit }}
+        transition={spring.small}
+      >
+        {row.getVisibleCells().map((cell) => (
+          <TableCell key={cell.id} className={cell.column.columnDef.meta?.align === "end" ? "text-right" : undefined}>
+            <table.FlexRender cell={cell} />
+          </TableCell>
+        ))}
+      </MotionRow>
+    ));
   }
 
   return (
@@ -338,7 +345,11 @@ export function DataTable<TData extends RowData, TFilter extends string = never>
                 </TableRow>
               ))}
             </TableHeader>
-            <TableBody>{body}</TableBody>
+            <TableBody>
+              <AnimatePresence initial={false} mode="popLayout">
+                {body}
+              </AnimatePresence>
+            </TableBody>
           </Table>
         </MotionProvider>
       </div>
@@ -356,28 +367,35 @@ export function DataTable<TData extends RowData, TFilter extends string = never>
   );
 }
 
-function StateRow({ columns, children }: { columns: number; children: ReactNode }) {
+type RowMotion = Pick<ComponentProps<typeof MotionRow>, "initial" | "animate" | "exit" | "transition">;
+
+function StateRow({ columns, children, motion }: { columns: number; children: ReactNode; motion: RowMotion }) {
   return (
-    <TableRow className="hover:bg-transparent">
+    <MotionRow className="hover:bg-transparent" {...motion}>
       <TableCell colSpan={columns} className="p-0 whitespace-normal">
         {children}
       </TableCell>
-    </TableRow>
+    </MotionRow>
   );
 }
 
-function LoadingRows({ columns, rows, label }: { columns: number; rows: number; label: string }) {
+/** Skeleton rows in the shape of the table; the first cell announces the loading once. */
+function LoadingRows({ columns, rows, label, motion }: { columns: number; rows: number; label: string; motion: RowMotion }) {
   return (
     <>
       {Array.from({ length: rows }, (_, index) => (
-        <TableRow key={index} className="hover:bg-transparent">
+        <MotionRow key={`loading-${index}`} className="hover:bg-transparent" {...motion}>
           {Array.from({ length: columns }, (_, cell) => (
             <TableCell key={cell}>
-              {index === 0 && cell === 0 ? <span className="sr-only" role="status">{label}</span> : null}
+              {index === 0 && cell === 0 ? (
+                <span className="sr-only" role="status">
+                  {label}
+                </span>
+              ) : null}
               <Skeleton className="h-4 w-full max-w-32" />
             </TableCell>
           ))}
-        </TableRow>
+        </MotionRow>
       ))}
     </>
   );

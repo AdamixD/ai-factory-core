@@ -173,6 +173,7 @@ describe("SettingsPage", () => {
     );
     const save = screen.getByRole("button", { name: "Save changes" });
     expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription("No changes to save"); // the reason, next to it
     await user.click(screen.getByRole("switch", { name: "Daily digest" }));
     expect(save).toBeEnabled();
     await user.click(save);

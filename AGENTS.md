@@ -44,9 +44,9 @@ through `af-triage` (ADR-0034).
   `stacks/react/catalogue/styles/tokens.css` and `motion.ts` and run the template
   smoke. A product never edits its copy; it requests the change here.
 - Test files that stand for source material (for example `skills/af-intake/evals/`)
-  may be Polish: the language exception of ADR-0023; so is the Polish dictionary of
-  the catalogue blocks (`stacks/react/catalogue/blocks/i18n/pl.ts`, product UI data,
-  ADR-0036).
+  may be Polish: the language exception of ADR-0023. The Polish dictionary of the
+  catalogue blocks (`stacks/react/catalogue/blocks/i18n/pl.ts`) is Polish too: product UI
+  data, a second exception recorded in ADR-0036.
 - Changes go through Spec Kit, every step: specify → clarify → plan → tasks →
   analyze → implement, on a branch `<type>/<issue>-<slug>` from `develop`; the new
   spec directory has `spec.md`, `plan.md` and `tasks.md`. Lean path (ADR-0019): a

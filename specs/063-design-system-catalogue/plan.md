@@ -241,6 +241,12 @@ rebase on `develop` after #65 merges (shared docs, ID check) → `af-pr`.
 - **No console warning above 1,000 rows in client mode** (plan decision 4): GR-LOG-002 allows
   diagnostics only through the configured logger and the stack has no browser logger, so the
   limit is a rule of the UX standard (UX-TABLE-05, reviewed) and a note on the `data` property.
+- **State views and content share one `AnimatePresence`** in the data table body: a state view
+  (loading, error, empty, no results) fades in and leaves at once, and the rows enter on the
+  small spring; `StateTransition` (states block) does the same for a region, on the spring.
+- **Accessible names of catalogue components follow the locale**: `ui/labels.tsx` (written in
+  core) holds them, `AppProviders` fills them from the dictionary, and patches make the sidebar
+  and the toast use them (the mode toggle is core's own file).
 - **`SettingsPage` lives in `form-page/form-page.tsx`** next to `FormPage` (T018 named a
   `settings-page.tsx`): both share the form machinery.
 - **The showcase renders the blocks too** (data table, form page, route views) and its e2e test

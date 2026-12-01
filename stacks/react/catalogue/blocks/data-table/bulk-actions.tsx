@@ -41,18 +41,24 @@ export function BulkActionBar<TData extends RowData>({
   const [asking, setAsking] = useState<BulkAction<TData> | null>(null);
   const [running, setRunning] = useState(false);
 
-  async function run(action: BulkAction<TData>) {
+  /** Runs the action and reports the result; true when it succeeded. */
+  async function run(action: BulkAction<TData>): Promise<boolean> {
     setRunning(true);
     try {
-      const result = await action.run(rows);
-      toast.add({ title: result, type: "success" });
+      toast.add({ title: await action.run(rows), type: "success" });
       onClear();
-    } catch (error) {
+      return true;
+    } catch {
       toast.add({ title: t.table.bulkFailed, type: "error" });
-      throw error;
+      return false;
     } finally {
       setRunning(false);
     }
+  }
+
+  /** The confirmation dialog stays open (and says so) when the action fails. */
+  async function runConfirmed(action: BulkAction<TData>) {
+    if (!(await run(action))) throw new Error(`${action.label} failed`);
   }
 
   const confirmation = asking?.confirm?.(rows);
@@ -82,7 +88,7 @@ export function BulkActionBar<TData extends RowData>({
                   size="sm"
                   disabled={running}
                   className={action.destructive ? "text-destructive" : undefined}
-                  onClick={() => (action.confirm ? setAsking(action) : void run(action).catch(() => undefined))}
+                  onClick={() => (action.confirm ? setAsking(action) : void run(action))}
                 >
                   {action.icon ? <action.icon data-icon="inline-start" /> : null}
                   {action.label}
@@ -103,7 +109,7 @@ export function BulkActionBar<TData extends RowData>({
           description={confirmation.description}
           confirmLabel={confirmation.confirmLabel}
           destructive={asking.destructive}
-          onConfirm={() => run(asking)}
+          onConfirm={() => runConfirmed(asking)}
         />
       ) : null}
     </MotionProvider>

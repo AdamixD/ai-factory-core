@@ -224,7 +224,8 @@ their contrast.
 - Do keep text contrast at least 4.5:1 and the focus ring at least 3:1 in both modes
   (checked by the stack's token tests).
 - Do animate only transform and opacity, with the motion tokens; respect reduced motion. The
-  one exception is the sidebar's width when it collapses (ADR-0036).
+  exceptions are the sidebar's width when it collapses and the toast stack's height when it
+  expands (ADR-0036).
 - Don't add product tokens: a missing colour or status is a change here, for every
   application.
 
@@ -270,7 +271,7 @@ those of a product (`web/…`).
 **Checked by:** unit: web/eslint.rules.test.ts › another icon set; unit: web/eslint.rules.test.ts › rejects an icon-only button without an accessible name (E7); e2e: web/e2e/catalogue.spec.ts › every catalogue component and block passes axe in each state; review (#61)
 
 ### E8 Purposeful motion
-**Rule:** State changes MUST use the motion tokens; surfaces, rows and page changes MUST move on the organisation springs inside the catalogue only; only transform and opacity MUST animate, except the sidebar's width when it collapses; with reduced motion nothing MUST move, scale or slide; every interactive element MUST show a visible focus indicator.
+**Rule:** State changes MUST use the motion tokens; surfaces, rows and page changes MUST move on the organisation springs inside the catalogue only; only transform and opacity MUST animate, except the sidebar's width and the toast stack's height; with reduced motion nothing MUST move, scale or slide; every interactive element MUST show a visible focus indicator.
 **Implemented by:** `tokens/motion.tokens.json`, `web/src/styles/motion.ts`, `MotionProvider`, the motion patches of dialog, alert dialog and sheet.
 **Checked by:** e2e: web/e2e/motion.spec.ts › the dialog, the sheet and the rows move in; e2e: web/e2e/motion.spec.ts › the dialog, the sheet and the rows appear without moving; e2e: web/e2e/motion.spec.ts › the dialog and the sheet close without moving; e2e: web/e2e/shell.spec.ts › keyboard focus is visible on every stop of the tasks page; unit: web/bundle.rules.test.ts › fails when the full motion component is bundled; review (#61)
 

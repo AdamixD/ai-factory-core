@@ -8,8 +8,14 @@ const count = (n: number, one: string, other: string) =>
   `${n.toLocaleString("en")} ${plural.select(n) === "one" ? one : other}`;
 
 export const en = {
-  shell: {
+  ui: {
     toggleSidebar: "Toggle sidebar",
+    sidebar: "Navigation",
+    switchToDark: "Switch to dark mode",
+    switchToLight: "Switch to light mode",
+    closeToast: "Close toast",
+  },
+  shell: {
     breadcrumbs: "Breadcrumbs",
     switchContext: "Switch workspace",
     navigation: "Navigation",
@@ -66,6 +72,7 @@ export const en = {
     saving: "Saving…",
     cancel: "Cancel",
     saveChanges: "Save changes",
+    noChanges: "No changes to save",
     saved: "Changes saved",
     unsavedTitle: "Leave without saving?",
     unsavedDescription: "The changes on this page are lost if you leave now.",

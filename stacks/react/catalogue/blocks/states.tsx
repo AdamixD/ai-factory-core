@@ -4,9 +4,9 @@ import * as m from "motion/react-m";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { MotionProvider } from "@/components/ui/motion";
+import { MotionProvider, useMove } from "@/components/ui/motion";
 import { Skeleton } from "@/components/ui/skeleton";
-import { duration, easing } from "@/styles/motion";
+import { duration, easing, spring } from "@/styles/motion";
 import { useMessages } from "./i18n";
 import { ButtonLink, useReloadRoute } from "./navigation";
 
@@ -136,19 +136,20 @@ export function RouteError({ reset }: { error: unknown; reset: () => void }) {
 }
 
 /**
- * Cross-fades between the states of a region (loading, error, empty, content), keyed by
- * `state`: the new view fades in after the old one fades out; with reduced motion too, as only
- * opacity changes.
+ * Switches between the states of a region (loading, error, empty, content), keyed by `state`:
+ * the old view fades out quickly, the new one enters on the small spring; with reduced motion
+ * only the opacity changes.
  */
 export function StateTransition({ state, children, className }: { state: string; children: ReactNode; className?: string }) {
+  const move = useMove();
   return (
     <MotionProvider>
       <AnimatePresence mode="wait" initial={false}>
         <m.div
           key={state}
           className={className}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1, transition: { duration: duration.surface, ease: easing.enter } }}
+          initial={{ opacity: 0, ...move({ y: 4 }) }}
+          animate={{ opacity: 1, ...move({ y: 0 }), transition: spring.small }}
           exit={{ opacity: 0, transition: { duration: duration.instant, ease: easing.exit } }}
         >
           {children}

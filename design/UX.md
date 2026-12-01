@@ -100,7 +100,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Checked by:** review (#61)
 
 ### UX-FORM-12 Save settings only after a change
-**Rule:** On a settings page "Save changes" MUST be enabled only after a change, and a successful save MUST be confirmed by a toast.
+**Rule:** On a settings page "Save changes" MUST be enabled only after a change, with "No changes to save" next to it until then (UX-ACT-05), and a successful save MUST be confirmed by a toast.
 **Source:** AI Factory
 **Implemented by:** `SettingsPage` (form-page block)
 **Checked by:** unit: web/src/components/blocks/form-page/form-page.test.tsx › enables saving only after a change and confirms the save by a toast; e2e: web/e2e/settings.spec.ts › settings are saved after a change
