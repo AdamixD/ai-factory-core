@@ -26,11 +26,23 @@ Axes: spec, standards, ui
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | specs/070-catalogue-states/tasks.md:31 | AC US2/3 | The re-render step's outcome and job-summary line have no test and no recorded check; only the "baselines uploaded" branch ran in CI. | open |
-| R2-2 | P2 | standards | docs/adr/ADR-0037-ui-review-and-quality-gates.md:152 | VII | The bullet states "at most 250" and then "the limit is 25"; a reader must work out which limit is current. | open |
-| R2-3 | P3 | standards | stacks/react/managed/ci.yml:88 | – | The two copies of the render step differ: only core's has the "no test-results" guard, so a product run that failed before a comparison reports "the re-render failed". | open |
-| R2-4 | P3 | spec | design/UX.md:184 | FR-007 | UX-STATE-04 "Checked by" omits the two Polish unit tests, and its new entries break the grouping (unit, then e2e). | open |
-| R2-5 | P3 | spec | specs/070-catalogue-states/plan.md:55 | V | The Constitution Check says "no skill change"; the range edits `skills/af-ui/SKILL.md` (R1-6) and the plan does not list it. | open |
-| R2-6 | P3 | ui | stacks/react/catalogue/blocks/form-page/form-page.tsx:345 | UX-STATE-03 | The settings page moves about 15 px when the form arrives; the doc comment promises it "does not move". | open |
+| R2-1 | P1 | spec | specs/070-catalogue-states/tasks.md:31 | AC US2/3 | The re-render step's outcome and job-summary line have no test and no recorded check; only the "baselines uploaded" branch ran in CI. | fixed in `5ec50df` |
+| R2-2 | P2 | standards | docs/adr/ADR-0037-ui-review-and-quality-gates.md:152 | VII | The bullet states "at most 250" and then "the limit is 25"; a reader must work out which limit is current. | fixed in `5ec50df` |
+| R2-3 | P3 | standards | stacks/react/managed/ci.yml:88 | – | The two copies of the render step differ: only core's has the "no test-results" guard, so a product run that failed before a comparison reports "the re-render failed". | fixed in `5ec50df` |
+| R2-4 | P3 | spec | design/UX.md:184 | FR-007 | UX-STATE-04 "Checked by" omits the two Polish unit tests, and its new entries break the grouping (unit, then e2e). | fixed in `5ec50df` |
+| R2-5 | P3 | spec | specs/070-catalogue-states/plan.md:55 | V | The Constitution Check says "no skill change"; the range edits `skills/af-ui/SKILL.md` (R1-6) and the plan does not list it. | fixed in `5ec50df` |
+| R2-6 | P3 | ui | stacks/react/catalogue/blocks/form-page/form-page.tsx:345 | UX-STATE-03 | The settings page moves about 15 px when the form arrives; the doc comment promises it "does not move". | fixed in `5ec50df` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-01 – `5ec50df`
+
+Axes: spec, standards, ui
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | .github/workflows/ci.yml:106 | – | Under `bash -eo pipefail`, `find e2e/__screenshots__` fails when the directory is missing, so the step stops before writing `images=` and the summary line; the same in `stacks/react/managed/ci.yml`. | open |
+| R3-2 | P3 | ui | stacks/react/template/e2e/__screenshots__/states.spec.ts/polish-tasks-error-light.png | UX-TEXT-01 | The Polish error baselines show the block texts in Polish and the reference application's own labels in English (as R6-19 of #61). | open |
+| R3-3 | P3 | ui | stacks/react/template/e2e/tasks.spec.ts:85 | – | In "after delete" the toast covers the right half of the footer; only the asserted row count is visible. | open |
+
+Verdict: pass with remarks
