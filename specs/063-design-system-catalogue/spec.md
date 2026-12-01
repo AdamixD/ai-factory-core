@@ -84,6 +84,17 @@ ADR-0036 and FR-23 (proposed).
   ADR-0034, FR-21 and FR-22 are taken by the parallel pull request for #65 (F1.4 PR 4); if
   `develop` has other new IDs when this pull request is opened, these move to the next free ones.
 
+### Session 2026-12-01 (motion lab, after the plan)
+
+- Q: Toast and sidebar on CSS while the other surfaces use `motion`? The maintainer asked for a
+  "wow" effect that still works correctly; a live motion lab (real catalogue components in CSS,
+  token-curve and spring modes, reduced motion; https://claude.ai/artifact/C3JwVUprn67B2kGqRJWtve)
+  was published to judge it. → A: Spring character: surfaces, rows, the bulk action bar, page
+  change and state changes enter with a spring (visual duration about 0.3 s, slight bounce) and
+  leave quickly on the exit curve. Toast and sidebar stay on CSS (Base UI's stack, expand on hover
+  and swipe; the sidebar's width transition), tuned to the same spring. The organisation motion
+  tokens gain spring tokens; the CSS spring easing is generated from them.
+
 ### Session 2026-12-01 (clarify)
 
 - Q: Does the data table's server mode prescribe the shape of the product's list endpoint? → A:
@@ -346,9 +357,11 @@ in the other language; number and date formats follow the locale; dictionaries h
   `src/app/routes.tsx`; the catalogue MUST provide the adapters (link, URL state, parameters) and
   the route-level pending, error and not-found views; lint MUST forbid importing the router
   outside `src/app/routes.tsx` and the catalogue.
-- **FR-006**: Catalogue components and blocks MUST animate surfaces, toasts, the sidebar, page
-  changes and list rows with `motion` using only the lazy-strict API, the motion tokens and
-  reduced motion from the user's setting; a build test MUST enforce the motion budget.
+- **FR-006**: Catalogue components and blocks MUST animate dialogs, alert dialogs, sheets, page
+  changes, list and table rows, the bulk action bar and state changes with `motion` using only
+  the lazy-strict API, the motion tokens (including new spring tokens) and reduced motion from
+  the user's setting; toasts and the sidebar MUST animate in CSS with an easing generated from the
+  same spring tokens; a build test MUST enforce the motion budget.
 - **FR-007**: Blocks MUST take every visible text from typed `en` and `pl` dictionaries and format
   numbers and dates with `Intl` for the locale chosen in the app shell; unit tests MUST prove the
   dictionaries have the same keys.

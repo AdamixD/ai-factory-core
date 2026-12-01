@@ -94,22 +94,27 @@ Re-checked after design: no change.
    (`FormInput`, `FormSelect`, `FormCheckbox`, `FormSwitch`, `FormRadioGroup`, `FormTextarea`)
    wrap the catalogue controls with `Field`, `FieldLabel`, `FieldDescription`, `FieldError` and
    "(optional)" for optional fields.
-6. **Motion.** One `MotionProvider` (`LazyMotion features={domMax} strict`, `MotionConfig
-   reducedMotion="user"`) in the app shell; transitions take durations and curves from the
-   motion tokens (generated `src/styles/motion.ts` by `tokens.mjs`, beside `tokens.css`).
-   Animated with `motion`: dialog, alert dialog and sheet (enter and exit; centred without
-   transforms, R4), page change (fade with a small rise, keyed by route), data table rows (enter,
-   exit, layout when rows are added, removed or reordered), the bulk action bar and the switch
-   between a state view and content. **Kept on CSS with the tokens**: toast (Base UI owns its
-   stacking and swipe transforms) and the sidebar (width transition), dropdowns, selects,
-   tooltips and popovers (fast layers). This narrows the maintainer's "broader" choice by toast
-   and sidebar for the technical reason in R4; animating them with `motion` would replace Base
-   UI's toast transforms and animate the page layout on every collapse. A shadcn file changed
-   for motion is changed by a patch in `catalogue/patches/` that `postprocess.py` applies after
-   the CLI copy (upgrade = re-run CLI, re-apply, read the diff). A lint rule forbids importing
-   the `motion` component (only `m`, `LazyMotion`, `AnimatePresence`, `MotionConfig`,
-   `useReducedMotion` and the features) even in the catalogue; `scripts/check-bundle.mjs`, part
-   of `npm run build`, fails when the motion chunk exceeds 55 kB gzip.
+6. **Motion (spring character, maintainer's choice in the motion lab).** One `MotionProvider`
+   (`LazyMotion features={domMax} strict`, `MotionConfig reducedMotion="user"`) in the app shell.
+   `design/tokens/motion.tokens.json` gains two spring tokens, `spring.surface` (visual duration
+   320 ms, bounce 0.16) and `spring.small` (260 ms, 0.12), as DTCG `duration` and `number`
+   tokens. `tokens.mjs` generates `src/styles/motion.ts` (catalogue file: durations, curves and
+   springs for `motion`) and adds `--ease-spring-surface` and `--ease-spring-small` to
+   `tokens.css` as CSS `linear()` easings sampled from the same damped spring (`motion`'s
+   visual-duration and bounce parameterisation; a unit test compares the samples with `motion`'s
+   own spring generator). Animated with `motion`, entering on the spring and leaving on the exit
+   curve: dialog, alert dialog and sheet (centred without transforms, R4), page change (fade with
+   a small rise, keyed by route), data table rows (enter, exit, position layout when rows are
+   added, removed or reordered), the bulk action bar and the switch between a state view and
+   content. **On CSS with the spring easing**: toast (Base UI's stack, expand on hover and
+   swipe) and the sidebar (width transition); dropdowns, selects, tooltips and popovers keep the
+   fast curves. A shadcn file changed for motion is changed by a patch in `catalogue/patches/`
+   that `postprocess.py` applies after the CLI copy (upgrade = re-run CLI, re-apply, read the
+   diff). A lint rule forbids importing the `motion` component (only `m`, `LazyMotion`,
+   `AnimatePresence`, `MotionConfig`, `useReducedMotion` and the features) even in the
+   catalogue; `scripts/check-bundle.mjs`, part of `npm run build`, fails when the motion chunk
+   exceeds 55 kB gzip. With reduced motion, springs and transforms collapse to opacity (motion's
+   `reducedMotion`, and the existing reduced-motion block of `tokens.css` for CSS).
 7. **Dictionaries and formats.** `blocks/i18n/en.ts` (type `Messages` derived from it) and
    `blocks/i18n/pl.ts` (`satisfies Messages`); `LocaleProvider locale="en" | "pl"` in the app
    shell; `useMessages()` and `useFormat()` (`Intl.NumberFormat`, `Intl.DateTimeFormat`, plural
@@ -140,7 +145,7 @@ Re-checked after design: no change.
     (options: TanStack Router, React Router 7, none; consequences, reversal cost, revisit
     trigger). ADR-0036 *Catalogue v1: Operate blocks and the UX standard* (blocks managed,
     libraries behind the catalogue, react-hook-form, TanStack Table, motion scope within
-    ADR-0032's boundary with toast and sidebar on CSS, dictionaries with the language exception,
+    ADR-0032's boundary with spring tokens and toast and sidebar on a CSS spring easing, dictionaries with the language exception,
     `UX.md` and E1–E10 with checks, sources and licences). FR-23 (proposed): products with a UI
     follow `UX.md`; the catalogue implements and the checks enforce its automated rules.
 
