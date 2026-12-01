@@ -34,9 +34,12 @@ evals.
 ## Phase 5: Verification
 
 - [x] T015 Run the evals of `af-factory` and `af-triage` in fresh fixture products with sub-agents that see only the product directory; record the results in `specs/065-router-status-triage/evals-results.md` (SC-003, SC-004)
-- [ ] T016 Run every check in `AGENTS.md`, Init smoke (`factory_init.py --product smoke --ui none` with network, then the product's checks and `factory_status.py --offline`) and Template smoke locally (SC-006)
+- [x] T016 Run every check in `AGENTS.md`, Init smoke (`factory_init.py --product smoke --ui none` with network, then the product's checks and `factory_status.py --offline`) and Template smoke locally (SC-006)
 - [ ] T017 Review with `af-code-review`; record the round in `specs/065-router-status-triage/review.md`; fix P0/P1 findings and review again
 - [ ] T018 Prepare the pull request with `af-pr`; push and open it only on the maintainer's yes
+
+T017 and T018 complete with the last review round and the pull request; they are
+checked in the commit before the last round, so that round covers the final HEAD.
 
 ## Dependencies
 
