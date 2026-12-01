@@ -96,6 +96,7 @@ always present, printed with sorted keys and two-space indentation:
 | on `develop` or `main` | `no-feature` | by profile, see below |
 | type `spike` | `spike` | `af-adr` or `af-requirements` for the outcome; never merged |
 | type `sync` | `sync` | `af-merge` when checks pass |
+| base branch missing locally (after review round 8) | `no-base` | `git fetch origin <base>` |
 | pull request merged (checked before the lean and full-path rows, review round 3) | `done` | `af-factory` on `develop` for the next item |
 | every changed path under `docs/` (or a `docs/` branch without changes; ADR-0019, amended after review round 1) | `lean` | `af-pr` (lean description) |
 | no feature directory | `specify` | `af-grilling` (feature), `speckit-specify` |
@@ -123,10 +124,10 @@ rule of `check_review_record.py`, applied to the working repository).
 
 | `id` | `blocks` | When |
 |---|---|---|
-| `incoming-sources` | `new-work` | a product has files in `docs/sources/incoming/` |
+| `incoming-sources` | `new-work` | a product has files in `docs/sources/incoming/` (hidden files excluded after review round 7) |
 | `not-lean` | `pr` | a `docs/` branch whose commits change paths outside `docs/` and `specs/` without a new spec directory (added after review round 1, narrowed after round 6) |
 | `spec-artefacts` | `pr` | the commits change a spec directory on the base or a file directly under `specs/` (added after review round 4) |
-| `base-missing` | `pr` | neither `origin/<base>` nor `<base>` exists, so the path and the review coverage cannot be computed (added after review round 7) |
+| `base-missing` | `pr` | neither `origin/<base>` nor `<base>` exists: path, feature and review are `null` and the step is `no-base` (added after review rounds 7 and 8) |
 | `roadmap-invalid` | `new-work` | `check_roadmap` reports errors |
 | `clarification-due` | `specify` | a `needs-clarification` item's `decide-at` is reached |
 | `not-in-roadmap` | `specify` | a product `feat/` branch whose issue no roadmap item names |
@@ -141,7 +142,8 @@ change request) stay in the skill.
 
 `gh pr view <branch> --json number,state,statusCheckRollup` (after review round 7:
 `gh pr list --head <branch> --state all --limit 1 --json number,state,statusCheckRollup`,
-so no message is parsed; a missing base is the gate `base-missing`),
+so no message is parsed; a missing base is the gate `base-missing`). The `af-roadmap`
+eval stub filters `pr list` by `--head` for this (review round 7),
 `gh pr list --state open --json number --limit 200`,
 `gh issue list --state open --json number --limit 200`, each with a 20 s timeout.
 `gh` missing, not authenticated, or any call failing → `available: false` with the

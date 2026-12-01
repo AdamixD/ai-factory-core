@@ -245,17 +245,18 @@ behaviour of stories 1–3 does not depend on it.
   skill, computed by fixed rules from the facts in FR-002, for the full path,
   the lean path (decided by the changed paths, ADR-0019), spikes and work without
   a branch.
-- **FR-004**: The state MUST include gate flags with a reason each: unprocessed
-  files in `docs/sources/incoming/`, roadmap errors, roadmap items needing
-  clarification whose decision stage has been reached, a feature branch whose
-  issue is not in the roadmap (products), a pull request without a review round
-  covering HEAD or with open P0 or P1 findings, and failing checks of the open
-  pull request; after review rounds 1, 4 and 6 also a `docs/` branch whose
-  commits change paths outside `docs/` and `specs/` without a new spec directory,
-  and commits that change a spec directory on the
-  base or a file directly under `specs/` (both fail CI `Spec artefacts`); after
-  round 7 a base branch that does not exist locally (hidden files in
-  `docs/sources/incoming/` do not count as sources).
+- **FR-004**: The state MUST include gate flags with a reason each:
+  unprocessed files in `docs/sources/incoming/` (hidden files such as
+  `.DS_Store` do not count); roadmap errors; roadmap items needing clarification
+  whose decision stage has been reached; a feature branch whose issue is not in
+  the roadmap (products); a `docs/` branch whose commits change paths outside
+  `docs/` and `specs/` without a new spec directory; commits that change a spec
+  directory on the base or a file directly under `specs/` (both fail CI `Spec
+  artefacts`); a base branch that does not exist locally (then the path, the
+  feature and its review are reported as unknown); a pull request without a
+  review round covering HEAD or with open P0 or P1 findings; and failing checks
+  of the open pull request. (The gates after the roadmap ones were added in
+  review rounds 1, 4, 6 and 7.)
 - **FR-005**: With GitHub available, the state MUST include the current branch's
   pull request (number, state, check summary) and the number of open pull
   requests; without it, or with `--offline`, it MUST report GitHub as
@@ -303,7 +304,7 @@ behaviour of stories 1–3 does not depend on it.
   spec directory and the artefacts present.
 - **Step**: the position of a feature on its path (`specify`, `clarify-plan`,
   `tasks`, `analyze-implement`, `implement`, `review`, `pr`, `ci`, `merge`, `done`,
-  plus `lean`, `spike`, `sync` and `no-feature`).
+  plus `lean`, `spike`, `sync`, `no-base` and `no-feature`).
 - **Gate**: a named condition that blocks a step, with its reason.
 - **Defect**: a bug that violates an FR: reproduction, expected behaviour (the
   FR), cause, regression test.

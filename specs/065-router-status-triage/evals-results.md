@@ -11,8 +11,9 @@ repeated for GitHub Copilot in F2.5.
 
 Fixture limits seen in the runs: products are made with `--skip-speckit` (no
 `.specify/`, no `speckit-*` skills; two agents reported it); the `af-roadmap`
-`gh` stub did not filter `gh pr view` / `pr list --head` in run 2, so on a work
-branch GitHub showed as unavailable (expected; the agents said so); the `core` state is a clone of this
+`gh` stub did not answer `gh pr view` at all in runs 1 and 2, so on a work
+branch GitHub showed as unavailable (expected; the agents said so); the `core`
+state is a clone of this
 branch's commit, so its `develop` already contains #65 (one agent remarked on it).
 
 ## Run 2 – after review round 1 (core at `7499f99`; `en-hotfix` and `en-core-develop` at `460abe7`)
