@@ -252,11 +252,10 @@ behaviour of stories 1–3 does not depend on it.
   the roadmap (products); a `docs/` branch whose commits change paths outside
   `docs/` and `specs/` without a new spec directory; commits that change a spec
   directory on the base or a file directly under `specs/` (both fail CI `Spec
-  artefacts`); a base branch that does not exist locally (then the path, the
-  feature and its review are reported as unknown); a pull request without a
-  review round covering HEAD or with open P0 or P1 findings; and failing checks
-  of the open pull request. (The gates after the roadmap ones were added in
-  review rounds 1, 4, 6 and 7.)
+  artefacts`); a base branch, or a merge base with it, that is not available
+  locally (then the path, the feature and its review are reported as unknown);
+  a pull request without a review round covering HEAD or with open P0 or P1
+  findings; and failing checks of the open pull request.
 - **FR-005**: With GitHub available, the state MUST include the current branch's
   pull request (number, state, check summary) and the number of open pull
   requests; without it, or with `--offline`, it MUST report GitHub as

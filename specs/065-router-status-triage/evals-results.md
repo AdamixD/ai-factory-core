@@ -82,3 +82,8 @@ again (below).
 | Case | Language | Date | State | Result | Evidence |
 |---|---|---|---|---|---|
 | en-step-after-plan | en | 2026-12-01 | p1-plan | pass | branch, `specs/003-raw-material-catalogue/`, step `tasks`, `/speckit-tasks`, then analyze (not to be skipped) and implement; clarify judged done from the spec's Clarifications; GitHub reachable with no pull request for the branch; noted the missing Spec Kit install of the fixture; `tasks.md` not written, nothing created |
+
+Review rounds 8 and 9 made a missing base or merge base explicit (`changed`,
+`path`, `feature` `null`, step `no-base`, gate `base-missing`). Every eval state
+creates its work branch from a local `develop` with a bare `origin` (and `main`
+for `en-hotfix`), so the change does not reach the eval states.

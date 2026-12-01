@@ -142,10 +142,10 @@ change request) stay in the skill.
 
 `gh pr view <branch> --json number,state,statusCheckRollup` (after review round 7:
 `gh pr list --head <branch> --state all --limit 1 --json number,state,statusCheckRollup`,
-so no message is parsed; a missing base is the gate `base-missing`). The `af-roadmap`
-eval stub filters `pr list` by `--head` for this (review round 7),
-`gh pr list --state open --json number --limit 200`,
+so no message is parsed), `gh pr list --state open --json number --limit 200`,
 `gh issue list --state open --json number --limit 200`, each with a 20 s timeout.
+The `af-roadmap` eval stub filters `pr list` by `--head` for the first call
+(review round 7).
 `gh` missing, not authenticated, or any call failing → `available: false` with the
 first line of the error as `reason`; the rest of the state is unchanged. Check
 summary: `failure` if any conclusion is `FAILURE`, `CANCELLED`, `TIMED_OUT`,
