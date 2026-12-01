@@ -69,3 +69,5 @@ move to product repositories.
 | [ADR-0030](ADR-0030-review-axes-with-a-generic-reviewer-and-a-review-record.md) | Review axes with a generic reviewer and a review record | accepted |
 | [ADR-0031](ADR-0031-design-system-catalogue-owned-by-core.md) | Design system – a UI catalogue owned by core, distributed through one channel with a lock | accepted |
 | [ADR-0032](ADR-0032-visual-foundation-base-ui-rhea-geist-dark-mode-and-motion.md) | Visual foundation – Base UI, shadcn style rhea at 13 px, Geist, dark mode and motion tokens | accepted |
+| [ADR-0035](ADR-0035-ui-routing-with-tanstack-router-behind-catalogue-adapters.md) | UI routing with TanStack Router behind catalogue adapters | proposed |
+| [ADR-0036](ADR-0036-catalogue-v1-operate-blocks-and-the-ux-standard.md) | Catalogue v1 – Operate blocks and the UX standard | proposed |

@@ -1,21 +1,36 @@
 # UI catalogue of the stack `react`
 
-The organisation's UI components (FR-20, ADR-0031, ADR-0032): shadcn/ui on Base UI in the
-style `base-rhea`, icons from `lucide-react`, motion from the motion tokens. Products receive
-every file here through `factory init` in `web/src/components/ui/` (components) and
-`web/src/styles/` (stylesheet) with a lock of their hashes
-(`.factory/ui.lock.json`); products never change them. Only core changes the catalogue.
+The organisation's UI components and blocks (FR-20, FR-23, ADR-0031, ADR-0032, ADR-0036):
+shadcn/ui on Base UI in the style `base-rhea`, icons from `lucide-react`, motion from the
+motion tokens. Products receive every file here through `factory init` in
+`web/src/components/ui/` (components), `web/src/components/blocks/` (blocks) and
+`web/src/styles/` (stylesheet) with a lock of their hashes (`.factory/ui.lock.json`);
+products never change them. Only core changes the catalogue.
 
 - `registry.json`: the catalogue in shadcn registry format: one item per component with a
   one-line description, its npm dependencies and its files. Init reads it, writes the files and
   generates the index for agents (`web/src/components/ui/README.md`) from the descriptions.
-- `ui/`: the component files. `theme-provider.tsx` and `mode-toggle.tsx` are written in core;
-  the others come from the shadcn CLI. `NOTICE.md` is the shadcn/ui MIT notice.
+- `ui/`: the component files. `theme-provider.tsx`, `mode-toggle.tsx` and `motion.tsx`
+  (`MotionProvider`, the open state of animated popups, `useMove`) are written in core; the
+  others come from the shadcn CLI, `use-mobile.ts` moved there from the CLI's `src/hooks/`.
+  `NOTICE.md` is the shadcn/ui MIT notice.
+- `blocks/`: compositions written in core (`registry:block`, target under
+  `src/components/blocks/`; a multi-file block starts with its `index.ts(x)`): app shell,
+  page, states, confirm dialog, navigation (the router adapters, ADR-0035), i18n (`en`, `pl`),
+  data table and form page, with their Vitest tests, which run in every product. Blocks
+  import components only from `@/components/ui/*`, take every text from the dictionaries,
+  and own the table, form, router and motion libraries (lint keeps them out of product
+  code).
+- `patches/`: unified diffs against the CLI output for the files that animate with `motion`
+  (`dialog.tsx`, `alert-dialog.tsx`, `sheet.tsx`).
 - `styles/`: the organisation stylesheet (`globals.css`), the shadcn/ui variants and keyframes
-  (`shadcn.css`, copied from the CLI package) and the generated `tokens.css`.
-- `postprocess.py`: replaces the literal durations and easings of shadcn components with the
-  motion tokens (`duration-instant|fast|surface`, `ease-standard|enter|exit`); `--check` also
-  fails on any literal left (run by the generator tests).
+  (`shadcn.css`, copied from the CLI package) and the generated `tokens.css` and `motion.ts`.
+- `postprocess.py`: applies the motion patches, replaces the literal durations and easings of
+  shadcn components with the motion tokens (`duration-instant|fast|surface`,
+  `ease-standard|enter|exit`, the CSS springs `duration-spring-surface ease-spring-surface`
+  for the sidebar and the toast), maps type sizes outside the scale, moves the `use-mobile`
+  import and drops unused `React` imports; `--check` also fails on any literal left or a
+  patch not applied (run by the generator tests).
 
 ## Add or upgrade components
 
@@ -44,3 +59,22 @@ Use the pinned CLI (`docs/tech.md`), in a scratch directory outside the reposito
 
 A component a product needs and the catalogue lacks is requested from core (an issue in
 ai-factory-core); it is never written in the product.
+
+## Motion patches
+
+`motion` animates dialogs, alert dialogs and sheets (spring in, exit curve out, centred
+without transforms, nothing moved with reduced motion). The changes to those CLI files live
+in `patches/<file>.patch`. When a CLI upgrade changes such a file and its patch no longer
+applies, `postprocess.py` says so: copy the new CLI file, apply the intended change by hand,
+and write the patch again from the pristine CLI file:
+`diff -u --label a/ui/<file> --label b/ui/<file> <cli copy> ui/<file> > patches/<file>.patch`.
+
+## Add or change a block
+
+Write the block in `blocks/` from catalogue components and the dictionaries (`blocks/i18n/`,
+the same key in `en.ts` and `pl.ts`), with a Vitest test next to it; add a `registry:block`
+item (title, a description an agent can choose by, `dependencies`, `registryDependencies`,
+every file with its `target`); add its states to the showcase and the reference application
+when it changes what a screen does; name it in `design/UX.md` where it implements a rule.
+Then run the generator tests, `python3 -m unittest scripts/tests/test_design_rules.py` and
+the Template smoke.
