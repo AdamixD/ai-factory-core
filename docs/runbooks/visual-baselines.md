@@ -39,7 +39,7 @@ request and push. The next run must pass.
 npm run e2e:update
 ```
 
-Runs the end-to-end tests in the pinned container (`docker run --ipc=host`, a named volume for
+Runs the end-to-end tests in the pinned container (`docker run --ipc=host --init`, a named volume for
 the Linux `node_modules`) with `--update-snapshots=changed`. Without `docker` it stops and
 points to `e2e:accept`. The output is identical to CI's.
 

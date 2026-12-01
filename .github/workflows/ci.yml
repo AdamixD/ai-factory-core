@@ -237,7 +237,7 @@ jobs:
     # (stacks/react/template/e2e/__screenshots__/; spec 061, ADR-0037).
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
-      options: --ipc=host
+      options: --ipc=host --init
     env:
       AF_BASELINES: "1"
     steps:
@@ -277,7 +277,8 @@ jobs:
       - name: Render the new baselines
         if: failure() && steps.smoke.outcome == 'failure'
         working-directory: ${{ runner.temp }}/react-smoke/web
-        # Without CI, Playwright reuses the dev server the failed run may have left on its port.
+        # Without CI, Playwright reuses a dev server still serving on its port; `--init` reaps a
+        # dead one, whose zombie would otherwise hold Vite's lock.
         run: test -d test-results && env -u CI npx playwright test --update-snapshots=changed --reporter=list || true
       - name: Upload the new baselines
         if: failure() && steps.smoke.outcome == 'failure'

@@ -86,7 +86,7 @@ function update(args) {
   const command = ["npm ci --no-audit --no-fund", `npx playwright test --update-snapshots=changed ${args.map((a) => `'${a.replaceAll("'", "'\\''")}'`).join(" ")}`].join(" && ");
   const result = spawnSync(
     "docker",
-    ["run", "--rm", "--ipc=host", "-v", `${WEB}:/work`, "-v", `${volume}:/work/node_modules`, "-w", "/work",
+    ["run", "--rm", "--ipc=host", "--init", "-v", `${WEB}:/work`, "-v", `${volume}:/work/node_modules`, "-w", "/work",
       "-e", "AF_BASELINES=1", IMAGE, "bash", "-c", command],
     { stdio: "inherit" },
   );
