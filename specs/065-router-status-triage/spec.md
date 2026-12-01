@@ -90,7 +90,7 @@ command with the evidence in the repository.
    names stage P1, the first `ready` item and `af-grilling` (feature level) for it.
 2. **Given** a feature branch whose spec directory has `spec.md` and `plan.md` but
    no `tasks.md`, **When** the developer asks, **Then** the router names the step
-   "plan done" and the next command `/speckit-tasks`.
+   `tasks` and the next command `/speckit-tasks`.
 3. **Given** every task in `tasks.md` is checked and `review.md` has no round for
    HEAD, **When** the developer asks to open a pull request, **Then** the router
    refuses with the reason (no review round covers HEAD) and names `af-code-review`.
@@ -279,8 +279,8 @@ behaviour of stories 1–3 does not depend on it.
 - **Feature**: the work of one branch `<type>/<issue>-<slug>`: its issue, its
   spec directory and the artefacts present.
 - **Step**: the position of a feature on its path (`specify`, `clarify-plan`,
-  `tasks`, `analyze-implement`, `implement`, `review`, `pr`, `ci`, `merge`, plus
-  `lean`, `spike` and `no-feature`).
+  `tasks`, `analyze-implement`, `implement`, `review`, `pr`, `ci`, `merge`, `done`,
+  plus `lean`, `spike`, `sync` and `no-feature`).
 - **Gate**: a named condition that blocks a step, with its reason.
 - **Defect**: a bug that violates an FR: reproduction, expected behaviour (the
   FR), cause, regression test.
