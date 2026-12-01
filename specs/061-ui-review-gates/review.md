@@ -34,18 +34,42 @@ Axes: spec, standards, ui
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
 | R2-1 | P1 | spec | stacks/react/template/e2e/__screenshots__ | AC US3/2, AC US3/5, AC US6/2, SC-003, SC-006 | Still no baselines and no recorded container run (R1-1, T014): Template smoke and the product job `Web` fail on every checked state until they are committed. | open |
-| R2-2 | P1 | standards | stacks/react/template/e2e/state.ts:22 | FR-006 | No test covers the extended `test` fixture (failure on an uncaught page error, the fixed clock) or the copy of the screenshot to `AF_SCREENSHOTS`; removing them fails nothing. | open |
-| R2-3 | P2 | spec | .factory/factory.yaml:9 | FR-001 | Core's class `ui` leaves out `stacks/react/template/playwright.config.ts`, which the stack's class includes; a change to the viewport or snapshot settings gets no `ui` axis. | open |
-| R2-4 | P2 | standards | stacks/react/template/e2e/check-state.spec.ts:18 | – | The cross-test guard test depends on test order and on the worker's module state; it fails when run alone or on a retry in a fresh worker. | open |
+| R2-2 | P1 | standards | stacks/react/template/e2e/state.ts:22 | FR-006 | No test covers the extended `test` fixture (failure on an uncaught page error, the fixed clock) or the copy of the screenshot to `AF_SCREENSHOTS`; removing them fails nothing. | fixed in `43e6b63` |
+| R2-3 | P2 | spec | .factory/factory.yaml:9 | FR-001 | Core's class `ui` leaves out `stacks/react/template/playwright.config.ts`, which the stack's class includes; a change to the viewport or snapshot settings gets no `ui` axis. | fixed in `43e6b63` |
+| R2-4 | P2 | standards | stacks/react/template/e2e/check-state.spec.ts:18 | – | The cross-test guard test depends on test order and on the worker's module state; it fails when run alone or on a retry in a fresh worker. | fixed in `43e6b63` |
 | R2-5 | P2 | ui | stacks/react/template/e2e/states.spec.ts | UX-STATE-03 | While loading, the table footer shows "0 rows" and "Page 1 of 1" and the skeleton columns do not match the table (R1-12; catalogue behaviour, not introduced by this range). | open |
 | R2-6 | P2 | ui | stacks/react/catalogue/blocks/i18n/en.ts:31 | UX-TEXT-02 | The settings loading error says "Your filters are kept." (R1-11; catalogue text, not introduced by this range). | open |
 | R2-7 | P2 | ui | stacks/react/template/e2e/tasks.spec.ts:101 | UX-TEXT-01 | The Polish state mixes Polish block texts with English page texts (R1-13; reference application, not introduced by this range). | open |
-| R2-8 | P3 | standards | stacks/react/template/scripts/baselines.mjs:66 | – | `fail()` exits inside `try`, so the scratch directory is not removed when `gh` is missing or the download fails. | open |
-| R2-9 | P3 | standards | .github/workflows/ci.yml:269 | – | The failure steps of `Template smoke` run on any failure (`if: failure()`), unlike the product job's `steps.e2e.outcome` condition. | open |
-| R2-10 | P3 | ui | stacks/react/template/e2e/catalogue.spec.ts:11 | – | "Route views" cannot scroll to the top, so its state equals "Page sections": two baselines of one view. | open |
+| R2-8 | P3 | standards | stacks/react/template/scripts/baselines.mjs:66 | – | `fail()` exits inside `try`, so the scratch directory is not removed when `gh` is missing or the download fails. | fixed in `43e6b63` |
+| R2-9 | P3 | standards | .github/workflows/ci.yml:269 | – | The failure steps of `Template smoke` run on any failure (`if: failure()`), unlike the product job's `steps.e2e.outcome` condition. | fixed in `43e6b63` |
+| R2-10 | P3 | ui | stacks/react/template/e2e/catalogue.spec.ts:11 | – | "Route views" cannot scroll to the top, so its state equals "Page sections": two baselines of one view. | fixed in `43e6b63` |
 | R2-11 | P3 | ui | stacks/react/template/e2e/check-state.spec.ts:15 | – | The guard test writes a product baseline that duplicates the settings page at rest. | open |
 | R2-12 | P3 | spec | specs/061-ui-review-gates/tasks.md:23 | – | T005 still says "full page"; only the plan's implementation notes record the viewport. | open |
 | R2-13 | P3 | spec | stacks/react/template/e2e/state.ts:105 | AC US2/1 | Reviewer screenshots are named by spec file and state, the spec says "by test and state" (state names are unique per file). | open |
 | R2-14 | P3 | ui | stacks/react/template/e2e/state.ts:102 | – | The mouse stays where the last click left it, so screenshots capture hover styles (R1-17). | open |
+
+Verdict: blocked
+
+## Round 3 – 2026-12-01 – `43e6b63`
+
+Axes: spec, standards, ui
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P1 | spec | stacks/react/template/e2e/__screenshots__ | AC US3/2, AC US3/5, AC US6/2, SC-003, SC-006, SC-007 | Still no baselines and no recorded container run (R2-1, T014). | open |
+| R3-2 | P1 | standards | stacks/react/template/e2e/check-state.spec.ts:17 | FR-006 | The page-error test checks only that the error is collected and then empties the list, so the failure itself (the fixture's assertion) is never tested. | open |
+| R3-3 | P2 | standards | stacks/react/template/e2e/state.ts:20 | FR-008 | The protected helper exposes `uncaughtErrors` as a mutable fixture array; any product spec can empty it and switch the page-error gate off. | open |
+| R3-4 | P2 | standards | stacks/react/template/eslint.config.js:199 | FR-008 | e2e lint misses `testInfo.skip()`, `test.info().fail()` and a destructured `skip`. | open |
+| R3-5 | P2 | ui | stacks/react/template/playwright.config.ts:21 | UX-TABLE-02, SC-003 | The comment says the viewport holds a whole page; states with 25 rows (tasks after create, bulk action bar, activity server mode) end inside the table, so their paging footer is not compared. | open |
+| R3-6 | P2 | ui | stacks/react/template/src/app/CatalogueShowcase.tsx:273 | UX-FORM-03 | The showcase's invalid Concentration field shows its error below the input, not between label and control (showcase code, not introduced by this range; the first baselines would approve it). | open |
+| R3-7 | P2 | ui | stacks/react/catalogue/blocks/data-table/data-table.tsx:276 | UX-STATE-03 | While loading, the footer shows "0 rows" and "Page 1 of 1" (R2-5; catalogue behaviour, not introduced by this range). | open |
+| R3-8 | P2 | ui | stacks/react/catalogue/blocks/i18n/en.ts:31 | UX-TEXT-02 | "Your filters are kept." on the settings loading error (R2-6; not introduced by this range). | open |
+| R3-9 | P2 | ui | stacks/react/template/e2e/tasks.spec.ts:101 | UX-TEXT-01 | The Polish state mixes Polish and English texts (R2-7; not introduced by this range). | open |
+| R3-10 | P3 | standards | stacks/react/template/e2e/state.ts:20 | – | The `uncaughtErrors` fixture pulls in `browserName` only to have a destructured argument. | open |
+| R3-11 | P3 | ui | stacks/react/template/e2e/state.ts:85 | – | Hover styles from the last pointer position stay in the screenshots (R2-14). | open |
+| R3-12 | P3 | ui | stacks/react/template/e2e/catalogue.spec.ts:11 | – | The lower-section states of the showcase overlap (Form page and Page sections show almost the same view). | open |
+| R3-13 | P3 | ui | stacks/react/template/e2e/check-state.spec.ts:15 | – | The guard test writes a baseline that duplicates the settings page at rest (R2-11). | open |
+| R3-14 | P3 | spec | specs/061-ui-review-gates/tasks.md:23 | – | T005 still says "full page" (R2-12). | open |
+| R3-15 | P3 | spec | stacks/react/template/e2e/state.ts:107 | AC US2/1 | Reviewer screenshots are named by spec file and state, not test and state (R2-13). | open |
 
 Verdict: blocked
