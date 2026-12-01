@@ -109,8 +109,8 @@ Axes: spec, standards, ui
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
 | R5-1 | P1 | spec | specs/061-ui-review-gates/tasks.md:32 | SC-006, T014 | T014 is ticked, but no control series is recorded at the final configuration (`maxDiffPixels: 250`); the series at `6bdd4d5` had one failing run. | open |
-| R5-2 | P1 | standards | stacks/react/template/e2e/state.ts:93 | FR-006 | Pausing open toasts before a capture has no test: removing it fails nothing deterministically. | open |
-| R5-3 | P2 | spec | specs/061-ui-review-gates/plan.md:197 | FR-006 | The plan notes record 25 pixels with the maintainer's consent; the raise to 250 is not recorded there (decision 3 still says 0). | open |
+| R5-2 | P1 | standards | stacks/react/template/e2e/state.ts:93 | FR-006 | Pausing open toasts before a capture has no test: removing it fails nothing deterministically. | fixed in `82f069f` |
+| R5-3 | P2 | spec | specs/061-ui-review-gates/plan.md:197 | FR-006 | The plan notes record 25 pixels with the maintainer's consent; the raise to 250 is not recorded there (decision 3 still says 0). | fixed in `82f069f` |
 | R5-4 | P2 | spec | stacks/react/template/playwright.config.ts:22 | SC-003 | No recorded check that a one-token change fails the comparison in core CI. | open |
 | R5-5 | P2 | ui | stacks/react/template/playwright.config.ts:22 | SC-003, FR-006 | 250 pixels per capture let a one-digit change ("118 rows" → "119 rows") pass the visual comparison (the tests assert those texts). | open |
 | R5-6 | P2 | ui | stacks/react/template/e2e/tasks.spec.ts:62 | SC-003, UX-TABLE-02 | The result states end in the middle of the table, so the asserted footer ("120 rows / Page 1 of 5", "118 rows", "121 rows") is not in their baselines. | open |
@@ -126,7 +126,35 @@ Axes: spec, standards, ui
 | R5-16 | P3 | spec | specs/061-ui-review-gates/tasks.md:20 | – | T005 says "full page" (R4-11). | open |
 | R5-17 | P3 | spec | skills/af-prototype/SKILL.md | – | `af-prototype` changed; not named in plan or tasks (R4-10). | open |
 | R5-18 | P3 | spec | stacks/react/template/e2e/state.ts:144 | AC US2/1 | Reviewer screenshots named by spec file and state (R4-12). | open |
-| R5-19 | P3 | spec | docs/tech.md:40 | II | The template smoke paragraph omits the container and the comparison (R4-13). | open |
+| R5-19 | P3 | spec | docs/tech.md:40 | II | The template smoke paragraph omits the container and the comparison (R4-13). | fixed in `82f069f` |
 | R5-20 | P3 | standards | stacks/react/catalogue/ui/sidebar.tsx:612 | – | `` `${70}%` `` inside `useState` (R4-14). | open |
+
+Verdict: blocked
+
+## Round 6 – 2026-12-01 – `82f069f`
+
+Axes: spec, standards, ui
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R6-1 | P1 | spec | specs/061-ui-review-gates/tasks.md:32 | SC-006, T014 | No control series is recorded at the final configuration (R5-1); the series at `6bdd4d5` had one failing run. | open |
+| R6-2 | P2 | spec | stacks/react/template/playwright.config.ts:22 | SC-003 | No recorded check that a one-token change fails the comparison in core CI (R5-4). | open |
+| R6-3 | P2 | ui | stacks/react/template/playwright.config.ts:22 | SC-003, FR-006 | 250 pixels per capture let a one-digit change pass the visual comparison; the plan records the trade-off and the text assertions (R5-5). | open |
+| R6-4 | P2 | ui | stacks/react/template/e2e/tasks.spec.ts:79 | SC-003, UX-TABLE-02 | "after delete" and "outdated URL defaults" end partway down the table; the asserted footer is not in their baselines (R5-6). | open |
+| R6-5 | P2 | standards | stacks/react/managed/ci.yml:92 | – | The re-render step swallows its own failure (`|| true`, `if-no-files-found: ignore`); a missing `baselines` artefact has no explanation. | open |
+| R6-6 | P2 | spec | specs/061-ui-review-gates/evals-results.md:15 | SC-002, SC-001 | SC-002 rests on one run of one case; en-clean not rerun (R5-8). | open |
+| R6-7 | P2 | ui | stacks/react/template/e2e/__screenshots__/states.spec.ts/tasks-loading-light.png | UX-STATE-03 | "0 rows / Page 1 of 1" while loading (R5-9; #70). | open |
+| R6-8 | P2 | ui | stacks/react/template/e2e/__screenshots__/states.spec.ts/settings-error-dark.png | UX-STATE-04 | "Your filters are kept." on settings (R5-10; #70). | open |
+| R6-9 | P3 | spec | specs/061-ui-review-gates/plan.md:92 | FR-006 | Plan decision 3 and T006 still say `maxDiffPixels: 0`; the implementation notes record the change. | open |
+| R6-10 | P3 | spec | specs/061-ui-review-gates/tasks.md:20 | – | T005 says "full page" (R5-16). | open |
+| R6-11 | P3 | spec | skills/af-prototype/SKILL.md | – | `af-prototype` changed; not named in plan or tasks (R5-17). | open |
+| R6-12 | P3 | spec | stacks/react/template/e2e/state.ts:143 | AC US2/1 | Reviewer screenshots named by spec file and state (R5-18). | open |
+| R6-13 | P3 | standards | stacks/react/catalogue/ui/sidebar.tsx:612 | – | `` `${70}%` `` inside `useState` (R5-20). | open |
+| R6-14 | P3 | standards | stacks/react/template/e2e/check-state.spec.ts:61 | – | The cross-test guard test cannot run alone (it relies on the earlier test in the worker). | open |
+| R6-15 | P3 | ui | stacks/react/template/e2e/tasks.spec.ts:77 | – | Scrolling the title to the top cuts the shell header off several baselines (R5-11). | open |
+| R6-16 | P3 | ui | stacks/react/template/e2e/__screenshots__/check-state.spec.ts/guard-settings-light.png | – | The helper self-test baseline duplicates settings at rest (R5-12). | open |
+| R6-17 | P3 | ui | stacks/react/template/e2e/__screenshots__/activity.spec.ts/server-mode-filtered-light.png | – | "Action" filters "What"; "Reset" vs "Clear filters" (R5-13). | open |
+| R6-18 | P3 | ui | stacks/react/template/e2e/__screenshots__/catalogue.spec.ts/at-rest-data-table-light.png | UX-TABLE-03 | Mixed precision of % w/w in the showcase (R5-14). | open |
+| R6-19 | P3 | ui | stacks/react/template/e2e/__screenshots__/tasks.spec.ts/polish-table-light.png | UX-TEXT-01 | The Polish state mixes Polish and English (R5-15). | open |
 
 Verdict: blocked
