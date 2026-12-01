@@ -12,9 +12,12 @@ test("every catalogue component and block passes axe in each state", async ({ pa
     await page.getByRole("heading", { level: 2, name: section, exact: true }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
     await checkState(page, `at rest, ${section}`);
   }
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByRole("heading", { level: 1, name: "UI catalogue" }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
 
-  await page.getByRole("combobox", { name: "Phase" }).click();
+  // Opened from the keyboard: the list opens under the pointer after a click, and which option
+  // is highlighted would depend on where the pointer was.
+  await page.getByRole("combobox", { name: "Phase" }).focus();
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("option", { name: "B – Oil phase" })).toBeVisible();
   await checkState(page, "select open");
   await page.getByRole("option", { name: "B – Oil phase" }).click();
