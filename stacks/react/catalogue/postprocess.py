@@ -112,7 +112,10 @@ def patched(path: Path, text: str, problems: list[str], patches: Path = PATCHES)
     patch = patches / f"{path.name}.patch"
     if not patch.is_file():
         return text
-    _, hunks = parse_patch(patch.read_text(encoding="utf-8"))
+    try:
+        _, hunks = parse_patch(patch.read_text(encoding="utf-8"))
+    except PatchError:
+        return text  # reported by process() with the patch's name
     try:
         apply_hunks(text, hunks, reverse=True)
         return text  # applied already

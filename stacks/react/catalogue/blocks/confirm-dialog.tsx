@@ -16,7 +16,8 @@ import { useMessages } from "./i18n";
 // UX-ACT-03): the title asks the question with the verb and the count ("Delete 3 tasks?"), the
 // description says what happens and whether it can be undone, and the confirm button repeats
 // the verb ("Delete 3 tasks"). While the action runs the dialog stays open, cannot be closed
-// and the confirm button shows that it is pending, so the action cannot run twice.
+// and the confirm button shows that it is pending, so the action cannot run twice; if the action
+// fails, the dialog stays open and says so.
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -36,15 +37,17 @@ export interface ConfirmDialogProps {
 export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, destructive, onConfirm }: ConfirmDialogProps) {
   const t = useMessages();
   const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   async function confirm() {
     if (pending) return;
     setPending(true);
+    setFailed(false);
     try {
       await onConfirm();
       onOpenChange(false);
     } catch {
-      // the caller reports the failure (a toast or an error state); the dialog stays open
+      setFailed(true); // the dialog stays open and says so; the user can try again or cancel
     } finally {
       setPending(false);
     }
@@ -57,6 +60,11 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {failed ? (
+          <p role="alert" className="text-destructive">
+            {t.confirm.failed}
+          </p>
+        ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{t.confirm.cancel}</AlertDialogCancel>
           <Button variant={destructive ? "destructive" : "default"} aria-busy={pending || undefined} disabled={pending} onClick={confirm}>

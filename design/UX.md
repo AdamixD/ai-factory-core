@@ -36,7 +36,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** Validation MUST run when the user submits, not while they type a first answer; after a failed submit, a corrected field MUST clear its error as it changes.
 **Source:** GOV.UK Design System – Recover from validation errors (adapted, OGL v3.0): https://design-system.service.gov.uk/patterns/validation/
 **Implemented by:** `FormPage`, `SettingsPage` (form-page block)
-**Checked by:** unit: web/src/components/blocks/form-page/form-page.test.tsx › lists every error in a focused summary with links, and next to each field
+**Checked by:** unit: web/src/components/blocks/form-page/form-page.test.tsx › lists every error in a focused summary with links, and next to each field; unit: web/src/components/blocks/form-page/form-page.test.tsx › validates on submit, then clears an error as the field is corrected
 
 ### UX-FORM-02 Summarise the problems
 **Rule:** A failed submit MUST show an error summary titled "There is a problem" above the form, list every error as a link to its field, and move the focus to the summary.
@@ -119,10 +119,10 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Checked by:** review (#61)
 
 ### UX-ACT-03 Confirm irreversible actions
-**Rule:** An irreversible action MUST ask first: the title asks the question with the verb and the count ("Delete 3 tasks?"), the description says what happens and whether it can be undone, and the confirm button repeats the verb ("Delete 3 tasks"); the result MUST be reported.
+**Rule:** An irreversible action MUST ask first: the title asks the question with the verb and the count ("Delete 3 tasks?"), the description says what happens and whether it can be undone, and the confirm button repeats the verb ("Delete 3 tasks"); the result MUST be reported, and a failure MUST keep the dialog open and say so.
 **Source:** Carbon Design System – Dialogs (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/dialogs
 **Implemented by:** `ConfirmDialog` (confirm-dialog block), `confirm` of bulk actions
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › runs a confirmed bulk action on the selected rows and reports it; e2e: web/e2e/tasks.spec.ts › selected tasks are deleted after a confirmation and the result is announced
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › runs a confirmed bulk action on the selected rows and reports it; e2e: web/e2e/tasks.spec.ts › selected tasks are deleted after a confirmation and the result is announced; unit: web/src/components/blocks/confirm-dialog.test.tsx › keeps the dialog open and says so when the action fails
 
 ### UX-ACT-04 Links go, buttons do
 **Rule:** Controls that navigate MUST be links (`Link`, `ButtonLink`); controls that change data MUST be buttons.
@@ -250,7 +250,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** Search MUST apply shortly after typing stops, without adding a history entry per keystroke, and MUST keep the text exactly, including reserved characters; the field accepts up to 200 characters, the length the URL keeps.
 **Source:** Carbon Design System – Search (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/search
 **Implemented by:** toolbar of `DataTable`
-**Checked by:** e2e: web/e2e/tasks.spec.ts › search text with reserved characters is kept exactly
+**Checked by:** e2e: web/e2e/tasks.spec.ts › search text with reserved characters is kept exactly; unit: web/src/components/blocks/data-table/data-table.test.tsx › searches without a history entry per keystroke, up to 200 characters
 
 ## Navigation
 

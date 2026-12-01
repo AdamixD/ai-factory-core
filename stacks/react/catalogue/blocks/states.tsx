@@ -127,7 +127,9 @@ export function RouteError({ reset }: { error: unknown; reset: () => void }) {
     <ErrorState
       className="min-h-96"
       onRetry={() => {
-        void reload().then(reset);
+        void reload()
+          .catch(() => undefined) // the route shows its error again if it still fails
+          .then(reset);
       }}
     />
   );

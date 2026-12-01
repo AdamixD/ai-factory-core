@@ -37,11 +37,10 @@ function useField(name: string) {
 }
 
 function Label({ htmlFor, label, optional }: { htmlFor?: string; label: string; optional?: boolean }) {
-  const t = useMessages();
   return (
     <FieldLabel htmlFor={htmlFor}>
       {label}
-      {optional ? <span className="font-normal text-muted-foreground">{t.form.optional}</span> : null}
+      {optional ? <OptionalMark /> : null}
     </FieldLabel>
   );
 }

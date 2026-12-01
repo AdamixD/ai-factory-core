@@ -78,6 +78,12 @@ class PostProcess(unittest.TestCase):
         self.write("patches/sheet.tsx.patch", diff("dialog.tsx", CLI, PATCHED))
         self.assertIn("must patch ui/dialog.tsx", "\n".join(postprocess.process(check=True, root=self.root)))
 
+    def test_reports_a_malformed_patch_without_crashing(self) -> None:
+        self.write("ui/dialog.tsx", CLI)
+        self.write("patches/dialog.tsx.patch", "not a diff\n")
+        problems = "\n".join(postprocess.process(check=True, root=self.root))
+        self.assertIn("patches/dialog.tsx.patch: not a unified diff", problems)
+
     def test_drops_an_unused_react_import_only(self) -> None:
         self.write("ui/kbd.tsx", 'import * as React from "react"\nexport const Kbd = () => <kbd />\n')
         self.write("ui/used.tsx", 'import * as React from "react"\nexport const X = React.useId\n')

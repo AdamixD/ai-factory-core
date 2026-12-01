@@ -57,6 +57,7 @@ export const en = {
   },
   confirm: {
     cancel: "Cancel",
+    failed: "The action could not be completed. Try again or cancel.",
   },
   form: {
     errorSummaryTitle: "There is a problem",

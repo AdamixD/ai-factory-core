@@ -67,6 +67,20 @@ describe("FormPage", () => {
     expect(screen.getByLabelText("Estimate in hours")).toHaveFocus();
   });
 
+  it("validates on submit, then clears an error as the field is corrected", async () => {
+    const user = userEvent.setup();
+    await show(<TaskForm onSubmit={vi.fn()} />);
+    await user.type(screen.getByLabelText("Title"), "x");
+    await user.clear(screen.getByLabelText("Title"));
+    await user.tab();
+    expect(screen.queryByText("There is a problem")).not.toBeInTheDocument(); // nothing before the submit
+    await user.click(screen.getByRole("button", { name: "Create task" }));
+    expect(await screen.findByRole("link", { name: "Enter a title" })).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Title"), "Plan");
+    await waitFor(() => expect(screen.getByLabelText("Title")).not.toHaveAttribute("aria-invalid"));
+    expect(screen.queryByRole("link", { name: "Enter a title" })).not.toBeInTheDocument();
+  });
+
   it("explains an out-of-range value and marks optional fields", async () => {
     const user = userEvent.setup();
     await show(<TaskForm onSubmit={vi.fn()} />);

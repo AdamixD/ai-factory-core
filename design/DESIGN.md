@@ -271,7 +271,7 @@ those of a product (`web/…`).
 ### E8 Purposeful motion
 **Rule:** State changes MUST use the motion tokens; surfaces, rows and page changes MUST move on the organisation springs inside the catalogue only; with reduced motion nothing MUST move, scale or slide; every interactive element MUST show a visible focus indicator.
 **Implemented by:** `tokens/motion.tokens.json`, `web/src/styles/motion.ts`, `MotionProvider`, the motion patches of dialog, alert dialog and sheet.
-**Checked by:** e2e: web/e2e/motion.spec.ts › the dialog, the sheet and the rows move in; e2e: web/e2e/motion.spec.ts › the dialog, the sheet and the rows appear without moving; e2e: web/e2e/shell.spec.ts › keyboard focus is visible on every stop of the tasks page; unit: web/bundle.rules.test.ts › fails when the full motion component is bundled
+**Checked by:** e2e: web/e2e/motion.spec.ts › the dialog, the sheet and the rows move in; e2e: web/e2e/motion.spec.ts › the dialog, the sheet and the rows appear without moving; e2e: web/e2e/motion.spec.ts › the dialog and the sheet close without moving; e2e: web/e2e/shell.spec.ts › keyboard focus is visible on every stop of the tasks page; unit: web/bundle.rules.test.ts › fails when the full motion component is bundled
 
 ### E9 Subdued navigation
 **Rule:** The sidebar MUST sit behind the content surface (app shell variant inset) in the sidebar tokens; the content, not the navigation, MUST carry the emphasis.

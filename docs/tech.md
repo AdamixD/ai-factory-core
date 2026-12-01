@@ -83,7 +83,7 @@ fails while it differs.
 ### UI catalogue and organisation tokens (ADR-0031, ADR-0032)
 - `stacks/react/catalogue/registry.json` (shadcn registry format) lists the items;
   `stack.yaml` names it (`catalogue:`). `factory init` copies them to
-  `web/src/components/ui/` and `web/src/styles/`, generates the index
+  `web/src/components/ui/`, `web/src/components/blocks/` and `web/src/styles/`, generates the index
   `web/src/components/ui/README.md` and writes `.factory/ui.lock.json` (SHA-256 per
   file, core commit). `generator/factory/catalogue.py` validates the manifest.
 - Products' lint: `scripts/check-catalogue.mjs` (the owned directories equal the

@@ -819,6 +819,11 @@
           "path": "blocks/confirm-dialog.tsx",
           "type": "registry:block",
           "target": "src/components/blocks/confirm-dialog.tsx"
+        },
+        {
+          "path": "blocks/confirm-dialog.test.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/confirm-dialog.test.tsx"
         }
       ]
     },

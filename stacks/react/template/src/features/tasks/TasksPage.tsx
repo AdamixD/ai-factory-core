@@ -80,7 +80,11 @@ export function TasksPage() {
         {
           label: "Mark as done",
           icon: <CheckCheckIcon />,
-          onSelect: () => void complete([task]).then((message) => toast.add({ title: message, type: "success" })),
+          onSelect: () =>
+            void complete([task]).then(
+              (message) => toast.add({ title: message, type: "success" }),
+              () => toast.add({ title: "The task could not be updated. Try again.", type: "error" }),
+            ),
         },
         { label: "Delete", icon: <Trash2Icon />, destructive: true, onSelect: () => setDeleting(task) },
       ],

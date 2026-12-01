@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 import unittest
+from dataclasses import dataclass, field
 from pathlib import Path
 
 CORE = Path(__file__).resolve().parents[2]
@@ -27,23 +28,30 @@ UX_FIELDS = ("Rule", "Source", "Implemented by", "Checked by")
 E_FIELDS = ("Rule", "Implemented by", "Checked by")
 
 
-def parse(text: str) -> dict[str, dict[str, str]]:
+@dataclass
+class Rule:
+    title: str
+    headings: int = 0  # how many headings use this ID (more than one is a duplicate)
+    fields: dict[str, str] = field(default_factory=dict)
+
+    def get(self, name: str) -> str:
+        return self.fields.get(name, "")
+
+
+def parse(text: str) -> dict[str, Rule]:
     """Rules by ID with their fields (a rule ends at the next heading)."""
-    rules: dict[str, dict[str, str]] = {}
-    current: dict[str, str] | None = None
+    rules: dict[str, Rule] = {}
+    current: Rule | None = None
     for line in text.splitlines():
         if line.startswith("#"):
             match = HEADING.match(line)
-            current = None
-            if match:
-                rule_id = match.group(1)
-                current = rules.setdefault(rule_id, {"_count": "0"})
-                current["_count"] = str(int(current["_count"]) + 1)
-                current["_title"] = match.group(5)
+            current = rules.setdefault(match.group(1), Rule(match.group(5))) if match else None
+            if current is not None:
+                current.headings += 1
             continue
-        field = FIELD.match(line)
-        if current is not None and field:
-            current[field.group(1)] = field.group(2).strip()
+        found = FIELD.match(line)
+        if current is not None and found:
+            current.fields[found.group(1)] = found.group(2).strip()
     return rules
 
 
@@ -78,17 +86,17 @@ def check_problems(checks: str) -> list[str]:
     return problems
 
 
-def rule_problems(rules: dict[str, dict[str, str]], fields: tuple[str, ...]) -> list[str]:
+def rule_problems(rules: dict[str, Rule], fields: tuple[str, ...]) -> list[str]:
     problems: list[str] = []
     for rule_id, rule in rules.items():
-        if rule["_count"] != "1":
-            problems.append(f"{rule_id}: listed {rule['_count']} times")
+        if rule.headings != 1:
+            problems.append(f"{rule_id}: listed {rule.headings} times")
         for name in fields:
             if not rule.get(name):
                 problems.append(f"{rule_id}: no {name}")
-        if "MUST" not in rule.get("Rule", ""):
+        if "MUST" not in rule.get("Rule"):
             problems.append(f"{rule_id}: the rule is not phrased with MUST or MUST NOT")
-        problems += [f"{rule_id}: {p}" for p in check_problems(rule.get("Checked by", ""))]
+        problems += [f"{rule_id}: {p}" for p in check_problems(rule.get("Checked by"))]
     return problems
 
 
@@ -101,7 +109,7 @@ def ux_problems(text: str) -> list[str]:
     if unknown := areas - UX_AREAS:
         problems.append(f"unknown areas: {', '.join(sorted(unknown))}")
     for rule_id, rule in rules.items():
-        for source in (part.strip() for part in rule.get("Source", "").split(";")):
+        for source in (part.strip() for part in rule.get("Source").split(";")):
             if not (source == "AI Factory" or GOVUK.match(source) or CARBON.match(source)):
                 problems.append(f"{rule_id}: source {source!r} is not GOV.UK (adapted, OGL v3.0), Carbon (paraphrased) or AI Factory")
     if "GOV.UK Design System" in text and OGL not in text:

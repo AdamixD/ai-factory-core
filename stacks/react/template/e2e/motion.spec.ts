@@ -45,6 +45,18 @@ test.describe("with reduced motion", () => {
     expect(await changePage(page)).toEqual(["none"]);
   });
 
+  test("the dialog and the sheet close without moving", async ({ page }) => {
+    await page.goto("/catalogue");
+    await page.getByRole("button", { name: "Open dialog" }).click();
+    await expect(page.getByRole("dialog", { name: "Submit for approval?" })).toBeVisible();
+    const dialog = await transformsDuring(page, DIALOG, () => page.keyboard.press("Escape"));
+    expect(dialog.every((value) => value === "none")).toBe(true);
+    await page.getByRole("button", { name: "Open sheet" }).click();
+    await expect(page.getByRole("dialog", { name: "FM-1042 Hydrating day cream" })).toBeVisible();
+    const sheet = await transformsDuring(page, SHEET, () => page.keyboard.press("Escape"));
+    expect(sheet.every((value) => value === "none")).toBe(true);
+  });
+
   test("the toast appears without sliding", async ({ page }) => {
     await page.goto("/catalogue");
     await page.getByRole("button", { name: "Show toast" }).click();

@@ -243,20 +243,20 @@ function Crumbs() {
     <>
       <span aria-hidden className="mr-1 h-4 w-px shrink-0 bg-border" />
       <Breadcrumb aria-label={t.shell.breadcrumbs}>
-      <BreadcrumbList>
-        {crumbs.map((crumb, index) => (
-          <Fragment key={crumb.path}>
-            {index > 0 ? <BreadcrumbSeparator /> : null}
-            <BreadcrumbItem>
-              {index === crumbs.length - 1 ? (
-                <BreadcrumbPage>{crumb.title}</BreadcrumbPage>
-              ) : (
-                <BreadcrumbLink render={<Link to={crumb.path as LinkTo} />}>{crumb.title}</BreadcrumbLink>
-              )}
-            </BreadcrumbItem>
-          </Fragment>
-        ))}
-      </BreadcrumbList>
+        <BreadcrumbList>
+          {crumbs.map((crumb, index) => (
+            <Fragment key={crumb.path}>
+              {index > 0 ? <BreadcrumbSeparator /> : null}
+              <BreadcrumbItem>
+                {index === crumbs.length - 1 ? (
+                  <BreadcrumbPage>{crumb.title}</BreadcrumbPage>
+                ) : (
+                  <BreadcrumbLink render={<Link to={crumb.path as LinkTo} />}>{crumb.title}</BreadcrumbLink>
+                )}
+              </BreadcrumbItem>
+            </Fragment>
+          ))}
+        </BreadcrumbList>
       </Breadcrumb>
     </>
   );

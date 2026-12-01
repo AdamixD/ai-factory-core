@@ -132,6 +132,18 @@ describe("DataTable in client mode", () => {
     await waitFor(() => expect(bodyRows()).toHaveLength(25));
   });
 
+  it("searches without a history entry per keystroke, up to 200 characters", async () => {
+    const user = userEvent.setup();
+    const router = await show(<DataTable mode="client" data={rows} {...common()} />);
+    const before = router.history.length;
+    const field = screen.getByRole("searchbox", { name: "Search" });
+    expect(field).toHaveAttribute("maxLength", "200");
+    await user.type(field, "Task 1");
+    await waitFor(() => expect(searchOf(router).q).toBe("Task 1"));
+    expect(router.history.length).toBe(before);
+    expect(search.schema.parse({ q: "x".repeat(201) }).q).toBe("");
+  });
+
   it("shows the empty state of an empty data set", async () => {
     await show(<DataTable mode="client" data={[]} {...common()} />);
     expect(screen.getByText("No tasks yet")).toBeInTheDocument();

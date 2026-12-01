@@ -59,6 +59,7 @@ export const pl = {
   },
   confirm: {
     cancel: "Anuluj",
+    failed: "Nie udało się wykonać działania. Spróbuj ponownie lub anuluj.",
   },
   form: {
     errorSummaryTitle: "Wystąpił problem",
