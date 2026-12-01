@@ -57,5 +57,8 @@ points to `e2e:accept`. The output is identical to CI's.
 ## Verification status
 - Local run of the helper without comparison and `npm run e2e:shots`: verified on macOS
   (2026-12-01, 64 tests, 80 screenshots).
-- The container run in CI and the first baselines: TODO – needs the first CI run of the
-  branch (the maintainer's approval to push).
+- The container run in CI and the first baselines: verified 2026-12-01 – CI run 46653693004
+  (`Template smoke` in the container) failed on the missing baselines as intended and uploaded
+  `baselines` (94 images, 47 states × 2 modes), accepted with `npm run e2e:accept`. Two earlier
+  runs showed that a dead dev server left as a zombie holds Vite's lock: the container runs with
+  `--init`.
