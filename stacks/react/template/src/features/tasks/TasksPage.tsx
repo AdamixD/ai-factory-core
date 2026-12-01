@@ -1,5 +1,5 @@
 import { CheckCheckIcon, ListTodoIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { deleteTasks, listTasks, setTaskStatus } from "@/api/tasks";
 import { ConfirmDialog } from "@/components/blocks/confirm-dialog";
 import {
@@ -26,13 +26,36 @@ import { tasksSearch } from "./search";
 
 const plural = (n: number) => `${n} ${n === 1 ? "task" : "tasks"}`;
 
+// Stable table inputs (module constants or useMemo): the table keeps its models between renders.
+const getRowId = (task: Task) => task.id;
+const rowLabel = (task: Task) => task.code;
+const searchText = (task: Task) => `${task.code} ${task.title}`;
+const filters = {
+  status: { title: "Status", options: options(STATUS) },
+  owner: { title: "Owner", options: OWNERS.map((owner) => ({ value: owner, label: owner })) },
+  priority: { title: "Priority", options: options(PRIORITY) },
+};
+
+async function completeTasks(rows: Task[]) {
+  await setTaskStatus(
+    rows.map((row) => row.id),
+    "done",
+  );
+  return `${plural(rows.length)} marked as done`;
+}
+
+async function deleteTasksOf(rows: Task[]) {
+  await deleteTasks(rows.map((row) => row.id));
+  return `${plural(rows.length)} deleted`;
+}
+
 export function TasksPage() {
   const [tasks, setTasks] = useState<Task[]>();
   const [failed, setFailed] = useState(false);
   const [deleting, setDeleting] = useState<Task | null>(null);
 
   const [attempt, setAttempt] = useState(0);
-  const reload = () => setAttempt((n) => n + 1);
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
     let current = true;
@@ -51,22 +74,24 @@ export function TasksPage() {
     reload();
   }
 
-  async function complete(rows: Task[]) {
-    await setTaskStatus(
-      rows.map((row) => row.id),
-      "done",
-    );
-    reload();
-    return `${plural(rows.length)} marked as done`;
-  }
+  const complete = useCallback(
+    async (rows: Task[]) => {
+      const message = await completeTasks(rows);
+      reload();
+      return message;
+    },
+    [reload],
+  );
+  const remove = useCallback(
+    async (rows: Task[]) => {
+      const message = await deleteTasksOf(rows);
+      reload();
+      return message;
+    },
+    [reload],
+  );
 
-  async function remove(rows: Task[]) {
-    await deleteTasks(rows.map((row) => row.id));
-    reload();
-    return `${plural(rows.length)} deleted`;
-  }
-
-  const columns: DataColumn<Task>[] = [
+  const columns: DataColumn<Task>[] = useMemo(() => [
     textColumn<Task>("code", "Code", { variant: "mono", hideable: false }),
     textColumn<Task>("title", "Title", { variant: "strong", hideable: false }),
     statusColumn<Task, Task["status"]>("status", "Status", { options: STATUS }),
@@ -89,9 +114,9 @@ export function TasksPage() {
         { label: "Delete", icon: <Trash2Icon />, destructive: true, onSelect: () => setDeleting(task) },
       ],
     }),
-  ];
+  ], [complete]);
 
-  const bulkActions: BulkAction<Task>[] = [
+  const selection = useMemo<{ actions: BulkAction<Task>[] }>(() => ({ actions: [
     { label: "Mark as done", icon: CheckCheckIcon, run: complete },
     {
       label: "Delete",
@@ -104,7 +129,7 @@ export function TasksPage() {
       }),
       run: remove,
     },
-  ];
+  ] }), [complete, remove]);
 
   return (
     <PageContainer>
@@ -127,15 +152,11 @@ export function TasksPage() {
         columns={columns}
         search={tasksSearch}
         searchPlaceholder="Search tasks"
-        searchText={(task) => `${task.code} ${task.title}`}
-        getRowId={(task) => task.id}
-        rowLabel={(task) => task.code}
-        filters={{
-          status: { title: "Status", options: options(STATUS) },
-          owner: { title: "Owner", options: OWNERS.map((owner) => ({ value: owner, label: owner })) },
-          priority: { title: "Priority", options: options(PRIORITY) },
-        }}
-        selection={{ actions: bulkActions }}
+        searchText={searchText}
+        getRowId={getRowId}
+        rowLabel={rowLabel}
+        filters={filters}
+        selection={selection}
         empty={
           <EmptyState
             icon={<ListTodoIcon />}

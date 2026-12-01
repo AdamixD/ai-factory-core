@@ -16,7 +16,8 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule** written as MUST / MUST NOT (SHOULD only where judgement is needed), its
 **Source**, the catalogue part that **Implements** it, and how it is **Checked**:
 `unit:` or `e2e:` a test of the stack by file and title (paths of a product), or
-`review (#61)`.
+`review (#61)`. A rule with both has tests for the parts a test can check; the rest of the rule
+(wording, placement, judgement) is reviewed.
 
 ## Sources and licences
 
@@ -48,13 +49,13 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** Each invalid field MUST show its message between its label (and hint) and the control, say how to fix the answer ("Enter a title"), be marked invalid, and be prefixed "Error:" for screen readers; browser validation bubbles MUST NOT appear.
 **Source:** GOV.UK Design System – Error message (adapted, OGL v3.0): https://design-system.service.gov.uk/components/error-message/
 **Implemented by:** form fields of the form-page block (`noValidate` form)
-**Checked by:** unit: web/src/components/blocks/form-page/form-page.test.tsx › lists every error in a focused summary with links, and next to each field
+**Checked by:** unit: web/src/components/blocks/form-page/form-page.test.tsx › lists every error in a focused summary with links, and next to each field; review (#61)
 
 ### UX-FORM-04 Mark optional fields, not required ones
 **Rule:** Fields MUST be required unless marked "(optional)" after the label; required fields MUST NOT carry asterisks.
 **Source:** GOV.UK Design System – Question pages (adapted, OGL v3.0): https://design-system.service.gov.uk/patterns/question-pages/
 **Implemented by:** `optional` property of the form fields
-**Checked by:** unit: web/src/components/blocks/form-page/form-page.test.tsx › explains an out-of-range value and marks optional fields
+**Checked by:** unit: web/src/components/blocks/form-page/form-page.test.tsx › explains an out-of-range value and marks optional fields; review (#61)
 
 ### UX-FORM-05 Size fields for the expected answer
 **Rule:** The width of a text field MUST suggest the length of the answer (short for codes and numbers, medium for names and dates, full for free text).
@@ -90,10 +91,10 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** Leaving a form with unsaved changes MUST ask for confirmation inside the application and through the browser's prompt when the tab closes; a successful save MUST NOT ask.
 **Source:** AI Factory
 **Implemented by:** `useLeaveGuard` (navigation block) in `FormPage`
-**Checked by:** unit: web/src/components/blocks/form-page/form-page.test.tsx › asks before leaving with unsaved changes; unit: web/src/components/blocks/form-page/form-page.test.tsx › does not ask after a successful save; e2e: web/e2e/new-task.spec.ts › leaving with unsaved changes asks first
+**Checked by:** unit: web/src/components/blocks/form-page/form-page.test.tsx › asks before leaving with unsaved changes; unit: web/src/components/blocks/form-page/form-page.test.tsx › does not ask after a successful save; e2e: web/e2e/new-task.spec.ts › leaving with unsaved changes asks first; review (#61)
 
 ### UX-FORM-11 Group fields into sections
-**Rule:** Related fields MUST be grouped into sections with a title and a short description on the left and the fields on the right; a page MUST have one save action.
+**Rule:** Related fields MUST be grouped into sections with a title and a short description on the left and the fields on the right; a page MUST have one save action. Settings that outgrow one page (more than about five sections) MUST be split into sub-pages, one route per group, each with its own save.
 **Source:** Carbon Design System – Forms (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/forms
 **Implemented by:** `FormSection` / `PageSection` (form-page and page blocks)
 **Checked by:** review (#61)
@@ -122,13 +123,13 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** An irreversible action MUST ask first: the title asks the question with the verb and the count ("Delete 3 tasks?"), the description says what happens and whether it can be undone, and the confirm button repeats the verb ("Delete 3 tasks"); the result MUST be reported, and a failure MUST keep the dialog open and say so.
 **Source:** Carbon Design System – Dialogs (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/dialogs
 **Implemented by:** `ConfirmDialog` (confirm-dialog block), `confirm` of bulk actions
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › runs a confirmed bulk action on the selected rows and reports it; e2e: web/e2e/tasks.spec.ts › selected tasks are deleted after a confirmation and the result is announced; unit: web/src/components/blocks/confirm-dialog.test.tsx › keeps the dialog open and says so when the action fails
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › runs a confirmed bulk action on the selected rows and reports it; e2e: web/e2e/tasks.spec.ts › selected tasks are deleted after a confirmation and the result is announced; unit: web/src/components/blocks/confirm-dialog.test.tsx › keeps the dialog open and says so when the action fails; review (#61)
 
 ### UX-ACT-04 Links go, buttons do
 **Rule:** Controls that navigate MUST be links (`Link`, `ButtonLink`); controls that change data MUST be buttons.
 **Source:** AI Factory
 **Implemented by:** `Link`, `ButtonLink` (navigation block)
-**Checked by:** e2e: web/e2e/shell.spec.ts › navigation, breadcrumbs and the title follow the route
+**Checked by:** e2e: web/e2e/shell.spec.ts › navigation, breadcrumbs and the title follow the route; review (#61)
 
 ### UX-ACT-05 Explain disabled controls
 **Rule:** Controls SHOULD stay enabled and explain a problem when used; a control that MUST be disabled has its reason visible nearby.
@@ -148,7 +149,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** The result of an action MUST be announced by a toast that says what happened, in the past tense with the count ("2 tasks deleted").
 **Source:** Carbon Design System – Notifications (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/notifications
 **Implemented by:** `toast` (catalogue), bulk actions of the data-table block, `SettingsPage`
-**Checked by:** e2e: web/e2e/tasks.spec.ts › selected tasks are deleted after a confirmation and the result is announced
+**Checked by:** e2e: web/e2e/tasks.spec.ts › selected tasks are deleted after a confirmation and the result is announced; review (#61)
 
 ### UX-FEED-02 Keep lasting messages on the page
 **Rule:** A message the user must act on or read later MUST be an inline alert on the page, not a toast.
@@ -162,7 +163,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** A list without records MUST say what will appear and offer to create the first record.
 **Source:** Carbon Design System – Empty states (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/empty-states
 **Implemented by:** `EmptyState` (states block), `empty` of `DataTable`
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the empty state of an empty data set
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the empty state of an empty data set; review (#61)
 
 ### UX-STATE-02 Tell no results from no data
 **Rule:** When the search or filters match nothing, the list MUST say so and offer to clear them, distinct from an empty data set.
@@ -174,7 +175,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** Loading MUST keep the layout with skeletons in the shape of the content and announce it once to screen readers.
 **Source:** Carbon Design System – Loading (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/loading
 **Implemented by:** `LoadingState`, `RoutePending` (states block), loading rows of `DataTable`
-**Checked by:** review (#61)
+**Checked by:** review (#61); unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the loading state until the page arrives
 
 ### UX-STATE-04 Recover from errors
 **Rule:** A failure MUST say what could not be done, keep the user's input and filters, and offer a retry.
@@ -244,7 +245,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** Filters MUST sit above the list, one per filtered column, show the chosen values, show the number of matching rows where known, and offer a reset while anything filters the list.
 **Source:** Carbon Design System – Filtering (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/filtering
 **Implemented by:** `FacetedFilter`, toolbar of `DataTable`
-**Checked by:** e2e: web/e2e/tasks.spec.ts › filters, sorting and the page survive a copied URL
+**Checked by:** e2e: web/e2e/tasks.spec.ts › filters, sorting and the page survive a copied URL; unit: web/src/components/blocks/data-table/data-table.test.tsx › counts the matching rows per filter value and resets every filter; review (#61)
 
 ### UX-FILTER-03 Search as the user types, gently
 **Rule:** Search MUST apply shortly after typing stops, without adding a history entry per keystroke, and MUST keep the text exactly, including reserved characters; the field accepts up to 200 characters, the length the URL keeps.
@@ -258,7 +259,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** Navigation MUST be in the app shell's sidebar with the current item marked; the sidebar MUST collapse to icons with tooltips and become a sheet on narrow screens.
 **Source:** GOV.UK Design System – Service navigation (adapted, OGL v3.0): https://design-system.service.gov.uk/components/service-navigation/; Carbon Design System – UI shell left panel (paraphrased): https://carbondesignsystem.com/building-blocks/core/components/ui-shell-left-panel
 **Implemented by:** `AppShell` (app-shell block)
-**Checked by:** e2e: web/e2e/shell.spec.ts › the sidebar collapses to icons and keeps its labels as tooltips; e2e: web/e2e/shell.spec.ts › on a narrow screen the sidebar is a sheet
+**Checked by:** e2e: web/e2e/shell.spec.ts › the sidebar collapses to icons and keeps its labels as tooltips; e2e: web/e2e/shell.spec.ts › on a narrow screen the sidebar is a sheet; e2e: web/e2e/shell.spec.ts › navigation, breadcrumbs and the title follow the route
 
 ### UX-NAV-02 Title every page
 **Rule:** Every page MUST have one h1 with its title, the document title "<page> · <application>", and breadcrumbs from the routes.

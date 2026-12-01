@@ -17,6 +17,7 @@ export type { DataColumn } from "./features";
 export {
   CLIENT_MODE_LIMIT,
   DEFAULT_PAGE_SIZE,
+  formatSort,
   PAGE_SIZES,
   type PageSize,
   SEARCH_MAX_LENGTH,

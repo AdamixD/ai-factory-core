@@ -144,6 +144,23 @@ describe("DataTable in client mode", () => {
     expect(search.schema.parse({ q: "x".repeat(201) }).q).toBe("");
   });
 
+  it("counts the matching rows per filter value and resets every filter", async () => {
+    const user = userEvent.setup();
+    const router = await show(<DataTable mode="client" data={rows} {...common()} />);
+    expect(screen.queryByRole("button", { name: /Reset/ })).not.toBeInTheDocument();
+    const [filterButton] = screen.getAllByRole("button", { name: /^Status/ }); // the toolbar comes before the headers
+    await user.click(filterButton as HTMLElement);
+    const done = await screen.findByRole("menuitemcheckbox", { name: /Done/ });
+    expect(done).toHaveTextContent("20"); // rows per value among the rows the other filters leave
+    expect(screen.getByRole("menuitemcheckbox", { name: /Open/ })).toHaveTextContent("40");
+    await user.click(done);
+    await waitFor(() => expect(searchOf(router).status).toEqual(["done"]));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: /Reset/ }));
+    await waitFor(() => expect(searchOf(router)).toEqual({}));
+    expect(screen.getByText("60 rows")).toBeInTheDocument();
+  });
+
   it("shows the empty state of an empty data set", async () => {
     await show(<DataTable mode="client" data={[]} {...common()} />);
     expect(screen.getByText("No tasks yet")).toBeInTheDocument();
@@ -169,6 +186,17 @@ describe("DataTable in server mode", () => {
     await waitFor(() => expect(bodyRows()).toHaveLength(10));
     expect(fetchPage).toHaveBeenLastCalledWith({ q: "report", page: 3, size: 10, sort: { id: "hours", desc: true }, filters: { status: ["open"] } });
     expect(screen.getByText("Page 3 of 24")).toBeInTheDocument();
+  });
+
+  it("shows the loading state until the page arrives", async () => {
+    let answer: (page: { rows: Row[]; total: number }) => void = () => undefined;
+    const fetchPage = vi.fn(() => new Promise<{ rows: Row[]; total: number }>((resolve) => (answer = resolve)));
+    await show(<DataTable mode="server" fetchPage={fetchPage} {...common()} />);
+    expect(screen.getByText("Loading")).toHaveAttribute("role", "status"); // announced once
+    expect(screen.getByRole("table", { name: "Tasks" })).toHaveAttribute("aria-busy", "true");
+    answer({ rows: rows.slice(0, 25), total: 60 });
+    await waitFor(() => expect(bodyRows()).toHaveLength(25));
+    expect(screen.getByRole("table", { name: "Tasks" })).not.toHaveAttribute("aria-busy");
   });
 
   it("shows the error state and retries with the same query", async () => {

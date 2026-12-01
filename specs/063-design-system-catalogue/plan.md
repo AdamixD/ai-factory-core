@@ -238,6 +238,9 @@ rebase on `develop` after #65 merges (shared docs, ID check) → `af-pr`.
   dictionary (the e2e Polish run uses it). The template has no language switch.
 - **Products keep blocks in LF** (`web/src/components/blocks/** text eol=lf` in the common
   `.gitattributes`): blocks are hashed into the lock like components.
+- **No console warning above 1,000 rows in client mode** (plan decision 4): GR-LOG-002 allows
+  diagnostics only through the configured logger and the stack has no browser logger, so the
+  limit is a rule of the UX standard (UX-TABLE-05, reviewed) and a note on the `data` property.
 - **`SettingsPage` lives in `form-page/form-page.tsx`** next to `FormPage` (T018 named a
   `settings-page.tsx`): both share the form machinery.
 - **The showcase renders the blocks too** (data table, form page, route views) and its e2e test

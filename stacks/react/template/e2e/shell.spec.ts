@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectAccessible } from "./axe";
+import { expectAccessible, springSettle } from "./axe";
 
 // The app shell block (spec 063 US1 AS3, US7 AS3): navigation, breadcrumbs, the page title and
 // the active item follow the route; the sidebar collapses to icons and becomes a sheet on narrow
@@ -29,7 +29,7 @@ test("the sidebar collapses to icons and keeps its labels as tooltips", async ({
   await page.getByRole("button", { name: "Toggle sidebar", exact: true }).first().click();
   const sidebar = page.locator('[data-slot="sidebar"][data-state]');
   await expect(sidebar).toHaveAttribute("data-state", "collapsed");
-  await page.waitForTimeout(700); // the width settles on the spring
+  await page.waitForTimeout(await springSettle(page)); // the width settles on the spring
   await page.locator('[data-sidebar="sidebar"]').getByRole("link", { name: "Settings" }).hover();
   await expect(page.locator('[data-slot="tooltip-content"]')).toHaveText("Settings");
   await expectAccessible(page, "sidebar collapsed");
@@ -74,12 +74,20 @@ test("keyboard focus is visible on every stop of the tasks page", async ({ page 
   await expect(page.locator("tbody tr").first()).toBeVisible();
   for (let step = 0; step < 25; step += 1) {
     await page.keyboard.press("Tab");
+    // The focused element must look different from the same element without focus: its outline
+    // or its ring (box-shadow) changes. A resting shadow alone does not count.
     const visible = await page.evaluate(() => {
       const element = document.activeElement as HTMLElement | null;
       if (!element || element === document.body) return true;
-      const style = getComputedStyle(element);
-      const ring = style.boxShadow !== "none" || (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0);
-      return ring || element.matches(":focus-visible") === false;
+      const look = () => {
+        const style = getComputedStyle(element);
+        return `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} | ${style.boxShadow}`;
+      };
+      const focused = look();
+      element.blur();
+      const resting = look();
+      element.focus({ focusVisible: true } as FocusOptions);
+      return focused !== resting;
     });
     expect(visible, `focus indicator at stop ${step + 1}`).toBe(true);
   }

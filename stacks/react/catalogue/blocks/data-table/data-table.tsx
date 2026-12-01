@@ -25,8 +25,7 @@ import { FacetedFilter, type FilterOption } from "./faceted-filter";
 import { type DataColumn, type Features, features } from "./features";
 import { Pagination } from "./pagination";
 import {
-  CLIENT_MODE_LIMIT,
-  formatSort,
+    formatSort,
   type PageSize,
   parseSort,
   type TablePage,
@@ -51,6 +50,11 @@ export interface DataTableFilter {
   options: FilterOption[];
 }
 
+/**
+ * `columns`, `filters`, `getRowId` and `rowLabel` should keep their identity between renders
+ * (module constants or `useMemo`), like `fetchPage`; otherwise the table recomputes its models
+ * on every render.
+ */
 interface CommonProps<TData extends RowData, TFilter extends string> {
   /** Accessible name of the table ("Tasks"). */
   label: string;
@@ -73,7 +77,7 @@ interface CommonProps<TData extends RowData, TFilter extends string> {
 
 export interface ClientTableProps<TData extends RowData, TFilter extends string> extends CommonProps<TData, TFilter> {
   mode: "client";
-  /** All rows; `undefined` while loading. Up to 1,000 rows (UX-TABLE-05). */
+  /** All rows; `undefined` while loading. Up to 1,000 rows; above that use server mode (UX-TABLE-05). */
   data: TData[] | undefined;
   /** Loading failed: the error state with `onRetry`. */
   error?: boolean;
@@ -179,12 +183,6 @@ export function DataTable<TData extends RowData, TFilter extends string = never>
     const text = searchText ?? defaultSearchText;
     return clientData.filter((row) => text(row).toLocaleLowerCase().includes(needle));
   }, [clientData, url.q, searchText]);
-
-  useEffect(() => {
-    if (import.meta.env.DEV && clientData && clientData.length > CLIENT_MODE_LIMIT) {
-      console.warn(`DataTable "${label}": ${clientData.length} rows in client mode; above ${CLIENT_MODE_LIMIT} use server mode (UX-TABLE-05).`);
-    }
-  }, [clientData, label]);
 
   const serverPage = server.load?.status === "ready" ? server.load.page : undefined;
   const rows = props.mode === "client" ? (searched ?? []) : (serverPage?.rows ?? []);

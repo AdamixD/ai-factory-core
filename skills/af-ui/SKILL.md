@@ -42,6 +42,8 @@ and any colour or size outside the tokens.
    - forms: a Zod schema of the form's text values, `FormSection` with `FormInput`,
      `FormSelect`, `FormRadioGroup`, `FormCheckbox`, `FormSwitch`, `FormTextarea`; mark
      optional fields `optional`; return `{ fieldErrors }` from `onSubmit` for errors of the API;
+   - settings that outgrow one page (more than about five sections) become sub-pages, one
+     route per group under `/settings`, each a `SettingsPage`;
    - one primary action per page in `PageHeader`; results reported with `toast.add(...)`;
    - product texts in the product's language; block texts come from the blocks;
    - styling with theme classes only (semantic colours, the type scale, spacing steps), icons

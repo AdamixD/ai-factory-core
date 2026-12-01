@@ -57,6 +57,18 @@ test.describe("with reduced motion", () => {
     expect(sheet.every((value) => value === "none")).toBe(true);
   });
 
+  test("a leaving toast does not slide", async ({ page }) => {
+    await page.goto("/catalogue");
+    await page.getByRole("button", { name: "Show toast" }).click();
+    const toast = page.locator('[data-slot="toast"]').filter({ hasText: "Formula saved" });
+    await expect(toast).toBeVisible();
+    await page.mouse.move(1, 1); // Base UI pauses the timeout while the pointer is over the toasts
+    // sample every frame until the toast has closed by itself (Base UI's timeout is 5 s)
+    const seen = await transformsDuring(page, '[data-slot="toast"]', () => expect(toast).toBeHidden({ timeout: 8_000 }), 100);
+    // no frames in between: the toast is at rest, then (at most) at its off-screen end
+    expect(seen.length).toBeLessThanOrEqual(2);
+  });
+
   test("the toast appears without sliding", async ({ page }) => {
     await page.goto("/catalogue");
     await page.getByRole("button", { name: "Show toast" }).click();

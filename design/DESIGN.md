@@ -261,17 +261,17 @@ those of a product (`web/…`).
 ### E6 Tonal layers, shadows only when floating
 **Rule:** Product surfaces MUST be separated by tone and quiet borders; shadows MUST appear only on floating layers drawn by the catalogue (menus, popovers, dialogs, toasts, the bulk action bar).
 **Implemented by:** the catalogue components and blocks.
-**Checked by:** unit: web/eslint.rules.test.ts › allows shadows only in the catalogue (aesthetic rule E6)
+**Checked by:** unit: web/eslint.rules.test.ts › allows shadows only in the catalogue (aesthetic rule E6); review (#61)
 
 ### E7 One icon set
 **Rule:** Icons MUST come from `lucide-react`, at the sizes the catalogue gives them; an icon-only control MUST have an accessible name.
 **Implemented by:** the catalogue components; the `aria-label` of icon buttons in the blocks.
-**Checked by:** unit: web/eslint.rules.test.ts › another icon set; unit: web/eslint.rules.test.ts › rejects an icon-only button without an accessible name (E7); e2e: web/e2e/catalogue.spec.ts › every catalogue component and block passes axe in each state
+**Checked by:** unit: web/eslint.rules.test.ts › another icon set; unit: web/eslint.rules.test.ts › rejects an icon-only button without an accessible name (E7); e2e: web/e2e/catalogue.spec.ts › every catalogue component and block passes axe in each state; review (#61)
 
 ### E8 Purposeful motion
 **Rule:** State changes MUST use the motion tokens; surfaces, rows and page changes MUST move on the organisation springs inside the catalogue only; with reduced motion nothing MUST move, scale or slide; every interactive element MUST show a visible focus indicator.
 **Implemented by:** `tokens/motion.tokens.json`, `web/src/styles/motion.ts`, `MotionProvider`, the motion patches of dialog, alert dialog and sheet.
-**Checked by:** e2e: web/e2e/motion.spec.ts › the dialog, the sheet and the rows move in; e2e: web/e2e/motion.spec.ts › the dialog, the sheet and the rows appear without moving; e2e: web/e2e/motion.spec.ts › the dialog and the sheet close without moving; e2e: web/e2e/shell.spec.ts › keyboard focus is visible on every stop of the tasks page; unit: web/bundle.rules.test.ts › fails when the full motion component is bundled
+**Checked by:** e2e: web/e2e/motion.spec.ts › the dialog, the sheet and the rows move in; e2e: web/e2e/motion.spec.ts › the dialog, the sheet and the rows appear without moving; e2e: web/e2e/motion.spec.ts › the dialog and the sheet close without moving; e2e: web/e2e/shell.spec.ts › keyboard focus is visible on every stop of the tasks page; unit: web/bundle.rules.test.ts › fails when the full motion component is bundled; review (#61)
 
 ### E9 Subdued navigation
 **Rule:** The sidebar MUST sit behind the content surface (app shell variant inset) in the sidebar tokens; the content, not the navigation, MUST carry the emphasis.

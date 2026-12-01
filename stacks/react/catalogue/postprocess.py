@@ -6,8 +6,9 @@ Run after copying components from the pinned shadcn CLI into `ui/` (README.md, s
    which make dialogs, alert dialogs and sheets animate with `motion` (ADR-0036);
 2. replace literal durations and easings with the motion tokens, and type sizes outside the
    organisation scale with the nearest step;
-3. move the `use-mobile` hook into the catalogue (`ui/use-mobile.ts`; the CLI writes it to
-   `src/hooks/`, which the catalogue does not own) and rewrite its import;
+3. rewrite the import of the `use-mobile` hook to `@/components/ui/use-mobile` (the CLI writes
+   the hook to `src/hooks/`, which the catalogue does not own; README step 4 copies it into
+   `ui/`), and report any other import from `@/hooks/`;
 4. remove an `import * as React` the file does not use (`tsc -b` fails under `noUnusedLocals`).
 
 Idempotent: a second run changes nothing. `--check` exits 1 when a file would change, a patch

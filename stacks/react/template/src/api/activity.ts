@@ -1,4 +1,4 @@
-import type { TablePage, TableQuery } from "@/components/blocks/data-table";
+import { formatSort, type TablePage, type TableQuery } from "@/components/blocks/data-table";
 import { type Activity, ActivityPageSchema } from "@/domain/activity";
 import { request } from "./client";
 
@@ -6,7 +6,7 @@ import { request } from "./client";
 export async function listActivity(query: TableQuery): Promise<TablePage<Activity>> {
   const params = new URLSearchParams({ page: String(query.page), size: String(query.size) });
   if (query.q) params.set("q", query.q);
-  if (query.sort) params.set("sort", `${query.sort.desc ? "-" : ""}${query.sort.id}`);
+  if (query.sort) params.set("sort", formatSort(query.sort));
   for (const [name, values] of Object.entries(query.filters)) {
     if (values.length) params.set(name, values.join(","));
   }
