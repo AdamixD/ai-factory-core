@@ -120,13 +120,29 @@ Axes: spec, standards
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R8-1 | P2 | standards | scripts/factory_status.py:180 | – | Without a base the document still states `changed: 0`, `path: lean`, step `lean` and `covers_head: true`, while `base-missing` says both are unknown; the test only checks the gate exists. | open |
-| R8-2 | P3 | spec | specs/065-router-status-triage/spec.md:257 | – | FR-004 places the hidden-files rule after the `base-missing` clause and reads as a review log. | open |
-| R8-3 | P3 | spec | specs/065-router-status-triage/plan.md:126 | – | The plan's `incoming-sources` row lacks the hidden-file exclusion. | open |
-| R8-4 | P3 | spec | docs/adr/ADR-0033-router-as-a-thin-dispatcher-with-state-from-factory-status.md:54 | – | ADR-0033's list of fact gates lacks `base-missing`. | open |
-| R8-5 | P3 | spec | skills/af-factory/references/status.md:70 | – | `base-missing` says the review coverage cannot be computed, yet the document reports `covers_head: true` (same cause as R8-1). | open |
-| R8-6 | P3 | spec | specs/065-router-status-triage/evals-results.md:14 | – | The fixture note says the stub did not filter `gh pr view`; it did not answer it at all. | open |
-| R8-7 | P3 | spec | skills/af-roadmap/evals/fixture/gh_stub.py:113 | – | The `--head` filter of the `af-roadmap` stub is in no plan section or task. | open |
-| R8-8 | P3 | standards | scripts/tests/test_factory_status.py:165 | – | The test stub ignores `--state` of `pr list --head`; names `view_error` and `test_pr_view_error_…` remain from the removed call. | open |
+| R8-1 | P2 | standards | scripts/factory_status.py:180 | – | Without a base the document still states `changed: 0`, `path: lean`, step `lean` and `covers_head: true`, while `base-missing` says both are unknown; the test only checks the gate exists. | fixed in `b2cd3f7` |
+| R8-2 | P3 | spec | specs/065-router-status-triage/spec.md:257 | – | FR-004 places the hidden-files rule after the `base-missing` clause and reads as a review log. | fixed in `67953d7` |
+| R8-3 | P3 | spec | specs/065-router-status-triage/plan.md:126 | – | The plan's `incoming-sources` row lacks the hidden-file exclusion. | fixed in `67953d7` |
+| R8-4 | P3 | spec | docs/adr/ADR-0033-router-as-a-thin-dispatcher-with-state-from-factory-status.md:54 | – | ADR-0033's list of fact gates lacks `base-missing`. | fixed in `b2cd3f7` |
+| R8-5 | P3 | spec | skills/af-factory/references/status.md:70 | – | `base-missing` says the review coverage cannot be computed, yet the document reports `covers_head: true` (same cause as R8-1). | fixed in `b2cd3f7` |
+| R8-6 | P3 | spec | specs/065-router-status-triage/evals-results.md:14 | – | The fixture note says the stub did not filter `gh pr view`; it did not answer it at all. | fixed in `b2cd3f7` |
+| R8-7 | P3 | spec | skills/af-roadmap/evals/fixture/gh_stub.py:113 | – | The `--head` filter of the `af-roadmap` stub is in no plan section or task. | fixed in `67953d7` |
+| R8-8 | P3 | standards | scripts/tests/test_factory_status.py:165 | – | The test stub ignores `--state` of `pr list --head`; names `view_error` and `test_pr_view_error_…` remain from the removed call. | fixed in `b2cd3f7` |
+
+Verdict: pass with remarks
+
+## Round 9 – 2026-12-01 – `67953d7`
+
+Axes: spec, standards
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R9-1 | P2 | standards | scripts/factory_status.py:174 | – | When `git merge-base` fails (a shallow clone), the branch silently counts zero changes and takes any `specs/<issue>-*` as the feature, with no gate: the guess `no-base` removed for a missing base ref. | open |
+| R9-2 | P2 | standards | scripts/tests/test_check_review_record.py:181 | – | `CommitsAfterWithoutBase` subclasses `ReviewRecord` and runs its 19 tests a second time. | open |
+| R9-3 | P3 | standards | scripts/factory_status.py:173 | – | After the early return, `if context.base else None` and `found is not None` are dead conditions. | open |
+| R9-4 | P3 | standards | scripts/ci/check_review_record.py:131 | – | No caller passes `base=None` any more; that branch of `commits_after` and its new test are unreachable. | open |
+| R9-5 | P3 | spec | specs/065-router-status-triage/plan.md:143 | – | The GitHub section mixes the eval stub and the missing base into the list of `gh` calls. | open |
+| R9-6 | P3 | spec | specs/065-router-status-triage/spec.md:258 | – | FR-004's closing note on which rounds added which gates is wrong. | open |
+| R9-7 | P3 | spec | specs/065-router-status-triage/evals-results.md:66 | SC-003 | No note on whether round 8 (`no-base`) reaches the eval states. | open |
 
 Verdict: pass with remarks
