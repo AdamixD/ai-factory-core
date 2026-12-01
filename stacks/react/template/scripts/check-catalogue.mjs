@@ -1,6 +1,7 @@
-// UI catalogue lock (ai-factory-core ADR-0031, FR-20): every file in web/src/components/ui/
-// and web/src/styles/ must be listed in ../.factory/ui.lock.json with the same SHA-256, and
-// every listed file must exist. The catalogue is owned by core: products never change it.
+// UI catalogue lock (ai-factory-core ADR-0031, ADR-0036, FR-20): every file in
+// web/src/components/ui/, web/src/components/blocks/ and web/src/styles/ must be listed in
+// ../.factory/ui.lock.json with the same SHA-256, and every listed file must exist. The
+// catalogue (components, blocks, stylesheet) is owned by core: products never change it.
 // Styles live only there: a stylesheet elsewhere under web/, or a <style> element or a
 // stylesheet link in web/index.html, could override the organisation tokens.
 // Run by `npm run lint`; product CI also rejects pull requests that change these files.
@@ -10,7 +11,7 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const LOCK = ".factory/ui.lock.json";
-export const OWNED = ["web/src/components/ui", "web/src/styles"];
+export const OWNED = ["web/src/components/ui", "web/src/components/blocks", "web/src/styles"];
 const STYLESHEET = /\.(css|scss|sass|less|styl|pcss)$/i;
 const ADVICE =
   "the UI catalogue is owned by ai-factory-core: restore the file (git checkout) and request the change in core";

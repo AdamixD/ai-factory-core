@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
-"""Catalogue changes check of a `react` product (FR-20, ADR-0031).
+"""Catalogue changes check of a `react` product (FR-20, ADR-0031, ADR-0036).
 
 The UI catalogue and the organisation tokens are owned by ai-factory-core. A pull request
 (into develop, or a hotfix into main) fails when, compared with its merge base, it adds,
 changes or removes any of:
 
-- `web/src/components/ui/**` and `web/src/styles/**` (the catalogue and the stylesheet);
-- `.factory/ui.lock.json` (their hashes) and `.factory/design/**` (the organisation tokens);
+- `web/src/components/ui/**`, `web/src/components/blocks/**` and `web/src/styles/**` (the
+  catalogue components, its blocks and the stylesheet);
+- `.factory/ui.lock.json` (their hashes) and `.factory/design/**` (the organisation tokens
+  and the UX standard);
 - the files that enforce them: `web/scripts/check-catalogue.mjs`, `web/scripts/tokens.mjs`,
-  `web/scripts/check-licenses.mjs`, `web/eslint.config.js` (the catalogue and token
-  rules), this script and `.github/workflows/react.yml`.
+  `web/scripts/check-licenses.mjs`, `web/scripts/check-bundle.mjs`, `web/vite.config.ts`
+  (the motion chunk and the module list the bundle check reads), `web/eslint.config.js`
+  (the catalogue and token rules), this script and `.github/workflows/react.yml`.
 
 `web/package.json` may change (dependencies), but its `scripts` must stay exactly the
 stack's: the `lint` script runs ESLint without warnings, with `--no-inline-config` (no comment
 can switch a rule off) and `-c eslint.config.js` (no nested configuration applies), then the
 token check, the catalogue check and the licence gate; and no other script (such as a
 `prelint` or an install lifecycle script) can run before them in CI. Other build
-configuration (`vite.config.ts`, dependencies) is left to review (ADR-0031).
+configuration (dependencies) is left to review (ADR-0031).
 
 Changing the files and the lock together does not help: only a `sync/` branch (updates from
 core, ADR-0021) may change them. A release pull request from `develop` into `main` is
@@ -38,12 +41,14 @@ import sys
 RELEASE_HEAD = "develop"
 SYNC_PREFIX = "sync/"
 PREFIX = "Catalogue:"
-PROTECTED_DIRS = ("web/src/components/ui/", "web/src/styles/", ".factory/design/")
+PROTECTED_DIRS = ("web/src/components/ui/", "web/src/components/blocks/", "web/src/styles/", ".factory/design/")
 PROTECTED_FILES = (
     ".factory/ui.lock.json",
     "web/scripts/check-catalogue.mjs",
     "web/scripts/tokens.mjs",
     "web/scripts/check-licenses.mjs",
+    "web/scripts/check-bundle.mjs",
+    "web/vite.config.ts",
     "web/eslint.config.js",
     "scripts/ci/check_catalogue_changes.py",
     ".github/workflows/react.yml",
@@ -57,7 +62,7 @@ LINT = (
 # them equal).
 SCRIPTS = {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/check-bundle.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",

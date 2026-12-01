@@ -26,7 +26,7 @@ const cases: Array<{ name: string; file: string; code: string; rule: string }> =
   {
     name: "a feature imports another feature",
     file: "src/features/lint-probe/Report.tsx",
-    code: 'import { TaskList } from "@/features/tasks/TaskList";\nexport const x = TaskList;\n',
+    code: 'import { TasksPage } from "@/features/tasks/TasksPage";\nexport const x = TasksPage;\n',
     rule: "import-x/no-restricted-paths",
   },
   {
@@ -82,7 +82,11 @@ const catalogueCases: Array<{ name: string; code: string; rule: string }> = [
     rule: "no-restricted-imports",
   },
   { name: "Radix", code: 'import { Dialog } from "radix-ui";\nexport const x = Dialog;\n', rule: "no-restricted-imports" },
-  { name: "the motion library", code: 'import { motion } from "motion/react";\nexport const x = motion;\n', rule: "no-restricted-imports" },
+  {
+    name: "the motion library",
+    code: 'import { AnimatePresence } from "motion/react";\nexport const x = AnimatePresence;\n',
+    rule: "no-restricted-imports",
+  },
   {
     name: "another icon set",
     code: 'import { FaBeer } from "react-icons/fa";\nexport const x = FaBeer;\n',
@@ -161,6 +165,111 @@ describe("catalogue rules of the stack", () => {
     expect(await rulesFor("src/components/ui/probe.tsx", 'export const accent = "#ff0000";\n')).toContain(
       "no-restricted-syntax",
     );
+  });
+});
+
+// Catalogue v1 (ai-factory-core ADR-0035, ADR-0036): libraries behind the blocks, the router
+// only in src/app/routes.tsx, the full motion component nowhere, shadows only in the catalogue.
+const FEATURE = "src/features/tasks/Probe.tsx";
+const BLOCK = "src/components/blocks/probe.tsx";
+const UI = "src/components/ui/probe.tsx";
+const ROUTES = "src/app/routes.tsx";
+const table = 'import { useTable } from "@tanstack/react-table";\nexport const x = useTable;\n';
+const tableCore = 'import { tableFeatures } from "@tanstack/table-core";\nexport const x = tableFeatures;\n';
+const form = 'import { useForm } from "react-hook-form";\nexport const x = useForm;\n';
+const resolver = 'import { zodResolver } from "@hookform/resolvers/zod";\nexport const x = zodResolver;\n';
+const router = 'import { createRouter } from "@tanstack/react-router";\nexport const x = createRouter;\n';
+const motionComponent = 'import { motion } from "motion/react";\nexport const x = motion;\n';
+const motionClient = 'import * as motion from "motion/react-client";\nexport const x = motion;\n';
+const lazyMotion = 'import { AnimatePresence } from "motion/react";\nimport * as m from "motion/react-m";\nexport const x = [AnimatePresence, m];\n';
+const shadow = 'export const A = () => <p className="rounded-lg shadow-lg">x</p>;\n';
+
+describe("catalogue v1 rules", () => {
+  it.each([
+    ["the table library", table],
+    ["the table core", tableCore],
+    ["the form library", form],
+    ["the form resolver", resolver],
+    ["the router", router],
+  ])("%s fires in a feature", async (_name, code) => {
+    expect(await rulesFor(FEATURE, code)).toContain("no-restricted-imports");
+  });
+
+  it.each([
+    ["the table library", table],
+    ["the form library", form],
+    ["the form resolver", resolver],
+    ["the router", router],
+    ["the lazy motion components", lazyMotion],
+  ])("%s is allowed in a block", async (_name, code) => {
+    expect(await rulesFor(BLOCK, code)).not.toContain("no-restricted-imports");
+  });
+
+  it("allows the router in src/app/routes.tsx only", async () => {
+    expect(await rulesFor(ROUTES, router)).not.toContain("no-restricted-imports");
+    expect(await rulesFor("src/app/App.tsx", router)).toContain("no-restricted-imports");
+    expect(await rulesFor(ROUTES, table)).toContain("no-restricted-imports");
+  });
+
+  it("names the navigation adapters when a feature imports the router", async () => {
+    const [result] = await eslint.lintText(router, { filePath: FEATURE });
+    expect(result?.messages.map((m) => m.message).join("\n")).toContain("@/components/blocks/navigation");
+  });
+
+  it.each([
+    ["a block", BLOCK],
+    ["a catalogue component", UI],
+    ["a feature", FEATURE],
+  ])("bans the full motion component in %s", async (_name, file) => {
+    expect(await rulesFor(file, motionComponent)).toContain("no-restricted-imports");
+    expect(await rulesFor(file, motionClient)).toContain("no-restricted-imports");
+  });
+
+  it("allows the lazy motion components inside the catalogue only", async () => {
+    expect(await rulesFor(UI, lazyMotion)).not.toContain("no-restricted-imports");
+    expect(await rulesFor(FEATURE, lazyMotion)).toContain("no-restricted-imports");
+  });
+
+  it("blocks compose catalogue components instead of primitives and raw elements", async () => {
+    expect(await rulesFor(BLOCK, 'import { Dialog } from "@base-ui/react/dialog";\nexport const x = Dialog;\n')).toContain(
+      "no-restricted-imports",
+    );
+    expect(await rulesFor(BLOCK, "export const A = () => <button>Save</button>;\n")).toContain("no-restricted-syntax");
+    expect(await rulesFor(BLOCK, 'export const A = () => <p className="p-[13px]">x</p>;\n')).toContain(
+      "better-tailwindcss/no-restricted-classes",
+    );
+  });
+
+  it("allows shadows only in the catalogue (aesthetic rule E6)", async () => {
+    expect(await rulesFor(FEATURE, shadow)).toContain("better-tailwindcss/no-restricted-classes");
+    expect(await rulesFor(FEATURE, 'export const A = () => <p className="hover:drop-shadow-sm">x</p>;\n')).toContain(
+      "better-tailwindcss/no-restricted-classes",
+    );
+    expect(await rulesFor(BLOCK, shadow)).not.toContain("better-tailwindcss/no-restricted-classes");
+    expect(await rulesFor(UI, shadow)).not.toContain("better-tailwindcss/no-restricted-classes");
+  });
+});
+
+// Seeded violations of the aesthetic rules E7 and E10 (spec 063 US5/2).
+describe("names and labels that lint enforces", () => {
+  it("rejects an icon-only button without an accessible name (E7)", async () => {
+    const code = 'import { Button } from "@/components/ui/button";\nexport const A = () => <Button size="icon-sm">x</Button>;\n';
+    expect(await rulesFor(FEATURE, code)).toContain("no-restricted-syntax");
+  });
+
+  it("accepts an icon-only button with an accessible name", async () => {
+    const code = 'import { Button } from "@/components/ui/button";\nexport const A = () => <Button size="icon-sm" aria-label="Close">x</Button>;\n';
+    expect(await rulesFor(FEATURE, code)).not.toContain("no-restricted-syntax");
+  });
+
+  it("rejects a status shown by colour alone (E10)", async () => {
+    const code = 'export const A = () => <span className="size-2 rounded-full bg-success" />;\n';
+    expect(await rulesFor(FEATURE, code)).toContain("better-tailwindcss/no-restricted-classes");
+    expect(await rulesFor(BLOCK, code)).not.toContain("better-tailwindcss/no-restricted-classes");
+  });
+
+  it("accepts a status colour on text", async () => {
+    expect(await rulesFor(FEATURE, 'export const A = () => <p className="text-destructive">Over limit</p>;\n')).toEqual([]);
   });
 });
 

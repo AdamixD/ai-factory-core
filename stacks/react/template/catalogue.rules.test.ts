@@ -11,6 +11,7 @@ import { checkCatalogue, LOCK } from "./scripts/check-catalogue.mjs";
 const files: Record<string, string> = {
   "web/src/components/ui/button.tsx": "export const Button = 1;\n",
   "web/src/components/ui/README.md": "# UI catalogue\n",
+  "web/src/components/blocks/data-table/toolbar.tsx": "export const Toolbar = 1;\n",
   "web/src/styles/globals.css": '@import "tailwindcss";\n',
 };
 let root: string;
@@ -43,6 +44,19 @@ describe("catalogue lock check", () => {
   it("fails on an edited component and names it", () => {
     write("web/src/components/ui/button.tsx", "export const Button = 2;\n");
     expect(checkCatalogue(root)).toEqual([expect.stringMatching(/^web\/src\/components\/ui\/button\.tsx: changed/)]);
+  });
+
+  it("fails on an edited block and names it", () => {
+    write("web/src/components/blocks/data-table/toolbar.tsx", "export const Toolbar = 2;\n");
+    expect(checkCatalogue(root)).toEqual([expect.stringMatching(/^web\/src\/components\/blocks\/data-table\/toolbar\.tsx: changed/)]);
+  });
+
+  it("fails on a block added or removed in the product", () => {
+    write("web/src/components/blocks/my-block.tsx", "export const MyBlock = 1;\n");
+    unlinkSync(join(root, "web/src/components/blocks/data-table/toolbar.tsx"));
+    const problems = checkCatalogue(root).join("\n");
+    expect(problems).toMatch(/my-block\.tsx: not part of the catalogue/);
+    expect(problems).toMatch(/toolbar\.tsx: missing/);
   });
 
   it("fails on an edited stylesheet (product tokens)", () => {

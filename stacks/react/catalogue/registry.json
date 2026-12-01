@@ -7,7 +7,7 @@
       "name": "styles",
       "type": "registry:file",
       "title": "Styles",
-      "description": "The organisation stylesheet: globals.css (Tailwind, animations, Geist, base styles), shadcn.css (the shadcn/ui variants and keyframes from shadcn 4.23.1 dist/tailwind.css) and tokens.css generated from the organisation tokens by npm run tokens.",
+      "description": "The organisation stylesheet: globals.css (Tailwind, animations, Geist, base styles), shadcn.css (the shadcn/ui variants and keyframes from shadcn 4.23.1 dist/tailwind.css), tokens.css and motion.ts (the motion tokens for the motion library) generated from the organisation tokens by npm run tokens.",
       "dependencies": [
         "tailwindcss",
         "tw-animate-css",
@@ -28,6 +28,67 @@
           "path": "styles/tokens.css",
           "type": "registry:file",
           "target": "src/styles/tokens.css"
+        },
+        {
+          "path": "styles/motion.ts",
+          "type": "registry:file",
+          "target": "src/styles/motion.ts"
+        }
+      ]
+    },
+    {
+      "name": "alert",
+      "type": "registry:ui",
+      "title": "Alert",
+      "description": "Inline message inside the page (variants: default, destructive) with an icon, a title and a description; for page states use the states block.",
+      "dependencies": [
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "ui/alert.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "alert-dialog",
+      "type": "registry:ui",
+      "title": "Alert Dialog",
+      "description": "Modal confirmation of an irreversible or important action (title, description, cancel and confirm actions); opens and closes with the motion spring; for confirmations use the confirm-dialog block.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "motion"
+      ],
+      "registryDependencies": [
+        "button",
+        "motion",
+        "styles"
+      ],
+      "files": [
+        {
+          "path": "ui/alert-dialog.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "avatar",
+      "type": "registry:ui",
+      "title": "Avatar",
+      "description": "A person's picture with initials as the fallback (sizes default, sm, lg; group and badge).",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "ui/avatar.tsx",
+          "type": "registry:ui"
         }
       ]
     },
@@ -45,6 +106,24 @@
       "files": [
         {
           "path": "ui/badge.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "breadcrumb",
+      "type": "registry:ui",
+      "title": "Breadcrumb",
+      "description": "Trail of links to the current page; the app-shell block builds it from the routes.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "ui/breadcrumb.tsx",
           "type": "registry:ui"
         }
       ]
@@ -102,17 +181,36 @@
       ]
     },
     {
+      "name": "collapsible",
+      "type": "registry:ui",
+      "title": "Collapsible",
+      "description": "A section that shows and hides its content (trigger and panel).",
+      "dependencies": [
+        "@base-ui/react"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "ui/collapsible.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "dialog",
       "type": "registry:ui",
       "title": "Dialog",
-      "description": "Modal dialog for a focused task or confirmation: Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose.",
+      "description": "Modal dialog for a focused task or confirmation: Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose; opens and closes with the motion spring.",
       "dependencies": [
         "@base-ui/react",
         "cn",
-        "lucide-react"
+        "lucide-react",
+        "motion"
       ],
       "registryDependencies": [
-        "button"
+        "button",
+        "motion",
+        "styles"
       ],
       "files": [
         {
@@ -135,6 +233,23 @@
       "files": [
         {
           "path": "ui/dropdown-menu.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "type": "registry:ui",
+      "title": "Empty",
+      "description": "Empty state layout: media, title, description and actions; for page states use the states block.",
+      "dependencies": [
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "ui/empty.tsx",
           "type": "registry:ui"
         }
       ]
@@ -177,6 +292,43 @@
       ]
     },
     {
+      "name": "input-group",
+      "type": "registry:ui",
+      "title": "Input Group",
+      "description": "Input or textarea with addons (icon, text, button, keyboard hint) at its start or end, such as a search field.",
+      "dependencies": [
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [
+        "button",
+        "input",
+        "textarea"
+      ],
+      "files": [
+        {
+          "path": "ui/input-group.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "kbd",
+      "type": "registry:ui",
+      "title": "Kbd",
+      "description": "A keyboard key or shortcut shown in text (Kbd, KbdGroup).",
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "ui/kbd.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "label",
       "type": "registry:ui",
       "title": "Label",
@@ -193,6 +345,20 @@
       ]
     },
     {
+      "name": "labels",
+      "type": "registry:ui",
+      "title": "Labels",
+      "description": "UiLabelsProvider and useUiLabels: the accessible names catalogue components use (sidebar, mode toggle, toast close) in the product's language; AppProviders fills them, product code does not use it.",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "ui/labels.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "mode-toggle",
       "type": "registry:ui",
       "title": "Mode toggle",
@@ -202,11 +368,98 @@
       ],
       "registryDependencies": [
         "button",
+        "labels",
         "theme-provider"
       ],
       "files": [
         {
           "path": "ui/mode-toggle.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "motion",
+      "type": "registry:ui",
+      "title": "Motion",
+      "description": "MotionProvider (lazy-strict motion features, reduced motion from the user's setting) and the open state that keeps popups mounted while they animate out; used by catalogue components and blocks, not by product code.",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "ui/motion.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "pagination",
+      "type": "registry:ui",
+      "title": "Pagination",
+      "description": "Page links with previous and next; the data-table block has its own pagination.",
+      "dependencies": [
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button"
+      ],
+      "files": [
+        {
+          "path": "ui/pagination.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "popover",
+      "type": "registry:ui",
+      "title": "Popover",
+      "description": "Floating panel anchored to a trigger, for small forms or details (title, description).",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "ui/popover.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "radio-group",
+      "type": "registry:ui",
+      "title": "Radio Group",
+      "description": "One choice out of a few visible options (RadioGroup, RadioGroupItem); use Select for many options.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "ui/radio-group.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "scroll-area",
+      "type": "registry:ui",
+      "title": "Scroll Area",
+      "description": "Scrollable region with the organisation's scrollbars.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "ui/scroll-area.tsx",
           "type": "registry:ui"
         }
       ]
@@ -247,6 +500,60 @@
       ]
     },
     {
+      "name": "sheet",
+      "type": "registry:ui",
+      "title": "Sheet",
+      "description": "Panel that slides in from a side of the screen (details, filters, navigation on narrow screens); opens with the motion spring.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "button",
+        "motion",
+        "styles"
+      ],
+      "files": [
+        {
+          "path": "ui/sheet.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "sidebar",
+      "type": "registry:ui",
+      "title": "Sidebar",
+      "description": "Application sidebar (provider, groups, menu with badges, header, footer, collapsible to icons, a sheet on narrow screens); the app-shell block composes it.",
+      "dependencies": [
+        "@base-ui/react",
+        "class-variance-authority",
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "input",
+        "labels",
+        "separator",
+        "sheet",
+        "skeleton",
+        "tooltip"
+      ],
+      "files": [
+        {
+          "path": "ui/sidebar.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "ui/use-mobile.ts",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "skeleton",
       "type": "registry:ui",
       "title": "Skeleton",
@@ -263,6 +570,40 @@
       ]
     },
     {
+      "name": "spinner",
+      "type": "registry:ui",
+      "title": "Spinner",
+      "description": "Indeterminate progress indicator for a pending action (status role with a label).",
+      "dependencies": [
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "ui/spinner.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "switch",
+      "type": "registry:ui",
+      "title": "Switch",
+      "description": "On/off setting that takes effect at once or with the form (sizes default, sm).",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "ui/switch.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "table",
       "type": "registry:ui",
       "title": "Table",
@@ -274,6 +615,24 @@
       "files": [
         {
           "path": "ui/table.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "tabs",
+      "type": "registry:ui",
+      "title": "Tabs",
+      "description": "Switches between views of the same object (variants default, line; horizontal or vertical).",
+      "dependencies": [
+        "@base-ui/react",
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "ui/tabs.tsx",
           "type": "registry:ui"
         }
       ]
@@ -319,11 +678,50 @@
         "lucide-react"
       ],
       "registryDependencies": [
-        "button"
+        "button",
+        "labels"
       ],
       "files": [
         {
           "path": "ui/toast.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "toggle",
+      "type": "registry:ui",
+      "title": "Toggle",
+      "description": "Two-state button that stays pressed (variants default, outline; sizes sm to lg).",
+      "dependencies": [
+        "@base-ui/react",
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "ui/toggle.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "toggle-group",
+      "type": "registry:ui",
+      "title": "Toggle Group",
+      "description": "A row of toggles with one or several pressed (variants default, outline), such as a view switch.",
+      "dependencies": [
+        "@base-ui/react",
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [
+        "toggle"
+      ],
+      "files": [
+        {
+          "path": "ui/toggle-group.tsx",
           "type": "registry:ui"
         }
       ]
@@ -342,6 +740,310 @@
         {
           "path": "ui/tooltip.tsx",
           "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "app-shell",
+      "type": "registry:block",
+      "title": "App shell",
+      "description": "Application frame (variant inset): sidebar with navigation groups and counters, workspace switcher and account menu, header with breadcrumbs, actions and the mode switch; AppProviders mounts the theme, locale, motion, tooltips and toasts once.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "avatar",
+        "breadcrumb",
+        "dropdown-menu",
+        "i18n",
+        "labels",
+        "mode-toggle",
+        "motion",
+        "navigation",
+        "sidebar",
+        "styles",
+        "theme-provider",
+        "toast",
+        "tooltip"
+      ],
+      "files": [
+        {
+          "path": "blocks/app-shell.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/app-shell.tsx"
+        }
+      ]
+    },
+    {
+      "name": "page",
+      "type": "registry:block",
+      "title": "Page layout",
+      "description": "PageContainer, PageHeader (the page's h1, description, actions) and PageSection (title and description left, content right) for every screen.",
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "separator"
+      ],
+      "files": [
+        {
+          "path": "blocks/page.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/page.tsx"
+        }
+      ]
+    },
+    {
+      "name": "states",
+      "type": "registry:block",
+      "title": "Page states",
+      "description": "EmptyState, NoResults, LoadingState, ErrorState with retry, NotFound, RoutePending, RouteError and StateTransition (cross-fade between states and content).",
+      "dependencies": [
+        "@tanstack/react-router",
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "button",
+        "empty",
+        "i18n",
+        "motion",
+        "navigation",
+        "skeleton",
+        "styles"
+      ],
+      "files": [
+        {
+          "path": "blocks/states.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/states.tsx"
+        },
+        {
+          "path": "blocks/states.test.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/states.test.tsx"
+        }
+      ]
+    },
+    {
+      "name": "confirm-dialog",
+      "type": "registry:block",
+      "title": "Confirm dialog",
+      "description": "ConfirmDialog for irreversible or important actions: a question with the verb and the count, the consequences, a confirm button that repeats the verb, pending state.",
+      "dependencies": [],
+      "registryDependencies": [
+        "alert-dialog",
+        "button",
+        "i18n",
+        "spinner"
+      ],
+      "files": [
+        {
+          "path": "blocks/confirm-dialog.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/confirm-dialog.tsx"
+        },
+        {
+          "path": "blocks/confirm-dialog.test.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/confirm-dialog.test.tsx"
+        }
+      ]
+    },
+    {
+      "name": "navigation",
+      "type": "registry:block",
+      "title": "Navigation",
+      "description": "Router adapters: typed Link, useUrlState and routeSearch (page state in the URL), useRouteParams, useCrumbs, useLeaveGuard; features never import the router.",
+      "dependencies": [
+        "@tanstack/react-router",
+        "class-variance-authority",
+        "cn",
+        "zod"
+      ],
+      "registryDependencies": [
+        "button"
+      ],
+      "files": [
+        {
+          "path": "blocks/navigation.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/navigation.tsx"
+        }
+      ]
+    },
+    {
+      "name": "i18n",
+      "type": "registry:block",
+      "title": "Locale",
+      "description": "LocaleProvider (en, pl), useMessages (the blocks' texts) and useFormat (numbers, currency, percentages and dates with Intl for the locale).",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "blocks/i18n/index.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/i18n/index.tsx"
+        },
+        {
+          "path": "blocks/i18n/en.ts",
+          "type": "registry:block",
+          "target": "src/components/blocks/i18n/en.ts"
+        },
+        {
+          "path": "blocks/i18n/i18n.test.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/i18n/i18n.test.tsx"
+        },
+        {
+          "path": "blocks/i18n/pl.ts",
+          "type": "registry:block",
+          "target": "src/components/blocks/i18n/pl.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table",
+      "type": "registry:block",
+      "title": "Data table",
+      "description": "DataTable for lists of records: client or server mode, search, faceted filters, sorting, pagination and page size in the URL (tableSearch), column view options, row selection with a bulk action bar, column helpers for numbers, dates, status and row actions.",
+      "dependencies": [
+        "@tanstack/react-router",
+        "@tanstack/react-table",
+        "cn",
+        "lucide-react",
+        "motion",
+        "zod"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "checkbox",
+        "confirm-dialog",
+        "dropdown-menu",
+        "i18n",
+        "input-group",
+        "motion",
+        "navigation",
+        "select",
+        "separator",
+        "skeleton",
+        "states",
+        "styles",
+        "table",
+        "toast"
+      ],
+      "files": [
+        {
+          "path": "blocks/data-table/index.ts",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/index.ts"
+        },
+        {
+          "path": "blocks/data-table/bulk-actions.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/bulk-actions.tsx"
+        },
+        {
+          "path": "blocks/data-table/columns.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/columns.tsx"
+        },
+        {
+          "path": "blocks/data-table/data-table.test.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/data-table.test.tsx"
+        },
+        {
+          "path": "blocks/data-table/data-table.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/data-table.tsx"
+        },
+        {
+          "path": "blocks/data-table/faceted-filter.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/faceted-filter.tsx"
+        },
+        {
+          "path": "blocks/data-table/features.ts",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/features.ts"
+        },
+        {
+          "path": "blocks/data-table/pagination.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/pagination.tsx"
+        },
+        {
+          "path": "blocks/data-table/search.ts",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/search.ts"
+        },
+        {
+          "path": "blocks/data-table/toolbar.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/toolbar.tsx"
+        },
+        {
+          "path": "blocks/data-table/view-options.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/view-options.tsx"
+        }
+      ]
+    },
+    {
+      "name": "form-page",
+      "type": "registry:block",
+      "title": "Form page",
+      "description": "FormPage and SettingsPage on react-hook-form with Zod: error summary with links and focus, inline errors, pending submit, API errors on fields, unsaved-changes guard; FormSection and the fields FormInput, FormTextarea, FormSelect, FormCheckbox, FormSwitch, FormRadioGroup.",
+      "dependencies": [
+        "@hookform/resolvers",
+        "@tanstack/react-router",
+        "react-hook-form",
+        "zod"
+      ],
+      "registryDependencies": [
+        "alert-dialog",
+        "button",
+        "checkbox",
+        "field",
+        "i18n",
+        "input",
+        "navigation",
+        "page",
+        "radio-group",
+        "select",
+        "spinner",
+        "switch",
+        "textarea",
+        "toast"
+      ],
+      "files": [
+        {
+          "path": "blocks/form-page/index.ts",
+          "type": "registry:block",
+          "target": "src/components/blocks/form-page/index.ts"
+        },
+        {
+          "path": "blocks/form-page/context.ts",
+          "type": "registry:block",
+          "target": "src/components/blocks/form-page/context.ts"
+        },
+        {
+          "path": "blocks/form-page/fields.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/form-page/fields.tsx"
+        },
+        {
+          "path": "blocks/form-page/form-page.test.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/form-page/form-page.test.tsx"
+        },
+        {
+          "path": "blocks/form-page/form-page.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/form-page/form-page.tsx"
         }
       ]
     },

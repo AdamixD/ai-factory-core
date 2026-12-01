@@ -1,10 +1,12 @@
 // Organisation design tokens (ai-factory-core ADR-0031, ADR-0032): src/styles/tokens.css is
 // generated from the managed files in ../.factory/design/ – DESIGN.md (light colours in OKLCH,
 // typography, radii, spacing) and the DTCG sidecars tokens/dark.tokens.json (dark colours)
-// and tokens/motion.tokens.json (durations, easing curves). A product has no tokens of its own.
+// and tokens/motion.tokens.json (durations, easing curves, springs). src/styles/motion.ts holds
+// the same motion values for the `motion` library inside the catalogue. A product has no
+// tokens of its own.
 //
-//   node scripts/tokens.mjs            write src/styles/tokens.css (npm run tokens)
-//   node scripts/tokens.mjs --check    fail when tokens.css differs or DESIGN.md has lint errors
+//   node scripts/tokens.mjs            write src/styles/tokens.css and motion.ts (npm run tokens)
+//   node scripts/tokens.mjs --check    fail when either differs or DESIGN.md has lint errors
 //   node scripts/tokens.mjs --dtcg F   write the merged tokens to F in the DTCG format
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -14,12 +16,14 @@ import { parse } from "yaml";
 const web = fileURLToPath(new URL("..", import.meta.url));
 const DESIGN = "../.factory/design";
 const TARGET = "src/styles/tokens.css";
+const MOTION_TARGET = "src/styles/motion.ts";
 const SANS_FALLBACK = ["ui-sans-serif", "system-ui", "sans-serif"];
 const MONO = ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", "monospace"];
 // CSS font-family list: names with a space are quoted, generic families are not.
 const cssFamilies = (names) => names.map((n) => (n.includes(" ") ? `"${n}"` : n)).join(", ");
 const DURATIONS = ["instant", "fast", "surface"];
 const EASINGS = ["standard", "enter", "exit"];
+const SPRINGS = ["surface", "small"];
 const OKLCH = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+)(%?)\s*)?\)$/;
 
 // ---- reading -------------------------------------------------------------------------------
@@ -104,7 +108,52 @@ export function build(design, dark, motion) {
     }
     return [name, token.$value];
   });
-  return { light, dark: darkColours, typography, family: typography[0].family, rounded, unit, spacing, durations, easings };
+  const springs = SPRINGS.map((name) => {
+    const token = motion.spring?.[name];
+    const visual = token?.visualDuration;
+    const bounce = token?.bounce;
+    if (visual?.$type !== "duration" || visual.$value?.unit !== "ms" || bounce?.$type !== "number") {
+      throw new Error(`motion.tokens.json: spring.${name} needs visualDuration (DTCG duration in ms) and bounce (number)`);
+    }
+    if (!(bounce.$value > 0 && bounce.$value < 1)) {
+      throw new Error(`motion.tokens.json: spring.${name}.bounce must be between 0 and 1 (an underdamped spring)`);
+    }
+    return [name, { visualDuration: visual.$value.value, bounce: bounce.$value, ...springEasing(visual.$value.value, bounce.$value) }];
+  });
+  return { light, dark: darkColours, typography, family: typography[0].family, rounded, unit, spacing, durations, easings, springs };
+}
+
+// ---- springs -------------------------------------------------------------------------------
+
+/**
+ * A spring from rest at 0 to 1 with `motion`'s visual-duration and bounce parameterisation
+ * (motion-dom spring generator: mass 1, stiffness (2π / (1.2 · visualDuration))², damping ratio
+ * 1 − bounce, 0 < bounce < 1), sampled as a CSS `linear()` easing over the time the spring needs to settle, the
+ * way `motion` renders it for the browser. tokens.rules.test.ts compares it with `motion`.
+ */
+export function springEasing(visualDurationMs, bounce) {
+  const ratio = Math.max(1 - bounce, 0.05);
+  const undamped = (2 * Math.PI) / ((visualDurationMs / 1000) * 1.2) / 1000; // rad per ms
+  const decay = ratio * undamped;
+  const angular = undamped * Math.sqrt(1 - ratio * ratio);
+  const amplitude = decay / angular;
+  const position = (t) => 1 - Math.exp(-decay * t) * (amplitude * Math.sin(angular * t) + Math.cos(angular * t));
+  const velocity = (t) => {
+    const envelope = Math.exp(-decay * t);
+    const sinC = decay * amplitude + angular;
+    const cosC = decay - amplitude * angular;
+    return envelope * (sinC * Math.sin(angular * t) + cosC * Math.cos(angular * t)) * 1000; // per second
+  };
+  const settled = (t) => Math.abs(velocity(t)) <= 0.01 && Math.abs(1 - position(t)) <= 0.005;
+  let duration = 0;
+  while (!settled(duration) && duration < 20000) duration += 50;
+  const points = Math.max(Math.round(duration / 30), 2);
+  const samples = [];
+  for (let i = 0; i < points; i++) {
+    const t = (duration * i) / (points - 1);
+    samples.push(settled(t) ? 1 : Math.round(position(t) * 10000) / 10000);
+  }
+  return { duration, easing: `linear(${samples.join(", ")})` };
 }
 
 // ---- writing -------------------------------------------------------------------------------
@@ -134,6 +183,7 @@ export function renderCss(tokens) {
     ...tokens.rounded.map(([n, v]) => `  --radius-${n}: ${v}px;`),
     `  --spacing: ${tokens.unit}px;`,
     ...tokens.easings.map(([n, v]) => `  --ease-${n}: cubic-bezier(${v.join(", ")});`),
+    ...tokens.springs.map(([n, s]) => `  --ease-spring-${n}: ${s.easing};`),
     "  --default-transition-duration: var(--motion-duration-instant);",
     "  --default-transition-timing-function: var(--ease-standard);",
     "}",
@@ -142,13 +192,14 @@ export function renderCss(tokens) {
     ...Object.entries(tokens.light).map(([n, v]) => `  --${n}: ${oklchCss(v)};`),
     `  --radius: ${tokens.rounded.find(([n]) => n === "lg")[1]}px;`,
     ...tokens.durations.map(([n, v]) => `  --motion-duration-${n}: ${v}ms;`),
+    ...tokens.springs.map(([n, s]) => `  --motion-duration-spring-${n}: ${s.duration}ms;`),
     "}",
     "",
     ".dark {",
     ...Object.entries(tokens.dark).map(([n, v]) => `  --${n}: ${oklchCss(v)};`),
     "}",
     "",
-    ...tokens.durations.flatMap(([n]) => [
+    ...[...tokens.durations.map(([n]) => n), ...tokens.springs.map(([n]) => `spring-${n}`)].flatMap((n) => [
       `@utility duration-${n} {`,
       `  --tw-duration: var(--motion-duration-${n});`,
       `  transition-duration: var(--motion-duration-${n});`,
@@ -194,6 +245,36 @@ export function renderCss(tokens) {
   return `${lines.join("\n")}\n`;
 }
 
+/** src/styles/motion.ts: the motion tokens as `motion` transition values (seconds). */
+export function renderMotion(tokens) {
+  const seconds = (ms) => Number((ms / 1000).toFixed(4));
+  const lines = [
+    "// Generated by `npm run tokens` from ../.factory/design/tokens/motion.tokens.json, managed by",
+    "// ai-factory-core. Do not edit: change the organisation motion tokens in core (ADR-0032, ADR-0036).",
+    "// Values for the `motion` library inside the catalogue: durations in seconds, cubic Bézier",
+    "// curves and springs (visual duration in seconds, bounce).",
+    "",
+    "export const duration = {",
+    ...tokens.durations.map(([n, v]) => `  ${n}: ${seconds(v)},`),
+    "} as const;",
+    "",
+    "export const easing = {",
+    ...tokens.easings.map(([n, v]) => `  ${n}: [${v.join(", ")}],`),
+    "} as const;",
+    "",
+    "export const spring = {",
+    ...tokens.springs.map(
+      ([n, s]) => `  ${n}: { type: "spring", visualDuration: ${seconds(s.visualDuration)}, bounce: ${s.bounce} },`,
+    ),
+    "} as const;",
+    "",
+    "/** Leaving: fast, on the exit curve. */",
+    "export const exit = { duration: duration.fast, ease: easing.exit } as const;",
+    "",
+  ];
+  return lines.join("\n");
+}
+
 export function renderDtcg(tokens) {
   const colours = (set) =>
     Object.fromEntries(Object.entries(set).map(([n, v]) => [n, { $type: "color", $value: v }]));
@@ -229,6 +310,15 @@ export function renderDtcg(tokens) {
       tokens.durations.map(([n, v]) => [n, { $type: "duration", $value: { value: v, unit: "ms" } }]),
     ),
     easing: Object.fromEntries(tokens.easings.map(([n, v]) => [n, { $type: "cubicBezier", $value: v }])),
+    spring: Object.fromEntries(
+      tokens.springs.map(([n, s]) => [
+        n,
+        {
+          visualDuration: { $type: "duration", $value: { value: s.visualDuration, unit: "ms" } },
+          bounce: { $type: "number", $value: s.bounce },
+        },
+      ]),
+    ),
   };
 }
 
@@ -280,21 +370,26 @@ function main(args) {
     console.log(`DTCG tokens written to ${file}`);
     return 0;
   }
-  const expected = renderCss(tokens);
+  const outputs = [
+    [TARGET, renderCss(tokens)],
+    [MOTION_TARGET, renderMotion(tokens)],
+  ];
   if (!args.includes("--check")) {
-    writeFileSync(new URL(`../${TARGET}`, import.meta.url), expected);
-    console.log(`${TARGET} generated from ${DESIGN}/`);
+    for (const [target, expected] of outputs) writeFileSync(new URL(`../${target}`, import.meta.url), expected);
+    console.log(`${outputs.map(([target]) => target).join(" and ")} generated from ${DESIGN}/`);
     return 0;
   }
-  let actual = "";
-  try {
-    actual = readFileSync(new URL(`../${TARGET}`, import.meta.url), "utf8");
-  } catch (error) {
-    if (error?.code !== "ENOENT") throw error; // a missing file is reported as a mismatch below
-  }
-  if (actual !== expected) {
-    console.error(`${TARGET} does not match ${DESIGN}/. Run: npm run tokens`);
-    return 1;
+  for (const [target, expected] of outputs) {
+    let actual = "";
+    try {
+      actual = readFileSync(new URL(`../${target}`, import.meta.url), "utf8");
+    } catch (error) {
+      if (error?.code !== "ENOENT") throw error; // a missing file is reported as a mismatch below
+    }
+    if (actual !== expected) {
+      console.error(`${target} does not match ${DESIGN}/. Run: npm run tokens`);
+      return 1;
+    }
   }
   let output;
   try {
@@ -310,7 +405,7 @@ function main(args) {
     }
     return 1;
   }
-  console.log(`${TARGET} matches ${DESIGN}/; DESIGN.md lint: no errors`);
+  console.log(`${TARGET} and ${MOTION_TARGET} match ${DESIGN}/; DESIGN.md lint: no errors`);
   return 0;
 }
 

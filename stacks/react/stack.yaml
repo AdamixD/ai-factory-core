@@ -6,14 +6,16 @@
 schema: 1
 directory: web
 ui: true
-# UI catalogue (ADR-0031): init copies every item to web/src/components/ui/ and web/src/styles/
-# and writes .factory/ui.lock.json; products never change these files.
+# UI catalogue (ADR-0031, ADR-0036): init copies every item to web/src/components/ui/,
+# web/src/components/blocks/ and web/src/styles/ and writes .factory/ui.lock.json; products
+# never change these files.
 catalogue: catalogue/registry.json
 file-classes:
   source: ["src/**", "e2e/**"]
 managed:
   - {from: stacks/react/managed/ci.yml, to: .github/workflows/react.yml}
   - {from: design/DESIGN.md, to: .factory/design/DESIGN.md}
+  - {from: design/UX.md, to: .factory/design/UX.md}
   - {from: design/tokens/dark.tokens.json, to: .factory/design/tokens/dark.tokens.json}
   - {from: design/tokens/motion.tokens.json, to: .factory/design/tokens/motion.tokens.json}
   - {from: scripts/ci/check_catalogue_changes.py, to: scripts/ci/check_catalogue_changes.py}

@@ -17,10 +17,10 @@
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-10; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
 | Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`), `af-pr` (draft, gate, open on a yes) | FR-19; ADR-0030, ADR-0029 |
 | Router and triage | `af-factory` (state from `scripts/factory_status.py`, paths, gates), `af-triage` (defect or requirements change, defect grounded input) | FR-04, FR-21, FR-22; ADR-0033, ADR-0034; evals in `skills/<name>/evals/` |
-| Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage), `af-prototype` (P1 build, P2 acceptance; stack `react`), `af-ui` (compose screens from the UI catalogue, report gaps to core; stack `react`), `af-derive-model` (P3 data model and contract) | FR-12, FR-14, FR-15, FR-16, FR-20; ADR-0025, ADR-0031; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
+| Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage), `af-prototype` (P1 build, P2 acceptance; stack `react`), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; stack `react`), `af-derive-model` (P3 data model and contract) | FR-12, FR-14, FR-15, FR-16, FR-20, FR-23; ADR-0025, ADR-0031, ADR-0036; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-11; ADR-0022, ADR-0024 |
-| Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist), Vitest, Playwright with axe; npm with exact pins | FR-13, FR-20; ADR-0024, ADR-0031, ADR-0032; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
-| Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format, light colours in OKLCH, linted by `@google/design.md` 0.4.0) and the DTCG sidecars `design/tokens/dark.tokens.json` and `motion.tokens.json`; the stack's `scripts/tokens.mjs` generates `src/styles/tokens.css` and the DTCG export | managed into UI products as `.factory/design/`; core CI uploads the DTCG export (artefact `design-tokens-dtcg`); ADR-0031, ADR-0032 |
+| Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins | FR-13, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
+| Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format, light colours in OKLCH, linted by `@google/design.md` 0.4.0) and the DTCG sidecars `design/tokens/dark.tokens.json` and `motion.tokens.json`; the stack's `scripts/tokens.mjs` generates `src/styles/tokens.css`, `src/styles/motion.ts` and the DTCG export; the UX standard `design/UX.md` | managed into UI products as `.factory/design/`; core CI uploads the DTCG export (artefact `design-tokens-dtcg`); FR-23; ADR-0031, ADR-0032, ADR-0036 |
 | Product checks | `check_roadmap.py` (CI `Roadmap`), `check_contract.py` (CI `Contract`), `check_catalogue_changes.py` (CI `Catalogue` of `react` products, FR-20, ADR-0031), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx` | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
 | Document conversion (in products) | MarkItDown 0.1.9 (MIT) through `uvx`, called by `af-intake`; EML with a standard-library script | ADR-0023; no OCR |
 | Products' target platform | Azure | relevant to stack packages, not to core itself |
@@ -40,7 +40,7 @@ the directory). `uv run generator/stack_smoke.py --stack <name> <product>` runs 
 `Template smoke` creates a product with `--ui web --stack react --skip-speckit`
 and runs them (Node from the template's `.nvmrc`, Chromium for Playwright).
 
-### Stack `react` pins (research 2026-11-30, vault "Wersje narzędzi stacku react")
+### Stack `react` pins (research 2026-11-30, vault "Wersje narzędzi stacku react"; catalogue v1 pins: vault research of 2026-12-01 on TanStack Table, motion, the form libraries and TanStack Router)
 Exact versions in `stacks/react/template/package.json` and `package-lock.json`;
 the full table with release dates and commits is in
 `specs/037-react-stack-template/research.md`. Main pins:
@@ -63,6 +63,10 @@ the full table with release dates and commits is in
 | eslint / typescript-eslint | 10.16.0 / 8.74.0 | 2026-11-27 / 2026-11-23 | v10.16.0 `e369c141` / v8.74.0 `5987e7c9` |
 | eslint-plugin-import-x / eslint-plugin-better-tailwindcss | 4.18.1 / 4.11.0 | 2026-11-09 | v4.18.1 `522c2c25` / v4.11.0 `d2cc5d2e` |
 | @google/design.md | 0.4.0 | 2026-07-27 | `9bf8eae6` |
+| @tanstack/react-table | 9.3.1 | 2026-10-12 | `95c47684` |
+| @tanstack/react-router | 1.170.46 | 2026-10-22 | v1.170.46 `6b9fe6d2` |
+| motion | 14.14.0 | 2026-11-13 | `f95ab941` |
+| react-hook-form / @hookform/resolvers | 7.92.0 / 7.0.10 | 2026-11-11 / 2026-11-30 | `6864846a` / `098bc5f3` |
 | actions/setup-node | v7.1.0 | 2026-10-08 | `949feb24` |
 | actions/upload-artifact | v7.0.2 | 2026-10-07 | `cf430e03` |
 
@@ -70,8 +74,8 @@ An upgrade is a pull request: `npm install <pkg>@<version>` in a product made by
 init (the template has no `.factory/` next to it), copy `package.json` and
 `package-lock.json` back, update this table, and pass `Template smoke`.
 Catalogue components are authored in core, never in a product: the procedure (the
-pinned CLI in a scratch directory, `postprocess.py` for the motion tokens, the
-registry entry) is in `stacks/react/catalogue/README.md`. After a change to the
+pinned CLI in a scratch directory, `postprocess.py` for the motion patches and tokens,
+the registry entry) is in `stacks/react/catalogue/README.md`. After a change to the
 catalogue or to `design/`, regenerate `catalogue/styles/tokens.css` with
 `npm run tokens` in a product made by init and copy it back; `Template smoke`
 fails while it differs.
@@ -79,7 +83,7 @@ fails while it differs.
 ### UI catalogue and organisation tokens (ADR-0031, ADR-0032)
 - `stacks/react/catalogue/registry.json` (shadcn registry format) lists the items;
   `stack.yaml` names it (`catalogue:`). `factory init` copies them to
-  `web/src/components/ui/` and `web/src/styles/`, generates the index
+  `web/src/components/ui/`, `web/src/components/blocks/` and `web/src/styles/`, generates the index
   `web/src/components/ui/README.md` and writes `.factory/ui.lock.json` (SHA-256 per
   file, core commit). `generator/factory/catalogue.py` validates the manifest.
 - Products' lint: `scripts/check-catalogue.mjs` (the owned directories equal the
@@ -97,13 +101,47 @@ fails while it differs.
   products' common `.gitattributes` keeps the catalogue files in LF on every platform
   (`text eol=lf`), so `core.autocrlf` cannot break the hashes; a file
   mode change is not a content change and passes.
-- `src/app/CatalogueShowcase.tsx` (template, at `/#catalogue`) renders every catalogue
-  component; `e2e/catalogue.spec.ts` scans each state with axe in light and dark.
+- `src/app/CatalogueShowcase.tsx` (template, at `/catalogue`) renders every catalogue
+  component and block; `e2e/catalogue.spec.ts` scans each state with axe in light and dark.
 - Tokens: light colours, type scale (12/13/16/20/24/30 px, base 13), radii and the
   4 px unit in `DESIGN.md`; dark colours and motion (durations `instant` 100,
   `fast` 150, `surface` 200 ms; curves `standard`, `enter`, `exit`) in the
   sidecars. `tokens.rules.test.ts` checks 4.5:1 for text pairs (also on the
   catalogue's translucent surfaces) and 3:1 for the focus ring in both modes.
+
+### Catalogue v1: blocks, routing, motion, dictionaries, UX standard (ADR-0035, ADR-0036)
+- **Blocks** are `registry:block` items in `stacks/react/catalogue/blocks/`, materialised
+  into `web/src/components/blocks/` under the same lock, lint check and `Catalogue` job;
+  the index lists them first. App shell (`AppProviders`, `AppShell` variant inset), page
+  (`PageContainer`, `PageHeader`, `PageSection`), states, confirm dialog, navigation,
+  i18n, data table and form page. Their Vitest tests are catalogue files too, so every
+  product runs them.
+- **Routing:** TanStack Router, routes in code in the product's `src/app/routes.tsx` (the
+  only file that imports the router); features use the navigation block (`Link`,
+  `ButtonLink`, `useUrlState`, `routeSearch`, `useRouteParams`, `useCrumbs`,
+  `useLeaveGuard`). URL schemas are Zod objects with defaults and `.catch` fallbacks.
+- **Libraries behind the catalogue:** lint forbids `@tanstack/react-table`,
+  `@tanstack/table-core`, `react-hook-form`, `@hookform/*`, the router (outside
+  `routes.tsx`), `motion` and primitives in product code; even the catalogue may not
+  import the full `motion` component (only `m`, `LazyMotion`, `AnimatePresence`,
+  `MotionConfig`, hooks); shadow classes are allowed only in the catalogue (E6).
+- **Motion:** spring tokens `spring.surface` and `spring.small` (visual duration and bounce)
+  in `motion.tokens.json`; `tokens.mjs` writes `src/styles/motion.ts` for `motion` and the
+  CSS easings `--ease-spring-*` (`linear()`, sampled as `motion` samples the same spring; a
+  test compares them) with `duration-spring-*`. Dialog, alert dialog and sheet animate with
+  `motion` through `stacks/react/catalogue/patches/*.patch` (applied by `postprocess.py`);
+  toast and sidebar use the CSS springs (the sidebar's width and the toast stack's height are
+  the two layout animations, ADR-0036). `vite.config.ts` names the motion chunk and lists
+  each chunk's modules in `dist/.vite/modules.json`; `scripts/check-bundle.mjs` (part of
+  `npm run build`; it and `vite.config.ts` are protected by the `Catalogue` job) fails above 55 kB gzip or when the full
+  `motion` component is bundled. Unit tests skip animations (`MotionConfig`); with reduced
+  motion no frame is moved or scaled (`e2e/motion.spec.ts`).
+- **Dictionaries:** `blocks/i18n/en.ts` and `pl.ts` with the same keys (unit test);
+  `AppProviders locale` chooses the locale; `useFormat` formats with `Intl`.
+- **UX standard:** `design/UX.md` (rules `UX-<AREA>-<NN>` with source, implementing part and
+  check) and the aesthetic rules E1–E10 in `DESIGN.md`;
+  `scripts/tests/test_design_rules.py` fails when a rule lacks a field or names a test that
+  does not exist.
 
 ### Licence gate
 `scripts/check-licenses.mjs` in the template reads `package-lock.json`: runtime
@@ -186,8 +224,8 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
 Stacks (ADR-0024): init refuses `--ui web` without a stack with `ui: true` and such
 a stack with `--ui none`, copies each selected stack's `managed:` files, and appends
 each stack's `sections/` to the common `docs/tech.md` and `docs/structure.md`. A stack
-with `catalogue:` (ADR-0031) also gets its catalogue items in `src/components/ui/` and
-`src/styles/` (with their modes), the generated index `src/components/ui/README.md`
+with `catalogue:` (ADR-0031, ADR-0036) also gets its catalogue items in `src/components/ui/`,
+`src/components/blocks/` and `src/styles/` (with their modes), the generated index `src/components/ui/README.md`
 and `.factory/ui.lock.json`; a template or `managed:` file inside those directories is
 an error.
 
@@ -198,8 +236,8 @@ creates a product (with network) and runs its
 artefacts` checks, checks the constitution, the Sources section in the resolved
 spec template, the bundle record and the absence of a catalogue, then creates a
 `react` product and checks its plan and tasks sections, both bundles, the catalogue,
-its index and lock (every hash), the organisation tokens and that no product
-`DESIGN.md` exists.
+its index (with the blocks table) and lock (every hash), the blocks, the organisation
+tokens and UX standard, and that no product `DESIGN.md` exists.
 
 ## Source materials and CI `Sources` (FR-12, ADR-0023)
 Products keep source materials in `docs/sources/SRC-NN-<slug>/vN/` (`original.<ext>`,

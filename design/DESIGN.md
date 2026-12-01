@@ -223,6 +223,64 @@ their contrast.
   sizes outside the scale (enforced by the stack's lint).
 - Do keep text contrast at least 4.5:1 and the focus ring at least 3:1 in both modes
   (checked by the stack's token tests).
-- Do animate only transform and opacity, with the motion tokens; respect reduced motion.
+- Do animate only transform and opacity, with the motion tokens; respect reduced motion. The
+  exceptions are the sidebar's width when it collapses and the toast stack's height when it
+  expands (ADR-0036).
 - Don't add product tokens: a missing colour or status is a change here, for every
   application.
+
+## Aesthetic rules
+The visual identity as ten checkable rules (spec 063, ADR-0036). Each names the catalogue
+part that implements it and how it is checked; `unit:` and `e2e:` name a test of the stack
+template by file and title, `review (#61)` the UI review of the quality gates. Paths are
+those of a product (`web/…`).
+
+### E1 Semantic tokens only
+**Rule:** Product code MUST take every colour from the semantic tokens through theme classes; it MUST NOT use colour literals, palette classes outside the tokens or inline styles.
+**Implemented by:** `web/src/styles/tokens.css`, the catalogue components.
+**Checked by:** unit: web/eslint.rules.test.ts › a colour literal; unit: web/eslint.rules.test.ts › a colour class that is not a token; unit: web/eslint.rules.test.ts › an inline style
+
+### E2 Dark mode is a peer
+**Rule:** Every colour token MUST have a dark value, and every screen MUST pass the accessibility scan in light and in dark mode.
+**Implemented by:** `tokens/dark.tokens.json`, the theme provider and mode toggle.
+**Checked by:** unit: web/tokens.rules.test.ts › rejects a colour without a dark value; e2e: web/e2e/catalogue.spec.ts › every catalogue component and block passes axe in each state
+
+### E3 One typeface, tabular figures
+**Rule:** Text MUST use Geist from the type scale only; numbers in columns, totals and amounts MUST use tabular figures and align to the end.
+**Implemented by:** the type scale above; `numberColumn` of the data-table block.
+**Checked by:** e2e: web/e2e/tasks.spec.ts › numbers are end-aligned with tabular figures (E3, UX-TABLE-03); unit: web/eslint.rules.test.ts › an arbitrary Tailwind value
+
+### E4 Operate density
+**Rule:** Screens MUST use the 13 px body size and the 4 px spacing unit; a page MUST keep its content within the page container widths of the page block.
+**Implemented by:** `PageContainer`, `PageHeader` and `PageSection` of the page block.
+**Checked by:** review (#61)
+
+### E5 One radius scale
+**Rule:** Shapes MUST use the radius scale above; product code MUST NOT set arbitrary radii.
+**Implemented by:** the catalogue components.
+**Checked by:** unit: web/eslint.rules.test.ts › an arbitrary Tailwind value
+
+### E6 Tonal layers, shadows only when floating
+**Rule:** Product surfaces MUST be separated by tone and quiet borders; shadows MUST appear only on floating layers drawn by the catalogue (menus, popovers, dialogs, toasts, the bulk action bar).
+**Implemented by:** the catalogue components and blocks.
+**Checked by:** unit: web/eslint.rules.test.ts › allows shadows only in the catalogue (aesthetic rule E6); review (#61)
+
+### E7 One icon set
+**Rule:** Icons MUST come from `lucide-react`, at the sizes the catalogue gives them; an icon-only control MUST have an accessible name.
+**Implemented by:** the catalogue components; the `aria-label` of icon buttons in the blocks.
+**Checked by:** unit: web/eslint.rules.test.ts › another icon set; unit: web/eslint.rules.test.ts › rejects an icon-only button without an accessible name (E7); e2e: web/e2e/catalogue.spec.ts › every catalogue component and block passes axe in each state; review (#61)
+
+### E8 Purposeful motion
+**Rule:** State changes MUST use the motion tokens; surfaces, rows and page changes MUST move on the organisation springs inside the catalogue only; only transform and opacity MUST animate, except the sidebar's width and the toast stack's height; with reduced motion nothing MUST move, scale or slide; every interactive element MUST show a visible focus indicator.
+**Implemented by:** `tokens/motion.tokens.json`, `web/src/styles/motion.ts`, `MotionProvider`, the motion patches of dialog, alert dialog and sheet.
+**Checked by:** e2e: web/e2e/motion.spec.ts › the dialog, the alert dialog, the sheet and the rows move in; e2e: web/e2e/motion.spec.ts › the dialog, the alert dialog, the sheet and the rows appear without moving; e2e: web/e2e/motion.spec.ts › the dialog, the alert dialog and the sheet close without moving; e2e: web/e2e/shell.spec.ts › keyboard focus is visible on every stop of the tasks page; unit: web/bundle.rules.test.ts › fails when the full motion component is bundled; review (#61)
+
+### E9 Subdued navigation
+**Rule:** The sidebar MUST sit behind the content surface (app shell variant inset) in the sidebar tokens; the content, not the navigation, MUST carry the emphasis.
+**Implemented by:** `AppShell` of the app-shell block.
+**Checked by:** review (#61)
+
+### E10 One accent per screen
+**Rule:** A screen MUST have at most one primary action in the primary colour; status colours MUST carry meaning only together with a label.
+**Implemented by:** `PageHeader` (one action slot), `StatusBadge` and `statusColumn` of the data-table block.
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows a status with its label, never by colour alone; unit: web/eslint.rules.test.ts › rejects a status shown by colour alone (E10); review (#61)

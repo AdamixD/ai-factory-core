@@ -195,24 +195,31 @@ jobs:
           .specify/scripts/bash/resolve-template.sh spec-template --json | grep -qF '## Sources'
           grep -q '"bundle_id": "ai-factory-react"' .specify/bundle-records.json
           grep -q '"bundle_id": "ai-factory"' .specify/bundle-records.json
-      - name: The react product has the UI catalogue, its index and lock, and the organisation tokens (FR-20, ADR-0031)
+      - name: The react product has the UI catalogue with its blocks, its index and lock, the organisation tokens and the UX standard (FR-20, FR-23, ADR-0031, ADR-0036)
         working-directory: ${{ runner.temp }}/ai-factory-smoke-web
         run: |
           test -f web/src/components/ui/button.tsx
           test -f web/src/components/ui/theme-provider.tsx
           grep -q '`@/components/ui/dialog`' web/src/components/ui/README.md
+          grep -q '^## Blocks' web/src/components/ui/README.md
+          grep -q '`@/components/blocks/data-table`' web/src/components/ui/README.md
+          test -f web/src/components/blocks/data-table/index.ts && test -f web/src/components/blocks/form-page/index.ts
+          test -f web/src/components/blocks/app-shell.tsx && test -f web/src/styles/motion.ts
+          test -f web/src/app/routes.tsx
+          test -f .factory/design/UX.md && grep -q '^### UX-FORM-02 ' .factory/design/UX.md
           test -f web/src/styles/globals.css && test -f web/src/styles/tokens.css
           test -f .factory/design/DESIGN.md
           test -f .factory/design/tokens/dark.tokens.json && test -f .factory/design/tokens/motion.tokens.json
           test -f scripts/ci/check_catalogue_changes.py && grep -q 'name: Catalogue' .github/workflows/react.yml
           test -f .claude/skills/af-ui/SKILL.md
           grep -qF 'web/src/components/ui/** text eol=lf' .gitattributes
+          grep -qF 'web/src/components/blocks/** text eol=lf' .gitattributes
           # no product tokens: the only DESIGN.md is the managed one
           test "$(find . -name DESIGN.md -not -path './.factory/design/*' -not -path './node_modules/*' | wc -l)" -eq 0
           python3 - <<'PY'
           import hashlib, json, pathlib
           lock = json.loads(pathlib.Path(".factory/ui.lock.json").read_text())
-          owned = sorted(str(p) for d in ("web/src/components/ui", "web/src/styles") for p in pathlib.Path(d).rglob("*") if p.is_file())
+          owned = sorted(str(p) for d in ("web/src/components/ui", "web/src/components/blocks", "web/src/styles") for p in pathlib.Path(d).rglob("*") if p.is_file())
           assert sorted(lock["files"]) == owned, "lock and files differ"
           bad = [p for p, h in lock["files"].items() if hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest() != h]
           assert not bad, bad

@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { expectAccessible } from "./axe";
 
-// The catalogue showcase (/#catalogue) in light and dark mode (the two projects): every
-// component and every overlay state passes the axe scan (ai-factory-core ADR-0032, FR-20).
-test("every catalogue component passes axe in each state", async ({ page }) => {
-  await page.goto("/#catalogue");
-  await expect(page.getByRole("heading", { name: "UI catalogue" })).toBeVisible();
+// The catalogue showcase (/catalogue) in light and dark mode (the two projects): every component
+// and block and every overlay state passes the axe scan (ai-factory-core ADR-0032, ADR-0036).
+test("every catalogue component and block passes axe in each state", async ({ page }) => {
+  test.setTimeout(120_000); // about twenty states, each settled and scanned
+  await page.goto("/catalogue");
+  await expect(page.getByRole("heading", { level: 1, name: "UI catalogue" })).toBeVisible();
   await expectAccessible(page, "at rest, with an invalid field");
 
   await page.getByRole("combobox", { name: "Phase" }).click();
@@ -24,11 +25,45 @@ test("every catalogue component passes axe in each state", async ({ page }) => {
   await expect(page.getByText("Limits come from the raw material catalogue.")).toBeVisible();
   await expectAccessible(page, "tooltip shown");
 
-  await page.getByRole("button", { name: "Open dialog" }).click();
-  await expect(page.getByRole("dialog", { name: "Submit for approval?" })).toBeVisible();
-  await expectAccessible(page, "dialog open");
-  await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("button", { name: "Show the 2 earlier reviews" }).click();
+  await expect(page.getByText("Approved by Ewa Wiśniewska on 2026-11-12.")).toBeVisible();
+  await page.getByRole("tab", { name: "Stability" }).click();
+  await expect(page.getByText("Stable for 12 weeks at 40 °C.")).toBeVisible();
+  await expectAccessible(page, "collapsible open, second tab");
+
+  for (const [trigger, role, name, close] of [
+    ["Open dialog", "dialog", "Submit for approval?", "Cancel"],
+    ["Open alert dialog", "alertdialog", "Discard the draft?", "Keep editing"],
+    ["Open sheet", "dialog", "FM-1042 Hydrating day cream", "Close"],
+    ["Delete 3 formulas", "alertdialog", "Delete 3 formulas?", "Cancel"],
+  ] as const) {
+    await page.getByRole("button", { name: trigger }).click();
+    const overlay = page.getByRole(role, { name });
+    await expect(overlay).toBeVisible();
+    await expectAccessible(page, `${name} open`);
+    await overlay.getByRole("button", { name: close }).first().click();
+    await expect(overlay).toBeHidden();
+  }
+
+  await page.getByRole("button", { name: "Open popover" }).click();
+  await expect(page.getByText("Raw materials at the prices of 2026-12-01, without packaging.")).toBeVisible();
+  await expectAccessible(page, "popover open");
+  await page.keyboard.press("Escape");
+
+  const table = page.getByRole("table", { name: "Ingredients of FM-1042" });
+  await expect(table.locator("tbody tr")).toHaveCount(5);
+  await page.getByRole("button", { name: /^Limit/ }).first().click();
+  await expect(page.getByRole("menuitemcheckbox", { name: /Over limit/ })).toBeVisible();
+  await expectAccessible(page, "data table filter open");
+  await page.keyboard.press("Escape");
+  await page.getByRole("checkbox", { name: "Select Glycerin" }).click();
+  await expect(page.getByRole("toolbar", { name: "Actions for the selected rows" })).toBeVisible();
+  await expectAccessible(page, "data table with a selection");
+  await page.getByRole("button", { name: "Clear selection" }).click();
+
+  await page.getByRole("button", { name: "Save formula" }).click();
+  await expect(page.getByRole("link", { name: "Enter the formula name" })).toBeVisible();
+  await expectAccessible(page, "form page with the error summary");
 
   await page.getByRole("button", { name: "Show toast" }).click();
   await expect(page.getByText("Formula saved")).toBeVisible();
