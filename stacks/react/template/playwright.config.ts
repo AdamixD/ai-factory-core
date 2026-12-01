@@ -15,7 +15,9 @@ export default defineConfig({
   // surfaces in the pull request that made it unstable, not later in an unrelated one.
   failOnFlakyTests: !!process.env.AF_BASELINES,
   updateSnapshots: "none",
-  expect: { toHaveScreenshot: { maxDiffPixels: 0 } },
+  // Every pixel must match exactly: the default per-pixel threshold (0.2) lets a hover tint
+  // (bg-muted/50 is 255 → 250) through. Baselines and runs come from the same pinned container.
+  expect: { toHaveScreenshot: { maxDiffPixels: 0, threshold: 0 } },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",

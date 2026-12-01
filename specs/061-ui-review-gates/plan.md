@@ -189,6 +189,11 @@ Re-checked after design: no change.
   stabilisers found by the control runs: scroll to the page title before three states, the
   pointer moved away before a capture (`{ hover: true }` keeps it for tooltips), a wait for
   JavaScript springs, `--init` in the container, and `failOnFlakyTests` there.
+- Review round 4 (2026-12-01): a row in "after create" showed a hover tint that the default
+  per-pixel threshold (0.2) hid, so a baseline taken before the pointer was moved away never
+  failed and was never re-rendered; the comparison now uses `threshold: 0` and every stale
+  baseline is re-rendered once. Open toasts are paused before a capture (a window blur), so a
+  slow runner cannot capture one leaving. `npm run e2e:update` renders amd64 like CI.
 
 ## Design
 

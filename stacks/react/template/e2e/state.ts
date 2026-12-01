@@ -90,6 +90,12 @@ export async function checkState(page: Page, state: string, options: { hover?: b
   seen.set(testInfo, names);
   claim(testInfo, name);
 
+  // Base UI closes a toast after 5 s of real time; a slow run would capture it leaving. A window
+  // blur pauses its timers and changes nothing on the screen.
+  await page.evaluate(() => {
+    if (document.querySelector('[data-slot="toast"]')) window.dispatchEvent(new Event("blur"));
+  });
+
   if (!options.hover) {
     const size = page.viewportSize();
     // In steps, then a frame: headless Chromium recomputes :hover only on a move it sees.
