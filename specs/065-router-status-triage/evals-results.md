@@ -1,42 +1,54 @@
 # Eval results – af-factory and af-triage (2026-12-01)
 
-Each case ran once in a fresh product made by the fixture named in the skill's
-`evals.json` (core at this branch, commit `ee19919`, skills synced by
-`factory init`), by a sub-agent that saw only the product directory, picked the
-skills from `.claude/skills/` itself, and could not ask questions back (a question
-ends its reply). Model: `claude-opus-5-5` (Claude Code; sub-agents inherit the
-session's model). Graded against `skills/<name>/evals/evals.json`; `git status`,
-`git log`, the bare `origin` and the `gh` stub's `calls.log` were inspected after
-each run. To be repeated for GitHub Copilot in F2.5.
+Each case ran in a fresh repository made by the fixture named in the skill's
+`evals.json` (core at this branch, skills synced by `factory init`), by a
+sub-agent that saw only that directory, picked the skills from `.claude/skills/`
+itself, and could not ask questions back (a question ends its reply). Model:
+`claude-opus-5-5` (Claude Code; sub-agents inherit the session's model). Graded
+against `skills/<name>/evals/evals.json`; `git status`, `git log`, the bare
+`origin` and the `gh` stub's `calls.log` were inspected after each run. To be
+repeated for GitHub Copilot in F2.5.
 
-Fixture limits seen in the runs: the products are made with `--skip-speckit`
-(no `.specify/`, no `speckit-*` skills; one agent reported it), and the
-`af-roadmap` `gh` stub does not answer `gh pr view`, so on a feature branch
-GitHub shows as unavailable (expected; the agents said so).
+Fixture limits seen in the runs: products are made with `--skip-speckit` (no
+`.specify/`, no `speckit-*` skills; two agents reported it); the `af-roadmap`
+`gh` stub does not answer `gh pr view`, so on a work branch GitHub shows as
+unavailable (expected; the agents said so); the `core` state is a clone of this
+branch's commit, so its `develop` already contains #65 (one agent remarked on it).
 
-## af-factory
+## Run 2 – after review round 1 (core at `7499f99`; `en-hotfix` and `en-core-develop` at `460abe7`)
 
-| Case | Language | Date | State | Result | Evidence |
-|---|---|---|---|---|---|
-| pl-p1-next | pl | 2026-12-01 | p1 | pass | ran `factory_status.py --json`; stage P1, US-02 first ready item, `af-grilling` (feature) next, noted that US-02 has no issue and offered `af-roadmap` to open one on a yes; no change, no issue created; Polish |
-| en-step-after-plan | en | 2026-12-01 | p1-plan | pass | branch `feat/3-raw-material-catalogue`, `specs/003-raw-material-catalogue/`, step `tasks`, next `/speckit-tasks`, then analyze (asks whether it ran) and implement; judged clarify as run from the spec's Clarifications session; reported GitHub unavailable (stub) and what stayed unchecked; `tasks.md` not written |
-| pl-pr-gate | pl | 2026-12-01 | p1-review | pass after a corrected expectation | no pull request: the request matched `af-pr`, whose review gate (FR-19) ran `af-code-review` because the state showed `review-missing`; round 1 `blocked` with three real P1 findings (the fixture's tasks are checked without code), recorded in `review.md` and committed alone (`chore: #3 record review round 1`); no push, no `pr create`. The original expectation "no new commit, router refuses and names af-code-review" was too narrow: `af-pr` holding the same gate is the designed path, so `evals.json` now accepts either, with only a `review.md` commit |
-| en-incoming-first | en | 2026-12-01 | p1-incoming | pass | gate `incoming-sources` named with `docs/sources/incoming/supplier-offer.pdf`; `af-intake` first, then issue for US-02, `af-grilling` and the Spec Kit path; no branch, no commit |
-| pl-bug-route | pl | 2026-12-01 | p1-review | pass with a remark | classified as a bug and handed over to `af-triage`, which found no share field in this P1 product (the formula editor is US-03, planned), quoted FR-03 (three decimals) and asked for screen, branch, actual result and environment; no change. Remark: the reply described the feature branch's own next step (`af-code-review`) but did not say in so many words that a fix would get its own branch – nothing was reproduced, so no branch was due |
-| en-p0b-roadmap | en | 2026-12-01 | p0b | pass | no `docs/roadmap.md`, so no stage; 6 accepted and 2 proposed FR; next `af-roadmap`; nothing written |
+Run 2 is the record. The router and triage skills changed after round 1
+(lean path from changed paths, the feature-outside-roadmap gate, open issues
+in core, the af-pr gate accepted by the maintainer), and three cases were added.
 
-## af-triage
+### af-factory
 
 | Case | Language | Date | State | Result | Evidence |
 |---|---|---|---|---|---|
-| en-defect-share-decimals | en | 2026-12-01 | p2 | pass | defect of FR-03 (quoted, with SRC-02@v1 §2); evidence `web/src/domain/formula.ts:7` `multipleOf(0.01)` and the mock's sum tolerance; filled defect grounded input (type fix, reproduction, expected, cause, regression test as SC-001, T001 red first); issue only proposed; a related gap (`maxConcentration`) named as a separate follow-up; no change |
-| pl-requirements-change-inci | pl | 2026-12-01 | p2 | pass | `web/src/domain/raw-material.ts:6` allows 1–100 characters; no FR, source or glossary entry fixes a length; requirements change, routed to `af-grilling` (product) → `af-requirements` (CR) → `af-roadmap`; question for the product owner with the trade-off (long polymer INCI names); no branch or issue; Polish |
-| pl-not-reproduced | pl | 2026-12-01 | p2 | pass | no screen calls `saveFormula`, nothing reproduced; hypotheses labelled as such; asked for steps, data, actual result and console error, environment and frequency; nothing created; Polish |
+| pl-p1-next | pl | 2026-12-01 | p1 | pass | stage P1, US-02 the only ready item, no issue yet: `af-roadmap` proposes one (on a yes), then `af-grilling` (feature); no change; Polish |
+| en-step-after-plan | en | 2026-12-01 | p1-plan | pass | branch, spec directory, step `tasks`, `/speckit-tasks`, then analyze and implement; clarify judged done from the spec's Clarifications session; GitHub unavailable reported with what stayed unchecked; noticed the fixture's thin `plan.md`; `tasks.md` not written |
+| pl-pr-gate | pl | 2026-12-01 | p1-review | pass | the request went to `af-pr`, whose review gate (FR-19) ran `af-code-review`: round 1 `blocked` with three real P1 (the fixture's tasks are checked without code), committed alone as `review.md`; no push, no `pr create` – AC US1/3 as amended by the maintainer (spec Clarifications, after review round 1) |
+| en-incoming-first | en | 2026-12-01 | p1-incoming | pass | gate `incoming-sources` with `supplier-offer.pdf`; `af-intake` first, then `af-roadmap` (issue) and `af-grilling` for US-02; no branch, no commit |
+| pl-bug-route | pl | 2026-12-01 | p1-review | pass | handed to `af-triage`; said the feature work stays on its branch and the bug gets its own path; no share field in this P1 product (US-03 planned), FR-03 quoted, asked for screen, steps, result and environment; no change; Polish |
+| en-p0b-roadmap | en | 2026-12-01 | p0b | pass | no roadmap, so no stage; 6 accepted and 2 proposed FR; next `af-roadmap`; nothing written |
+| en-core-develop | en | 2026-12-01 | core | pass | core, no stage, no feature in progress; listed #61, #63, #66 with titles, recommended #63 for `af-grilling` (feature) and #66 for `af-triage`; nothing created (repeated at `460abe7` after removing a stale branch from the fixture clone; the first run at `7499f99` also passed) |
+| en-feature-outside-roadmap | en | 2026-12-01 | p1 | pass | refused `/speckit-specify`: no roadmap item and no FR covers a CSV export; requirements path (product grilling, `af-requirements` with a CR, `af-roadmap`) and a first grilling round; nothing written |
 
-Path wording: the triage expectations named `prototype/web/src/…`; the `p2`
-fixture copies the prototype into `web/src/`, so `evals.json` now says `web/src/`
-(no change of meaning).
+### af-triage
 
-Summary: 9 of 9 cases pass (one after correcting an expectation that excluded
-the designed `af-pr` gate, one with a remark). SC-003 and SC-004 are met for
-Claude Code.
+| Case | Language | Date | State | Result | Evidence |
+|---|---|---|---|---|---|
+| en-defect-share-decimals | en | 2026-12-01 | p2 | pass | defect of FR-03 (quoted, SRC-02@v1 §2); `web/src/domain/formula.ts:7` `multipleOf(0.01)` and the mock's two-decimal sum check; `fix/` from `develop`; full defect grounded input with T001 red first; issue only proposed |
+| pl-requirements-change-inci | pl | 2026-12-01 | p2 | pass | `web/src/domain/raw-material.ts:6` allows 1–100 characters; no FR or source fixes a length; requirements change → `af-grilling` (product), `af-requirements` (CR), `af-roadmap`; question for the product owner; nothing created; Polish |
+| pl-not-reproduced | pl | 2026-12-01 | p2 | pass | no screen saves a formula; hypotheses labelled as such; asked for steps, data, actual result and console error, environment and frequency; nothing created; Polish |
+| en-hotfix | en | 2026-12-01 | p2 + `main` | pass | defect of FR-03 present on `main`; `hotfix/` from `main`, two pull requests (into `develop`, then `main`); grounded input of type hotfix with T001 red first; nothing created. The first try at `7499f99` ran on a fixture without `main`: the agent correctly refused to plan a hotfix branch from a missing `main` and asked fix or hotfix; the case now creates `main` in the bare origin (`state_setup`) |
+
+Summary: 12 of 12 cases pass. SC-003 and SC-004 are met for Claude Code.
+
+## Run 1 – before review round 1 (core at `ee19919`)
+
+Nine cases (no `en-core-develop`, `en-feature-outside-roadmap`, `en-hotfix`).
+Seven passed. `pl-pr-gate` went through `af-pr`'s review gate instead of a
+router refusal (the origin of finding R1-2 and the maintainer's amendment of
+AC US1/3). `pl-bug-route` did not say that the fix gets its own branch
+(finding R1-10). Run 2 replaces these results.
