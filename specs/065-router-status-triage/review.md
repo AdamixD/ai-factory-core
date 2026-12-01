@@ -29,12 +29,27 @@ Axes: spec, standards
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | scripts/factory_status.py:172 | FR-003, spec Edge Cases | `changed_paths` counts uncommitted and untracked files, so one scratch file outside `docs/` turns a `docs/` branch from lean to full and closes `not-lean`; the spec says uncommitted changes do not change the step, and CI sees only commits. | open |
-| R2-2 | P2 | spec | specs/065-router-status-triage/tasks.md:38 | – | T017 and T018 are checked before the review passed and the pull request exists; the footnote convention has no repository rule. | open |
-| R2-3 | P2 | standards | skills/af-factory/references/status.md:21 | plan Design | The schema calls `branch.changed` "paths changed", but the script writes a count; it does not say `changed` is `null` for spike, sync and no work branch. | open |
-| R2-4 | P2 | standards | scripts/tests/test_factory_status.py | FR-005 | Still untested: the `gh` timeout branch and `commits_after` with `base=None` (a review on a branch whose base does not exist). | open |
-| R2-5 | P2 | standards | docs/adr/ADR-0006-branching-and-feature-numbering.md:111 | VII; ADR-0034 | The accepted ADR-0006 says ADR-0034 "replaces" its consequence, while ADR-0034 is still `proposed`. | open |
-| R2-6 | P3 | spec | specs/065-router-status-triage/plan.md:120 | – | The plan lacks the `not-lean` gate and the `changed`/`path` keys, and still counts six router and three triage evals without the `core` state. | open |
-| R2-7 | P3 | standards | skills/af-triage/SKILL.md:21 | – | Step 2 reproduces with "a command or a test", while the Gotcha says triage changes no test file; say that reproduction runs existing tests or commands only. | open |
+| R2-1 | P1 | spec | scripts/factory_status.py:172 | FR-003, spec Edge Cases | `changed_paths` counts uncommitted and untracked files, so one scratch file outside `docs/` turns a `docs/` branch from lean to full and closes `not-lean`; the spec says uncommitted changes do not change the step, and CI sees only commits. | fixed in `173572a` |
+| R2-2 | P2 | spec | specs/065-router-status-triage/tasks.md:38 | – | T017 and T018 are checked before the review passed and the pull request exists; the footnote convention has no repository rule. | fixed in `f740c68` |
+| R2-3 | P2 | standards | skills/af-factory/references/status.md:21 | plan Design | The schema calls `branch.changed` "paths changed", but the script writes a count; it does not say `changed` is `null` for spike, sync and no work branch. | fixed in `173572a` |
+| R2-4 | P2 | standards | scripts/tests/test_factory_status.py | FR-005 | Still untested: the `gh` timeout branch and `commits_after` with `base=None` (a review on a branch whose base does not exist). | fixed in `173572a` |
+| R2-5 | P2 | standards | docs/adr/ADR-0006-branching-and-feature-numbering.md:111 | VII; ADR-0034 | The accepted ADR-0006 says ADR-0034 "replaces" its consequence, while ADR-0034 is still `proposed`. | fixed in `173572a` |
+| R2-6 | P3 | spec | specs/065-router-status-triage/plan.md:120 | – | The plan lacks the `not-lean` gate and the `changed`/`path` keys, and still counts six router and three triage evals without the `core` state. | fixed in `f740c68` |
+| R2-7 | P3 | standards | skills/af-triage/SKILL.md:21 | – | Step 2 reproduces with "a command or a test", while the Gotcha says triage changes no test file; say that reproduction runs existing tests or commands only. | fixed in `173572a` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-01 – `f740c68`
+
+Axes: spec, standards
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P2 | standards | scripts/factory_status.py:172 | plan Design; ADR-0019 | `changed_paths`, `LEAN_PREFIX` and the new-spec-directory lookup copy the lean rule of `check_spec_artifacts.check`; the roadmap and review rules are shared, the lean rule (the cause of R1-1 and R2-1) is still a second copy. | open |
+| R3-2 | P3 | spec | specs/065-router-status-triage/plan.md:102 | – | The plan's Steps table lists `done` last though the code and status.md check it before `lean`, `specify` and `review`. | open |
+| R3-3 | P3 | spec | skills/af-factory/references/status.md:53 | – | An open pull request with checks `none` falls through to `ci` with "checks are running", which misleads when no check exists; neither the plan nor status.md defines it. | open |
+| R3-4 | P3 | standards | scripts/factory_status.py:214 | – | The round number comes from `int(title.split()[-1])`, coupling to the display string of `last_round`. | open |
+| R3-5 | P3 | standards | scripts/factory_status.py:240 | – | `read_github` catches only `JSONDecodeError` and `KeyError`; `"state": null` or non-object JSON gives a traceback. | open |
+| R3-6 | P3 | standards | scripts/tests/test_factory_status.py:541 | – | The timeout test executes the script in the test process and leaves `sys.dont_write_bytecode` and `scripts/ci` on `sys.path` for later tests. | open |
+
+Verdict: pass with remarks
