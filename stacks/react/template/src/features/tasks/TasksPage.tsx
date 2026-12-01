@@ -1,55 +1,165 @@
+import { CheckCheckIcon, ListTodoIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { createTask, listTasks } from "@/api/tasks";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import type { NewTask, Task } from "@/domain/task";
-import { AddTaskForm } from "./AddTaskForm";
-import { TaskList } from "./TaskList";
+import { deleteTasks, listTasks, setTaskStatus } from "@/api/tasks";
+import { ConfirmDialog } from "@/components/blocks/confirm-dialog";
+import {
+  actionsColumn,
+  type BulkAction,
+  type DataColumn,
+  DataTable,
+  dateColumn,
+  numberColumn,
+  statusColumn,
+  textColumn,
+} from "@/components/blocks/data-table";
+import { Link } from "@/components/blocks/navigation";
+import { PageContainer, PageHeader } from "@/components/blocks/page";
+import { EmptyState } from "@/components/blocks/states";
+import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
+import { OWNERS, type Task } from "@/domain/task";
+import { options, PRIORITY, STATUS } from "./labels";
+import { tasksSearch } from "./search";
 
-// Reference slice (ai-factory-core ADR-0024): domain schema -> API client -> mock
-// handler -> feature components composed from the UI catalogue (ADR-0031). Copy this
-// shape for new features; delete the slice when the product has its own (see
-// docs/structure.md).
+// Reference application (ai-factory-core ADR-0024, ADR-0036): a list page built from the blocks
+// – page header, data table in client mode with faceted filters, row actions and bulk actions.
+// Copy this shape for the product's lists; delete the slice when the product has its own.
+
+const plural = (n: number) => `${n} ${n === 1 ? "task" : "tasks"}`;
+
 export function TasksPage() {
-  const [tasks, setTasks] = useState<Task[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [tasks, setTasks] = useState<Task[]>();
+  const [failed, setFailed] = useState(false);
+  const [deleting, setDeleting] = useState<Task | null>(null);
+
+  const [attempt, setAttempt] = useState(0);
+  const reload = () => setAttempt((n) => n + 1);
 
   useEffect(() => {
-    listTasks()
-      .then(setTasks)
-      .catch(() => setError("Tasks could not be loaded."));
-  }, []);
+    let current = true;
+    listTasks().then(
+      (rows) => current && setTasks(rows),
+      () => current && setFailed(true),
+    );
+    return () => {
+      current = false;
+    };
+  }, [attempt]);
 
-  async function add(input: NewTask) {
-    const task = await createTask(input);
-    setTasks((current) => [...(current ?? []), task]);
+  function retry() {
+    setFailed(false);
+    setTasks(undefined);
+    reload();
   }
 
+  async function complete(rows: Task[]) {
+    await setTaskStatus(
+      rows.map((row) => row.id),
+      "done",
+    );
+    reload();
+    return `${plural(rows.length)} marked as done`;
+  }
+
+  async function remove(rows: Task[]) {
+    await deleteTasks(rows.map((row) => row.id));
+    reload();
+    return `${plural(rows.length)} deleted`;
+  }
+
+  const columns: DataColumn<Task>[] = [
+    textColumn<Task>("code", "Code", { variant: "mono", hideable: false }),
+    textColumn<Task>("title", "Title", { variant: "strong", hideable: false }),
+    statusColumn<Task, Task["status"]>("status", "Status", { options: STATUS }),
+    textColumn<Task>("owner", "Owner", { variant: "muted" }),
+    statusColumn<Task, Task["priority"]>("priority", "Priority", { options: PRIORITY }),
+    dateColumn<Task>("due", "Due"),
+    numberColumn<Task>("estimate", "Estimate (h)", { style: "integer" }),
+    actionsColumn<Task>({
+      label: (task) => task.code,
+      actions: (task) => [
+        {
+          label: "Mark as done",
+          icon: <CheckCheckIcon />,
+          onSelect: () => void complete([task]).then((message) => toast.add({ title: message, type: "success" })),
+        },
+        { label: "Delete", icon: <Trash2Icon />, destructive: true, onSelect: () => setDeleting(task) },
+      ],
+    }),
+  ];
+
+  const bulkActions: BulkAction<Task>[] = [
+    { label: "Mark as done", icon: CheckCheckIcon, run: complete },
+    {
+      label: "Delete",
+      icon: Trash2Icon,
+      destructive: true,
+      confirm: (rows) => ({
+        title: `Delete ${plural(rows.length)}?`,
+        description: "The tasks and their history are removed for everyone. This cannot be undone.",
+        confirmLabel: `Delete ${plural(rows.length)}`,
+      }),
+      run: remove,
+    },
+  ];
+
   return (
-    <Card className="w-full max-w-2xl">
-      <CardHeader>
-        <CardTitle>
-          <h1 className="text-xl font-semibold">Tasks</h1>
-        </CardTitle>
-        <CardDescription>Reference slice: replace it with the product's first feature.</CardDescription>
-        <CardAction>
-          <AddTaskForm onAdd={add} />
-        </CardAction>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        {error && (
-          <p role="alert" className="text-destructive">
-            {error}
-          </p>
-        )}
-        {tasks === null && !error ? (
-          <div role="status" aria-label="Loading tasks" className="flex flex-col gap-2">
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-4 w-1/2" />
-          </div>
-        ) : null}
-        {tasks && <TaskList tasks={tasks} />}
-      </CardContent>
-    </Card>
+    <PageContainer>
+      <PageHeader
+        title="Tasks"
+        description="Everything the team is working on, newest first."
+        actions={
+          <Button render={<Link to="/tasks/new" />}>
+            <PlusIcon data-icon="inline-start" />
+            New task
+          </Button>
+        }
+      />
+      <DataTable
+        mode="client"
+        label="Tasks"
+        data={tasks}
+        error={failed}
+        onRetry={retry}
+        columns={columns}
+        search={tasksSearch}
+        searchPlaceholder="Search tasks"
+        searchText={(task) => `${task.code} ${task.title}`}
+        getRowId={(task) => task.id}
+        rowLabel={(task) => task.code}
+        filters={{
+          status: { title: "Status", options: options(STATUS) },
+          owner: { title: "Owner", options: OWNERS.map((owner) => ({ value: owner, label: owner })) },
+          priority: { title: "Priority", options: options(PRIORITY) },
+        }}
+        selection={{ actions: bulkActions }}
+        empty={
+          <EmptyState
+            icon={<ListTodoIcon />}
+            title="No tasks yet"
+            description="Tasks the team creates appear here."
+            action={
+              <Button render={<Link to="/tasks/new" />}>
+                <PlusIcon data-icon="inline-start" />
+                New task
+              </Button>
+            }
+          />
+        }
+      />
+      {deleting ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => (open ? undefined : setDeleting(null))}
+          title={`Delete ${deleting.code}?`}
+          description={`"${deleting.title}" and its history are removed for everyone. This cannot be undone.`}
+          confirmLabel={`Delete ${deleting.code}`}
+          destructive
+          onConfirm={async () => {
+            toast.add({ title: await remove([deleting]), type: "success" });
+          }}
+        />
+      ) : null}
+    </PageContainer>
   );
 }

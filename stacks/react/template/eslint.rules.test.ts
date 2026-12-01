@@ -26,7 +26,7 @@ const cases: Array<{ name: string; file: string; code: string; rule: string }> =
   {
     name: "a feature imports another feature",
     file: "src/features/lint-probe/Report.tsx",
-    code: 'import { TaskList } from "@/features/tasks/TaskList";\nexport const x = TaskList;\n',
+    code: 'import { TasksPage } from "@/features/tasks/TasksPage";\nexport const x = TasksPage;\n',
     rule: "import-x/no-restricted-paths",
   },
   {

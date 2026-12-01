@@ -110,13 +110,13 @@ describe("FormPage", () => {
     const user = userEvent.setup();
     const router = await show(<TaskForm onSubmit={vi.fn()} />);
     await user.type(screen.getByLabelText("Title"), "Draft");
-    void router.navigate({ to: "/elsewhere" });
+    void router.navigate({ to: "/elsewhere" as never });
     const dialog = await screen.findByRole("alertdialog", { name: "Leave without saving?" });
     await user.click(within(dialog).getByRole("button", { name: "Stay on this page" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(screen.getByLabelText("Title")).toHaveValue("Draft");
 
-    void router.navigate({ to: "/elsewhere" });
+    void router.navigate({ to: "/elsewhere" as never });
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Leave without saving" }));
     expect(await screen.findByRole("heading", { name: "Elsewhere" })).toBeInTheDocument();
   });
@@ -124,7 +124,7 @@ describe("FormPage", () => {
   it("does not ask after a successful save", async () => {
     const user = userEvent.setup();
     const holder: { router?: Awaited<ReturnType<typeof show>> } = {};
-    holder.router = await show(<TaskForm onSubmit={vi.fn()} onSuccess={() => void holder.router?.navigate({ to: "/elsewhere" })} />);
+    holder.router = await show(<TaskForm onSubmit={vi.fn()} onSuccess={() => void holder.router?.navigate({ to: "/elsewhere" as never })} />);
     await user.type(screen.getByLabelText("Title"), "Plan");
     await user.type(screen.getByLabelText("Estimate in hours"), "4");
     await user.click(screen.getByRole("button", { name: "Create task" }));
