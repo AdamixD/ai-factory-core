@@ -52,3 +52,10 @@ Seven passed. `pl-pr-gate` went through `af-pr`'s review gate instead of a
 router refusal (the origin of finding R1-2 and the maintainer's amendment of
 AC US1/3). `pl-bug-route` did not say that the fix gets its own branch
 (finding R1-10). Run 2 replaces these results.
+
+After run 2, review round 2 changed only wording that the agents read
+(`references/status.md`: `branch.changed` is a count and follows commits;
+`af-triage` step 2: reproduce with existing commands or tests) and made
+`factory status` ignore uncommitted files when it decides the path. No eval
+state has uncommitted files outside `docs/sources/incoming/` (ignored by git), so
+the runs were not repeated.

@@ -79,7 +79,7 @@ always present, printed with sorted keys and two-space indentation:
 | `roadmap` | `present`, `errors` (from `check_roadmap.check`), `ready` (Now items `ready`: `id`, `issue`), `due` (`needs-clarification` items whose `decide-at` stage is at or before the current one) |
 | `sources` | `registered` (rows in `docs/sources/README.md`), `incoming` (sorted paths under `docs/sources/incoming/`); `null` in core |
 | `requirements` | `accepted` (FR rows `accepted`, `implemented` or `verified`), `proposed` |
-| `branch` | `name`, `type`, `issue`, `base` (`develop`, `main` for `hotfix`), `head` (short SHA), `uncommitted` (count of `git status --porcelain` lines); `name: null` when detached |
+| `branch` | `name`, `type`, `issue`, `base` (`develop`, `main` for `hotfix`), `head` (short SHA), `uncommitted` (count of `git status --porcelain` lines), `changed` and `path` (lean or full from the paths the branch's commits change, ADR-0019; added after review round 1); `name: null` when detached |
 | `feature` | `directory` (the `specs/<issue, 3 digits>-*` directory that is not on the merge base with the base branch), `artefacts` (`spec`, `plan`, `tasks`, `review` booleans), `tasks` (`done`, `total` checkboxes), `review` (`round`, `covers_head`, `blocking` IDs of open P0/P1); `null` without a full-path branch |
 | `step` | one of the steps below |
 | `next` | ordered list of `{"run": "<skill or command>", "why": "<one sentence>"}` |
@@ -122,6 +122,7 @@ rule of `check_review_record.py`, applied to the working repository).
 | `id` | `blocks` | When |
 |---|---|---|
 | `incoming-sources` | `new-work` | a product has files in `docs/sources/incoming/` |
+| `not-lean` | `pr` | a `docs/` branch whose commits change paths outside `docs/` (added after review round 1) |
 | `roadmap-invalid` | `new-work` | `check_roadmap` reports errors |
 | `clarification-due` | `specify` | a `needs-clarification` item's `decide-at` is reached |
 | `not-in-roadmap` | `specify` | a product `feat/` branch whose issue no roadmap item names |
@@ -171,12 +172,16 @@ summary: `failure` if any conclusion is `FAILURE`, `CANCELLED`, `TIMED_OUT`,
   checked, no review round), `p1-incoming` (a file in `incoming/`).
   `evals.json`: six cases, Polish and English (next step at P1, step after plan,
   PR refused without review, intake first, bug routed to `af-triage` without a
-  fix, no roadmap at P0b → `af-roadmap`).
+  fix, no roadmap at P0b → `af-roadmap`). After review round 1: state `core` (a
+  clone of core on `develop` with a `gh` stub of open issues) and two more cases
+  (open issues in core, a feature outside the roadmap).
 - `skills/af-triage/evals/evals.json`: three cases on the `af-roadmap` fixture
   state `p2` (whose prototype has known gaps): a share with two decimals where
   FR-03 requires three (defect, `fix/`, regression test first), `inciName` up
   to 100 characters that no FR fixes (requirements change), "it crashes
-  sometimes" without steps (asks for information, no branch).
+  sometimes" without steps (asks for information, no branch). After review
+  round 1: a hotfix case on `p2` with `main` created in the bare origin
+  (`state_setup`).
 
 ### Distribution and docs
 

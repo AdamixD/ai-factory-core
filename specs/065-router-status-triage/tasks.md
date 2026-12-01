@@ -35,11 +35,11 @@ evals.
 
 - [x] T015 Run the evals of `af-factory` and `af-triage` in fresh fixture products with sub-agents that see only the product directory; record the results in `specs/065-router-status-triage/evals-results.md` (SC-003, SC-004)
 - [x] T016 Run every check in `AGENTS.md`, Init smoke (`factory_init.py --product smoke --ui none` with network, then the product's checks and `factory_status.py --offline`) and Template smoke locally (SC-006)
-- [x] T017 Review with `af-code-review`; record the round in `specs/065-router-status-triage/review.md`; fix P0/P1 findings and review again
-- [x] T018 Prepare the pull request with `af-pr`; push and open it only on the maintainer's yes
 
-T017 and T018 complete with the last review round and the pull request; they are
-checked in the commit before the last round, so that round covers the final HEAD.
+After the tasks: the review (`af-code-review`, rounds in `review.md`, CI `Review
+record`) and the pull request (`af-pr`, opened on the maintainer's yes). They are
+process steps with their own records, not tasks (removed as T017 and T018 after
+review round 2).
 
 ## Dependencies
 
@@ -47,4 +47,4 @@ checked in the commit before the last round, so that round covers the final HEAD
 - T004, T005 → T006 → T007; T008 → T009 → T010.
 - T011 after T006 and T009; T012..T014 after T002.
 - T015 after T011 and T003 (the fixture product needs the managed script);
-  T016 after T014; T017 after T015 and T016; T018 after T017.
+  T016 after T014.

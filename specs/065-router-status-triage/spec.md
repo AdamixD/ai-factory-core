@@ -221,7 +221,9 @@ behaviour of stories 1–3 does not depend on it.
   command after `spec.md` and before implementation; it cannot prove they ran.
 - `gh` installed but not authenticated, or the network fails: GitHub is reported
   unavailable with the reason; the rest of the state is unchanged.
-- Uncommitted changes: reported as a count; they do not change the step.
+- Uncommitted changes: reported as a count; they never change the path (lean or
+  full), which follows the branch's commits as CI does. Spec artefacts and task
+  checkboxes are read from the working tree, so the step follows files just written.
 - Core (`kind: core`): no stage, no source materials, no roadmap gate.
 - A bug report that is really a feature request: triage routes it to the change
   request path.
