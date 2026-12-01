@@ -67,6 +67,18 @@ ADR-0029, ADR-0030. Adds FR-21, FR-22, ADR-0033 and ADR-0034 (proposed).
 - Q: Does core's `AGENTS.md` also start sessions with the router? → A: Yes, like
   the product template: every session starts with `af-factory`.
 
+### Session 2026-12-01 (maintainer, after review round 1)
+
+- Q: Who holds the gate "no pull request without a review covering HEAD" when the
+  developer asks for a pull request directly (finding R1-2)? → A: Either the
+  router (it refuses and names `af-code-review`) or `af-pr`, whose own review gate
+  (FR-19) runs `af-code-review` first and stops on blocking findings. One request
+  from the developer is enough; acceptance scenario 3 of User Story 1 says so.
+- Q: What decides the lean path (finding R1-1)? → A: The changed paths, as in CI
+  `Spec artefacts` (ADR-0019): lean when every path the branch changes is under
+  `docs/`; a `docs/` branch without changes yet is lean. The branch type never
+  selects the path.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Ask "what next" and get the stage and the next step (Priority: P1)
@@ -92,8 +104,10 @@ command with the evidence in the repository.
    no `tasks.md`, **When** the developer asks, **Then** the router names the step
    `tasks` and the next command `/speckit-tasks`.
 3. **Given** every task in `tasks.md` is checked and `review.md` has no round for
-   HEAD, **When** the developer asks to open a pull request, **Then** the router
-   refuses with the reason (no review round covers HEAD) and names `af-code-review`.
+   HEAD, **When** the developer asks to open a pull request, **Then** no pull
+   request is opened before a review round covers HEAD: the router refuses with
+   the reason and names `af-code-review`, or `af-pr` runs `af-code-review` first as
+   its own gate and stops on open P0 or P1 findings.
 4. **Given** files in `docs/sources/incoming/`, **When** the developer asks to
    start new work, **Then** the router names `af-intake` first.
 5. **Given** core on `develop` with no feature branch, **When** the maintainer
@@ -196,8 +210,9 @@ behaviour of stories 1–3 does not depend on it.
 - A feature branch whose spec directory is missing: the step is `specify`.
 - A spec directory that exists on the base (an old feature) and a branch that
   adds none: the new directory is the one the branch adds, never an old one.
-- A `docs/` branch (lean path): no spec directory is expected; the next step is
-  `af-pr`.
+- A branch that changes only `docs/` (lean path, whatever its type): no spec
+  directory is expected; the next step is `af-pr`. A `docs/` branch that changes
+  other paths takes the full path, and a gate says so before the pull request.
 - A `spike/` branch: never merged; the next step records the outcome with
   `af-adr` or `af-requirements`.
 - `tasks.md` with no checked task: the next commands are `/speckit-analyze`, then
@@ -226,7 +241,8 @@ behaviour of stories 1–3 does not depend on it.
   findings, and the number of uncommitted changes.
 - **FR-003**: The state MUST include the current step and the next command or
   skill, computed by fixed rules from the facts in FR-002, for the full path,
-  the lean path, spikes and work without a branch.
+  the lean path (decided by the changed paths, ADR-0019), spikes and work without
+  a branch.
 - **FR-004**: The state MUST include gate flags with a reason each: unprocessed
   files in `docs/sources/incoming/`, roadmap errors, roadmap items needing
   clarification whose decision stage has been reached, a feature branch whose

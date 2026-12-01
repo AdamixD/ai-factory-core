@@ -94,7 +94,7 @@ always present, printed with sorted keys and two-space indentation:
 | on `develop` or `main` | `no-feature` | by profile, see below |
 | type `spike` | `spike` | `af-adr` or `af-requirements` for the outcome; never merged |
 | type `sync` | `sync` | `af-merge` when checks pass |
-| type `docs` | `lean` | `af-pr` (lean description) |
+| every changed path under `docs/` (or a `docs/` branch without changes; ADR-0019, amended after review round 1) | `lean` | `af-pr` (lean description) |
 | no feature directory | `specify` | `af-grilling` (feature), `speckit-specify` |
 | `spec.md` only | `clarify-plan` | `speckit-clarify`, `speckit-plan` |
 | no `tasks.md` | `tasks` | `speckit-tasks` |
