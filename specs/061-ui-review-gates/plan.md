@@ -169,6 +169,11 @@ Re-checked after design: no change.
   `web/src/mocks/handlers.ts` with a version from before #63 (no activity and settings mocks),
   so the end-to-end tests of every eval product failed and no screenshots could be taken; its
   `prototype/web/src/mocks/handlers.ts` now keeps the template's handlers.
+- Review round 2 (2026-12-01): the failure on page errors listens to `pageerror` of every page of
+  the context; the context's `weberror` did not fire for an uncaught error in this setup, which a
+  new test (`e2e/check-state.spec.ts`) showed. An error thrown in a timer is run by the fixed
+  clock and only logged, so it does not fail a test. Core's class `ui` also lists
+  `stacks/react/template/playwright.config.ts`.
 
 ## Design
 

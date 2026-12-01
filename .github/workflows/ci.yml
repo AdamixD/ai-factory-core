@@ -251,6 +251,7 @@ jobs:
       - name: factory init with the react stack (FR-11, FR-13; Spec Kit is covered by Init smoke)
         run: uv run generator/factory_init.py --product smoke --ui web --stack react --skip-speckit "$RUNNER_TEMP/react-smoke"
       - name: The stack's smoke commands pass in web/ (ADR-0024)
+        id: smoke
         run: uv run generator/stack_smoke.py --stack react "$RUNNER_TEMP/react-smoke"
       - name: Export the organisation tokens in the DTCG format (ADR-0031)
         working-directory: ${{ runner.temp }}/react-smoke/web
@@ -266,7 +267,7 @@ jobs:
       # `npm run e2e:accept -- <run id> --into ../../stacks/react/template/e2e/__screenshots__`
       # (docs/runbooks/visual-baselines.md). CI never commits them.
       - name: Upload the differences
-        if: failure()
+        if: failure() && steps.smoke.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-results
@@ -274,11 +275,11 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - name: Render the new baselines
-        if: failure()
+        if: failure() && steps.smoke.outcome == 'failure'
         working-directory: ${{ runner.temp }}/react-smoke/web
         run: test -d test-results && npx playwright test --update-snapshots=changed --reporter=list || true
       - name: Upload the new baselines
-        if: failure()
+        if: failure() && steps.smoke.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: baselines

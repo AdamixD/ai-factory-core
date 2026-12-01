@@ -11,6 +11,7 @@ file-classes:             # core only: its own paths, from the repository root (
     - "stacks/react/template/src/**"
     - "stacks/react/template/e2e/**"
     - "stacks/react/template/index.html"
+    - "stacks/react/template/playwright.config.ts"
     - "design/**"
 install-source: HEAD      # core installs its own process from HEAD (ADR-0018)
 recovery-source: last-tag # fallback: factory sync --from <last tag> (docs/runbooks/self-install-recovery.md)

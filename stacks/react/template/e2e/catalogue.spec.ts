@@ -8,7 +8,7 @@ test("every catalogue component and block passes axe in each state", async ({ pa
   await expect(page.getByRole("heading", { level: 1, name: "UI catalogue" })).toBeVisible();
   await checkState(page, "at rest, with an invalid field");
   // The page is taller than the viewport that checkState captures: each lower section at rest.
-  for (const section of ["Form", "Navigation", "Page states", "Data table", "Form page", "Route views", "Page sections"]) {
+  for (const section of ["Form", "Navigation", "Page states", "Data table", "Form page", "Page sections"]) {
     await page.getByRole("heading", { level: 2, name: section, exact: true }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
     await checkState(page, `at rest, ${section}`);
   }

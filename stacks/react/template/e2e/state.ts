@@ -13,15 +13,20 @@ export const FIXED_TIME = "2026-01-15T09:00:00Z";
 
 /**
  * Playwright's `test` with a fixed clock for every page of the context and a failure when a page
- * throws an uncaught error.
+ * throws an uncaught error. `uncaughtErrors` lists those errors while the test runs.
  */
-export const test = base.extend({
-  context: async ({ context }, use) => {
+export const test = base.extend<{ uncaughtErrors: string[] }>({
+  // A fixture needs a destructured first argument; browserName is the cheapest one.
+  uncaughtErrors: async ({ browserName }, use) => {
+    void browserName;
+    await use([]);
+  },
+  context: async ({ context, uncaughtErrors }, use) => {
     await context.clock.setFixedTime(FIXED_TIME);
-    const errors: string[] = [];
-    context.on("weberror", (error) => errors.push(String(error.error())));
+    // Every page of the context, including pages a test opens itself.
+    context.on("page", (page) => page.on("pageerror", (error) => uncaughtErrors.push(String(error))));
     await use(context);
-    expect(errors, "uncaught errors in the page").toEqual([]);
+    expect(uncaughtErrors, "uncaught errors in the page").toEqual([]);
   },
 });
 

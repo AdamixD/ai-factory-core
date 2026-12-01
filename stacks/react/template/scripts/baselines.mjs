@@ -62,6 +62,7 @@ function accept(args) {
   const scratch = mkdtempSync(join(tmpdir(), "af-baselines-"));
   try {
     const result = spawnSync("gh", ["run", "download", run, "--name", ARTEFACT, "--dir", scratch], { stdio: "inherit" });
+    if (result.error || result.status !== 0) rmSync(scratch, { recursive: true, force: true });
     if (result.error) fail("the GitHub CLI `gh` is not installed; install it or render the baselines with npm run e2e:update");
     if (result.status !== 0) fail(`gh run download ${run} failed: the run has no artefact "${ARTEFACT}" (it is uploaded only when the comparison fails) or has expired`);
     const changed = copyChanged(scratch, target);
