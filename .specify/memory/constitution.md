@@ -4,7 +4,9 @@ Sync Impact Report
 - Modified principles: VIII (what the repository writes is in English; UI
   translations, verbatim quotes and source material keep their language;
   ADR-0023, ADR-0036, ADR-0037)
-- Templates requiring updates: none
+- Templates requiring updates: product constitution template
+  (`speckit/presets/ai-factory-base/templates/constitution-template.md`, principle VIII;
+  preset and bundle 0.1.1)
 - Earlier: 1.0.0 → 1.1.0 (MINOR: lean exception in principle I, ADR-0019)
 - Templates requiring updates: none (Spec Kit templates unchanged)
 - Earlier: 0.0.0 → 1.0.0 initial ratification (principles I–VIII)

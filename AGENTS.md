@@ -22,7 +22,8 @@ through `af-triage` (ADR-0034).
    `docs/requirements/requirements.md` (read by ID ranges), `docs/adr/README.md`.
 
 ## Rules
-- Everything in this repository is in English.
+- Everything this repository writes is in English (constitution VIII); data in
+  another language keeps its language (see below).
 - Never edit files installed by Spec Kit (`.specify/` except `memory/constitution.md`,
   `.claude/skills/speckit-*`). Upgrades go through the pin in `.factory/speckit.lock.json`.
 - Never edit generated files (`CLAUDE.md`, `.claude/rules/af-*`, `.claude/skills/af-*`,
