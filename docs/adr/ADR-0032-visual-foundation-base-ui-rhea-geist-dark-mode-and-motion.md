@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-30
-decision-date:
+decision-date: 2026-12-01
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -97,6 +97,8 @@ unknown.
 - Geist – Good: distinctive, current. Bad: npm build older than upstream.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-01 after the implementation merged in #64
+  (issue #62); style and font chosen from the spike screenshots.
 - Issue #62, spec `specs/062-design-system-foundation/` (Clarifications of 2026-11-30);
   vault research "Katalog komponentów UI, estetyka 2026 i Figma 2026-11-30" and
   "fontsource-geist" (research-agent, 2026-11-30).
