@@ -19,6 +19,11 @@ test("server mode keeps its query in the URL", async ({ page, context }) => {
   await expect(page).toHaveURL(/page=2/);
   await expect(bodyRows(table)).toHaveCount(25);
   await expect(bodyRows(table).first()).toContainText("Completed");
+  // Rows that were leaving after the sort come back on page 2: they settle where they belong
+  // (the row motion returns x to 0, spec 061 review round 4).
+  await expect
+    .poll(() => bodyRows(table).evaluateAll((rows) => rows.filter((row) => getComputedStyle(row).transform !== "none").length))
+    .toBe(0);
   const texts = await bodyRows(table).allInnerTexts();
   // "Next page" sits in the footer, so the click scrolls the shell's content; the state is the
   // page from its title down.

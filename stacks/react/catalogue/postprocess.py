@@ -54,6 +54,9 @@ REPLACEMENTS: list[tuple[str, str, str]] = [
     ("button.tsx", "whitespace-nowrap transition-all outline-none", "whitespace-nowrap transition outline-none"),
     ("switch.tsx", "border-2 transition-all outline-none", "border-2 transition outline-none"),
     ("tabs.tsx", "text-foreground/60 transition-all", "text-foreground/60 transition"),
+    # a fixed skeleton width: a random one makes every screenshot different (spec 061)
+    ("sidebar.tsx", "Math.floor(Math.random() * 40) + 50", "70"),
+    ("sidebar.tsx", "// Random width between 50 to 90%.", "// A fixed width, so screenshots are stable (ai-factory-core spec 061)."),
     ("toast.tsx", "duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]", "duration-surface ease-enter"),
     # titles: the organisation type scale has no `lg` (DESIGN.md); titles use `base` as in dialog.tsx
     ("alert-dialog.tsx", "font-heading text-lg", "font-heading text-base"),

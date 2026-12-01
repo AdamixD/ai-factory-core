@@ -178,6 +178,17 @@ Re-checked after design: no change.
   (`collectUncaughtErrors`, `expectNoUncaughtErrors`; a test checks both on a context of its own),
   and e2e lint rejects any `.skip`, `.only` or `.fail` (also on `testInfo` and `test.info()`) and
   a destructured `test`.
+- Control runs in CI (2026-12-01, maintainer's choice: fix in this pull request): the visual gate
+  found a catalogue defect. A data-table row that comes back while it is still leaving (a sort,
+  then a page in server mode) resumed from its exit values and stayed 24 px to the right, because
+  the row motion returned only `y`; it now returns `x` too (`blocks/data-table/data-table.tsx`).
+  Reproduced locally without the helper in 3 of 8 runs before and 0 of 16 after;
+  `e2e/activity.spec.ts` asserts that no row keeps a transform. A scan of every motion in the
+  catalogue found no other property that `exit` or `initial` sets and `animate` does not return.
+  The sidebar's menu skeleton had a random width; `postprocess.py` fixes it at 70 %. Other
+  stabilisers found by the control runs: scroll to the page title before three states, the
+  pointer moved away before a capture (`{ hover: true }` keeps it for tooltips), a wait for
+  JavaScript springs, `--init` in the container, and `failOnFlakyTests` there.
 
 ## Design
 
