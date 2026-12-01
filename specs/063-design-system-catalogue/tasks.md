@@ -60,7 +60,7 @@ blocks, e2e, design rules); the skill is tested by evals.
 - [x] T027 Write ADR-0035 and ADR-0036 (proposed), add their rows to `docs/adr/README.md`, add FR-23 (proposed) to `docs/requirements/requirements.md` (FR-013)
 - [x] T028 Update `docs/tech.md` (pins with version, commit, date; blocks; routing; motion and springs; dictionaries; UX standard), `docs/structure.md`, `AGENTS.md`, `stacks/react/catalogue/README.md` (patches, blocks), `stacks/react/sections/tech.md` and `structure.md` (FR-012, FR-013)
 - [x] T029 Core CI `Init smoke` in `.github/workflows/ci.yml`: assert the blocks directory, the index's blocks table and `.factory/design/UX.md` in the `react` product (US1 AS1, US4 AS1)
-- [ ] T030 Run every check in `AGENTS.md`, Init smoke and Template smoke locally; fix failures (SC-008)
+- [x] T030 Run every check in `AGENTS.md`, Init smoke and Template smoke locally; fix failures (SC-008)
 - [ ] T031 Review with `af-code-review` (record in `specs/063-design-system-catalogue/review.md`); rebase on `develop` after #65 merges and re-check IDs; then `af-pr`; push, open and merge only with the maintainer's yes, merge through `af-merge`
 
 ## Dependencies

@@ -249,3 +249,15 @@ rebase on `develop` after #65 merges (shared docs, ID check) → `af-pr`.
   `NAV`, `TEXT`); GOV.UK rules are adapted (not quoted) with the OGL v3.0 attribution, Carbon
   rules paraphrased; the source links were taken from the GOV.UK and Carbon index pages on
   2026-12-01.
+
+## Checks (T030, SC-008)
+Run on 2026-12-01 at `020a6a5` (macOS arm64, Node 26.13):
+- Template smoke (`AGENTS.md`, Checks): `npm ci`, lint, typecheck, 216 unit tests, build with
+  the motion budget, 48 end-to-end tests (light and dark, axe on every state, reduced motion)
+  – passed.
+- Init smoke: every run step of the CI job `Init smoke` of `.github/workflows/ci.yml`,
+  including the new step for the blocks, the index's blocks table and `.factory/design/UX.md`
+  – passed.
+- Every other check of `AGENTS.md` – passed, except `Review record`, which passes once the last
+  review round has no open P0 or P1 finding.
+
