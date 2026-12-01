@@ -33,7 +33,8 @@ for the generated copy of the `standards` checklist.
 3. The same rule in the product constitution template (principle VIII), core's `AGENTS.md`,
    `stacks/common/template/AGENTS.md` and `af-code-review` `references/axis-standards.md`
    item 5 (plus its generated copy).
-4. Preset `ai-factory-base` and bundle `ai-factory` 0.1.0 → 0.1.1; reinstall at the pin.
+4. Preset `ai-factory-base` and the bundles that pin it (`ai-factory`, `ai-factory-react`)
+   0.1.0 → 0.1.1; reinstall at the pin.
 5. `enable-cache: false` on the four `setup-uv` steps of `.github/workflows/ci.yml`.
 
 ## Decisions taken in planning (for the maintainer's approval)
