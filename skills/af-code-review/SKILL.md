@@ -70,8 +70,9 @@ One table row per finding, the same for every reviewer and for the record:
      `npm run e2e:shots -- <shots>`.
    - Changed baselines: for each changed `…/e2e/__screenshots__/**.png` in the
      range, write the merge base's version (`git show <merge-base>:<path>`, when it
-     exists) and HEAD's next to each other as `<shots>/baselines/<path>.before.png`
-     and `.after.png`.
+     exists) and HEAD's next to each other as `<pairs>/<path>.before.png` and
+     `.after.png`, in a second scratch directory `<pairs>` (`e2e:shots` accepts
+     only a new directory or one of its own earlier runs).
    When the application does not build or a test fails, stop: report that the
    `ui` axis cannot run and why, and run no review round until it is fixed. Never
    review the `ui` axis without the screenshots.
@@ -82,7 +83,7 @@ One table row per finding, the same for every reviewer and for the record:
    the UX standard and the aesthetic rules (product: `.factory/design/UX.md` and
    `DESIGN.md`; core: `design/`), the catalogue index
    (`web/src/components/ui/README.md` of the product or of the scratch product),
-   the screenshot directory `<shots>` and the before and after pairs. Otherwise
+   the screenshot directory `<shots>` and the before and after pairs in `<pairs>`. Otherwise
    review the axes yourself, one after another, each time reading only the same
    inputs and that axis's checklist (for `ui`, look at the images). A tool that
    cannot read images reviews `ui` from the code only and says so in the record's
