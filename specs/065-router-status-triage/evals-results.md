@@ -59,3 +59,11 @@ After run 2, review round 2 changed only wording that the agents read
 `factory status` ignore uncommitted files when it decides the path. No eval
 state has uncommitted files outside `docs/sources/incoming/` (ignored by git), so
 the runs were not repeated.
+
+Review rounds 3 to 5 changed the lean rule (now `classify` of
+`check_spec_artifacts.py`, with spec directory problems counted as the full
+path), added the gate `spec-artefacts`, the `ci` step for checks `none`, and
+the matching lines of `references/status.md`. None of the eval states has a
+`docs/` branch, a spec directory change on the base or an open pull request
+(the `gh` stub does not answer `gh pr view`), so these changes do not reach the
+eval states; the runs were not repeated. The unit tests cover each new rule.

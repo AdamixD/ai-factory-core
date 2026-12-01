@@ -123,7 +123,8 @@ rule of `check_review_record.py`, applied to the working repository).
 | `id` | `blocks` | When |
 |---|---|---|
 | `incoming-sources` | `new-work` | a product has files in `docs/sources/incoming/` |
-| `not-lean` | `pr` | a `docs/` branch whose commits change paths outside `docs/` (added after review round 1) |
+| `not-lean` | `pr` | a `docs/` branch whose commits change paths outside `docs/` and `specs/` (added after review round 1) |
+| `spec-artefacts` | `pr` | the commits change a spec directory on the base or a file directly under `specs/` (added after review round 4) |
 | `roadmap-invalid` | `new-work` | `check_roadmap` reports errors |
 | `clarification-due` | `specify` | a `needs-clarification` item's `decide-at` is reached |
 | `not-in-roadmap` | `specify` | a product `feat/` branch whose issue no roadmap item names |
