@@ -80,10 +80,10 @@ Axes: spec, standards, ui
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P1 | spec | specs/061-ui-review-gates/tasks.md:32 | AC US3/2, AC US3/5, AC US6/2, SC-003, SC-006 | The baselines are committed, but T014 is open and the spec directory records no CI run (failing on a missing or changed baseline with the artefacts, three runs without differences). | open |
-| R4-2 | P1 | ui | stacks/react/template/e2e/__screenshots__/new-task.spec.ts/after-create-light.png | SC-006, FR-006 | The Linux baselines of "after create" show row TSK-1012 highlighted as if hovered (not selected); the macOS screenshot has no highlight. | open |
-| R4-3 | P1 | ui | stacks/react/template/e2e/settings.spec.ts:17 | AC US3/1, UX-FORM-12 | The result state "Changes saved" has no `checkState` (test from #63). | open |
-| R4-4 | P1 | ui | stacks/react/template/e2e/tasks.spec.ts:78 | AC US3/1, UX-FEED-01, UX-ACT-03 | The results of the confirmed delete ("2 tasks deleted", 118 rows) and of an outdated URL ("Page 1 of 5") have no `checkState` (tests from #63). | open |
+| R4-1 | P1 | spec | specs/061-ui-review-gates/tasks.md:32 | AC US3/2, AC US3/5, AC US6/2, SC-003, SC-006 | The baselines are committed, but T014 is open and the spec directory records no CI run (failing on a missing or changed baseline with the artefacts, three runs without differences). | fixed in `6fefb5d` |
+| R4-2 | P1 | ui | stacks/react/template/e2e/__screenshots__/new-task.spec.ts/after-create-light.png | SC-006, FR-006 | The Linux baselines of "after create" show row TSK-1012 highlighted as if hovered (not selected); the macOS screenshot has no highlight. | fixed in `3a15ef9` |
+| R4-3 | P1 | ui | stacks/react/template/e2e/settings.spec.ts:17 | AC US3/1, UX-FORM-12 | The result state "Changes saved" has no `checkState` (test from #63). | fixed in `2e511e6` |
+| R4-4 | P1 | ui | stacks/react/template/e2e/tasks.spec.ts:78 | AC US3/1, UX-FEED-01, UX-ACT-03 | The results of the confirmed delete ("2 tasks deleted", 118 rows) and of an outdated URL ("Page 1 of 5") have no `checkState` (tests from #63). | fixed in `2e511e6` |
 | R4-5 | P1 | ui | stacks/react/template/e2e/__screenshots__/states.spec.ts/settings-loading-light.png | UX-STATE-03 | The settings loading skeleton has the shape of a table, not of the settings page (catalogue behaviour from #63, now baselined). | overridden: Separate issue (Recommended) – AdamixD/ai-factory-core#70 |
 | R4-6 | P2 | spec | specs/061-ui-review-gates/evals-results.md:15 | SC-002, SC-001 | SC-002 rests on one run of one case, not "4 of 5"; en-clean was not rerun after its expectations changed. | open |
 | R4-7 | P2 | standards | stacks/react/template/e2e/state.ts:35 | FR-006 | The page-error helpers are tested on their own, not their wiring in the `test` fixture. | open |
@@ -99,5 +99,34 @@ Axes: spec, standards, ui
 | R4-17 | P3 | ui | stacks/react/template/e2e/__screenshots__/activity.spec.ts/server-mode-filtered-light.png | – | The facet "Action" filters the column "What"; "Reset" and "Clear filters" name related actions differently (reference application, #63). | open |
 | R4-18 | P3 | ui | stacks/react/template/e2e/__screenshots__/catalogue.spec.ts/at-rest-data-table-light.png | UX-TABLE-03 | The showcase data table shows mixed precision for % w/w (showcase data, #63). | open |
 | R4-19 | P3 | ui | stacks/react/template/e2e/__screenshots__/tasks.spec.ts/polish-table-light.png | UX-TEXT-01 | The Polish state mixes Polish and English texts (R3-9; reference application, #63). | open |
+
+Verdict: blocked
+
+## Round 5 – 2026-12-01 – `6fefb5d`
+
+Axes: spec, standards, ui
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R5-1 | P1 | spec | specs/061-ui-review-gates/tasks.md:32 | SC-006, T014 | T014 is ticked, but no control series is recorded at the final configuration (`maxDiffPixels: 250`); the series at `6bdd4d5` had one failing run. | open |
+| R5-2 | P1 | standards | stacks/react/template/e2e/state.ts:93 | FR-006 | Pausing open toasts before a capture has no test: removing it fails nothing deterministically. | open |
+| R5-3 | P2 | spec | specs/061-ui-review-gates/plan.md:197 | FR-006 | The plan notes record 25 pixels with the maintainer's consent; the raise to 250 is not recorded there (decision 3 still says 0). | open |
+| R5-4 | P2 | spec | stacks/react/template/playwright.config.ts:22 | SC-003 | No recorded check that a one-token change fails the comparison in core CI. | open |
+| R5-5 | P2 | ui | stacks/react/template/playwright.config.ts:22 | SC-003, FR-006 | 250 pixels per capture let a one-digit change ("118 rows" → "119 rows") pass the visual comparison (the tests assert those texts). | open |
+| R5-6 | P2 | ui | stacks/react/template/e2e/tasks.spec.ts:62 | SC-003, UX-TABLE-02 | The result states end in the middle of the table, so the asserted footer ("120 rows / Page 1 of 5", "118 rows", "121 rows") is not in their baselines. | open |
+| R5-7 | P2 | standards | stacks/react/template/e2e/state.ts:30 | FR-006 | The fixture's `expectNoUncaughtErrors` after `use(context)` has no test (R4-7). | open |
+| R5-8 | P2 | spec | specs/061-ui-review-gates/evals-results.md:15 | SC-002, SC-001 | SC-002 rests on one run of one case; en-clean not rerun (R4-6). | open |
+| R5-9 | P2 | ui | stacks/react/template/e2e/__screenshots__/states.spec.ts/tasks-loading-light.png | UX-STATE-03 | "0 rows / Page 1 of 1" while loading (R4-8; #70). | open |
+| R5-10 | P2 | ui | stacks/react/template/e2e/__screenshots__/states.spec.ts/settings-error-dark.png | UX-STATE-04 | "Your filters are kept." on settings (R4-9; #70). | open |
+| R5-11 | P3 | ui | stacks/react/template/e2e/catalogue.spec.ts:15 | – | Scrolling the title to the top cuts the shell header off several baselines (R4-15). | open |
+| R5-12 | P3 | ui | stacks/react/template/e2e/__screenshots__/check-state.spec.ts/guard-settings-light.png | – | The helper self-test baseline duplicates settings at rest (R4-16). | open |
+| R5-13 | P3 | ui | stacks/react/template/e2e/__screenshots__/activity.spec.ts/server-mode-filtered-light.png | – | "Action" filters "What"; "Reset" vs "Clear filters" (R4-17). | open |
+| R5-14 | P3 | ui | stacks/react/template/e2e/__screenshots__/catalogue.spec.ts/at-rest-data-table-light.png | UX-TABLE-03 | Mixed precision of % w/w in the showcase (R4-18). | open |
+| R5-15 | P3 | ui | stacks/react/template/e2e/__screenshots__/tasks.spec.ts/polish-table-light.png | UX-TEXT-01 | The Polish state mixes Polish and English (R4-19). | open |
+| R5-16 | P3 | spec | specs/061-ui-review-gates/tasks.md:20 | – | T005 says "full page" (R4-11). | open |
+| R5-17 | P3 | spec | skills/af-prototype/SKILL.md | – | `af-prototype` changed; not named in plan or tasks (R4-10). | open |
+| R5-18 | P3 | spec | stacks/react/template/e2e/state.ts:144 | AC US2/1 | Reviewer screenshots named by spec file and state (R4-12). | open |
+| R5-19 | P3 | spec | docs/tech.md:40 | II | The template smoke paragraph omits the container and the comparison (R4-13). | open |
+| R5-20 | P3 | standards | stacks/react/catalogue/ui/sidebar.tsx:612 | – | `` `${70}%` `` inside `useState` (R4-14). | open |
 
 Verdict: blocked
