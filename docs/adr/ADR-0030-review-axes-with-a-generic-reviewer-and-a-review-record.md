@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-30
-decision-date:
+decision-date: 2026-12-01
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -106,6 +106,8 @@ and independent with one agent file, and the record makes the gate checkable.
 - Bad: N agent files to keep in sync for axes that differ only in a checklist.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-01 after the implementation merged in #60
+  (issue #57) and served the review of #64; the `ui` axis is settled in issue #61.
 - Issue #57, spec `specs/057-pr-code-review/`; decisions by the maintainer in
   feature grilling on 2026-11-30.
 - Refines ADR-0010 (L4), ADR-0015, ADR-0017, ADR-0019 and ADR-0029; does not
