@@ -24,6 +24,7 @@ import subprocess
 import sys
 
 REQUIRED = ("spec.md", "plan.md", "tasks.md")
+LEAN_PREFIX = "docs/"
 CHECKED_TARGET = "develop"
 SKIPPED_HEAD_PREFIX = "sync/"
 MAX_LISTED = 10
@@ -65,17 +66,24 @@ def sources_problem(text: str) -> str | None:
     return "the Sources section is empty or still the template placeholder (add a row or 'None – <reason>')"
 
 
-def check(base: str, head: str) -> tuple[list[str], str]:
-    """Return (problems, summary of the path taken)."""
-    merge_base = git("merge-base", base, head).strip()
-    changed = git("diff", "--name-only", "--no-renames", merge_base, head).splitlines()
-    existing = set(git("ls-tree", "-d", "--name-only", merge_base, "specs/").splitlines())
+def existing_spec_dirs(rev: str) -> set[str]:
+    """Spec directories `specs/<name>` on a revision (the merge base): immutable for the branch."""
+    return set(git("ls-tree", "-d", "--name-only", rev, "specs/").splitlines())
 
+
+def classify(changed: list[str], existing: set[str]) -> tuple[list[str], set[str], list[str]]:
+    """(paths outside docs/ and specs/, new spec directories, problems) of a branch's changed paths.
+
+    The lean path (ADR-0019) is a branch whose changes are all under docs/: no outside paths,
+    no new spec directory and no problem. `check` reports the problems; `scripts/factory_status.py`
+    uses the same function and counts any of the three as the full path, so the router and this
+    check agree on what fails.
+    """
     problems: list[str] = []
     outside: list[str] = []
     new_dirs: set[str] = set()
     for path in changed:
-        if path.startswith("docs/"):
+        if path.startswith(LEAN_PREFIX):
             continue
         if not path.startswith("specs/"):
             outside.append(path)
@@ -89,6 +97,14 @@ def check(base: str, head: str) -> tuple[list[str], str]:
             problems.append(f"{path}: spec directory exists on the base; specs are immutable (constitution II)")
         else:
             new_dirs.add(directory)
+    return outside, new_dirs, problems
+
+
+def check(base: str, head: str) -> tuple[list[str], str]:
+    """Return (problems, summary of the path taken)."""
+    merge_base = git("merge-base", base, head).strip()
+    changed = git("diff", "--name-only", "--no-renames", merge_base, head).splitlines()
+    outside, new_dirs, problems = classify(changed, existing_spec_dirs(merge_base))
 
     if len(new_dirs) > 1:
         problems.append(f"more than one new spec directory: {', '.join(sorted(new_dirs))}")

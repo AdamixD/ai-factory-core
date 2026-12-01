@@ -178,5 +178,24 @@ class ReviewRecord(unittest.TestCase):
         self.assertIn("skipped (head sync/1-x)", self.assertPasses("--head-branch", "sync/1-x"))
 
 
+class OpenBlocking(unittest.TestCase):
+    def setUp(self) -> None:
+        sys.path.insert(0, str(CHECK.parent))
+        self.addCleanup(sys.path.remove, str(CHECK.parent))
+        import check_review_record
+        self.rules = check_review_record
+
+    def test_with_ids(self) -> None:
+        body = (TABLE + "| R1-1 | P1 | spec | a | FR-01 | x | open |\n| R1-2 | P3 | spec | b | – | y | open |\n").splitlines()
+        self.assertEqual(self.rules.open_blocking(body), ["R1-1"])
+
+    def test_without_an_id_column(self) -> None:
+        body = ["| Severity | Location | Status |", "|---|---|---|", "| P0 | a.py:1 | open |", "| P1 | b.py:2 | fixed in abc1234 |"]
+        self.assertEqual(self.rules.open_blocking(body), ["P0 | a.py:1 | open"])
+
+    def test_no_table(self) -> None:
+        self.assertEqual(self.rules.open_blocking(["No findings."]), [])
+
+
 if __name__ == "__main__":
     unittest.main()

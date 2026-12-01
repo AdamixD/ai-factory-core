@@ -57,6 +57,11 @@ flowchart TB
   and commit; CI reinstalls that commit and compares files.
 - **Self-install from HEAD:** core runs its own process from the current HEAD;
   `docs/runbooks/self-install-recovery.md` describes the fallback.
+- **Router and repository state:** every session starts with the `af-factory`
+  skill, which reads `scripts/factory_status.py --json` (deterministic, standard
+  library, managed into products), names the step and the next skill, and refuses
+  steps whose gate is closed; bugs go through `af-triage` first (ADR-0033,
+  ADR-0034).
 - **Managed and local layers:** sync writes only managed files listed in the
   manifest; a locally modified managed file becomes a conflict in the sync
   pull request instead of being overwritten.

@@ -56,8 +56,8 @@ def new_spec_dirs(merge_base: str, head: str) -> list[str]:
     return sorted(found - existing)
 
 
-def last_round(text: str) -> tuple[str | None, str | None, list[str]]:
-    """(SHA, title, body lines) of the last round; SHA None when the record has no round."""
+def last_round(text: str) -> tuple[str | None, int | None, list[str]]:
+    """(SHA, number, body lines) of the last round; SHA None when the record has no round."""
     lines = text.splitlines()
     starts = [i for i, line in enumerate(lines) if ROUND.match(line)]
     if not starts:
@@ -65,24 +65,50 @@ def last_round(text: str) -> tuple[str | None, str | None, list[str]]:
     start = starts[-1]
     end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
     match = ROUND.match(lines[start])
-    return match.group(3), f"round {match.group(1)}", lines[start + 1 : end]
+    return match.group(3), int(match.group(1)), lines[start + 1 : end]
+
+
+def findings_table(body: list[str]) -> tuple[list[str], list[list[str]]] | None:
+    """(lower-case header, data rows) of the findings table of a round; None without a table."""
+    rows = [[cell.strip() for cell in CELL_BORDER.split(line.strip().strip("|"))] for line in body if line.strip().startswith("|")]
+    if not rows:
+        return None
+    data = [cells for cells in rows[1:] if not all(SEPARATOR.match(cell) for cell in cells)]
+    return [cell.lower() for cell in rows[0]], data
+
+
+def columns(header: list[str]) -> tuple[int, int, int | None] | None:
+    """Indexes of Severity, Status and ID (None without an ID column); None without Severity or Status."""
+    if "severity" not in header or "status" not in header:
+        return None
+    return header.index("severity"), header.index("status"), header.index("id") if "id" in header else None
+
+
+def open_blocking(body: list[str]) -> list[str]:
+    """IDs (or whole rows without an ID column) of the open P0 and P1 findings of a round."""
+    table = findings_table(body)
+    found = columns(table[0]) if table else None
+    if found is None:
+        return []
+    header, data = table
+    sev, stat, ident = found
+    return [cells[ident] if ident is not None else " | ".join(cells) for cells in data
+            if len(cells) == len(header) and cells[stat] == "open" and cells[sev] in BLOCKING]
 
 
 def finding_problems(where: str, body: list[str]) -> list[str]:
-    rows = [[cell.strip() for cell in CELL_BORDER.split(line.strip().strip("|"))] for line in body if line.strip().startswith("|")]
-    if not rows:
+    table = findings_table(body)
+    if table is None:
         if any(line.strip() == "No findings." for line in body):
             return []
         return [f"{where}: neither a findings table nor 'No findings.'"]
-    header = [cell.lower() for cell in rows[0]]
-    if "severity" not in header or "status" not in header:
+    header, data = table
+    found = columns(header)
+    if found is None:
         return [f"{where}: the findings table needs the columns Severity and Status"]
-    sev, stat = header.index("severity"), header.index("status")
-    ident = header.index("id") if "id" in header else None
+    sev, stat, ident = found
     problems: list[str] = []
-    for cells in rows[1:]:
-        if all(SEPARATOR.match(cell) for cell in cells):
-            continue
+    for cells in data:
         if len(cells) != len(header):
             problems.append(f"{where}: row {' | '.join(cells)!r} has {len(cells)} cells, the header {len(header)}")
             continue
@@ -102,27 +128,34 @@ def finding_problems(where: str, body: list[str]) -> list[str]:
     return problems
 
 
-def check_dir(directory: str, base: str, head: str) -> list[str]:
-    path = f"{directory}/{RECORD}"
-    if not succeeds("cat-file", "-e", f"{head}:{path}"):
-        return [f"{path}: missing; run af-code-review on the branch and commit the round (FR-19)"]
-    sha, title, body = last_round(git("show", f"{head}:{path}"))
-    if sha is None:
-        return [f"{path}: no round '## Round <n> – <YYYY-MM-DD> – `<sha>`'"]
-    where = f"{path} {title}"
-    if not succeeds("rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}"):
-        return [f"{where}: commit {sha} not found"]
-    if not succeeds("merge-base", "--is-ancestor", sha, head):
-        return [f"{where}: commit {sha} is not on the branch"]
-    problems: list[str] = []
+def commits_after(sha: str, head: str, base: str, path: str) -> list[tuple[str, list[str]]]:
+    """Non-merge commits after the reviewed SHA, not on the base, that change files other than the record."""
+    found: list[tuple[str, list[str]]] = []
     for commit in git("rev-list", "--no-merges", f"{sha}..{head}", "--not", base).split():
         files = git("diff-tree", "--no-commit-id", "--name-only", "-r", commit).splitlines()
         others = [f for f in files if f != path]
         if others:
-            problems.append(
-                f"{where}: commit {commit[:7]} after the reviewed {sha} changes {', '.join(others[:5])}; "
-                "review the new HEAD (af-code-review) and record a new round"
-            )
+            found.append((commit, others))
+    return found
+
+
+def check_dir(directory: str, base: str, head: str) -> list[str]:
+    path = f"{directory}/{RECORD}"
+    if not succeeds("cat-file", "-e", f"{head}:{path}"):
+        return [f"{path}: missing; run af-code-review on the branch and commit the round (FR-19)"]
+    sha, number, body = last_round(git("show", f"{head}:{path}"))
+    if sha is None:
+        return [f"{path}: no round '## Round <n> – <YYYY-MM-DD> – `<sha>`'"]
+    where = f"{path} round {number}"
+    if not succeeds("rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}"):
+        return [f"{where}: commit {sha} not found"]
+    if not succeeds("merge-base", "--is-ancestor", sha, head):
+        return [f"{where}: commit {sha} is not on the branch"]
+    problems = [
+        f"{where}: commit {commit[:7]} after the reviewed {sha} changes {', '.join(others[:5])}; "
+        "review the new HEAD (af-code-review) and record a new round"
+        for commit, others in commits_after(sha, head, base, path)
+    ]
     return problems + finding_problems(where, body)
 
 

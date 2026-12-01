@@ -59,6 +59,8 @@ class Item:
     after: tuple[str, ...]
     state: str
     notes: str
+    issue: int | None = None
+    horizon: str = ""
 
 
 def cells(line: str) -> list[str]:
@@ -142,7 +144,9 @@ def parse_items(found: dict[str, list[tuple[int, str]]]) -> tuple[list[Item], li
                 errors.append(f"{where}: state {state!r} must be one of {', '.join(STATES)}")
             if issue not in NONE and not ISSUE.fullmatch(issue):
                 errors.append(f"{where}: Issue {issue!r} must be #<number> or –")
-            items.append(Item(number, item_id, tuple(frs), tuple(id_list(after)), state, "" if notes in NONE else notes))
+            number_of_issue = int(issue[1:]) if ISSUE.fullmatch(issue) else None
+            items.append(Item(number, item_id, tuple(frs), tuple(id_list(after)), state, "" if notes in NONE else notes,
+                              number_of_issue, horizon))
     return items, errors
 
 
