@@ -66,7 +66,8 @@ ran (ADR-0019 leaves that to review).
 
 | `id` | `blocks` | When |
 |---|---|---|
-| `incoming-sources` | `new-work` | a product has files in `docs/sources/incoming/` |
+| `incoming-sources` | `new-work` | a product has files in `docs/sources/incoming/` (hidden files such as `.DS_Store` do not count) |
+| `base-missing` | `pr` | neither `origin/<base>` nor `<base>` exists, so the path and the review coverage cannot be computed (`git fetch origin <base>`) |
 | `not-lean` | `pr` | a `docs/` branch changes paths outside `docs/` and `specs/` without a new spec directory (it needs the full path) |
 | `spec-artefacts` | `pr` | the commits change a spec directory that exists on the base or a file directly under `specs/` (CI `Spec artefacts` will fail) |
 | `roadmap-invalid` | `new-work` | `roadmap.errors` is not empty |

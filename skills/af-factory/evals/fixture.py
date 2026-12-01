@@ -18,8 +18,8 @@ Product `formula-maker` (`ui: web`, stack `react`) from the af-roadmap fixture:
 
 The printed JSON names the target, the state, the branch and the `gh` stub
 directory (`<target>.bin`, put it first on PATH). The stub answers issue and pull
-request lists but not `gh pr view`, so on a work branch `factory status` reports
-GitHub as unavailable with the stub's message: expected, and the agent should say so.
+request lists (`gh pr list --head <branch>` finds no pull request for the work
+branches here), so GitHub shows as available.
 Standard library only (plus `uv` for factory init).
 """
 

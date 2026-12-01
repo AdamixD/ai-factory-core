@@ -129,7 +129,9 @@ def read_sources(profile: dict) -> dict | None:
     registered = 0
     if SOURCES.is_file():
         registered = sum(1 for line in SOURCES.read_text(encoding="utf-8").splitlines() if re.match(r"^\| SRC-\d+ ", line))
-    incoming = sorted(path.as_posix() for path in INCOMING.rglob("*") if path.is_file() and path.name != ".gitkeep") if INCOMING.is_dir() else []
+    incoming: list[str] = []
+    if INCOMING.is_dir():  # hidden files (.gitkeep, .DS_Store) are not source material
+        incoming = sorted(path.as_posix() for path in INCOMING.rglob("*") if path.is_file() and not path.name.startswith("."))
     return {"incoming": incoming, "registered": registered}
 
 
@@ -149,6 +151,7 @@ class BranchContext:
         self.outside: list[str] = []
         self.new_dirs: set[str] = set()
         self.problems: list[str] = []
+        self.base_missing = False
 
 
 def read_branch() -> tuple[dict, BranchContext]:
@@ -164,6 +167,7 @@ def read_branch() -> tuple[dict, BranchContext]:
         branch["base"] = "main" if branch["type"] == "hotfix" else "develop"
     if branch["type"] and branch["type"] not in ("spike", "sync"):
         context.base = base_ref(branch["base"])
+        context.base_missing = context.base is None
         found = subprocess.run(["git", "merge-base", context.base, "HEAD"], capture_output=True, text=True) if context.base else None
         context.start = found.stdout.strip() if found is not None and found.returncode == 0 else None
         context.existing = path_rules.existing_spec_dirs(context.start) if context.start else set()
@@ -198,14 +202,21 @@ def changed_paths(start: str | None) -> list[str]:
 def read_feature(branch: dict, context: BranchContext) -> dict | None:
     if branch["path"] != "full":
         return None
-    candidates = sorted(path.as_posix() for path in Path("specs").glob(f"{branch['issue']:03d}-*")
-                        if path.is_dir() and path.as_posix() not in context.existing) if Path("specs").is_dir() else []
+    candidates: list[str] = []
+    if Path("specs").is_dir():
+        for path in Path("specs").glob(f"{branch['issue']:03d}-*"):
+            if path.is_dir() and path.as_posix() not in context.existing:
+                candidates.append(path.as_posix())
     if not candidates:
         return None
-    directory = Path(candidates[0])
+    directory = Path(sorted(candidates)[0])
     artefacts = {name.removesuffix(".md"): (directory / name).is_file() for name in ("spec.md", "plan.md", "tasks.md", "review.md")}
-    marks = [m.group(1) for line in ((directory / "tasks.md").read_text(encoding="utf-8").splitlines() if artefacts["tasks"] else [])
-             if (m := TASK.match(line))]
+    marks: list[str] = []
+    if artefacts["tasks"]:
+        for line in (directory / "tasks.md").read_text(encoding="utf-8").splitlines():
+            match = TASK.match(line)
+            if match:
+                marks.append(match.group(1))
     return {
         "artefacts": artefacts,
         "directory": directory.as_posix(),
@@ -244,15 +255,18 @@ def read_github(branch: dict, offline: bool) -> dict:
         github["open_pull_requests"] = len(json.loads(prs.stdout or "[]"))
         github["open_issues"] = len(json.loads(issues.stdout or "[]"))
         if branch["name"] and branch["name"] not in PROTECTED:
-            view = gh("pr", "view", branch["name"], "--json", "number,state,statusCheckRollup")
-            if view.returncode == 0:
-                data = json.loads(view.stdout)
-                github["pull_request"] = {"checks": checks(data.get("statusCheckRollup") or []),
-                                          "number": data["number"], "state": data["state"].lower()}
-            elif "no pull requests found" not in view.stderr.lower():
-                github["reason"] = first_line(view.stderr) or f"gh exited with {view.returncode}"
+            # the branch's latest pull request in any state; an empty list means none (no message parsing)
+            found = gh("pr", "list", "--head", branch["name"], "--state", "all", "--limit", "1",
+                       "--json", "number,state,statusCheckRollup")
+            if found.returncode != 0:
+                github["reason"] = first_line(found.stderr) or f"gh exited with {found.returncode}"
                 github["open_issues"] = github["open_pull_requests"] = None
                 return github
+            listed = json.loads(found.stdout or "[]")
+            if listed:
+                data = listed[0]
+                github["pull_request"] = {"checks": checks(data.get("statusCheckRollup") or []),
+                                          "number": data["number"], "state": data["state"].lower()}
     except FileNotFoundError:
         github["reason"] = "gh (GitHub CLI) is not installed"
         return github
@@ -295,6 +309,9 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
     if roadmap["due"]:
         ids = ", ".join(item["id"] for item in roadmap["due"])
         gates.append(gate("clarification-due", "specify", f"needs-clarification item(s) {ids} reached their decide-at stage"))
+    if context.base_missing:
+        gates.append(gate("base-missing", "pr", f"neither origin/{branch['base']} nor {branch['base']} exists: run "
+                          f"`git fetch origin {branch['base']}`; until then the path and the review coverage are unknown"))
     if context.problems:
         more = f" (and {len(context.problems) - 1} more)" if len(context.problems) > 1 else ""
         gates.append(gate("spec-artefacts", "pr", f"CI Spec artefacts will fail: {context.problems[0]}{more}"))

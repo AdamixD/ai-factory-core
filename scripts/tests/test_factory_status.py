@@ -162,14 +162,12 @@ class Base(unittest.TestCase):
             "args = sys.argv[1:]\n"
             "if data['fail']:\n"
             "    print(data['fail'], file=sys.stderr); sys.exit(1)\n"
-            "if args[:2] == ['pr', 'view']:\n"
+            "if args[:2] == ['pr', 'list'] and '--head' in args:\n"
             "    if data.get('view_error'):\n"
             "        print(data['view_error'], file=sys.stderr); sys.exit(1)\n"
             "    if data.get('raw') is not None:\n"
             "        print(data['raw']); sys.exit(0)\n"
-            "    if data['pr'] is None:\n"
-            "        print('no pull requests found for branch', file=sys.stderr); sys.exit(1)\n"
-            "    print(json.dumps(data['pr']))\n"
+            "    print(json.dumps([] if data['pr'] is None else [data['pr']]))\n"
             "elif args[:2] == ['pr', 'list']:\n"
             "    print(json.dumps(data['prs']))\n"
             "elif args[:2] == ['issue', 'list']:\n"
@@ -412,7 +410,7 @@ class FeatureSteps(Base):
 
     def test_null_state_makes_github_unavailable(self) -> None:
         self.review()
-        state = self.state(offline=False, path=self.gh_stub(raw='{"number": 70, "state": null, "statusCheckRollup": []}'))
+        state = self.state(offline=False, path=self.gh_stub(raw='[{"number": 70, "state": null, "statusCheckRollup": []}]'))
         self.assertFalse(state["github"]["available"])
 
     def test_invalid_json_makes_github_unavailable(self) -> None:
@@ -475,6 +473,22 @@ class OtherBranches(Base):
         self.assertEqual(state["branch"]["path"], "full")
         self.assertEqual(self.gates(state), {"spec-artefacts": "pr"})
 
+    def test_missing_base_is_a_gate(self) -> None:
+        self.p1()
+        self.git("branch", "-m", "develop", "trunk")
+        self.git("switch", "-q", "-c", "docs/5-fix-links")
+        self.write("scripts/x.py", "print(1)\n")
+        self.commit("docs: #5 x")
+        state = self.state()
+        self.assertIn("base-missing", self.gates(state))
+
+    def test_hidden_files_in_incoming_are_not_sources(self) -> None:
+        self.p1()
+        self.write("docs/sources/incoming/.DS_Store", "x")
+        state = self.state()
+        self.assertEqual(state["sources"]["incoming"], [])
+        self.assertEqual(state["gates"], [])
+
     def test_uncommitted_files_do_not_change_the_path(self) -> None:
         self.p1()
         self.feature_branch("docs/5-fix-links")
@@ -497,6 +511,7 @@ class OtherBranches(Base):
         state = self.state()
         self.assertEqual(state["feature"]["review"], {"blocking": [], "covers_head": True, "round": 1})
         self.assertEqual(state["step"], "pr")
+        self.assertEqual(self.gates(state), {"base-missing": "pr"})
 
     def test_unborn_head(self) -> None:
         self.product()

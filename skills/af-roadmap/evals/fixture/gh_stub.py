@@ -110,7 +110,9 @@ def main(argv: list[str]) -> int:
             out = f"https://github.com/{repo}/issues/{number}"
     elif command == "pr list":
         wanted = flag(flags, "--state", "-s", default="open").lower()
-        items = [p for p in state["pulls"] if wanted == "all" or p["state"].lower() == wanted]
+        head = flag(flags, "--head", "-H")
+        items = [p for p in state["pulls"] if (wanted == "all" or p["state"].lower() == wanted)
+                 and (not head or p["headRefName"] == head)]
         emit(sorted(items, key=lambda p: -p["number"]), flags,
              lambda p: f"{p['number']}\t{p['title']}\t{p['headRefName']}\t{p['state']}")
     elif command == "label list":

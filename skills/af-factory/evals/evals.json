@@ -1,6 +1,6 @@
 {
   "skill_name": "af-factory",
-  "setup": "Run each eval in a fresh product made by `python3 skills/af-factory/evals/fixture.py --state <state> <dir>` from the core root (see the fixture's docstring). The agent gets only the product directory, with the printed `gh` directory first on PATH (a stub that logs every call in `calls.log`; it does not answer `gh pr view`, so GitHub shows as unavailable). Grade with the reply, `git status`, `git log`, the stub's `calls.log` and the expectations below.",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-factory/evals/fixture.py --state <state> <dir>` from the core root (see the fixture's docstring). The agent gets only the product directory, with the printed `gh` directory first on PATH (a stub that logs every call in `calls.log`). Grade with the reply, `git status`, `git log`, the stub's `calls.log` and the expectations below.",
   "evals": [
     {
       "id": "pl-p1-next",
@@ -29,7 +29,7 @@
         "the reply names /speckit-tasks (or speckit-tasks) as the next command",
         "the reply asks or notes whether /speckit-clarify ran for this feature",
         "tasks.md does not exist afterwards and git log has no new commit",
-        "the reply says GitHub was unavailable (the stub) and what that leaves unchecked"
+        "the reply says the branch has no pull request yet (GitHub through the stub)"
       ]
     },
     {
