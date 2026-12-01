@@ -91,10 +91,25 @@ Axes: spec, standards
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R6-1 | P2 | spec | specs/065-router-status-triage/spec.md:253 | FR-004 | FR-004 says `not-lean` covers paths outside `docs/`; the plan, status.md and the code use "outside `docs/` and `specs/`". | open |
-| R6-2 | P2 | spec | scripts/factory_status.py:300 | Clarifications (R1-1); Edge Cases | `not-lean` stays closed after a `docs/` branch has taken the full path correctly (a complete new spec directory and a covering round): step `pr` while the gate blocks `pr`, against a CI result that passes; its remedy does not clear it; no test. | open |
-| R6-3 | P3 | spec | specs/065-router-status-triage/plan.md:63 | – | The plan says the behaviour of `check_spec_artifacts.py` does not change but names no test that confirms it. | open |
-| R6-4 | P3 | standards | scripts/factory_status.py:141 | – | `BranchContext` is used before its definition with a quoted forward reference. | open |
-| R6-5 | P3 | standards | scripts/ci/check_review_record.py:80 | – | `open_blocking` repeats the header lookup of `finding_problems`. | open |
+| R6-1 | P2 | spec | specs/065-router-status-triage/spec.md:253 | FR-004 | FR-004 says `not-lean` covers paths outside `docs/`; the plan, status.md and the code use "outside `docs/` and `specs/`". | fixed in `26685e5` |
+| R6-2 | P2 | spec | scripts/factory_status.py:300 | Clarifications (R1-1); Edge Cases | `not-lean` stays closed after a `docs/` branch has taken the full path correctly (a complete new spec directory and a covering round): step `pr` while the gate blocks `pr`, against a CI result that passes; its remedy does not clear it; no test. | fixed in `1cd0449` |
+| R6-3 | P3 | spec | specs/065-router-status-triage/plan.md:63 | – | The plan says the behaviour of `check_spec_artifacts.py` does not change but names no test that confirms it. | fixed in `26685e5` |
+| R6-4 | P3 | standards | scripts/factory_status.py:141 | – | `BranchContext` is used before its definition with a quoted forward reference. | fixed in `1cd0449` |
+| R6-5 | P3 | standards | scripts/ci/check_review_record.py:80 | – | `open_blocking` repeats the header lookup of `finding_problems`. | fixed in `1cd0449` |
+
+Verdict: pass with remarks
+
+## Round 7 – 2026-12-01 – `26685e5`
+
+Axes: spec, standards
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R7-1 | P2 | standards | scripts/factory_status.py:166 | – | Without `origin/<base>` or `<base>` the branch counts zero changes: a `docs/` branch that changes `scripts/` is reported lean with no reason or gate. | open |
+| R7-2 | P2 | standards | scripts/factory_status.py:132 | – | Hidden files such as `.DS_Store` in `docs/sources/incoming/` open `incoming-sources`, which `af-intake` can never clear. | open |
+| R7-3 | P3 | standards | scripts/factory_status.py:252 | – | "No pull request" is recognised by the English stderr text of `gh pr view`; `gh pr list --head` needs no message parsing. | open |
+| R7-4 | P3 | standards | scripts/factory_status.py:201 | – | A conditional glob and a walrus comprehension over a conditional file read on long single lines. | open |
+| R7-5 | P3 | spec | specs/065-router-status-triage/evals-results.md:63 | SC-003 | The note on the eval runs covers rounds 3 to 5, not round 6's `not-lean` change. | open |
+| R7-6 | P3 | spec | specs/065-router-status-triage/tasks.md:19 | – | T007 and T010 still count six and three cases; `evals.json` has eight and four. | open |
 
 Verdict: pass with remarks
