@@ -80,6 +80,13 @@ E1–E10, ADR-0035, ADR-0036, FR-23, all proposed). Adds ADR-0037 and FR-24 (pro
   with a clear message when no runtime is installed). CI never commits; it stays the gate. Having
   a container runtime later changes nothing but speed.
 
+### Session 2026-12-01 (rebase on #63)
+
+- Q: #63 marks the rules that a test cannot check as `Checked by: review (#61)` (23 in `UX.md`, 7
+  in E1–E10), and `scripts/tests/test_design_rules.py` accepts exactly that label. After this
+  feature axis `ui` checks them and #61 is closed. Rename the label? → A: Yes, to `review (ui)`,
+  in `design/UX.md`, `design/DESIGN.md` and the test, in this pull request.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A UI change gets a UI review against the organisation standard (Priority: P1)
@@ -396,7 +403,7 @@ holds the sentence verbatim; the `standards` reviewer does not flag it as a lang
 | #61, #62, #63, PR #64 | issues and pull request, 2026-11-30 – 2026-12-01; `73a6547` | scope, foundation, catalogue v1 |
 | FR-11, FR-13, FR-19, FR-20 | `docs/requirements/requirements.md` | init, stack `react`, review record, catalogue rule |
 | ADR-0008, ADR-0010, ADR-0015, ADR-0017, ADR-0019, ADR-0023, ADR-0024, ADR-0029, ADR-0030, ADR-0031, ADR-0032 | `docs/adr/` | one skill set, layered checks, the UI set superseded, file classes, lean path, language exception, stack structure, agents, review axes, catalogue, visual foundation |
-| Spec 063 (#63) | `specs/063-design-system-catalogue/` on `feat/63-design-system-catalogue` | `UX.md`, E1–E10 and their "Checked by" |
+| Spec 063 (#63) | `specs/063-design-system-catalogue/`, merged in `26c6ec5` (PR #69) | `UX.md`, E1–E10 and their "Checked by" |
 | Vault review "Krytyczna analiza Impeccable i alternatyw 2026-11-30" | research-agent, 2026-11-30 | Impeccable facts, alternatives |
 | Vault review "Piny Vercel web-design-guidelines i Impeccable npm 2026-11-30" | research-agent, 2026-11-30 | Vercel and Impeccable pins |
 | Vault review "Katalog komponentów UI, estetyka 2026 i Figma 2026-11-30" | research-agent, 2026-11-30 | E1–E10, review in the enforcement chain |

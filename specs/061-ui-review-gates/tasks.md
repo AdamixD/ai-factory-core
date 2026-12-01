@@ -7,7 +7,7 @@ end-to-end baselines); the skills are tested by evals.
 
 ## Phase 1: Setup
 
-- [ ] T001 After #63 merges into `develop`: rebase `feat/61-ui-review-gates`, check that ADR-0037 and FR-24 are still the next free IDs (renumber otherwise), and read #63's merged `design/UX.md`, E1–E10, `e2e/` specs and reference application (plan, Order)
+- [x] T001 After #63 merges into `develop`: rebase `feat/61-ui-review-gates`, check that ADR-0037 and FR-24 are still the next free IDs (renumber otherwise), and read #63's merged `design/UX.md`, E1–E10, `e2e/` specs and reference application (plan, Order)
 
 ## Phase 2: File class `ui` (US1, US6)
 
@@ -17,10 +17,10 @@ end-to-end baselines); the skills are tested by evals.
 
 ## Phase 3: Template – helper, configuration, scripts (US3, US4)
 
-- [ ] T005 `stacks/react/template/e2e/state.ts`: extended `test` (fixed clock, failure on page errors), `expect`, `checkState(page, state)` (fonts and finite animations settled, axe WCAG 2.1 A/AA, `toHaveScreenshot` full page, `AF_SCREENSHOTS` copy); remove `e2e/axe.ts`; move every spec to `./state` with unique state names (FR-006, plan decision 2)
+- [ ] T005 `stacks/react/template/e2e/state.ts`: extended `test` (fixed clock, failure on page errors), `expect`, `checkState(page, state)` (fonts and finite animations settled, axe WCAG 2.1 A/AA, `toHaveScreenshot` full page, `AF_SCREENSHOTS` copy); keep #63's `springSettle` export and the focus-guard exclusion; remove `e2e/axe.ts`; move every spec to `./state` with unique state names (FR-006, plan decision 2)
 - [ ] T006 `stacks/react/template/playwright.config.ts`: `snapshotPathTemplate`, `ignoreSnapshots` unless `AF_BASELINES`, `updateSnapshots: "none"`, `maxDiffPixels: 0` (FR-006, plan decision 3)
 - [ ] T007 `stacks/react/template/scripts/baselines.mjs` (`accept <run-id> [--into <dir>]` through `gh run download`; `update` through `docker run` with the pinned digest, `--ipc=host`, a named volume for `node_modules`, a clear stop without `docker`) and `scripts/e2e-shots.mjs`; `package.json` scripts `e2e:accept`, `e2e:update`, `e2e:shots` (FR-006, FR-003, plan decision 4)
-- [ ] T008 `stacks/react/template/eslint.config.js` + `eslint.rules.test.ts`: e2e rules (imports of `@playwright/test` and `@axe-core/playwright` only in `state.ts`; `.skip`, `.only`, `.fail`, `toHaveScreenshot`, `page.screenshot` forbidden; `test.fixme` needs a core issue link) with a seeded violation each (FR-008, US4, plan decision 6)
+- [ ] T008 `stacks/react/template/eslint.config.js` + `eslint.rules.test.ts`: e2e rules (value imports of `@playwright/test` and `@axe-core/playwright` only in `state.ts`, `import type` allowed; `.skip`, `.only`, `.fail`, `toHaveScreenshot`, `page.screenshot` forbidden; `test.fixme` needs a core issue link) with a seeded violation each (FR-008, US4, plan decision 6)
 - [ ] T009 [P] Anti-slop rules in `eslint.config.js` + `eslint.rules.test.ts`: gradients and `bg-clip-text`, `animate-*`, `transition-all` (also in the catalogue), one-sided borders wider than 1 px, `tracking-*`, `leading-*`, `text-justify`, `clip-path` utilities, `Card` in `Card`; each fails in a feature and is silent in the catalogue, blocks and reference application (FR-009, US5, plan decision 7)
 
 ## Phase 4: Protection and CI (US3, US4, US6)
@@ -35,6 +35,7 @@ end-to-end baselines); the skills are tested by evals.
 
 - [ ] T015 `skills/af-code-review/references/web-interface-guidelines.md` (upstream `command.md` at `434b7f9`, unchanged), `LICENSE-web-interface-guidelines.txt` (MIT), `ui-patterns.md` (adapted Impeccable anti-patterns and rubric questions, header with commit and changes), `LICENSE-impeccable.txt` (Apache-2.0); a core test checks the guidelines' SHA-256 (FR-005, US7, plan decision 9)
 - [ ] T016 `skills/af-code-review/references/axis-ui.md`: six sections with severities, inputs, what not to repeat from CI (FR-004, plan decision 9)
+- [ ] T016a Rename the label `review (#61)` to `review (ui)` in `design/UX.md`, `design/DESIGN.md` (legend and E rules) and `scripts/tests/test_design_rules.py`; `axis-ui.md` lists the rules with that label as the reviewer's (plan decision 6, spec Clarifications "rebase on #63")
 - [ ] T017 `skills/af-code-review/SKILL.md`: axis `ui` by class, no "UI review" line, step "Screenshots" (product and core), inputs of axis `ui`, verbatim overrides; `references/review-record.md` without the UI line; `references/axis-standards.md` language exception (FR-002, FR-003, FR-010, plan decisions 8 and 10)
 - [ ] T018 [P] `agents/af-reviewer.md` (axis `ui`, screenshots as images) and `skills/af-pr/SKILL.md` (verbatim overrides) (FR-004, FR-010, plan decision 10)
 - [ ] T019 [P] `skills/af-ui/SKILL.md`: `checkState` for every acceptance state, baseline commands, visual changes with updated baselines (FR-011, plan decision 11)

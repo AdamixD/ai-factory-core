@@ -83,7 +83,9 @@ Re-checked after design: no change.
    animations, scan with axe (WCAG 2.1 A/AA, unchanged), compare `toHaveScreenshot(<state>.png,
    { fullPage: true, animations: "disabled" })`, and, when `AF_SCREENSHOTS` names a directory, save
    the screenshot there for the reviewer (`<dir>/<project>/<spec>/<state>.png`). `state` is
-   required and unique per test file. #63's specs are moved to it on rebase.
+   required and unique per test file. #63's specs are moved to it on rebase; `state.ts` keeps
+   #63's `springSettle` export (used by `motion.spec.ts`) and its axe exclusion of Base UI's focus
+   guards (`[data-base-ui-focus-guard]`).
 3. **Playwright configuration.** `snapshotPathTemplate:
    "{testDir}/__screenshots__/{testFilePath}/{arg}-{projectName}{ext}"` (no platform: baselines
    are Linux only); `ignoreSnapshots: !process.env.AF_BASELINES` (only the container sets it);
@@ -105,10 +107,13 @@ Re-checked after design: no change.
    `web/playwright.config.ts`, `web/scripts/baselines.mjs`, `web/scripts/e2e-shots.mjs` and the
    showcase baselines `web/e2e/__screenshots__/catalogue.spec.ts/` (they change only with core);
    the expected npm scripts gain `e2e:accept`, `e2e:update`, `e2e:shots`. Lint in `e2e/` (outside
-   `state.ts`): `@playwright/test` and `@axe-core/playwright` imports forbidden (use `./state`);
+   `state.ts`): value imports of `@playwright/test` and `@axe-core/playwright` forbidden (use
+   `./state`; `import type`, as in #63's `motion.ts`, `scenario.ts` and `table.ts`, stays allowed);
    `.skip`, `.only`, `.fail`, `toHaveScreenshot` and `page.screenshot` forbidden; `test.fixme`
    needs a link `…/ai-factory-core/issues/<n>` in its title or the comment above it (a small rule
-   defined in `eslint.config.js`).
+   defined in `eslint.config.js`). The rules that only a review checks are labelled
+   `Checked by: review (ui)` instead of #63's `review (#61)` (`design/UX.md`, `design/DESIGN.md`,
+   `scripts/tests/test_design_rules.py`); axis `ui` reads them by that label.
 7. **Anti-slop lint** (product code outside the catalogue and blocks, research R2): gradient
    utilities (`bg-linear-*`, `bg-radial-*`, `bg-conic-*`, `bg-gradient-*`, `from-*`, `via-*`,
    `to-*`) and `bg-clip-text`; `animate-*` (use the catalogue's Spinner or Skeleton);
