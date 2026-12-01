@@ -2,8 +2,10 @@
 
 `stack.yaml` names the manifest (`catalogue: catalogue/registry.json`). Each item lists its
 files relative to the manifest's directory. A `registry:ui` file lands in
-`src/components/ui/<file name>`; a `registry:file` names its `target`. Targets stay inside
-the managed UI directories (`OWNED`), which the product's lock covers as a whole.
+`src/components/ui/<file name>`; a `registry:file` names its `target`; a `registry:block` (a
+composition of components, ADR-0036) names a `target` under `src/components/blocks/`, and its
+first file is the module products import. Targets stay inside the managed UI directories
+(`OWNED`), which the product's lock covers as a whole.
 """
 
 from __future__ import annotations
@@ -15,11 +17,12 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 UI_DIR = "src/components/ui"
-OWNED = (f"{UI_DIR}/", "src/styles/")  # directories the catalogue owns in the stack directory
+BLOCKS_DIR = "src/components/blocks"
+OWNED = (f"{UI_DIR}/", f"{BLOCKS_DIR}/", "src/styles/")  # directories the catalogue owns in the stack directory
 INDEX = f"{UI_DIR}/README.md"
 LOCK = ".factory/ui.lock.json"
 NAME = re.compile(r"[a-z][a-z0-9-]*")
-TYPES = ("registry:ui", "registry:file")
+TYPES = ("registry:ui", "registry:block", "registry:file")
 
 
 @dataclass(frozen=True)
@@ -127,9 +130,12 @@ def load_catalogue(core: Path, stack_dir: Path, manifest: str, errors: list[str]
             else:
                 target_path = _relative(entry.get("target"))
                 if target_path is None:
-                    errors.append(f"{label}: a registry:file needs a relative target")
+                    errors.append(f"{label}: a {kind} needs a relative target")
                     continue
                 target = target_path.as_posix()
+                if kind == "registry:block" and not target.startswith(f"{BLOCKS_DIR}/"):
+                    errors.append(f"{label}: block target {target} must be inside {BLOCKS_DIR}/")
+                    continue
             if not target.startswith(OWNED) or target == INDEX:
                 errors.append(f"{label}: target {target} must be inside {' or '.join(OWNED)} and is not {INDEX}")
                 continue
@@ -147,26 +153,35 @@ def load_catalogue(core: Path, stack_dir: Path, manifest: str, errors: list[str]
     return Catalogue(path, tuple(result))
 
 
+def _module(target: str) -> str:
+    """The import path of a file in the product: `@/…` without the extension or `/index`."""
+    path = PurePosixPath(target).with_suffix("")
+    if path.name == "index":
+        path = path.parent
+    return "@/" + path.relative_to("src").as_posix()
+
+
 def render_index(catalogue: Catalogue) -> str:
     """`src/components/ui/README.md`: what agents read first (skill af-ui)."""
     lines = [
         "# UI catalogue",
         "",
-        "Managed by ai-factory-core (FR-20, ADR-0031). The files in this directory and in",
-        "`src/styles/` are owned by core and checked against `.factory/ui.lock.json` by",
-        "`npm run lint` and by product CI: never edit, add or remove them here. Build screens",
-        "by composing these components with the organisation tokens. A component or token the",
-        "catalogue lacks is requested from ai-factory-core, never written in the product.",
-        "",
-        "| Component | Import from | Use for |",
-        "|---|---|---|",
+        "Managed by ai-factory-core (FR-20, ADR-0031, ADR-0036). The files in this directory,",
+        "in `src/components/blocks/` and in `src/styles/` are owned by core and checked against",
+        "`.factory/ui.lock.json` by `npm run lint` and by product CI:",
+        "never edit, add or remove them here. Build screens from the blocks first, then by",
+        "composing these components with the organisation tokens; follow the UX standard",
+        "`.factory/design/UX.md`. A block, component or token the catalogue lacks is requested",
+        "from ai-factory-core, never written in the product.",
     ]
-    for item in catalogue.items:
-        if item.type != "registry:ui":
+    for kind, heading, column in (("registry:block", "Blocks", "Block"), ("registry:ui", "Components", "Component")):
+        rows = [item for item in catalogue.items if item.type == kind and item.files]
+        if not rows:
             continue
-        module = PurePosixPath(item.files[0].target).with_suffix("").name if item.files else item.name
-        description = item.description.replace("|", r"\|")
-        lines.append(f"| {item.title} | `@/components/ui/{module}` | {description} |")
+        lines += ["", f"## {heading}", "", f"| {column} | Import from | Use for |", "|---|---|---|"]
+        for item in rows:
+            description = item.description.replace("|", r"\|")
+            lines.append(f"| {item.title} | `{_module(item.files[0].target)}` | {description} |")
     return "\n".join(lines) + "\n"
 
 

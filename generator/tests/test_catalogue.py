@@ -39,6 +39,24 @@ REGISTRY = {
             "registryDependencies": ["button"],
             "files": [{"path": "ui/dialog.tsx", "type": "registry:ui"}],
         },
+        {
+            "name": "data-table",
+            "type": "registry:block",
+            "title": "Data table",
+            "description": "List of records with filters in the URL.",
+            "registryDependencies": ["button"],
+            "files": [
+                {"path": "blocks/data-table/index.ts", "type": "registry:block", "target": "src/components/blocks/data-table/index.ts"},
+                {"path": "blocks/data-table/toolbar.tsx", "type": "registry:block", "target": "src/components/blocks/data-table/toolbar.tsx"},
+            ],
+        },
+        {
+            "name": "states",
+            "type": "registry:block",
+            "title": "States",
+            "description": "Empty, loading and error states.",
+            "files": [{"path": "blocks/states.tsx", "type": "registry:block", "target": "src/components/blocks/states.tsx"}],
+        },
     ],
 }
 
@@ -55,6 +73,9 @@ class CatalogueCase(InitCase):
         self.write("stacks/ui/catalogue/ui/button.tsx", "export const Button = 1\n")
         self.write("stacks/ui/catalogue/ui/dialog.tsx", "export const Dialog = 1\n").chmod(0o640)
         self.write("stacks/ui/catalogue/styles/globals.css", '@import "tailwindcss";\n')
+        self.write("stacks/ui/catalogue/blocks/data-table/index.ts", 'export * from "./toolbar"\n')
+        self.write("stacks/ui/catalogue/blocks/data-table/toolbar.tsx", "export const Toolbar = 1\n")
+        self.write("stacks/ui/catalogue/blocks/states.tsx", "export const Empty = 1\n")
 
     def registry(self, data: dict) -> None:
         self.write("stacks/ui/catalogue/registry.json", json.dumps(data))
@@ -78,12 +99,28 @@ class Materialises(CatalogueCase):
         self.assertIn("| Dialog | `@/components/ui/dialog` | Modal dialog \\| with a pipe. |", index)
         self.assertNotIn("stylesheet", index)  # registry:file items are not components
 
+    def test_blocks_land_in_the_blocks_directory(self) -> None:
+        self.assertEqual(self.init_ui(), [])
+        self.assertEqual(self.out("web/src/components/blocks/data-table/toolbar.tsx"), "export const Toolbar = 1\n")
+        self.assertEqual(self.out("web/src/components/blocks/states.tsx"), "export const Empty = 1\n")
+
+    def test_index_lists_the_blocks_first_with_their_import(self) -> None:
+        self.init_ui()
+        index = self.out("web/src/components/ui/README.md")
+        self.assertIn("| Data table | `@/components/blocks/data-table` | List of records with filters in the URL. |", index)
+        self.assertIn("| States | `@/components/blocks/states` | Empty, loading and error states. |", index)
+        self.assertLess(index.index("## Blocks"), index.index("## Components"))
+        self.assertNotIn("toolbar", index)  # only the module of the block, not its parts
+
     def test_lock_has_the_hash_of_every_owned_file(self) -> None:
         self.init_ui()
         lock = json.loads(self.out(".factory/ui.lock.json"))
         self.assertEqual(lock["schema"], 1)
         self.assertEqual(lock["core-commit"], "unknown")  # the fixture core is not a git repository
         expected = [
+            "web/src/components/blocks/data-table/index.ts",
+            "web/src/components/blocks/data-table/toolbar.tsx",
+            "web/src/components/blocks/states.tsx",
             "web/src/components/ui/README.md",
             "web/src/components/ui/button.tsx",
             "web/src/components/ui/dialog.tsx",
@@ -107,6 +144,24 @@ class Refuses(CatalogueCase):
     def test_template_file_collides_with_a_catalogue_file(self) -> None:
         self.write("stacks/ui/template/src/components/ui/button.tsx", "local\n")
         self.assertRefused("web/src/components/ui/button.tsx: produced by both stack ui and catalogue ui")
+
+    def test_template_file_collides_with_a_block_file(self) -> None:
+        self.write("stacks/ui/template/src/components/blocks/states.tsx", "local\n")
+        self.assertRefused("web/src/components/blocks/states.tsx: produced by both stack ui and catalogue ui")
+
+    def test_template_file_in_the_blocks_directory(self) -> None:
+        self.write("stacks/ui/template/src/components/blocks/my-block.tsx", "local\n")
+        self.assertRefused("web/src/components/blocks/my-block.tsx: stack ui writes into")
+
+    def test_block_target_outside_the_blocks_directory(self) -> None:
+        item = {**REGISTRY["items"][4], "files": [{"path": "blocks/states.tsx", "target": "src/components/ui/states.tsx"}]}
+        self.registry({"items": [item]})
+        self.assertRefused("block target src/components/ui/states.tsx must be inside src/components/blocks/")
+
+    def test_block_without_a_target(self) -> None:
+        item = {**REGISTRY["items"][4], "files": [{"path": "blocks/states.tsx"}]}
+        self.registry({"items": [item]})
+        self.assertRefused("a registry:block needs a relative target")
 
     def test_template_file_in_an_owned_directory(self) -> None:
         self.write("stacks/ui/template/src/styles/brand.css", ":root {}\n")
@@ -143,7 +198,7 @@ class Refuses(CatalogueCase):
     def test_target_outside_the_owned_directories(self) -> None:
         item = {**REGISTRY["items"][0], "files": [{"path": "styles/globals.css", "target": "src/app/App.tsx"}]}
         self.registry({"items": [item]})
-        self.assertRefused("target src/app/App.tsx must be inside src/components/ui/ or src/styles/")
+        self.assertRefused("target src/app/App.tsx must be inside src/components/ui/ or src/components/blocks/ or src/styles/")
 
     def test_path_escaping_the_catalogue(self) -> None:
         item = {**REGISTRY["items"][1], "files": [{"path": "../../../secrets.txt"}]}
@@ -180,7 +235,7 @@ class CoreCatalogue(unittest.TestCase):
     def test_every_file_in_the_catalogue_is_listed(self) -> None:
         listed = {f.source.as_posix() for f in self.catalogue.files}
         base = CORE / "stacks/react/catalogue"
-        on_disk = {p.relative_to(CORE).as_posix() for d in ("ui", "styles") for p in (base / d).iterdir() if p.is_file()}
+        on_disk = {p.relative_to(CORE).as_posix() for d in ("ui", "blocks", "styles") for p in (base / d).rglob("*") if p.is_file()}
         self.assertEqual(on_disk, listed)
 
     def test_dependencies_are_pinned_in_the_template(self) -> None:

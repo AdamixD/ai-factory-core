@@ -13,12 +13,12 @@ blocks, e2e, design rules); the skill is tested by evals.
 
 ## Phase 2: Foundation (blocks every user story)
 
-- [ ] T004 `generator/factory/catalogue.py`: item type `registry:block` with required targets under `src/components/blocks/`, `OWNED` gains the directory, the index gains a "Blocks" table (plan decision 1)
-- [ ] T005 [P] Generator tests in `generator/tests/test_catalogue.py` (block targets, owned directory, index, lock, collision with a template file, target outside the owned directories) (plan decision 1)
-- [ ] T006 [P] Protect `web/src/components/blocks/` in `stacks/react/template/scripts/check-catalogue.mjs` (+ `catalogue.rules.test.ts`) and `scripts/ci/check_catalogue_changes.py` (+ `scripts/tests/test_check_catalogue_changes.py`) (US1 AS2)
+- [x] T004 `generator/factory/catalogue.py`: item type `registry:block` with required targets under `src/components/blocks/`, `OWNED` gains the directory, the index gains a "Blocks" table (plan decision 1)
+- [x] T005 [P] Generator tests in `generator/tests/test_catalogue.py` (block targets, owned directory, index, lock, collision with a template file, target outside the owned directories) (plan decision 1)
+- [x] T006 [P] Protect `web/src/components/blocks/` in `stacks/react/template/scripts/check-catalogue.mjs` (+ `catalogue.rules.test.ts`) and `scripts/ci/check_catalogue_changes.py` (+ `scripts/tests/test_check_catalogue_changes.py`) (US1 AS2)
 - [x] T007 Spring tokens in `design/tokens/motion.tokens.json`; `stacks/react/template/scripts/tokens.mjs` writes `src/styles/motion.ts` and the `linear()` spring easings in `tokens.css` (`--check` covers both); `tokens.rules.test.ts` compares the samples with `motion`'s spring; regenerate `stacks/react/catalogue/styles/tokens.css` and add `styles/motion.ts` to the catalogue (plan decision 6)
-- [ ] T008 Lint in `stacks/react/template/eslint.config.js` + `eslint.rules.test.ts`: table, form and router libraries confined (router only in `src/app/routes.tsx`), the `motion` component banned everywhere, `shadow-*` classes only in the catalogue, the blocks directory scoped like the catalogue; a positive and a negative case each (plan decisions 2, 6, 9)
-- [ ] T009 `stacks/react/template/scripts/check-bundle.mjs` (motion chunk ≤ 55 kB gzip, no `motion` component) run by the `build` script; `vite.config.ts` names the motion chunk; `stack.yaml` manages `design/UX.md` → `.factory/design/UX.md` (plan decisions 6, 8)
+- [x] T008 Lint in `stacks/react/template/eslint.config.js` + `eslint.rules.test.ts`: table, form and router libraries confined (router only in `src/app/routes.tsx`), the `motion` component banned everywhere, `shadow-*` classes only in the catalogue, the blocks directory scoped like the catalogue; a positive and a negative case each (plan decisions 2, 6, 9)
+- [x] T009 `stacks/react/template/scripts/check-bundle.mjs` (motion chunk ≤ 55 kB gzip, no `motion` component) run by the `build` script; `vite.config.ts` names the motion chunk; `stack.yaml` manages `design/UX.md` → `.factory/design/UX.md` (plan decisions 6, 8)
 
 ## Phase 3: User Story 1 – blocks for Operate screens (P1)
 
