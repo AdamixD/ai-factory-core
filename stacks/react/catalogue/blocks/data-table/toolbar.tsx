@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { useMessages } from "../i18n";
+import { SEARCH_MAX_LENGTH } from "./search";
 
 // The toolbar of the data table (UX-FILTER-01, UX-FILTER-02): search, one faceted filter per
 // filtered column, a reset when anything filters the rows, then the product's actions and the
@@ -65,6 +66,7 @@ export function Toolbar({
         </InputGroupAddon>
         <InputGroupInput
           type="search"
+          maxLength={SEARCH_MAX_LENGTH}
           value={text}
           onChange={(event) => setText(event.target.value)}
           placeholder={placeholder ?? t.table.search}

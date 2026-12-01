@@ -107,9 +107,9 @@ def apply_hunks(text: str, hunks: list[list[str]], reverse: bool = False) -> str
     return "".join(out)
 
 
-def patched(path: Path, text: str, problems: list[str]) -> str:
+def patched(path: Path, text: str, problems: list[str], patches: Path = PATCHES) -> str:
     """`text` with the patch for `path` applied; unchanged when it is applied already."""
-    patch = PATCHES / f"{path.name}.patch"
+    patch = patches / f"{path.name}.patch"
     if not patch.is_file():
         return text
     _, hunks = parse_patch(patch.read_text(encoding="utf-8"))
@@ -127,19 +127,21 @@ def patched(path: Path, text: str, problems: list[str]) -> str:
         return text
 
 
-def process(check: bool) -> list[str]:
+def process(check: bool, root: Path = ROOT) -> list[str]:
+    """Problems of the catalogue at `root` (its `ui/` and `patches/`); fixes them unless `check`."""
+    ui, patches = root / "ui", root / "patches"
     problems: list[str] = []
-    for patch in sorted(PATCHES.glob("*.patch")):
+    for patch in sorted(patches.glob("*.patch")):
         try:
             target, _ = parse_patch(patch.read_text(encoding="utf-8"))
         except PatchError as exc:
             problems.append(f"patches/{patch.name}: {exc}")
             continue
-        if target != f"ui/{patch.name.removesuffix('.patch')}" or not (ROOT / target).is_file():
+        if target != f"ui/{patch.name.removesuffix('.patch')}" or not (root / target).is_file():
             problems.append(f"patches/{patch.name}: must patch {target}, an existing file named like the patch")
-    for path in sorted([*UI.glob("*.tsx"), *UI.glob("*.ts")]):
+    for path in sorted([*ui.glob("*.tsx"), *ui.glob("*.ts")]):
         text = path.read_text(encoding="utf-8")
-        new = patched(path, text, problems)
+        new = patched(path, text, problems, patches)
         for file, literal, token in REPLACEMENTS:
             if file == path.name:
                 new = new.replace(literal, token)
@@ -150,7 +152,7 @@ def process(check: bool) -> list[str]:
                 problems.append(f"{path.name}: not post-processed; run postprocess.py")
             else:
                 path.write_text(new, encoding="utf-8")
-    for path in sorted([*UI.glob("*.tsx"), *UI.glob("*.ts")]):
+    for path in sorted([*ui.glob("*.tsx"), *ui.glob("*.ts")]):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             for match in LITERAL.finditer(line):
                 problems.append(f"{path.name}:{number}: literal motion value {match.group(0)!r}; use a motion token")

@@ -10,6 +10,8 @@ export type PageSize = (typeof PAGE_SIZES)[number];
 export const DEFAULT_PAGE_SIZE: PageSize = 25;
 /** Above this many rows a table uses server mode (UX standard UX-TABLE-05). */
 export const CLIENT_MODE_LIMIT = 1_000;
+/** The longest search text the URL keeps; the search field stops there. */
+export const SEARCH_MAX_LENGTH = 200;
 
 export type TableUrlState<TFilter extends string = string> = {
   /** Search text. */
@@ -35,7 +37,7 @@ export function tableSearch<const TFilter extends string = never>(
   const filters = options.filters ?? [];
   const defaults = { q: "", page: 1, size: DEFAULT_PAGE_SIZE, sort: options.sort ?? "" } as TableUrlState<TFilter>;
   const shape: Record<string, z.ZodType> = {
-    q: z.string().max(200).default("").catch(""),
+    q: z.string().max(SEARCH_MAX_LENGTH).default("").catch(""),
     page: z.coerce.number().int().min(1).max(100_000).default(1).catch(1),
     size: z.coerce
       .number()

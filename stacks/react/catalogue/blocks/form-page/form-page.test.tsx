@@ -90,6 +90,16 @@ describe("FormPage", () => {
     expect(onSubmit).toHaveBeenCalledWith({ title: "Plan", estimate: 4, note: "" });
   });
 
+  it("reports a save that throws in the summary and keeps the values", async () => {
+    const user = userEvent.setup();
+    await show(<TaskForm onSubmit={vi.fn(async () => Promise.reject(new Error("offline")))} />);
+    await user.type(screen.getByLabelText("Title"), "Plan");
+    await user.type(screen.getByLabelText("Estimate in hours"), "4");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
+    expect(await screen.findByText("The changes could not be saved. Try again.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Title")).toHaveValue("Plan");
+  });
+
   it("shows the pending state and submits once", async () => {
     const user = userEvent.setup();
     let finish: () => void = () => undefined;

@@ -250,6 +250,29 @@ describe("catalogue v1 rules", () => {
   });
 });
 
+// Seeded violations of the aesthetic rules E7 and E10 (spec 063 US5/2).
+describe("names and labels that lint enforces", () => {
+  it("rejects an icon-only button without an accessible name (E7)", async () => {
+    const code = 'import { Button } from "@/components/ui/button";\nexport const A = () => <Button size="icon-sm">x</Button>;\n';
+    expect(await rulesFor(FEATURE, code)).toContain("no-restricted-syntax");
+  });
+
+  it("accepts an icon-only button with an accessible name", async () => {
+    const code = 'import { Button } from "@/components/ui/button";\nexport const A = () => <Button size="icon-sm" aria-label="Close">x</Button>;\n';
+    expect(await rulesFor(FEATURE, code)).not.toContain("no-restricted-syntax");
+  });
+
+  it("rejects a status shown by colour alone (E10)", async () => {
+    const code = 'export const A = () => <span className="size-2 rounded-full bg-success" />;\n';
+    expect(await rulesFor(FEATURE, code)).toContain("better-tailwindcss/no-restricted-classes");
+    expect(await rulesFor(BLOCK, code)).not.toContain("better-tailwindcss/no-restricted-classes");
+  });
+
+  it("accepts a status colour on text", async () => {
+    expect(await rulesFor(FEATURE, 'export const A = () => <p className="text-destructive">Over limit</p>;\n')).toEqual([]);
+  });
+});
+
 describe("lint cannot be switched off from product code", () => {
   // The lint script of package.json, which product CI keeps exact (check_catalogue_changes.py).
   const lint: string = JSON.parse(readFileSync(join(import.meta.dirname, "package.json"), "utf8")).scripts.lint;

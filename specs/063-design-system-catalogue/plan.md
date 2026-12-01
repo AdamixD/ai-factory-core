@@ -80,7 +80,7 @@ Re-checked after design: no change.
 4. **Data table.** `DataTable` takes `columns`, `mode: "client" | "server"`, `data` (client) or
    `fetchPage(state) → { rows, total }` (server), `filters` (faceted columns with their options),
    `search` (placeholder and columns), `selection` with `bulkActions`, and an `empty` slot. State
-   (search, filters, sort, page, page size) comes from `useTableUrlState(schema)`; `tableSearch()`
+   (search, filters, sort, page, page size) comes from `useUrlState(schema)`; `tableSearch()`
    builds the Zod schema with defaults (page 1, page size 25 of 10/25/50/100) and `.catch`
    fallbacks for invalid values. Column helpers render numbers (right-aligned, tabular, `Intl`),
    dates, status (dot and text) and row actions. Client mode warns in development above 1,000
@@ -130,11 +130,12 @@ Re-checked after design: no change.
    exists in the template with that name.
 9. **E1–E10.** A section "Aesthetic rules" in the prose of `DESIGN.md` (still `designmd lint`
    clean), each rule with "Checked by". New deterministic checks now: shadows only in the
-   catalogue (lint on `shadow-*` classes in product code; E7), status never by colour alone (status
-   column helper requires a label; E10/UX), focus ring visible on every interactive catalogue
-   component (e2e keyboard pass on the showcase; E9), tabular figures in numeric columns (e2e;
-   E3), both modes (existing e2e projects; E2). E5 and E10 (density, one accent, subdued
-   sidebar) name review in #61.
+   catalogue (lint on `shadow-*` classes in product code; E6), status never by colour alone (status
+   column helper requires a label, lint on status fills in product code; E10/UX), icon-only
+   buttons named (lint; E7), focus ring visible on every interactive element (e2e keyboard
+   pass; E8), tabular figures in numeric columns (e2e; E3), both modes (existing e2e projects;
+   E2). E4 and E9 (density, subdued sidebar) and the one-accent part of E10 name review in #61.
+   (Numbering as in `DESIGN.md`, which follows the order of spec US5.)
 10. **Reference application.** Routes `/tasks` (data table, client mode, faceted status and owner
     filters, selection with bulk complete and delete), `/tasks/new` (form page), `/activity`
     (server mode over a paginated mock endpoint), `/settings` (settings page), `/catalogue`
@@ -237,6 +238,10 @@ rebase on `develop` after #65 merges (shared docs, ID check) → `af-pr`.
   dictionary (the e2e Polish run uses it). The template has no language switch.
 - **Products keep blocks in LF** (`web/src/components/blocks/** text eol=lf` in the common
   `.gitattributes`): blocks are hashed into the lock like components.
+- **`SettingsPage` lives in `form-page/form-page.tsx`** next to `FormPage` (T018 named a
+  `settings-page.tsx`): both share the form machinery.
+- **The showcase renders the blocks too** (data table, form page, route views) and its e2e test
+  scans their states.
 - **UX.md** has 43 rules in eight areas (`FORM`, `ACT`, `FEED`, `STATE`, `TABLE`, `FILTER`,
   `NAV`, `TEXT`); GOV.UK rules are adapted (not quoted) with the OGL v3.0 attribution, Carbon
   rules paraphrased; the source links were taken from the GOV.UK and Carbon index pages on

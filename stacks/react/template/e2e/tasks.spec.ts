@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectAccessible } from "./axe";
-import { bodyRows } from "./motion";
+import { bodyRows } from "./table";
 
 // The data table block in client mode (spec 063 US2, SC-004): the state lives in the URL and a
 // copied URL restores it; filters, search with reserved characters, sorting, paging, selection

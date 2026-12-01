@@ -19,6 +19,7 @@ export {
   DEFAULT_PAGE_SIZE,
   PAGE_SIZES,
   type PageSize,
+  SEARCH_MAX_LENGTH,
   type TablePage,
   type TableQuery,
   type TableSearch,

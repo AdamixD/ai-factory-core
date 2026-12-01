@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectAccessible } from "./axe";
-import { bodyRows } from "./motion";
+import { bodyRows } from "./table";
 
 // The data table block in server mode (spec 063 US2 AS3, SC-004): the API searches, filters,
 // sorts and pages; the URL keeps the state and restores it.

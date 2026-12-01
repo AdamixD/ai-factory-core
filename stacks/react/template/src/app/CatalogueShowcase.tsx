@@ -12,10 +12,20 @@ import {
   UnderlineIcon,
 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
+import { z } from "zod";
 import { ConfirmDialog } from "@/components/blocks/confirm-dialog";
-import { StatusBadge } from "@/components/blocks/data-table";
+import {
+  DataTable,
+  numberColumn,
+  type StatusOptions,
+  StatusBadge,
+  statusColumn,
+  tableSearch,
+  textColumn,
+} from "@/components/blocks/data-table";
+import { FormInput, FormPage, FormSection, FormSwitch } from "@/components/blocks/form-page";
 import { PageContainer, PageHeader, PageSection } from "@/components/blocks/page";
-import { EmptyState, ErrorState, LoadingState, NoResults } from "@/components/blocks/states";
+import { EmptyState, ErrorState, LoadingState, NoResults, NotFound, RouteError, RoutePending } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -106,6 +116,33 @@ function Section({ title, description, children }: { title: string; description?
     </Card>
   );
 }
+
+type Phase = "within" | "at" | "over";
+interface Ingredient {
+  id: string;
+  inci: string;
+  phase: Phase;
+  share: number;
+}
+const LIMITS: StatusOptions<Phase> = {
+  within: { label: "Within limit", tone: "success" },
+  at: { label: "At limit", tone: "warning" },
+  over: { label: "Over limit", tone: "destructive" },
+};
+const ingredients: Ingredient[] = [
+  { id: "1", inci: "Aqua", phase: "within", share: 71.4 },
+  { id: "2", inci: "Glycerin", phase: "within", share: 5 },
+  { id: "3", inci: "Niacinamide", phase: "over", share: 7 },
+  { id: "4", inci: "Phenoxyethanol", phase: "at", share: 1 },
+  { id: "5", inci: "Tocopherol", phase: "within", share: 0.5 },
+];
+const ingredientSearch = tableSearch({ filters: ["phase"] });
+const ingredientColumns = [
+  textColumn<Ingredient>("inci", "INCI name", { variant: "strong" }),
+  statusColumn<Ingredient, Phase>("phase", "Limit", { options: LIMITS }),
+  numberColumn<Ingredient>("share", "% w/w"),
+];
+const sampleForm = z.object({ name: z.string().trim().min(1, "Enter the formula name"), draft: z.boolean() });
 
 function ConfirmExample() {
   const [open, setOpen] = useState(false);
@@ -480,6 +517,51 @@ export function CatalogueShowcase() {
           </div>
           <div className="rounded-lg border">
             <ErrorState onRetry={() => undefined} />
+          </div>
+        </div>
+      </Section>
+
+      <Section title="Data table" description="The data-table block in client mode: search, a faceted filter, sorting, selection with bulk actions.">
+        <DataTable
+          mode="client"
+          label="Ingredients of FM-1042"
+          data={ingredients}
+          columns={ingredientColumns}
+          search={ingredientSearch}
+          searchPlaceholder="Search ingredients"
+          getRowId={(row) => row.id}
+          rowLabel={(row) => row.inci}
+          filters={{ phase: { title: "Limit", options: Object.entries(LIMITS).map(([value, { label }]) => ({ value, label })) } }}
+          selection={{ actions: [{ label: "Export", run: (rows) => `${rows.length} ingredients exported` }] }}
+          empty={<EmptyState title="No ingredients yet" />}
+        />
+      </Section>
+
+      <Section title="Form page" description="The form-page block: sections, the error summary on submit, a sticky footer.">
+        <FormPage
+          schema={sampleForm}
+          defaultValues={{ name: "", draft: true }}
+          onSubmit={() => undefined}
+          submitLabel="Save formula"
+          label="Sample formula"
+        >
+          <FormSection title="Formula" description="The name shown in every list.">
+            <FormInput name="name" label="Formula name" width="medium" />
+            <FormSwitch name="draft" label="Keep as a draft" description="Drafts are not sent for approval." />
+          </FormSection>
+        </FormPage>
+      </Section>
+
+      <Section title="Route views" description="What the router shows for an unknown address, while a page loads and when it fails.">
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className="rounded-lg border">
+            <NotFound />
+          </div>
+          <div className="rounded-lg border">
+            <RoutePending />
+          </div>
+          <div className="rounded-lg border">
+            <RouteError error={new Error("example")} reset={() => undefined} />
           </div>
         </div>
       </Section>

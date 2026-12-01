@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 /**
  * Samples the computed transform of the elements matching `selector` on every frame for `ms`
@@ -24,9 +24,4 @@ export async function transformsDuring(page: Page, selector: string, action: () 
   await action();
   await page.waitForTimeout(ms + 100);
   return page.evaluate(() => [...(window as unknown as { __transforms: Set<string> }).__transforms]);
-}
-
-/** The table body rows of a table. */
-export function bodyRows(table: Locator): Locator {
-  return table.locator("tbody tr");
 }

@@ -106,6 +106,16 @@ describe("DataTable in client mode", () => {
     expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
   });
 
+  it("sorts every column ascending first, then descending", async () => {
+    const user = userEvent.setup();
+    const router = await show(<DataTable mode="client" data={rows} {...common()} />);
+    await user.click(screen.getByRole("button", { name: /Hours/ }));
+    await waitFor(() => expect(searchOf(router).sort).toBe("hours"));
+    expect(screen.getByRole("columnheader", { name: /Hours/ })).toHaveAttribute("aria-sort", "ascending");
+    await user.click(screen.getByRole("button", { name: /Hours/ }));
+    await waitFor(() => expect(searchOf(router).sort).toBe("-hours"));
+  });
+
   it("falls back from an unknown filter value and a page beyond the last", async () => {
     const router = await show(<DataTable mode="client" data={rows} {...common()} />, '/?status=%5B%22bogus%22%5D&page=99');
     await waitFor(() => expect(searchOf(router)).toEqual({}));

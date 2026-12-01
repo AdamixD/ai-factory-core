@@ -116,13 +116,17 @@ function LeaveDialog({ open, onLeave, onStay }: { open: boolean; onLeave: () => 
 interface FormBaseProps<TSchema extends z.ZodType<FieldValues, FieldValues>> {
   schema: TSchema;
   defaultValues: DefaultValues<z.input<TSchema>>;
-  /** Saves the values; may return errors from the API to show on the fields. */
+  /**
+   * Saves the values; may return errors from the API to show on the fields or for the form.
+   * If it throws, the summary says the changes could not be saved and the values stay.
+   */
   onSubmit: (values: z.output<TSchema>) => Promise<SubmitResult | void> | SubmitResult | void;
   /** The sections (FormSection) with the fields. */
   children: ReactNode;
 }
 
 function useFormPage<TSchema extends z.ZodType<FieldValues, FieldValues>>({ schema, defaultValues, onSubmit }: Omit<FormBaseProps<TSchema>, "children">) {
+  const t = useMessages();
   const form = useForm<z.input<TSchema>, unknown, z.output<TSchema>>({
     resolver: zodResolver(schema as never) as unknown as Resolver<z.input<TSchema>, unknown, z.output<TSchema>>,
     defaultValues,
@@ -138,7 +142,13 @@ function useFormPage<TSchema extends z.ZodType<FieldValues, FieldValues>>({ sche
     form.handleSubmit(
       async (values) => {
         setFormError(undefined);
-        const result = await onSubmit(values);
+        let result: SubmitResult | void;
+        try {
+          result = await onSubmit(values);
+        } catch {
+          // an error the product did not map to fields: say so in the summary, keep the values
+          result = { formError: t.form.submitFailed };
+        }
         if (result && (result.formError || (result.fieldErrors && Object.keys(result.fieldErrors).length))) {
           for (const [name, message] of Object.entries(result.fieldErrors ?? {})) {
             form.setError(name as never, { type: "server", message });

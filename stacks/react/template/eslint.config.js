@@ -61,7 +61,7 @@ const formLibrary = {
 const ROUTES = "src/app/routes.tsx";
 const routerLibrary = {
   group: ["@tanstack/react-router", "@tanstack/react-router/*", "@tanstack/router-core", "@tanstack/router-core/*", "@tanstack/history"],
-  message: `The router is imported only in ${ROUTES}; use Link, useTableUrlState and useRouteParams from @/components/blocks/navigation.`,
+  message: `The router is imported only in ${ROUTES}; use Link, ButtonLink, useUrlState and useRouteParams from @/components/blocks/navigation.`,
 };
 // Even inside the catalogue only the lazy `m` components animate (LazyMotion strict, the
 // motion budget of scripts/check-bundle.mjs): the full `motion` component is never imported.
@@ -111,6 +111,15 @@ const rawElements = [
   selector: `JSXOpeningElement[name.name='${element}']`,
   message: `Use ${component} instead of a raw <${element}> (ai-factory-core UI catalogue).`,
 }));
+// An icon-only button names its action (aesthetic rule E7, UX-NAV-04): `aria-label` or
+// `aria-labelledby` on every Button with an icon size.
+const iconButtons = [
+  {
+    selector:
+      "JSXOpeningElement[name.name='Button']:has(JSXAttribute[name.name='size'] Literal[value=/^icon/]):not(:has(JSXAttribute[name.name=/^aria-label(ledby)?$/]))",
+    message: "An icon-only Button needs aria-label (or aria-labelledby) naming its action (aesthetic rule E7).",
+  },
+];
 const styleElements = [
   { selector: "JSXOpeningElement[name.name='style']", element: "<style>" },
   {
@@ -128,6 +137,12 @@ const styleElements = [
 const shadowClasses = {
   pattern: "^(.*:)?(inset-)?(drop-)?shadow(-.*)?$",
   message: "Shadows belong to the floating layers of the catalogue (aesthetic rule E6); use a tonal surface (bg-card, bg-muted).",
+};
+// A status colour never carries meaning alone (aesthetic rule E10, UX-TABLE-04): product code
+// shows statuses with StatusBadge or statusColumn, which add the label.
+const statusColourClasses = {
+  pattern: "^(.*:)?(bg|fill)-(success|warning|info|destructive)(/.*)?$",
+  message: "A status colour needs its label: use StatusBadge or statusColumn from @/components/blocks/data-table (aesthetic rule E10).",
 };
 const restrictedClasses = [
   { pattern: "\\[.*\\]", message: "Arbitrary values bypass the design tokens; use a theme class." },
@@ -170,9 +185,9 @@ export default tseslint.config(
       "import-x/no-restricted-paths": ["error", { zones }],
       "import-x/no-cycle": "error",
       "better-tailwindcss/no-unknown-classes": "error",
-      "better-tailwindcss/no-restricted-classes": ["error", { restrict: [...restrictedClasses, shadowClasses] }],
+      "better-tailwindcss/no-restricted-classes": ["error", { restrict: [...restrictedClasses, shadowClasses, statusColourClasses] }],
       "no-restricted-imports": ["error", { patterns: restrictedImports }],
-      "no-restricted-syntax": ["error", ...tokenSyntax, ...rawElements, ...styleElements],
+      "no-restricted-syntax": ["error", ...tokenSyntax, ...rawElements, ...styleElements, ...iconButtons],
     },
   },
   {

@@ -49,6 +49,21 @@ test("every catalogue component and block passes axe in each state", async ({ pa
   await expectAccessible(page, "popover open");
   await page.keyboard.press("Escape");
 
+  const table = page.getByRole("table", { name: "Ingredients of FM-1042" });
+  await expect(table.locator("tbody tr")).toHaveCount(5);
+  await page.getByRole("button", { name: /^Limit/ }).first().click();
+  await expect(page.getByRole("menuitemcheckbox", { name: /Over limit/ })).toBeVisible();
+  await expectAccessible(page, "data table filter open");
+  await page.keyboard.press("Escape");
+  await page.getByRole("checkbox", { name: "Select Glycerin" }).click();
+  await expect(page.getByRole("toolbar", { name: "Actions for the selected rows" })).toBeVisible();
+  await expectAccessible(page, "data table with a selection");
+  await page.getByRole("button", { name: "Clear selection" }).click();
+
+  await page.getByRole("button", { name: "Save formula" }).click();
+  await expect(page.getByRole("link", { name: "Enter the formula name" })).toBeVisible();
+  await expectAccessible(page, "form page with the error summary");
+
   await page.getByRole("button", { name: "Show toast" }).click();
   await expect(page.getByText("Formula saved")).toBeVisible();
   await expectAccessible(page, "toast shown");

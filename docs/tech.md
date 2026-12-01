@@ -20,7 +20,7 @@
 | Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage), `af-prototype` (P1 build, P2 acceptance; stack `react`), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; stack `react`), `af-derive-model` (P3 data model and contract) | FR-12, FR-14, FR-15, FR-16, FR-20, FR-23; ADR-0025, ADR-0031, ADR-0036; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-11; ADR-0022, ADR-0024 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins | FR-13, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
-| Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format, light colours in OKLCH, linted by `@google/design.md` 0.4.0) and the DTCG sidecars `design/tokens/dark.tokens.json` and `motion.tokens.json`; the stack's `scripts/tokens.mjs` generates `src/styles/tokens.css`, `src/styles/motion.ts` and the DTCG export; the UX standard `design/UX.md` | managed into UI products as `.factory/design/`; core CI uploads the DTCG export (artefact `design-tokens-dtcg`); ADR-0031, ADR-0032 |
+| Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format, light colours in OKLCH, linted by `@google/design.md` 0.4.0) and the DTCG sidecars `design/tokens/dark.tokens.json` and `motion.tokens.json`; the stack's `scripts/tokens.mjs` generates `src/styles/tokens.css`, `src/styles/motion.ts` and the DTCG export; the UX standard `design/UX.md` | managed into UI products as `.factory/design/`; core CI uploads the DTCG export (artefact `design-tokens-dtcg`); FR-23; ADR-0031, ADR-0032, ADR-0036 |
 | Product checks | `check_roadmap.py` (CI `Roadmap`), `check_contract.py` (CI `Contract`), `check_catalogue_changes.py` (CI `Catalogue` of `react` products, FR-20, ADR-0031), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx` | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
 | Document conversion (in products) | MarkItDown 0.1.9 (MIT) through `uvx`, called by `af-intake`; EML with a standard-library script | ADR-0023; no OCR |
 | Products' target platform | Azure | relevant to stack packages, not to core itself |
@@ -40,7 +40,7 @@ the directory). `uv run generator/stack_smoke.py --stack <name> <product>` runs 
 `Template smoke` creates a product with `--ui web --stack react --skip-speckit`
 and runs them (Node from the template's `.nvmrc`, Chromium for Playwright).
 
-### Stack `react` pins (research 2026-11-30, vault "Wersje narzędzi stacku react"; catalogue v1 pins 2026-12-01, vault "Piny katalogu UI v1 – TanStack Table, motion, formularze" and "TanStack-router")
+### Stack `react` pins (research 2026-11-30, vault "Wersje narzędzi stacku react"; catalogue v1 pins: vault research of 2026-12-01 on TanStack Table, motion, the form libraries and TanStack Router)
 Exact versions in `stacks/react/template/package.json` and `package-lock.json`;
 the full table with release dates and commits is in
 `specs/037-react-stack-template/research.md`. Main pins:
@@ -132,7 +132,7 @@ fails while it differs.
   `motion` through `stacks/react/catalogue/patches/*.patch` (applied by `postprocess.py`);
   toast and sidebar use the CSS springs. `vite.config.ts` names the motion chunk and lists
   each chunk's modules in `dist/.vite/modules.json`; `scripts/check-bundle.mjs` (part of
-  `npm run build`, protected by the `Catalogue` job) fails above 55 kB gzip or when the full
+  `npm run build`; it and `vite.config.ts` are protected by the `Catalogue` job) fails above 55 kB gzip or when the full
   `motion` component is bundled. Unit tests skip animations (`MotionConfig`); with reduced
   motion no frame is moved or scaled (`e2e/motion.spec.ts`).
 - **Dictionaries:** `blocks/i18n/en.ts` and `pl.ts` with the same keys (unit test);

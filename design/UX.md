@@ -78,7 +78,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** Entered values MUST stay after a validation error or a rejected save; errors returned by the API MUST be shown at their fields and in the summary.
 **Source:** GOV.UK Design System – Recover from validation errors (adapted, OGL v3.0): https://design-system.service.gov.uk/patterns/validation/
 **Implemented by:** `onSubmit` result `fieldErrors` of `FormPage`
-**Checked by:** unit: web/src/components/blocks/form-page/form-page.test.tsx › shows errors from the API on their fields and keeps the values; e2e: web/e2e/new-task.spec.ts › a duplicate title from the API is shown on the field and the values stay
+**Checked by:** unit: web/src/components/blocks/form-page/form-page.test.tsx › shows errors from the API on their fields and keeps the values; e2e: web/e2e/new-task.spec.ts › a duplicate title from the API is shown on the field and the values stay; unit: web/src/components/blocks/form-page/form-page.test.tsx › reports a save that throws in the summary and keeps the values
 
 ### UX-FORM-09 Show that a save is running
 **Rule:** While a submit runs, its button MUST show that it is pending and MUST NOT submit again.
@@ -212,7 +212,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** A status MUST show its label next to its colour.
 **Source:** Carbon Design System – Status indicators (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/status-indicators
 **Implemented by:** `statusColumn`, `StatusBadge` (data-table block)
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows a status with its label, never by colour alone
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows a status with its label, never by colour alone; unit: web/eslint.rules.test.ts › rejects a status shown by colour alone (E10)
 
 ### UX-TABLE-05 Switch to server mode for large lists
 **Rule:** A list of more than 1,000 records MUST be fetched a page at a time from the API (server mode).
@@ -230,7 +230,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** Sorting MUST be chosen in the column header, by one column at a time, ascending first, and announced with `aria-sort`.
 **Source:** Carbon Design System – Data table (paraphrased): https://carbondesignsystem.com/building-blocks/core/components/data-table
 **Implemented by:** `SortHeader` (data-table block)
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › restores filters, sorting and the page from the URL
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › sorts every column ascending first, then descending; unit: web/src/components/blocks/data-table/data-table.test.tsx › restores filters, sorting and the page from the URL
 
 ## Filtering and search
 
@@ -247,7 +247,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Checked by:** e2e: web/e2e/tasks.spec.ts › filters, sorting and the page survive a copied URL
 
 ### UX-FILTER-03 Search as the user types, gently
-**Rule:** Search MUST apply shortly after typing stops, without adding a history entry per keystroke, and MUST keep the text exactly, including reserved characters.
+**Rule:** Search MUST apply shortly after typing stops, without adding a history entry per keystroke, and MUST keep the text exactly, including reserved characters; the field accepts up to 200 characters, the length the URL keeps.
 **Source:** Carbon Design System – Search (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/search
 **Implemented by:** toolbar of `DataTable`
 **Checked by:** e2e: web/e2e/tasks.spec.ts › search text with reserved characters is kept exactly
@@ -282,7 +282,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Rule:** Product features MUST navigate and read the URL only through the navigation block; the router MUST be imported only in `src/app/routes.tsx`.
 **Source:** AI Factory
 **Implemented by:** navigation block, the stack's lint
-**Checked by:** unit: web/eslint.rules.test.ts › names the navigation adapters when a feature imports the router; unit: web/eslint.rules.test.ts › allows the router in src/app/routes.tsx only
+**Checked by:** unit: web/eslint.rules.test.ts › names the navigation adapters when a feature imports the router; unit: web/eslint.rules.test.ts › allows the router in src/app/routes.tsx only; unit: web/src/app/routes.test.tsx › rejects a link to a route that does not exist
 
 ## Content
 

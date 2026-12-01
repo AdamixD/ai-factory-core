@@ -103,7 +103,7 @@ class CatalogueChanges(unittest.TestCase):
 
     def test_product_tokens_and_enforcement_files_fail(self) -> None:
         for rel in ("web/src/styles/brand.css", ".factory/design/DESIGN.md", "web/scripts/tokens.mjs", "web/scripts/check-licenses.mjs", "web/scripts/check-bundle.mjs",
-                    ".factory/design/UX.md", "web/eslint.config.js",
+                    "web/vite.config.ts", ".factory/design/UX.md", "web/eslint.config.js",
                     ".github/workflows/react.yml", "scripts/ci/check_catalogue_changes.py"):
             with self.subTest(rel=rel):
                 self.git("reset", "-q", "--hard", "develop")

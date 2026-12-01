@@ -10,7 +10,8 @@ changes or removes any of:
 - `.factory/ui.lock.json` (their hashes) and `.factory/design/**` (the organisation tokens
   and the UX standard);
 - the files that enforce them: `web/scripts/check-catalogue.mjs`, `web/scripts/tokens.mjs`,
-  `web/scripts/check-licenses.mjs`, `web/scripts/check-bundle.mjs`, `web/eslint.config.js`
+  `web/scripts/check-licenses.mjs`, `web/scripts/check-bundle.mjs`, `web/vite.config.ts`
+  (the motion chunk and the module list the bundle check reads), `web/eslint.config.js`
   (the catalogue and token rules), this script and `.github/workflows/react.yml`.
 
 `web/package.json` may change (dependencies), but its `scripts` must stay exactly the
@@ -18,7 +19,7 @@ stack's: the `lint` script runs ESLint without warnings, with `--no-inline-confi
 can switch a rule off) and `-c eslint.config.js` (no nested configuration applies), then the
 token check, the catalogue check and the licence gate; and no other script (such as a
 `prelint` or an install lifecycle script) can run before them in CI. Other build
-configuration (`vite.config.ts`, dependencies) is left to review (ADR-0031).
+configuration (dependencies) is left to review (ADR-0031).
 
 Changing the files and the lock together does not help: only a `sync/` branch (updates from
 core, ADR-0021) may change them. A release pull request from `develop` into `main` is
@@ -47,6 +48,7 @@ PROTECTED_FILES = (
     "web/scripts/tokens.mjs",
     "web/scripts/check-licenses.mjs",
     "web/scripts/check-bundle.mjs",
+    "web/vite.config.ts",
     "web/eslint.config.js",
     "scripts/ci/check_catalogue_changes.py",
     ".github/workflows/react.yml",

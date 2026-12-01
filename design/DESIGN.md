@@ -266,7 +266,7 @@ those of a product (`web/…`).
 ### E7 One icon set
 **Rule:** Icons MUST come from `lucide-react`, at the sizes the catalogue gives them; an icon-only control MUST have an accessible name.
 **Implemented by:** the catalogue components; the `aria-label` of icon buttons in the blocks.
-**Checked by:** unit: web/eslint.rules.test.ts › another icon set; e2e: web/e2e/catalogue.spec.ts › every catalogue component and block passes axe in each state
+**Checked by:** unit: web/eslint.rules.test.ts › another icon set; unit: web/eslint.rules.test.ts › rejects an icon-only button without an accessible name (E7); e2e: web/e2e/catalogue.spec.ts › every catalogue component and block passes axe in each state
 
 ### E8 Purposeful motion
 **Rule:** State changes MUST use the motion tokens; surfaces, rows and page changes MUST move on the organisation springs inside the catalogue only; with reduced motion nothing MUST move, scale or slide; every interactive element MUST show a visible focus indicator.
@@ -281,4 +281,4 @@ those of a product (`web/…`).
 ### E10 One accent per screen
 **Rule:** A screen MUST have at most one primary action in the primary colour; status colours MUST carry meaning only together with a label.
 **Implemented by:** `PageHeader` (one action slot), `StatusBadge` and `statusColumn` of the data-table block.
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows a status with its label, never by colour alone; review (#61)
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows a status with its label, never by colour alone; unit: web/eslint.rules.test.ts › rejects a status shown by colour alone (E10); review (#61)
