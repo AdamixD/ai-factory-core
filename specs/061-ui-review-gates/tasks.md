@@ -39,7 +39,7 @@ end-to-end baselines); the skills are tested by evals.
 - [x] T017 `skills/af-code-review/SKILL.md`: axis `ui` by class, no "UI review" line, step "Screenshots" (product and core), inputs of axis `ui`, verbatim overrides; `references/review-record.md` without the UI line; `references/axis-standards.md` language exception (FR-002, FR-003, FR-010, plan decisions 8 and 10)
 - [x] T018 [P] `agents/af-reviewer.md` (axis `ui`, screenshots as images) and `skills/af-pr/SKILL.md` (verbatim overrides) (FR-004, FR-010, plan decision 10)
 - [x] T019 [P] `skills/af-ui/SKILL.md`: `checkState` for every acceptance state, baseline commands, visual changes with updated baselines (FR-011, plan decision 11)
-- [ ] T020 Evals in `skills/af-code-review/evals/` (`evals.json`, `fixture.py`): UI branch with a broken `UX-…` rule, a wrong block and two primary actions; backend-only branch; Polish override reason; run by hand, results in `specs/061-ui-review-gates/evals-results.md` (SC-001, SC-002, US8)
+- [x] T020 Evals in `skills/af-code-review/evals/` (`evals.json`, `fixture.py`): UI branch with a broken `UX-…` rule, a wrong block and two primary actions; backend-only branch; Polish override reason; run by hand, results in `specs/061-ui-review-gates/evals-results.md` (SC-001, SC-002, US8)
 
 ## Phase 6: Decisions and docs
 
@@ -48,7 +48,7 @@ end-to-end baselines); the skills are tested by evals.
 
 ## Phase 7: Verify and deliver
 
-- [ ] T023 Run every check in `AGENTS.md`, Init smoke and Template smoke locally (comparison skipped on macOS; CI compares); fix failures (SC-007)
+- [x] T023 Run every check in `AGENTS.md`, Init smoke and Template smoke locally (comparison skipped on macOS; CI compares); fix failures (SC-007)
 - [ ] T024 Review with `af-code-review` including axis `ui` on screenshots (record in `specs/061-ui-review-gates/review.md`); then `af-pr`; push, open and merge only with the maintainer's yes, merge through `af-merge`
 
 ## Dependencies
