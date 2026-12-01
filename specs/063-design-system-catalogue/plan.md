@@ -257,7 +257,7 @@ rebase on `develop` after #65 merges (shared docs, ID check) → `af-pr`.
   2026-12-01.
 
 ## Checks (T030, SC-008)
-Run on 2026-12-01 at `020a6a5` (macOS arm64, Node 26.13):
+Run on 2026-12-01 at `764b686` (macOS arm64, Node 26.13; first run at `020a6a5`):
 - Template smoke (`AGENTS.md`, Checks): `npm ci`, lint, typecheck, 216 unit tests, build with
   the motion budget, 48 end-to-end tests (light and dark, axe on every state, reduced motion)
   – passed.
