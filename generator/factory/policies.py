@@ -11,7 +11,7 @@ import yaml
 from .scope import known_stacks, parse_scope
 
 POLICIES = Path("policies")
-FILE_CLASSES = ("source", "contract", "data")
+FILE_CLASSES = ("source", "contract", "data", "ui")
 KEYS = ("domain", "scope", "applies-to", "version")
 
 DOMAIN = re.compile(r"^[a-z][a-z0-9-]*$")

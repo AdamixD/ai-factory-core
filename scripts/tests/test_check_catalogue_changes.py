@@ -104,13 +104,32 @@ class CatalogueChanges(unittest.TestCase):
     def test_product_tokens_and_enforcement_files_fail(self) -> None:
         for rel in ("web/src/styles/brand.css", ".factory/design/DESIGN.md", "web/scripts/tokens.mjs", "web/scripts/check-licenses.mjs", "web/scripts/check-bundle.mjs",
                     "web/vite.config.ts", ".factory/design/UX.md", "web/eslint.config.js",
-                    ".github/workflows/react.yml", "scripts/ci/check_catalogue_changes.py"):
+                    ".github/workflows/react.yml", "scripts/ci/check_catalogue_changes.py",
+                    # end-to-end gates (spec 061 FR-008, SC-004)
+                    "web/e2e/state.ts", "web/playwright.config.ts", "web/scripts/baselines.mjs",
+                    "web/scripts/e2e-shots.mjs", "web/e2e/__screenshots__/catalogue.spec.ts/at-rest-light.png"):
             with self.subTest(rel=rel):
                 self.git("reset", "-q", "--hard", "develop")
                 self.change(rel)
                 done = self.run_check("--head-branch", "feat/2-x")
                 self.assertEqual(done.returncode, 1)
                 self.assertIn(rel, done.stderr)
+
+    def test_product_baselines_and_specs_pass(self) -> None:
+        # A product's own screens and their baselines change with the product (spec 061 US3).
+        self.change("web/e2e/tasks.spec.ts", "web/e2e/__screenshots__/tasks.spec.ts/no-results-light.png")
+        self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 0)
+
+    def test_removed_baseline_script_fails(self) -> None:
+        scripts = {"e2e:update": None}
+        template = json.loads((CHECK.parents[2] / "stacks/react/template/package.json").read_text(encoding="utf-8"))
+        kept = {name: value for name, value in template["scripts"].items() if name not in scripts}
+        self.write("web/package.json", json.dumps({"name": "web", "scripts": kept}, indent=2) + "\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "feat: #2 drop a script")
+        done = self.run_check("--head-branch", "feat/2-x")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("e2e:update", done.stderr)
 
     def test_new_dependency_passes(self) -> None:
         self.write("web/package.json", self.package(LINT, dayjs="1.11.0"))

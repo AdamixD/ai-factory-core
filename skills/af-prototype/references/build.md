@@ -22,7 +22,7 @@ catalogue and the design tokens.
 | Feature | `src/features/<feature>/` | components and hooks composed from the UI catalogue (skill `af-ui`); no import from another feature |
 | Composition | `src/app/` | routing and the shell; the only place that combines features |
 | Unit test | next to the code | the rules of the FR (a sum that must equal 100 %, a limit) |
-| End-to-end | `e2e/<feature>.spec.ts` | the story's flow as the product owner will click it; ends with the axe scan |
+| End-to-end | `e2e/<feature>.spec.ts` | the story's flow as the product owner will click it; ends with `checkState` from `e2e/state.ts` (axe scan and screenshot) |
 | Walkthrough | pull request description | one line: how to show the story ("open Formulas, add a phase, set 70 %…") |
 
 ## Rules

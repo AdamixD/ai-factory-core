@@ -69,6 +69,10 @@ through `af-triage` (ADR-0034).
 - Before a pull request, review the branch with `af-code-review` (axes, one
   `af-reviewer` per axis; full path: the round in `specs/<feature>/review.md`,
   CI `Review record`, FR-19, ADR-0030) and prepare the pull request with `af-pr`.
+  A change to the catalogue, the template's UI files or `design/` gets axis `ui` on
+  screenshots, and a visual change needs new baselines from CI or the pinned container
+  (`docs/runbooks/visual-baselines.md`, FR-24, ADR-0037). Override reasons are quoted
+  verbatim in the maintainer's language (a language exception of ADR-0037).
 - Update `docs/` in the same pull request as the change; cite requirement and ADR IDs.
 - New ADRs are `proposed`; never change an ADR's status yourself.
 - Commits and pull request titles: Conventional Commits with the issue number

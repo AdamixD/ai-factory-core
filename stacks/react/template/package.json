@@ -13,6 +13,9 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
+    "e2e:shots": "node scripts/e2e-shots.mjs",
+    "e2e:accept": "node scripts/baselines.mjs accept",
+    "e2e:update": "node scripts/baselines.mjs update",
     "lint": "eslint . --max-warnings=0 --no-inline-config -c eslint.config.js && node scripts/tokens.mjs --check && node scripts/check-catalogue.mjs && node scripts/check-licenses.mjs",
     "tokens": "node scripts/tokens.mjs"
   },

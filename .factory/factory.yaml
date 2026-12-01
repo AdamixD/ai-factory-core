@@ -5,6 +5,14 @@ product: ai-factory-core
 kind: core                # core | product
 ui: none                  # none | web (ADR-0014); core has no UI in F1
 stacks: []                # core ships stack packages, it is not built on one
+file-classes:             # core only: its own paths, from the repository root (spec 061 FR-001)
+  ui:                     # selects axis `ui` of af-code-review (ADR-0037)
+    - "stacks/react/catalogue/**"
+    - "stacks/react/template/src/**"
+    - "stacks/react/template/e2e/**"
+    - "stacks/react/template/index.html"
+    - "stacks/react/template/playwright.config.ts"
+    - "design/**"
 install-source: HEAD      # core installs its own process from HEAD (ADR-0018)
 recovery-source: last-tag # fallback: factory sync --from <last tag> (docs/runbooks/self-install-recovery.md)
 speckit-lock: .factory/speckit.lock.json

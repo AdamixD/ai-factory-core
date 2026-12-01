@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { expectAccessible } from "./axe";
+import { checkState, expect, test } from "./state";
 import { transformsDuring } from "./motion";
 
 // Motion of the catalogue (spec 063 US6, SC-005): dialogs, alert dialogs, sheets and table rows move on the
@@ -48,7 +47,7 @@ test.describe("with reduced motion", () => {
 
   test("the dialog, the alert dialog, the sheet and the rows appear without moving", async ({ page }) => {
     expect(await openDialog(page)).toEqual(["none"]);
-    await expectAccessible(page, "dialog open, reduced motion");
+    await checkState(page, "dialog open, reduced motion");
     expect(await openAlert(page)).toEqual(["none"]);
     expect(await openSheet(page)).toEqual(["none"]);
     expect(await changePage(page)).toEqual(["none"]);

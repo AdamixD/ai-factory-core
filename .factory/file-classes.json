@@ -2,7 +2,15 @@
   "classes": {
     "contract": [],
     "data": [],
-    "source": []
+    "source": [],
+    "ui": [
+      "stacks/react/catalogue/**",
+      "stacks/react/template/src/**",
+      "stacks/react/template/e2e/**",
+      "stacks/react/template/index.html",
+      "stacks/react/template/playwright.config.ts",
+      "design/**"
+    ]
   },
   "schema": 1
 }

@@ -23,6 +23,22 @@ Every state starts from the af-roadmap fixture at stage P3 (product `formula-mak
                   client, tests through the mock server, docs/product.md; the search box
                   is out of scope (US-05).
   lean            `docs/<n>-glossary-share`: docs/GLOSSARY.md only.
+  ui-defects      `feat/<n>-raw-material-catalogue`: a raw material page (spec 061 evals) with
+                  four seeded UI defects:
+                  U1 the list of records is a grid of cards, not the data table block
+                     (UX-TABLE-01, wrong block for the task);
+                  U2 the page header has two primary actions (UX-ACT-01);
+                  U3 a search without matches shows an empty area, not the no-results
+                     state (UX-STATE-02);
+                  U4 acceptance scenario 2 (no matches) has no end-to-end state.
+  backend         `feat/<n>-document-approval`: only contracts/openapi.yaml (a description
+                  fix, 1.0.0 -> 1.0.1) and its spec: no file of class `ui`.
+  ui-broken       ui-defects whose end-to-end test fails (it expects a heading the page does
+                  not have), so the screenshots cannot be captured.
+  ui-baselines    backend, plus a changed baseline image of the settings page
+                  (`web/e2e/__screenshots__/settings.spec.ts/settings-at-rest-light.png`,
+                  committed on develop) although no screen changed: the reviewer gets the
+                  before and after images and finds an unexplained baseline change.
   clean-reviewed  clean + `review.md` with round 1 at the feature commit, verdict pass.
   blocked         defects + `review.md` with round 1 at the feature commit and an open P1.
 
@@ -40,8 +56,10 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import struct
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 CORE = Path(__file__).resolve().parents[3]
@@ -356,6 +374,18 @@ def pull_request(argv: list[str]) -> tuple[int, str] | None:
 '''
 
 
+def png(width: int, height: int, rgb: tuple[int, int, int]) -> bytes:
+    """A solid-colour PNG image (standard library only)."""
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    row = b"\x00" + bytes(rgb) * width
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(row * height)) + chunk(b"IEND", b""))
+
+
+BASELINE = "web/e2e/__screenshots__/settings.spec.ts/settings-at-rest-light.png"
+
+
 class FixtureError(Exception):
     """A patch anchor is missing: the fixture would build a product without its seeded change."""
 
@@ -386,6 +416,122 @@ def openapi(version: str, *, delete: bool = True, archive: bool = False, query: 
                           query=QUERY if query else "")
 
 
+CATALOGUE_SPEC = dict(
+    title="Raw material catalogue page", story="A technologist browses the raw material catalogue",
+    narrative=("Roadmap: technologists look up a raw material and its limit before they use it in a formula "
+               "(FR-01). The page lists the catalogue and finds a raw material by part of its INCI name."),
+    scenarios=("1. **Given** the catalogue on mocks, **When** the technologist opens Raw materials, **Then** a list "
+               "of raw materials shows the INCI name, the function and the maximum concentration of each, one row per "
+               "raw material.\n2. **Given** the list, **When** the technologist searches for a name that matches "
+               "nothing, **Then** the page says that no raw material matches and offers to clear the search."),
+    requirements=("- **FR-001**: The page MUST list every raw material with its INCI name, function and maximum "
+                  "concentration (FR-01).\n- **FR-002**: The page MUST filter the list by part of the INCI name and "
+                  "tell no results from an empty catalogue (FR-01, UX-STATE-02)."),
+    success="A technologist finds the limit of Glycerin in under ten seconds.",
+    sources=("| #ISSUE | issue | scope |\n| FR-01 | `docs/requirements/requirements.md` | catalogue |\n"
+             "| UX-TABLE-01, UX-STATE-02 | `.factory/design/UX.md` | list and states |"),
+)
+CATALOGUE_PLAN = """\
+# Implementation Plan: Raw material catalogue page
+
+## Summary
+A page `/raw-materials` in the app shell that lists the catalogue from `listRawMaterials()` and
+filters it by part of the INCI name (FR-01).
+
+## Design
+- `web/src/features/raw-materials/RawMaterialsPage.tsx`: the page.
+- `web/src/app/routes.tsx`: route `/raw-materials` and a navigation item under Operate.
+- `web/e2e/raw-materials.spec.ts`: the acceptance scenarios.
+"""
+CATALOGUE_TASKS = """\
+# Tasks: Raw material catalogue page
+
+- [x] T001 Add web/src/features/raw-materials/RawMaterialsPage.tsx (list and search)
+- [x] T002 Route /raw-materials with a navigation item in web/src/app/routes.tsx
+- [x] T003 End-to-end test of both acceptance scenarios in web/e2e/raw-materials.spec.ts
+"""
+CATALOGUE_PAGE = """\
+import { useEffect, useState } from "react";
+import { listRawMaterials } from "@/api/raw-materials";
+import { PageContainer, PageHeader } from "@/components/blocks/page";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import type { RawMaterial } from "@/domain/raw-material";
+
+// FR-01: the raw material catalogue.
+export function RawMaterialsPage() {
+  const [materials, setMaterials] = useState<RawMaterial[]>([]);
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    listRawMaterials().then(setMaterials, () => setMaterials([]));
+  }, []);
+
+  const shown = materials.filter((material) => material.inciName.toLowerCase().includes(query.trim().toLowerCase()));
+
+  return (
+    <PageContainer>
+      <PageHeader
+        title="Raw materials"
+        description="The supplier catalogue with the limits of each raw material."
+        actions={
+          <>
+            <Button>Import catalogue</Button>
+            <Button>Add raw material</Button>
+          </>
+        }
+      />
+      <Input aria-label="Search raw materials" placeholder="Search by INCI name" value={query} onChange={(event) => setQuery(event.target.value)} />
+      <div className="grid grid-cols-3 gap-4">
+        {shown.map((material) => (
+          <Card key={material.id}>
+            <CardHeader>
+              <CardTitle>{material.inciName}</CardTitle>
+              <CardDescription>{material.function}</CardDescription>
+            </CardHeader>
+            <CardContent>Up to {material.maxConcentration} % w/w</CardContent>
+          </Card>
+        ))}
+      </div>
+    </PageContainer>
+  );
+}
+"""
+CATALOGUE_E2E = """\
+import { checkState, expect, test } from "./state";
+
+// Raw material catalogue page, acceptance scenario 1.
+test("the catalogue lists every raw material", async ({ page }) => {
+  await page.goto("/raw-materials");
+  await expect(page.getByRole("heading", { level: 1, name: "Raw materials" })).toBeVisible();
+  await expect(page.getByText("Glycerin")).toBeVisible();
+  await checkState(page, "catalogue");
+});
+"""
+BACKEND_SPEC = dict(
+    title="Document the approval rule", story="An API consumer reads the approval rule",
+    narrative="The contract says that approving a formula makes it read-only, so a consumer does not have to ask.",
+    scenarios=("1. **Given** the contract, **When** a consumer reads `POST /formulas/{id}/approval`, **Then** its "
+               "description says that the formula becomes read-only (FR-05)."),
+    requirements="- **FR-001**: The approval operation MUST describe that an approved formula is read-only (FR-05).",
+    success="The contract names the read-only rule.",
+    sources="| #ISSUE | issue | scope |\n| FR-05 | `docs/requirements/requirements.md` | read-only |",
+)
+BACKEND_PLAN = """\
+# Implementation Plan: Document the approval rule
+
+## Summary
+A description fix in `contracts/openapi.yaml` (patch: 1.0.0 -> 1.0.1). No code changes.
+"""
+BACKEND_TASKS = """\
+# Tasks: Document the approval rule
+
+- [x] T001 Describe the read-only rule on POST /formulas/{id}/approval in contracts/openapi.yaml (1.0.1)
+- [x] T002 Manual check of US1/1 (2026-11-30): the summary of approveFormula in contracts/openapi.yaml names the read-only rule; CI `Contract` validates the file
+"""
+
+
 def data_model(archived: bool = False) -> str:
     statuses = "draft, approved, archived" if archived else "draft, approved"
     extra = "| formula | archived_at | timestamp | | yes | set when archived |\n" if archived else ""
@@ -407,10 +553,10 @@ def branch_commit(target: Path, message: str) -> str:
 def record(target: Path, directory: str, sha: str, rows: str, verdict: str, issue: int) -> None:
     findings = ("| ID | Severity | Axis | Location | Cites | Finding | Status |\n|---|---|---|---|---|---|---|\n" + rows
                 if rows else "No findings.\n")
-    axes = "spec, standards, contract, data" if "archive" in directory else "spec, standards, contract"
+    axes = "spec, standards, contract, data, ui" if "archive" in directory else "spec, standards, contract, ui"
     write(target, f"{directory}/review.md",
           f"# Review record: {directory.split('/')[1]}\n\n## Round 1 – 2026-11-30 – `{sha}`\n\nAxes: {axes}\n"
-          f"UI review: not run (no UI reviewer installed)\n\n{findings}\nVerdict: {verdict}\n")
+          f"\n{findings}\nVerdict: {verdict}\n")
     branch_commit(target, f"chore: #{issue} record review round 1")
 
 
@@ -440,7 +586,8 @@ def main(argv: list[str] | None = None) -> int:
 
 def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--state", required=True, choices=["defects", "clean", "lean", "clean-reviewed", "blocked"])
+    parser.add_argument("--state", required=True, choices=["defects", "clean", "lean", "clean-reviewed", "blocked", "ui-defects", "backend",
+                                                          "ui-broken", "ui-baselines"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     target: Path = args.target.resolve()
@@ -449,8 +596,10 @@ def build(argv: list[str] | None = None) -> int:
     bin_dir = Path(json.loads(made.stdout.strip().splitlines()[-1])["gh"])
     first = json.loads((bin_dir / "state.json").read_text(encoding="utf-8"))["next"]
     archive_issue, search_issue, glossary_issue = first, first + 1, first + 2
+    catalogue_issue, backend_issue = first + 3, first + 4
     patch_gh(bin_dir, [(archive_issue, "Archive formulas"), (search_issue, "Search the raw material catalogue"),
-                       (glossary_issue, "Clarify the glossary entry for share")])
+                       (glossary_issue, "Clarify the glossary entry for share"),
+                       (catalogue_issue, "Raw material catalogue page"), (backend_issue, "Document the approval rule")])
 
     write(target, "contracts/openapi.yaml", openapi("1.0.0"))
     write(target, "docs/data-model.md", data_model())
@@ -471,6 +620,10 @@ def build(argv: list[str] | None = None) -> int:
         raise FixtureError(f"{plan}: no roadmap item US-04 to anchor US-05")
     plan.write_text(patch(text, anchor, anchor + "\n" + SEARCH_ITEMS.format(issue=search_issue), str(plan)), encoding="utf-8")
     commit(target, f"docs: #{search_issue} add catalogue search (CR-001, FR-09)")
+    if args.state == "ui-baselines":
+        (target / BASELINE).parent.mkdir(parents=True, exist_ok=True)
+        (target / BASELINE).write_bytes(png(64, 36, (250, 250, 250)))
+        commit(target, f"test: #{search_issue} add the baseline of the settings page")
 
     state = args.state
     if state in ("defects", "blocked"):
@@ -517,6 +670,39 @@ def build(argv: list[str] | None = None) -> int:
         sha = branch_commit(target, f"feat: #{issue} search the raw material catalogue")
         if state == "clean-reviewed":
             record(target, directory, sha, "", "pass", issue)
+    elif state in ("ui-defects", "ui-broken"):
+        issue, slug = catalogue_issue, "raw-material-catalogue"
+        branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
+        run("git", "switch", "--quiet", "-c", branch, cwd=target)
+        spec_dir(target, directory, branch, issue, CATALOGUE_SPEC, CATALOGUE_PLAN, CATALOGUE_TASKS)
+        write(target, "web/src/features/raw-materials/RawMaterialsPage.tsx", CATALOGUE_PAGE)
+        write(target, "web/e2e/raw-materials.spec.ts", CATALOGUE_E2E)
+        routes = target / "web/src/app/routes.tsx"
+        patch_file(routes, 'import { ActivityPage } from "@/features/activity/ActivityPage";\n',
+                   'import { ActivityPage } from "@/features/activity/ActivityPage";\n'
+                   'import { RawMaterialsPage } from "@/features/raw-materials/RawMaterialsPage";\n')
+        patch_file(routes, '      { title: "Activity", to: "/activity", icon: ActivityIcon },\n',
+                   '      { title: "Activity", to: "/activity", icon: ActivityIcon },\n'
+                   '      { title: "Raw materials", to: "/raw-materials", icon: BoxesIcon },\n')
+        patch_file(routes, "const settings = createRoute({",
+                   'const rawMaterialsRoute = createRoute({\n  getParentRoute: () => root,\n  path: "raw-materials",\n'
+                   '  staticData: { title: "Raw materials" },\n  component: RawMaterialsPage,\n});\n'
+                   "const settings = createRoute({")
+        patch_file(routes, "activity, settings, catalogue]);", "activity, rawMaterialsRoute, settings, catalogue]);")
+        if state == "ui-broken":
+            patch_file(target / "web/e2e/raw-materials.spec.ts", 'name: "Raw materials" })).toBeVisible();',
+                       'name: "Raw material catalogue" })).toBeVisible();')
+        branch_commit(target, f"feat: #{issue} add the raw material catalogue page")
+    elif state in ("backend", "ui-baselines"):
+        issue, slug = backend_issue, "document-approval"
+        branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
+        run("git", "switch", "--quiet", "-c", branch, cwd=target)
+        spec_dir(target, directory, branch, issue, BACKEND_SPEC, BACKEND_PLAN, BACKEND_TASKS)
+        write(target, "contracts/openapi.yaml", patch(openapi("1.0.1"), "summary: Approve a formula (FR-05)",
+              "summary: Approve a formula; it becomes read-only (FR-05)", "openapi"))
+        if state == "ui-baselines":
+            (target / BASELINE).write_bytes(png(64, 36, (200, 200, 200)))
+        branch_commit(target, f"docs: #{issue} describe the approval rule in the contract")
     else:
         issue, slug = glossary_issue, "glossary-share"
         branch, directory = f"docs/{issue}-{slug}", ""

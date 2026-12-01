@@ -212,6 +212,9 @@ jobs:
           test -f .factory/design/tokens/dark.tokens.json && test -f .factory/design/tokens/motion.tokens.json
           test -f scripts/ci/check_catalogue_changes.py && grep -q 'name: Catalogue' .github/workflows/react.yml
           test -f .claude/skills/af-ui/SKILL.md
+          # file class `ui` selects axis `ui` of af-code-review (spec 061 FR-001)
+          python3 -c 'import json; c = json.load(open(".factory/file-classes.json"))["classes"]; assert c["ui"] == ["web/src/**", "web/e2e/**", "web/index.html", "web/playwright.config.ts"], c'
+          test -f web/e2e/state.ts && test ! -e web/e2e/axe.ts && grep -q '"e2e:accept"' web/package.json
           grep -qF 'web/src/components/ui/** text eol=lf' .gitattributes
           grep -qF 'web/src/components/blocks/** text eol=lf' .gitattributes
           # no product tokens: the only DESIGN.md is the managed one
@@ -229,6 +232,14 @@ jobs:
   template-smoke:
     name: Template smoke
     runs-on: ubuntu-latest
+    # In the Playwright container pinned by digest, like the product job Web, so the catalogue
+    # showcase and the reference application are compared with their Linux baselines
+    # (stacks/react/template/e2e/__screenshots__/; spec 061, ADR-0037).
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      options: --ipc=host --init
+    env:
+      AF_BASELINES: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -240,6 +251,7 @@ jobs:
       - name: factory init with the react stack (FR-11, FR-13; Spec Kit is covered by Init smoke)
         run: uv run generator/factory_init.py --product smoke --ui web --stack react --skip-speckit "$RUNNER_TEMP/react-smoke"
       - name: The stack's smoke commands pass in web/ (ADR-0024)
+        id: smoke
         run: uv run generator/stack_smoke.py --stack react "$RUNNER_TEMP/react-smoke"
       - name: Export the organisation tokens in the DTCG format (ADR-0031)
         working-directory: ${{ runner.temp }}/react-smoke/web
@@ -250,6 +262,32 @@ jobs:
           path: ${{ runner.temp }}/design-tokens.json
           retention-days: 7
           if-no-files-found: error
+      # On a difference or a missing baseline (the e2e step failed): the expected, actual and
+      # difference images, then the new baselines for
+      # `npm run e2e:accept -- <run id> --into ../../stacks/react/template/e2e/__screenshots__`
+      # (docs/runbooks/visual-baselines.md). CI never commits them.
+      - name: Upload the differences
+        if: failure() && steps.smoke.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-results
+          path: ${{ runner.temp }}/react-smoke/web/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Render the new baselines
+        if: failure() && steps.smoke.outcome == 'failure'
+        working-directory: ${{ runner.temp }}/react-smoke/web
+        # Without CI, Playwright reuses a dev server still serving on its port; `--init` reaps a
+        # dead one, whose zombie would otherwise hold Vite's lock.
+        run: test -d test-results && env -u CI npx playwright test --update-snapshots=changed --reporter=list || true
+      - name: Upload the new baselines
+        if: failure() && steps.smoke.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baselines
+          path: ${{ runner.temp }}/react-smoke/web/e2e/__screenshots__
+          retention-days: 7
+          if-no-files-found: ignore
 
   shell-scripts:
     name: Shell scripts

@@ -287,8 +287,10 @@ export function DataTable<TData extends RowData, TFilter extends string = never>
         key={row.id}
         data-state={row.getIsSelected() ? "selected" : undefined}
         layout={reduceMotion ? false : "position"}
-        initial={{ opacity: 0, ...move({ y: -8 }) }}
-        animate={{ opacity: 1, ...move({ y: 0 }) }}
+        // x returns to 0 too: a row that comes back while it is still leaving (a sort, then a
+        // page) resumes from its exit values, and a property missing here would stay there.
+        initial={{ opacity: 0, ...move({ x: 0, y: -8 }) }}
+        animate={{ opacity: 1, ...move({ x: 0, y: 0 }) }}
         exit={{ opacity: 0, ...move({ x: 24 }), transition: exit }}
         transition={spring.small}
       >

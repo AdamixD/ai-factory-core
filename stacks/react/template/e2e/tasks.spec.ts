@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { expectAccessible } from "./axe";
+import { checkState, expect, test } from "./state";
 import { bodyRows } from "./table";
 
 // The data table block in client mode (spec 063 US2, SC-004): the state lives in the URL and a
@@ -13,8 +12,11 @@ test("filters, sorting and the page survive a copied URL", async ({ page, contex
 
   await page.getByRole("button", { name: /^Status/ }).first().click();
   await page.getByRole("menuitemcheckbox", { name: /In progress/ }).click();
-  await expectAccessible(page, "filter menu open");
+  // The menu may scroll the shell's content; the state is the page from its title down.
+  await page.getByRole("heading", { level: 1, name: "Tasks" }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+  await checkState(page, "filter menu open");
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /^Status/ }).first()).toBeFocused();
   await page.getByRole("button", { name: /^Estimate/ }).click();
   await page.getByRole("button", { name: /^Estimate/ }).click();
   await expect(page.getByRole("columnheader", { name: /Estimate/ })).toHaveAttribute("aria-sort", /ascending|descending/);
@@ -36,7 +38,7 @@ test("filters, sorting and the page survive a copied URL", async ({ page, contex
   expect(await bodyRows(copied).locator("td:nth-child(2)").allInnerTexts()).toEqual(firstCodes);
   await expect(copy.getByRole("columnheader", { name: /Estimate/ })).toHaveAttribute("aria-sort", sort ?? "");
   await expect(copy.getByRole("button", { name: /^Status/ }).first()).toContainText("In progress");
-  await expectAccessible(copy, "restored view");
+  await checkState(copy, "restored view");
 });
 
 test("search text with reserved characters is kept exactly", async ({ page }) => {
@@ -45,7 +47,7 @@ test("search text with reserved characters is kept exactly", async ({ page }) =>
   await page.getByRole("searchbox", { name: "Search tasks" }).fill(text);
   await expect(page).toHaveURL(/q=/);
   await expect(page.getByText("No results")).toBeVisible();
-  await expectAccessible(page, "no results");
+  await checkState(page, "no results");
   await page.reload();
   await expect(page.getByRole("searchbox", { name: "Search tasks" })).toHaveValue(text);
   await page.getByRole("button", { name: "Clear filters" }).click();
@@ -57,6 +59,7 @@ test("an outdated URL falls back to valid defaults", async ({ page }) => {
   await expect(page.getByText("120 rows")).toBeVisible();
   await expect(page.getByText("Page 1 of 5")).toBeVisible();
   await expect(page).toHaveURL(/\/tasks$/);
+  await checkState(page, "outdated URL defaults");
 });
 
 test("selected tasks are deleted after a confirmation and the result is announced", async ({ page }) => {
@@ -66,15 +69,19 @@ test("selected tasks are deleted after a confirmation and the result is announce
   await boxes.nth(1).click();
   const bar = page.getByRole("toolbar", { name: "Actions for the selected rows" });
   await expect(bar).toContainText("2 selected");
-  await expectAccessible(page, "bulk action bar");
+  // The clicks may scroll the shell's content; the state is the page from its title down.
+  await page.getByRole("heading", { level: 1, name: "Tasks" }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+  await checkState(page, "bulk action bar");
   await bar.getByRole("button", { name: "Delete" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Delete 2 tasks?" });
   await expect(dialog).toBeVisible();
-  await expectAccessible(page, "confirmation open");
+  await checkState(page, "confirmation open");
   await dialog.getByRole("button", { name: "Delete 2 tasks" }).click();
   await expect(page.getByText("2 tasks deleted")).toBeVisible();
   await expect(page.getByText("118 rows")).toBeVisible();
   await expect(bar).toBeHidden();
+  await page.getByRole("heading", { level: 1, name: "Tasks" }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+  await checkState(page, "after delete");
 });
 
 test("numbers are end-aligned with tabular figures (E3, UX-TABLE-03)", async ({ page }) => {
@@ -99,6 +106,6 @@ test.describe("in Polish", () => {
     await expect(page.getByRole("button", { name: "Pokaż lub ukryj panel boczny", exact: true }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: /^Włącz tryb (ciemny|jasny)$/ })).toBeVisible();
     await expect(page.getByRole("table", { name: "Tasks" }).locator("tbody tr").first().locator("td").nth(6)).toHaveText(/\d{1,2} (sty|lut|mar|kwi|maj|cze|lip|sie|wrz|paź|lis|gru) \d{4}/);
-    await expectAccessible(page, "Polish table");
+    await checkState(page, "Polish table");
   });
 });

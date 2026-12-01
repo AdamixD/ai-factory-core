@@ -12,7 +12,12 @@ changes or removes any of:
 - the files that enforce them: `web/scripts/check-catalogue.mjs`, `web/scripts/tokens.mjs`,
   `web/scripts/check-licenses.mjs`, `web/scripts/check-bundle.mjs`, `web/vite.config.ts`
   (the motion chunk and the module list the bundle check reads), `web/eslint.config.js`
-  (the catalogue and token rules), this script and `.github/workflows/react.yml`.
+  (the catalogue, token, anti-slop and end-to-end rules), this script and
+  `.github/workflows/react.yml`;
+- the end-to-end gates (spec 061 FR-008, ADR-0037): the state helper `web/e2e/state.ts` (axe
+  scan and screenshot comparison), `web/playwright.config.ts`, the baseline scripts
+  `web/scripts/baselines.mjs` and `web/scripts/e2e-shots.mjs`, and the baselines of the
+  catalogue showcase `web/e2e/__screenshots__/catalogue.spec.ts/`.
 
 `web/package.json` may change (dependencies), but its `scripts` must stay exactly the
 stack's: the `lint` script runs ESLint without warnings, with `--no-inline-config` (no comment
@@ -41,7 +46,13 @@ import sys
 RELEASE_HEAD = "develop"
 SYNC_PREFIX = "sync/"
 PREFIX = "Catalogue:"
-PROTECTED_DIRS = ("web/src/components/ui/", "web/src/components/blocks/", "web/src/styles/", ".factory/design/")
+PROTECTED_DIRS = (
+    "web/src/components/ui/",
+    "web/src/components/blocks/",
+    "web/src/styles/",
+    ".factory/design/",
+    "web/e2e/__screenshots__/catalogue.spec.ts/",
+)
 PROTECTED_FILES = (
     ".factory/ui.lock.json",
     "web/scripts/check-catalogue.mjs",
@@ -50,6 +61,10 @@ PROTECTED_FILES = (
     "web/scripts/check-bundle.mjs",
     "web/vite.config.ts",
     "web/eslint.config.js",
+    "web/e2e/state.ts",
+    "web/playwright.config.ts",
+    "web/scripts/baselines.mjs",
+    "web/scripts/e2e-shots.mjs",
     "scripts/ci/check_catalogue_changes.py",
     ".github/workflows/react.yml",
 )
@@ -67,6 +82,9 @@ SCRIPTS = {
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
+    "e2e:shots": "node scripts/e2e-shots.mjs",
+    "e2e:accept": "node scripts/baselines.mjs accept",
+    "e2e:update": "node scripts/baselines.mjs update",
     "lint": LINT,
     "tokens": "node scripts/tokens.mjs",
 }

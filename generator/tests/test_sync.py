@@ -281,14 +281,14 @@ class FileClasses(RepoCase):
     def test_core_gets_empty_classes(self) -> None:
         self.write(".factory/factory.yaml", "kind: core\nstacks: []\n")
         sync(self.root)
-        self.assertEqual(self.classes(), {"schema": 1, "classes": {"contract": [], "data": [], "source": []}})
+        self.assertEqual(self.classes(), {"schema": 1, "classes": {"contract": [], "data": [], "source": [], "ui": []}})
 
     def test_product_gets_common_and_prefixed_stack_globs(self) -> None:
         self.write(".factory/factory.yaml", "kind: product\nstacks: [web]\n")
         sync(self.root)
         self.assertEqual(
             self.classes()["classes"],
-            {"contract": ["contracts/**"], "data": ["docs/data-model.md", "docs/domain-model.md"], "source": ["web/src/**"]},
+            {"contract": ["contracts/**"], "data": ["docs/data-model.md", "docs/domain-model.md"], "source": ["web/src/**"], "ui": []},
         )
         self.assertTrue(self.read(".factory/file-classes.json").endswith("}\n"))
 
@@ -312,6 +312,50 @@ class FileClasses(RepoCase):
         self.write("stacks/web/stack.yaml", 'schema: 1\ndirectory: web\nfile-classes:\n  schema: ["db/**"]\n')
         self.write(".factory/factory.yaml", "kind: product\nstacks: [web]\n")
         self.assertTrue(any("unknown file class 'schema'" in e and "data" in e for e in sync(self.root).errors))
+
+
+class UiFileClass(RepoCase):
+    """Class `ui` (spec 061 FR-001, ADR-0037)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write("stacks/common/stack.yaml", "schema: 1\n")
+        self.write(
+            "stacks/web/stack.yaml",
+            'schema: 1\ndirectory: web\nui: true\nfile-classes:\n  source: ["src/**"]\n  ui: ["src/**", "e2e/**", "index.html"]\n',
+        )
+        self.write("stacks/api/stack.yaml", 'schema: 1\ndirectory: api\nfile-classes:\n  source: ["src/**"]\n')
+
+    def classes(self) -> dict:
+        return json.loads(self.read(".factory/file-classes.json"))["classes"]
+
+    def test_ui_stack_publishes_prefixed_ui_globs(self) -> None:
+        self.write(".factory/factory.yaml", "kind: product\nstacks: [api, web]\n")
+        self.assertEqual(sync(self.root).errors, [])
+        self.assertEqual(self.classes()["ui"], ["web/src/**", "web/e2e/**", "web/index.html"])
+
+    def test_product_without_ui_stack_has_empty_ui(self) -> None:
+        self.write(".factory/factory.yaml", "kind: product\nstacks: [api]\n")
+        self.assertEqual(sync(self.root).errors, [])
+        self.assertEqual(self.classes()["ui"], [])
+
+    def test_ui_class_refused_without_ui_true(self) -> None:
+        self.write("stacks/api/stack.yaml", 'schema: 1\ndirectory: api\nfile-classes:\n  ui: ["src/**"]\n')
+        self.write(".factory/factory.yaml", "kind: product\nstacks: [api]\n")
+        self.assertTrue(any("file class 'ui' needs ui: true" in e for e in sync(self.root).errors))
+
+    def test_core_publishes_its_own_globs(self) -> None:
+        self.write(".factory/factory.yaml", 'kind: core\nstacks: []\nfile-classes:\n  ui: ["stacks/web/catalogue/**", "design/**"]\n')
+        self.assertEqual(sync(self.root).errors, [])
+        self.assertEqual(self.classes()["ui"], ["stacks/web/catalogue/**", "design/**"])
+
+    def test_profile_file_classes_refused_for_products(self) -> None:
+        self.write(".factory/factory.yaml", 'kind: product\nstacks: [web]\nfile-classes:\n  ui: ["other/**"]\n')
+        self.assertTrue(any("file-classes is allowed only for kind: core" in e for e in sync(self.root).errors))
+
+    def test_core_unknown_class_fails(self) -> None:
+        self.write(".factory/factory.yaml", 'kind: core\nstacks: []\nfile-classes:\n  schema: ["db/**"]\n')
+        self.assertTrue(any("unknown file class 'schema'" in e for e in sync(self.root).errors))
 
 
 if __name__ == "__main__":

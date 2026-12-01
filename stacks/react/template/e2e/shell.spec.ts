@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { expectAccessible, springSettle } from "./axe";
+import { checkState, expect, springSettle, test } from "./state";
 
 // The app shell block (spec 063 US1 AS3, US7 AS3): navigation, breadcrumbs, the page title and
 // the active item follow the route; the sidebar collapses to icons and becomes a sheet on narrow
@@ -21,7 +20,7 @@ test("navigation, breadcrumbs and the title follow the route", async ({ page }, 
   await page.locator('[data-sidebar="sidebar"]').getByRole("link", { name: "Activity" }).click();
   await expect(page).toHaveTitle("Activity · Product");
   await expect(page.getByRole("heading", { level: 1, name: "Activity" })).toBeVisible();
-  await expectAccessible(page, "activity page");
+  await checkState(page, "activity page");
 });
 
 test("the sidebar collapses to icons and keeps its labels as tooltips", async ({ page }) => {
@@ -32,7 +31,7 @@ test("the sidebar collapses to icons and keeps its labels as tooltips", async ({
   await page.waitForTimeout(await springSettle(page)); // the width settles on the spring
   await page.locator('[data-sidebar="sidebar"]').getByRole("link", { name: "Settings" }).hover();
   await expect(page.locator('[data-slot="tooltip-content"]')).toHaveText("Settings");
-  await expectAccessible(page, "sidebar collapsed");
+  await checkState(page, "sidebar collapsed", { hover: true });
 });
 
 test("on a narrow screen the sidebar is a sheet", async ({ page }) => {
@@ -41,7 +40,7 @@ test("on a narrow screen the sidebar is a sheet", async ({ page }) => {
   await page.getByRole("button", { name: "Toggle sidebar", exact: true }).first().click();
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByRole("link", { name: "Activity" })).toBeVisible();
-  await expectAccessible(page, "sidebar sheet");
+  await checkState(page, "sidebar sheet");
   await sheet.getByRole("link", { name: "Activity" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Activity" })).toBeVisible();
 });
@@ -50,7 +49,7 @@ test("an unknown address shows the not-found page inside the shell", async ({ pa
   await page.goto("/reports/2026");
   await expect(page.getByText("Page not found")).toBeVisible();
   await expect(page.locator('[data-sidebar="sidebar"]').getByRole("link", { name: "Tasks" })).toBeVisible();
-  await expectAccessible(page, "not found");
+  await checkState(page, "not found");
   await page.getByRole("link", { name: "Go to the start page" }).click();
   await expect(page).toHaveURL(/\/tasks$/);
 });

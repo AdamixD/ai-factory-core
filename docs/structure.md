@@ -57,7 +57,7 @@ ai-factory-core/
 │                            selects the repositories that get a skill (ADR-0026);
 │                            `evals/` of a skill stays in core (not generated)
 ├── agents/                  source of agents, one tool-neutral file `af-<name>.md` each
-│                            (ADR-0029; now `af-reviewer`, ADR-0030; `reviewer-ui` F1.6);
+│                            (ADR-0029; now `af-reviewer`, ADR-0030, also for axis `ui`, ADR-0037);
 │                            `metadata.scope` selects repositories as for skills
 ├── speckit/                 source of presets, the extension and bundles (ADR-0005, ADR-0027)
 │   ├── extensions/ai-factory/   branch step (ADR-0004)
@@ -67,7 +67,7 @@ ai-factory-core/
 ├── policies/<domain>/       machine-checkable and security rules: POLICY.md (+ artefacts) (ADR-0016)
 ├── stacks/                  product layers (ADR-0022)
 │   ├── common/              always applied to products, never listed in `stacks:`:
-│   │   ├── stack.yaml       file classes (`contract`, `data`) and the `managed:` list
+│   │   ├── stack.yaml       file classes (`contract`, `data`; `ui` only in a UI stack) and the `managed:` list
 │   │   │                    (core path -> product path)
 │   │   ├── template/        copied once to the product root (registers, profile, AGENTS.md, …)
 │   │   └── managed/ci.yml   product CI workflow
@@ -78,7 +78,9 @@ ai-factory-core/
 │       ├── catalogue/       UI catalogue owned by core (ADR-0031, ADR-0036): registry.json,
 │       │                    ui/, blocks/, styles/, patches/ (motion), postprocess.py,
 │       │                    README.md (authoring procedure)
-│       └── template/        web app copied to `web/` (npm project with its lockfile)
+│       └── template/        web app copied to `web/` (npm project with its lockfile);
+│                            `e2e/state.ts` (axe and screenshots) and `e2e/__screenshots__/`
+│                            (Linux baselines from CI, ADR-0037)
 ├── design/                  organisation design (managed into UI products as
 │   ├── DESIGN.md            `.factory/design/`, ADR-0031, ADR-0032, ADR-0036): light colours,
 │   │                        type, radii, spacing, aesthetic rules E1–E10
@@ -104,7 +106,7 @@ ai-factory-core/
 | `AGENTS.md` | core maintainers (generated part from F2.3) | yes |
 | `docs/`, `scripts/`, `.factory/`, `.github/workflows/` | core maintainers | yes |
 | `specs/<feature>/` | the Spec Kit process | only while the feature is open |
-| `stacks/<name>/` | core maintainers | yes – product layers; init copies `template/` and the `managed:` files (ADR-0022, ADR-0024); `template/package-lock.json` and `public/mockServiceWorker.js` of `react` are regenerated, not edited (`docs/tech.md`) |
+| `stacks/<name>/` | core maintainers | yes – product layers; init copies `template/` and the `managed:` files (ADR-0022, ADR-0024); `template/package-lock.json` and `public/mockServiceWorker.js` of `react` are regenerated, not edited (`docs/tech.md`); `template/e2e/__screenshots__/` comes only from a CI run or the pinned container (`docs/runbooks/visual-baselines.md`) |
 | `design/DESIGN.md`, `design/UX.md`, `design/tokens/` | core maintainers | yes – lint `DESIGN.md` with `@google/design.md`; regenerate `stacks/react/catalogue/styles/tokens.css` and `motion.ts` (`docs/tech.md`); `scripts/tests/test_design_rules.py` checks the rules |
 | `stacks/react/catalogue/ui/` | the pinned shadcn CLI, `patches/` and `postprocess.py` (`theme-provider.tsx`, `mode-toggle.tsx`, `motion.tsx`, `labels.tsx` by hand) | only through the procedure in `stacks/react/catalogue/README.md` |
 | `stacks/react/catalogue/blocks/` | core maintainers | yes – blocks and their tests; register them in `registry.json` and run the template smoke |

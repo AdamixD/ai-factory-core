@@ -41,6 +41,14 @@ jobs:
   web:
     name: Web
     runs-on: ubuntu-latest
+    # The end-to-end tests compare screenshots with Linux baselines, so the job runs in the
+    # Playwright container pinned by digest (spec 061, ADR-0037); the same digest is in
+    # web/scripts/baselines.mjs (npm run e2e:update).
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      options: --ipc=host --init
+    env:
+      AF_BASELINES: "1"
     defaults:
       run:
         working-directory: web
@@ -53,7 +61,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - name: Install from the lockfile
         run: npm ci --no-audit --no-fund
-      - name: Lint (import boundaries, catalogue and tokens, licences)
+      - name: Lint (import boundaries, catalogue and tokens, anti-slop, end-to-end gates, licences)
         run: npm run lint
       - name: Typecheck
         run: npm run typecheck
@@ -63,5 +71,30 @@ jobs:
         run: npm run build
       - name: Playwright browser
         run: npx playwright install --with-deps chromium
-      - name: End-to-end tests with axe
+      - name: End-to-end tests with axe and the visual baselines
+        id: e2e
         run: npm run e2e
+      # On a difference or a missing baseline: the expected, actual and difference images, then
+      # the new baselines, which npm run e2e:accept -- <run id> copies into e2e/__screenshots__/.
+      # CI never commits them (docs/runbooks/visual-baselines.md in ai-factory-core).
+      - name: Upload the differences
+        if: failure() && steps.e2e.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-results
+          path: web/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Render the new baselines
+        if: failure() && steps.e2e.outcome == 'failure'
+        # Without CI, Playwright reuses a dev server still serving on its port; `--init` reaps a
+        # dead one, whose zombie would otherwise hold Vite's lock.
+        run: env -u CI npx playwright test --update-snapshots=changed --reporter=list || true
+      - name: Upload the new baselines
+        if: failure() && steps.e2e.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baselines
+          path: web/e2e/__screenshots__
+          retention-days: 7
+          if-no-files-found: ignore

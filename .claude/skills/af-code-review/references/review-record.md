@@ -9,19 +9,19 @@ keep the shape exact.
 
 ## Round 1 – 2026-11-30 – `abc1234`
 
-Axes: spec, standards, contract
-UI review: not run (no UI reviewer installed)
+Axes: spec, standards, contract, ui
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
 | R1-1 | P1 | spec | docs/tech.md:12 | II | The merge train change is not in docs/tech.md. | fixed in `def5678` |
 | R1-2 | P2 | standards | scripts/x.py:3 | GR-LOG-002 | Event name is free text. | overridden: event names arrive with F3.1 |
+| R1-3 | P1 | ui | web/src/features/orders/OrdersPage.tsx:20 | UX-ACT-01 | The order screen has two primary actions. | overridden: świadomie, druga akcja zniknie w F2 |
 
 Verdict: blocked
 
 ## Round 2 – 2026-11-30 – `def5678`
 
-Axes: spec, standards, contract
+Axes: spec, standards, contract, ui
 
 No findings.
 
@@ -33,11 +33,12 @@ Rules:
 - Heading ``## Round <n> – <YYYY-MM-DD> – `<sha>` ``: `n` counts from 1; the SHA
   (7 to 40 hex characters) is the HEAD the round reviewed, before the record
   commit.
-- `Axes:` lists the axes that ran. The `UI review:` line appears only when it
-  applies.
+- `Axes:` lists the axes that ran. There is no line about a UI review: axis `ui`
+  is in `Axes:` when it ran (ADR-0037).
 - Findings: the table of the skill's finding format, or the line `No findings.`
 - Status: `open`, `fixed in <sha>` (backticks optional), or
-  `overridden: <reason>` with a non-empty reason given by the maintainer.
+  `overridden: <reason>` with a non-empty reason given by the maintainer, copied
+  verbatim in the language they used (ADR-0037).
 - `Verdict:` `pass`, `pass with remarks` or `blocked`, as set when the round ran;
   it is not rewritten when statuses change later.
 - CI passes when the last round has no P0 or P1 finding with status `open`, every
