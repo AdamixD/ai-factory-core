@@ -94,15 +94,32 @@ Axes: spec, standards
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R5-1 | P1 | spec | stacks/react/catalogue/blocks/data-table/data-table.tsx:262 | FR-006, Clarifications (motion lab), plan decision 6 | No block animates the switch between a state view and its content; the first rows after loading do not enter, and `StateTransition` is unused and not on a spring. | open |
-| R5-2 | P1 | spec | stacks/react/catalogue/blocks/app-shell.tsx:296 | FR-007, US9, UX-TEXT-01 | With locale `pl` the app shell still shows English texts of the components it composes: the sidebar rail, the mobile sidebar sheet, the mode toggle and the toast close button. | open |
-| R5-3 | P2 | spec | docs/adr/ADR-0036-catalogue-v1-operate-blocks-and-the-ux-standard.md:47 | II, ADR-0032 | The toast also animates its height, which ADR-0036 and E8 do not record as an exception. | open |
-| R5-4 | P2 | standards | stacks/react/catalogue/blocks/i18n/pl.ts:1 | VIII, ADR-0023 | The Polish dictionary is justified as the language exception of ADR-0023, which covers only source material; the extension rests on proposed ADR-0036 and constitution VIII is not qualified. | open |
-| R5-5 | P2 | standards | stacks/react/template/src/api/client.ts:20 | GR-ERR-001 | A JSON parse failure of a successful response is thrown away and resurfaces as a schema error about `undefined`. | open |
-| R5-6 | P3 | spec | stacks/react/catalogue/blocks/form-page/form-page.tsx:295 | UX-ACT-05 | "Save changes" is disabled until a change without a visible reason, against UX-ACT-05. | open |
-| R5-7 | P3 | standards | stacks/react/catalogue/blocks/data-table/bulk-actions.tsx:85 | – | `run` reports and re-throws; the direct path then swallows the re-thrown error. | open |
-| R5-8 | P3 | standards | stacks/react/template/e2e/motion.spec.ts:53 | – | The reduced-motion close test passes when no frame was sampled. | open |
-| R5-9 | P3 | standards | scripts/tests/test_design_rules.py:186 | – | A comment names a string the check does not use. | open |
-| R5-10 | P3 | standards | design/tokens/motion.tokens.json:2 | ADR-0036 | The tokens' description still says only transform and opacity animate. | open |
+| R5-1 | P1 | spec | stacks/react/catalogue/blocks/data-table/data-table.tsx:262 | FR-006, Clarifications (motion lab), plan decision 6 | No block animates the switch between a state view and its content; the first rows after loading do not enter, and `StateTransition` is unused and not on a spring. | fixed in `764b686` |
+| R5-2 | P1 | spec | stacks/react/catalogue/blocks/app-shell.tsx:296 | FR-007, US9, UX-TEXT-01 | With locale `pl` the app shell still shows English texts of the components it composes: the sidebar rail, the mobile sidebar sheet, the mode toggle and the toast close button. | fixed in `764b686` |
+| R5-3 | P2 | spec | docs/adr/ADR-0036-catalogue-v1-operate-blocks-and-the-ux-standard.md:47 | II, ADR-0032 | The toast also animates its height, which ADR-0036 and E8 do not record as an exception. | fixed in `764b686` |
+| R5-4 | P2 | standards | stacks/react/catalogue/blocks/i18n/pl.ts:1 | VIII, ADR-0023 | The Polish dictionary is justified as the language exception of ADR-0023, which covers only source material; the extension rests on proposed ADR-0036 and constitution VIII is not qualified. | fixed in `764b686` |
+| R5-5 | P2 | standards | stacks/react/template/src/api/client.ts:20 | GR-ERR-001 | A JSON parse failure of a successful response is thrown away and resurfaces as a schema error about `undefined`. | fixed in `764b686` |
+| R5-6 | P3 | spec | stacks/react/catalogue/blocks/form-page/form-page.tsx:295 | UX-ACT-05 | "Save changes" is disabled until a change without a visible reason, against UX-ACT-05. | fixed in `764b686` |
+| R5-7 | P3 | standards | stacks/react/catalogue/blocks/data-table/bulk-actions.tsx:85 | – | `run` reports and re-throws; the direct path then swallows the re-thrown error. | fixed in `764b686` |
+| R5-8 | P3 | standards | stacks/react/template/e2e/motion.spec.ts:53 | – | The reduced-motion close test passes when no frame was sampled. | fixed in `764b686` |
+| R5-9 | P3 | standards | scripts/tests/test_design_rules.py:186 | – | A comment names a string the check does not use. | fixed in `764b686` |
+| R5-10 | P3 | standards | design/tokens/motion.tokens.json:2 | ADR-0036 | The tokens' description still says only transform and opacity animate. | fixed in `764b686` |
+
+Verdict: blocked
+
+## Round 6 – 2026-12-01 – `5eb5adf`
+
+Axes: spec, standards
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R6-1 | P1 | spec | stacks/react/template/e2e/activity.spec.ts:7 | FR-010, SC-002, AC US1/4 | Axe never scans several states composed in the pages: the table's loading rows, its error state (server mode) and its empty data set, the loading and error states of `/settings`, and the shell's route pending and error views. | open |
+| R6-2 | P1 | standards | stacks/react/catalogue/blocks/data-table/bulk-actions.tsx:45 | UX-ACT-03 | No test covers the failure paths of `BulkActionBar`: the direct path's error toast with the selection kept, and the confirmed path's dialog staying open. | open |
+| R6-3 | P2 | spec | stacks/react/template/e2e/motion.spec.ts:41 | AC US6/1, FR-006 | The alert dialog (its own motion patch, behind `ConfirmDialog` and the leave dialog) is not checked under reduced motion. | open |
+| R6-4 | P2 | standards | stacks/react/catalogue/README.md:24 | AGENTS.md, II, FR-013 | The README, `docs/structure.md` and the `postprocess.py` docstring describe patches as motion only and do not name `ui/labels.tsx`; `764b686` added the sidebar and toast patches and the labels file. | open |
+| R6-5 | P2 | standards | docs/adr/ADR-0036-catalogue-v1-operate-blocks-and-the-ux-standard.md:59 | VIII, Governance | The Polish dictionary rests on a proposed ADR and an `AGENTS.md` line; constitution VIII still says everything is in English and is not amended. | open |
+| R6-6 | P3 | standards | stacks/react/catalogue/blocks/data-table/bulk-actions.tsx:60 | – | A failed confirmed bulk action is reported twice: an error toast and the dialog's alert. | open |
+| R6-7 | P3 | standards | stacks/react/template/src/features/activity/ActivityPage.tsx:40 | – | The server-mode reference page passes inline `getRowId`, `rowLabel` and `filters`, against the block's doc comment. | open |
+| R6-8 | P3 | spec | stacks/react/template/e2e/activity.spec.ts:7 | SC-004 | The server-mode copied-URL round trip never sorts. | open |
 
 Verdict: blocked
