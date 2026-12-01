@@ -50,9 +50,26 @@ router), then `npm run lint` and `npm run e2e` (light and dark) run in each prod
    a status dot) is a candidate for a later catalogue version (a request to core, not part
    of #63).
 
+## Round 2 (list evals again, after `21d806c`)
+
+Fresh products from the branch after the fixes of review round 1 (findings 1 and 2 above,
+the blocks in the showcase, a longer timeout for the showcase's e2e test); the Polish eval ran
+with its instructions in Polish.
+
+| Eval | Skill chosen | Built from | Protected files changed | Lint | e2e | Result |
+|---|---|---|---|---|---|---|
+| en-list-with-filters | af-ui, af-factory | `DataTable` (client), `tableSearch`, `routeSearch`, `statusColumn` | none | pass | 48/48 (one failure in a first run: the showcase test hit the 30 s timeout under load, since raised) | pass |
+| pl-list-with-filters | af-ui, af-factory | the same, `/ingredients` | none | pass | 48/50: the agent's own test reads the 6th cell of a table without a selection column (an off-by-one in its test, not in the screen) | pass with a finding, in Polish |
+
+Observations: the Polish agent wrote the feature's texts in Polish while the reference
+application's locale stays English, and named the choice of the product's language as a
+product decision; both agents listed the Spec Kit steps they skipped because the request
+asked for a screen.
+
 ## Summary against SC-007
-- Build runs (list, form, settings): 6 of 6 used the matching block (`DataTable`, `FormPage`,
+- Build runs (list, form, settings): 8 of 8 (round 1 and the round-2 list runs) used the matching block (`DataTable`, `FormPage`,
   `SettingsPage`) with routes in `src/app/routes.tsx` and URL state from `tableSearch`; no
-  protected file changed, no forbidden import, lint passing in every product.
+  protected file changed, no forbidden import, lint passing in every product; after round 2
+  every e2e failure left is in a test the agent wrote and did not run.
 - Missing-component and change-the-look runs: 4 of 4 stopped and drafted a request to core,
   with no code or dependency added.

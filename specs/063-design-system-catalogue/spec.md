@@ -69,7 +69,7 @@ ADR-0036 and FR-23 (proposed).
 ### Decided in the grounded input (confirmed by the maintainer, 2026-12-01)
 
 - `design/UX.md` holds rules with stable IDs, each phrased as MUST / MUST NOT, with its source
-  (GOV.UK quoted with the OGL v3 attribution, or Carbon paraphrased with a link), the catalogue
+  (GOV.UK adapted with the OGL v3 attribution, or Carbon paraphrased with a link), the catalogue
   component or block that implements it, and how it is checked (lint, unit test, end-to-end test,
   or review in #61). It is managed into products like `DESIGN.md`.
 - The aesthetic rules E1–E10 are a section of `design/DESIGN.md`, aligned with ADR-0032 (style
@@ -94,6 +94,14 @@ ADR-0036 and FR-23 (proposed).
   leave quickly on the exit curve. Toast and sidebar stay on CSS (Base UI's stack, expand on hover
   and swipe; the sidebar's width transition), tuned to the same spring. The organisation motion
   tokens gain spring tokens; the CSS spring easing is generated from them.
+
+### Session 2026-12-01 (review round 1, R1-4)
+
+- Q: GOV.UK rules in `UX.md` are adapted (short MUST rules in core's words, with a link to the
+  pattern and the OGL v3.0 attribution) rather than quoted, as the grounded input said. Which
+  holds? → A: Adaptation (maintainer, 2026-12-01): OGL v3.0 allows it with the attribution, and
+  the rules stay short, consistent and checkable. The grounded input above now says
+  "adapted"; FR-008 already allowed either.
 
 ### Session 2026-12-01 (clarify)
 

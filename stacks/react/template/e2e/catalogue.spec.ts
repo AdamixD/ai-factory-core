@@ -4,6 +4,7 @@ import { expectAccessible } from "./axe";
 // The catalogue showcase (/catalogue) in light and dark mode (the two projects): every component
 // and block and every overlay state passes the axe scan (ai-factory-core ADR-0032, ADR-0036).
 test("every catalogue component and block passes axe in each state", async ({ page }) => {
+  test.setTimeout(120_000); // about twenty states, each settled and scanned
   await page.goto("/catalogue");
   await expect(page.getByRole("heading", { level: 1, name: "UI catalogue" })).toBeVisible();
   await expectAccessible(page, "at rest, with an invalid field");
