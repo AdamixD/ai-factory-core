@@ -28,7 +28,7 @@ test("every catalogue component and block passes axe in each state", async ({ pa
 
   await page.getByRole("button", { name: "About limits" }).hover();
   await expect(page.getByText("Limits come from the raw material catalogue.")).toBeVisible();
-  await checkState(page, "tooltip shown");
+  await checkState(page, "tooltip shown", { hover: true });
 
   await page.getByRole("button", { name: "Show the 2 earlier reviews" }).click();
   await expect(page.getByText("Approved by Ewa Wiśniewska on 2026-11-12.")).toBeVisible();

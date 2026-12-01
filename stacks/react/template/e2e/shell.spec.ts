@@ -31,7 +31,7 @@ test("the sidebar collapses to icons and keeps its labels as tooltips", async ({
   await page.waitForTimeout(await springSettle(page)); // the width settles on the spring
   await page.locator('[data-sidebar="sidebar"]').getByRole("link", { name: "Settings" }).hover();
   await expect(page.locator('[data-slot="tooltip-content"]')).toHaveText("Settings");
-  await checkState(page, "sidebar collapsed");
+  await checkState(page, "sidebar collapsed", { hover: true });
 });
 
 test("on a narrow screen the sidebar is a sheet", async ({ page }) => {

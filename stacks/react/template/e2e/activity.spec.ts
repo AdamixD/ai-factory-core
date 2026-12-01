@@ -20,6 +20,9 @@ test("server mode keeps its query in the URL", async ({ page, context }) => {
   await expect(bodyRows(table)).toHaveCount(25);
   await expect(bodyRows(table).first()).toContainText("Completed");
   const texts = await bodyRows(table).allInnerTexts();
+  // "Next page" sits in the footer, so the click scrolls the shell's content; the state is the
+  // page from its title down.
+  await page.getByRole("heading", { level: 1, name: "Activity" }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
   await checkState(page, "server mode filtered");
 
   const copy = await context.newPage();

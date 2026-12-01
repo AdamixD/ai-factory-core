@@ -77,9 +77,11 @@ const seen = new WeakMap<TestInfo, Set<string>>();
  * comparison runs only where `AF_BASELINES` is set, see `playwright.config.ts`). When
  * `AF_SCREENSHOTS` names a directory, the screenshot is also saved there for the `ui` review.
  *
- * `state` names the state in words; it must be unique within the test file.
+ * `state` names the state in words; it must be unique within the test file. The pointer is moved
+ * to the page's right edge first, so a hover left by the last click is not part of the state;
+ * `{ hover: true }` keeps it for a state that is a hover (a tooltip).
  */
-export async function checkState(page: Page, state: string): Promise<void> {
+export async function checkState(page: Page, state: string, options: { hover?: boolean } = {}): Promise<void> {
   const testInfo = test.info();
   const name = stateName(state);
   const names = seen.get(testInfo) ?? new Set<string>();
@@ -87,6 +89,11 @@ export async function checkState(page: Page, state: string): Promise<void> {
   names.add(name);
   seen.set(testInfo, names);
   claim(testInfo, name);
+
+  if (!options.hover) {
+    const size = page.viewportSize();
+    if (size) await page.mouse.move(size.width - 1, Math.round(size.height / 2));
+  }
 
   // Settle: fonts loaded, finite CSS and Web Animations finished (looping ones, such as the
   // skeleton's pulse, never settle and are left out), then the springs of motion come to rest.

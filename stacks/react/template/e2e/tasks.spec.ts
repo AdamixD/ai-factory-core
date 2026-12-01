@@ -65,6 +65,8 @@ test("selected tasks are deleted after a confirmation and the result is announce
   await boxes.nth(1).click();
   const bar = page.getByRole("toolbar", { name: "Actions for the selected rows" });
   await expect(bar).toContainText("2 selected");
+  // The clicks may scroll the shell's content; the state is the page from its title down.
+  await page.getByRole("heading", { level: 1, name: "Tasks" }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
   await checkState(page, "bulk action bar");
   await bar.getByRole("button", { name: "Delete" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Delete 2 tasks?" });
