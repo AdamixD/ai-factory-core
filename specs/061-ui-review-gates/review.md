@@ -158,3 +158,17 @@ Axes: spec, standards, ui
 | R6-19 | P3 | ui | stacks/react/template/e2e/__screenshots__/tasks.spec.ts/polish-table-light.png | UX-TEXT-01 | The Polish state mixes Polish and English (R5-15). | open |
 
 Verdict: blocked
+
+## CI record (T014, SC-003, SC-006)
+
+Runs of `ci.yml` through `workflow_dispatch`, job `Template smoke` in the pinned container
+(`https://github.com/AdamixD/ai-factory-core/actions/runs/<id>`):
+
+- Control series at the final configuration (`82f069f`, `maxDiffPixels: 250`, `threshold: 0.01`):
+  46730662501, 46730674860, 46730689415 – all green, no difference, no flaky test. The same
+  limit at `6fefb5d`: 46729882152, 46729894754, 46729910517 – all green.
+- One-token change (SC-003): branch `exp/61-token-change` (`primary` oklch(0.205 0 0) → oklch(0.25
+  0 0) in `design/DESIGN.md` and the generated `tokens.css`), run 46730315785 – `Template smoke`
+  failed, 18 tests, 2,295 to 3,000 differing pixels per capture; the branch was deleted afterwards.
+- Earlier runs (missing baselines, changed screens, the unstable states and the data-table
+  defect they found) are listed in `tasks.md` under "CI record".
