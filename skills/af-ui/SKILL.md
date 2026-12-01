@@ -24,7 +24,7 @@ and any colour or size outside the tokens.
    the kind of screen. Map the screen to a block: a list of records → `DataTable`
    (`@/components/blocks/data-table`); a create or edit form → `FormPage`; settings →
    `SettingsPage` (`@/components/blocks/form-page`); a page → `PageContainer`, `PageHeader`
-   (`@/components/blocks/page`); empty, loading, error → `@/components/blocks/states`;
+   (`@/components/blocks/page`); empty, loading, error → `@/components/blocks/states` (a form or settings page loads with `FormPageLoading` from `@/components/blocks/form-page`);
    an irreversible action → `ConfirmDialog`. Components only fill what a block leaves to the
    product. Done when every part has a block or component, or is a gap (step 5).
 2. **Route it.** Add the page to `src/app/routes.tsx` (the only file that imports the router):

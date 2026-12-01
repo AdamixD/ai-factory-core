@@ -24,7 +24,7 @@ import { ErrorState, NoResults } from "../states";
 import { type BulkAction, BulkActionBar } from "./bulk-actions";
 import { FacetedFilter, type FilterOption } from "./faceted-filter";
 import { type DataColumn, type Features, features } from "./features";
-import { Pagination } from "./pagination";
+import { Pagination, PaginationSkeleton } from "./pagination";
 import {
   formatSort,
   type PageSize,
@@ -268,7 +268,7 @@ export function DataTable<TData extends RowData, TFilter extends string = never>
   if (failed) {
     body = (
       <StateRow key="state-error" columns={columnCount} motion={fade}>
-        <ErrorState onRetry={props.mode === "client" ? props.onRetry : server.retry} />
+        <ErrorState description={t.table.errorDescription} onRetry={props.mode === "client" ? props.onRetry : server.retry} />
       </StateRow>
     );
   } else if (loading) {
@@ -355,15 +355,20 @@ export function DataTable<TData extends RowData, TFilter extends string = never>
           </Table>
         </MotionProvider>
       </div>
-      <Pagination
-        page={Math.min(url.page, pages)}
-        pages={pages}
-        size={url.size}
-        total={total}
-        selected={selectedRows.length}
-        onPage={(page) => setUrl({ page } as Partial<TableUrlState<TFilter>>)}
-        onSize={(size) => setUrl({ size, page: 1 } as Partial<TableUrlState<TFilter>>)}
-      />
+      {/* The footer reports only what is known: a skeleton while loading, nothing after a failure. */}
+      {failed ? null : loading ? (
+        <PaginationSkeleton />
+      ) : (
+        <Pagination
+          page={Math.min(url.page, pages)}
+          pages={pages}
+          size={url.size}
+          total={total}
+          selected={selectedRows.length}
+          onPage={(page) => setUrl({ page } as Partial<TableUrlState<TFilter>>)}
+          onSize={(size) => setUrl({ size, page: 1 } as Partial<TableUrlState<TFilter>>)}
+        />
+      )}
       {selection ? <BulkActionBar rows={selectedRows} actions={selection.actions} onClear={() => setRowSelection({})} /> : null}
     </div>
   );

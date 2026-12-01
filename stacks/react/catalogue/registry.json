@@ -996,7 +996,7 @@
       "name": "form-page",
       "type": "registry:block",
       "title": "Form page",
-      "description": "FormPage and SettingsPage on react-hook-form with Zod: error summary with links and focus, inline errors, pending submit, API errors on fields, unsaved-changes guard; FormSection and the fields FormInput, FormTextarea, FormSelect, FormCheckbox, FormSwitch, FormRadioGroup.",
+      "description": "FormPage and SettingsPage on react-hook-form with Zod: error summary with links and focus, inline errors, pending submit, API errors on fields, unsaved-changes guard; FormPageLoading (skeleton sections and footer while the data loads); FormSection and the fields FormInput, FormTextarea, FormSelect, FormCheckbox, FormSwitch, FormRadioGroup.",
       "dependencies": [
         "@hookform/resolvers",
         "@tanstack/react-router",
@@ -1014,6 +1014,7 @@
         "page",
         "radio-group",
         "select",
+        "skeleton",
         "spinner",
         "switch",
         "textarea",

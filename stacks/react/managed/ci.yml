@@ -86,15 +86,46 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - name: Render the new baselines
+        id: render
         if: failure() && steps.e2e.outcome == 'failure'
-        # Without CI, Playwright reuses a dev server still serving on its port; `--init` reaps a
-        # dead one, whose zombie would otherwise hold Vite's lock.
-        run: env -u CI npx playwright test --update-snapshots=changed --reporter=list || true
+        # The job has already failed; this step only renders and explains. Its own failure shows
+        # (continue-on-error keeps the upload), and the job summary says whether there is a
+        # `baselines` artefact to accept and, if not, why. Without CI, Playwright reuses a dev
+        # server still serving on its port; `--init` reaps a dead one, whose zombie would
+        # otherwise hold Vite's lock.
+        continue-on-error: true
+        run: |
+          marker="$RUNNER_TEMP/render-start"
+          touch "$marker"
+          if [ ! -d test-results ]; then
+            reason="No new baselines: the tests stopped before a screenshot comparison (no test-results); see the failed step's log."
+            echo "::error title=Render the new baselines::$reason"
+            { echo "### Visual baselines"; echo "$reason"; } >> "$GITHUB_STEP_SUMMARY"
+            echo "images=0" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          set +e
+          env -u CI npx playwright test --update-snapshots=changed --reporter=list
+          status=$?
+          set -e
+          images=$(find e2e/__screenshots__ -name '*.png' -newer "$marker" | wc -l | tr -d ' ')
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+          if [ "$status" -ne 0 ]; then
+            reason="The re-render failed (exit $status): tests fail for another reason than a screenshot (axe, an assertion, a flaky state); see this step's log. $images new or changed images were rendered before it stopped."
+            echo "::error title=Render the new baselines::$reason"
+          elif [ "$images" -eq 0 ]; then
+            reason="No new baselines: the re-render passed without changing an image, so the end-to-end failure was not a screenshot difference; see the end-to-end step's log."
+          else
+            reason="New baselines: $images images in the artefact \`baselines\`; review them and run \`npm run e2e:accept -- $GITHUB_RUN_ID\` (docs/runbooks/visual-baselines.md)."
+          fi
+          echo "### Visual baselines" >> "$GITHUB_STEP_SUMMARY"
+          echo "$reason" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
       - name: Upload the new baselines
-        if: failure() && steps.e2e.outcome == 'failure'
+        if: failure() && fromJSON(steps.render.outputs.images || '0') > 0
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: baselines
           path: web/e2e/__screenshots__
           retention-days: 7
-          if-no-files-found: ignore
+          if-no-files-found: error

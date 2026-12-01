@@ -23,7 +23,7 @@ import {
   tableSearch,
   textColumn,
 } from "@/components/blocks/data-table";
-import { FormInput, FormPage, FormSection, FormSwitch } from "@/components/blocks/form-page";
+import { FormInput, FormPage, FormPageLoading, FormSection, FormSwitch } from "@/components/blocks/form-page";
 import { PageContainer, PageHeader, PageSection } from "@/components/blocks/page";
 import { EmptyState, ErrorState, LoadingState, NoResults, NotFound, RouteError, RoutePending } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -517,6 +517,9 @@ export function CatalogueShowcase() {
           </div>
           <div className="rounded-lg border">
             <ErrorState onRetry={() => undefined} />
+          </div>
+          <div className="overflow-hidden rounded-lg border px-6 lg:col-span-2">
+            <FormPageLoading sections={1} label="Loading settings" />
           </div>
         </div>
       </Section>

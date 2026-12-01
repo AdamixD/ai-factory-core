@@ -149,7 +149,10 @@ second voice on style with its own runtime.
   https://github.com/microsoft/playwright v1.65.1 `bbd9483`, image built 2026-11-13.
 - The comparison is strict: a per-pixel threshold of 1 % and at most 250 differing pixels per
   capture (0.02 %), after control runs in CI showed rendering noise at an exact comparison
-  (9–13 pixels of glyph edges, about 200 pixels of a blurred popup shadow). Tighten it when the noise disappears; loosen it only for noise, never for a cause
+  (9–13 pixels of glyph edges, about 200 pixels of a blurred popup shadow). The current limit
+  is 25 pixels per capture (tightened by #70, 2026-12-01): the ~200 pixels were the edge of a
+  Select popup whose position differs by a sub-pixel between runs, and `checkState` now rounds
+  popup positions. Tighten it when the noise disappears; loosen it only for noise, never for a cause
   in the page.
 - Revisit when pilot reviews keep missing the same aesthetic problem (a candidate for lint or
   a new E rule), when a container runtime is available on every developer machine, or when the

@@ -414,10 +414,10 @@ maintainability; P3 nit.
 - **Visual baselines**: `web/e2e/state.ts` `checkState(page, state)` settles the state (fixed
   clock 2026-01-15T09:00:00Z, fonts, finite animations, springs), runs axe and compares a
   viewport screenshot with `e2e/__screenshots__/<spec>.spec.ts/<state>-<light|dark>.png`
-  (per-pixel `threshold: 0.01` and at most `maxDiffPixels: 250` – rendering noise only, a hover tint or a token change still fails; a test that passes only on its retry fails, `failOnFlakyTests`; open toasts are paused). The comparison runs only with `AF_BASELINES=1`, set only in the
+  (per-pixel `threshold: 0.01` and at most `maxDiffPixels: 25` – rendering noise only, a hover tint or a token change still fails; open popups' positions are rounded to whole pixels, #70; a test that passes only on its retry fails, `failOnFlakyTests`; open toasts are paused). The comparison runs only with `AF_BASELINES=1`, set only in the
   container (product job `Web`, core `Template smoke`); elsewhere it is skipped. On a failure
   CI uploads `e2e-results` (expected, actual, diff) and `baselines` (re-rendered with
-  `--update-snapshots=changed`), 7 days; it never commits. Update:
+  `--update-snapshots=changed`) when it rendered any image, 7 days; the job summary says how many images it rendered or why none (#70); it never commits. Update:
   `docs/runbooks/visual-baselines.md`.
 - **Protected gates**: the `Catalogue` job also covers `web/e2e/state.ts`,
   `web/playwright.config.ts`, `web/scripts/baselines.mjs`, `web/scripts/e2e-shots.mjs`, the

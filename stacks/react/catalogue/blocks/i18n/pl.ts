@@ -31,7 +31,7 @@ export const pl = {
     clearFilters: "Wyczyść filtry",
     loading: "Wczytywanie",
     errorTitle: "Coś poszło nie tak",
-    errorDescription: "Nie udało się wczytać danych. Filtry zostały zachowane.",
+    errorDescription: "Nie udało się wczytać danych.",
     retry: "Spróbuj ponownie",
     notFoundTitle: "Nie znaleziono strony",
     notFoundDescription: "Adres może zawierać błąd albo strona została przeniesiona.",
@@ -63,6 +63,7 @@ export const pl = {
     noFilterMatch: "Brak pasujących wartości",
     actions: "Działania",
     bulkFailed: "Nie udało się wykonać działania. Spróbuj ponownie.",
+    errorDescription: "Nie udało się wczytać danych. Wyszukiwanie i filtry zostały zachowane.",
   },
   confirm: {
     cancel: "Anuluj",

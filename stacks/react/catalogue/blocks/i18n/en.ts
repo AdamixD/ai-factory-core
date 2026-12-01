@@ -28,7 +28,7 @@ export const en = {
     clearFilters: "Clear filters",
     loading: "Loading",
     errorTitle: "Something went wrong",
-    errorDescription: "The data could not be loaded. Your filters are kept.",
+    errorDescription: "The data could not be loaded.",
     retry: "Try again",
     notFoundTitle: "Page not found",
     notFoundDescription: "The address may be mistyped, or the page has moved.",
@@ -60,6 +60,7 @@ export const en = {
     noFilterMatch: "No matching values",
     actions: "Actions",
     bulkFailed: "The action failed. Try again.",
+    errorDescription: "The data could not be loaded. Your search and filters are kept.",
   },
   confirm: {
     cancel: "Cancel",

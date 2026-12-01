@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { getSettings, saveSettings } from "@/api/settings";
-import { FormInput, FormRadioGroup, FormSection, FormSwitch, SettingsPage } from "@/components/blocks/form-page";
+import { FormInput, FormPageLoading, FormRadioGroup, FormSection, FormSwitch, SettingsPage } from "@/components/blocks/form-page";
 import { PageContainer, PageHeader } from "@/components/blocks/page";
-import { ErrorState, LoadingState, StateTransition } from "@/components/blocks/states";
+import { ErrorState, StateTransition } from "@/components/blocks/states";
 import { type Settings, SettingsSchema } from "@/domain/settings";
 
 // Reference application (ai-factory-core ADR-0036): a settings page from the settings block –
@@ -36,7 +36,7 @@ export function WorkspaceSettingsPage() {
             }}
           />
         ) : !settings ? (
-          <LoadingState rows={6} />
+          <FormPageLoading sections={3} />
         ) : (
           <SettingsPage
             schema={SettingsSchema}

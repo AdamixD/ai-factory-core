@@ -16,10 +16,12 @@ export default defineConfig({
   failOnFlakyTests: !!process.env.AF_BASELINES,
   updateSnapshots: "none",
   // Strict, with room for rendering noise only: a per-pixel threshold of 1 % (a hover tint,
-  // bg-muted/50 is 255 → 250, is about 2 %) and at most 250 differing pixels in a 1280 × 1080
-  // capture, 0.02 % (antialiased edges, a blurred popup shadow; a hovered button, a token or a
-  // spacing change is a thousand or more). Baselines and runs come from the same pinned container.
-  expect: { toHaveScreenshot: { maxDiffPixels: 250, threshold: 0.01 } },
+  // bg-muted/50 is 255 → 250, is about 2 %) and at most 25 differing pixels in a 1280 × 1080
+  // capture (antialiased glyph edges and a tooltip arrow measured 9–13; popup positions are
+  // rounded by checkState; a hovered button or a token change is a thousand or more, and the
+  // tests assert figures as text).
+  // Baselines and runs come from the same pinned container (ai-factory-core #70).
+  expect: { toHaveScreenshot: { maxDiffPixels: 25, threshold: 0.01 } },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
