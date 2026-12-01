@@ -55,6 +55,8 @@ export const pl = {
     rowActions: (label: string) => `Działania: ${label}`,
     filterSelected: (n: number) => `Wybrano: ${n.toLocaleString("pl")}`,
     noFilterMatch: "Brak pasujących wartości",
+    actions: "Działania",
+    bulkFailed: "Nie udało się wykonać działania. Spróbuj ponownie.",
   },
   confirm: {
     cancel: "Anuluj",

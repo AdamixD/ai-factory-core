@@ -53,6 +53,8 @@ export const en = {
     rowActions: (label: string) => `Actions for ${label}`,
     filterSelected: (n: number) => `${n.toLocaleString("en")} selected`,
     noFilterMatch: "No matching values",
+    actions: "Actions",
+    bulkFailed: "The action failed. Try again.",
   },
   confirm: {
     cancel: "Cancel",

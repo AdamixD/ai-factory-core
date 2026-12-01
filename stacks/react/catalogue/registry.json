@@ -872,6 +872,94 @@
       ]
     },
     {
+      "name": "data-table",
+      "type": "registry:block",
+      "title": "Data table",
+      "description": "DataTable for lists of records: client or server mode, search, faceted filters, sorting, pagination and page size in the URL (tableSearch), column view options, row selection with a bulk action bar, column helpers for numbers, dates, status and row actions.",
+      "dependencies": [
+        "@tanstack/react-router",
+        "@tanstack/react-table",
+        "lucide-react",
+        "motion",
+        "zod"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "checkbox",
+        "confirm-dialog",
+        "dropdown-menu",
+        "i18n",
+        "input-group",
+        "motion",
+        "navigation",
+        "select",
+        "separator",
+        "skeleton",
+        "states",
+        "styles",
+        "table",
+        "toast"
+      ],
+      "files": [
+        {
+          "path": "blocks/data-table/index.ts",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/index.ts"
+        },
+        {
+          "path": "blocks/data-table/bulk-actions.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/bulk-actions.tsx"
+        },
+        {
+          "path": "blocks/data-table/columns.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/columns.tsx"
+        },
+        {
+          "path": "blocks/data-table/data-table.test.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/data-table.test.tsx"
+        },
+        {
+          "path": "blocks/data-table/data-table.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/data-table.tsx"
+        },
+        {
+          "path": "blocks/data-table/faceted-filter.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/faceted-filter.tsx"
+        },
+        {
+          "path": "blocks/data-table/features.ts",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/features.ts"
+        },
+        {
+          "path": "blocks/data-table/pagination.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/pagination.tsx"
+        },
+        {
+          "path": "blocks/data-table/search.ts",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/search.ts"
+        },
+        {
+          "path": "blocks/data-table/toolbar.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/toolbar.tsx"
+        },
+        {
+          "path": "blocks/data-table/view-options.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/view-options.tsx"
+        }
+      ]
+    },
+    {
       "name": "notice",
       "type": "registry:file",
       "title": "Notice",

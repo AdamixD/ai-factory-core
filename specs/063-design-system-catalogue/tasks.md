@@ -31,8 +31,8 @@ blocks, e2e, design rules); the skill is tested by evals.
 
 ## Phase 4: User Story 2 – data table (P1)
 
-- [ ] T016 [US2] Block `data-table/` (`data-table.tsx`, `toolbar.tsx`, `faceted-filter.tsx`, `view-options.tsx`, `pagination.tsx`, `bulk-actions.tsx`, `columns.tsx` helpers for selection, number, date, status and row actions, `search.ts` with `tableSearch()`): client and server mode, URL state with defaults and fallbacks, row presence and layout motion, development warning above 1,000 rows (FR-003)
-- [ ] T017 [US2] Vitest for the data table: search schema defaults and fallbacks, client filtering, sorting and paging, server mode calls `fetchPage` with the state, selection and bulk actions, status label required (FR-003, SC-004)
+- [x] T016 [US2] Block `data-table/` (`data-table.tsx`, `toolbar.tsx`, `faceted-filter.tsx`, `view-options.tsx`, `pagination.tsx`, `bulk-actions.tsx`, `columns.tsx` helpers for selection, number, date, status and row actions, `search.ts` with `tableSearch()`): client and server mode, URL state with defaults and fallbacks, row presence and layout motion, development warning above 1,000 rows (FR-003)
+- [x] T017 [US2] Vitest for the data table: search schema defaults and fallbacks, client filtering, sorting and paging, server mode calls `fetchPage` with the state, selection and bulk actions, status label required (FR-003, SC-004)
 
 ## Phase 5: User Story 3 – forms and settings (P1)
 

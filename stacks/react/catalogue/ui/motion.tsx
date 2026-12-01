@@ -5,13 +5,18 @@ import { domMax, LazyMotion, MotionConfig } from "motion/react"
 // changes only inside the catalogue, through the `m` components of `motion/react-m` with
 // the full feature set loaded eagerly. `strict` makes the heavy `motion` component throw;
 // reduced motion follows the user's setting (transforms and layout animations are skipped,
-// opacity still changes). Written in ai-factory-core, not by the shadcn CLI.
+// opacity still changes). Unit tests (Vitest, mode "test") skip animations, so that leaving
+// elements are removed at once. Written in ai-factory-core, not by the shadcn CLI.
+
+const SKIP = import.meta.env.MODE === "test"
 
 /** Loads the motion features once and applies the user's reduced-motion setting. */
 function MotionProvider({ children }: { children: React.ReactNode }) {
   return (
     <LazyMotion features={domMax} strict>
-      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      <MotionConfig reducedMotion="user" skipAnimations={SKIP}>
+        {children}
+      </MotionConfig>
     </LazyMotion>
   )
 }

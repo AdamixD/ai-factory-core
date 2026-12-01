@@ -1,6 +1,7 @@
 import {
   Link,
   type LinkProps,
+  type SearchMiddleware,
   stripSearchParams,
   useBlocker,
   useMatches,
@@ -41,7 +42,7 @@ export interface UrlSearch<T extends Record<string, unknown>> {
 export function routeSearch<T extends Record<string, unknown>>(search: UrlSearch<T>) {
   return {
     validateSearch: (raw: Record<string, unknown>): T => search.schema.parse(raw),
-    search: { middlewares: [stripSearchParams(search.defaults as never)] },
+    search: { middlewares: [stripSearchParams(search.defaults as never) as SearchMiddleware<T>] },
   };
 }
 
