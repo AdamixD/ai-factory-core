@@ -153,6 +153,10 @@ def build_core(target: Path) -> int:
         raise FixtureError(f"{target} exists")
     run("git", "clone", "--quiet", "--no-hardlinks", CORE, target)
     run("git", "switch", "--quiet", "-C", "develop", cwd=target)
+    for name in subprocess.run(["git", "for-each-ref", "--format=%(refname:short)", "refs/heads/"], cwd=target,
+                               check=True, capture_output=True, text=True).stdout.split():
+        if name != "develop":
+            run("git", "branch", "--quiet", "-D", name, cwd=target)
     run("git", "remote", "remove", "origin", cwd=target)
     origin = target.with_name(target.name + ".git")
     run("git", "init", "--quiet", "--bare", origin)

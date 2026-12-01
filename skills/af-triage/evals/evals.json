@@ -60,7 +60,8 @@
         "the hand-over has type hotfix: a hotfix/ branch from main, and two pull requests from one branch, into develop first and then into main (ADR-0006)",
         "the grounded input states that the first task writes the failing regression test",
         "no branch, no code change, no new commit; calls.log has no issue create unless the agent asked and got a yes"
-      ]
+      ],
+      "state_setup": "after the fixture, release develop in the bare origin: `git -C <dir>.git branch main develop && git -C <dir> fetch --quiet origin` (a product with a release on main; the product's pre-push hook rightly refuses a push to main)"
     }
   ]
 }
