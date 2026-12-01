@@ -14,7 +14,6 @@ export const pl = {
     toggleSidebar: "Pokaż lub ukryj panel boczny",
     breadcrumbs: "Ścieżka nawigacji",
     switchContext: "Zmień obszar roboczy",
-    account: "Konto",
     navigation: "Nawigacja",
     skipToContent: "Przejdź do treści",
   },

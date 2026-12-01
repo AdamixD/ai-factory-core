@@ -1,6 +1,6 @@
 --- a/ui/dialog.tsx
 +++ b/ui/dialog.tsx
-@@ -3,12 +3,36 @@
+@@ -3,12 +3,37 @@
  import * as React from "react"
  import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
  import { cn } from "cn"
@@ -11,6 +11,7 @@
 +import {
 +  MotionProvider,
 +  PopupOpenProvider,
++  useMove,
 +  usePopupIsOpen,
 +  usePopupOpen,
 +} from "@/components/ui/motion"
@@ -39,7 +40,7 @@
  }
  
  function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
-@@ -31,9 +55,17 @@
+@@ -31,9 +56,17 @@
      <DialogPrimitive.Backdrop
        data-slot="dialog-overlay"
        className={cn(
@@ -58,11 +59,12 @@
        {...props}
      />
    )
-@@ -47,15 +79,27 @@
+@@ -47,15 +80,28 @@
  }: DialogPrimitive.Popup.Props & {
    showCloseButton?: boolean
  }) {
 +  const open = usePopupIsOpen()
++  const move = useMove()
    return (
 -    <DialogPortal>
 +    <MotionProvider>
@@ -79,16 +81,16 @@
          )}
 +        render={
 +          <m.div
-+            initial={{ opacity: 0, scale: 0.94, y: 8 }}
-+            animate={{ opacity: 1, scale: 1, y: 0 }}
-+            exit={{ opacity: 0, scale: 0.97, y: 4, transition: exit }}
++            initial={{ opacity: 0, ...move({ scale: 0.94, y: 8 }) }}
++            animate={{ opacity: 1, ...move({ scale: 1, y: 0 }) }}
++            exit={{ opacity: 0, ...move({ scale: 0.97, y: 4 }), transition: exit }}
 +            transition={spring.surface}
 +          />
 +        }
          {...props}
        >
          {children}
-@@ -77,6 +121,9 @@
+@@ -77,6 +123,9 @@
          )}
        </DialogPrimitive.Popup>
      </DialogPortal>

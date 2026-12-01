@@ -27,7 +27,7 @@ blocks, e2e, design rules); the skill is tested by evals.
 - [x] T012 [US1] Blocks `states.tsx` (empty, no results, loading, error with retry, not found, route pending and error) and `page.tsx` (page header, two-column section layout, page container) (FR-002)
 - [x] T013 [US1] Block `navigation.tsx` (typed `Link`, `useTableUrlState`, route title and breadcrumbs from matches, `useBlocker` adapter) and `app-shell.tsx` (variant inset: navigation groups with counters, context switcher, account menu, header with trigger, breadcrumbs, actions slot, mode toggle; `document.title`; page change motion) (FR-002, FR-005)
 - [x] T014 [US1] Block `confirm-dialog.tsx` (title with verb and count, consequences, confirm repeats the verb, destructive, pending) (FR-002)
-- [ ] T015 [US1] Add the blocks to `registry.json` as `registry:block` items and the catalogue showcase (`src/app/CatalogueShowcase.tsx`) with every new component and block state (FR-002, FR-010)
+- [x] T015 [US1] Add the blocks to `registry.json` as `registry:block` items and the catalogue showcase (`src/app/CatalogueShowcase.tsx`) with every new component and block state (FR-002, FR-010)
 
 ## Phase 4: User Story 2 – data table (P1)
 
@@ -43,7 +43,7 @@ blocks, e2e, design rules); the skill is tested by evals.
 
 - [x] T020 [US7] Template `src/app/routes.tsx` (code routes, `validateSearch`, `staticData.title`, default pending, error and not-found views, browser history, `Register`) and `src/app/App.tsx` (`AppRouter`, locale, providers); remove the hash routing (FR-005)
 - [x] T021 [US1] Reference application: domain `Task` extended, API client and mock handlers (list, paginated list, create, bulk update and delete, settings), 120 mock tasks; features `tasks` (data table client mode, selection with bulk complete and delete), `tasks` form page (`/tasks/new`), `activity` (server mode), `settings`; feature tests (FR-010)
-- [ ] T022 [US1] E2E in `stacks/react/template/e2e/`: one spec per page and the showcase, every state scanned with axe in both projects; URL round-trips in client and server mode (search text with reserved characters); the data table with locale `pl`; error summary and focus; unsaved-changes guard; not found; keyboard focus pass; tabular figures; reduced motion (no transform on dialog, sheet, rows) (FR-010, US9, SC-002, SC-004, SC-005)
+- [x] T022 [US1] E2E in `stacks/react/template/e2e/`: one spec per page and the showcase, every state scanned with axe in both projects; URL round-trips in client and server mode (search text with reserved characters); the data table with locale `pl`; error summary and focus; unsaved-changes guard; not found; keyboard focus pass; tabular figures; reduced motion (no transform on dialog, sheet, rows) (FR-010, US9, SC-002, SC-004, SC-005)
 
 ## Phase 7: User Stories 4 and 5 – the UX standard and E1–E10 (P2)
 

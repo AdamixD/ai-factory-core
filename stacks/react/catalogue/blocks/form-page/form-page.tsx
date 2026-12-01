@@ -15,8 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { useMessages } from "../i18n";
-import { Link, type LinkTo, useLeaveGuard } from "../navigation";
-import { PageSection } from "../page";
+import { ButtonLink, type LinkTo, useLeaveGuard } from "../navigation";
+import { PageSection, PageSections } from "../page";
 import { FormIdContext, fieldId } from "./context";
 
 // Form page and settings page (ai-factory-core ADR-0036, UX standard UX-FORM-*, GOV.UK
@@ -50,10 +50,15 @@ function flatten(errors: FieldErrors, prefix = ""): SummaryItem[] {
 function ErrorSummary({ items, formError, prefix, focusKey }: { items: SummaryItem[]; formError?: string; prefix: string; focusKey: number }) {
   const t = useMessages();
   const ref = useRef<HTMLDivElement>(null);
+  const focused = useRef(0);
   const titleId = useId();
+  // Each failed submit moves the focus to the summary once, as soon as it is on the screen.
   useEffect(() => {
-    if (focusKey) ref.current?.focus();
-  }, [focusKey]);
+    if (focusKey && focusKey !== focused.current && ref.current) {
+      focused.current = focusKey;
+      ref.current.focus();
+    }
+  });
   if (!items.length && !formError) return null;
   return (
     <div
@@ -178,7 +183,7 @@ function FormShell({
       <FormProvider {...form}>
         <form noValidate aria-label={label} onSubmit={onSubmit} className="flex flex-col">
           <ErrorSummary items={items} formError={formError} prefix={prefix} focusKey={focusKey} />
-          {children}
+          <PageSections>{children}</PageSections>
           <div className="sticky bottom-0 z-10 -mx-6 flex items-center justify-end gap-2 border-t bg-background/95 px-6 py-3 supports-backdrop-filter:backdrop-blur-sm">
             {footer}
           </div>
@@ -237,9 +242,9 @@ export function FormPage<TSchema extends z.ZodType<FieldValues, FieldValues>>({
       footer={
         <>
           {cancelTo ? (
-            <Button variant="outline" render={<Link to={cancelTo} />}>
+            <ButtonLink variant="outline" to={cancelTo}>
               {t.form.cancel}
-            </Button>
+            </ButtonLink>
           ) : null}
           <SubmitButton pending={form.formState.isSubmitting}>{submitLabel}</SubmitButton>
         </>

@@ -12,8 +12,11 @@ import {
   useRouterState,
   useSearch,
 } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import type { VariantProps } from "class-variance-authority";
+import { cn } from "cn";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 import type { z } from "zod";
+import { buttonVariants } from "@/components/ui/button";
 
 // Router adapters of the catalogue (ai-factory-core ADR-0035): the product defines its routes in
 // src/app/routes.tsx with TanStack Router; features and blocks navigate and read the URL only
@@ -29,6 +32,21 @@ declare module "@tanstack/react-router" {
 /** A link to a route of the product; `to`, `params` and `search` are type-checked against the routes. */
 export { Link };
 export type LinkTo = LinkProps["to"];
+
+/** A link that looks like a button ("New task", "Cancel"): a real link for the browser and screen readers. */
+export function ButtonLink({
+  to,
+  variant,
+  size,
+  className,
+  children,
+}: VariantProps<typeof buttonVariants> & { to: LinkTo; className?: string; children: ReactNode }) {
+  return (
+    <Link to={to} className={cn(buttonVariants({ variant, size }), className)}>
+      {children}
+    </Link>
+  );
+}
 
 /** URL state of a page: a Zod object schema with a `.catch` fallback on every field, and its defaults. */
 export interface UrlSearch<T extends Record<string, unknown>> {

@@ -8,7 +8,7 @@ import { MotionProvider } from "@/components/ui/motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { duration, easing } from "@/styles/motion";
 import { useMessages } from "./i18n";
-import { Link, useReloadRoute } from "./navigation";
+import { ButtonLink, useReloadRoute } from "./navigation";
 
 // Page states (ai-factory-core ADR-0036, UX standard UX-STATE-*): an empty data set (create the
 // first record) differs from no results after filtering (clear the filters); loading keeps the
@@ -109,7 +109,7 @@ export function NotFound() {
       icon={<CompassIcon />}
       title={t.states.notFoundTitle}
       description={t.states.notFoundDescription}
-      action={<Button render={<Link to="/" />}>{t.states.backHome}</Button>}
+      action={<ButtonLink to="/">{t.states.backHome}</ButtonLink>}
       className="min-h-96"
     />
   );

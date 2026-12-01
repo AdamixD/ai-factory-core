@@ -12,10 +12,9 @@ import {
   statusColumn,
   textColumn,
 } from "@/components/blocks/data-table";
-import { Link } from "@/components/blocks/navigation";
+import { ButtonLink } from "@/components/blocks/navigation";
 import { PageContainer, PageHeader } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
-import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { OWNERS, type Task } from "@/domain/task";
 import { options, PRIORITY, STATUS } from "./labels";
@@ -109,10 +108,10 @@ export function TasksPage() {
         title="Tasks"
         description="Everything the team is working on, newest first."
         actions={
-          <Button render={<Link to="/tasks/new" />}>
+          <ButtonLink to="/tasks/new">
             <PlusIcon data-icon="inline-start" />
             New task
-          </Button>
+          </ButtonLink>
         }
       />
       <DataTable
@@ -139,10 +138,10 @@ export function TasksPage() {
             title="No tasks yet"
             description="Tasks the team creates appear here."
             action={
-              <Button render={<Link to="/tasks/new" />}>
+              <ButtonLink to="/tasks/new">
                 <PlusIcon data-icon="inline-start" />
                 New task
-              </Button>
+              </ButtonLink>
             }
           />
         }

@@ -1,5 +1,5 @@
 import * as React from "react"
-import { domMax, LazyMotion, MotionConfig } from "motion/react"
+import { domMax, LazyMotion, MotionConfig, useReducedMotion } from "motion/react"
 
 // Motion of the catalogue (ADR-0032, ADR-0036): `motion` animates surfaces, rows and page
 // changes only inside the catalogue, through the `m` components of `motion/react-m` with
@@ -18,6 +18,19 @@ function MotionProvider({ children }: { children: React.ReactNode }) {
         {children}
       </MotionConfig>
     </LazyMotion>
+  )
+}
+
+/**
+ * Movement for `initial`, `animate` and `exit`: `move({ scale: 0.94, y: 8 })` gives the values,
+ * or nothing when the user prefers reduced motion, so that not even the first frame is moved
+ * or scaled and only opacity changes.
+ */
+function useMove() {
+  const reduce = useReducedMotion()
+  return React.useCallback(
+    <T extends object>(values: T): Partial<T> => (reduce ? {} : values),
+    [reduce]
   )
 }
 
@@ -58,4 +71,4 @@ function usePopupIsOpen() {
   return React.useContext(PopupOpenContext)
 }
 
-export { MotionProvider, PopupOpenProvider, usePopupIsOpen, usePopupOpen }
+export { MotionProvider, PopupOpenProvider, useMove, usePopupIsOpen, usePopupOpen }

@@ -1,6 +1,6 @@
 --- a/ui/sheet.tsx
 +++ b/ui/sheet.tsx
-@@ -1,14 +1,46 @@
+@@ -1,14 +1,47 @@
  import * as React from "react"
  import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
  import { cn } from "cn"
@@ -11,6 +11,7 @@
 +import {
 +  MotionProvider,
 +  PopupOpenProvider,
++  useMove,
 +  usePopupIsOpen,
 +  usePopupOpen,
 +} from "@/components/ui/motion"
@@ -49,7 +50,7 @@
  function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {
    return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />
  }
-@@ -26,9 +58,17 @@
+@@ -26,9 +59,17 @@
      <SheetPrimitive.Backdrop
        data-slot="sheet-overlay"
        className={cn(
@@ -68,11 +69,12 @@
        {...props}
      />
    )
-@@ -44,16 +84,28 @@
+@@ -44,16 +85,29 @@
    side?: "top" | "right" | "bottom" | "left"
    showCloseButton?: boolean
  }) {
 +  const open = usePopupIsOpen()
++  const move = useMove()
    return (
 -    <SheetPortal>
 +    <MotionProvider>
@@ -90,16 +92,16 @@
          )}
 +        render={
 +          <m.div
-+            initial={{ opacity: 0, ...SHEET_OFFSET[side] }}
-+            animate={{ opacity: 1, x: 0, y: 0 }}
-+            exit={{ opacity: 0, ...SHEET_OFFSET[side], transition: { ...exit, opacity: { duration: duration.fast, ease: easing.exit, delay: duration.instant } } }}
++            initial={{ opacity: 0, ...move(SHEET_OFFSET[side]) }}
++            animate={{ opacity: 1, ...move({ x: 0, y: 0 }) }}
++            exit={{ opacity: 0, ...move(SHEET_OFFSET[side]), transition: { ...exit, opacity: { duration: duration.fast, ease: easing.exit, delay: duration.instant } } }}
 +            transition={{ ...spring.surface, opacity: { duration: duration.fast, ease: easing.enter } }}
 +          />
 +        }
          {...props}
        >
          {children}
-@@ -75,6 +127,9 @@
+@@ -75,6 +129,9 @@
          )}
        </SheetPrimitive.Popup>
      </SheetPortal>

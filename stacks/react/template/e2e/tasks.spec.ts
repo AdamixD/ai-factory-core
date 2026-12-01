@@ -1,112 +1,99 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { expectAccessible } from "./axe";
+import { bodyRows } from "./motion";
 
-// Every page test ends with an accessibility scan (ai-factory-core ADR-0024); the projects
-// run each test in light and in dark mode (ADR-0032).
-test("lists, validates and adds tasks", async ({ page }, testInfo) => {
-  await page.goto("/");
+// The data table block in client mode (spec 063 US2, SC-004): the state lives in the URL and a
+// copied URL restores it; filters, search with reserved characters, sorting, paging, selection
+// with a confirmed bulk action; the Polish dictionary; tabular figures in numeric columns.
+test("filters, sorting and the page survive a copied URL", async ({ page, context }) => {
+  await page.goto("/tasks");
   const table = page.getByRole("table", { name: "Tasks" });
-  await expect(table).toBeVisible();
-  await expect(page.locator("html")).toHaveClass(testInfo.project.name === "dark" ? /\bdark\b/ : /^(?!.*\bdark\b)/);
-  await expect(table.getByRole("row")).toHaveCount(3);
-  // The layout must give the content room: a collapsed container is a design bug.
-  const box = await table.boundingBox();
-  expect(box?.width ?? 0).toBeGreaterThan(300);
+  await expect(bodyRows(table)).toHaveCount(25);
+  await expect(page.getByText("120 rows")).toBeVisible();
 
-  await page.getByRole("button", { name: "New task" }).click();
-  const dialog = page.getByRole("dialog", { name: "New task" });
-  await dialog.getByRole("button", { name: "Add task" }).click();
-  await expect(dialog.getByRole("alert")).toHaveText("Enter a title");
-  await expectAccessible(page);
+  await page.getByRole("button", { name: /^Status/ }).first().click();
+  await page.getByRole("menuitemcheckbox", { name: /In progress/ }).click();
+  await expectAccessible(page, "filter menu open");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /^Estimate/ }).click();
+  await page.getByRole("button", { name: /^Estimate/ }).click();
+  await expect(page.getByRole("columnheader", { name: /Estimate/ })).toHaveAttribute("aria-sort", /ascending|descending/);
+  await page.getByRole("combobox", { name: "Rows per page" }).click();
+  await page.getByRole("option", { name: "10", exact: true }).click();
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(page).toHaveURL(/page=2/);
 
-  await dialog.getByLabel("Title").fill("Review the prototype");
-  await dialog.getByRole("button", { name: "Add task" }).click();
-  await expect(dialog).toBeHidden();
-  await expect(table.getByRole("row")).toHaveCount(4);
-  await expect(table).toContainText("Review the prototype");
-  await expect(page.getByText("Task added")).toBeVisible();
-
-  await expectAccessible(page);
+  await expect(bodyRows(table)).toHaveCount(10); // rows of the previous page have left
+  const url = page.url();
+  const sort = await page.getByRole("columnheader", { name: /Estimate/ }).getAttribute("aria-sort");
+  const firstCodes = await bodyRows(table).locator("td:nth-child(2)").allInnerTexts();
+  const copy = await context.newPage();
+  await copy.goto(url);
+  const copied = copy.getByRole("table", { name: "Tasks" });
+  await expect(bodyRows(copied)).toHaveCount(10);
+  expect(await bodyRows(copied).locator("td:nth-child(2)").allInnerTexts()).toEqual(firstCodes);
+  await expect(copy.getByRole("columnheader", { name: /Estimate/ })).toHaveAttribute("aria-sort", sort ?? "");
+  await expect(copy.getByRole("button", { name: /^Status/ }).first()).toContainText("In progress");
+  await expectAccessible(copy, "restored view");
 });
 
-test("the mode toggle switches the colour mode for the session", async ({ page }, testInfo) => {
-  await page.goto("/");
-  const html = page.locator("html");
-  const dark = /\bdark\b/;
-  const light = /^(?!.*\bdark\b)/;
-  // The project's colour scheme is the system preference the app starts from.
-  const startsDark = testInfo.project.name === "dark";
-  await page.getByRole("button", { name: startsDark ? "Switch to light mode" : "Switch to dark mode" }).click();
-  await expect(html).toHaveClass(startsDark ? light : dark);
+test("search text with reserved characters is kept exactly", async ({ page }) => {
+  await page.goto("/tasks");
+  const text = "R&D 100% #1 ? a/b";
+  await page.getByRole("searchbox", { name: "Search tasks" }).fill(text);
+  await expect(page).toHaveURL(/q=/);
+  await expect(page.getByText("No results")).toBeVisible();
+  await expectAccessible(page, "no results");
   await page.reload();
-  await expect(page.getByRole("button", { name: startsDark ? "Switch to dark mode" : "Switch to light mode" })).toBeVisible();
-  await expect(html).toHaveClass(startsDark ? light : dark);
-  await expectAccessible(page);
+  await expect(page.getByRole("searchbox", { name: "Search tasks" })).toHaveValue(text);
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.getByText("120 rows")).toBeVisible();
 });
 
-// Freeze every animation and transition at its start (Chromium DevTools protocol), so the
-// first frame of an enter animation can be read.
-async function freezeAnimations(page: Page) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Animation.enable");
-  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
-  // let them run again, so that the test can end with its accessibility scan
-  return () => cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
-}
+test("an outdated URL falls back to valid defaults", async ({ page }) => {
+  await page.goto("/tasks?status=%5B%22archived%22%5D&page=40&size=7&sort=-colour");
+  await expect(page.getByText("120 rows")).toBeVisible();
+  await expect(page.getByText("Page 1 of 5")).toBeVisible();
+  await expect(page).toHaveURL(/\/tasks$/);
+});
 
-// [scaleX, skewY, skewX, scaleY, translateX, translateY] of the computed transform
-// (a 3D matrix is reduced to these six values).
-async function matrix(locator: Locator): Promise<number[]> {
-  const transform = await locator.evaluate((element) => getComputedStyle(element).transform);
-  if (transform === "none") return [1, 0, 0, 1, 0, 0];
-  const values = transform.replace(/^matrix(3d)?\(|\)$/g, "").split(",").map(Number);
-  if (transform.startsWith("matrix3d")) {
-    return [values[0], values[1], values[4], values[5], values[12], values[13]].map((v) => v ?? Number.NaN);
-  }
-  return values;
-}
+test("selected tasks are deleted after a confirmation and the result is announced", async ({ page }) => {
+  await page.goto("/tasks");
+  const boxes = page.getByRole("checkbox", { name: /^Select TSK-/ });
+  await boxes.nth(0).click();
+  await boxes.nth(1).click();
+  const bar = page.getByRole("toolbar", { name: "Actions for the selected rows" });
+  await expect(bar).toContainText("2 selected");
+  await expectAccessible(page, "bulk action bar");
+  await bar.getByRole("button", { name: "Delete" }).click();
+  const dialog = page.getByRole("alertdialog", { name: "Delete 2 tasks?" });
+  await expect(dialog).toBeVisible();
+  await expectAccessible(page, "confirmation open");
+  await dialog.getByRole("button", { name: "Delete 2 tasks" }).click();
+  await expect(page.getByText("2 tasks deleted")).toBeVisible();
+  await expect(page.getByText("118 rows")).toBeVisible();
+  await expect(bar).toBeHidden();
+});
 
-async function openDialogAndToast(page: Page) {
-  await page.goto("/");
-  await expect(page.getByRole("table", { name: "Tasks" })).toBeVisible();
-  const resume = await freezeAnimations(page);
-  await page.getByRole("button", { name: "New task" }).click();
-  return { dialog: page.getByRole("dialog", { name: "New task" }), resume };
-}
+test("numbers are end-aligned with tabular figures (E3, UX-TABLE-03)", async ({ page }) => {
+  await page.goto("/tasks");
+  const cell = page.getByRole("table", { name: "Tasks" }).locator("tbody tr").first().locator("td").nth(7);
+  await expect(cell).toHaveCSS("text-align", "right");
+  await expect(cell.locator("span")).toHaveCSS("font-variant-numeric", "tabular-nums");
+});
 
-test.describe("motion", () => {
-  test("with motion, the dialog scales in and the toast slides in (control for the reduced-motion test)", async ({ page }) => {
-    const { dialog, resume } = await openDialogAndToast(page);
-    const [scale] = await matrix(dialog);
-    expect(scale).toBeLessThan(1);
-
-    await dialog.getByLabel("Title").fill("Check motion");
-    await dialog.getByRole("button", { name: "Add task" }).click();
-    const toast = page.locator('[data-slot="toast"]').filter({ hasText: "Task added" });
-    await expect(toast).toBeAttached();
-    const [, , , , , y] = await matrix(toast);
-    expect(y).toBeGreaterThan(0);
-
-    await resume();
-    await expectAccessible(page);
+test.describe("in Polish", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => window.localStorage.setItem("locale", "pl"));
   });
 
-  test.describe("with reduced motion", () => {
-    test.use({ reducedMotion: "reduce" });
-
-    test("dialog and toast open without moving", async ({ page }) => {
-      const { dialog, resume } = await openDialogAndToast(page);
-      expect(await matrix(dialog)).toEqual([1, 0, 0, 1, 0, 0]);
-
-      await dialog.getByLabel("Title").fill("Check reduced motion");
-      await dialog.getByRole("button", { name: "Add task" }).click();
-      const toast = page.locator('[data-slot="toast"]').filter({ hasText: "Task added" });
-      await expect(toast).toBeAttached();
-      const [, , , , x, y] = await matrix(toast);
-      expect([x, y]).toEqual([0, 0]);
-
-      await resume();
-      await expectAccessible(page);
-    });
+  test("the table's texts and formats are Polish", async ({ page }) => {
+    await page.goto("/tasks?size=10");
+    await expect(page.getByText("120 wierszy")).toBeVisible();
+    await expect(page.getByText("Strona 1 z 12")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Następna strona" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "pl");
+    await expect(page.getByRole("table", { name: "Tasks" }).locator("tbody tr").first().locator("td").nth(6)).toHaveText(/\d{1,2} (sty|lut|mar|kwi|maj|cze|lip|sie|wrz|paź|lis|gru) \d{4}/);
+    await expectAccessible(page, "Polish table");
   });
 });

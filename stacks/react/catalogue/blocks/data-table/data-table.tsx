@@ -9,11 +9,11 @@ import {
   type ColumnVisibilityState,
   useTable,
 } from "@tanstack/react-table";
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { MotionProvider } from "@/components/ui/motion";
+import { MotionProvider, useMove } from "@/components/ui/motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { exit, spring } from "@/styles/motion";
@@ -130,6 +130,8 @@ function useServerPage<TData extends RowData>(fetchPage: ((query: TableQuery) =>
 export function DataTable<TData extends RowData, TFilter extends string = never>(props: DataTableProps<TData, TFilter>) {
   const { label, columns, search, getRowId, rowLabel, filters, searchPlaceholder, selection, empty, actions } = props;
   const t = useMessages();
+  const move = useMove();
+  const reduceMotion = useReducedMotion();
   const [url, setUrl] = useUrlState(search);
   // The selection belongs to one query: a new query starts a new selection, so bulk actions never
   // act on rows the user cannot see.
@@ -275,10 +277,10 @@ export function DataTable<TData extends RowData, TFilter extends string = never>
           <MotionRow
             key={row.id}
             data-state={row.getIsSelected() ? "selected" : undefined}
-            layout="position"
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, x: 24, transition: exit }}
+            layout={reduceMotion ? false : "position"}
+            initial={{ opacity: 0, ...move({ y: -8 }) }}
+            animate={{ opacity: 1, ...move({ y: 0 }) }}
+            exit={{ opacity: 0, ...move({ x: 24 }), transition: exit }}
             transition={spring.small}
           >
             {row.getVisibleCells().map((cell) => (

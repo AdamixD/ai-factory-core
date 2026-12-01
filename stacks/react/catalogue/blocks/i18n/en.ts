@@ -12,7 +12,6 @@ export const en = {
     toggleSidebar: "Toggle sidebar",
     breadcrumbs: "Breadcrumbs",
     switchContext: "Switch workspace",
-    account: "Account",
     navigation: "Navigation",
     skipToContent: "Skip to main content",
   },

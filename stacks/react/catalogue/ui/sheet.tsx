@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import {
   MotionProvider,
   PopupOpenProvider,
+  useMove,
   usePopupIsOpen,
   usePopupOpen,
 } from "@/components/ui/motion"
@@ -85,6 +86,7 @@ function SheetContent({
   showCloseButton?: boolean
 }) {
   const open = usePopupIsOpen()
+  const move = useMove()
   return (
     <MotionProvider>
       <AnimatePresence>
@@ -100,9 +102,9 @@ function SheetContent({
         )}
         render={
           <m.div
-            initial={{ opacity: 0, ...SHEET_OFFSET[side] }}
-            animate={{ opacity: 1, x: 0, y: 0 }}
-            exit={{ opacity: 0, ...SHEET_OFFSET[side], transition: { ...exit, opacity: { duration: duration.fast, ease: easing.exit, delay: duration.instant } } }}
+            initial={{ opacity: 0, ...move(SHEET_OFFSET[side]) }}
+            animate={{ opacity: 1, ...move({ x: 0, y: 0 }) }}
+            exit={{ opacity: 0, ...move(SHEET_OFFSET[side]), transition: { ...exit, opacity: { duration: duration.fast, ease: easing.exit, delay: duration.instant } } }}
             transition={{ ...spring.surface, opacity: { duration: duration.fast, ease: easing.enter } }}
           />
         }

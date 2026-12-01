@@ -1,6 +1,6 @@
 --- a/ui/alert-dialog.tsx
 +++ b/ui/alert-dialog.tsx
-@@ -3,11 +3,35 @@
+@@ -3,11 +3,36 @@
  import * as React from "react"
  import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog"
  import { cn } from "cn"
@@ -11,6 +11,7 @@
 +import {
 +  MotionProvider,
 +  PopupOpenProvider,
++  useMove,
 +  usePopupIsOpen,
 +  usePopupOpen,
 +} from "@/components/ui/motion"
@@ -38,7 +39,7 @@
  }
  
  function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
-@@ -30,9 +54,17 @@
+@@ -30,9 +55,17 @@
      <AlertDialogPrimitive.Backdrop
        data-slot="alert-dialog-overlay"
        className={cn(
@@ -57,11 +58,12 @@
        {...props}
      />
    )
-@@ -45,19 +77,34 @@
+@@ -45,19 +78,35 @@
  }: AlertDialogPrimitive.Popup.Props & {
    size?: "default" | "sm"
  }) {
 +  const open = usePopupIsOpen()
++  const move = useMove()
    return (
 -    <AlertDialogPortal>
 +    <MotionProvider>
@@ -79,9 +81,9 @@
          )}
 +        render={
 +          <m.div
-+            initial={{ opacity: 0, scale: 0.94, y: 8 }}
-+            animate={{ opacity: 1, scale: 1, y: 0 }}
-+            exit={{ opacity: 0, scale: 0.97, y: 4, transition: exit }}
++            initial={{ opacity: 0, ...move({ scale: 0.94, y: 8 }) }}
++            animate={{ opacity: 1, ...move({ scale: 1, y: 0 }) }}
++            exit={{ opacity: 0, ...move({ scale: 0.97, y: 4 }), transition: exit }}
 +            transition={spring.surface}
 +          />
 +        }

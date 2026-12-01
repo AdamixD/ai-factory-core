@@ -743,7 +743,6 @@
         "mode-toggle",
         "motion",
         "navigation",
-        "separator",
         "sidebar",
         "styles",
         "theme-provider",
@@ -830,9 +829,13 @@
       "description": "Router adapters: typed Link, useUrlState and routeSearch (page state in the URL), useRouteParams, useCrumbs, useLeaveGuard; features never import the router.",
       "dependencies": [
         "@tanstack/react-router",
+        "class-variance-authority",
+        "cn",
         "zod"
       ],
-      "registryDependencies": [],
+      "registryDependencies": [
+        "button"
+      ],
       "files": [
         {
           "path": "blocks/navigation.tsx",

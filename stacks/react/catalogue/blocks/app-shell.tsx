@@ -20,8 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ModeToggle } from "@/components/ui/mode-toggle";
-import { MotionProvider } from "@/components/ui/motion";
-import { Separator } from "@/components/ui/separator";
+import { MotionProvider, useMove } from "@/components/ui/motion";
 import {
   Sidebar,
   SidebarContent,
@@ -147,7 +146,7 @@ function ContextSwitcher({ context, contexts, onContextChange }: Pick<AppShellPr
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<SidebarMenuButton size="lg" aria-label={`${t.shell.switchContext}: ${context.name}`} />}>
+          <DropdownMenuTrigger render={<SidebarMenuButton size="lg" />}>
             <ContextBadge context={context} />
             <ChevronsUpDownIcon className="ml-auto text-muted-foreground" />
           </DropdownMenuTrigger>
@@ -169,7 +168,6 @@ function ContextSwitcher({ context, contexts, onContextChange }: Pick<AppShellPr
 }
 
 function AccountMenu({ account }: { account: ShellAccount }) {
-  const t = useMessages();
   const person = (
     <>
       <Avatar className="size-8">
@@ -185,7 +183,7 @@ function AccountMenu({ account }: { account: ShellAccount }) {
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<SidebarMenuButton size="lg" aria-label={`${t.shell.account}: ${account.name}`} />}>
+          <DropdownMenuTrigger render={<SidebarMenuButton size="lg" />}>
             {person}
             <ChevronsUpDownIcon className="ml-auto text-muted-foreground" />
           </DropdownMenuTrigger>
@@ -240,8 +238,11 @@ function Navigation({ nav }: { nav: NavGroup[] }) {
 function Crumbs() {
   const t = useMessages();
   const crumbs = useCrumbs();
+  if (!crumbs.length) return null;
   return (
-    <Breadcrumb aria-label={t.shell.breadcrumbs}>
+    <>
+      <span aria-hidden className="mr-1 h-4 w-px shrink-0 bg-border" />
+      <Breadcrumb aria-label={t.shell.breadcrumbs}>
       <BreadcrumbList>
         {crumbs.map((crumb, index) => (
           <Fragment key={crumb.path}>
@@ -256,7 +257,8 @@ function Crumbs() {
           </Fragment>
         ))}
       </BreadcrumbList>
-    </Breadcrumb>
+      </Breadcrumb>
+    </>
   );
 }
 
@@ -271,6 +273,7 @@ function useDocumentTitle(appName: string) {
 export function AppShell({ appName, context, contexts, onContextChange, nav, account, actions, children }: AppShellProps) {
   const t = useMessages();
   const path = useCurrentPath();
+  const move = useMove();
   useDocumentTitle(appName);
   return (
     <SidebarProvider>
@@ -295,7 +298,6 @@ export function AppShell({ appName, context, contexts, onContextChange, nav, acc
       <SidebarInset id="main-content" tabIndex={-1} className="outline-none">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
           <SidebarTrigger className="-ml-1" aria-label={t.shell.toggleSidebar} />
-          <Separator orientation="vertical" className="mr-1 data-vertical:h-4" />
           <Crumbs />
           <div className="ml-auto flex items-center gap-1">
             {actions}
@@ -306,8 +308,8 @@ export function AppShell({ appName, context, contexts, onContextChange, nav, acc
           <m.div
             key={path}
             className="flex flex-1 flex-col p-6"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0, ...move({ y: 8 }) }}
+            animate={{ opacity: 1, ...move({ y: 0 }) }}
             transition={spring.small}
           >
             {children}

@@ -5,7 +5,7 @@ import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { MotionProvider } from "@/components/ui/motion";
+import { MotionProvider, useMove } from "@/components/ui/motion";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toast";
 import { exit, spring } from "@/styles/motion";
@@ -37,6 +37,7 @@ export function BulkActionBar<TData extends RowData>({
   onClear: () => void;
 }) {
   const t = useMessages();
+  const move = useMove();
   const [asking, setAsking] = useState<BulkAction<TData> | null>(null);
   const [running, setRunning] = useState(false);
 
@@ -65,9 +66,9 @@ export function BulkActionBar<TData extends RowData>({
               role="toolbar"
               aria-label={t.table.bulkActions}
               className="pointer-events-auto flex items-center gap-1 rounded-xl border bg-popover p-1.5 pl-3 text-popover-foreground shadow-lg"
-              initial={{ opacity: 0, y: 16, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 12, scale: 0.98, transition: exit }}
+              initial={{ opacity: 0, ...move({ y: 16, scale: 0.96 }) }}
+              animate={{ opacity: 1, ...move({ y: 0, scale: 1 }) }}
+              exit={{ opacity: 0, ...move({ y: 12, scale: 0.98 }), transition: exit }}
               transition={spring.small}
             >
               <span className="tabular-nums" aria-live="polite">
