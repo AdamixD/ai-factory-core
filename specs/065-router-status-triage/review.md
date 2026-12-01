@@ -153,9 +153,19 @@ Axes: spec, standards
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R10-1 | P1 | spec | scripts/factory_status.py:327 | FR-009, FR-004 | `not-in-roadmap` needs `roadmap.present`: a product `feat/` branch without `docs/roadmap.md` gets step `specify` with no gate and no `af-roadmap`; no test. | open |
-| R10-2 | P2 | spec | scripts/factory_status.py:355 | FR-003 | Without a merge base, `next` is still `git fetch origin <base>`, which does not open the gate whose reason says `git fetch --unshallow`; status.md repeats the single remedy. | open |
-| R10-3 | P3 | spec | specs/065-router-status-triage/plan.md:99 | – | The plan's `no-base` and `base-missing` rows lack the missing merge base case. | open |
-| R10-4 | P3 | spec | scripts/factory_status.py:48 | – | `FAILED` includes `ERROR`; the plan's check summary does not list it. | open |
+| R10-1 | P1 | spec | scripts/factory_status.py:327 | FR-009, FR-004 | `not-in-roadmap` needs `roadmap.present`: a product `feat/` branch without `docs/roadmap.md` gets step `specify` with no gate and no `af-roadmap`; no test. | fixed in `4c62a99` |
+| R10-2 | P2 | spec | scripts/factory_status.py:355 | FR-003 | Without a merge base, `next` is still `git fetch origin <base>`, which does not open the gate whose reason says `git fetch --unshallow`; status.md repeats the single remedy. | fixed in `4c62a99` |
+| R10-3 | P3 | spec | specs/065-router-status-triage/plan.md:99 | – | The plan's `no-base` and `base-missing` rows lack the missing merge base case. | fixed in `3c823da` |
+| R10-4 | P3 | spec | scripts/factory_status.py:48 | – | `FAILED` includes `ERROR`; the plan's check summary does not list it. | fixed in `3c823da` |
 
 Verdict: blocked
+
+## Round 11 – 2026-12-01 – `3c823da`
+
+Axes: spec, standards
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R11-1 | P3 | spec | docs/adr/ADR-0033-router-as-a-thin-dispatcher-with-state-from-factory-status.md:58 | – | ADR-0033's list of fact gates names "a base branch missing locally" but not the missing merge base case that `base-missing` also covers since round 9. | open |
+
+Verdict: pass with remarks
