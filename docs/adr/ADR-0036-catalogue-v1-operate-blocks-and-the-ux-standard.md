@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-01
-decision-date:
+decision-date: 2026-12-01
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -102,6 +102,9 @@ and the aesthetic rules of the identity were implicit.
 - Bad: behaviour depends on each team reading the guide.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-01 after the implementation merged in #69
+  (issue #63). The Polish dictionary is UI data in its own language under constitution
+  VIII (amended to 1.2.0 with this acceptance).
 - Amends ADR-0031 (catalogue directories, item types and protected files) and ADR-0032 (the
   motion scope broadened within its boundary – motion only inside the catalogue – and the two
   layout animations: the sidebar's width and the toast stack's height).

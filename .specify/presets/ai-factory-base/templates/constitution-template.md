@@ -61,7 +61,8 @@ customises only its local layer (`.factory/local/`). A guardrail with severity
 ### VIII. Decisions Recorded, English, Attributed, Reviewable
 Architecturally significant decisions are ADRs in `docs/adr/` (MADR 4.0, the
 `af-adr` skill); a new ADR is `proposed` and only the owner changes its status.
-Everything in the repository is in English except `docs/sources/**`. Commits and
+What the repository writes is in English; data in another language keeps its
+language: `docs/sources/**`, UI translations and verbatim quotes of people. Commits and
 pull request titles follow Conventional Commits with the issue number
 (`feat: #12 …`); changes made with an AI agent carry `Co-Authored-By`. All
 changes reach `develop` and `main` through pull requests merged by the merge

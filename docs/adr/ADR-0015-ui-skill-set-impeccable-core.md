@@ -1,10 +1,10 @@
 ---
-status: accepted
+status: superseded
 date: 2026-11-28
 decision-date: 2026-11-28
 deciders: Adam Dąbkowski
 supersedes:
-superseded-by:
+superseded-by: ADR-0037
 ---
 # ADR-0015 UI skill set – Impeccable as the core, ui-ux-pro-max as an option
 

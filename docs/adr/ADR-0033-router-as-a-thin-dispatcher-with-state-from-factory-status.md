@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-01
-decision-date:
+decision-date: 2026-12-01
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -104,6 +104,8 @@ needs a model.
 - Bad: products do not contain the generator; it would need its own distribution.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-01 after the implementation merged in #68
+  (issue #65) and served the router and status of #69 and #71.
 - Issue #65, spec `specs/065-router-status-triage/`; decisions by the maintainer
   on 2026-11-30 (scenario review in the design vault) and in feature grilling on
   2026-12-01.

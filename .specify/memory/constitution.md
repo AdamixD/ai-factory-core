@@ -1,8 +1,11 @@
 <!--
 Sync Impact Report
-- Version: 1.0.0 → 1.1.0 (MINOR: lean exception in principle I, ADR-0019)
-- Modified principles: I (documentation-only changes skip the Spec Kit artefacts;
-  every other change runs every step; CI check `Spec artefacts`, NFR-08)
+- Version: 1.1.0 → 1.2.0 (MINOR: data in another language in principle VIII)
+- Modified principles: VIII (what the repository writes is in English; UI
+  translations, verbatim quotes and source material keep their language;
+  ADR-0023, ADR-0036, ADR-0037)
+- Templates requiring updates: none
+- Earlier: 1.0.0 → 1.1.0 (MINOR: lean exception in principle I, ADR-0019)
 - Templates requiring updates: none (Spec Kit templates unchanged)
 - Earlier: 0.0.0 → 1.0.0 initial ratification (principles I–VIII)
 - Follow-up: rules format and contracts directory (decision F0.6) will amend Principle VI
@@ -61,7 +64,11 @@ ADR starts as `proposed`; only the owner changes its status. Old ADRs are not
 rewritten – they are superseded.
 
 ### VIII. English, Attributed, Reviewable
-Everything in this repository (code, docs, skills, commits) is in English.
+Everything this repository writes (code, docs, skills, commits) is in English.
+Content that is data in another language keeps its language: translations of the
+user interface, verbatim quotes of people (such as the maintainer's override
+reasons) and material that stands for a source in another language (ADR-0023,
+ADR-0036, ADR-0037).
 Commits follow Conventional Commits with the issue number in the subject; changes
 made with an AI agent carry `Co-Authored-By` and the pull request footer.
 All changes reach `develop` and `main` through pull requests.
@@ -86,4 +93,4 @@ and bump the version: MAJOR for removed or redefined principles, MINOR for new
 principles or sections, PATCH for wording. Reviewers verify compliance on every
 pull request.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-29
+**Version**: 1.2.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-01

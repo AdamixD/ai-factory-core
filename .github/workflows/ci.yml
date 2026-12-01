@@ -25,6 +25,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false   # dependencies are pinned in `uv run --with`; no lock file to key a cache
       - name: Compare installed Spec Kit with the pinned upstream
         run: python3 scripts/ci/check_speckit_drift.py
 
@@ -103,6 +105,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false   # dependencies are pinned in `uv run --with`; no lock file to key a cache
       - name: Generator tests
         run: uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest discover -s generator/tests -t generator
       - name: Agent files match policies and skills (factory sync --check, ADR-0017)
@@ -124,6 +128,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false   # dependencies are pinned in `uv run --with`; no lock file to key a cache
       - name: factory init creates a product with Spec Kit at the pin (FR-11)
         run: uv run generator/factory_init.py --product smoke --ui none "$RUNNER_TEMP/ai-factory-smoke"
       - name: The product passes its own checks
@@ -243,6 +249,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false   # dependencies are pinned in `uv run --with`; no lock file to key a cache
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: stacks/react/template/.nvmrc

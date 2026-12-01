@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-01
-decision-date:
+decision-date: 2026-12-01
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -91,6 +91,8 @@ keeps the router a dispatcher (ADR-0033).
 - Bad: the router starts doing work and grows; its evals mix two jobs.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-01 after the implementation merged in #68
+  (issue #65); the catalogue state defects of #70 take this path.
 - Issue #65, spec `specs/065-router-status-triage/`; decisions by the maintainer
   on 2026-11-30 (scenario review in the design vault) and in feature grilling on
   2026-12-01.

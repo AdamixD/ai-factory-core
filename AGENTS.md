@@ -43,10 +43,10 @@ through `af-triage` (ADR-0034).
   `stacks/react/catalogue/README.md`, then regenerate
   `stacks/react/catalogue/styles/tokens.css` and `motion.ts` and run the template
   smoke. A product never edits its copy; it requests the change here.
-- Test files that stand for source material (for example `skills/af-intake/evals/`)
-  may be Polish: the language exception of ADR-0023. The Polish dictionary of the
-  catalogue blocks (`stacks/react/catalogue/blocks/i18n/pl.ts`) is Polish too: product UI
-  data, a second exception recorded in ADR-0036.
+- Data in another language keeps its language (constitution VIII): test files that stand
+  for source material (for example `skills/af-intake/evals/`, ADR-0023), the Polish
+  dictionary of the catalogue blocks (`stacks/react/catalogue/blocks/i18n/pl.ts`, ADR-0036)
+  and override reasons quoted verbatim (ADR-0037).
 - Changes go through Spec Kit, every step: specify → clarify → plan → tasks →
   analyze → implement, on a branch `<type>/<issue>-<slug>` from `develop`; the new
   spec directory has `spec.md`, `plan.md` and `tasks.md`. Lean path (ADR-0019): a
@@ -72,7 +72,7 @@ through `af-triage` (ADR-0034).
   A change to the catalogue, the template's UI files or `design/` gets axis `ui` on
   screenshots, and a visual change needs new baselines from CI or the pinned container
   (`docs/runbooks/visual-baselines.md`, FR-24, ADR-0037). Override reasons are quoted
-  verbatim in the maintainer's language (a language exception of ADR-0037).
+  verbatim in the maintainer's language (constitution VIII, ADR-0037).
 - Update `docs/` in the same pull request as the change; cite requirement and ADR IDs.
 - New ADRs are `proposed`; never change an ADR's status yourself.
 - Commits and pull request titles: Conventional Commits with the issue number
