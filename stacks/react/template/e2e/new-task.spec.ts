@@ -56,4 +56,10 @@ test("a valid task is created and the list shows it", async ({ page }) => {
   await expect(page.getByText("Task created")).toBeVisible();
   await expect(page.getByText("121 rows")).toBeVisible();
   await checkState(page, "after create");
+  // TEMPORARY diagnostic (spec 061 review R4-2): what is hovered and focused in the container.
+  console.log("R4-2", await page.evaluate(() => ({
+    hovered: Array.from(document.querySelectorAll(":hover")).map((e) => `${e.tagName}.${e.className}`.slice(0, 80)),
+    focused: `${document.activeElement?.tagName} ${document.activeElement?.getAttribute("aria-label") ?? ""} ${document.activeElement?.textContent?.slice(0, 40)}`,
+    row: (() => { const r = Array.from(document.querySelectorAll("tbody tr")).find((x) => x.textContent?.includes("TSK-1012")); return r ? `${r.getAttribute("data-state")} ${r.getAttribute("style")} ${getComputedStyle(r).backgroundColor} ${r.matches(":hover")} ${r.matches(":focus-within")}` : "none"; })(),
+  })));
 });
