@@ -38,7 +38,9 @@ A stack package is `stacks/<name>/` with `stack.yaml` (`schema`, `directory`, `u
 the directory). `uv run generator/stack_smoke.py --stack <name> <product>` runs the
 `smoke:` commands in `<product>/<directory>` and stops at the first failure. CI
 `Template smoke` creates a product with `--ui web --stack react --skip-speckit`
-and runs them (Node from the template's `.nvmrc`, Chromium for Playwright).
+and runs them (Node from the template's `.nvmrc`) in the Playwright container pinned by digest with
+`AF_BASELINES=1`, so the end-to-end tests also compare every checked state with its Linux baseline
+(see "UI review and quality gates" below).
 
 ### Stack `react` pins (research 2026-11-30, vault "Wersje narzędzi stacku react"; catalogue v1 pins: vault research of 2026-12-01 on TanStack Table, motion, the form libraries and TanStack Router)
 Exact versions in `stacks/react/template/package.json` and `package-lock.json`;

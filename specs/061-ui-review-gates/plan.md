@@ -198,6 +198,12 @@ Re-checked after design: no change.
   tooltip arrow, glyph edges); with the maintainer's consent the comparison allows a per-pixel
   threshold of 1 % and at most 25 pixels per capture. A popup hands the focus back after its exit
   animation, so the tests wait for the focus before the next step (activity, tasks, catalogue).
+- Control series at `6bdd4d5` (2026-12-01): one run of five failed on about 200 pixels of a
+  blurred popup shadow, invisible to the eye. Within the maintainer's consent to loosen the
+  thresholds slightly for noise only, the limit is 250 pixels per capture (0.02 %) at 1 % per
+  pixel: a hovered button, a token or a spacing change is a thousand pixels or more; a one-digit
+  text change may stay under it and is caught by the tests' text assertions. A test checks that
+  `checkState` pauses open toasts (settings saved, toast still shown 6 s later).
 
 ## Design
 

@@ -17,4 +17,8 @@ test("settings are saved after a change", async ({ page }) => {
   await expect(page.getByText("Changes saved")).toBeVisible();
   await expect(save).toBeDisabled();
   await checkState(page, "settings saved");
+  // checkState pauses open toasts (Base UI closes one after 5 s), so a slow capture cannot catch
+  // it leaving: the toast is still there well after its timeout.
+  await page.waitForTimeout(6_000);
+  await expect(page.getByText("Changes saved")).toBeVisible();
 });
