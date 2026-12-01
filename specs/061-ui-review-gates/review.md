@@ -141,7 +141,7 @@ Axes: spec, standards, ui
 | R6-2 | P2 | spec | stacks/react/template/playwright.config.ts:22 | SC-003 | No recorded check that a one-token change fails the comparison in core CI (R5-4). | fixed in `daf9dbd` |
 | R6-3 | P2 | ui | stacks/react/template/playwright.config.ts:22 | SC-003, FR-006 | 250 pixels per capture let a one-digit change pass the visual comparison; the plan records the trade-off and the text assertions (R5-5). | open |
 | R6-4 | P2 | ui | stacks/react/template/e2e/tasks.spec.ts:79 | SC-003, UX-TABLE-02 | "after delete" and "outdated URL defaults" end partway down the table; the asserted footer is not in their baselines (R5-6). | open |
-| R6-5 | P2 | standards | stacks/react/managed/ci.yml:92 | – | The re-render step swallows its own failure (`|| true`, `if-no-files-found: ignore`); a missing `baselines` artefact has no explanation. | open |
+| R6-5 | P2 | standards | stacks/react/managed/ci.yml:92 | – | The re-render step swallows its own failure (`\|\| true`, `if-no-files-found: ignore`); a missing `baselines` artefact has no explanation. | open |
 | R6-6 | P2 | spec | specs/061-ui-review-gates/evals-results.md:15 | SC-002, SC-001 | SC-002 rests on one run of one case; en-clean not rerun (R5-8). | open |
 | R6-7 | P2 | ui | stacks/react/template/e2e/__screenshots__/states.spec.ts/tasks-loading-light.png | UX-STATE-03 | "0 rows / Page 1 of 1" while loading (R5-9; #70). | open |
 | R6-8 | P2 | ui | stacks/react/template/e2e/__screenshots__/states.spec.ts/settings-error-dark.png | UX-STATE-04 | "Your filters are kept." on settings (R5-10; #70). | open |
