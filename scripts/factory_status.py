@@ -16,7 +16,8 @@ Never writes. Deterministic: the same repository and the same GitHub answers
 give the same output. Exit code 0 when the state was read (closed gates are
 data, not errors), 2 when DIR is not a git repository with a profile.
 Standard library only; products receive this file as a managed copy and import
-check_roadmap.py and check_review_record.py from scripts/ci/ next to it.
+check_roadmap.py, check_review_record.py and check_spec_artifacts.py from
+scripts/ci/ next to it (all three managed), so the router and CI share their rules.
 """
 
 from __future__ import annotations
@@ -137,26 +138,40 @@ def read_requirements() -> dict:
     return {"accepted": sum(1 for s in statuses if s in ACCEPTED), "proposed": sum(1 for s in statuses if s == "proposed")}
 
 
-def read_branch() -> dict:
+def read_branch() -> tuple[dict, "BranchContext"]:
     symbolic = subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], capture_output=True, text=True)
     name = symbolic.stdout.strip() if symbolic.returncode == 0 else None  # None: detached
     head = git("rev-parse", "--short", "HEAD") if git_ok("rev-parse", "--verify", "--quiet", "HEAD") else None
     branch = {"base": None, "changed": None, "head": head, "issue": None, "name": name, "path": None, "type": None,
               "uncommitted": len([line for line in git("status", "--porcelain").splitlines() if line])}
+    context = BranchContext()
     match = BRANCH.match(name or "")
     if match:
         branch["type"], branch["issue"] = match.group(1), int(match.group(2))
         branch["base"] = "main" if branch["type"] == "hotfix" else "develop"
     if branch["type"] and branch["type"] not in ("spike", "sync"):
-        changed = changed_paths(branch["base"])
+        context.base = base_ref(branch["base"])
+        context.start = git("merge-base", context.base, "HEAD") if context.base and git_ok("merge-base", context.base, "HEAD") else None
+        context.existing = path_rules.existing_spec_dirs(context.start) if context.start else set()
+        changed = changed_paths(context.start)
         branch["changed"] = len(changed)
-        if changed:
-            start = merge_base(branch["base"])
-            outside, new_dirs, _ = path_rules.classify(changed, path_rules.existing_spec_dirs(start) if start else set())
-            branch["path"] = "full" if outside or new_dirs else "lean"
+        outside, new_dirs, context.problems = path_rules.classify(changed, context.existing)
+        if outside or new_dirs or context.problems:
+            branch["path"] = "full"
         else:
-            branch["path"] = "lean" if branch["type"] == "docs" else "full"
-    return branch
+            branch["path"] = "lean" if changed or branch["type"] == "docs" else "full"
+    return branch, context
+
+
+class BranchContext:
+    """Facts of one run that the document does not print: base ref, merge base, the base's spec
+    directories and the problems CI `Spec artefacts` will report (computed once per run)."""
+
+    def __init__(self) -> None:
+        self.base: str | None = None
+        self.start: str | None = None
+        self.existing: set[str] = set()
+        self.problems: list[str] = []
 
 
 def base_ref(base: str | None) -> str | None:
@@ -166,31 +181,22 @@ def base_ref(base: str | None) -> str | None:
     return None
 
 
-def merge_base(base: str | None) -> str | None:
-    ref = base_ref(base)
-    return git("merge-base", ref, "HEAD") if ref and git_ok("merge-base", ref, "HEAD") else None
-
-
-def changed_paths(base: str | None) -> list[str]:
+def changed_paths(start: str | None) -> list[str]:
     """Paths the branch's commits change against the merge base: what CI Spec artefacts sees (ADR-0019).
 
     Uncommitted files never change the path; spec artefacts and task checkboxes, by contrast,
     are read from the working tree, so the step follows the files an agent has just written.
     """
-    start = merge_base(base)
     if start is None:
         return []
     return sorted(path for path in git("diff", "--name-only", "--no-renames", start, "HEAD").splitlines() if path)
 
 
-def read_feature(branch: dict) -> dict | None:
+def read_feature(branch: dict, context: BranchContext) -> dict | None:
     if branch["path"] != "full":
         return None
-    base = base_ref(branch["base"])
-    start = merge_base(branch["base"])
-    existing = path_rules.existing_spec_dirs(start) if start else set()
     candidates = sorted(path.as_posix() for path in Path("specs").glob(f"{branch['issue']:03d}-*")
-                        if path.is_dir() and path.as_posix() not in existing) if Path("specs").is_dir() else []
+                        if path.is_dir() and path.as_posix() not in context.existing) if Path("specs").is_dir() else []
     if not candidates:
         return None
     directory = Path(candidates[0])
@@ -200,7 +206,7 @@ def read_feature(branch: dict) -> dict | None:
     return {
         "artefacts": artefacts,
         "directory": directory.as_posix(),
-        "review": read_review(directory / "review.md", base) if artefacts["review"] else None,
+        "review": read_review(directory / "review.md", context.base) if artefacts["review"] else None,
         "tasks": {"done": sum(1 for mark in marks if mark in "xX"), "total": len(marks)},
     }
 
@@ -275,7 +281,7 @@ def checks(rollup: list[dict]) -> str:
 # --- rules -----------------------------------------------------------------
 
 
-def compute_gates(state: dict, items: list) -> list[dict]:
+def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict]:
     gates: list[dict] = []
     sources, roadmap, feature, branch = state["sources"], state["roadmap"], state["feature"], state["branch"]
     if sources and sources["incoming"]:
@@ -286,6 +292,9 @@ def compute_gates(state: dict, items: list) -> list[dict]:
     if roadmap["due"]:
         ids = ", ".join(item["id"] for item in roadmap["due"])
         gates.append(gate("clarification-due", "specify", f"needs-clarification item(s) {ids} reached their decide-at stage"))
+    if context.problems:
+        more = f" (and {len(context.problems) - 1} more)" if len(context.problems) > 1 else ""
+        gates.append(gate("spec-artefacts", "pr", f"CI Spec artefacts will fail: {context.problems[0]}{more}"))
     if branch["type"] == "docs" and branch["path"] == "full":
         gates.append(gate("not-lean", "pr", "a docs/ branch changes paths outside docs/: that takes the full path "
                           "with a spec directory (ADR-0019, CI Spec artefacts)"))
@@ -384,10 +393,10 @@ def collect(offline: bool) -> dict:
         raise NotARepository("not a git repository")
     profile = read_profile()
     stage, roadmap, items = read_roadmap(profile)
-    branch = read_branch()
+    branch, context = read_branch()
     state = {
         "branch": branch,
-        "feature": read_feature(branch),
+        "feature": read_feature(branch, context),
         "github": read_github(branch, offline),
         "profile": profile,
         "requirements": read_requirements(),
@@ -396,7 +405,7 @@ def collect(offline: bool) -> dict:
         "sources": read_sources(profile),
         "stage": stage,
     }
-    state["gates"] = compute_gates(state, items)
+    state["gates"] = compute_gates(state, items, context)
     state["step"], state["next"] = compute_step(state)
     return state
 

@@ -20,10 +20,11 @@ test that is **red** before the fix; NFR-08 applies as to any change.
    the candidate FR rows and their status, or say that none applies.
 2. **Reproduce.** Make the behaviour observable with what already exists: a
    command or an existing test that shows it, or – when nothing in the
-   repository runs it – the exact line of code or configuration that produces it (`file:line`, with the value). Done when you
-   hold the evidence. Without evidence after reasonable attempts, stop: ask for
-   the missing information ([references/defect-spec.md](references/defect-spec.md),
-   "Not reproduced") and create nothing.
+   repository runs it – the exact line of code or configuration that produces
+   it (`file:line`, with the value). Done when you hold the evidence. Without
+   evidence after reasonable attempts, stop: ask for the missing information
+   ([references/defect-spec.md](references/defect-spec.md), "Not reproduced")
+   and create nothing.
 3. **Classify.**
    - **Defect**: an FR that is not `deprecated` requires different behaviour than
      the evidence shows. Name the FR and quote its acceptance criterion.

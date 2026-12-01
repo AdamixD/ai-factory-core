@@ -18,7 +18,7 @@ its definition, and a change of meaning bumps `schema`.
 | `roadmap` | `present`; `errors` (the messages of `check_roadmap.py`); `ready` (Now items in state `ready`: `id`, `issue` number or `null`); `due` (`needs-clarification` items whose `decide-at` stage is at or before Current: `id`, `decide_at`) |
 | `sources` | `registered` (rows of `docs/sources/README.md`), `incoming` (paths under `docs/sources/incoming/`); `null` in core |
 | `requirements` | `accepted` (FR rows `accepted`, `implemented` or `verified`), `proposed` (FR rows) |
-| `branch` | `name` (`null` when detached), `type` and `issue` from `<type>/<issue>-<slug>` (else `null`), `base` (`develop`; `main` for `hotfix`), `head` (short SHA, `null` before the first commit), `uncommitted` (lines of `git status --porcelain`), `changed` (the number of paths the branch's commits change against the merge base) and `path`: `lean` when every such path is under `docs/` (a `docs/` branch without commits yet too), else `full` – what CI `Spec artefacts` sees (ADR-0019); uncommitted files never change `path`; `changed` and `path` are `null` for `spike`, `sync` and without a work branch |
+| `branch` | `name` (`null` when detached), `type` and `issue` from `<type>/<issue>-<slug>` (else `null`), `base` (`develop`; `main` for `hotfix`), `head` (short SHA, `null` before the first commit), `uncommitted` (lines of `git status --porcelain`), `changed` (the number of paths the branch's commits change against the merge base) and `path`: `lean` when every such path is under `docs/` (a `docs/` branch without commits yet too), else `full` – the rule of CI `Spec artefacts` (`classify` in `check_spec_artifacts.py`, ADR-0019); uncommitted files never change `path`; `changed` and `path` are `null` for `spike`, `sync` and without a work branch |
 | `feature` | `null`, or for a branch whose `path` is `full` with a spec directory (read from the working tree, so files just written count) `specs/<issue, 3 digits>-*` that is not on the merge base: `directory`; `artefacts` (`spec`, `plan`, `tasks`, `review`: booleans); `tasks` (`done`, `total` checkboxes of `tasks.md`); `review` (`null` without `review.md`, else `round`, `covers_head`, `blocking`: IDs of open P0/P1 findings of the last round) |
 | `step` | see Steps |
 | `next` | ordered list of `{"run", "why"}`: a skill (`af-*`), a Spec Kit command (`speckit-*`) or a shell command, and one sentence |
@@ -68,6 +68,7 @@ ran (ADR-0019 leaves that to review).
 |---|---|---|
 | `incoming-sources` | `new-work` | a product has files in `docs/sources/incoming/` |
 | `not-lean` | `pr` | a `docs/` branch changes paths outside `docs/` (it needs the full path) |
+| `spec-artefacts` | `pr` | the commits change a spec directory that exists on the base or a file directly under `specs/` (CI `Spec artefacts` will fail) |
 | `roadmap-invalid` | `new-work` | `roadmap.errors` is not empty |
 | `clarification-due` | `specify` | `roadmap.due` is not empty |
 | `not-in-roadmap` | `specify` | a product `feat/` branch whose issue no roadmap item names |
