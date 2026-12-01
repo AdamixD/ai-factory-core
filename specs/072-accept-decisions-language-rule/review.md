@@ -19,7 +19,18 @@ Axes: spec, standards
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | specs/072-accept-decisions-language-rule/spec.md:56 | AC US2/1, AC US2/2, AC US2/3 | The User Story 2 scenarios have no test and no recorded check that the four texts state the same language rule. | open |
-| R2-2 | P3 | spec | speckit/presets/ai-factory-base/templates/constitution-template.md:4 | FR-004 | The template's Sync Impact Report still names preset `ai-factory-base` 0.1.0 (also in the installed copy). | open |
+| R2-1 | P1 | spec | specs/072-accept-decisions-language-rule/spec.md:56 | AC US2/1, AC US2/2, AC US2/3 | The User Story 2 scenarios have no test and no recorded check that the four texts state the same language rule. | fixed in `397b0a8` |
+| R2-2 | P3 | spec | speckit/presets/ai-factory-base/templates/constitution-template.md:4 | FR-004 | The template's Sync Impact Report still names preset `ai-factory-base` 0.1.0 (also in the installed copy). | fixed in `397b0a8` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-01 – `397b0a8`
+
+Axes: spec, standards
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P2 | standards | scripts/tests/test_language_rule.py:41 | – | The kinds-of-data assertions search the whole file, so a text that dropped them from its rule would still pass (the Sync Impact Report and other sections contain the words); limit them to the rule's paragraph. | open |
+| R3-2 | P3 | standards | scripts/tests/test_language_rule.py:37 | – | `TEXTS[:2] + TEXTS[3:]` skips core `AGENTS.md` without saying why; the alternation on line 32 is redundant. | open |
+
+Verdict: pass with remarks
