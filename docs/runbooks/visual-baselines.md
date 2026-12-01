@@ -15,7 +15,10 @@ Locally on macOS the comparison is skipped (`AF_BASELINES` is set only in the co
 axe still runs. CI is the gate.
 
 ## Look first
-Open the failed run's artefact `e2e-results`: for each state, `*-expected.png`, `*-actual.png`
+The job summary of the failed run says, under "Visual baselines", how many new or changed
+images CI rendered or why it rendered none (the tests failed before a screenshot comparison,
+or they fail for another reason than a screenshot). Then open the failed run's artefact
+`e2e-results`: for each state, `*-expected.png`, `*-actual.png`
 and `*-diff.png`. If the change is not intended, fix the code, not the baseline.
 
 ## Take the new baselines from CI (no container runtime needed)
@@ -51,8 +54,9 @@ points to `e2e:accept`. The output is identical to CI's.
 - CI never commits baselines; a person reviews and commits them.
 - A product never changes the baselines of the catalogue showcase
   (`e2e/__screenshots__/catalogue.spec.ts/`); the `Catalogue` job fails. They come with core.
-- The comparison allows rendering noise only: a per-pixel threshold of 1 % and at most 250
-  differing pixels per capture (`playwright.config.ts`). Never raise them to make a run pass;
+- The comparison allows rendering noise only: a per-pixel threshold of 1 % and at most 25
+  differing pixels per capture (`playwright.config.ts`; `checkState` rounds open popups'
+  positions to whole pixels, ai-factory-core #70). Never raise them to make a run pass;
   a difference with a cause in the page or the test is fixed there.
 - A flaky state is a test defect: fix the data (deterministic mocks), the clock (fixed by the
   helper) or the wait, never the comparison. In the container a test that passes only on its

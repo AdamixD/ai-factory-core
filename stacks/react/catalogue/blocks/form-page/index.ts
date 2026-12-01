@@ -9,4 +9,4 @@ export {
   FormTextarea,
   useFormValue,
 } from "./fields";
-export { FormPage, type FormPageProps, FormSection, SettingsPage, type SettingsPageProps, type SubmitResult } from "./form-page";
+export { FormPage, FormPageLoading, type FormPageProps, FormSection, SettingsPage, type SettingsPageProps, type SubmitResult } from "./form-page";

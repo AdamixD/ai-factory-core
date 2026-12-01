@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { LocaleProvider } from "./i18n";
-import { NotFound, RouteError, RoutePending } from "./states";
+import { ErrorState, NotFound, RouteError, RoutePending } from "./states";
 
 // Route-level views of the states block (spec 063 FR-005, edge case "a route-level error thrown
 // while loading": the error view, with retry, inside the shell).
@@ -45,5 +45,17 @@ describe("route views", () => {
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { name: "Report" })).toBeInTheDocument();
     expect(attempts).toBe(2);
+  });
+});
+
+describe("ErrorState", () => {
+  it("says only that the data could not be loaded by default (UX-STATE-04, UX-TEXT-02)", () => {
+    render(
+      <LocaleProvider locale="en">
+        <ErrorState onRetry={() => undefined} />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("The data could not be loaded.");
+    expect(screen.getByRole("alert")).not.toHaveTextContent(/filter/i);
   });
 });

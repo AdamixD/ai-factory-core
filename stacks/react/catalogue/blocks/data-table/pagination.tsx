@@ -1,6 +1,7 @@
 import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMessages } from "../i18n";
 import { PAGE_SIZES, type PageSize } from "./search";
@@ -60,6 +61,23 @@ export function Pagination({ page, pages, size, total, selected, onPage, onSize 
             <ChevronsRightIcon />
           </Button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The footer while the first page loads (UX-STATE-03, UX-TABLE-02): it keeps its place and height
+ * but claims no row count, page or navigation it does not know yet.
+ */
+export function PaginationSkeleton() {
+  return (
+    <div aria-hidden data-slot="pagination-loading" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <Skeleton className="h-4 w-20" />
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <Skeleton className="h-7 w-36" />
+        <Skeleton className="h-4 w-20" />
+        <Skeleton className="h-7 w-31" />
       </div>
     </div>
   );

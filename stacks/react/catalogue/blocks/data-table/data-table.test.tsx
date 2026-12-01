@@ -177,6 +177,15 @@ describe("DataTable in client mode", () => {
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalled();
   });
+
+  it("shows no row count and no paging after a failed load, and says the search and filters are kept", async () => {
+    await show(<DataTable mode="client" data={undefined} error onRetry={() => undefined} {...common()} />, "/?q=report");
+    expect(screen.getByRole("alert")).toHaveTextContent("The data could not be loaded. Your search and filters are kept.");
+    expect(screen.queryByText(/\d+ rows?$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Page \d+ of \d+$/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Next page" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Rows per page" })).not.toBeInTheDocument();
+  });
 });
 
 describe("DataTable in server mode", () => {
@@ -197,6 +206,18 @@ describe("DataTable in server mode", () => {
     answer({ rows: rows.slice(0, 25), total: 60 });
     await waitFor(() => expect(bodyRows()).toHaveLength(25));
     expect(screen.getByRole("table", { name: "Tasks" })).not.toHaveAttribute("aria-busy");
+  });
+
+  it("shows no row count and no paging until the page arrives (UX-STATE-03, UX-TABLE-02)", async () => {
+    let answer: (page: { rows: Row[]; total: number }) => void = () => undefined;
+    const fetchPage = vi.fn(() => new Promise<{ rows: Row[]; total: number }>((resolve) => (answer = resolve)));
+    await show(<DataTable mode="server" fetchPage={fetchPage} {...common()} />);
+    expect(screen.queryByText(/\d+ rows?$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Page \d+ of \d+$/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Next page" })).not.toBeInTheDocument();
+    answer({ rows: rows.slice(0, 25), total: 60 });
+    expect(await screen.findByText("60 rows")).toBeInTheDocument();
+    expect(screen.getByText("Page 1 of 3")).toBeInTheDocument();
   });
 
   it("shows the error state and retries with the same query", async () => {

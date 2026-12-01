@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { useMessages } from "../i18n";
@@ -167,6 +168,10 @@ function useFormPage<TSchema extends z.ZodType<FieldValues, FieldValues>>({ sche
   return { form, formError, focusKey, guard, submit };
 }
 
+// The sticky footer with the page's actions; the loading state keeps the same footer.
+const footerClass =
+  "sticky bottom-0 z-10 -mx-6 flex items-center justify-end gap-2 border-t bg-background/95 px-6 py-3 supports-backdrop-filter:backdrop-blur-sm";
+
 function FormShell({
   form,
   formError,
@@ -194,9 +199,7 @@ function FormShell({
         <form noValidate aria-label={label} onSubmit={onSubmit} className="flex flex-col">
           <ErrorSummary items={items} formError={formError} prefix={prefix} focusKey={focusKey} />
           <PageSections>{children}</PageSections>
-          <div className="sticky bottom-0 z-10 -mx-6 flex items-center justify-end gap-2 border-t bg-background/95 px-6 py-3 supports-backdrop-filter:backdrop-blur-sm">
-            {footer}
-          </div>
+          <div className={footerClass}>{footer}</div>
         </form>
       </FormProvider>
       <LeaveDialog open={guard.blocked} onLeave={guard.leave} onStay={guard.stay} />
@@ -327,3 +330,38 @@ export function SettingsPage<TSchema extends z.ZodType<FieldValues, FieldValues>
 
 /** A section of a form or settings page: its title and description left, its fields right. */
 export const FormSection = PageSection;
+
+/**
+ * A form or settings page while its data loads (UX-STATE-03): skeleton sections in the section
+ * layout (title and description on the left, fields on the right) and the footer with the
+ * action, so the page does not move when the form arrives; announced once to screen readers.
+ */
+export function FormPageLoading({ sections = 3, label }: { sections?: number; label?: string }) {
+  const t = useMessages();
+  return (
+    <div role="status" aria-label={label ?? t.states.loading} className="flex flex-col">
+      <PageSections>
+        {Array.from({ length: sections }, (_, index) => (
+          <div key={index} data-slot="form-page-loading-section" className="grid gap-x-10 gap-y-4 py-6 md:grid-cols-3">
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-3 w-full max-w-52" />
+              <Skeleton className="h-3 w-2/3 max-w-36" />
+            </div>
+            <div className="flex min-w-0 flex-col gap-6 md:col-span-2">
+              {[0, 1].map((field) => (
+                <div key={field} className="flex flex-col gap-2">
+                  <Skeleton className="h-3.5 w-24" />
+                  <Skeleton className="h-8 w-full max-w-md" />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </PageSections>
+      <div data-slot="form-page-loading-footer" className={footerClass}>
+        <Skeleton className="h-8 w-28" />
+      </div>
+    </div>
+  );
+}

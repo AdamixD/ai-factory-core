@@ -59,6 +59,8 @@ test("an outdated URL falls back to valid defaults", async ({ page }) => {
   await expect(page.getByText("120 rows")).toBeVisible();
   await expect(page.getByText("Page 1 of 5")).toBeVisible();
   await expect(page).toHaveURL(/\/tasks$/);
+  // The state is the footer the test asserts: the row count and the page of all pages.
+  await page.getByText("120 rows").evaluate((count) => count.scrollIntoView({ block: "center" }));
   await checkState(page, "outdated URL defaults");
 });
 
@@ -80,7 +82,8 @@ test("selected tasks are deleted after a confirmation and the result is announce
   await expect(page.getByText("2 tasks deleted")).toBeVisible();
   await expect(page.getByText("118 rows")).toBeVisible();
   await expect(bar).toBeHidden();
-  await page.getByRole("heading", { level: 1, name: "Tasks" }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+  // The state is the result the test asserts: the new row count in the footer, above the toast.
+  await page.getByText("118 rows").evaluate((count) => count.scrollIntoView({ block: "center" }));
   await checkState(page, "after delete");
 });
 

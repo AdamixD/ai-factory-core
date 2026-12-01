@@ -174,14 +174,14 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 ### UX-STATE-03 Keep the layout while loading
 **Rule:** Loading MUST keep the layout with skeletons in the shape of the content and announce it once to screen readers.
 **Source:** Carbon Design System – Loading (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/loading
-**Implemented by:** `LoadingState`, `RoutePending` (states block), loading rows of `DataTable`
-**Checked by:** review (ui); unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the loading state until the page arrives; e2e: web/e2e/states.spec.ts › the tasks table while loading; e2e: web/e2e/states.spec.ts › the activity table while loading; e2e: web/e2e/states.spec.ts › settings while loading
+**Implemented by:** `LoadingState`, `RoutePending` (states block), `FormPageLoading` (form-page block), loading rows and footer of `DataTable`
+**Checked by:** review (ui); unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the loading state until the page arrives; unit: web/src/components/blocks/data-table/data-table.test.tsx › shows no row count and no paging until the page arrives (UX-STATE-03, UX-TABLE-02); unit: web/src/components/blocks/form-page/form-page.test.tsx › keeps the shape of a form page while loading: sections and the footer, announced once (UX-STATE-03); e2e: web/e2e/states.spec.ts › the tasks table while loading; e2e: web/e2e/states.spec.ts › the activity table while loading; e2e: web/e2e/states.spec.ts › settings while loading
 
 ### UX-STATE-04 Recover from errors
 **Rule:** A failure MUST say what could not be done, keep the user's input and filters, and offer a retry.
 **Source:** GOV.UK Design System – There is a problem with the service pages (adapted, OGL v3.0): https://design-system.service.gov.uk/patterns/problem-with-the-service-pages/
-**Implemented by:** `ErrorState`, `RouteError` (states block)
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the error state with a retry; unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the error state and retries with the same query; unit: web/src/components/blocks/states.test.tsx › shows a loading error inside the shell and retries the route; e2e: web/e2e/states.spec.ts › the tasks table when loading fails; e2e: web/e2e/states.spec.ts › the activity table when loading fails; e2e: web/e2e/states.spec.ts › settings when loading fails
+**Implemented by:** `ErrorState`, `RouteError` (states block); the error text of `DataTable` says the search and filters are kept
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the error state with a retry; unit: web/src/components/blocks/data-table/data-table.test.tsx › shows no row count and no paging after a failed load, and says the search and filters are kept; unit: web/src/components/blocks/states.test.tsx › says only that the data could not be loaded by default (UX-STATE-04, UX-TEXT-02); unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the error state and retries with the same query; unit: web/src/components/blocks/states.test.tsx › shows a loading error inside the shell and retries the route; e2e: web/e2e/states.spec.ts › the tasks table when loading fails; e2e: web/e2e/states.spec.ts › the activity table when loading fails; e2e: web/e2e/states.spec.ts › settings when loading fails
 
 ### UX-STATE-05 Handle unknown addresses
 **Rule:** An unknown address MUST show a not-found page inside the application with a way back.
@@ -200,8 +200,8 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 ### UX-TABLE-02 Page long lists
 **Rule:** Lists MUST be paged with 25 rows by default (10, 25, 50, 100), showing the number of rows and the page of all pages.
 **Source:** Carbon Design System – Pagination (paraphrased): https://carbondesignsystem.com/building-blocks/core/components/pagination
-**Implemented by:** pagination of `DataTable`
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the first page of 25 rows and the total
+**Implemented by:** pagination of `DataTable` (shown once the data is known)
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the first page of 25 rows and the total; unit: web/src/components/blocks/data-table/data-table.test.tsx › shows no row count and no paging until the page arrives (UX-STATE-03, UX-TABLE-02)
 
 ### UX-TABLE-03 Align numbers
 **Rule:** Numbers and amounts MUST align to the end with tabular figures and be formatted for the locale.

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { Toaster } from "@/components/ui/toast";
 import { LocaleProvider } from "../i18n";
-import { FormInput, FormPage, FormSection, FormSwitch, SettingsPage, type SubmitResult } from ".";
+import { FormInput, FormPage, FormPageLoading, FormSection, FormSwitch, SettingsPage, type SubmitResult } from ".";
 
 // The form page and settings blocks (spec 063 FR-004, US3; UX standard UX-FORM-*).
 
@@ -180,5 +180,19 @@ describe("SettingsPage", () => {
     expect(await screen.findByText("Changes saved")).toBeInTheDocument();
     expect(onSubmit).toHaveBeenCalledWith({ name: "Formula Maker", digest: true });
     await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled());
+  });
+});
+
+describe("FormPageLoading", () => {
+  it("keeps the shape of a form page while loading: sections and the footer, announced once (UX-STATE-03)", () => {
+    const { container } = render(
+      <LocaleProvider locale="en">
+        <FormPageLoading sections={2} />
+      </LocaleProvider>,
+    );
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
+    expect(container.querySelectorAll('[data-slot="form-page-loading-section"]')).toHaveLength(2);
+    expect(container.querySelectorAll('[data-slot="form-page-loading-footer"]')).toHaveLength(1);
   });
 });

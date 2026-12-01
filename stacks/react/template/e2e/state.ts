@@ -126,6 +126,22 @@ export async function checkState(page: Page, state: string, options: { hover?: b
     return read() === before;
   });
 
+  // A popup aligned with its trigger (Select) computes its position once, when it opens, from the
+  // trigger's sub-pixel position, which differs between runs by a fraction of a pixel; the
+  // popup's edge then rasterises differently (CI run 46727180505, ai-factory-core #70). Round the
+  // inline position of every open Base UI positioner to whole pixels: at most half a pixel, the
+  // same in every run.
+  await page.evaluate(() => {
+    const whole = (value: string) => value.replace(/-?\d+(\.\d+)?px/g, (px) => `${Math.round(Number.parseFloat(px))}px`);
+    for (const element of document.querySelectorAll<HTMLElement>("[data-side][data-align][style]")) {
+      if (element.style.position !== "fixed" && element.style.position !== "absolute") continue;
+      for (const property of ["top", "left", "transform"] as const) {
+        if (element.style[property]) element.style[property] = whole(element.style[property]);
+      }
+    }
+  });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))));
+
   // Base UI's focus guards (visually hidden, aria-hidden spans that hand the focus on at once)
   // are its focus management, not content; axe reads them as hidden focusable elements.
   const results = await new AxeBuilder({ page })
