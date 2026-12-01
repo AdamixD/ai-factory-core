@@ -334,7 +334,8 @@ export const FormSection = PageSection;
 /**
  * A form or settings page while its data loads (UX-STATE-03): skeleton sections in the section
  * layout (title and description on the left, fields on the right) and the footer with the
- * action, so the page does not move when the form arrives; announced once to screen readers.
+ * action, so the page keeps its layout when the form arrives (each section shows two fields,
+ * so its height is close to, not exactly, the loaded one); announced once to screen readers.
  */
 export function FormPageLoading({ sections = 3, label }: { sections?: number; label?: string }) {
   const t = useMessages();

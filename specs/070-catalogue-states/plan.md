@@ -53,7 +53,7 @@ run needs a push approved by the maintainer; protected files (`e2e/state.ts`,
 | II. Specs are history, `docs/` is living state | Pass – `design/UX.md` checks, `docs/tech.md`, runbook updated; spec 061/063 unchanged |
 | III. Stable identifiers | Pass – no new FR or ADR; FR-23 and FR-24 cited |
 | IV. No fork of Spec Kit | Pass |
-| V. One source, two agents | Pass – no skill change |
+| V. One source, two agents | Pass – `skills/af-ui/SKILL.md` names `FormPageLoading` (review R1-6), tool-neutral Markdown |
 | VI. Guardrails are checks | Pass – the gate gets stricter; new block tests |
 | VII. Decisions are recorded | Pass – decisions in the spec's Clarifications; the tolerance value in the config, the runbook and the CI record (see decision 6 for ADR-0037) |
 | VIII. English, attributed, reviewable | Pass – Polish dictionary keeps its language (ADR-0036) |

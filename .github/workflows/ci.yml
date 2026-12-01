@@ -296,7 +296,7 @@ jobs:
           marker="$RUNNER_TEMP/render-start"
           touch "$marker"
           if [ ! -d test-results ]; then
-            reason="No new baselines: the smoke failed before the end-to-end tests compared a screenshot (no test-results); see the smoke step's log."
+            reason="No new baselines: the tests stopped before a screenshot comparison (no test-results); see the failed step's log."
             echo "::error title=Render the new baselines::$reason"
             { echo "### Visual baselines"; echo "$reason"; } >> "$GITHUB_STEP_SUMMARY"
             echo "images=0" >> "$GITHUB_OUTPUT"

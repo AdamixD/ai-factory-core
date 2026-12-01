@@ -47,6 +47,11 @@
   states, the two tasks states and the catalogue showcase below the new cell) and uploaded
   `baselines`; accepted in `8af3327`.
 
+- T009 checked by `scripts/tests/test_render_baselines_step.py` (review R2-1): the render
+  step of both workflows runs with a stub `npx` for new images, no images, a failed re-render
+  and a run without `test-results`; the summary line, the `images` output, the annotation and
+  the step's exit code are asserted.
+
 ## Dependencies
 
 T001 → Phase 2 → T007–T010 (parallel by file) → T011 → T012 → T013; T014 with Phase 4;
