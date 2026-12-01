@@ -67,7 +67,7 @@ ran (ADR-0019 leaves that to review).
 | `id` | `blocks` | When |
 |---|---|---|
 | `incoming-sources` | `new-work` | a product has files in `docs/sources/incoming/` |
-| `not-lean` | `pr` | a `docs/` branch changes paths outside `docs/` (it needs the full path) |
+| `not-lean` | `pr` | a `docs/` branch changes paths outside `docs/` and `specs/` (it needs the full path) |
 | `spec-artefacts` | `pr` | the commits change a spec directory that exists on the base or a file directly under `specs/` (CI `Spec artefacts` will fail) |
 | `roadmap-invalid` | `new-work` | `roadmap.errors` is not empty |
 | `clarification-due` | `specify` | `roadmap.due` is not empty |

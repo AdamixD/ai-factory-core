@@ -74,8 +74,10 @@ def existing_spec_dirs(rev: str) -> set[str]:
 def classify(changed: list[str], existing: set[str]) -> tuple[list[str], set[str], list[str]]:
     """(paths outside docs/ and specs/, new spec directories, problems) of a branch's changed paths.
 
-    The lean path (ADR-0019) is a branch with neither outside paths nor new spec directories;
-    `scripts/factory_status.py` uses the same function, so the router and this check agree.
+    The lean path (ADR-0019) is a branch whose changes are all under docs/: no outside paths,
+    no new spec directory and no problem. `check` reports the problems; `scripts/factory_status.py`
+    uses the same function and counts any of the three as the full path, so the router and this
+    check agree on what fails.
     """
     problems: list[str] = []
     outside: list[str] = []

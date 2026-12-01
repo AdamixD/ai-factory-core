@@ -151,12 +151,13 @@ def read_branch() -> tuple[dict, "BranchContext"]:
         branch["base"] = "main" if branch["type"] == "hotfix" else "develop"
     if branch["type"] and branch["type"] not in ("spike", "sync"):
         context.base = base_ref(branch["base"])
-        context.start = git("merge-base", context.base, "HEAD") if context.base and git_ok("merge-base", context.base, "HEAD") else None
+        found = subprocess.run(["git", "merge-base", context.base, "HEAD"], capture_output=True, text=True) if context.base else None
+        context.start = found.stdout.strip() if found is not None and found.returncode == 0 else None
         context.existing = path_rules.existing_spec_dirs(context.start) if context.start else set()
         changed = changed_paths(context.start)
         branch["changed"] = len(changed)
-        outside, new_dirs, context.problems = path_rules.classify(changed, context.existing)
-        if outside or new_dirs or context.problems:
+        context.outside, new_dirs, context.problems = path_rules.classify(changed, context.existing)
+        if context.outside or new_dirs or context.problems:
             branch["path"] = "full"
         else:
             branch["path"] = "lean" if changed or branch["type"] == "docs" else "full"
@@ -171,6 +172,7 @@ class BranchContext:
         self.base: str | None = None
         self.start: str | None = None
         self.existing: set[str] = set()
+        self.outside: list[str] = []
         self.problems: list[str] = []
 
 
@@ -295,7 +297,7 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
     if context.problems:
         more = f" (and {len(context.problems) - 1} more)" if len(context.problems) > 1 else ""
         gates.append(gate("spec-artefacts", "pr", f"CI Spec artefacts will fail: {context.problems[0]}{more}"))
-    if branch["type"] == "docs" and branch["path"] == "full":
+    if branch["type"] == "docs" and context.outside:
         gates.append(gate("not-lean", "pr", "a docs/ branch changes paths outside docs/: that takes the full path "
                           "with a spec directory (ADR-0019, CI Spec artefacts)"))
     if (roadmap["present"] and branch["type"] == "feat"

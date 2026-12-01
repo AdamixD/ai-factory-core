@@ -44,7 +44,8 @@ needs a model.
 
 - **Command.** `scripts/factory_status.py [--json] [--offline]`, standard library
   only, copied into products through the common layer's `managed:` list. It
-  reuses the rules of `check_roadmap.py` and `check_review_record.py`. It never
+  reuses the rules of `check_roadmap.py`, `check_review_record.py` and
+  `check_spec_artifacts.py` (the lean path, ADR-0019). It never
   writes; it exits 0 whenever it read the state.
 - **Document.** Schema 1, defined in `skills/af-factory/references/status.md`:
   profile, stage, roadmap, sources, requirements, branch, feature artefacts and
@@ -52,8 +53,9 @@ needs a model.
   A change of meaning bumps the schema.
 - **Division of labour.** The script computes the step, the next command and the
   gates that facts decide (unprocessed sources, an invalid roadmap, a due
-  clarification, a feature outside the roadmap, a pull request without a
-  covering review round, failing checks). The skill `af-factory` classifies the
+  clarification, a feature outside the roadmap, a `docs/` branch that is not
+  lean, spec directory changes that CI `Spec artefacts` rejects, a pull request
+  without a covering review round, failing checks). The skill `af-factory` classifies the
   request (feature, bug, requirements change, spike, …), judges the gates that
   need judgement (open grilling decisions) and hands over; it does no work of the
   skills it names.

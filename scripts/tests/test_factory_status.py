@@ -450,8 +450,17 @@ class OtherBranches(Base):
         self.commit("docs: #5 edit an old spec")
         state = self.state()
         self.assertEqual(state["branch"]["path"], "full")
-        self.assertIn("spec-artefacts", self.gates(state))
-        self.assertIn("immutable", next(g["reason"] for g in state["gates"] if g["id"] == "spec-artefacts"))
+        self.assertEqual(self.gates(state), {"spec-artefacts": "pr"})
+        self.assertIn("immutable", state["gates"][0]["reason"])
+
+    def test_file_directly_under_specs_is_not_lean(self) -> None:
+        self.p1()
+        self.feature_branch("docs/5-fix-links")
+        self.write("specs/notes.md", "x\n")
+        self.commit("docs: #5 a stray file")
+        state = self.state()
+        self.assertEqual(state["branch"]["path"], "full")
+        self.assertEqual(self.gates(state), {"spec-artefacts": "pr"})
 
     def test_uncommitted_files_do_not_change_the_path(self) -> None:
         self.p1()

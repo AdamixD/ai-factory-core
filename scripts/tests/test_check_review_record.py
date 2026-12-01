@@ -178,7 +178,6 @@ class ReviewRecord(unittest.TestCase):
         self.assertIn("skipped (head sync/1-x)", self.assertPasses("--head-branch", "sync/1-x"))
 
 
-
 class OpenBlocking(unittest.TestCase):
     def setUp(self) -> None:
         sys.path.insert(0, str(CHECK.parent))
