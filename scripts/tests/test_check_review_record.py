@@ -178,6 +178,21 @@ class ReviewRecord(unittest.TestCase):
         self.assertIn("skipped (head sync/1-x)", self.assertPasses("--head-branch", "sync/1-x"))
 
 
+class CommitsAfterWithoutBase(ReviewRecord):
+    def test_without_a_base_every_later_commit_counts(self) -> None:
+        sha = self.feature()
+        self.write("scripts/y.py", "print(2)\n")
+        self.commit("feat: #2 more")
+        sys.path.insert(0, str(CHECK.parent))
+        self.addCleanup(sys.path.remove, str(CHECK.parent))
+        import check_review_record
+        cwd = os.getcwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, cwd)
+        found = check_review_record.commits_after(sha, "HEAD", None, "specs/002-x/review.md")
+        self.assertEqual([files for _, files in found], [["scripts/y.py"]])
+
+
 class OpenBlocking(unittest.TestCase):
     def setUp(self) -> None:
         sys.path.insert(0, str(CHECK.parent))

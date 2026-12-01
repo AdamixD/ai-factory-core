@@ -54,8 +54,9 @@ needs a model.
 - **Division of labour.** The script computes the step, the next command and the
   gates that facts decide (unprocessed sources, an invalid roadmap, a due
   clarification, a feature outside the roadmap, a `docs/` branch that is not
-  lean, spec directory changes that CI `Spec artefacts` rejects, a pull request
-  without a covering review round, failing checks). The skill `af-factory` classifies the
+  lean, spec directory changes that CI `Spec artefacts` rejects, a base branch
+  missing locally, a pull request without a covering review round, failing
+  checks). The skill `af-factory` classifies the
   request (feature, bug, requirements change, spike, …), judges the gates that
   need judgement (open grilling decisions) and hands over; it does no work of the
   skills it names.

@@ -148,11 +148,11 @@ class Base(unittest.TestCase):
             self.write(f"specs/004-edit-formulas/{name}", tasks if name == "tasks.md" else f"# {name}\n")
 
     def gh_stub(self, pr: dict | None = None, prs: int = 0, issues: int = 0, fail: str | None = None,
-                view_error: str | None = None, raw: str | None = None) -> str:
+                head_error: str | None = None, raw: str | None = None) -> str:
         """A `gh` on PATH that answers the three calls of the script; returns PATH."""
         data = {"pr": pr, "prs": [{"number": n} for n in range(1, prs + 1)],
                 "issues": [{"number": n} for n in range(1, issues + 1)], "fail": fail,
-                "view_error": view_error, "raw": raw}
+                "head_error": head_error, "raw": raw}
         (self.bin / "data.json").write_text(json.dumps(data), encoding="utf-8")
         stub = self.bin / "gh"
         stub.write_text(
@@ -163,11 +163,14 @@ class Base(unittest.TestCase):
             "if data['fail']:\n"
             "    print(data['fail'], file=sys.stderr); sys.exit(1)\n"
             "if args[:2] == ['pr', 'list'] and '--head' in args:\n"
-            "    if data.get('view_error'):\n"
-            "        print(data['view_error'], file=sys.stderr); sys.exit(1)\n"
+            "    if data.get('head_error'):\n"
+            "        print(data['head_error'], file=sys.stderr); sys.exit(1)\n"
             "    if data.get('raw') is not None:\n"
             "        print(data['raw']); sys.exit(0)\n"
-            "    print(json.dumps([] if data['pr'] is None else [data['pr']]))\n"
+            "    wanted = args[args.index('--state') + 1] if '--state' in args else 'open'\n"
+            "    pr = data['pr']\n"
+            "    match = pr is not None and (wanted == 'all' or pr['state'].lower() == wanted)\n"
+            "    print(json.dumps([pr] if match else []))\n"
             "elif args[:2] == ['pr', 'list']:\n"
             "    print(json.dumps(data['prs']))\n"
             "elif args[:2] == ['issue', 'list']:\n"
@@ -397,8 +400,8 @@ class FeatureSteps(Base):
         state = self.state(offline=False, path=path)
         self.assertEqual(state["github"]["pull_request"]["checks"], "failure")
 
-    def test_pr_view_error_makes_github_unavailable(self) -> None:
-        state = self.state(offline=False, path=self.gh_stub(view_error="HTTP 502: Bad Gateway", prs=1, issues=1))
+    def test_pr_list_error_makes_github_unavailable(self) -> None:
+        state = self.state(offline=False, path=self.gh_stub(head_error="HTTP 502: Bad Gateway", prs=1, issues=1))
         self.assertEqual(state["github"], {"available": False, "open_issues": None, "open_pull_requests": None,
                                            "pull_request": None, "reason": "HTTP 502: Bad Gateway"})
         self.assertEqual(state["step"], "specify")
@@ -480,7 +483,8 @@ class OtherBranches(Base):
         self.write("scripts/x.py", "print(1)\n")
         self.commit("docs: #5 x")
         state = self.state()
-        self.assertIn("base-missing", self.gates(state))
+        self.assertEqual((state["branch"]["path"], state["step"]), (None, "no-base"))
+        self.assertEqual(self.gates(state), {"base-missing": "pr"})
 
     def test_hidden_files_in_incoming_are_not_sources(self) -> None:
         self.p1()
@@ -499,18 +503,14 @@ class OtherBranches(Base):
         self.assertEqual((state["branch"]["path"], state["branch"]["uncommitted"], state["step"]), ("lean", 1, "lean"))
         self.assertEqual(state["gates"], [])
 
-    def test_review_on_a_branch_whose_base_does_not_exist(self) -> None:
+    def test_hotfix_without_main_reports_no_base(self) -> None:
         self.p1()
         self.feature_branch("hotfix/7-crash")  # no main: the base is unknown
         self.write("specs/007-crash/spec.md", "s\n")
-        self.write("specs/007-crash/plan.md", "p\n")
-        self.write("specs/007-crash/tasks.md", "- [x] T001 a\n")
-        sha = self.commit("fix: #7 x")
-        self.write("specs/007-crash/review.md", f"# R\n\n## Round 1 – 2026-12-01 – `{sha}`\n\nNo findings.\n\nVerdict: pass\n")
-        self.commit("chore: #7 record review round 1")
+        self.commit("fix: #7 x")
         state = self.state()
-        self.assertEqual(state["feature"]["review"], {"blocking": [], "covers_head": True, "round": 1})
-        self.assertEqual(state["step"], "pr")
+        self.assertEqual((state["branch"]["changed"], state["branch"]["path"], state["feature"]), (None, None, None))
+        self.assertEqual((state["step"], self.runs(state)), ("no-base", ["git fetch origin main"]))
         self.assertEqual(self.gates(state), {"base-missing": "pr"})
 
     def test_unborn_head(self) -> None:
@@ -534,6 +534,7 @@ class OtherBranches(Base):
 
     def test_hotfix_base_is_main(self) -> None:
         self.p1()
+        self.git("branch", "main")
         self.feature_branch("hotfix/7-crash")
         state = self.state()
         self.assertEqual(state["branch"]["base"], "main")

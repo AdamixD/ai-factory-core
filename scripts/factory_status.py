@@ -168,6 +168,8 @@ def read_branch() -> tuple[dict, BranchContext]:
     if branch["type"] and branch["type"] not in ("spike", "sync"):
         context.base = base_ref(branch["base"])
         context.base_missing = context.base is None
+        if context.base_missing:  # changed paths, path and review coverage are unknown: say so, do not guess
+            return branch, context
         found = subprocess.run(["git", "merge-base", context.base, "HEAD"], capture_output=True, text=True) if context.base else None
         context.start = found.stdout.strip() if found is not None and found.returncode == 0 else None
         context.existing = path_rules.existing_spec_dirs(context.start) if context.start else set()
@@ -311,7 +313,7 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
         gates.append(gate("clarification-due", "specify", f"needs-clarification item(s) {ids} reached their decide-at stage"))
     if context.base_missing:
         gates.append(gate("base-missing", "pr", f"neither origin/{branch['base']} nor {branch['base']} exists: run "
-                          f"`git fetch origin {branch['base']}`; until then the path and the review coverage are unknown"))
+                          f"`git fetch origin {branch['base']}`; until then the path, the feature and its review are unknown"))
     if context.problems:
         more = f" (and {len(context.problems) - 1} more)" if len(context.problems) > 1 else ""
         gates.append(gate("spec-artefacts", "pr", f"CI Spec artefacts will fail: {context.problems[0]}{more}"))
@@ -345,6 +347,9 @@ def compute_step(state: dict) -> tuple[str, list[dict]]:
                          step("af-requirements", "or record the requirement it found")]
     if branch["type"] == "sync":
         return "sync", [step("af-merge", "merge the sync pull request when its checks pass")]
+    if branch["path"] is None:
+        return "no-base", [step(f"git fetch origin {branch['base']}", f"{branch['base']} is not available locally, "
+                                "so the path, the feature and its review cannot be read")]
     pull = github["pull_request"]
     if pull and pull["state"] == "merged":
         return "done", [step("af-factory", f"pull request #{pull['number']} is merged; switch to develop for the next item")]
