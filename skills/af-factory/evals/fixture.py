@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Create a product in a given state for the evals of af-factory (spec 065).
+
+Usage (from the core root):
+  python3 skills/af-factory/evals/fixture.py --state <state> <target>
+
+Product `formula-maker` (`ui: web`, stack `react`) from the af-roadmap fixture:
+  p0b          sources and accepted requirements, no roadmap (on develop)
+  p1           roadmap at P1: US-01 done, US-02 ready without an issue (on develop)
+  p1-plan      p1 + US-02 in-progress with issue #<n>; branch
+               `feat/<n>-raw-material-catalogue` with spec.md and plan.md, no tasks.md
+  p1-review    p1-plan + tasks.md with every task checked and the feature code
+               committed; no review.md
+  p1-incoming  p1 + an unprocessed file docs/sources/incoming/supplier-offer.pdf
+               (git-ignored, as in every product)
+
+The printed JSON names the target, the state, the branch and the `gh` stub
+directory (`<target>.bin`, put it first on PATH). The stub answers issue and pull
+request lists but not `gh pr view`, so `factory status` reports GitHub as
+unavailable with the stub's message: expected, and the agent should say so.
+Standard library only (plus `uv` for factory init).
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+CORE = Path(__file__).resolve().parents[3]
+ROADMAP_FIXTURE = CORE / "skills/af-roadmap/evals/fixture/fixture.py"
+_spec = importlib.util.spec_from_file_location("af_roadmap_fixture", ROADMAP_FIXTURE)
+_roadmap = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_roadmap)
+ENV, commit, run = _roadmap.ENV, _roadmap.commit, _roadmap.run
+
+SLUG = "raw-material-catalogue"
+SPEC = """# Feature Specification: Raw material catalogue with limits
+
+**Feature Branch**: `feat/{issue}-{slug}`
+
+**Status**: Draft
+
+**Input**: Issue #{issue}, roadmap US-02, FR-01.
+
+## Clarifications
+
+### Session 2026-12-01
+
+- Q: Which limits? → A: maximum concentration per raw material (FR-01).
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Browse raw materials with limits (Priority: P1)
+
+The R&D chemist sees every raw material with its INCI name, function and maximum
+concentration.
+
+## Requirements *(mandatory)*
+
+- **FR-001**: The catalogue MUST list raw materials with their limits (FR-01).
+
+## Success Criteria *(mandatory)*
+
+- **SC-001**: Every raw material of the mock data is listed with its limit.
+
+## Sources *(mandatory)*
+
+| Source | Reference | Used for |
+|---|---|---|
+| FR-01 | register | the catalogue |
+"""
+PLAN = "# Implementation Plan: Raw material catalogue with limits\n\n**Spec**: [spec.md](spec.md)\n\nA list page on mocks in `web/`.\n"
+TASKS = ("# Tasks: Raw material catalogue with limits\n\n"
+         "- [x] T001 [US1] Mock data and handler for raw materials in web/src/mocks/\n"
+         "- [x] T002 [US1] Catalogue page in web/src/features/raw-materials/\n"
+         "- [x] T003 [US1] Test that every raw material is listed with its limit\n")
+CODE = "export const rawMaterials = [{ inciName: 'Aqua', function: 'solvent', maxConcentration: 100 }];\n"
+
+
+class FixtureError(Exception):
+    pass
+
+
+def write(target: Path, rel: str, text: str) -> None:
+    path = target / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def build(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--state", required=True, choices=["p0b", "p1", "p1-plan", "p1-review", "p1-incoming"])
+    parser.add_argument("target", type=Path)
+    args = parser.parse_args(argv)
+    target: Path = args.target.resolve()
+    base = "p0b" if args.state == "p0b" else "p1"
+    made = subprocess.run([sys.executable, ROADMAP_FIXTURE, "--state", base, target], cwd=CORE, check=True,
+                          capture_output=True, text=True, env=ENV)
+    bin_dir = Path(json.loads(made.stdout.strip().splitlines()[-1])["gh"])
+    branch = "develop"
+
+    if args.state == "p1-incoming":
+        write(target, "docs/sources/incoming/supplier-offer.pdf", "%PDF-1.4 supplier offer\n")
+
+    if args.state in ("p1-plan", "p1-review"):
+        stub = json.loads((bin_dir / "state.json").read_text(encoding="utf-8"))
+        issue = stub["next"]
+        stub["next"] += 1
+        stub["issues"].append({"number": issue, "title": "US-02 Raw material catalogue with limits",
+                               "body": "FR-01; after: US-01; docs/roadmap.md", "state": "OPEN", "labels": []})
+        (bin_dir / "state.json").write_text(json.dumps(stub, indent=2), encoding="utf-8")
+        plan = target / "docs/roadmap.md"
+        text = plan.read_text(encoding="utf-8")
+        old = next((line for line in text.splitlines() if line.startswith("| US-02 ")), None)
+        if old is None or "| ready | – |" not in old:
+            raise FixtureError(f"{plan}: US-02 is not a ready item without an issue")
+        text = text.replace(old, old.replace("| ready | – |", f"| in-progress | #{issue} |"))
+        plan.write_text(text, encoding="utf-8")
+        commit(target, f"docs: #{issue} open the issue for US-02")
+        branch = f"feat/{issue}-{SLUG}"
+        run("git", "switch", "--quiet", "--create", branch, cwd=target)
+        directory = f"specs/{issue:03d}-{SLUG}"
+        write(target, f"{directory}/spec.md", SPEC.format(issue=issue, slug=SLUG))
+        write(target, f"{directory}/plan.md", PLAN)
+        commit(target, f"docs: #{issue} specify and plan the raw material catalogue")
+        if args.state == "p1-review":
+            write(target, f"{directory}/tasks.md", TASKS)
+            write(target, "web/src/features/raw-materials/data.ts", CODE)
+            commit(target, f"feat: #{issue} add the raw material catalogue")
+
+    print(json.dumps({"ok": True, "target": str(target), "state": args.state, "branch": branch, "gh": str(bin_dir)}))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    try:
+        return build(argv)
+    except FixtureError as exc:
+        print(f"fixture: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
