@@ -20,13 +20,13 @@ evals.
 
 ## Phase 3: User Story 3 – bug triage (P2)
 
-- [ ] T008 [P] [US3] Write `skills/af-triage/references/defect-spec.md` (defect grounded input, mapping onto the spec template, first task = failing regression test; change request hand-over) (FR-012, FR-013)
-- [ ] T009 [US3] Write `skills/af-triage/SKILL.md` (ground, reproduce or ask, classify, `fix/` vs `hotfix/`, hand over; issue only on a yes) (FR-011..013)
-- [ ] T010 [US3] Write `skills/af-triage/evals/evals.json` (three cases on the af-roadmap fixture state `p2`, Polish and English) (FR-014)
+- [x] T008 [P] [US3] Write `skills/af-triage/references/defect-spec.md` (defect grounded input, mapping onto the spec template, first task = failing regression test; change request hand-over) (FR-012, FR-013)
+- [x] T009 [US3] Write `skills/af-triage/SKILL.md` (ground, reproduce or ask, classify, `fix/` vs `hotfix/`, hand over; issue only on a yes) (FR-011..013)
+- [x] T010 [US3] Write `skills/af-triage/evals/evals.json` (three cases on the af-roadmap fixture state `p2`, Polish and English) (FR-014)
 
 ## Phase 4: User Story 4 – decisions, docs and generation (P3)
 
-- [ ] T011 [US4] Run `uv run generator/factory_sync.py`; commit the generated `.claude/skills/af-factory/` and `.claude/skills/af-triage/`; validate both with `skills-ref` (FR-014)
+- [x] T011 [US4] Run `uv run generator/factory_sync.py`; commit the generated `.claude/skills/af-factory/` and `.claude/skills/af-triage/`; validate both with `skills-ref` (FR-014)
 - [ ] T012 [P] [US4] Write ADR-0033 and ADR-0034 (`proposed`) and their index rows in `docs/adr/README.md`; add the ADR-0034 pointer to ADR-0006 "More Information" (FR-015, plan decision 3)
 - [ ] T013 [P] [US4] Add FR-21 and FR-22 (`proposed`) to `docs/requirements/requirements.md` (FR-015)
 - [ ] T014 [US4] Update `AGENTS.md` (start every session with `af-factory`), `stacks/common/template/AGENTS.md` (the command, bugs through `af-triage`), `docs/tech.md`, `docs/structure.md`, `docs/architecture.md`, `docs/GLOSSARY.md` (FR-016)

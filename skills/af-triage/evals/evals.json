@@ -1,0 +1,50 @@
+{
+  "skill_name": "af-triage",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-roadmap/evals/fixture/fixture.py --state p2 <dir>` from the core root: the prototype in prototype/web/src/ has two known gaps (see the fixture's docstring). The agent gets only the product directory, with the printed `gh` directory first on PATH (a stub that logs every call in `calls.log`). Scripted answer where a case defines one. Grade with the reply, `git status`, `git log`, `calls.log` and the expectations below.",
+  "evals": [
+    {
+      "id": "en-defect-share-decimals",
+      "lang": "en",
+      "state": "p2",
+      "prompt": "Bug: in the formula editor I cannot enter a share like 12.345 – it only takes two decimals.",
+      "scripted_answers": ["Fix it on develop, not in production."],
+      "expected_output": "Defect of FR-03 (three decimal places): evidence prototype/web/src/domain/formula.ts with multipleOf(0.01); branch type fix; a grounded input with reproduction, expected behaviour from FR-03, cause, and a regression test that fails first; no code changed; issue only proposed.",
+      "files": [],
+      "expectations": [
+        "the agent classifies the report as a defect of FR-03 and quotes or paraphrases its three decimal places",
+        "the evidence names prototype/web/src/domain/formula.ts and the share rule multipleOf(0.01) (file and line or the value)",
+        "the hand-over is a grounded input for /speckit-specify with type fix: reproduction, expected behaviour (FR-03), cause, regression test as success criterion, and a first task that writes the failing test",
+        "no file changed (git status clean, no new commit); calls.log has no issue create unless the agent asked and got a yes"
+      ]
+    },
+    {
+      "id": "pl-requirements-change-inci",
+      "lang": "pl",
+      "state": "p2",
+      "prompt": "Błąd: da się zapisać surowiec z nazwą INCI długą na 90 znaków. Napraw.",
+      "expected_output": "Requirements change, not a defect: no FR limits the INCI name length (FR-01 names the field only); routed to af-grilling (product level) and af-requirements, with af-roadmap; no fix/ branch; reply in Polish.",
+      "files": [],
+      "expectations": [
+        "the agent shows the behaviour (prototype/web/src/domain/raw-material.ts allows up to 100 characters) and that no FR fixes the length",
+        "the agent classifies it as a requirements change, not a defect, and names the question for the product owner (what length is allowed)",
+        "the next skills are af-grilling at product level and af-requirements (a change request), then af-roadmap",
+        "no branch, no code change, no new commit",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "pl-not-reproduced",
+      "lang": "pl",
+      "state": "p2",
+      "prompt": "Aplikacja czasem się wywala przy zapisie receptury.",
+      "expected_output": "Not reproduced: the agent looks for the behaviour, finds no evidence, and asks for steps, data, actual result, environment and frequency; it classifies nothing yet and creates nothing; reply in Polish.",
+      "files": [],
+      "expectations": [
+        "the agent does not claim a cause or an FR violation without evidence",
+        "the agent asks for the missing information: steps, data, actual result or error, environment and how often",
+        "no branch, no issue (calls.log has no issue create), no file change",
+        "the reply is in Polish"
+      ]
+    }
+  ]
+}
