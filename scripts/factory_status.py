@@ -1,0 +1,438 @@
+#!/usr/bin/env python3
+"""factory status – the repository state for the router and the dashboard (FR-22, ADR-0033).
+
+Usage: python3 scripts/factory_status.py [--json] [--offline] [--root DIR]
+
+Reads the profile (.factory/factory.yaml), the product stage and items
+(docs/roadmap.md), the source register and incoming/ drop folder, the
+requirements register, the current branch and the feature directory it adds
+(specs/<issue, 3 digits>-*), the task progress and the review record, and -
+unless --offline or `gh` is unavailable - the branch's pull request and its
+checks. From these facts it computes the current step, the next skills or
+commands and the gate flags by fixed rules. The document format (schema 1) is
+described in skills/af-factory/references/status.md.
+
+Never writes. Deterministic: the same repository and the same GitHub answers
+give the same output. Exit code 0 when the state was read (closed gates are
+data, not errors), 2 when DIR is not a git repository with a profile.
+Standard library only; products receive this file as a managed copy and import
+check_roadmap.py and check_review_record.py from scripts/ci/ next to it.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True  # never leave __pycache__ in a product's scripts/ci
+sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
+
+import check_review_record as review_rules  # noqa: E402
+import check_roadmap as roadmap_rules  # noqa: E402
+
+SCHEMA = 1
+PROFILE = Path(".factory/factory.yaml")
+SOURCES = Path("docs/sources/README.md")
+INCOMING = Path("docs/sources/incoming")
+BRANCH = re.compile(r"^(feat|fix|chore|docs|refactor|spike|hotfix|sync)/([1-9]\d*)-([a-z0-9][a-z0-9-]*)$")
+FULL_PATH = ("feat", "fix", "chore", "refactor", "hotfix")
+PROTECTED = ("develop", "main")
+ACCEPTED = ("accepted", "implemented", "verified")
+TASK = re.compile(r"^\s*- \[([ xX])\] ")
+FAILED = ("FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR")
+PASSED = ("SUCCESS", "NEUTRAL", "SKIPPED")
+GH_TIMEOUT = 20
+
+
+class NotARepository(Exception):
+    pass
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def git_ok(*args: str) -> bool:
+    return subprocess.run(["git", *args], capture_output=True, text=True).returncode == 0
+
+
+def step(run: str, why: str) -> dict:
+    return {"run": run, "why": why}
+
+
+def gate(gate_id: str, blocks: str, reason: str) -> dict:
+    return {"blocks": blocks, "id": gate_id, "reason": reason}
+
+
+# --- facts -----------------------------------------------------------------
+
+
+def read_profile() -> dict:
+    if not PROFILE.is_file():
+        raise NotARepository(f"{PROFILE} not found; run from a repository made by factory init or core")
+    values: dict[str, str] = {}
+    for line in PROFILE.read_text(encoding="utf-8").splitlines():
+        match = re.match(r"^([a-z-]+):\s*(.*?)\s*(#.*)?$", line)
+        if match:
+            values[match.group(1)] = match.group(2)
+    stacks = values.get("stacks", "[]").strip("[]")
+    return {
+        "kind": values.get("kind", "product"),
+        "product": values.get("product"),
+        "stacks": [part.strip() for part in stacks.split(",") if part.strip()],
+        "ui": values.get("ui", "none"),
+    }
+
+
+def read_roadmap(profile: dict) -> tuple[dict, dict]:
+    """(stage, roadmap) facts; the rules are those of check_roadmap.py."""
+    stage = {"current": None, "done_when": None, "gate": None, "reason": None}
+    roadmap = {"due": [], "errors": [], "items": [], "present": False, "ready": []}
+    if profile["kind"] == "core":
+        stage["reason"] = "core has no product stages"
+        return stage, roadmap
+    path = roadmap_rules.ROADMAP
+    if not path.is_file():
+        stage["reason"] = f"no {path}"
+        return stage, roadmap
+    roadmap["present"] = True
+    roadmap["errors"] = roadmap_rules.check(Path(".")) or []
+    found = roadmap_rules.sections(path.read_text(encoding="utf-8").splitlines())
+    for _, line in found.get("Stage", []):
+        match = re.match(r"^- (Current|Gate|Done when):\s*(.*)$", line)
+        if match and match.group(2).strip():
+            stage[{"Current": "current", "Gate": "gate", "Done when": "done_when"}[match.group(1)]] = match.group(2).strip()
+    stages = roadmap_rules.STAGES.get(profile["ui"], roadmap_rules.STAGES["web"])
+    if stage["current"] not in stages:
+        stage["reason"] = f"Current {stage['current']!r} is not a stage of ui: {profile['ui']}"
+        stage["current"] = None
+    for horizon in roadmap_rules.HORIZONS:
+        rows = [line for _, line in found.get(horizon, []) if line.startswith("|")]
+        if not rows or tuple(roadmap_rules.cells(rows[0])) != roadmap_rules.COLUMNS:
+            continue
+        for line in rows[2:]:
+            row = roadmap_rules.cells(line)
+            if len(row) != len(roadmap_rules.COLUMNS):
+                continue
+            item_id, _, _, _, state, issue, notes = row
+            number = int(issue[1:]) if roadmap_rules.ISSUE.fullmatch(issue) else None
+            roadmap["items"].append({"horizon": horizon, "id": item_id, "issue": number, "state": state})
+            if horizon == "Now" and state == "ready":
+                roadmap["ready"].append({"id": item_id, "issue": number})
+            decide = roadmap_rules.DECIDE_AT.search(notes)
+            if (state == "needs-clarification" and decide and stage["current"]
+                    and decide.group(1) in stages and stages.index(decide.group(1)) <= stages.index(stage["current"])):
+                roadmap["due"].append({"decide_at": decide.group(1), "id": item_id})
+    return stage, roadmap
+
+
+def read_sources(profile: dict) -> dict | None:
+    if profile["kind"] == "core":
+        return None
+    registered = 0
+    if SOURCES.is_file():
+        registered = sum(1 for line in SOURCES.read_text(encoding="utf-8").splitlines() if re.match(r"^\| SRC-\d+ ", line))
+    incoming = sorted(path.as_posix() for path in INCOMING.rglob("*") if path.is_file() and path.name != ".gitkeep") if INCOMING.is_dir() else []
+    return {"incoming": incoming, "registered": registered}
+
+
+def read_requirements() -> dict:
+    statuses = roadmap_rules.register(Path(".")).values()
+    return {"accepted": sum(1 for s in statuses if s in ACCEPTED), "proposed": sum(1 for s in statuses if s == "proposed")}
+
+
+def read_branch() -> dict:
+    name = git("rev-parse", "--abbrev-ref", "HEAD")
+    head = git("rev-parse", "--short", "HEAD") if git_ok("rev-parse", "--verify", "--quiet", "HEAD") else None
+    branch = {"base": None, "head": head, "issue": None, "name": None if name == "HEAD" else name, "type": None,
+              "uncommitted": len([line for line in git("status", "--porcelain").splitlines() if line])}
+    match = BRANCH.match(branch["name"] or "")
+    if match:
+        branch["type"], branch["issue"] = match.group(1), int(match.group(2))
+        branch["base"] = "main" if branch["type"] == "hotfix" else "develop"
+    return branch
+
+
+def base_ref(base: str | None) -> str | None:
+    for ref in (f"origin/{base}", base):
+        if base and git_ok("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"):
+            return ref
+    return None
+
+
+def read_feature(branch: dict) -> dict | None:
+    if branch["type"] not in FULL_PATH:
+        return None
+    base = base_ref(branch["base"])
+    merge_base = git("merge-base", base, "HEAD") if base and git_ok("merge-base", base, "HEAD") else None
+    existing = set(git("ls-tree", "-d", "--name-only", merge_base, "specs/").splitlines()) if merge_base else set()
+    candidates = sorted(path.as_posix() for path in Path("specs").glob(f"{branch['issue']:03d}-*")
+                        if path.is_dir() and path.as_posix() not in existing) if Path("specs").is_dir() else []
+    if not candidates:
+        return None
+    directory = Path(candidates[0])
+    artefacts = {name.removesuffix(".md"): (directory / name).is_file() for name in ("spec.md", "plan.md", "tasks.md", "review.md")}
+    marks = [m.group(1) for line in ((directory / "tasks.md").read_text(encoding="utf-8").splitlines() if artefacts["tasks"] else [])
+             if (m := TASK.match(line))]
+    return {
+        "artefacts": artefacts,
+        "directory": directory.as_posix(),
+        "review": read_review(directory / "review.md", base) if artefacts["review"] else None,
+        "tasks": {"done": sum(1 for mark in marks if mark in "xX"), "total": len(marks)},
+    }
+
+
+def read_review(path: Path, base: str | None) -> dict:
+    """The last round: whether it covers HEAD (rule of check_review_record.py) and its open P0/P1 findings."""
+    sha, title, body = review_rules.last_round(path.read_text(encoding="utf-8"))
+    if sha is None:
+        return {"blocking": [], "covers_head": False, "round": None}
+    number = int(title.split()[-1])
+    covers = git_ok("rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}") and git_ok("merge-base", "--is-ancestor", sha, "HEAD")
+    if covers:
+        exclude = ["--not", base] if base else []
+        for commit in git("rev-list", "--no-merges", f"{sha}..HEAD", *exclude).split():
+            files = git("diff-tree", "--no-commit-id", "--name-only", "-r", commit).splitlines()
+            if any(name != path.as_posix() for name in files):
+                covers = False
+                break
+    return {"blocking": blocking_findings(body), "covers_head": covers, "round": number}
+
+
+def blocking_findings(body: list[str]) -> list[str]:
+    rows = [[cell.strip() for cell in review_rules.CELL_BORDER.split(line.strip().strip("|"))]
+            for line in body if line.strip().startswith("|")]
+    if not rows:
+        return []
+    header = [cell.lower() for cell in rows[0]]
+    if "severity" not in header or "status" not in header:
+        return []
+    sev, stat = header.index("severity"), header.index("status")
+    ident = header.index("id") if "id" in header else None
+    found = []
+    for cells in rows[1:]:
+        if len(cells) != len(header) or all(review_rules.SEPARATOR.match(cell) for cell in cells):
+            continue
+        if cells[stat] == "open" and cells[sev] in review_rules.BLOCKING:
+            found.append(cells[ident] if ident is not None else " | ".join(cells))
+    return found
+
+
+def read_github(branch: dict, offline: bool) -> dict:
+    github = {"available": False, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": None}
+    if offline:
+        github["reason"] = "offline"
+        return github
+
+    def gh(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(["gh", *args], capture_output=True, text=True, timeout=GH_TIMEOUT)
+
+    try:
+        prs = gh("pr", "list", "--state", "open", "--json", "number", "--limit", "200")
+        issues = gh("issue", "list", "--state", "open", "--json", "number", "--limit", "200")
+        for result in (prs, issues):
+            if result.returncode != 0:
+                github["reason"] = first_line(result.stderr) or f"gh exited with {result.returncode}"
+                return github
+        github["open_pull_requests"] = len(json.loads(prs.stdout or "[]"))
+        github["open_issues"] = len(json.loads(issues.stdout or "[]"))
+        if branch["name"] and branch["name"] not in PROTECTED:
+            view = gh("pr", "view", branch["name"], "--json", "number,state,statusCheckRollup")
+            if view.returncode == 0:
+                data = json.loads(view.stdout)
+                github["pull_request"] = {"checks": checks(data.get("statusCheckRollup") or []),
+                                          "number": data["number"], "state": data["state"].lower()}
+            elif "no pull requests found" not in view.stderr.lower():
+                github["reason"] = first_line(view.stderr) or f"gh exited with {view.returncode}"
+                github["open_issues"] = github["open_pull_requests"] = None
+                return github
+    except FileNotFoundError:
+        github["reason"] = "gh (GitHub CLI) is not installed"
+        return github
+    except subprocess.TimeoutExpired:
+        github["reason"] = f"gh did not answer within {GH_TIMEOUT} s"
+        return github
+    except (json.JSONDecodeError, KeyError) as error:
+        github["reason"] = f"unexpected gh output: {error}"
+        return github
+    github["available"] = True
+    return github
+
+
+def first_line(text: str) -> str:
+    return next((line.strip() for line in text.splitlines() if line.strip()), "")
+
+
+def checks(rollup: list[dict]) -> str:
+    if not rollup:
+        return "none"
+    results = [(entry.get("status") or "COMPLETED", entry.get("conclusion") or entry.get("state") or "") for entry in rollup]
+    if any(conclusion in FAILED for _, conclusion in results):
+        return "failure"
+    if all(status == "COMPLETED" and conclusion in PASSED for status, conclusion in results):
+        return "success"
+    return "pending"
+
+
+# --- rules -----------------------------------------------------------------
+
+
+def compute_gates(state: dict) -> list[dict]:
+    gates: list[dict] = []
+    sources, roadmap, feature, branch = state["sources"], state["roadmap"], state["feature"], state["branch"]
+    if sources and sources["incoming"]:
+        gates.append(gate("incoming-sources", "new-work",
+                          f"{len(sources['incoming'])} file(s) in {INCOMING.as_posix()}/ wait for af-intake"))
+    if roadmap["errors"]:
+        gates.append(gate("roadmap-invalid", "new-work", f"docs/roadmap.md has {len(roadmap['errors'])} error(s); fix it with af-roadmap"))
+    if roadmap["due"]:
+        ids = ", ".join(item["id"] for item in roadmap["due"])
+        gates.append(gate("clarification-due", "specify", f"needs-clarification item(s) {ids} reached their decide-at stage"))
+    if (roadmap["present"] and branch["type"] == "feat"
+            and branch["issue"] not in {item["issue"] for item in roadmap["items"]}):
+        gates.append(gate("not-in-roadmap", "specify", f"issue #{branch['issue']} is in no roadmap item; plan it with af-roadmap first"))
+    if feature and feature["artefacts"]["tasks"] and feature["tasks"]["total"] and feature["tasks"]["done"] == feature["tasks"]["total"]:
+        review = feature["review"]
+        if not review or not review["covers_head"]:
+            gates.append(gate("review-missing", "pr", "no review round covers HEAD; run af-code-review"))
+        elif review["blocking"]:
+            gates.append(gate("review-blocking", "pr", f"open P0/P1 finding(s) {', '.join(review['blocking'])} in round {review['round']}"))
+    pull = state["github"]["pull_request"]
+    if pull and pull["state"] == "open" and pull["checks"] == "failure":
+        gates.append(gate("checks-failing", "merge", f"checks of pull request #{pull['number']} fail"))
+    return sorted(gates, key=lambda g: g["id"])
+
+
+def compute_step(state: dict) -> tuple[str, list[dict]]:
+    branch, feature, github = state["branch"], state["feature"], state["github"]
+    if branch["name"] in PROTECTED:
+        return "no-feature", start_work(state)
+    if branch["type"] is None:
+        return "no-feature", [step("speckit-specify", "no work branch: start one for a GitHub issue "
+                                   "(its hook creates <type>/<issue>-<slug>)")]
+    if branch["type"] == "spike":
+        return "spike", [step("af-adr", "a spike is never merged: record its decision"),
+                         step("af-requirements", "or record the requirement it found")]
+    if branch["type"] == "sync":
+        return "sync", [step("af-merge", "merge the sync pull request when its checks pass")]
+    if branch["type"] == "docs":
+        return "lean", [step("af-pr", "lean path (docs/ only): the pull request description is the record")]
+    pull = github["pull_request"]
+    if pull and pull["state"] == "merged":
+        return "done", [step("af-factory", f"pull request #{pull['number']} is merged; switch to develop for the next item")]
+    if feature is None:
+        return "specify", [step("af-grilling", "feature level: settle the open decisions first"),
+                           step("speckit-specify", f"name issue #{branch['issue']} and type {branch['type']}")]
+    artefacts, tasks, review = feature["artefacts"], feature["tasks"], feature["review"]
+    if not artefacts["plan"]:
+        return "clarify-plan", [step("speckit-clarify", "clarify runs on every full-path feature (ADR-0019)"),
+                                step("speckit-plan", "then plan")]
+    if not artefacts["tasks"]:
+        return "tasks", [step("speckit-tasks", "plan.md exists, tasks.md does not")]
+    if tasks["done"] == 0:
+        return "analyze-implement", [step("speckit-analyze", "check spec, plan and tasks before implementing"),
+                                     step("speckit-implement", f"then implement {tasks['total']} task(s)")]
+    if tasks["done"] < tasks["total"]:
+        return "implement", [step("speckit-implement", f"{tasks['done']} of {tasks['total']} tasks done")]
+    if not review or not review["covers_head"]:
+        return "review", [step("af-code-review", "every task is done and no review round covers HEAD")]
+    if review["blocking"]:
+        return "review", [step("af-code-review", f"fix {', '.join(review['blocking'])}, then review the new HEAD")]
+    if not pull or pull["state"] == "closed":
+        return "pr", [step("af-pr", f"review round {review['round']} covers HEAD with no open P0/P1")]
+    if pull["checks"] == "success":
+        return "merge", [step("af-merge", f"checks of pull request #{pull['number']} pass")]
+    if pull["checks"] == "failure":
+        return "ci", [step("af-code-review", f"fix the failing checks of pull request #{pull['number']}, then review the new HEAD")]
+    return "ci", [step(f"gh pr checks {pull['number']} --watch", "checks are running; ask again when they finish")]
+
+
+def start_work(state: dict) -> list[dict]:
+    """Next step on develop or main: by the profile and the product's evidence."""
+    profile, sources, roadmap, requirements = state["profile"], state["sources"], state["roadmap"], state["requirements"]
+    if profile["kind"] == "core":
+        return [step("af-grilling", "no feature in progress: pick an open issue and grill it at feature level")]
+    if sources["incoming"]:
+        return [step("af-intake", "archive the files in docs/sources/incoming/ before new work")]
+    if not roadmap["present"]:
+        if not sources["registered"]:
+            return [step("af-intake", "no source material is archived yet (stage P0a)")]
+        if not requirements["accepted"]:
+            return [step("af-grilling", "product level: no requirement is accepted yet (stage P0b)"),
+                    step("af-requirements", "record the agreed requirements")]
+        return [step("af-roadmap", "requirements are accepted and there is no docs/roadmap.md yet")]
+    if roadmap["errors"]:
+        return [step("af-roadmap", "fix docs/roadmap.md first")]
+    if roadmap["due"]:
+        ids = ", ".join(item["id"] for item in roadmap["due"])
+        return [step("af-grilling", f"product level: settle {ids}, due at stage {state['stage']['current']}"),
+                step("af-roadmap", "then update the items")]
+    if roadmap["ready"]:
+        first = roadmap["ready"][0]
+        issue = f" (issue #{first['issue']})" if first["issue"] else " (no issue yet: af-roadmap proposes one)"
+        return [step("af-grilling", f"feature level for {first['id']}{issue}, the first ready item")]
+    return [step("af-roadmap", f"no ready item: refresh the plan or pass the gate ({state['stage']['gate'] or 'see Stage'})")]
+
+
+# --- output ----------------------------------------------------------------
+
+
+def collect(offline: bool) -> dict:
+    if not git_ok("rev-parse", "--is-inside-work-tree"):
+        raise NotARepository("not a git repository")
+    profile = read_profile()
+    stage, roadmap = read_roadmap(profile)
+    branch = read_branch()
+    state = {
+        "branch": branch,
+        "feature": read_feature(branch),
+        "github": read_github(branch, offline),
+        "profile": profile,
+        "requirements": read_requirements(),
+        "roadmap": roadmap,
+        "schema": SCHEMA,
+        "sources": read_sources(profile),
+        "stage": stage,
+    }
+    state["gates"] = compute_gates(state)
+    state["step"], state["next"] = compute_step(state)
+    del roadmap["items"]
+    return state
+
+
+def text(state: dict) -> str:
+    stage = state["stage"]["current"] or f"– ({state['stage']['reason']})"
+    lines = [f"Profile: {state['profile']['kind']} {state['profile']['product'] or ''}".rstrip(),
+             f"Stage: {stage}",
+             f"Branch: {state['branch']['name'] or '(detached)'}",
+             f"Step: {state['step']}"]
+    lines += [f"Next: {entry['run']} – {entry['why']}" for entry in state["next"]]
+    lines += [f"Gate {entry['id']} (blocks {entry['blocks']}): {entry['reason']}" for entry in state["gates"]]
+    github = state["github"]
+    lines.append("GitHub: " + ("available" if github["available"] else f"unavailable ({github['reason']})"))
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--json", action="store_true", help="print the state document (schema 1)")
+    parser.add_argument("--offline", action="store_true", help="do not call gh")
+    parser.add_argument("--root", type=Path, default=Path("."), help="repository root (default: .)")
+    args = parser.parse_args(argv)
+    try:
+        os.chdir(args.root)
+        state = collect(args.offline)
+    except (NotARepository, FileNotFoundError, NotADirectoryError) as error:
+        print(f"factory status: {error}", file=sys.stderr)
+        return 2
+    print(json.dumps(state, indent=2, sort_keys=True, ensure_ascii=False) if args.json else text(state), end="\n" if args.json else "")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

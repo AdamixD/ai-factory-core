@@ -7,8 +7,8 @@ evals.
 
 ## Phase 1: Foundation – the state command (User Story 2, P1; blocks US1 and US3)
 
-- [ ] T001 [US2] Write `scripts/tests/test_factory_status.py` first: temporary git repositories for a product without roadmap, P0b, P1 with a ready item, a due clarification, an invalid roadmap, files in `incoming/`, feature steps `specify` → `clarify-plan` → `tasks` → `analyze-implement` → `implement` → `review` (missing and blocking) → `pr`, lean, spike, detached HEAD, core on `develop`; a `gh` stub on `PATH` for `ci`, `merge` and `done`; `--offline`, missing `gh`, failing `gh`; determinism (two runs byte-identical); exit 2 outside a repository. Run it and see it fail (FR-001..006, SC-001, SC-002)
-- [ ] T002 [US2] Write `scripts/factory_status.py` (profile, stage and roadmap through `check_roadmap`, sources, requirements, branch, feature, review coverage through `check_review_record`, steps, gates, GitHub, text and JSON output) until T001 passes (FR-001..006)
+- [x] T001 [US2] Write `scripts/tests/test_factory_status.py` first: temporary git repositories for a product without roadmap, P0b, P1 with a ready item, a due clarification, an invalid roadmap, files in `incoming/`, feature steps `specify` → `clarify-plan` → `tasks` → `analyze-implement` → `implement` → `review` (missing and blocking) → `pr`, lean, spike, detached HEAD, core on `develop`; a `gh` stub on `PATH` for `ci`, `merge` and `done`; `--offline`, missing `gh`, failing `gh`; determinism (two runs byte-identical); exit 2 outside a repository. Run it and see it fail (FR-001..006, SC-001, SC-002)
+- [x] T002 [US2] Write `scripts/factory_status.py` (profile, stage and roadmap through `check_roadmap`, sources, requirements, branch, feature, review coverage through `check_review_record`, steps, gates, GitHub, text and JSON output) until T001 passes (FR-001..006)
 - [ ] T003 [US2] Add `scripts/factory_status.py` to the `managed:` list of `stacks/common/stack.yaml` and a step to `Init smoke` in `.github/workflows/ci.yml` that runs it offline in the `ui: none` product and asserts schema 1, kind `product` and exit 0 (FR-007, SC-005)
 
 ## Phase 2: User Story 1 – the router (P1)
