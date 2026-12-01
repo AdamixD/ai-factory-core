@@ -56,8 +56,8 @@ def new_spec_dirs(merge_base: str, head: str) -> list[str]:
     return sorted(found - existing)
 
 
-def last_round(text: str) -> tuple[str | None, str | None, list[str]]:
-    """(SHA, title, body lines) of the last round; SHA None when the record has no round."""
+def last_round(text: str) -> tuple[str | None, int | None, list[str]]:
+    """(SHA, number, body lines) of the last round; SHA None when the record has no round."""
     lines = text.splitlines()
     starts = [i for i, line in enumerate(lines) if ROUND.match(line)]
     if not starts:
@@ -65,7 +65,7 @@ def last_round(text: str) -> tuple[str | None, str | None, list[str]]:
     start = starts[-1]
     end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
     match = ROUND.match(lines[start])
-    return match.group(3), f"round {match.group(1)}", lines[start + 1 : end]
+    return match.group(3), int(match.group(1)), lines[start + 1 : end]
 
 
 def findings_table(body: list[str]) -> tuple[list[str], list[list[str]]] | None:
@@ -137,10 +137,10 @@ def check_dir(directory: str, base: str, head: str) -> list[str]:
     path = f"{directory}/{RECORD}"
     if not succeeds("cat-file", "-e", f"{head}:{path}"):
         return [f"{path}: missing; run af-code-review on the branch and commit the round (FR-19)"]
-    sha, title, body = last_round(git("show", f"{head}:{path}"))
+    sha, number, body = last_round(git("show", f"{head}:{path}"))
     if sha is None:
         return [f"{path}: no round '## Round <n> – <YYYY-MM-DD> – `<sha>`'"]
-    where = f"{path} {title}"
+    where = f"{path} round {number}"
     if not succeeds("rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}"):
         return [f"{where}: commit {sha} not found"]
     if not succeeds("merge-base", "--is-ancestor", sha, head):

@@ -34,13 +34,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
 
 import check_review_record as review_rules  # noqa: E402
 import check_roadmap as roadmap_rules  # noqa: E402
+import check_spec_artifacts as path_rules  # noqa: E402
 
 SCHEMA = 1
 PROFILE = Path(".factory/factory.yaml")
 SOURCES = Path("docs/sources/README.md")
 INCOMING = Path("docs/sources/incoming")
 BRANCH = re.compile(r"^(feat|fix|chore|docs|refactor|spike|hotfix|sync)/([1-9]\d*)-([a-z0-9][a-z0-9-]*)$")
-LEAN_PREFIX = "docs/"
 PROTECTED = ("develop", "main")
 ACCEPTED = ("accepted", "implemented", "verified")
 TASK = re.compile(r"^\s*- \[([ xX])\] ")
@@ -151,7 +151,9 @@ def read_branch() -> dict:
         changed = changed_paths(branch["base"])
         branch["changed"] = len(changed)
         if changed:
-            branch["path"] = "lean" if all(path.startswith(LEAN_PREFIX) for path in changed) else "full"
+            start = merge_base(branch["base"])
+            outside, new_dirs, _ = path_rules.classify(changed, path_rules.existing_spec_dirs(start) if start else set())
+            branch["path"] = "full" if outside or new_dirs else "lean"
         else:
             branch["path"] = "lean" if branch["type"] == "docs" else "full"
     return branch
@@ -186,7 +188,7 @@ def read_feature(branch: dict) -> dict | None:
         return None
     base = base_ref(branch["base"])
     start = merge_base(branch["base"])
-    existing = set(git("ls-tree", "-d", "--name-only", start, "specs/").splitlines()) if start else set()
+    existing = path_rules.existing_spec_dirs(start) if start else set()
     candidates = sorted(path.as_posix() for path in Path("specs").glob(f"{branch['issue']:03d}-*")
                         if path.is_dir() and path.as_posix() not in existing) if Path("specs").is_dir() else []
     if not candidates:
@@ -205,13 +207,13 @@ def read_feature(branch: dict) -> dict | None:
 
 def read_review(path: Path, base: str | None) -> dict:
     """The last round: whether it covers HEAD and its open P0/P1 findings (rules of check_review_record.py)."""
-    sha, title, body = review_rules.last_round(path.read_text(encoding="utf-8"))
+    sha, number, body = review_rules.last_round(path.read_text(encoding="utf-8"))
     if sha is None:
         return {"blocking": [], "covers_head": False, "round": None}
     covers = (git_ok("rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}")
               and git_ok("merge-base", "--is-ancestor", sha, "HEAD")
               and not review_rules.commits_after(sha, "HEAD", base, path.as_posix()))
-    return {"blocking": review_rules.open_blocking(body), "covers_head": bool(covers), "round": int(title.split()[-1])}
+    return {"blocking": review_rules.open_blocking(body), "covers_head": bool(covers), "round": number}
 
 
 def read_github(branch: dict, offline: bool) -> dict:
@@ -248,7 +250,7 @@ def read_github(branch: dict, offline: bool) -> dict:
     except subprocess.TimeoutExpired:
         github["reason"] = f"gh did not answer within {GH_TIMEOUT} s"
         return github
-    except (json.JSONDecodeError, KeyError) as error:
+    except (json.JSONDecodeError, KeyError, AttributeError, TypeError) as error:
         github["reason"] = f"unexpected gh output: {error}"
         return github
     github["available"] = True
@@ -343,7 +345,8 @@ def compute_step(state: dict) -> tuple[str, list[dict]]:
         return "merge", [step("af-merge", f"checks of pull request #{pull['number']} pass")]
     if pull["checks"] == "failure":
         return "ci", [step("af-code-review", f"fix the failing checks of pull request #{pull['number']}, then review the new HEAD")]
-    return "ci", [step(f"gh pr checks {pull['number']} --watch", "checks are running; ask again when they finish")]
+    why = "checks are running" if pull["checks"] == "pending" else "no check has reported yet"
+    return "ci", [step(f"gh pr checks {pull['number']} --watch", f"{why}; ask again when they finish")]
 
 
 def start_work(state: dict) -> list[dict]:

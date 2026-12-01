@@ -405,6 +405,16 @@ class FeatureSteps(Base):
                                            "pull_request": None, "reason": "HTTP 502: Bad Gateway"})
         self.assertEqual(state["step"], "specify")
 
+    def test_no_checks_yet(self) -> None:
+        state = self.pr("OPEN")
+        self.assertEqual((state["step"], state["github"]["pull_request"]["checks"]), ("ci", "none"))
+        self.assertIn("no check has reported yet", state["next"][0]["why"])
+
+    def test_null_state_makes_github_unavailable(self) -> None:
+        self.review()
+        state = self.state(offline=False, path=self.gh_stub(raw='{"number": 70, "state": null, "statusCheckRollup": []}'))
+        self.assertFalse(state["github"]["available"])
+
     def test_invalid_json_makes_github_unavailable(self) -> None:
         state = self.state(offline=False, path=self.gh_stub(raw="not json"))
         self.assertFalse(state["github"]["available"])
@@ -540,6 +550,8 @@ class CommandBehaviour(Base):
     def test_gh_timeout_makes_github_unavailable(self) -> None:
         import importlib.util
         from unittest import mock
+        saved = (list(sys.path), sys.dont_write_bytecode)
+        self.addCleanup(lambda: (setattr(sys, "path", saved[0]), setattr(sys, "dont_write_bytecode", saved[1])))
         spec = importlib.util.spec_from_file_location("factory_status_under_test", SCRIPT)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)

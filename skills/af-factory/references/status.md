@@ -50,7 +50,7 @@ the changed paths do (ADR-0019).
 | `review` | no round covers HEAD, or it has open P0/P1 | `af-code-review` |
 | `pr` | no open pull request (or GitHub unavailable) | `af-pr` |
 | `merge` | open, checks `success` | `af-merge` |
-| `ci` | open, checks `failure` (`af-code-review` after the fix) or `pending` (`gh pr checks <n> --watch`) | |
+| `ci` | open, checks `failure` (`af-code-review` after the fix), `pending` or `none` (`gh pr checks <n> --watch`) | |
 
 `no-feature` on `develop` or `main`: core → `af-grilling` for an open issue.
 Product → files in `incoming/`: `af-intake`; no roadmap: no registered source
