@@ -113,13 +113,13 @@ Axes: spec, standards
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R6-1 | P1 | spec | stacks/react/template/e2e/activity.spec.ts:7 | FR-010, SC-002, AC US1/4 | Axe never scans several states composed in the pages: the table's loading rows, its error state (server mode) and its empty data set, the loading and error states of `/settings`, and the shell's route pending and error views. | open |
-| R6-2 | P1 | standards | stacks/react/catalogue/blocks/data-table/bulk-actions.tsx:45 | UX-ACT-03 | No test covers the failure paths of `BulkActionBar`: the direct path's error toast with the selection kept, and the confirmed path's dialog staying open. | open |
-| R6-3 | P2 | spec | stacks/react/template/e2e/motion.spec.ts:41 | AC US6/1, FR-006 | The alert dialog (its own motion patch, behind `ConfirmDialog` and the leave dialog) is not checked under reduced motion. | open |
-| R6-4 | P2 | standards | stacks/react/catalogue/README.md:24 | AGENTS.md, II, FR-013 | The README, `docs/structure.md` and the `postprocess.py` docstring describe patches as motion only and do not name `ui/labels.tsx`; `764b686` added the sidebar and toast patches and the labels file. | open |
+| R6-1 | P1 | spec | stacks/react/template/e2e/activity.spec.ts:7 | FR-010, SC-002, AC US1/4 | Axe never scans several states composed in the pages: the table's loading rows, its error state (server mode) and its empty data set, the loading and error states of `/settings`, and the shell's route pending and error views. | fixed in `68563ee` |
+| R6-2 | P1 | standards | stacks/react/catalogue/blocks/data-table/bulk-actions.tsx:45 | UX-ACT-03 | No test covers the failure paths of `BulkActionBar`: the direct path's error toast with the selection kept, and the confirmed path's dialog staying open. | fixed in `68563ee` |
+| R6-3 | P2 | spec | stacks/react/template/e2e/motion.spec.ts:41 | AC US6/1, FR-006 | The alert dialog (its own motion patch, behind `ConfirmDialog` and the leave dialog) is not checked under reduced motion. | fixed in `68563ee` |
+| R6-4 | P2 | standards | stacks/react/catalogue/README.md:24 | AGENTS.md, II, FR-013 | The README, `docs/structure.md` and the `postprocess.py` docstring describe patches as motion only and do not name `ui/labels.tsx`; `764b686` added the sidebar and toast patches and the labels file. | fixed in `68563ee` |
 | R6-5 | P2 | standards | docs/adr/ADR-0036-catalogue-v1-operate-blocks-and-the-ux-standard.md:59 | VIII, Governance | The Polish dictionary rests on a proposed ADR and an `AGENTS.md` line; constitution VIII still says everything is in English and is not amended. | open |
-| R6-6 | P3 | standards | stacks/react/catalogue/blocks/data-table/bulk-actions.tsx:60 | – | A failed confirmed bulk action is reported twice: an error toast and the dialog's alert. | open |
-| R6-7 | P3 | standards | stacks/react/template/src/features/activity/ActivityPage.tsx:40 | – | The server-mode reference page passes inline `getRowId`, `rowLabel` and `filters`, against the block's doc comment. | open |
-| R6-8 | P3 | spec | stacks/react/template/e2e/activity.spec.ts:7 | SC-004 | The server-mode copied-URL round trip never sorts. | open |
+| R6-6 | P3 | standards | stacks/react/catalogue/blocks/data-table/bulk-actions.tsx:60 | – | A failed confirmed bulk action is reported twice: an error toast and the dialog's alert. | fixed in `68563ee` |
+| R6-7 | P3 | standards | stacks/react/template/src/features/activity/ActivityPage.tsx:40 | – | The server-mode reference page passes inline `getRowId`, `rowLabel` and `filters`, against the block's doc comment. | fixed in `68563ee` |
+| R6-8 | P3 | spec | stacks/react/template/e2e/activity.spec.ts:7 | SC-004 | The server-mode copied-URL round trip never sorts. | fixed in `68563ee` |
 
 Verdict: blocked

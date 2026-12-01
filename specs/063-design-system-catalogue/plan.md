@@ -257,9 +257,10 @@ rebase on `develop` after #65 merges (shared docs, ID check) → `af-pr`.
   2026-12-01.
 
 ## Checks (T030, SC-008)
-Run on 2026-12-01 at `764b686` (macOS arm64, Node 26.13; first run at `020a6a5`):
-- Template smoke (`AGENTS.md`, Checks): `npm ci`, lint, typecheck, 216 unit tests, build with
-  the motion budget, 48 end-to-end tests (light and dark, axe on every state, reduced motion)
+Run on 2026-12-01 at `68563ee` (macOS arm64, Node 26.13; earlier runs at `020a6a5` and `764b686`):
+- Template smoke (`AGENTS.md`, Checks): `npm ci`, lint, typecheck, 218 unit tests, build with
+  the motion budget, 64 end-to-end tests (light and dark, axe on every state including the
+  loading, error and empty states of the pages, reduced motion)
   – passed.
 - Init smoke: every run step of the CI job `Init smoke` of `.github/workflows/ci.yml`,
   including the new step for the blocks, the index's blocks table and `.factory/design/UX.md`
