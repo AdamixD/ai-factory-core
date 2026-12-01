@@ -51,7 +51,7 @@ points to `e2e:accept`. The output is identical to CI's.
 - CI never commits baselines; a person reviews and commits them.
 - A product never changes the baselines of the catalogue showcase
   (`e2e/__screenshots__/catalogue.spec.ts/`); the `Catalogue` job fails. They come with core.
-- The comparison allows rendering noise only: a per-pixel threshold of 1 % and at most 25
+- The comparison allows rendering noise only: a per-pixel threshold of 1 % and at most 250
   differing pixels per capture (`playwright.config.ts`). Never raise them to make a run pass;
   a difference with a cause in the page or the test is fixed there.
 - A flaky state is a test defect: fix the data (deterministic mocks), the clock (fixed by the

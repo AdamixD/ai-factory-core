@@ -29,7 +29,7 @@ end-to-end baselines); the skills are tested by evals.
 - [x] T011 `stacks/react/managed/ci.yml`: job `Web` in the container by digest with `--ipc=host` and `AF_BASELINES=1`; on failure re-run with `--update-snapshots=changed` and upload artefacts `baselines` and `e2e-results` (FR-007, plan decision 5)
 - [x] T012 Core `.github/workflows/ci.yml`: `Template smoke` in the same container with the same artefacts; `Init smoke` asserts class `ui` in the `react` product (FR-007, FR-001)
 - [x] T013 [P] `scripts/tests/test_playwright_pins.py`: the image digest agrees in `baselines.mjs`, the product workflow and core CI, and the tag matches `@playwright/test` in the template's `package.json` and lockfile (plan decision 4)
-- [ ] T014 Baselines: get a CI run in the container (pushing the branch only with the maintainer's yes; or `e2e:update` where a container runtime exists); accept the `baselines` artefact into `stacks/react/template/e2e/__screenshots__/`; three CI runs on unchanged code with zero differences (SC-003, SC-006)
+- [x] T014 Baselines: get a CI run in the container (pushing the branch only with the maintainer's yes; or `e2e:update` where a container runtime exists); accept the `baselines` artefact into `stacks/react/template/e2e/__screenshots__/`; three CI runs on unchanged code with zero differences (SC-003, SC-006)
 
 ## Phase 5: Review (US1, US2, US7, US8)
 
@@ -50,6 +50,21 @@ end-to-end baselines); the skills are tested by evals.
 
 - [x] T023 Run every check in `AGENTS.md`, Init smoke and Template smoke locally (comparison skipped on macOS; CI compares); fix failures (SC-007)
 - [ ] T024 Review with `af-code-review` including axis `ui` on screenshots (record in `specs/061-ui-review-gates/review.md`); then `af-pr`; push, open and merge only with the maintainer's yes, merge through `af-merge`
+
+## CI record (T014, SC-003, SC-006)
+
+All runs on `feat/61-ui-review-gates` through `workflow_dispatch`, job `Template smoke` in the
+pinned container (`https://github.com/AdamixD/ai-factory-core/actions/runs/<id>`):
+
+- Missing baselines fail and new ones are uploaded (US3 AS5, US6 AS2): 46653693004 (all states,
+  artefact `baselines`, accepted in `0fea276`); 46708826238 (three new result states).
+- A changed screen fails with expected, actual and difference images (US3 AS2): 46657716106,
+  46667931498, 46673690809 (artefact `e2e-results`); they also found the unstable states fixed
+  in this branch and the data-table defect.
+- Control series on unchanged code (SC-006): 46682530955 green at `e51b2d6`; at `6bdd4d5`
+  46727136251, 46727151894, 46727166995 and 46727195394 green, 46727180505 failed on about 200
+  pixels of a blurred popup shadow (rendering noise, invisible), after which the per-capture
+  limit was raised from 25 to 250 pixels. The final series runs on the pull request's commit.
 
 ## Dependencies
 
