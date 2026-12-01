@@ -57,19 +57,47 @@ Axes: spec, standards, ui
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
 | R3-1 | P1 | spec | stacks/react/template/e2e/__screenshots__ | AC US3/2, AC US3/5, AC US6/2, SC-003, SC-006, SC-007 | Still no baselines and no recorded container run (R2-1, T014). | open |
-| R3-2 | P1 | standards | stacks/react/template/e2e/check-state.spec.ts:17 | FR-006 | The page-error test checks only that the error is collected and then empties the list, so the failure itself (the fixture's assertion) is never tested. | open |
-| R3-3 | P2 | standards | stacks/react/template/e2e/state.ts:20 | FR-008 | The protected helper exposes `uncaughtErrors` as a mutable fixture array; any product spec can empty it and switch the page-error gate off. | open |
-| R3-4 | P2 | standards | stacks/react/template/eslint.config.js:199 | FR-008 | e2e lint misses `testInfo.skip()`, `test.info().fail()` and a destructured `skip`. | open |
-| R3-5 | P2 | ui | stacks/react/template/playwright.config.ts:21 | UX-TABLE-02, SC-003 | The comment says the viewport holds a whole page; states with 25 rows (tasks after create, bulk action bar, activity server mode) end inside the table, so their paging footer is not compared. | open |
+| R3-2 | P1 | standards | stacks/react/template/e2e/check-state.spec.ts:17 | FR-006 | The page-error test checks only that the error is collected and then empties the list, so the failure itself (the fixture's assertion) is never tested. | fixed in `790c94c` |
+| R3-3 | P2 | standards | stacks/react/template/e2e/state.ts:20 | FR-008 | The protected helper exposes `uncaughtErrors` as a mutable fixture array; any product spec can empty it and switch the page-error gate off. | fixed in `790c94c` |
+| R3-4 | P2 | standards | stacks/react/template/eslint.config.js:199 | FR-008 | e2e lint misses `testInfo.skip()`, `test.info().fail()` and a destructured `skip`. | fixed in `790c94c` |
+| R3-5 | P2 | ui | stacks/react/template/playwright.config.ts:21 | UX-TABLE-02, SC-003 | The comment says the viewport holds a whole page; states with 25 rows (tasks after create, bulk action bar, activity server mode) end inside the table, so their paging footer is not compared. | fixed in `790c94c` |
 | R3-6 | P2 | ui | stacks/react/template/src/app/CatalogueShowcase.tsx:273 | UX-FORM-03 | The showcase's invalid Concentration field shows its error below the input, not between label and control (showcase code, not introduced by this range; the first baselines would approve it). | open |
 | R3-7 | P2 | ui | stacks/react/catalogue/blocks/data-table/data-table.tsx:276 | UX-STATE-03 | While loading, the footer shows "0 rows" and "Page 1 of 1" (R2-5; catalogue behaviour, not introduced by this range). | open |
 | R3-8 | P2 | ui | stacks/react/catalogue/blocks/i18n/en.ts:31 | UX-TEXT-02 | "Your filters are kept." on the settings loading error (R2-6; not introduced by this range). | open |
 | R3-9 | P2 | ui | stacks/react/template/e2e/tasks.spec.ts:101 | UX-TEXT-01 | The Polish state mixes Polish and English texts (R2-7; not introduced by this range). | open |
-| R3-10 | P3 | standards | stacks/react/template/e2e/state.ts:20 | – | The `uncaughtErrors` fixture pulls in `browserName` only to have a destructured argument. | open |
-| R3-11 | P3 | ui | stacks/react/template/e2e/state.ts:85 | – | Hover styles from the last pointer position stay in the screenshots (R2-14). | open |
+| R3-10 | P3 | standards | stacks/react/template/e2e/state.ts:20 | – | The `uncaughtErrors` fixture pulls in `browserName` only to have a destructured argument. | fixed in `790c94c` |
+| R3-11 | P3 | ui | stacks/react/template/e2e/state.ts:85 | – | Hover styles from the last pointer position stay in the screenshots (R2-14). | fixed in `5477ae0` |
 | R3-12 | P3 | ui | stacks/react/template/e2e/catalogue.spec.ts:11 | – | The lower-section states of the showcase overlap (Form page and Page sections show almost the same view). | open |
 | R3-13 | P3 | ui | stacks/react/template/e2e/check-state.spec.ts:15 | – | The guard test writes a baseline that duplicates the settings page at rest (R2-11). | open |
 | R3-14 | P3 | spec | specs/061-ui-review-gates/tasks.md:23 | – | T005 still says "full page" (R2-12). | open |
 | R3-15 | P3 | spec | stacks/react/template/e2e/state.ts:107 | AC US2/1 | Reviewer screenshots are named by spec file and state, not test and state (R2-13). | open |
+
+Verdict: blocked
+
+## Round 4 – 2026-12-01 – `e51b2d6`
+
+Axes: spec, standards, ui
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P1 | spec | specs/061-ui-review-gates/tasks.md:32 | AC US3/2, AC US3/5, AC US6/2, SC-003, SC-006 | The baselines are committed, but T014 is open and the spec directory records no CI run (failing on a missing or changed baseline with the artefacts, three runs without differences). | open |
+| R4-2 | P1 | ui | stacks/react/template/e2e/__screenshots__/new-task.spec.ts/after-create-light.png | SC-006, FR-006 | The Linux baselines of "after create" show row TSK-1012 highlighted as if hovered (not selected); the macOS screenshot has no highlight. | open |
+| R4-3 | P1 | ui | stacks/react/template/e2e/settings.spec.ts:17 | AC US3/1, UX-FORM-12 | The result state "Changes saved" has no `checkState` (test from #63). | open |
+| R4-4 | P1 | ui | stacks/react/template/e2e/tasks.spec.ts:78 | AC US3/1, UX-FEED-01, UX-ACT-03 | The results of the confirmed delete ("2 tasks deleted", 118 rows) and of an outdated URL ("Page 1 of 5") have no `checkState` (tests from #63). | open |
+| R4-5 | P1 | ui | stacks/react/template/e2e/__screenshots__/states.spec.ts/settings-loading-light.png | UX-STATE-03 | The settings loading skeleton has the shape of a table, not of the settings page (catalogue behaviour from #63, now baselined). | open |
+| R4-6 | P2 | spec | specs/061-ui-review-gates/evals-results.md:15 | SC-002, SC-001 | SC-002 rests on one run of one case, not "4 of 5"; en-clean was not rerun after its expectations changed. | open |
+| R4-7 | P2 | standards | stacks/react/template/e2e/state.ts:35 | FR-006 | The page-error helpers are tested on their own, not their wiring in the `test` fixture. | open |
+| R4-8 | P2 | ui | stacks/react/template/e2e/__screenshots__/states.spec.ts/tasks-loading-light.png | UX-STATE-03 | The loading and error footers show "0 rows" and "Page 1 of 1" (R3-7; catalogue behaviour from #63). | open |
+| R4-9 | P2 | ui | stacks/react/template/e2e/__screenshots__/states.spec.ts/settings-error-light.png | UX-STATE-04 | "Your filters are kept." on the settings error (R3-8; catalogue text from #63). | open |
+| R4-10 | P3 | spec | skills/af-prototype/SKILL.md:36 | – | `af-prototype` changed (points to `checkState`); plan and tasks do not name it. | open |
+| R4-11 | P3 | spec | specs/061-ui-review-gates/tasks.md:23 | – | T005 still says "full page" (R3-14). | open |
+| R4-12 | P3 | spec | stacks/react/template/e2e/state.ts:432 | AC US2/1 | Reviewer screenshots named by spec file and state (R3-15). | open |
+| R4-13 | P3 | spec | docs/tech.md:40 | II | The template smoke paragraph does not mention the container and the baseline comparison. | open |
+| R4-14 | P3 | standards | stacks/react/catalogue/ui/sidebar.tsx:612 | – | The fixed skeleton width reads `` `${70}%` `` inside `useState`. | open |
+| R4-15 | P3 | ui | stacks/react/template/e2e/tasks.spec.ts:16 | – | Three states scroll the title to the very top, so their baselines cut off the shell header. | open |
+| R4-16 | P3 | ui | stacks/react/template/e2e/__screenshots__/check-state.spec.ts/guard-settings-light.png | – | The helper self-test commits a baseline that duplicates the settings page (R3-13). | open |
+| R4-17 | P3 | ui | stacks/react/template/e2e/__screenshots__/activity.spec.ts/server-mode-filtered-light.png | – | The facet "Action" filters the column "What"; "Reset" and "Clear filters" name related actions differently (reference application, #63). | open |
+| R4-18 | P3 | ui | stacks/react/template/e2e/__screenshots__/catalogue.spec.ts/at-rest-data-table-light.png | UX-TABLE-03 | The showcase data table shows mixed precision for % w/w (showcase data, #63). | open |
+| R4-19 | P3 | ui | stacks/react/template/e2e/__screenshots__/tasks.spec.ts/polish-table-light.png | UX-TEXT-01 | The Polish state mixes Polish and English texts (R3-9; reference application, #63). | open |
 
 Verdict: blocked
