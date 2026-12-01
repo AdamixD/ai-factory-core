@@ -518,7 +518,7 @@ export function CatalogueShowcase() {
           <div className="rounded-lg border">
             <ErrorState onRetry={() => undefined} />
           </div>
-          <div className="rounded-lg border px-6 lg:col-span-2">
+          <div className="overflow-hidden rounded-lg border px-6 lg:col-span-2">
             <FormPageLoading sections={1} label="Loading settings" />
           </div>
         </div>

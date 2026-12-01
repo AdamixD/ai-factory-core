@@ -25,6 +25,12 @@ describe("WorkspaceSettingsPage", () => {
       expect(await screen.findByRole("status", { name: "Loading" })).toBeInTheDocument();
       expect(container.querySelectorAll('[data-slot="form-page-loading-section"]')).toHaveLength(3);
       expect(container.querySelectorAll('[data-slot="form-page-loading-footer"]')).toHaveLength(1);
+      // every skeleton belongs to a section or the footer: no rows of a list
+      const skeletons = Array.from(container.querySelectorAll('main [data-slot="skeleton"]'));
+      expect(skeletons.length).toBeGreaterThan(0);
+      for (const skeleton of skeletons) {
+        expect(skeleton.closest('[data-slot="form-page-loading-section"], [data-slot="form-page-loading-footer"]')).not.toBeNull();
+      }
     });
   });
 });

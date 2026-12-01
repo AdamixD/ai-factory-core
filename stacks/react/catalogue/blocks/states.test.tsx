@@ -58,4 +58,14 @@ describe("ErrorState", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("The data could not be loaded.");
     expect(screen.getByRole("alert")).not.toHaveTextContent(/filter/i);
   });
+
+  it("says it in Polish, without filters, with the Polish dictionary", () => {
+    render(
+      <LocaleProvider locale="pl">
+        <ErrorState onRetry={() => undefined} />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Nie udało się wczytać danych.");
+    expect(screen.getByRole("alert")).not.toHaveTextContent(/filtr/i);
+  });
 });

@@ -118,7 +118,21 @@ Re-checked after design: no change.
 
 ## Implementation notes
 
-(filled during implementation)
+- Decision 4 as built: the upload of `baselines` runs only when the re-render produced images
+  (`steps.render.outputs.images > 0`) and then uses `if-no-files-found: error`, so an artefact
+  that should exist cannot go missing silently; with no images there is nothing to upload and
+  the summary says why. The `::error::` annotation is written by the render step itself,
+  which then exits with the re-render's status (visible, `continue-on-error`), instead of a
+  separate step.
+- Decision 5 as built: `checkState` rounds `top`, `left` and the pixel values of `transform` of
+  every open positioner (`[data-side][data-align]`, `position: fixed` or `absolute`): menus and
+  popovers place themselves with `transform: translate(…)`, the Select with `top`.
+- Decision 7 as built: `block: "center"`, so the footer is not flush with the viewport's edge;
+  both states end at the page's bottom anyway (the page cannot scroll further). In "after
+  delete" the toast covers the footer's right part; the row count stays visible and the page
+  of all pages is captured in "outdated URL defaults".
+- Review round 1 (R1-1): Polish error states are asserted in block tests and captured as two
+  e2e states (`states.spec.ts` › in Polish).
 
 ## Design
 

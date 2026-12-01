@@ -72,3 +72,25 @@ test("settings when loading fails", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "Something went wrong" })).toBeVisible();
   await checkState(page, "settings error");
 });
+
+test.describe("in Polish", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => window.localStorage.setItem("locale", "pl"));
+  });
+
+  test("the tasks table when loading fails, in Polish", async ({ page }) => {
+    await useScenario(page, { tasks: "error" });
+    await page.goto("/tasks");
+    await expect(page.getByRole("alert")).toContainText("Nie udało się wczytać danych. Wyszukiwanie i filtry zostały zachowane.");
+    await expect(page.getByRole("button", { name: "Spróbuj ponownie" })).toBeVisible();
+    await checkState(page, "Polish tasks error");
+  });
+
+  test("settings when loading fails, in Polish", async ({ page }) => {
+    await useScenario(page, { settings: "error" });
+    await page.goto("/settings");
+    await expect(page.getByRole("alert")).toContainText("Nie udało się wczytać danych.");
+    await expect(page.getByRole("alert")).not.toContainText("filtr");
+    await checkState(page, "Polish settings error");
+  });
+});

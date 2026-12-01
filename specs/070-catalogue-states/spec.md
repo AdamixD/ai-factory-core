@@ -48,6 +48,12 @@ UX-TEXT-02 (`design/UX.md`).
   smallest value those runs allow with a margin (target 25 or less); the per-pixel threshold
   of 1 % stays.
 
+### Session 2026-12-01 (maintainer, plan approval)
+
+- Q: ADR-0037 (accepted 2026-12-01, #73) states "at most 250 differing pixels per capture".
+  What happens to that line? → A: It is corrected to the new value with a dated note
+  ("Tightened by #70"); the decision and the status do not change (plan decision 6).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Loading and error states that fit the page (Priority: P1)

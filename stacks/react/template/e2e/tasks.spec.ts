@@ -82,7 +82,8 @@ test("selected tasks are deleted after a confirmation and the result is announce
   await expect(page.getByText("2 tasks deleted")).toBeVisible();
   await expect(page.getByText("118 rows")).toBeVisible();
   await expect(bar).toBeHidden();
-  // The state is the result the test asserts: the new row count in the footer, above the toast.
+  // The state is the result the test asserts: the toast and the new row count in the footer
+  // (the toast covers the footer's right part; "Page x of y" is checked in the outdated-URL state).
   await page.getByText("118 rows").evaluate((count) => count.scrollIntoView({ block: "center" }));
   await checkState(page, "after delete");
 });

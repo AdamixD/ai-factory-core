@@ -360,14 +360,14 @@ export function DataTable<TData extends RowData, TFilter extends string = never>
         <PaginationSkeleton />
       ) : (
         <Pagination
-        page={Math.min(url.page, pages)}
-        pages={pages}
-        size={url.size}
-        total={total}
-        selected={selectedRows.length}
-        onPage={(page) => setUrl({ page } as Partial<TableUrlState<TFilter>>)}
-        onSize={(size) => setUrl({ size, page: 1 } as Partial<TableUrlState<TFilter>>)}
-      />
+          page={Math.min(url.page, pages)}
+          pages={pages}
+          size={url.size}
+          total={total}
+          selected={selectedRows.length}
+          onPage={(page) => setUrl({ page } as Partial<TableUrlState<TFilter>>)}
+          onSize={(size) => setUrl({ size, page: 1 } as Partial<TableUrlState<TFilter>>)}
+        />
       )}
       {selection ? <BulkActionBar rows={selectedRows} actions={selection.actions} onClear={() => setRowSelection({})} /> : null}
     </div>

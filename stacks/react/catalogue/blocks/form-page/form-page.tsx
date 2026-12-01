@@ -352,7 +352,7 @@ export function FormPageLoading({ sections = 3, label }: { sections?: number; la
               {[0, 1].map((field) => (
                 <div key={field} className="flex flex-col gap-2">
                   <Skeleton className="h-3.5 w-24" />
-                  <Skeleton className="h-8 w-full max-w-md" />
+                  <Skeleton className="h-8 w-full max-w-sm" />
                 </div>
               ))}
             </div>

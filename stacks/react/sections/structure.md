@@ -45,7 +45,8 @@ web/
   (a release from `develop` into `main` is skipped). A missing block, component, variant, icon
   or token is requested from ai-factory-core (skill `af-ui`).
 - Screens start from blocks: lists from `DataTable`, forms from `FormPage`, settings from
-  `SettingsPage`, pages from `PageContainer` and `PageHeader`, states from the states block.
+  `SettingsPage`, pages from `PageContainer` and `PageHeader`, states from the states block
+  (a form or settings page loads with `FormPageLoading` of the form-page block).
   Table, form, router and motion libraries are imported only by the catalogue (the router
   also in `app/routes.tsx`); features navigate with the navigation block.
 - Screens compose catalogue blocks and components: no primitives, other icon sets or UI

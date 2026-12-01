@@ -35,12 +35,12 @@ function common(): Omit<DataTableProps<Row, "status">, "mode" | "data" | "fetchP
   return { label: "Tasks", columns, search, getRowId: (row) => row.id, rowLabel: (row) => row.title, filters, empty: <EmptyState title="No tasks yet" /> };
 }
 
-async function show(table: ReactNode, url = "/") {
+async function show(table: ReactNode, url = "/", locale: "en" | "pl" = "en") {
   const root = createRootRoute({ component: () => <Outlet /> });
   const page = createRoute({ getParentRoute: () => root, path: "/", ...routeSearch(search), component: () => <>{table}</> });
   const router = createRouter({ routeTree: root.addChildren([page]), history: createMemoryHistory({ initialEntries: [url] }) });
   render(
-    <LocaleProvider locale="en">
+    <LocaleProvider locale={locale}>
       <Toaster>
         <RouterProvider router={router} />
       </Toaster>
@@ -185,6 +185,12 @@ describe("DataTable in client mode", () => {
     expect(screen.queryByText(/^Page \d+ of \d+$/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Next page" })).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Rows per page" })).not.toBeInTheDocument();
+  });
+
+  it("says in Polish that the search and filters are kept after a failed load", async () => {
+    await show(<DataTable mode="client" data={undefined} error onRetry={() => undefined} {...common()} />, "/?q=report", "pl");
+    expect(screen.getByRole("alert")).toHaveTextContent("Nie udało się wczytać danych. Wyszukiwanie i filtry zostały zachowane.");
+    expect(screen.queryByText(/wierszy|wiersze|wiersz$/)).not.toBeInTheDocument();
   });
 });
 
