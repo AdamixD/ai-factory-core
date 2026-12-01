@@ -23,10 +23,10 @@ blocks, e2e, design rules); the skill is tested by evals.
 ## Phase 3: User Story 1 – blocks for Operate screens (P1)
 
 - [x] T010 [US1] Motion patches in `stacks/react/catalogue/patches/` for `dialog.tsx`, `alert-dialog.tsx`, `sheet.tsx` (keep-mounted portal, `AnimatePresence`, `m` popups on the spring, centred without transforms), applied by `postprocess.py`; toast and sidebar easings switched to the spring easing (plan decision 6)
-- [ ] T011 [US1] Blocks `i18n` (`en.ts`, `pl.ts`, `LocaleProvider`, `useMessages`, `useFormat`) and `motion-provider.tsx`, with a key-parity unit test (FR-007, US9)
-- [ ] T012 [US1] Blocks `states.tsx` (empty, no results, loading, error with retry, not found, route pending and error) and `page.tsx` (page header, two-column section layout, page container) (FR-002)
-- [ ] T013 [US1] Block `navigation.tsx` (typed `Link`, `useTableUrlState`, route title and breadcrumbs from matches, `useBlocker` adapter) and `app-shell.tsx` (variant inset: navigation groups with counters, context switcher, account menu, header with trigger, breadcrumbs, actions slot, mode toggle; `document.title`; page change motion) (FR-002, FR-005)
-- [ ] T014 [US1] Block `confirm-dialog.tsx` (title with verb and count, consequences, confirm repeats the verb, destructive, pending) (FR-002)
+- [x] T011 [US1] Blocks `i18n` (`en.ts`, `pl.ts`, `LocaleProvider`, `useMessages`, `useFormat`) and `motion-provider.tsx`, with a key-parity unit test (FR-007, US9)
+- [x] T012 [US1] Blocks `states.tsx` (empty, no results, loading, error with retry, not found, route pending and error) and `page.tsx` (page header, two-column section layout, page container) (FR-002)
+- [x] T013 [US1] Block `navigation.tsx` (typed `Link`, `useTableUrlState`, route title and breadcrumbs from matches, `useBlocker` adapter) and `app-shell.tsx` (variant inset: navigation groups with counters, context switcher, account menu, header with trigger, breadcrumbs, actions slot, mode toggle; `document.title`; page change motion) (FR-002, FR-005)
+- [x] T014 [US1] Block `confirm-dialog.tsx` (title with verb and count, consequences, confirm repeats the verb, destructive, pending) (FR-002)
 - [ ] T015 [US1] Add the blocks to `registry.json` as `registry:block` items and the catalogue showcase (`src/app/CatalogueShowcase.tsx`) with every new component and block state (FR-002, FR-010)
 
 ## Phase 4: User Story 2 – data table (P1)

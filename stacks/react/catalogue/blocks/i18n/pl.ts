@@ -1,0 +1,76 @@
+// Polish texts of the catalogue blocks (ai-factory-core ADR-0036): product UI data, the
+// language exception of ADR-0023. Same keys as `en.ts` (a unit test compares them).
+import type { Messages } from "./en";
+
+const plural = new Intl.PluralRules("pl");
+/** "1 wiersz", "2 wiersze", "5 wierszy" (Polish plural categories one, few, many). */
+const count = (n: number, one: string, few: string, many: string) => {
+  const form = plural.select(n);
+  return `${n.toLocaleString("pl")} ${form === "one" ? one : form === "few" ? few : many}`;
+};
+
+export const pl = {
+  shell: {
+    toggleSidebar: "Pokaż lub ukryj panel boczny",
+    breadcrumbs: "Ścieżka nawigacji",
+    switchContext: "Zmień obszar roboczy",
+    account: "Konto",
+    navigation: "Nawigacja",
+    skipToContent: "Przejdź do treści",
+  },
+  states: {
+    emptyTitle: "Nic tu jeszcze nie ma",
+    noResultsTitle: "Brak wyników",
+    noResultsDescription: "Żaden rekord nie pasuje do wyszukiwania ani filtrów.",
+    clearFilters: "Wyczyść filtry",
+    loading: "Wczytywanie",
+    errorTitle: "Coś poszło nie tak",
+    errorDescription: "Nie udało się wczytać danych. Filtry zostały zachowane.",
+    retry: "Spróbuj ponownie",
+    notFoundTitle: "Nie znaleziono strony",
+    notFoundDescription: "Adres może zawierać błąd albo strona została przeniesiona.",
+    backHome: "Przejdź do strony startowej",
+  },
+  table: {
+    search: "Szukaj",
+    reset: "Wyczyść",
+    view: "Widok",
+    columns: "Kolumny",
+    sortAscending: "Sortuj rosnąco",
+    sortDescending: "Sortuj malejąco",
+    clearSorting: "Wyłącz sortowanie",
+    rowsPerPage: "Wierszy na stronie",
+    page: (page: number, pages: number) => `Strona ${page} z ${pages}`,
+    firstPage: "Pierwsza strona",
+    previousPage: "Poprzednia strona",
+    nextPage: "Następna strona",
+    lastPage: "Ostatnia strona",
+    rows: (n: number) => count(n, "wiersz", "wiersze", "wierszy"),
+    selected: (n: number) => `Zaznaczono: ${n.toLocaleString("pl")}`,
+    selectedOf: (n: number, total: number) => `Zaznaczono ${n.toLocaleString("pl")} z ${count(total, "wiersza", "wierszy", "wierszy")}`,
+    selectAll: "Zaznacz wszystkie wiersze na tej stronie",
+    selectRow: (label: string) => `Zaznacz: ${label}`,
+    clearSelection: "Wyczyść zaznaczenie",
+    bulkActions: "Działania dla zaznaczonych wierszy",
+    rowActions: (label: string) => `Działania: ${label}`,
+    filterSelected: (n: number) => `Wybrano: ${n.toLocaleString("pl")}`,
+    noFilterMatch: "Brak pasujących wartości",
+  },
+  confirm: {
+    cancel: "Anuluj",
+  },
+  form: {
+    errorSummaryTitle: "Wystąpił problem",
+    optional: "(opcjonalne)",
+    save: "Zapisz",
+    saving: "Zapisywanie…",
+    cancel: "Anuluj",
+    saveChanges: "Zapisz zmiany",
+    saved: "Zmiany zapisane",
+    unsavedTitle: "Wyjść bez zapisywania?",
+    unsavedDescription: "Zmiany na tej stronie zostaną utracone, jeśli wyjdziesz teraz.",
+    leave: "Wyjdź bez zapisywania",
+    stay: "Zostań na stronie",
+    submitFailed: "Nie udało się zapisać zmian. Spróbuj ponownie.",
+  },
+} satisfies Messages;

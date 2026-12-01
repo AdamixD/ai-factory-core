@@ -727,6 +727,151 @@
       ]
     },
     {
+      "name": "app-shell",
+      "type": "registry:block",
+      "title": "App shell",
+      "description": "Application frame (variant inset): sidebar with navigation groups and counters, workspace switcher and account menu, header with breadcrumbs, actions and the mode switch; AppProviders mounts the theme, locale, motion, tooltips and toasts once.",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "avatar",
+        "breadcrumb",
+        "dropdown-menu",
+        "i18n",
+        "mode-toggle",
+        "motion",
+        "navigation",
+        "separator",
+        "sidebar",
+        "styles",
+        "theme-provider",
+        "toast",
+        "tooltip"
+      ],
+      "files": [
+        {
+          "path": "blocks/app-shell.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/app-shell.tsx"
+        }
+      ]
+    },
+    {
+      "name": "page",
+      "type": "registry:block",
+      "title": "Page layout",
+      "description": "PageContainer, PageHeader (the page's h1, description, actions) and PageSection (title and description left, content right) for every screen.",
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "separator"
+      ],
+      "files": [
+        {
+          "path": "blocks/page.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/page.tsx"
+        }
+      ]
+    },
+    {
+      "name": "states",
+      "type": "registry:block",
+      "title": "Page states",
+      "description": "EmptyState, NoResults, LoadingState, ErrorState with retry, NotFound, RoutePending, RouteError and StateTransition (cross-fade between states and content).",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "button",
+        "empty",
+        "i18n",
+        "motion",
+        "navigation",
+        "skeleton",
+        "styles"
+      ],
+      "files": [
+        {
+          "path": "blocks/states.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/states.tsx"
+        }
+      ]
+    },
+    {
+      "name": "confirm-dialog",
+      "type": "registry:block",
+      "title": "Confirm dialog",
+      "description": "ConfirmDialog for irreversible or important actions: a question with the verb and the count, the consequences, a confirm button that repeats the verb, pending state.",
+      "dependencies": [],
+      "registryDependencies": [
+        "alert-dialog",
+        "button",
+        "i18n",
+        "spinner"
+      ],
+      "files": [
+        {
+          "path": "blocks/confirm-dialog.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/confirm-dialog.tsx"
+        }
+      ]
+    },
+    {
+      "name": "navigation",
+      "type": "registry:block",
+      "title": "Navigation",
+      "description": "Router adapters: typed Link, useUrlState and routeSearch (page state in the URL), useRouteParams, useCrumbs, useLeaveGuard; features never import the router.",
+      "dependencies": [
+        "@tanstack/react-router",
+        "zod"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "blocks/navigation.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/navigation.tsx"
+        }
+      ]
+    },
+    {
+      "name": "i18n",
+      "type": "registry:block",
+      "title": "Locale",
+      "description": "LocaleProvider (en, pl), useMessages (the blocks' texts) and useFormat (numbers, currency, percentages and dates with Intl for the locale).",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "blocks/i18n/index.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/i18n/index.tsx"
+        },
+        {
+          "path": "blocks/i18n/en.ts",
+          "type": "registry:block",
+          "target": "src/components/blocks/i18n/en.ts"
+        },
+        {
+          "path": "blocks/i18n/i18n.test.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/i18n/i18n.test.tsx"
+        },
+        {
+          "path": "blocks/i18n/pl.ts",
+          "type": "registry:block",
+          "target": "src/components/blocks/i18n/pl.ts"
+        }
+      ]
+    },
+    {
       "name": "notice",
       "type": "registry:file",
       "title": "Notice",
