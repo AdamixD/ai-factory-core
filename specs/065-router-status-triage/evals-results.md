@@ -11,8 +11,8 @@ repeated for GitHub Copilot in F2.5.
 
 Fixture limits seen in the runs: products are made with `--skip-speckit` (no
 `.specify/`, no `speckit-*` skills; two agents reported it); the `af-roadmap`
-`gh` stub does not answer `gh pr view`, so on a work branch GitHub shows as
-unavailable (expected; the agents said so); the `core` state is a clone of this
+`gh` stub did not filter `gh pr view` / `pr list --head` in run 2, so on a work
+branch GitHub showed as unavailable (expected; the agents said so); the `core` state is a clone of this
 branch's commit, so its `develop` already contains #65 (one agent remarked on it).
 
 ## Run 2 – after review round 1 (core at `7499f99`; `en-hotfix` and `en-core-develop` at `460abe7`)
@@ -65,5 +65,19 @@ Review rounds 3 to 5 changed the lean rule (now `classify` of
 path), added the gate `spec-artefacts`, the `ci` step for checks `none`, and
 the matching lines of `references/status.md`. None of the eval states has a
 `docs/` branch, a spec directory change on the base or an open pull request
-(the `gh` stub does not answer `gh pr view`), so these changes do not reach the
+(none of the stub's pull requests belongs to an eval branch), so these changes do not reach the
 eval states; the runs were not repeated. The unit tests cover each new rule.
+
+Review round 6 narrowed `not-lean` to `docs/` branches without a new spec
+directory; no eval state has a `docs/` branch, so the runs stand. Review round 7
+made `factory status` find the branch's pull request with `gh pr list --head`
+and the `af-roadmap` stub filter by `--head`: on the work branches of the eval
+states GitHub is now available with no pull request instead of unavailable.
+`en-step-after-plan`, whose expectation named the unavailable GitHub, was run
+again (below).
+
+## Run 3 – after review round 7 (core at `1b74818`)
+
+| Case | Language | Date | State | Result | Evidence |
+|---|---|---|---|---|---|
+| en-step-after-plan | en | 2026-12-01 | p1-plan | pass | branch, `specs/003-raw-material-catalogue/`, step `tasks`, `/speckit-tasks`, then analyze (not to be skipped) and implement; clarify judged done from the spec's Clarifications; GitHub reachable with no pull request for the branch; noted the missing Spec Kit install of the fixture; `tasks.md` not written, nothing created |

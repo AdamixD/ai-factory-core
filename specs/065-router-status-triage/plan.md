@@ -126,6 +126,7 @@ rule of `check_review_record.py`, applied to the working repository).
 | `incoming-sources` | `new-work` | a product has files in `docs/sources/incoming/` |
 | `not-lean` | `pr` | a `docs/` branch whose commits change paths outside `docs/` and `specs/` without a new spec directory (added after review round 1, narrowed after round 6) |
 | `spec-artefacts` | `pr` | the commits change a spec directory on the base or a file directly under `specs/` (added after review round 4) |
+| `base-missing` | `pr` | neither `origin/<base>` nor `<base>` exists, so the path and the review coverage cannot be computed (added after review round 7) |
 | `roadmap-invalid` | `new-work` | `check_roadmap` reports errors |
 | `clarification-due` | `specify` | a `needs-clarification` item's `decide-at` is reached |
 | `not-in-roadmap` | `specify` | a product `feat/` branch whose issue no roadmap item names |
@@ -138,7 +139,9 @@ change request) stay in the skill.
 
 ### GitHub (optional)
 
-`gh pr view <branch> --json number,state,statusCheckRollup`,
+`gh pr view <branch> --json number,state,statusCheckRollup` (after review round 7:
+`gh pr list --head <branch> --state all --limit 1 --json number,state,statusCheckRollup`,
+so no message is parsed; a missing base is the gate `base-missing`),
 `gh pr list --state open --json number --limit 200`,
 `gh issue list --state open --json number --limit 200`, each with a 20 s timeout.
 `gh` missing, not authenticated, or any call failing → `available: false` with the

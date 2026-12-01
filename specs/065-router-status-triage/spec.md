@@ -253,7 +253,9 @@ behaviour of stories 1–3 does not depend on it.
   pull request; after review rounds 1, 4 and 6 also a `docs/` branch whose
   commits change paths outside `docs/` and `specs/` without a new spec directory,
   and commits that change a spec directory on the
-  base or a file directly under `specs/` (both fail CI `Spec artefacts`).
+  base or a file directly under `specs/` (both fail CI `Spec artefacts`); after
+  round 7 a base branch that does not exist locally (hidden files in
+  `docs/sources/incoming/` do not count as sources).
 - **FR-005**: With GitHub available, the state MUST include the current branch's
   pull request (number, state, check summary) and the number of open pull
   requests; without it, or with `--offline`, it MUST report GitHub as

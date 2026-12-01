@@ -16,13 +16,13 @@ evals.
 - [x] T004 [US1] Write `skills/af-factory/references/status.md` (schema 1: keys, steps, next, gates, GitHub; plan decision 1)
 - [x] T005 [P] [US1] Write `skills/af-factory/references/paths.md` (kinds of work → recognition → path → skills → branch; bugs → `af-triage`)
 - [x] T006 [US1] Write `skills/af-factory/SKILL.md` (run the command, classify, gates from the script and judgement gates, answer, hand over, never do the work) (FR-008..010)
-- [x] T007 [US1] Write `skills/af-factory/evals/fixture.py` (states `p0b`, `p1` from the af-roadmap fixture; `p1-plan`, `p1-review`, `p1-incoming`) and `skills/af-factory/evals/evals.json` (six cases, Polish and English) (FR-014)
+- [x] T007 [US1] Write `skills/af-factory/evals/fixture.py` (states `p0b`, `p1` from the af-roadmap fixture; `p1-plan`, `p1-review`, `p1-incoming`) and `skills/af-factory/evals/evals.json` (six cases, Polish and English; eight after review round 1, with state `core`) (FR-014)
 
 ## Phase 3: User Story 3 – bug triage (P2)
 
 - [x] T008 [P] [US3] Write `skills/af-triage/references/defect-spec.md` (defect grounded input, mapping onto the spec template, first task = failing regression test; change request hand-over) (FR-012, FR-013)
 - [x] T009 [US3] Write `skills/af-triage/SKILL.md` (ground, reproduce or ask, classify, `fix/` vs `hotfix/`, hand over; issue only on a yes) (FR-011..013)
-- [x] T010 [US3] Write `skills/af-triage/evals/evals.json` (three cases on the af-roadmap fixture state `p2`, Polish and English) (FR-014)
+- [x] T010 [US3] Write `skills/af-triage/evals/evals.json` (three cases on the af-roadmap fixture state `p2`, Polish and English; four after review round 1, with the hotfix case) (FR-014)
 
 ## Phase 4: User Story 4 – decisions, docs and generation (P3)
 
