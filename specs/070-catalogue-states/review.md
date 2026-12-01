@@ -53,7 +53,7 @@ Runs of `ci.yml` through `workflow_dispatch`, job `Template smoke` in the pinned
 (`https://github.com/AdamixD/ai-factory-core/actions/runs/<id>`), `maxDiffPixels: 25`,
 `threshold: 0.01`, popup positions rounded by `checkState`:
 
-- Baselines: 46752181497 (at `f1d1e53`, the fix) failed on the changed states and uploaded
+- Baselines: 46752181497 (at `096cb51`, the fix) failed on the changed states and uploaded
   `baselines`, accepted in `8af3327`; 46756978748 (at `028f173`, round 1 fixes) failed on the
   new Polish states and the showcase, accepted in `de2763c`.
 - Verification and a first control series at `8af3327`: 46755402741, 46755422645,
