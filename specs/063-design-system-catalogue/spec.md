@@ -83,6 +83,16 @@ ADR-0034 and FR-21 (proposed).
   FR-21 (products follow the UX standard), all proposed; IDs are the next free ones on
   `develop` when the pull request is opened.
 
+### Session 2026-12-01 (clarify)
+
+- Q: Does the data table's server mode prescribe the shape of the product's list endpoint? → A:
+  No. The block calls a function the product supplies with the table state and receives the rows
+  of the page and the total; the product maps the state to its own API. A convention for list
+  endpoints belongs to a backend stack standard (later).
+- Q: Which defaults does the data table use? → A: Page size 25 with the options 10, 25, 50 and
+  100; client mode for up to 1,000 rows (above that the UX standard requires server mode); the
+  motion code within 55 kB gzip in the production build.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A product composes Operate screens from blocks (Priority: P1)
@@ -324,9 +334,10 @@ in the other language; number and date formats follow the locale; dictionaries h
   form page (with error summary), settings page (sections), page states (empty, no results,
   loading, error, not found), confirmation dialog, page header; `factory init` MUST materialise
   them into `web/src/components/blocks/` with the index and the lock, protected like v0.
-- **FR-003**: The data table MUST support client and server modes and MUST keep search, filters,
-  sorting and the page in the URL, validated against a schema with defaults; invalid state MUST
-  fall back to defaults.
+- **FR-003**: The data table MUST support client mode (up to 1,000 rows) and server mode (a
+  product function receives the table state and returns the page's rows and the total) and MUST
+  keep search, filters, sorting, the page and the page size (default 25; 10, 25, 50, 100) in the
+  URL, validated against a schema with defaults; invalid state MUST fall back to defaults.
 - **FR-004**: The form page MUST implement the UX standard's validation rules (error summary with
   links and focus, inline errors, no native validation bubbles, pending state, API errors on
   fields, unsaved-changes guard); settings MUST enable save only after a change.
@@ -386,7 +397,7 @@ in the other language; number and date formats follow the locale; dictionaries h
 - **SC-004**: Opening a copied data table URL restores the same filters, sorting and page in 100% of
   the end-to-end cases, in both modes.
 - **SC-005**: With reduced motion, no transform or layout animation runs in any tested transition.
-- **SC-006**: The motion code stays within its budget in the production build.
+- **SC-006**: The motion code stays within 55 kB gzip in the production build.
 - **SC-007**: In the `af-ui` evals, 100% of runs use the matching block and 100% of missing-component
   runs stop with a core request.
 - **SC-008**: Every check in `AGENTS.md`, Init smoke and Template smoke pass.
