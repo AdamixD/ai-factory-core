@@ -240,7 +240,7 @@ describe("catalogue v1 rules", () => {
     );
   });
 
-  it("allows shadows only in the catalogue (aesthetic rule E7)", async () => {
+  it("allows shadows only in the catalogue (aesthetic rule E6)", async () => {
     expect(await rulesFor(FEATURE, shadow)).toContain("better-tailwindcss/no-restricted-classes");
     expect(await rulesFor(FEATURE, 'export const A = () => <p className="hover:drop-shadow-sm">x</p>;\n')).toContain(
       "better-tailwindcss/no-restricted-classes",

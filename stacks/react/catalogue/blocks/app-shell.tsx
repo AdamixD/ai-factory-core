@@ -46,7 +46,7 @@ import { type Locale, LocaleProvider, useFormat, useMessages } from "./i18n";
 import { Link, type LinkTo, useCrumbs, useCurrentPath } from "./navigation";
 
 // App shell (ai-factory-core ADR-0036, variant "inset" chosen in the visual spike of spec 063):
-// the content sits on a raised surface; the sidebar behind it is subdued (aesthetic rule E8),
+// the content sits on a raised surface; the sidebar behind it is subdued (aesthetic rule E9),
 // collapses to icons and becomes a sheet on narrow screens. The header holds the sidebar
 // trigger, the breadcrumbs, the product's actions and the colour mode switch. Breadcrumbs, the
 // active item and the document title follow the current route.

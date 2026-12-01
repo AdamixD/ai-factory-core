@@ -47,9 +47,9 @@ blocks, e2e, design rules); the skill is tested by evals.
 
 ## Phase 7: User Stories 4 and 5 – the UX standard and E1–E10 (P2)
 
-- [ ] T023 [US4] Write `design/UX.md` (frontmatter, attribution, rules by area with Rule, Source, Implemented by, Checked by; GOV.UK with OGL v3 attribution, Carbon paraphrased with links) (FR-008)
-- [ ] T024 [US5] Add "Aesthetic rules" E1–E10 with "Checked by" to the prose of `design/DESIGN.md`; `designmd lint` stays clean (FR-009)
-- [ ] T025 [US4] `scripts/tests/test_design_rules.py`: parse `UX.md` and E1–E10; unique IDs, four fields, a source per rule, every named lint rule and test exists in the template (FR-008, FR-009, SC-003)
+- [x] T023 [US4] Write `design/UX.md` (frontmatter, attribution, rules by area with Rule, Source, Implemented by, Checked by; GOV.UK with OGL v3 attribution, Carbon paraphrased with links) (FR-008)
+- [x] T024 [US5] Add "Aesthetic rules" E1–E10 with "Checked by" to the prose of `design/DESIGN.md`; `designmd lint` stays clean (FR-009)
+- [x] T025 [US4] `scripts/tests/test_design_rules.py`: parse `UX.md` and E1–E10; unique IDs, four fields, a source per rule, every named lint rule and test exists in the template (FR-008, FR-009, SC-003)
 
 ## Phase 8: User Story 8 – agents (P2)
 

@@ -124,10 +124,10 @@ const styleElements = [
   message: `No ${element}: styles come only from the catalogue stylesheet (src/styles/).`,
 }));
 // Shadows mark floating layers (menus, dialogs, toasts, the bulk action bar), which the
-// catalogue draws; product surfaces are tonal layers (aesthetic rule E7, DESIGN.md).
+// catalogue draws; product surfaces are tonal layers (aesthetic rule E6, DESIGN.md).
 const shadowClasses = {
   pattern: "^(.*:)?(inset-)?(drop-)?shadow(-.*)?$",
-  message: "Shadows belong to the floating layers of the catalogue (aesthetic rule E7); use a tonal surface (bg-card, bg-muted).",
+  message: "Shadows belong to the floating layers of the catalogue (aesthetic rule E6); use a tonal surface (bg-card, bg-muted).",
 };
 const restrictedClasses = [
   { pattern: "\\[.*\\]", message: "Arbitrary values bypass the design tokens; use a theme class." },

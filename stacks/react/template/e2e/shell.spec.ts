@@ -68,7 +68,7 @@ test("the mode toggle switches the colour mode for the session", async ({ page }
   await expect(html).toHaveClass(startsDark ? light : dark);
 });
 
-// Aesthetic rule E9 and UX-NAV-03: every interactive element shows a visible focus indicator.
+// Aesthetic rule E8 and UX-NAV-04: every interactive element shows a visible focus indicator.
 test("keyboard focus is visible on every stop of the tasks page", async ({ page }) => {
   await page.goto("/tasks");
   await expect(page.locator("tbody tr").first()).toBeVisible();
