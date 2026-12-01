@@ -11,6 +11,9 @@ export default defineConfig({
   testDir: "./e2e",
   snapshotPathTemplate: "{testDir}/__screenshots__/{testFilePath}/{arg}-{projectName}{ext}",
   ignoreSnapshots: !process.env.AF_BASELINES,
+  // In the container a test that passes only on its retry fails the run: an unstable state
+  // surfaces in the pull request that made it unstable, not later in an unrelated one.
+  failOnFlakyTests: !!process.env.AF_BASELINES,
   updateSnapshots: "none",
   expect: { toHaveScreenshot: { maxDiffPixels: 0 } },
   forbidOnly: !!process.env.CI,

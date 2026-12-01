@@ -50,7 +50,10 @@ points to `e2e:accept`. The output is identical to CI's.
 - A product never changes the baselines of the catalogue showcase
   (`e2e/__screenshots__/catalogue.spec.ts/`); the `Catalogue` job fails. They come with core.
 - A flaky state is a test defect: fix the data (deterministic mocks), the clock (fixed by the
-  helper) or the wait, never the comparison.
+  helper) or the wait, never the comparison. In the container a test that passes only on its
+  retry fails the run (`failOnFlakyTests`), so the pull request that made a state unstable sees
+  it. A cause that affects many states belongs in `checkState` (core), not in one test; a state
+  that cannot be made stable yet waits as `test.fixme` with a link to the ai-factory-core issue.
 - The image digest and `@playwright/test` move together (`docs/tech.md`,
   `scripts/tests/test_playwright_pins.py`).
 
