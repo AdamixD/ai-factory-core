@@ -74,13 +74,27 @@ Axes: spec, standards
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R5-1 | P2 | spec | specs/065-router-status-triage/plan.md:126 | plan Design; FR-004 | The new gate `spec-artefacts` is in the code and status.md, but not in the plan's Gates table or the spec's FR-004 list. | open |
-| R5-2 | P3 | spec | docs/adr/ADR-0033-router-as-a-thin-dispatcher-with-state-from-factory-status.md:47 | – | ADR-0033 names only `check_roadmap.py` and `check_review_record.py` and lists the fact gates without `not-lean` and `spec-artefacts`. | open |
-| R5-3 | P3 | spec | scripts/factory_status.py:298 | spec Edge Cases | A `docs/` branch that only edits an old spec directory gets both `spec-artefacts` and `not-lean`; `not-lean` advises a new spec directory, which would not fix it. | open |
-| R5-4 | P3 | spec | specs/065-router-status-triage/evals-results.md:56 | SC-003 | The note after run 2 covers only round 2; rounds 3 and 4 changed status.md and the lean rule without saying whether the eval states are affected. | open |
-| R5-5 | P3 | standards | scripts/ci/check_spec_artifacts.py:77 | – | The `classify` docstring defines lean as no outside paths and no new directories; the router also counts problems as full. | open |
-| R5-6 | P3 | standards | scripts/tests/test_factory_status.py | – | The old-spec-directory test uses `assertIn` and misses the gate overlap; no test for a file directly under `specs/`. | open |
-| R5-7 | P3 | standards | scripts/tests/test_check_review_record.py:181 | – | Three blank lines before `class OpenBlocking`. | open |
-| R5-8 | P3 | standards | scripts/factory_status.py:154 | – | The merge base is still computed twice (`git_ok` then `git`). | open |
+| R5-1 | P2 | spec | specs/065-router-status-triage/plan.md:126 | plan Design; FR-004 | The new gate `spec-artefacts` is in the code and status.md, but not in the plan's Gates table or the spec's FR-004 list. | fixed in `20d8852` |
+| R5-2 | P3 | spec | docs/adr/ADR-0033-router-as-a-thin-dispatcher-with-state-from-factory-status.md:47 | – | ADR-0033 names only `check_roadmap.py` and `check_review_record.py` and lists the fact gates without `not-lean` and `spec-artefacts`. | fixed in `15a662d` |
+| R5-3 | P3 | spec | scripts/factory_status.py:298 | spec Edge Cases | A `docs/` branch that only edits an old spec directory gets both `spec-artefacts` and `not-lean`; `not-lean` advises a new spec directory, which would not fix it. | fixed in `15a662d` |
+| R5-4 | P3 | spec | specs/065-router-status-triage/evals-results.md:56 | SC-003 | The note after run 2 covers only round 2; rounds 3 and 4 changed status.md and the lean rule without saying whether the eval states are affected. | fixed in `20d8852` |
+| R5-5 | P3 | standards | scripts/ci/check_spec_artifacts.py:77 | – | The `classify` docstring defines lean as no outside paths and no new directories; the router also counts problems as full. | fixed in `15a662d` |
+| R5-6 | P3 | standards | scripts/tests/test_factory_status.py | – | The old-spec-directory test uses `assertIn` and misses the gate overlap; no test for a file directly under `specs/`. | fixed in `15a662d` |
+| R5-7 | P3 | standards | scripts/tests/test_check_review_record.py:181 | – | Three blank lines before `class OpenBlocking`. | fixed in `15a662d` |
+| R5-8 | P3 | standards | scripts/factory_status.py:154 | – | The merge base is still computed twice (`git_ok` then `git`). | fixed in `15a662d` |
+
+Verdict: pass with remarks
+
+## Round 6 – 2026-12-01 – `20d8852`
+
+Axes: spec, standards
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R6-1 | P2 | spec | specs/065-router-status-triage/spec.md:253 | FR-004 | FR-004 says `not-lean` covers paths outside `docs/`; the plan, status.md and the code use "outside `docs/` and `specs/`". | open |
+| R6-2 | P2 | spec | scripts/factory_status.py:300 | Clarifications (R1-1); Edge Cases | `not-lean` stays closed after a `docs/` branch has taken the full path correctly (a complete new spec directory and a covering round): step `pr` while the gate blocks `pr`, against a CI result that passes; its remedy does not clear it; no test. | open |
+| R6-3 | P3 | spec | specs/065-router-status-triage/plan.md:63 | – | The plan says the behaviour of `check_spec_artifacts.py` does not change but names no test that confirms it. | open |
+| R6-4 | P3 | standards | scripts/factory_status.py:141 | – | `BranchContext` is used before its definition with a quoted forward reference. | open |
+| R6-5 | P3 | standards | scripts/ci/check_review_record.py:80 | – | `open_blocking` repeats the header lookup of `finding_problems`. | open |
 
 Verdict: pass with remarks
