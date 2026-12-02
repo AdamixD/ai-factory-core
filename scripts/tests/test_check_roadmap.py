@@ -1,4 +1,4 @@
-"""CI check `Roadmap` (spec 041 US2, spec 106 US1; FR-14, ADR-0025, ADR-0040).
+"""CI check `Roadmap` (spec 041 US2, spec 106 US1; FR-26, ADR-0025, ADR-0040).
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 """

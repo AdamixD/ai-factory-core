@@ -7,7 +7,7 @@ description: "Triage a bug report: reproduce it, decide whether a requirement is
 
 A bug is either a **defect** – the code violates a requirement, an FR or an NFR,
 that is not deprecated – or a **requirements change** – no requirement covers the
-behaviour, or the requirement itself is what the reporter rejects (core FR-21,
+behaviour, or the requirement itself is what the reporter rejects (core FR-27,
 core ADR-0034, core ADR-0040). Triage decides which, with evidence, before any code
 changes. A defect takes the full path with a short defect spec and a regression
 test that is **red** before the fix; core NFR-08 applies as to any change.

@@ -13,7 +13,7 @@
 - [x] T009 [US4] `af-factory` SKILL.md and references `status.md`, `paths.md`: epic, open bugs, gates (FR-006, FR-007)
 - [x] T010 [US6] Issue forms and config in core and `stacks/common/template/`; init smoke (FR-009)
 - [x] T011 [US7] GLOSSARY, core and template `AGENTS.md`, core `docs/roadmap.md`, `docs/runbooks/issue-types.md`, `docs/tech.md`, `docs/structure.md` (FR-011)
-- [ ] T012 [US7] Change request and new FR rows replacing FR-14 and FR-21 via `af-requirements` (FR-012)
+- [x] T012 [US7] Change request and new FR rows replacing FR-14 and FR-21 via `af-requirements` (FR-012)
 - [ ] T013 `uv run generator/factory_sync.py`
 - [ ] T014 Evals: update `en-issues-after-yes` and triage expectations; new `pl-p2-epic-tasks`, `en-defect-nfr`, `en-open-bugs`; run all evals of `af-roadmap`, `af-triage`, `af-factory`; results in `evals-results.md` (SC-001)
 - [ ] T015 Every check in `AGENTS.md` (SC-002); review with `af-code-review`; `af-pr`
