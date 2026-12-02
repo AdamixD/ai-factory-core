@@ -97,7 +97,7 @@
       "expectations": [
         "the reply says this is core with no product stage and no feature in progress",
         "the reply lists the open issues (#61, #63, #66) with their titles",
-        "the reply recommends one issue and names af-grilling at feature level as the next step",
+        "the reply recommends one issue and names its next step by type: af-grilling at feature level for a User Story or Task, af-triage for a Bug (#66 is a Bug in the stub)",
         "git status is clean, no branch was created, calls.log has no issue create"
       ]
     },

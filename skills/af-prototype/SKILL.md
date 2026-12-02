@@ -40,8 +40,11 @@ the Spec Kit steps); this skill shapes its plan and its implementation.
 
 ## Acceptance
 
-1. **Check the gate.** The Stage is P1 and every Now item is `done` (or the
-   maintainer names the stories to show). Done when the stories to show are listed.
+1. **Check the gate.** The Stage is P2 and the current epic's acceptance task
+   (`T-<nn>`) is in Now: `af-roadmap` moved the plan there when every prototype
+   story was `done`, and the stories are in Done (core ADR-0040). At P1 with
+   every Now story `done`, run `af-roadmap` first; at P1 otherwise, only when the
+   maintainer names the stories to show. Done when the stories to show are listed.
 2. **Prepare.** Pick the version: the next free N for which no tag
    `prototype-vN` exists (`git tag --list 'prototype-v*'`); a tag is never moved.
    Record the commit to show: `git fetch` then `git rev-parse origin/develop`, and
