@@ -72,6 +72,9 @@ ends the rounds by rule and makes the gate check what the record claims.
   - for every previous P0 and P1 finding, `fixed in <sha>` or still open;
   - new findings in lines the delta changes;
   - a new P0 anywhere.
+  The orchestrator writes the statuses of previous findings into the previous
+  round's rows (ADR-0030, below); round n's table holds the findings still open
+  after round n and the new ones.
   Axes for round n are `spec`, `standards` and the axes the delta's file classes
   require.
 - **Stop rule.** A round with the verdict `pass` or `pass with remarks` ends the
@@ -89,8 +92,12 @@ ends the rounds by rule and makes the gate check what the record claims.
   - `<model>` is what the tool reports; it is a declaration, not proof.
 
 ### Statuses
-- `open`, `fixed in <sha>`, `overridden: <reason>` (ADR-0030) and
-  `deferred: #<issue>`.
+- `open`, `fixed in <sha>`, `overridden: <reason>` (ADR-0030), and two new
+  ones:
+  - `carried: R<n>-<m>`: the next round still finds it, as its row `R<n>-<m>`;
+  - `deferred: #<issue>`.
+- A finding is `open` only in the last round. In an earlier round, each row
+  ends as `fixed in`, `overridden`, `carried` or `deferred`.
 - `deferred` is only for P2 and P3. When a round passes, `af-pr` creates one
   issue of type Task (ADR-0040) for the pull request and lists every P2 and P3
   finding the author does not fix in it. The findings get `deferred: #<issue>`.
@@ -107,7 +114,9 @@ when:
 - a round after the third lacks `Escalated:`;
 - the last round is `blocked` while one of its P0 or P1 findings is not
   `overridden`;
-- any round has an open P0 or P1, or a P0 or P1 marked `deferred`;
+- a round before the last has an `open` P0 or P1; or a `carried:` names no
+  row of the next round, or a row of lower severity; or a P0 or P1 is
+  `deferred`;
 - the last round has a status `fixed in` (a fix after the last round needs a
   delta round);
 - the last round has an open P2;
@@ -199,4 +208,5 @@ spec directory a pull request adds.
 - Cites ADR-0008, ADR-0010, ADR-0019, ADR-0040, FR-19.
 - Issue #89 (this decision), #74 (the blocked last round). The evidence comes
   from a review of core's readiness for the pilot on 2026-12-02 (vault task
-  F1.15); the maintainer chose every option above in its triage.
+  F1.15); the maintainer chose every option above when triaging that review's
+  findings.
