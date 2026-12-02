@@ -333,8 +333,11 @@ pin plus the extensions listed in `.factory/speckit.lock.json` reproduces every
 extension file (online).
 
 ## Branch protection and the merge train (ADR-0002)
-The repository is private on GitHub Free, so rulesets, branch protection and merge
-queue are unavailable (API returns 403). Protection is by convention plus checks:
+Core was private on GitHub Free when this was decided, so rulesets, branch
+protection and merge queue were unavailable (API returned 403). Since 2026-12-02
+the repository is public (ADR-0046): server-side branch protection and rulesets
+are available but not enabled (a separate decision); merge queue still needs an
+organisation. Protection is by convention plus checks:
 
 | Layer | What it does | Limit |
 |---|---|---|
@@ -342,7 +345,7 @@ queue are unavailable (API returns 403). Protection is by convention plus checks
 | CI `Base is current` | fails a pull request whose **head** lacks the base tip (checks out the head, not the merge ref, which always contains the base) | runs only on pull request events, so a green result goes stale when the base moves |
 | `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop`; lets a push create them on a remote that lacks them (a new product's first push, `docs/runbooks/bootstrap.md` of the product template) | must be enabled per clone; bypassed by `--no-verify`; a deleted remote branch could be recreated |
 | `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code | prefix rules; a bare `git push` on `develop` is caught only by the hook |
-| Convention | no merge button, no "Update branch" button, no direct pushes | GitHub cannot enforce it on this plan |
+| Convention | no merge button, no "Update branch" button, no direct pushes | not enforced by GitHub: branch protection is available since the repository became public (ADR-0046) but not enabled |
 
 ## Commit messages (NFR-07)
 CI `Commit messages` (pull requests only) runs `scripts/ci/check_commits.py` on the

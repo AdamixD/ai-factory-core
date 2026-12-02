@@ -6,7 +6,7 @@ deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
 ---
-# ADR-0045 Public core and pilot repositories, with fictitious data only in the pilots
+# ADR-0046 Public core and pilot repositories, with fictitious data only in the pilots
 
 ## Context and Problem Statement
 `ai-factory-core` lived as a private repository on the personal account AdamixD
@@ -57,6 +57,10 @@ core nor the pilots hold anything confidential.
   no longer holds. Server-side branch protection and rulesets are now available
   to core; whether to enable them next to the merge train is a separate
   decision. The merge train stays the merge path until then.
+- **Product bootstrap.** The product runbook (`docs/runbooks/bootstrap.md` of the
+  product template, ADR-0042) still creates the repository with `--private`; it
+  is changed in issue #127 to take the visibility from this ADR. Until then a
+  pilot is created with `--public` by hand.
 
 ### Consequences
 - Good: CI runs without a monthly cap or cost on GitHub-hosted runners.
@@ -98,5 +102,5 @@ core nor the pilots hold anything confidential.
   with fictitious data); issue #126; vault task F3.8.
 - GitHub documentation, setting repository visibility:
   https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility
-- Related: ADR-0002, ADR-0023, ADR-0042.
+- Related: ADR-0002, ADR-0023, ADR-0042; follow-up issue #127 (bootstrap runbook).
 - Revises the premise of ADR-0002; supersedes nothing.
