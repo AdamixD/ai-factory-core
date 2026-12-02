@@ -77,3 +77,4 @@ move to product repositories.
 | [ADR-0040](ADR-0040-work-item-types-epic-user-story-bug-and-task.md) | Work item types – epic, user story, bug and task as native GitHub issue types, the current epic as the parent | accepted |
 | [ADR-0041](ADR-0041-review-rounds-on-the-delta-with-a-stop-rule-a-strict-gate-and-a-review-comment.md) | Review rounds on the delta with a stop rule, a strict gate and a review comment | accepted |
 | [ADR-0042](ADR-0042-no-sync-exemption-before-product-sync-and-a-bootstrap-push.md) | No `sync/` exemption before product sync, and one bootstrap push | accepted |
+| [ADR-0043](ADR-0043-user-story-as-the-feature-issue-type-and-epic-as-the-one-custom-type.md) | User story as GitHub's Feature issue type, Epic as the one custom type | proposed |
