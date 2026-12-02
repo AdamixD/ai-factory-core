@@ -461,7 +461,8 @@ maintainability; P3 nit.
   quarterly scan in the vault brings new patterns as pull requests.
 - **Visual baselines**: `web/e2e/state.ts` `checkState(page, state)` settles the state (fixed
   clock 2026-01-15T09:00:00Z, fonts, finite animations, springs), runs axe and compares a
-  viewport screenshot with `e2e/__screenshots__/<spec>.spec.ts/<state>-<light|dark>.png`
+  viewport screenshot (or, with `{ region }`, a screenshot of one element: a block that follows
+  the locale inside the English reference application, #76) with `e2e/__screenshots__/<spec>.spec.ts/<state>-<light|dark>.png`
   (per-pixel `threshold: 0.01` and at most `maxDiffPixels: 25` – rendering noise only, a hover tint or a token change still fails; open popups' positions are rounded to whole pixels, #70; a test that passes only on its retry fails, `failOnFlakyTests`; open toasts are paused). The comparison runs only with `AF_BASELINES=1`, set only in the
   container (product job `Web`, core `Template smoke`); elsewhere it is skipped. On a failure
   CI uploads `e2e-results` (expected, actual, diff) and `baselines` (re-rendered with
