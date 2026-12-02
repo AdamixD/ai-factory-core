@@ -30,8 +30,8 @@ the locations of #102 and regenerates the skill copies.
   Its own unit cases use IDs that are not in the register.
 - `scripts/tests/test_core_citations.py` uses FR-21 (deprecated, → FR-27) as sample text:
   switch it to FR-27, so the guard needs no exceptions.
-- Replace FR-19 with FR-25 (`core FR-25` in skills and the eval; the managed workflow keeps
-  the bare IDs of its comment, like core's `review.yml`) in `AGENTS.md`, `skills/af-code-review/SKILL.md`,
+- Replace FR-19 with FR-25 (`core FR-25` in skills, the eval and the managed workflow's
+  comment, which reach products, with `core` on its ADRs too) in `AGENTS.md`, `skills/af-code-review/SKILL.md`,
   `skills/af-pr/SKILL.md`, `skills/af-factory/evals/evals.json`, `.github/workflows/ci.yml`,
   `.github/workflows/review.yml`, `stacks/common/managed/review.yml`,
   `scripts/ci/check_review_record.py`, `scripts/merge-pr.sh`, `scripts/squash_body.py`,

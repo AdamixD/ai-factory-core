@@ -17,8 +17,10 @@ Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 from __future__ import annotations
 
 import ast
+import io
 import re
 import subprocess
+import tokenize
 import unittest
 import warnings
 from pathlib import Path
@@ -39,9 +41,9 @@ def deprecated(register: str) -> dict[str, str]:
             for match in map(ROW.match, register.splitlines()) if match}
 
 
-def violations(text: str, ids: dict[str, str], bare_lines: set[int] | None = None) -> list[str]:
+def violations(text: str, ids: dict[str, str], bare_at: set[int] | None = None) -> list[str]:
     """Deprecated IDs cited in `text`: as `core <ID>` on every line, bare on the lines
-    `bare_lines` (all lines when it is None)."""
+    `bare_at` (all lines when it is None)."""
     if not ids:
         return []
     alternatives = "(" + "|".join(map(re.escape, sorted(ids))) + r")(?![\w-])"
@@ -49,7 +51,7 @@ def violations(text: str, ids: dict[str, str], bare_lines: set[int] | None = Non
     bare = re.compile(r"(?<![\w-])" + alternatives)
     found = []
     for number, line in enumerate(text.splitlines(), start=1):
-        pattern = bare if bare_lines is None or number in bare_lines else prefixed
+        pattern = bare if bare_at is None or number in bare_at else prefixed
         found += [f"{number}: {match.group(1)} is deprecated (→ {ids[match.group(1)]})"
                   for match in pattern.finditer(line)]
     return found
@@ -62,21 +64,25 @@ def product_context(path: str) -> bool:
 
 def core_voice_lines(path: str, text: str) -> set[int]:
     """Lines where a product-context file of core's own tooling speaks for core: the
-    Python module docstring and `#` comment lines of `scripts/`, `generator/` and
-    `stacks/<stack>/managed/`."""
+    Python module docstring and comments of `scripts/`, `generator/` and
+    `stacks/<stack>/managed/` (Python: comment tokens, so a `#` inside a string is data;
+    other files: lines that start with `#`)."""
     if not CORE_VOICE.match(path):
         return set()
-    lines = {number for number, line in enumerate(text.splitlines(), start=1) if line.lstrip().startswith("#")}
-    if path.endswith(".py"):
-        try:
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore", SyntaxWarning)
-                module = ast.parse(text)
-        except SyntaxError:
-            return lines
-        first = module.body[0] if module.body else None
-        if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
-            lines |= set(range(first.lineno, first.end_lineno + 1))
+    if not path.endswith(".py"):
+        return {number for number, line in enumerate(text.splitlines(), start=1) if line.lstrip().startswith("#")}
+    lines: set[int] = set()
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)
+            module = ast.parse(text)
+        lines |= {token.start[0] for token in tokenize.generate_tokens(io.StringIO(text).readline)
+                  if token.type == tokenize.COMMENT}
+    except (SyntaxError, tokenize.TokenError):
+        return lines
+    first = module.body[0] if module.body else None
+    if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+        lines |= set(range(first.lineno, first.end_lineno + 1))
     return lines
 
 
@@ -121,10 +127,11 @@ class DeprecatedCitations(unittest.TestCase):
             self.assertIsNone(bare_lines(path, "x"), path)
 
     def test_core_voice(self) -> None:
-        python = '#!/usr/bin/env python3\n"""Check X (FR-90,\nADR-0030)."""\nROWS = "| FR-90 |"  # FR-90\n'
-        self.assertEqual(bare_lines("scripts/tests/test_x.py", python), {1, 2, 3})
+        python = ('#!/usr/bin/env python3\n"""Check X (FR-90,\nADR-0030)."""\nROWS = "| FR-90 |"\n# FR-90\n'
+                  'DOC = """\n# FR-90 heading\n"""\n')
+        self.assertEqual(bare_lines("scripts/tests/test_x.py", python), {1, 2, 3, 5})
         self.assertEqual(violations(python, {"FR-90": "FR-91"}, bare_lines("scripts/tests/test_x.py", python)),
-                         ["2: FR-90 is deprecated (→ FR-91)"])
+                         ["2: FR-90 is deprecated (→ FR-91)", "5: FR-90 is deprecated (→ FR-91)"])
         shell = "#!/usr/bin/env bash\n# Test Y (FR-90).\nprintf '| FR-90 |'\n"
         self.assertEqual(bare_lines("scripts/tests/test_y.sh", shell), {1, 2})
         self.assertEqual(bare_lines("stacks/common/managed/review.yml", "name: r\n# (FR-90)\n"), {2})

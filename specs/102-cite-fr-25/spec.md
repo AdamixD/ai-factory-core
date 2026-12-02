@@ -48,8 +48,8 @@ the review and merge scripts with their tests. Cites CR-001, FR-25, ADR-0041.
 ## Requirements *(mandatory)*
 
 - **FR-001**: Files outside `docs/` and `specs/` MUST NOT cite a deprecated FR or NFR.
-- **FR-002**: The register's deprecation rule MUST name the move of citations and the test.
-- **FR-003**: Generated copies (`.claude/skills/`) MUST come from `factory sync`, not hand edits.
+- **FR-002**: Generated copies (`.claude/skills/`) MUST come from `factory sync`, not hand edits.
+- **FR-003**: The register's deprecation rule MUST name the move of citations and the test.
 
 ## Success Criteria *(mandatory)*
 
