@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-02
-decision-date:
+decision-date: 2026-12-02
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -130,6 +130,8 @@ it, and migrates once, onto a format the pilot has tested.
   the vault.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-02 after the decision merged as
+  `proposed` in #119 (issue #118); acceptance recorded in issue #120.
 - Decision of the maintainer on 2026-12-02 (option 1, one-way sync from the
   repository to the vault, decision now and implementation after P2 of the
   pilot); issue #118.
