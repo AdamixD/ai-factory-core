@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-02
-decision-date:
+decision-date: 2026-12-02
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -102,3 +102,5 @@ Chosen option: 1, by the maintainer on 2026-12-02 (issue #96).
 - Related: ADR-0021 (product sync), GR-GIT-001, GR-GIT-004. FR-20 and FR-23 keep
   their wording: they require the checks to fail outside a `sync/` branch, which
   still holds; F2.3 states what a sync pull request may change.
+- Accepted by the maintainer on 2026-12-02 ("Akceptuję ADR-0042") after the
+  decision merged as `proposed` in #97 (issue #96); acceptance recorded in issue #99.
