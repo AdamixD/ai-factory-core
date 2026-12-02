@@ -5,8 +5,8 @@
 - [x] T001 [US1] `roadmap-format.md`: `T-<nn>`, ID → issue type, epic row in Now and its state, P2/P3 as tasks, example (FR-001, FR-004)
 - [x] T002 [US1] `check_roadmap.py`: `T-<nn>`, rules 8–10 (`## Done`), `current_epic`; tests in `scripts/tests/test_check_roadmap.py` (FR-002)
 - [x] T003 [US4] `factory_status.py`: `roadmap.ready` without epics, `roadmap.epic`, `github.open_bugs`, gates `issue-type-mismatch` and `issue-parent-mismatch`; tests (FR-006)
-- [ ] T004 [US2, US3] `gh_stub.py`: `--type`, `--parent`, unknown type refused, `issue edit`, `issueType`/`parent` fields (FR-010)
-- [ ] T005 [US2] Fixture states: epic rows, `T-` items, typed seeded issues, owner without Epic
+- [x] T004 [US2, US3] `gh_stub.py`: `--type`, `--parent`, unknown type refused, `issue edit`, `issueType`/`parent` fields (FR-010)
+- [x] T005 [US2] Fixture states: epic rows, `T-` items, typed seeded issues, owner without Epic
 - [ ] T006 [US2] `af-roadmap` SKILL.md: epic row, one proposal with types and parent, fallback, P2/P3 tasks, roadmap wins (FR-003, FR-004)
 - [ ] T007 [US3] `af-triage` SKILL.md: FR or NFR, Bug, Task, `gh issue edit`, fallback title (FR-005)
 - [ ] T008 [US5] `af-requirements` step 8: Task issue for P0 work (FR-008)

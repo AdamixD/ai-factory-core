@@ -483,6 +483,8 @@ def start_work(state: dict) -> list[dict]:
     if roadmap["ready"]:
         first = roadmap["ready"][0]
         issue = f" (issue #{first['issue']})" if first["issue"] else " (no issue yet: af-roadmap proposes one)"
+        if first["id"].startswith("T-") and state["stage"]["current"] == "P2":
+            return [step("af-prototype", f"acceptance of the prototype for {first['id']}{issue}, the first ready item")] + bugs_step(state)
         return [step("af-grilling", f"feature level for {first['id']}{issue}, the first ready item")] + bugs_step(state)
     return [step("af-roadmap", f"no ready item: refresh the plan or pass the gate ({state['stage']['gate'] or 'see Stage'})")] + bugs_step(state)
 

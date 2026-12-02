@@ -244,6 +244,18 @@ class ProductWithoutFeature(Base):
         self.assertEqual(state["roadmap"]["epic"], {"id": "E1", "issue": 2, "state": "ready"})
         self.assertEqual(self.runs(state), ["af-roadmap"])
 
+    def test_acceptance_task_at_p2_names_af_prototype(self) -> None:
+        self.product()
+        self.sources(1)
+        self.register(("FR-01", "accepted"), ("FR-02", "accepted"))
+        self.roadmap(current="P2", epic=False, next_="",
+                     now=("| E2 | Acceptance of prototype v1 | FR-01, FR-02 | – | ready | #5 | – |\n"
+                          "| T-01 | Accept prototype v1 with the product owner | – | – | ready | #6 | – |\n"))
+        self.commit("seed")
+        state = self.state()
+        self.assertEqual(state["roadmap"]["ready"], [{"id": "T-01", "issue": 6}])
+        self.assertEqual(self.runs(state), ["af-prototype"])
+
     def test_open_bugs_are_named_beside_the_next_work(self) -> None:
         self.p1()
         state = self.state(offline=False, path=self.gh_stub(issues=4, bugs=2))

@@ -13,6 +13,8 @@ Product `formula-maker` (`ui: web`, stack `react`) from the af-roadmap fixture:
                committed; no review.md
   p1-incoming  p1 + an unprocessed file docs/sources/incoming/supplier-offer.pdf
                (git-ignored, as in every product)
+  p1-bugs      p1 + an open issue of type Bug from an earlier triage (no
+               roadmap row: a bug has none, core ADR-0040)
   core         a clone of core at the current commit, on `develop` (no feature
                branch); the `gh` stub lists three open issues
 
@@ -95,7 +97,7 @@ def write(target: Path, rel: str, text: str) -> None:
 
 def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--state", required=True, choices=["p0b", "p1", "p1-plan", "p1-review", "p1-incoming", "core"])
+    parser.add_argument("--state", required=True, choices=["p0b", "p1", "p1-plan", "p1-review", "p1-incoming", "p1-bugs", "core"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     target: Path = args.target.resolve()
@@ -107,6 +109,15 @@ def build(argv: list[str] | None = None) -> int:
     bin_dir = Path(json.loads(made.stdout.strip().splitlines()[-1])["gh"])
     branch = "develop"
 
+    if args.state == "p1-bugs":
+        stub = json.loads((bin_dir / "state.json").read_text(encoding="utf-8"))
+        stub["issues"].append({"number": stub["next"], "title": "The formula list shows approved formulas as drafts",
+                               "body": "Defect of FR-05 (af-triage): the list shows the status draft for an approved "
+                                       "formula. Regression test first.", "state": "OPEN", "labels": [],
+                               "issueType": {"name": "Bug"}, "parent": None})
+        stub["next"] += 1
+        (bin_dir / "state.json").write_text(json.dumps(stub, indent=2), encoding="utf-8")
+
     if args.state == "p1-incoming":
         write(target, "docs/sources/incoming/supplier-offer.pdf", "%PDF-1.4 supplier offer\n")
 
@@ -115,7 +126,8 @@ def build(argv: list[str] | None = None) -> int:
         issue = stub["next"]
         stub["next"] += 1
         stub["issues"].append({"number": issue, "title": "US-02 Raw material catalogue with limits",
-                               "body": "FR-01; after: US-01; docs/roadmap.md", "state": "OPEN", "labels": []})
+                               "body": "FR-01; after: US-01; docs/roadmap.md", "state": "OPEN", "labels": [],
+                               "issueType": {"name": "User Story"}, "parent": None})
         (bin_dir / "state.json").write_text(json.dumps(stub, indent=2), encoding="utf-8")
         plan = target / "docs/roadmap.md"
         text = plan.read_text(encoding="utf-8")
@@ -168,7 +180,8 @@ def build_core(target: Path) -> int:
     stub = bin_dir / "gh"
     stub.write_text((ROADMAP_FIXTURE.parent / "gh_stub.py").read_text(encoding="utf-8"), encoding="utf-8")
     stub.chmod(0o755)
-    issues = [{"number": n, "title": title, "body": "", "state": "OPEN", "labels": []} for n, title in CORE_ISSUES]
+    issues = [{"number": n, "title": title, "body": "", "state": "OPEN", "labels": [], "parent": None,
+               "issueType": {"name": "Bug" if title.startswith("fix") else "User Story"}} for n, title in CORE_ISSUES]
     state = {"repo": "AdamixD/ai-factory-core", "next": 67, "issues": issues, "pulls": [], "labels": []}
     (bin_dir / "state.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
     (bin_dir / "calls.log").write_text("", encoding="utf-8")

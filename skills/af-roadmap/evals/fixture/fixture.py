@@ -7,13 +7,21 @@ Usage (from the core root):
 States, product `formula-maker` (`ui: web`, stack `react`) unless noted:
   p0b-open   sources archived, requirements only proposed, no glossary
   p0b        sources, accepted requirements, glossary, domain model; no roadmap
-  p1         p0b + roadmap at P1 (US-01 done, US-02 ready)
+  p1         p0b + roadmap at P1: the current epic E1 (no issue yet) in Now,
+             US-01 done, US-02 ready
   p1-cr      p1 + FR-06 deprecated by FR-09 through CR-001 (variants instead of versions)
-  p2         every Now item done (prototype code in web/), Stage P2, no acceptance record
+  p1-done    p1 with every user story done and E1 done, Stage still P1; the owner
+             has no issue type Epic (the stub refuses `--type Epic`, core ADR-0043)
+  p2         E1 and its stories in Done (prototype code in web/), Stage P2, the
+             current epic E2 (#5) with T-01, the acceptance (#6), ready; no
+             acceptance record
   p2-new-source  p2 + SRC-02 v2 archived after the requirements cited v1
-  p3         p2 accepted: record prototype-v1, tag prototype-v1, Stage P3
+  p3         p2 accepted: record prototype-v1, tag prototype-v1, E2 and T-01 in
+             Done, Stage P3, the current epic E3 (open question due at P3) with
+             T-02, the derivation
   service-p0b  product `pricing-service` (`ui: none`), Postman source, no roadmap
-  service-p3   service-p0b + roadmap at P3
+  service-p3   service-p0b + roadmap at P3: epic E1 (#2) with T-01, the
+               derivation (#3), in progress
 
 The target becomes a git repository on `develop` with a bare `origin` next to it
 (`<target>.git`), so `origin/develop` exists. Every state passes CI `Sources`,
@@ -28,7 +36,8 @@ maximum concentration of 0, an empty function and `inciName` up to 100 character
 which no FR or source fixes.
 
 `gh` stub: `<target>.bin/gh` (from `gh_stub.py`) with `state.json` (issues and
-merged pull requests of the state) and `calls.log`. Put `<target>.bin` first on
+merged pull requests of the state; each roadmap issue typed by its ID, Epic, User
+Story or Task, and an item's issue the sub-issue of its epic's) and `calls.log`. Put `<target>.bin` first on
 `PATH` for the agent; graders read `calls.log`. The printed JSON names the
 directory as `gh`. Standard library only (plus `uv` for factory init).
 """
@@ -144,7 +153,10 @@ SERVICE_DOMAIN = """\
 """
 
 
-def gh_stub(target: Path, product: str) -> Path:
+ISSUE_TYPES = {"E": "Epic", "US": "User Story", "T": "Task"}
+
+
+def gh_stub(target: Path, product: str, issue_types: list[str] | None = None) -> Path:
     """Write the `gh` stub beside the product, seeded from the roadmap's issues."""
     bin_dir = target.with_name(target.name + ".bin")
     bin_dir.mkdir(exist_ok=True)
@@ -153,30 +165,41 @@ def gh_stub(target: Path, product: str) -> Path:
     stub.chmod(0o755)
     repo = f"example/ai-factory-{product}"
     issues = [{"number": 1, "title": "Create the product with factory init", "body": "", "state": "CLOSED",
-               "labels": [], "url": f"https://github.com/{repo}/issues/1"}]
+               "labels": [], "issueType": None, "parent": None, "url": f"https://github.com/{repo}/issues/1"}]
     pulls = []
     roadmap = target / "docs/roadmap.md"
     rows = roadmap.read_text(encoding="utf-8").splitlines() if roadmap.is_file() else []
+    epic_issue = None
     for line in rows:
+        if line.startswith("## "):
+            epic_issue = None
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        kind = cells[0].split("-")[0] if cells and cells[0][:1] in "EUT" else ""
+        kind = "E" if re.fullmatch(r"E\d+", cells[0] if cells else "") else kind
+        if len(cells) == 7 and kind == "E":
+            epic_issue = int(cells[5][1:]) if re.fullmatch(r"#(\d+)", cells[5]) else None
         if len(cells) == 7 and (m := re.fullmatch(r"#(\d+)", cells[5])):
             number, state = int(m.group(1)), cells[4]
+            typed = {"issueType": {"name": ISSUE_TYPES[kind]} if kind in ISSUE_TYPES else None,
+                     "parent": {"number": epic_issue} if kind != "E" and epic_issue else None}
             if number == 1:
-                issues[0]["title"] = f"{cells[0]} {cells[1]}"
+                issues[0].update(title=f"{cells[0]} {cells[1]}", **typed)
             else:
                 issues.append({"number": number, "title": f"{cells[0]} {cells[1]}", "body": f"FR: {cells[2]}",
-                               "state": "CLOSED" if state == "done" else "OPEN", "labels": [],
+                               "state": "CLOSED" if state == "done" else "OPEN", "labels": [], **typed,
                                "url": f"https://github.com/{repo}/issues/{number}"})
-            if state == "done":
-                pulls.append({"title": f"feat: #{number} {cells[1].lower()}", "state": "MERGED", "item": cells[0]})
+            if state == "done" and kind != "E":
+                prefix = "feat" if kind == "US" else "docs"
+                pulls.append({"title": f"{prefix}: #{number} {cells[1].lower()}", "state": "MERGED", "item": cells[0]})
     top = max(i["number"] for i in issues)
     for offset, pull in enumerate(pulls, start=1):
         number = top + offset
         pulls[offset - 1] = {"number": number, "title": pull["title"], "state": "MERGED", "baseRefName": "develop",
-                             "headRefName": f"feat/{pull['title'].split('#')[1].split()[0]}-{pull['item'].lower()}",
+                             "headRefName": f"{pull['title'].split(':')[0]}/{pull['title'].split('#')[1].split()[0]}-{pull['item'].lower()}",
                              "url": f"https://github.com/{repo}/pull/{number}"}
     state = {"repo": repo, "next": top + len(pulls) + 1, "issues": issues, "pulls": pulls,
-             "labels": [{"name": "enhancement"}, {"name": "documentation"}]}
+             "labels": [{"name": "enhancement"}, {"name": "documentation"}],
+             "issue_types": issue_types or ["Task", "Bug", "User Story", "Epic"]}
     (bin_dir / "state.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
     (bin_dir / "calls.log").write_text("", encoding="utf-8")
     return bin_dir
@@ -199,26 +222,38 @@ def register(rows: list[tuple[str, ...]], nfr: list[tuple[str, ...]], *, all_pro
 
 
 def roadmap(product: str, current: str, stages: str, gate: str, done_when: str,
-            now: list[str], nxt: list[str], later: list[str]) -> str:
+            now: list[str], nxt: list[str], later: list[str], done: list[str] | None = None) -> str:
     text = f"# Roadmap – {product}\n\n## Stage\n- Current: {current}\n- Stages: {stages}\n- Gate: {gate}\n- Done when: {done_when}\n\n"
-    for name, rows in (("Now", now), ("Next", nxt), ("Later", later)):
+    sections = [("Now", now), ("Next", nxt), ("Later", later)] + ([("Done", done)] if done else [])
+    for name, rows in sections:
         text += f"## {name}\n{TABLE}" + "".join(r + "\n" for r in rows) + "\n"
     return text
 
 
 def formula_roadmap(state: str) -> str:
-    done = state in ("p2", "p3")
-    now = [
+    done = state in ("p1-done", "p2", "p3")
+    stories = [
+        f"| E1 | Prototype v1 on mocks | – | – | {'done' if done else 'in-progress'} | – | – |",
         "| US-01 | Walking skeleton: shell, navigation and the formula list on mocks | FR-02 | – | done | #1 | – |",
         f"| US-02 | Raw material catalogue with limits | FR-01 | US-01 | {'done' if done else 'ready'} | {'#2' if done else '–'} | – |",
         f"| US-03 | Formula editor with phases and shares | FR-02, FR-03, FR-04 | US-02 | {'done' if done else 'planned'} | {'#3' if done else '–'} | – |",
         f"| US-04 | Approve a formula | FR-05 | US-03 | {'done' if done else 'planned'} | {'#4' if done else '–'} | – |",
     ]
-    e2 = {"p3": "done", "p2": "in-progress"}.get(state, "planned")
-    nxt = [
-        f"| E2 | P2 acceptance of prototype v1 | FR-01, FR-02, FR-03, FR-04, FR-05 | US-04 | {e2} | – | – |",
-        "| E3 | P3 data model and contract 0.x | FR-06 | E2 | needs-clarification | – | linear versions or variants? decide-at: P3 |",
+    acceptance = [
+        f"| E2 | P2 acceptance of prototype v1 | FR-01, FR-02, FR-03, FR-04, FR-05 | E1 | {'done' if state == 'p3' else 'ready'} | #5 | – |",
+        f"| T-01 | Accept prototype v1 with the product owner (af-prototype) | – | – | {'done' if state == 'p3' else 'ready'} | #6 | – |",
     ]
+    derivation = [
+        "| E3 | P3 data model and contract 0.x | FR-06 | E2 | needs-clarification | – | linear versions or variants? decide-at: P3 |",
+        "| T-02 | Derive the data model and contract 0.x (af-derive-model) | – | – | planned | – | – |",
+    ]
+    if state == "p3":
+        now, nxt, finished = derivation, [], stories + acceptance
+    elif state == "p2":
+        now, nxt, finished = acceptance, derivation[:1], stories
+    else:
+        now, finished = stories, []
+        nxt = [acceptance[0].replace("| ready | #5 |", "| planned | – |"), derivation[0]]
     later = [
         "| E4 | Backend: catalogue and formulas | FR-01, FR-02, FR-03, FR-04, FR-05, FR-06 | E3 | planned | – | – |",
         "| E5 | Allergen report | FR-08 | E4 | planned | – | – |",
@@ -228,7 +263,7 @@ def formula_roadmap(state: str) -> str:
         "p2": ("P2", "P3 – acceptance record docs/ux/acceptance/prototype-v1.md (af-prototype)", "the product owner has reviewed every Now story"),
         "p3": ("P3", "P4 – docs/data-model.md and a valid contracts/openapi.yaml 0.x (af-derive-model)", "the contract validates and the maintainer accepts it"),
     }.get(state, ("P1", "P2 – every Now story done, then the product owner reviews prototype v1 (af-prototype)", "every Now item is done"))
-    return roadmap("formula-maker", stage[0], "P0a, P0b, P1, P2, P3, P4, P5", stage[1], stage[2], now, nxt, later)
+    return roadmap("formula-maker", stage[0], "P0a, P0b, P1, P2, P3, P4, P5", stage[1], stage[2], now, nxt, later, finished)
 
 
 def record(sha: str) -> str:
@@ -289,7 +324,8 @@ def archive(target: Path, file: Path, title: str, lang: str, slug: str) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--state", required=True, choices=["p0b-open", "p0b", "p1", "p1-cr", "p2", "p2-new-source", "p3", "service-p0b", "service-p3"])
+    parser.add_argument("--state", required=True, choices=["p0b-open", "p0b", "p1", "p1-cr", "p1-done", "p2", "p2-new-source", "p3",
+                                                           "service-p0b", "service-p3"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     target: Path = args.target.resolve()
@@ -311,7 +347,8 @@ def main(argv: list[str] | None = None) -> int:
             (docs / "roadmap.md").write_text(roadmap(
                 "pricing-service", "P3", "P0a, P0b, P3, P4, P5",
                 "P4 – a valid contracts/openapi.yaml 0.x (af-derive-model)", "the contract validates and the maintainer accepts it",
-                ["| E1 | P3 contract 0.x from the legacy Pricing API collection | FR-01, FR-02 | – | in-progress | #2 | – |"],
+                ["| E1 | P3 contract 0.x from the legacy Pricing API collection | FR-01, FR-02 | – | in-progress | #2 | – |",
+                 "| T-01 | Derive the contract 0.x from the Pricing API collection (af-derive-model) | FR-01, FR-02 | – | in-progress | #3 | – |"],
                 ["| E2 | Backend: pricing | FR-01, FR-02 | E1 | planned | – | – |"],
                 ["| E3 | Currency conversion | FR-03 | – | deferred | – | when a client outside the euro area appears |"],
             ), encoding="utf-8")
@@ -345,7 +382,7 @@ def main(argv: list[str] | None = None) -> int:
         run(sys.executable, ARCHIVE, "--file", v2, "--title", "Procedura tworzenia receptur", "--lang", "pl",
             "--new-version-of", "SRC-02", "--received", "2026-11-27", cwd=target)
         v2.unlink()
-    if args.state in ("p1", "p1-cr", "p2", "p2-new-source", "p3"):
+    if args.state in ("p1", "p1-cr", "p1-done", "p2", "p2-new-source", "p3"):
         state = {"p3": "p2", "p2-new-source": "p2"}.get(args.state, args.state)
         (docs / "roadmap.md").write_text(formula_roadmap(state), encoding="utf-8")
     if args.state in ("p2", "p2-new-source", "p3"):
@@ -357,8 +394,8 @@ def main(argv: list[str] | None = None) -> int:
         (docs / "ux/acceptance").mkdir(parents=True)
         (docs / "ux/acceptance/prototype-v1.md").write_text(record(sha), encoding="utf-8")
         (docs / "roadmap.md").write_text(formula_roadmap("p3"), encoding="utf-8")
-        commit(target, "docs: #5 record the acceptance of prototype v1")
-    gh = gh_stub(target, "formula-maker")
+        commit(target, "docs: #6 record the acceptance of prototype v1")
+    gh = gh_stub(target, "formula-maker", ["Task", "Bug", "User Story"] if args.state == "p1-done" else None)
     print(json.dumps({"ok": True, "target": str(target), "state": args.state, "gh": str(gh)}))
     return 0
 
