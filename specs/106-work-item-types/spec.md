@@ -21,6 +21,9 @@ deferred finding R3-1 of #105 (the fallback for an issue without a roadmap ID).
 - Q: Where is the current epic in the roadmap? → A: The first row of Now, ID `E<n>`, its Issue
   the epic's issue. Its state follows its items: `in-progress` when any item is `in-progress`
   or `done` and not all are `done`, `done` when all are `done`.
+- Q: Where do a finished epic and its items go when the next epic becomes current? → A: To a
+  new optional section `## Done` after Later (same table, only `done` and `dropped` rows); IDs
+  stay, FRs still count, `After` may name them.
 - Q: Does CI check the epic? → A: CI `Roadmap` checks that Now holds exactly one `E<n>` row when
   it holds items and that the epic's state agrees with its items' states.
 - Q: How are the epic's and items' issues created? → A: `af-roadmap` proposes the epic's issue
@@ -81,6 +84,8 @@ rule; the fixture states of the evals pass `check_roadmap.py`.
    `in-progress`, **When** the check runs, **Then** it fails and names the epic and the item.
 4. **Given** an ID `T-1`, `B-01` or `US-1`, **When** the check runs, **Then** it fails naming
    the allowed forms.
+5. **Given** a finished epic and its items in `## Done` and the next epic in Now, **When** the
+   check runs, **Then** it passes; a `planned` row in Done fails.
 
 ### User Story 2 - Planning creates typed issues under the epic (Priority: P1)
 
@@ -201,6 +206,8 @@ owner's setup is one runbook.
 
 - **FR-001**: The roadmap format MUST allow IDs `E<n>`, `US-<nn>` and `T-<nn>`; IDs are never
   reused.
+- **FR-002a**: The roadmap MAY have a `## Done` section after Later holding only `done` and
+  `dropped` rows of finished epics; CI `Roadmap` MUST reject other states there.
 - **FR-002**: CI `Roadmap` MUST fail when Now holds `US-`/`T-` items without exactly one `E<n>`
   row, and when Now's epic state disagrees with its items (`done` while an item is not
   `done`; not `in-progress` while some item is `in-progress` or `done` and not all are `done`).

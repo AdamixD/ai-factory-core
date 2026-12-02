@@ -1,23 +1,30 @@
 #!/usr/bin/env python3
-"""Check the product roadmap `docs/roadmap.md` (CI `Roadmap`, FR-14, ADR-0025).
+"""Check the product roadmap `docs/roadmap.md` (CI `Roadmap`, FR-14, ADR-0025, ADR-0040).
 
 The format is owned by the `af-roadmap` skill (`references/roadmap-format.md`):
 a `## Stage` list (`- Current: <stage>`, `- Stages: <stage>, …`, `- Gate: …`,
 `- Done when: …`), then `## Now`, `## Next` and `## Later`, each one table
   | ID | Item | FR | After | State | Issue | Notes |
+and, once an epic is finished, an optional `## Done` with the same table.
 
 Errors:
 1. the Stage list is missing an item, `Stages` differs from the list for the
    profile's `ui` (`web`: P0a, P0b, P1, P2, P3, P4, P5; `none`: P0a, P0b, P3, P4,
    P5) or `Current` is not one of them;
 2. a horizon section or its table header is missing, or a row is malformed (ID
-   `E<n>` or `US-<nn>`, unique; a known state; Issue `#<n>` or `–`);
+   `E<n>`, `US-<nn>` or `T-<nn>`, unique; a known state; Issue `#<n>` or `–`);
 3. `After` names an unknown ID or the `after` links form a cycle;
 4. a `ready` item has an `after` item that is not `done`;
 5. `needs-clarification` has no `decide-at: <stage>` of the list in Notes;
    `deferred` and `dropped` have empty Notes;
 6. an FR ID is not in `docs/requirements/requirements.md` or is deprecated;
-7. an FR row of the register that is not deprecated appears in no item.
+7. an FR row of the register that is not deprecated appears in no item;
+8. Now holds user stories or tasks but not exactly one epic row (the current
+   epic, ADR-0040);
+9. Now's epic state disagrees with its items: `done` while an item is not done,
+   or not `in-progress` while some item has started (`in-progress` or `done`) and
+   not all are done; `dropped` and `deferred` items do not count;
+10. a row of `## Done` is neither `done` nor `dropped`.
 
 Without `docs/roadmap.md` the check passes (the plan is made at the P0 → P1 gate);
 in core (`kind: core`) it passes too: core's roadmap is a summary, not this format.
@@ -37,6 +44,7 @@ ROADMAP = Path("docs/roadmap.md")
 REGISTER = Path("docs/requirements/requirements.md")
 PROFILE = Path(".factory/factory.yaml")
 HORIZONS = ("Now", "Next", "Later")
+OPTIONAL_HORIZONS = ("Done",)
 COLUMNS = ("ID", "Item", "FR", "After", "State", "Issue", "Notes")
 STAGES = {
     "web": ("P0a", "P0b", "P1", "P2", "P3", "P4", "P5"),
@@ -44,7 +52,8 @@ STAGES = {
 }
 STAGE_KEYS = ("Current", "Stages", "Gate", "Done when")
 STATES = ("planned", "ready", "in-progress", "done", "needs-clarification", "deferred", "dropped")
-ITEM_ID = re.compile(r"E[1-9]\d*|US-\d{2,}")
+ITEM_ID = re.compile(r"E[1-9]\d*|US-\d{2,}|T-\d{2,}")
+EPIC_ID = re.compile(r"E[1-9]\d*")
 FR_ID = re.compile(r"FR-\d{2,}")
 ISSUE = re.compile(r"#[1-9]\d*")
 DECIDE_AT = re.compile(r"decide-at:\s*(P[0-9][a-z]?)")
@@ -118,10 +127,11 @@ def check_stage(body: list[tuple[int, str]] | None, expected: tuple[str, ...], u
 def parse_items(found: dict[str, list[tuple[int, str]]]) -> tuple[list[Item], list[str]]:
     items: list[Item] = []
     errors: list[str] = []
-    for horizon in HORIZONS:
+    for horizon in HORIZONS + OPTIONAL_HORIZONS:
         body = found.get(horizon)
         if body is None:
-            errors.append(f"{ROADMAP}: missing section '## {horizon}'")
+            if horizon not in OPTIONAL_HORIZONS:
+                errors.append(f"{ROADMAP}: missing section '## {horizon}'")
             continue
         rows = [(number, line) for number, line in body if line.startswith("|")]
         if not rows or tuple(cells(rows[0][1])) != COLUMNS:
@@ -135,7 +145,7 @@ def parse_items(found: dict[str, list[tuple[int, str]]]) -> tuple[list[Item], li
                 continue
             item_id, _, fr, after, state, issue, notes = row
             if not ITEM_ID.fullmatch(item_id):
-                errors.append(f"{where}: ID {item_id!r} must be E<n> or US-<nn>")
+                errors.append(f"{where}: ID {item_id!r} must be E<n>, US-<nn> or T-<nn>")
             frs = id_list(fr)
             for value in frs:
                 if not FR_ID.fullmatch(value):
@@ -194,6 +204,8 @@ def check_items(items: list[Item], stages: tuple[str, ...]) -> list[str]:
             match = DECIDE_AT.search(item.notes)
             if not match or match.group(1) not in stages:
                 errors.append(f"{where}: needs-clarification needs 'decide-at: <stage>' ({', '.join(stages)}) in Notes")
+        if item.horizon == "Done" and item.state not in ("done", "dropped"):
+            errors.append(f"{where}: Done holds only done or dropped items; {item.id} is {item.state}")
         if item.state in ("deferred", "dropped") and not item.notes:
             reason = "the return condition" if item.state == "deferred" else "the reason and the change request"
             errors.append(f"{where}: {item.state} needs {reason} in Notes")
@@ -201,6 +213,41 @@ def check_items(items: list[Item], stages: tuple[str, ...]) -> list[str]:
     if cycle:
         errors.append(f"{ROADMAP}: After links form a cycle: {' -> '.join(cycle)}")
     return errors
+
+
+def is_epic(item: Item) -> bool:
+    return bool(EPIC_ID.fullmatch(item.id))
+
+
+def current_epic(items: list[Item]) -> Item | None:
+    """Now's epic row (the current epic, ADR-0040), or None when Now has none or several."""
+    epics = [item for item in items if item.horizon == "Now" and is_epic(item)]
+    return epics[0] if len(epics) == 1 else None
+
+
+def check_epic(items: list[Item]) -> list[str]:
+    now = [item for item in items if item.horizon == "Now"]
+    epics = [item for item in now if is_epic(item)]
+    work = [item for item in now if not is_epic(item)]
+    if not work:
+        return []
+    if len(epics) != 1:
+        found = ", ".join(epic.id for epic in epics) or "none"
+        return [f"{ROADMAP}: Now holds user stories or tasks, so it needs exactly one epic row "
+                f"(the current epic, ADR-0040); found {found}"]
+    epic = epics[0]
+    counted = [item for item in work if item.state not in ("dropped", "deferred")]
+    started = [item for item in counted if item.state in ("in-progress", "done")]
+    unfinished = [item for item in counted if item.state != "done"]
+    where = f"{ROADMAP}:{epic.line}"
+    if epic.state == "done" and unfinished:
+        return [f"{where}: epic {epic.id} is done but {unfinished[0].id} is {unfinished[0].state}"]
+    if counted and not unfinished and epic.state != "done":
+        return [f"{where}: epic {epic.id} is {epic.state} but every item is done; make it done"]
+    if started and unfinished and epic.state != "in-progress":
+        return [f"{where}: epic {epic.id} is {epic.state} but {started[0].id} is {started[0].state}; "
+                "make it in-progress"]
+    return []
 
 
 def register(root: Path) -> dict[str, str]:
@@ -244,6 +291,7 @@ def check(root: Path) -> list[str] | None:
     items, found_errors = parse_items(found)
     errors += found_errors
     errors += check_items(items, stages)
+    errors += check_epic(items)
     errors += check_requirements(items, register(root))
     return errors
 

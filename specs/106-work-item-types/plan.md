@@ -38,7 +38,8 @@ request. Standard library Python, no new dependency, no new workflow.
    - `scripts/ci/check_roadmap.py`: `ITEM_ID` accepts `T-\d{2,}`; new rule 8 (exactly one
      `E<n>` row in Now when it holds items) and rule 9 (epic state agrees with its items:
      `done` ⇔ all items `done`; `in-progress` when some item is `in-progress` or `done` and
-     not all are `done`; `planned`/`ready` only when no item has started). Helper
+     not all are `done`; `planned`/`ready` only when no item has started), rule 10 (an optional
+     `## Done` after Later holds only `done` and `dropped` rows of finished epics). Helper
      `current_epic(items)` returns Now's epic row for `factory_status.py`.
    - Tests in `scripts/tests/test_check_roadmap.py` (new cases).
 2. **Repository state** (`scripts/factory_status.py`, schema 1, additive):
