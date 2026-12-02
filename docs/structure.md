@@ -38,12 +38,12 @@ ai-factory-core/
 │   ├── adr/
 │   └── runbooks/
 ├── specs/                   immutable feature history (one folder per feature);
-│                            `review.md` is the feature's review record (FR-19)
+│                            `review.md` is the feature's review record (FR-25)
 ├── .gitattributes           merge=union for the requirements register, change requests and ADR index (ADR-0003);
 │                            LF for the UI catalogue (ADR-0031)
 ├── scripts/
 │   ├── merge-pr.sh          merge train – the only merge path (ADR-0002)
-│   ├── squash_body.py       squash commit body from the pull request description (FR-19)
+│   ├── squash_body.py       squash commit body from the pull request description (FR-25)
 │   ├── factory_status.py    repository state for the router and the dashboard (FR-22, ADR-0033);
 │   │                        managed into products
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
