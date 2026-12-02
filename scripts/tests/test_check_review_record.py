@@ -1,10 +1,11 @@
-"""CI check `Review record` (spec 057 FR-014, SC-007; FR-19, ADR-0030).
+"""CI check `Review record` (spec 057 FR-014, SC-007; spec 091; FR-19, ADR-0030, ADR-0041).
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 """
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -18,7 +19,24 @@ ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.inva
 TABLE = "| ID | Severity | Axis | Location | Cites | Finding | Status |\n|---|---|---|---|---|---|---|\n"
 
 
-class ReviewRecord(unittest.TestCase):
+def row(ident: str, severity: str, status: str) -> str:
+    return f"| {ident} | {severity} | spec | x.py:1 | II | finding | {status} |\n"
+
+
+def verdict_of(findings: str) -> str:
+    if "| P0 |" in findings or "| P1 |" in findings:
+        return "blocked"
+    return "pass with remarks" if "| R" in findings else "pass"
+
+
+def round_text(number: int, sha: str, findings: str = "No findings.\n", *, verdict: str | None = None,
+               axes: str = "spec, standards", reviewers: str = "subagent, claude-opus-5-5", extra: str = "") -> str:
+    verdict = verdict_of(findings) if verdict is None else verdict
+    return (f"## Round {number} – 2026-12-02 – `{sha}`\n\n{extra}Axes: {axes}\n\nReviewers: {reviewers}\n\n"
+            f"{findings}\nVerdict: {verdict}\n\n")
+
+
+class Repo(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
@@ -44,73 +62,76 @@ class ReviewRecord(unittest.TestCase):
         self.git("commit", "-q", "-m", message)
         return self.git("rev-parse", "--short", "HEAD")
 
+    def run_check(self, *extra: str, body: str | None = None) -> subprocess.CompletedProcess[str]:
+        env = {k: v for k, v in os.environ.items() if k != "PR_BODY"}
+        if body is not None:
+            env["PR_BODY"] = body
+        return subprocess.run([sys.executable, str(CHECK), "--base", "develop", *extra], cwd=self.root,
+                              capture_output=True, text=True, env=env)
+
+    def assertPasses(self, *extra: str, body: str | None = None) -> str:
+        result = self.run_check(*extra, body=body)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result.stdout
+
+    def assertFails(self, text: str, body: str | None = None) -> str:
+        result = self.run_check(body=body)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(text, result.stderr)
+        return result.stderr
+
+
+class ReviewRecord(Repo):
     def feature(self) -> str:
         self.write("specs/002-x/spec.md", "spec\n")
         self.write("scripts/x.py", "print(1)\n")
         return self.commit("feat: #2 x")
 
-    def record(self, sha: str, findings: str = "No findings.\n", rounds: str = "") -> None:
-        self.write("specs/002-x/review.md",
-                   f"# Review record: 002-x\n\n{rounds}## Round 1 – 2026-11-30 – `{sha}`\n\nAxes: spec, standards\n\n{findings}\nVerdict: x\n")
-        self.commit("chore: #2 record review round 1")
+    def record(self, text: str) -> str:
+        self.write("specs/002-x/review.md", f"# Review record: 002-x\n\n{text}")
+        return self.commit("chore: #2 record review round")
 
-    def run_check(self, *extra: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run([sys.executable, str(CHECK), "--base", "develop", *extra], cwd=self.root,
-                              capture_output=True, text=True)
+    def two_rounds(self, first: str, second: str = "No findings.\n", **kw) -> tuple[str, str]:
+        """Round 1 on the feature, a fixing commit, round 2 on it; `first` may name {fix}."""
+        sha1 = self.feature()
+        self.record(round_text(1, sha1, first.replace("{fix}", "0000000")))
+        self.write("scripts/x.py", "print(2)\n")
+        sha2 = self.commit("fix: #2 address round 1")
+        self.record(round_text(1, sha1, first.replace("{fix}", sha2)) + round_text(2, sha2, second, **kw))
+        return sha1, sha2
 
-    def assertPasses(self, *extra: str) -> str:
-        result = self.run_check(*extra)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        return result.stdout
-
-    def assertFails(self, text: str) -> None:
-        result = self.run_check()
-        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn(text, result.stderr)
-
-    def test_lean_path_passes(self) -> None:
-        self.write("docs/a.md", "b\n")
-        self.commit()
-        self.assertIn("lean path", self.assertPasses())
+    # --- ADR-0030 rules, unchanged ---
 
     def test_missing_record(self) -> None:
         self.feature()
         self.assertFails("specs/002-x/review.md: missing")
 
     def test_clean_round_passes(self) -> None:
-        self.record(self.feature())
+        self.record(round_text(1, self.feature()))
         self.assertIn("ok (specs/002-x/review.md)", self.assertPasses())
 
     def test_open_p1_fails(self) -> None:
-        self.record(self.feature(), TABLE + "| R1-1 | P1 | spec | docs/a.md | II | stale | open |\n")
+        self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P1", "open")))
         self.assertFails("R1-1: open P1 finding")
 
-    def test_open_p2_and_resolved_findings_pass(self) -> None:
-        sha = self.feature()
-        self.record(sha, TABLE + "| R1-1 | P2 | standards | x.py:1 | – | name | open |\n"
-                    f"| R1-2 | P0 | spec | x.py | FR-01 | wrong | fixed in `{sha}` |\n"
-                    "| R1-3 | P1 | spec | x.py | II | docs | overridden: covered by #9 |\n")
-        self.assertPasses()
-
     def test_override_without_reason_fails(self) -> None:
-        self.record(self.feature(), TABLE + "| R1-1 | P1 | spec | x.py | II | docs | overridden: |\n")
+        self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P1", "overridden:")))
         self.assertFails("R1-1: override without a reason")
 
     def test_unknown_status_and_severity_fail(self) -> None:
-        self.record(self.feature(), TABLE + "| R1-1 | P5 | spec | x.py | II | docs | wontfix |\n")
-        result = self.run_check()
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("severity 'P5'", result.stderr)
-        self.assertIn("status 'wontfix'", result.stderr)
+        self.record(round_text(1, self.feature(), TABLE + "| R1-1 | P5 | spec | x.py | II | docs | open |\n"
+                               + row("R1-2", "P2", "wontfix"), verdict="pass with remarks"))
+        stderr = self.assertFails("severity 'P5'")
+        self.assertIn("status 'wontfix'", stderr)
 
     def test_code_commit_after_round_fails(self) -> None:
-        self.record(self.feature())
+        self.record(round_text(1, self.feature()))
         self.write("scripts/x.py", "print(2)\n")
         self.commit("fix: #2 later change")
         self.assertFails("changes scripts/x.py; review the new HEAD")
 
     def test_record_and_merge_commits_after_round_pass(self) -> None:
-        self.record(self.feature())
+        self.record(round_text(1, self.feature()))
         self.git("switch", "-q", "develop")
         self.write("docs/b.md", "from develop\n")
         self.commit("docs: #3 other change")
@@ -120,25 +141,18 @@ class ReviewRecord(unittest.TestCase):
         self.commit("chore: #2 record override")
         self.assertPasses()
 
-    def test_last_round_counts(self) -> None:
-        sha = self.feature()
-        earlier = f"## Round 0 – 2026-11-29 – `{sha}`\n\n{TABLE}| R0-1 | P0 | spec | x | II | y | open |\n\n"
-        self.record(sha, rounds=earlier)
-        self.assertPasses()
-
     def test_unknown_sha_fails(self) -> None:
         self.feature()
-        self.record("abcdef1")
+        self.record(round_text(1, "abcdef1"))
         self.assertFails("commit abcdef1 not found")
 
     def test_record_without_round_fails(self) -> None:
         self.feature()
-        self.write("specs/002-x/review.md", "# Review record: 002-x\n")
-        self.commit()
+        self.record("")
         self.assertFails("no round")
 
     def test_path_with_a_space_is_reported_whole(self) -> None:
-        self.record(self.feature())
+        self.record(round_text(1, self.feature()))
         self.write("docs/my notes.md", "x\n")
         self.commit("docs: #2 notes")
         self.assertFails("changes docs/my notes.md;")
@@ -149,33 +163,200 @@ class ReviewRecord(unittest.TestCase):
         self.write("docs/c.md", "elsewhere\n")
         other = self.commit("docs: #4 elsewhere")
         self.git("switch", "-q", "feat/2-x")
-        self.record(other)
+        self.record(round_text(1, other))
         self.assertFails(f"commit {other} is not on the branch")
 
     def test_row_with_wrong_cell_count_fails(self) -> None:
-        self.record(self.feature(), TABLE + "| R1-1 | P2 | spec | x |\n")
+        self.record(round_text(1, self.feature(), TABLE + "| R1-1 | P2 | spec | x |\n", verdict="pass with remarks"))
         self.assertFails("has 4 cells, the header 7")
 
     def test_table_without_severity_and_status_fails(self) -> None:
-        self.record(self.feature(), "| ID | Finding |\n|---|---|\n| R1-1 | x |\n")
+        self.record(round_text(1, self.feature(), "| ID | Finding |\n|---|---|\n| R1-1 | x |\n", verdict="pass with remarks"))
         self.assertFails("needs the columns Severity and Status")
 
     def test_escaped_pipe_stays_in_its_cell(self) -> None:
-        self.record(self.feature(), TABLE + "| R1-1 | P2 | spec | x.py | – | uses `a \\| b` | open |\n")
+        self.record(round_text(1, self.feature(), TABLE + "| R1-1 | P3 | spec | x.py | – | uses `a \\| b` | open |\n"))
         self.assertPasses()
 
     def test_each_new_spec_directory_is_checked(self) -> None:
-        self.record(self.feature())
+        self.record(round_text(1, self.feature()))
         self.write("specs/003-y/spec.md", "spec\n")
         self.commit("feat: #2 second spec")
-        result = self.run_check()
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("specs/003-y/review.md: missing", result.stderr)
+        self.assertFails("specs/003-y/review.md: missing")
 
     def test_skipped_target_and_sync_branch(self) -> None:
         self.feature()
         self.assertIn("skipped (target main)", self.assertPasses("--target-branch", "main"))
         self.assertIn("skipped (head sync/1-x)", self.assertPasses("--head-branch", "sync/1-x"))
+
+    # --- ADR-0041: statuses of the last round ---
+
+    def test_open_p2_in_the_last_round_fails(self) -> None:
+        self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P2", "open")))
+        self.assertFails("R1-1: open P2 finding (fix it, defer it")
+
+    def test_open_p3_and_deferred_p2_pass(self) -> None:
+        self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P2", "deferred: #12") + row("R1-2", "P3", "open")))
+        self.assertPasses()
+
+    def test_deferred_p1_fails(self) -> None:
+        self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P1", "deferred: #12")))
+        self.assertFails("R1-1: a P1 finding cannot be deferred")
+
+    def test_blocked_last_round_with_every_blocking_finding_overridden_passes(self) -> None:
+        self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P1", "overridden: świadomie, poprawka w #9")
+                               + row("R1-2", "P3", "open")))
+        self.assertPasses()
+
+    def test_record_of_spec_061_fails(self) -> None:
+        """#71: a last round blocked, its P1 `fixed in` a commit that changes only review.md (#74)."""
+        sha = self.feature()
+        self.record(round_text(1, sha, TABLE + row("R1-1", "P1", "open")))
+        only_record = self.git("rev-parse", "--short", "HEAD")
+        self.record(round_text(1, sha, TABLE + row("R1-1", "P1", f"fixed in {only_record}")))
+        stderr = self.assertFails("R1-1: 'fixed in")
+        self.assertIn("the last round is blocked; every P0 and P1 in it must be overridden", stderr)
+
+    # --- ADR-0041: rounds ---
+
+    def test_fixed_in_a_code_commit_in_an_earlier_round_passes(self) -> None:
+        self.two_rounds(TABLE + row("R1-1", "P1", "fixed in {fix}"))
+        self.assertPasses()
+
+    def test_fixed_in_a_record_only_commit_fails(self) -> None:
+        sha1 = self.feature()
+        record_only = self.record(round_text(1, sha1, TABLE + row("R1-1", "P1", "open")))
+        self.write("scripts/x.py", "print(2)\n")
+        sha2 = self.commit("fix: #2 x")
+        self.record(round_text(1, sha1, TABLE + row("R1-1", "P1", f"fixed in {record_only}")) + round_text(2, sha2))
+        self.assertFails(f"R1-1: fixed in {record_only}: the commit changes only specs/002-x/review.md")
+
+    def test_fixed_in_an_unknown_or_earlier_commit_fails(self) -> None:
+        sha1 = self.feature()
+        self.write("scripts/x.py", "print(2)\n")
+        sha2 = self.commit("fix: #2 x")
+        seed = self.git("rev-parse", "--short", "develop")
+        self.record(round_text(1, sha1, TABLE + row("R1-1", "P1", f"fixed in {seed}") + row("R1-2", "P1", "fixed in abcdef9"))
+                    + round_text(2, sha2))
+        stderr = self.assertFails(f"R1-1: fixed in {seed}: commit does not come after the reviewed {sha1}")
+        self.assertIn("R1-2: fixed in abcdef9: commit not found", stderr)
+
+    def test_open_p1_in_an_earlier_round_fails(self) -> None:
+        """A second round that drops an open P0/P1 instead of carrying it (lens A, T3)."""
+        self.two_rounds(TABLE + row("R1-1", "P0", "open"))
+        self.assertFails("round 1: R1-1: open P0 in an earlier round")
+
+    def test_carried_finding(self) -> None:
+        self.two_rounds(TABLE + row("R1-1", "P2", "carried: R2-1"), TABLE + row("R2-1", "P2", "deferred: #12"))
+        self.assertPasses()
+
+    def test_carried_to_a_missing_or_lower_row_fails(self) -> None:
+        self.two_rounds(TABLE + row("R1-1", "P1", "carried: R2-9") + row("R1-2", "P1", "carried: R2-1"),
+                        TABLE + row("R2-1", "P2", "deferred: #12"))
+        stderr = self.assertFails("R1-1: carried to R2-9, which round 2 does not have")
+        self.assertIn("R1-2: carried to R2-1 with the lower severity P2", stderr)
+
+    def test_carried_or_fixed_in_the_last_round_fails(self) -> None:
+        self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P2", "carried: R2-1")))
+        self.assertFails("R1-1: 'carried: R2-1' in the last round")
+
+    def test_numbering_and_repeated_sha_fail(self) -> None:
+        sha = self.feature()
+        self.record(round_text(1, sha) + round_text(3, sha))
+        stderr = self.assertFails("rounds are numbered [1, 3], expected 1..2 in order")
+        self.assertIn("two rounds review the same SHA", stderr)
+
+    def test_round_lines(self) -> None:
+        sha = self.feature()
+        text = round_text(1, sha).replace("Axes: spec, standards\n", "").replace("subagent, claude-opus-5-5", "parallel")
+        self.record(text.replace("Verdict: pass", "Verdict: approved"))
+        stderr = self.assertFails("round 1: no 'Axes:' line")
+        self.assertIn("round 1: no 'Reviewers: <subagent|sequential>, <model>' line", stderr)
+        self.assertIn("'Verdict:' is 'approved'", stderr)
+
+    def test_verdict_must_match_the_findings(self) -> None:
+        self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P1", "overridden: ok"), verdict="pass"))
+        self.assertFails("'Verdict: pass' does not match its findings (blocked)")
+
+    def test_a_fourth_round_needs_escalation(self) -> None:
+        shas = [self.feature()]
+        for n in range(2, 5):
+            self.write("scripts/x.py", f"print({n})\n")
+            shas.append(self.commit(f"fix: #2 round {n}"))
+        text = "".join(round_text(n + 1, s) for n, s in enumerate(shas))
+        self.record(text)
+        self.assertFails("round 4: a round after the third needs 'Escalated:")
+        self.record(text.replace("## Round 4 – 2026-12-02 – " + f"`{shas[3]}`\n\n",
+                                 "## Round 4 – 2026-12-02 – " + f"`{shas[3]}`\n\nEscalated: zgoda na rundę 4\n\n"))
+        self.assertPasses()
+
+    # --- ADR-0041: axes by file classes ---
+
+    def classes(self) -> None:
+        self.git("switch", "-q", "develop")
+        self.write(".factory/file-classes.json", json.dumps({"schema": 1, "classes": {"ui": ["web/src/**"], "contract": []}}))
+        self.commit("chore: #1 classes")
+        self.git("switch", "-q", "feat/2-x")
+        self.git("merge", "-q", "--no-edit", "develop")
+
+    def test_an_axis_the_changed_files_require_must_run(self) -> None:
+        self.classes()
+        self.write("web/src/app/page.tsx", "x\n")
+        sha = self.feature()
+        self.record(round_text(1, sha))
+        stderr = self.assertFails("no round ran the axes ui")
+        self.assertIn("'Axes:' misses ui, which its delta requires", stderr)
+        self.record(round_text(1, sha, axes="spec, standards, ui"))
+        self.assertPasses()
+
+    def test_a_delta_round_needs_only_the_axes_of_its_delta(self) -> None:
+        self.classes()
+        self.write("web/src/app/page.tsx", "x\n")
+        sha1 = self.feature()
+        self.write("scripts/x.py", "print(2)\n")
+        sha2 = self.commit("fix: #2 x")
+        self.record(round_text(1, sha1, TABLE + row("R1-1", "P1", f"fixed in {sha2}"), axes="spec, standards, ui")
+                    + round_text(2, sha2))
+        self.assertPasses()
+
+
+class LeanPath(Repo):
+    def change(self) -> str:
+        self.write("docs/a.md", "b\n")
+        return self.commit("docs: #2 change")
+
+    def test_without_a_description_fails(self) -> None:
+        self.change()
+        self.assertFails("not given; CI passes it in the environment variable PR_BODY")
+
+    def test_without_a_review_line_fails(self) -> None:
+        self.change()
+        self.assertFails("no line 'Review: round <n> at <sha>", body="Closes #2\n")
+
+    def test_review_line_passes(self) -> None:
+        sha = self.change()
+        out = self.assertPasses(body=f"Closes #2\n\nReview: round 2 at {sha}, verdict pass with remarks\n")
+        self.assertIn("lean path", out)
+
+    def test_commit_after_the_reviewed_sha_fails(self) -> None:
+        sha = self.change()
+        self.write("docs/a.md", "c\n")
+        self.commit("docs: #2 later")
+        self.assertFails("changes docs/a.md; review the new HEAD", body=f"Review: round 1 at `{sha}`, verdict pass\n")
+
+    def test_sha_not_on_the_branch_fails(self) -> None:
+        self.change()
+        self.assertFails("reviewed commit abcdef1 not found", body="Review: round 1 at abcdef1, verdict pass\n")
+
+    def test_blocked_needs_an_override(self) -> None:
+        sha = self.change()
+        self.assertFails("verdict blocked without", body=f"Review: round 1 at {sha}, verdict blocked\n")
+        self.assertPasses(body=f"- R1-1 (P1): overridden: nie dotyczy\n\nReview: round 1 at {sha}, verdict blocked\n")
+
+    def test_a_fourth_round_needs_escalation(self) -> None:
+        sha = self.change()
+        self.assertFails("round 4 after the third needs 'Escalated:", body=f"Review: round 4 at {sha}, verdict pass\n")
+        self.assertPasses(body=f"Escalated: runda 4 za zgodą\n\nReview: round 4 at {sha}, verdict pass\n")
 
 
 class OpenBlocking(unittest.TestCase):
@@ -195,6 +376,14 @@ class OpenBlocking(unittest.TestCase):
 
     def test_no_table(self) -> None:
         self.assertEqual(self.rules.open_blocking(["No findings."]), [])
+
+    def test_globs(self) -> None:
+        match = self.rules.glob_regex
+        self.assertTrue(match("web/src/**").match("web/src/a/b.tsx"))
+        self.assertTrue(match("contracts/**").match("contracts/openapi.yaml"))
+        self.assertTrue(match("docs/data-model.md").match("docs/data-model.md"))
+        self.assertFalse(match("design/*").match("design/a/b.md"))
+        self.assertTrue(match("**/e2e/*.ts").match("e2e/a.ts"))
 
 
 if __name__ == "__main__":
