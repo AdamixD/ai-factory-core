@@ -48,3 +48,17 @@ Reviewers: subagent, claude-opus-5-5
 | R3-1 | P3 | spec | specs/096-poc-readiness-fixes/plan.md:11 | – | The Summary says the ADR-0006 and ADR-0001 notes point only at accepted decisions; the ADR-0006 note also points at ADR-0042, which is proposed. | open |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-02 – `4ded22c`
+
+Escalated: Tak, runda 4 (Recommended)
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P3 | spec | specs/096-poc-readiness-fixes/plan.md:11 | – | R3-1 still applies: the Summary says the ADR-0006 and ADR-0001 notes point only at accepted decisions; the ADR-0006 note also points at ADR-0042, which is proposed. | open |
+
+Verdict: pass with remarks
