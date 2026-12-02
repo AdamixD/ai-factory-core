@@ -31,8 +31,20 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | specs/096-poc-readiness-fixes/plan.md:7 | – | The plan still says no new ADR and ADR-0019 notes, and step 4 has the old runbook order without the bootstrap issue. | open |
-| R2-2 | P3 | spec | docs/adr/ADR-0042-no-sync-exemption-before-product-sync-and-a-bootstrap-push.md:76 | – | Confirmation names the Init smoke job, which checks neither the runbook nor step `bootstrap`; the evidence is in `test_init.py` and `test_factory_status.py`. | open |
-| R2-3 | P3 | spec | scripts/factory_status.py:425 | – | The `why` of step `bootstrap` omits the bootstrap issue. | open |
+| R2-1 | P2 | spec | specs/096-poc-readiness-fixes/plan.md:7 | – | The plan still says no new ADR and ADR-0019 notes, and step 4 has the old runbook order without the bootstrap issue. | fixed in `1ddaa76` |
+| R2-2 | P3 | spec | docs/adr/ADR-0042-no-sync-exemption-before-product-sync-and-a-bootstrap-push.md:76 | – | Confirmation names the Init smoke job, which checks neither the runbook nor step `bootstrap`; the evidence is in `test_init.py` and `test_factory_status.py`. | fixed in `1ddaa76` |
+| R2-3 | P3 | spec | scripts/factory_status.py:425 | – | The `why` of step `bootstrap` omits the bootstrap issue. | fixed in `1ddaa76` |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-02 – `1ddaa76`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | spec | specs/096-poc-readiness-fixes/plan.md:11 | – | The Summary says the ADR-0006 and ADR-0001 notes point only at accepted decisions; the ADR-0006 note also points at ADR-0042, which is proposed. | open |
 
 Verdict: pass with remarks
