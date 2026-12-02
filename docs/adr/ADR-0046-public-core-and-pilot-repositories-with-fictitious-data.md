@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-02
-decision-date:
+decision-date: 2026-12-02
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -98,6 +98,8 @@ core nor the pilots hold anything confidential.
 - Bad: no merges and no pilot until the next month; the cap returns monthly.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-02 after the decision merged as
+  `proposed` in #128 (issue #126); acceptance recorded in issue #131.
 - Decision of the maintainer on 2026-12-02 ("zmieńmy na public"; pilots public
   with fictitious data); issue #126; vault task F3.8.
 - GitHub documentation, setting repository visibility:
