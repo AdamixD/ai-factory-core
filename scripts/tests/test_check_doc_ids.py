@@ -1,4 +1,4 @@
-"""CI check `Document IDs` (ADR-0006, ADR-0007; change requests: spec 046 US2, FR-18, ADR-0028).
+"""CI check `Document IDs` (ADR-0007; change requests: spec 046 US2, FR-18, ADR-0028).
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 """

@@ -8,9 +8,9 @@ metadata:
 # af-requirements
 
 `docs/requirements/requirements.md` is the single register that specs, commits and
-pull requests cite by ID (FR-06, ADR-0007, constitution III). Its header holds the
+pull requests cite by ID (core FR-06, core ADR-0007; the constitution's principle of stable identifiers). Its header holds the
 format rules; this skill holds the workflow. `docs/requirements/changes.md` records
-the **change requests** (`CR-NNN`, FR-18, ADR-0028): additions, changes and
+the **change requests** (`CR-NNN`, core FR-18, core ADR-0028): additions, changes and
 withdrawals after the baseline; its format is in
 [references/change-requests.md](references/change-requests.md).
 
@@ -29,7 +29,7 @@ withdrawals after the baseline; its format is in
    or code that misses an existing requirement is a fix: the register stays.
 2. **Grill first** for add and change: when the requirement did not come out of a
    grilling session in this conversation, run the `af-grilling` skill before
-   writing (ADR-0019); a change request is grilled at product level.
+   writing (core ADR-0019); a change request is grilled at product level.
 3. **Number**: the next free ID is one above the highest FR or NFR in the register
    on the current `develop` (`git fetch` first); IDs of deprecated rows stay
    taken. A change request takes the next free `CR-NNN` of `changes.md` the same
@@ -77,10 +77,10 @@ withdrawals after the baseline; its format is in
    `CR-NNN` has its row, every requirement a change request names exists), then
    search the register for every ID you wrote after `→` or `replaces`. Done when
    the check passes and each of those IDs has its row. When `Document IDs` fails
-   later because a parallel pull request took the same ID (NFR-05), renumber
+   later because a parallel pull request took the same ID (core NFR-05), renumber
    yours to the next free ID and update the references.
 8. **Route the change**: when only `docs/` changes, it is the lean path
-   (ADR-0019): issue, `docs/<issue>-<slug>` branch, pull request description from
+   (core ADR-0019): issue, `docs/<issue>-<slug>` branch, pull request description from
    `.github/pull_request_template.md` with the grilling questions and answers.
    Otherwise the rows travel in the pull request of the feature that needs them.
    After a change request in a product with `docs/roadmap.md`, name the

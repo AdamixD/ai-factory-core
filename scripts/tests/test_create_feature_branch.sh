@@ -74,6 +74,7 @@ expect_ok "explicit --base wins" \
 
 git switch -q develop
 expect_refused "unknown type" 1 "is not one of" -- --type feature --issue 13 --short-name x
+expect_refused "sync is not a type (issue #96)" 1 "is not one of" -- --type sync --issue 13 --short-name core-1-0-0
 expect_refused "issue zero" 1 "positive GitHub issue number" -- --type fix --issue 0 --short-name x
 expect_refused "non-numeric issue" 1 "positive GitHub issue number" -- --type fix --issue abc --short-name x
 expect_refused "short name empty after cleaning" 1 "empty after cleaning" -- --type fix --issue 13 --short-name '!!!'

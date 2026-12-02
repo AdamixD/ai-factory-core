@@ -6,8 +6,8 @@ description: "Prepare and, on the maintainer's yes, open a pull request: review 
 # af-pr
 
 Every change reaches `develop` (or `main` for a hotfix) through a pull request
-(ADR-0002). This skill prepares it so CI passes and the record is complete
-(NFR-07, NFR-08, ADR-0019, FR-19). It opens the pull request only on an explicit
+(core ADR-0002). This skill prepares it so CI passes and the record is complete
+(core NFR-07, core NFR-08, core ADR-0019, core FR-19). It opens the pull request only on an explicit
 yes and never merges: merging is a separate approval through `af-merge`.
 
 ## Steps
@@ -16,24 +16,25 @@ yes and never merges: merging is a separate approval through `af-merge`.
    the base is `develop`, or `main` for `hotfix/`. On `develop` or `main` itself,
    stop: the change needs a work branch. Run `git fetch origin <base>`.
 2. **Path.** Lean when the range `origin/<base>...HEAD` changes only `docs/`
-   (ADR-0019); full otherwise, with the spec directory `specs/<feature>/` the
+   (core ADR-0019); full otherwise, with the spec directory `specs/<feature>/` the
    branch adds.
-3. **Title.** `<type>: #<issue> <description>` from the branch (NFR-07,
+3. **Title.** `<type>: #<issue> <description>` from the branch (core NFR-07,
    GR-GIT-001): the type and issue from the branch name, the description in the
    imperative, lowercase, without a trailing period, at most about 70 characters.
 4. **Description** from `.github/pull_request_template.md`: start with
    `Closes #<issue>`, drop the HTML comments, keep the headings. Draft it before
-   the review: on the lean path the review checks it against the diff (FR-003).
+   the review: on the lean path the review checks it against the diff (core spec 057 FR-003).
    - Full path: `Spec: \`specs/<feature>/\``, then one or two sentences per
      section; "How it was checked" names the checks run and, after step 5, the
      review round (`Review: round <n> at <sha>, verdict <verdict>`).
    - Lean path: `Spec: lean path`, and fill every section: what and why, the IDs,
      the decisions (Q → A, or `None`), how it was checked. This description is
      the record; the merge train writes it into the squash commit body.
-5. **Review gate.** Full path: read `specs/<feature>/review.md`. A review covers
-   HEAD when its last round's SHA is HEAD, or every commit after that SHA is a
-   merge or changes only `review.md`. Without such a round, run `af-code-review`
-   first. Lean path: run `af-code-review` with the draft description of step 4
+5. **Review gate.** Full path: run `python3 scripts/factory_status.py --json
+   --offline` and read `feature.review`: `covers_head` is the rule of CI `Review
+   record` (merges, commits of the base and commits that change only `review.md`
+   keep a round valid). When it is `false` or `feature.review` is `null`, run
+   `af-code-review` first. Lean path: run `af-code-review` with the draft description of step 4
    as its input, unless it already reviewed this HEAD and this draft in this
    session. Then:
    - Open P0 or P1 findings in the last round: **stop**. List them and say that
@@ -42,7 +43,7 @@ yes and never merges: merging is a separate approval through `af-merge`.
    - An override counts only when the maintainer gives it in this conversation,
      for named findings, with a reason. Full path: record it in the round as
      `overridden: <reason>` with the reason copied verbatim, in the language the
-     maintainer used (not translated or rephrased; ADR-0037), commit `review.md` alone
+     maintainer used (not translated or rephrased; core ADR-0037), commit `review.md` alone
      (`chore: #<issue> record override of <IDs>`), and continue. Lean path: write
      it into the review summary of the description, with the reason verbatim.
    - Complete the description: full path, the review line; lean path, the review

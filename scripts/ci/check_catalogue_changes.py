@@ -26,8 +26,9 @@ token check, the catalogue check and the licence gate; and no other script (such
 `prelint` or an install lifecycle script) can run before them in CI. Other build
 configuration (dependencies) is left to review (ADR-0031).
 
-Changing the files and the lock together does not help: only a `sync/` branch (updates from
-core, ADR-0021) may change them. A release pull request from `develop` into `main` is
+Changing the files and the lock together does not help, and no branch name exempts a pull
+request: updates from core will arrive through product sync (F2.3, ADR-0021), which brings
+its own exception (core ADR-0042). A release pull request from `develop` into `main` is
 skipped: its changes were checked on their way into develop. The protected paths are fixed
 here, not read from a file the pull request could change; product CI runs this script as it
 is at the merge base.
@@ -44,7 +45,6 @@ import subprocess
 import sys
 
 RELEASE_HEAD = "develop"
-SYNC_PREFIX = "sync/"
 PREFIX = "Catalogue:"
 PROTECTED_DIRS = (
     "web/src/components/ui/",
@@ -125,9 +125,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.target_branch == "main" and args.head_branch == RELEASE_HEAD:
         print(f"{PREFIX} skipped (release {RELEASE_HEAD} into main)")
         return 0
-    if args.head_branch.startswith(SYNC_PREFIX):
-        print(f"{PREFIX} skipped (head {args.head_branch}: updates from ai-factory-core)")
-        return 0
     try:
         merge_base = git("merge-base", args.base, args.head).strip()
         changed = git("-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", merge_base,
@@ -150,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {path}", file=sys.stderr)
         print(
             "Restore them from the base branch and request the change in ai-factory-core "
-            f"(updates arrive on a {SYNC_PREFIX} branch).",
+            "(updates arrive through product sync).",
             file=sys.stderr,
         )
         return 1

@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("target", type=Path, nargs="?", help="new or empty directory for the product")
     parser.add_argument("--product", help="product name, e.g. formula-maker (repository ai-factory-<name>)")
-    parser.add_argument("--ui", choices=["none", "web"], help="user interface of the product (ADR-0014)")
+    parser.add_argument("--ui", choices=["none", "web"], help="user interface of the product (ADR-0011)")
     parser.add_argument("--stack", action="append", default=[], help="stack package from core/stacks (repeatable)")
     parser.add_argument("--skip-speckit", action="store_true", help="do not install Spec Kit (tests, offline)")
     args = parser.parse_args(argv)
@@ -69,8 +69,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  - {error}")
         return 1
     print(f"[ok] factory init: {target}")
-    print("Next: review the files, make the first commit on develop, create main, and create the")
-    print("GitHub repository only with the maintainer's approval.")
+    print("Next: the maintainer follows docs/runbooks/bootstrap.md in the product (the GitHub")
+    print("repository, a bootstrap issue, the first commit, main, the first push, the default branch).")
     return 0
 
 

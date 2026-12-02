@@ -132,5 +132,7 @@ channel and makes every deviation a failing check.
   and no product has one, so Impeccable no longer owns or writes a `DESIGN.md`. Its
   remaining role (evaluation and refinement within the catalogue, or none) is decided in
   issue #61, which may supersede ADR-0015.
+- Refined by ADR-0042 (proposed 2026-12-02, issue #96): the `sync/` skip of the
+  `Catalogue` job.
 - shadcn registry format: https://github.com/shadcn-ui/ui, CLI 4.23.1,
   `d24297f0208925d2a5efafbb29c3f293a9eb368f`, 2026-11-25.

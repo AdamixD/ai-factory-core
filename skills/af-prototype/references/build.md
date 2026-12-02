@@ -28,7 +28,10 @@ catalogue and the design tokens.
 ## Rules
 
 - Mocks are the API until P3: shape them as a plausible API (resources, ids,
-  errors), because the data model is later derived from these schemas.
+  errors), because the data model is later derived from these schemas. They are
+  not a contract: in P1 and P2 write no `specs/<feature>/contracts/` and no
+  `contracts/openapi.yaml`, even when `/speckit-plan` offers a contracts step;
+  the first contract comes from `af-derive-model` at P3.
 - A value the product owner has not decided goes into the story's open questions,
   never silently into the mock.
 - Quote source terms only in the UI text the product owner reads when the

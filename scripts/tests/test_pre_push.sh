@@ -16,8 +16,7 @@ git config user.name test
 git config core.hooksPath "$hooks_dir"
 git remote add origin "$work/remote.git"
 git commit -q --allow-empty -m "chore: seed"
-# Seed the remote without the hook so main and develop exist.
-git -c core.hooksPath=/dev/null push -q origin develop develop:main
+git branch main
 git switch -q -c feat/1-test
 git commit -q --allow-empty -m "feat: change"
 
@@ -33,7 +32,9 @@ expect() {  # expect <accept|reject> <description> <git push args...>
   fi
 }
 
-expect reject "push to develop by name"        feat/1-test:develop
+# Bootstrap: the remote has neither branch, so creating them passes (docs/runbooks/bootstrap.md).
+expect accept "create develop and main on a new remote" develop main
+expect reject "push to develop by name (update)" feat/1-test:develop
 expect reject "push HEAD:main"                 HEAD:main
 expect reject "push refs/heads/develop"        HEAD:refs/heads/develop
 expect reject "force push to main"             --force HEAD:main

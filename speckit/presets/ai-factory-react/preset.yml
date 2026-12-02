@@ -3,7 +3,7 @@ schema_version: "1.0"
 preset:
   id: ai-factory-react
   name: "AI Factory stack react"
-  version: "0.1.0"
+  version: "0.1.1"
   description: "Stack react (web/): the stack's conventions in the plan and per-story tasks"
   author: ai-factory-core
   repository: https://github.com/AdamixD/ai-factory-core

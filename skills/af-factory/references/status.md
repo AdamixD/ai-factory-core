@@ -1,7 +1,7 @@
 # Repository state – `factory status` (schema 1)
 
 `python3 scripts/factory_status.py --json [--offline] [--root <dir>]` prints one
-JSON document (FR-22, ADR-0033). Without `--json` it prints a short text summary.
+JSON document (core FR-22, core ADR-0033). Without `--json` it prints a short text summary.
 It never writes, exits 0 whenever it could read the state (closed gates are data)
 and 2 outside a git repository with `.factory/factory.yaml`. The same state gives
 the same bytes: keys sorted, lists sorted or in rule order, no timestamps. The
@@ -18,10 +18,10 @@ its definition, and a change of meaning bumps `schema`.
 | `roadmap` | `present`; `errors` (the messages of `check_roadmap.py`); `ready` (Now items in state `ready`: `id`, `issue` number or `null`); `due` (`needs-clarification` items whose `decide-at` stage is at or before Current: `id`, `decide_at`) |
 | `sources` | `registered` (rows of `docs/sources/README.md`), `incoming` (paths under `docs/sources/incoming/`); `null` in core |
 | `requirements` | `accepted` (FR rows `accepted`, `implemented` or `verified`), `proposed` (FR rows) |
-| `branch` | `name` (`null` when detached), `type` and `issue` from `<type>/<issue>-<slug>` (else `null`), `base` (`develop`; `main` for `hotfix`), `head` (short SHA, `null` before the first commit), `uncommitted` (lines of `git status --porcelain`), `changed` (the number of paths the branch's commits change against the merge base) and `path`: `lean` when every such path is under `docs/` (a `docs/` branch without commits yet too), else `full` – the rule of CI `Spec artefacts` (`classify` in `check_spec_artifacts.py`, ADR-0019); uncommitted files never change `path`; `changed` and `path` are `null` for `spike`, `sync`, without a work branch, and when the base branch or its merge base with HEAD is not available locally |
-| `feature` | `null`, or for a branch whose `path` is `full` with a spec directory (read from the working tree, so files just written count) `specs/<issue, 3 digits>-*` that is not on the merge base: `directory`; `artefacts` (`spec`, `plan`, `tasks`, `review`: booleans); `tasks` (`done`, `total` checkboxes of `tasks.md`); `review` (`null` without `review.md`, else `round`, `covers_head`, `blocking`: IDs of open P0/P1 findings of the last round) |
+| `branch` | `name` (`null` when detached), `type` and `issue` from `<type>/<issue>-<slug>` (else `null`), `base` (`develop`; `main` for `hotfix`), `head` (short SHA, `null` before the first commit), `origin` (`true` when the remote `origin` exists), `uncommitted` (lines of `git status --porcelain`), `changed` (the number of paths the branch's commits change against the merge base) and `path`: `lean` when every such path is under `docs/` (a `docs/` branch without commits yet too), else `full` – the rule of CI `Spec artefacts` (`classify` in `check_spec_artifacts.py`, core ADR-0019); uncommitted files never change `path`; `changed` and `path` are `null` for `spike`, `sync`, without a work branch, and when the base branch or its merge base with HEAD is not available locally |
+| `feature` | `null`, or for a branch whose `path` is `full` with a new spec directory – one the branch's commits add (what CI `Spec artefacts` sees) or one in the working tree that is not on the merge base, whatever its name; the first in sorted order when there are several – read from the working tree, so files just written count: `directory`; `artefacts` (`spec`, `plan`, `tasks`, `review`: booleans); `tasks` (`done`, `total` checkboxes of `tasks.md`); `review` (`null` without `review.md`, else `round`, `covers_head`, `blocking`: IDs of open P0/P1 findings of the last round) |
 | `step` | see Steps |
-| `next` | ordered list of `{"run", "why"}`: a skill (`af-*`), a Spec Kit command (`speckit-*`) or a shell command, and one sentence |
+| `next` | ordered list of `{"run", "why"}`: a skill (`af-*`), a Spec Kit command (`speckit-*`), a shell command, or for step `bootstrap` the runbook the maintainer follows, and one sentence |
 | `gates` | list of `{"id", "blocks", "reason"}`, sorted by `id`; see Gates |
 | `github` | `available`; `reason` when not (`offline`, `gh` missing, not authenticated, an error, a timeout); `pull_request` of the current branch (`number`, `state` `open` \| `closed` \| `merged`, `checks` `success` \| `failure` \| `pending` \| `none`) or `null`; `open_pull_requests`, `open_issues` (counts, `null` when unavailable) |
 
@@ -32,10 +32,11 @@ rule of CI `Review record`).
 ## Steps
 
 The first matching row decides. The branch type never selects the lean path:
-the changed paths do (ADR-0019).
+the changed paths do (core ADR-0019).
 
 | `step` | When | `next` |
 |---|---|---|
+| `bootstrap` | a product without a commit (`branch.head` is `null`) or without the remote `origin` (`branch.origin` is `false`) | `docs/runbooks/bootstrap.md`, which the maintainer follows once |
 | `no-feature` | on `develop` or `main` | by evidence, below |
 | `no-feature` | detached, or a branch outside `<type>/<issue>-<slug>` | `speckit-specify` (its hook creates the branch) |
 | `spike` | `spike/` | `af-adr`, `af-requirements` (never merged) |
@@ -61,7 +62,7 @@ level) + `af-roadmap`; a ready item: `af-grilling` for the first one; else
 `af-roadmap` (refresh, or pass the gate named in Stage).
 
 Clarify and analyze leave no file: `next` names them, the state cannot prove they
-ran (ADR-0019 leaves that to review).
+ran (core ADR-0019 leaves that to review).
 
 ## Gates
 
@@ -70,7 +71,7 @@ ran (ADR-0019 leaves that to review).
 | `incoming-sources` | `new-work` | a product has files in `docs/sources/incoming/` (hidden files such as `.DS_Store` do not count) |
 | `base-missing` | `pr` | neither `origin/<base>` nor `<base>` exists, or it has no merge base with HEAD (a shallow clone): `branch.path`, `feature` and the review are `null` and the step is `no-base` |
 | `not-lean` | `pr` | a `docs/` branch changes paths outside `docs/` and `specs/` without a new spec directory (it needs the full path) |
-| `spec-artefacts` | `pr` | the commits change a spec directory that exists on the base or a file directly under `specs/` (CI `Spec artefacts` will fail) |
+| `spec-artefacts` | `pr` | CI `Spec artefacts` will fail: the commits change a spec directory that exists on the base or a file directly under `specs/`, or a new spec directory lacks `spec.md`, `plan.md` or `tasks.md` or a filled `## Sources`, or there is more than one (`spec_problems` in `check_spec_artifacts.py`, read from the working tree) |
 | `roadmap-invalid` | `new-work` | `roadmap.errors` is not empty |
 | `clarification-due` | `specify` | `roadmap.due` is not empty |
 | `not-in-roadmap` | `specify` | a product `feat/` branch whose issue no roadmap item names, or a product without `docs/roadmap.md` |

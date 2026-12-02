@@ -5,8 +5,8 @@ description: "Review the change on a work branch by axes (spec, standards, contr
 
 # af-code-review
 
-The review is the quality gate CI cannot provide (FR-19, ADR-0030; layer L4 of
-ADR-0010): does the change do what its spec says, and does it follow the
+The review is the quality gate CI cannot provide (core FR-19, core ADR-0030; layer L4 of
+core ADR-0010): does the change do what its spec says, and does it follow the
 standards? It judges; it does not repeat CI checks (IDs, commit messages, spec
 artefacts, generated files, tests passing).
 
@@ -47,18 +47,18 @@ One table row per finding, the same for every reviewer and for the record:
    range, report "nothing to review" and stop.
 2. **Path and inputs.** Full path: the range adds a spec directory
    `specs/<feature>/`; the inputs are the range and that directory's `spec.md`,
-   `plan.md` and `tasks.md`. Lean path (only `docs/` changed, ADR-0019): the
+   `plan.md` and `tasks.md`. Lean path (only `docs/` changed, core ADR-0019): the
    range and the pull request description (or its draft). Nothing else goes to
    a reviewer: not your own reasoning, not the author's explanations, not the
-   conversation (FR-003). A reviewer reads the repository's rules and registers
+   conversation (core spec 057 FR-003). A reviewer reads the repository's rules and registers
    that its checklist names.
 3. **Axes.** Always `spec` and `standards`. Read `.factory/file-classes.json`
    (written by `factory sync`); list the changed paths with
    `git diff --name-only <range>`. Add `contract` when a changed path matches a
    glob of class `contract`, `data` when one matches a glob of class `data`, and
-   `ui` when one matches a glob of class `ui` (FR-24, ADR-0037). A change without a
+   `ui` when one matches a glob of class `ui` (core FR-24, core ADR-0037). A change without a
    `ui` path gets no `ui` axis and no line about a UI review.
-4. **Screenshots** (axis `ui` only, FR-003 of spec 061). The `ui` reviewer judges
+4. **Screenshots** (axis `ui` only, core spec 061 FR-003). The `ui` reviewer judges
    the screens, so capture them first, into a scratch directory outside the
    repository (`<shots>`):
    - Product: in `web/`, `npm ci` when `node_modules` is missing, then
@@ -87,7 +87,7 @@ One table row per finding, the same for every reviewer and for the record:
    review the axes yourself, one after another, each time reading only the same
    inputs and that axis's checklist (for `ui`, look at the images). A tool that
    cannot read images reviews `ui` from the code only and says so in the record's
-   findings (P2, `Cites` ADR-0037). Done when every axis has returned a table of
+   findings (P2, `Cites` core ADR-0037). Done when every axis has returned a table of
    findings or `No findings.`
 6. **Merge.** Drop duplicates (same location and cause: keep the higher
    severity), number the findings `R<round>-<n>` in severity order, and set the
@@ -100,7 +100,7 @@ One table row per finding, the same for every reviewer and for the record:
      For each finding still `open` in the previous round, set its status there:
      `fixed in <sha>` when this round no longer finds it, otherwise it appears
      again in this round. Commit the record alone:
-     `chore: #<issue> record review round <n>` (NFR-07, the issue from the branch
+     `chore: #<issue> record review round <n>` (core NFR-07, the issue from the branch
      name). A commit that changes only `review.md` does not need a new round.
    - Lean path: return the summary (verdict, axes, findings) for the pull
      request description; `af-pr` puts it under "How it was checked".
@@ -113,7 +113,7 @@ One table row per finding, the same for every reviewer and for the record:
 A finding the maintainer rejects becomes `overridden: <reason>` in the round
 where it is open. Copy the maintainer's reason verbatim, in the language they
 wrote it in: do not translate, shorten or rephrase it (the language exception of
-ADR-0037; the `standards` axis does not flag it). Only the
+core ADR-0037; the `standards` axis does not flag it). Only the
 maintainer overrides; never mark a finding overridden or fixed on your own
 judgement, and never edit a finding's severity to unblock a pull request.
 

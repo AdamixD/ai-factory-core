@@ -113,5 +113,7 @@ new ADR.
 - Requirements: NFR-03, NFR-04.
 - PR #2 itself was merged through the merge train (`scripts/merge-pr.sh 2 --yes`,
   a0ce338); the `gh pr merge` exception planned in `specs/001-merge-train/` was not used.
+- Refined by ADR-0042 (proposed 2026-12-02, issue #96): a push may create
+  `develop` and `main` on a new remote (bootstrap).
 - The F1.10 risk (files appended by every pull request) is resolved by ADR-0003:
   `merge=union` and a local branch update in the merge train for pull requests into `develop`.

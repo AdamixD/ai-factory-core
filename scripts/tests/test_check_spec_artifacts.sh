@@ -104,7 +104,7 @@ expect 1 "file directly in specs/" "not in a spec directory"
 
 new_repo; echo b > scripts/x.sh; commit_all
 expect 0 "target main is skipped" "skipped" --target-branch main
-expect 0 "sync/ head is skipped" "skipped" --head-branch sync/core-1.2.0
+expect 1 "sync/ head is checked (issue #96)" "need a new spec directory" --head-branch sync/core-1.2.0
 expect 2 "unknown base revision" "" --head no-such-revision
 
 new_repo

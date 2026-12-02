@@ -7,7 +7,7 @@ Read, in this order:
 1. `AGENTS.md` (Rules section) and `.specify/memory/constitution.md`.
 2. The rules that apply: every `.claude/rules/af-*.md` without `paths` (always
    on) and every one whose `paths` globs match a changed file. Read a changed
-   file before judging it, so path-scoped rules load (ADR-0017). In a tool
+   file before judging it, so path-scoped rules load (core ADR-0017). In a tool
    without generated rules, read `policies/<domain>/POLICY.md` and match its
    `applies-to` classes against `.factory/file-classes.json`.
 3. The changed files themselves (`git diff <range>`).
@@ -24,12 +24,12 @@ Check, citing the rule ID or principle:
    that only exercises a mock. Missing or meaningless: P1.
 4. **Secrets.** No secret value in code, config, tests, fixtures or docs
    (`GR-SEC-001`): P0.
-5. **Language.** What the repository writes is in English (constitution VIII).
+5. **Language.** What the repository writes is in English (the constitution's language rule).
    Data in another language keeps its language – never report it: test material
-   that stands for a source in another language (ADR-0023), UI translations such
-   as the catalogue's Polish dictionary (ADR-0036) and the maintainer's reasons
+   that stands for a source in another language (core ADR-0023), UI translations such
+   as the catalogue's Polish dictionary (core ADR-0036) and the maintainer's reasons
    quoted after `overridden:` in a review record or a pull request description
-   (ADR-0037).
+   (core ADR-0037).
 6. **Maintainability.** Dead code, duplicated logic, unclear names, an error
    swallowed silently: P2 (P3 for a nit).
 

@@ -6,8 +6,9 @@ other change must add exactly one new spec directory specs/<name>/ with
 spec.md, plan.md and tasks.md. Spec directories that exist on the merge base are
 immutable. The spec.md of a new spec directory has a non-empty `## Sources`
 section: a table row other than the template placeholder, or a line
-`None – <reason>` (ADR-0027). Pull requests into another branch (main) or from
-sync/ branches are skipped.
+`None – <reason>` (ADR-0027). Pull requests into another branch (main) are
+skipped. A sync/ head is checked like any other until product sync (F2.3) defines
+its exception (core ADR-0042).
 
 Changed paths come from `git diff --name-only --no-renames <merge base> <head>`,
 so a rename counts at its old and its new path.
@@ -22,11 +23,11 @@ import argparse
 import re
 import subprocess
 import sys
+from typing import Callable
 
 REQUIRED = ("spec.md", "plan.md", "tasks.md")
 LEAN_PREFIX = "docs/"
 CHECKED_TARGET = "develop"
-SKIPPED_HEAD_PREFIX = "sync/"
 MAX_LISTED = 10
 PREFIX = "Spec artefacts:"
 SOURCES_HEADING = re.compile(r"^## Sources(\s+\*\(mandatory\)\*)?\s*$")
@@ -100,28 +101,39 @@ def classify(changed: list[str], existing: set[str]) -> tuple[list[str], set[str
     return outside, new_dirs, problems
 
 
+def spec_problems(new_dirs: set[str], read: Callable[[str], str | None]) -> list[str]:
+    """Problems of the new spec directories: more than one, a missing artefact, an empty Sources.
+
+    `read(path)` returns a file's text or None when it does not exist: this check reads the
+    head commit, `scripts/factory_status.py` the working tree, so both report the same rule.
+    """
+    problems: list[str] = []
+    if len(new_dirs) > 1:
+        problems.append(f"more than one new spec directory: {', '.join(sorted(new_dirs))}")
+    for directory in sorted(new_dirs):
+        for name in REQUIRED:
+            if read(f"{directory}/{name}") is None:
+                problems.append(f"{directory}: missing {name}")
+        spec = read(f"{directory}/spec.md")
+        if spec is not None:
+            problem = sources_problem(spec)
+            if problem:
+                problems.append(f"{directory}/spec.md: {problem}")
+    return problems
+
+
 def check(base: str, head: str) -> tuple[list[str], str]:
     """Return (problems, summary of the path taken)."""
     merge_base = git("merge-base", base, head).strip()
     changed = git("diff", "--name-only", "--no-renames", merge_base, head).splitlines()
     outside, new_dirs, problems = classify(changed, existing_spec_dirs(merge_base))
-
-    if len(new_dirs) > 1:
-        problems.append(f"more than one new spec directory: {', '.join(sorted(new_dirs))}")
-    for directory in sorted(new_dirs):
-        for name in REQUIRED:
-            if not exists(head, f"{directory}/{name}"):
-                problems.append(f"{directory}: missing {name}")
-        if exists(head, f"{directory}/spec.md"):
-            problem = sources_problem(git("show", f"{head}:{directory}/spec.md"))
-            if problem:
-                problems.append(f"{directory}/spec.md: {problem}")
+    problems += spec_problems(new_dirs, lambda path: git("show", f"{head}:{path}") if exists(head, path) else None)
     if outside and not new_dirs:
         listed = outside[:MAX_LISTED]
         more = f" … and {len(outside) - MAX_LISTED} more" if len(outside) > MAX_LISTED else ""
         problems.append(
             "changes outside docs/ need a new spec directory with "
-            f"{', '.join(REQUIRED)} (ADR-0019): {', '.join(listed)}{more}"
+            f"{', '.join(REQUIRED)} (core ADR-0019): {', '.join(listed)}{more}"
         )
 
     if new_dirs:
@@ -141,9 +153,6 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.target_branch != CHECKED_TARGET:
         print(f"{PREFIX} skipped (target {args.target_branch})")
-        return 0
-    if args.head_branch.startswith(SKIPPED_HEAD_PREFIX):
-        print(f"{PREFIX} skipped (head {args.head_branch})")
         return 0
 
     try:

@@ -5,7 +5,7 @@ Selected when a changed path matches class `contract` in
 and tasks (or the description). Compare each changed contract file at the merge
 base and at HEAD (`git show <merge-base>:<path>` and `git show HEAD:<path>`).
 
-The canon is `contracts/openapi.yaml` (NFR-09); drafts live under
+The canon is `contracts/openapi.yaml` (core NFR-09); drafts live under
 `specs/<feature>/contracts/`.
 
 Check, citing the ID:
@@ -20,7 +20,7 @@ Check, citing the ID:
    breaking change, minor for an addition, patch for a description fix).
    Missing bump: P1.
 3. **Canon and drafts.** A draft under `specs/<feature>/contracts/` that the
-   feature implements is mirrored in the canon (NFR-09); the canon is not
+   feature implements is mirrored in the canon (core NFR-09); the canon is not
    changed without a matching spec item. Mismatch: P1.
 4. **Consumers.** The spec or plan names who consumes a changed operation
    (UI, another service); a breaking change without named consumers: P1.

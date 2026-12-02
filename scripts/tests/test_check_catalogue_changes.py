@@ -166,11 +166,12 @@ class CatalogueChanges(unittest.TestCase):
                 self.assertEqual(done.returncode, 1)
                 self.assertIn(f"the script `{name}` must be", done.stderr)
 
-    def test_sync_branch_passes(self) -> None:
+    def test_sync_branch_is_checked(self) -> None:
+        # no branch name exempts a pull request until product sync (F2.3) defines one (issue #96)
         self.change("web/src/components/ui/button.tsx", ".factory/ui.lock.json")
         done = self.run_check("--head-branch", "sync/core-abc123")
-        self.assertEqual(done.returncode, 0)
-        self.assertIn("skipped", done.stdout)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("web/src/components/ui/button.tsx", done.stderr)
 
     def test_release_into_main_skipped(self) -> None:
         self.change("web/src/components/ui/button.tsx")

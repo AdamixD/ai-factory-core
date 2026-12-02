@@ -10,9 +10,9 @@ metadata:
 
 The prototype is the product owner's first look at the product: a web app in
 `web/` that runs on mocks (MSW) and shows the Now user stories of
-`docs/roadmap.md` (FR-15, ADR-0025). Its acceptance is **evidence** for the data
+`docs/roadmap.md` (core FR-15, core ADR-0025). Its acceptance is **evidence** for the data
 model and the contract (stage P3): it names the commit shown and the source
-versions it was built from (ADR-0023).
+versions it was built from (core ADR-0023).
 
 Pick the **mode** from the request:
 - **build** (stage P1): planning or implementing a prototype user story;
