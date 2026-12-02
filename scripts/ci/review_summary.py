@@ -42,21 +42,39 @@ def severities(findings: list[record.Finding]) -> str:
     return ", ".join(f"{s} {n}" for s, n in counts.items() if n) or "no findings"
 
 
+BOT = "github-actions[bot]"
+
+
 def rows_of(body: list[str]) -> tuple[list[str], list[list[str]]]:
+    """Header and the well-formed rows of a round's table (right cell count, severity P0..P3)."""
     table = record.findings_table(body)
-    return table if table else ([], [])
+    if not table or record.columns(table[0]) is None:
+        return [], []
+    header, data = table
+    sev = header.index("severity")
+    return header, [cells for cells in data if len(cells) == len(header) and record.SEVERITY.match(cells[sev])]
 
 
-def render_full(path: str, text: str, head_sha: str, gate: str, link: str) -> str:
+def as_findings(header: list[str], rows: list[list[str]]) -> list[record.Finding]:
+    sev, stat, ident = record.columns(header)
+    return [record.Finding(cells[ident] if ident is not None else "", cells[sev], cells[stat]) for cells in rows]
+
+
+def table(header: list[str], rows: list[list[str]]) -> list[str]:
+    return (["| " + " | ".join(h.capitalize() for h in header) + " |", "|" + "---|" * len(header)]
+            + ["| " + " | ".join(cells) + " |" for cells in rows])
+
+
+def render_full(path: str, text: str, gate: str, link: str) -> str:
     rounds = record.rounds(text)
     if not rounds:
         return "\n".join([MARKER, TITLE, "", gate_line(gate), "", f"`{path}` has no review round yet.", "", FOOTER, ""])
     last = rounds[-1]
-    findings, _ = record.parse_findings(path, last.body)
+    header, data = rows_of(last.body)
+    findings = as_findings(header, data) if header else []
     verdict = last.lines.get("Verdict", "Verdict: –").removeprefix("Verdict:").strip()
     reviewers = last.lines.get("Reviewers", "Reviewers: –, –").removeprefix("Reviewers:").strip()
     mode, _, model = reviewers.partition(",")
-    header, data = rows_of(last.body)
     axis_col = header.index("axis") if "axis" in header else None
     out = [MARKER, TITLE, "", gate_line(gate), "",
            f"Record: [`{path}`]({link}) · round {last.number} at `{last.sha}` · verdict **{verdict}**", ""]
@@ -68,14 +86,22 @@ def render_full(path: str, text: str, head_sha: str, gate: str, link: str) -> st
         out.append(f"| {axis} | {mode.strip() or '–'} | {model.strip() or '–'} | {record.expected_verdict(mine)} | {severities(mine)} |")
     out.append("")
     if data:
-        out += [f"#### Findings of round {last.number}", "", "| " + " | ".join(h.capitalize() for h in header) + " |",
-                "|" + "---|" * len(header)]
-        out += ["| " + " | ".join(cells) + " |" for cells in data]
-        out.append("")
+        out += [f"#### Findings of round {last.number}", "", *table(header, data), ""]
+    settled: list[list[str]] = []
+    settled_header: list[str] = []
+    for r in rounds[:-1]:
+        h, rows = rows_of(r.body)
+        stat = h.index("status") if h else 0
+        keep = [cells for cells in rows if cells[stat].startswith(("overridden:", "deferred:"))]
+        if keep and (not settled_header or h == settled_header):
+            settled_header, settled = h, settled + keep
+    if settled:
+        out += ["#### Overridden or deferred in earlier rounds", "", *table(settled_header, settled), ""]
     if len(rounds) > 1:
         out += [f"<details><summary>Earlier rounds ({len(rounds) - 1})</summary>", ""]
         for r in rounds[:-1]:
-            earlier, _ = record.parse_findings(path, r.body)
+            h, rows = rows_of(r.body)
+            earlier = as_findings(h, rows) if h else []
             v = r.lines.get("Verdict", "Verdict: –").removeprefix("Verdict:").strip()
             out.append(f"- Round {r.number} at `{r.sha}`: {v} ({severities(earlier)})")
         out += ["", "</details>", ""]
@@ -105,13 +131,13 @@ def render(base: str, head: str, gate: str, repo: str, server: str, body: str | 
     for directory in directories:
         path = f"{directory}/{record.RECORD}"
         text = record.git("show", f"{head}:{path}") if record.succeeds("cat-file", "-e", f"{head}:{path}") else ""
-        parts.append(render_full(path, text, head_sha, gate, f"{server}/{repo}/blob/{head_sha}/{path}"))
+        parts.append(render_full(path, text, gate, f"{server}/{repo}/blob/{head_sha}/{path}"))
     return parts[0] if len(parts) == 1 else MARKER + "\n" + "\n".join(p.removeprefix(MARKER + "\n") for p in parts)
 
 
 def post(repo: str, pr: int, text: str) -> None:
     listing = subprocess.run(["gh", "api", "--paginate", f"repos/{repo}/issues/{pr}/comments", "--jq",
-                              f'.[] | select(.body | startswith("{MARKER}")) | .id'],
+                              f'.[] | select(.user.login == "{BOT}" and (.body | startswith("{MARKER}"))) | .id'],
                              check=True, capture_output=True, text=True).stdout.split()
     payload = json.dumps({"body": text})
     if listing:

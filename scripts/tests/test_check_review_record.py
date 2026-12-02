@@ -241,6 +241,26 @@ class ReviewRecord(Repo):
         stderr = self.assertFails(f"R1-1: fixed in {seed}: commit does not come after the reviewed {sha1}")
         self.assertIn("R1-2: fixed in abcdef9: commit not found", stderr)
 
+    def test_fixed_in_a_merge_or_a_commit_off_the_branch_fails(self) -> None:
+        sha1 = self.feature()
+        self.git("switch", "-q", "develop")
+        self.write("docs/b.md", "from develop\n")
+        off = self.commit("docs: #3 other")
+        self.git("switch", "-q", "feat/2-x")
+        self.git("merge", "-q", "--no-edit", "develop")
+        merge = self.git("rev-parse", "--short", "HEAD")
+        self.write("scripts/x.py", "print(2)\n")
+        sha2 = self.commit("fix: #2 x")
+        self.record(round_text(1, sha1, TABLE + row("R1-1", "P1", f"fixed in {merge}") + row("R1-2", "P1", f"fixed in {off}"))
+                    + round_text(2, sha2))
+        stderr = self.assertFails(f"R1-1: fixed in {merge}: a merge commit fixes nothing")
+        self.assertIn(f"R1-2: fixed in {off}: commit does not come after the reviewed", stderr)
+
+    def test_unknown_or_empty_axes_fail(self) -> None:
+        sha = self.feature()
+        self.record(round_text(1, sha, axes="spec, standards, standrads"))
+        self.assertFails("'Axes:' must list axes of spec, standards, contract, data, ui; unknown: standrads")
+
     def test_open_p1_in_an_earlier_round_fails(self) -> None:
         """A second round that drops an open P0/P1 instead of carrying it (lens A, T3)."""
         self.two_rounds(TABLE + row("R1-1", "P0", "open"))
@@ -309,6 +329,19 @@ class ReviewRecord(Repo):
         self.record(round_text(1, sha, axes="spec, standards, ui"))
         self.assertPasses()
 
+    def test_a_delta_round_ignores_files_a_merge_of_the_base_brings(self) -> None:
+        self.classes()
+        sha1 = self.feature()
+        self.git("switch", "-q", "develop")
+        self.write("web/src/p.tsx", "from develop\n")
+        self.commit("feat: #3 page")
+        self.git("switch", "-q", "feat/2-x")
+        self.git("merge", "-q", "--no-edit", "develop")
+        self.write("scripts/x.py", "print(2)\n")
+        sha2 = self.commit("fix: #2 x")
+        self.record(round_text(1, sha1, TABLE + row("R1-1", "P1", f"fixed in {sha2}")) + round_text(2, sha2))
+        self.assertPasses()
+
     def test_a_delta_round_needs_only_the_axes_of_its_delta(self) -> None:
         self.classes()
         self.write("web/src/app/page.tsx", "x\n")
@@ -348,10 +381,23 @@ class LeanPath(Repo):
         self.change()
         self.assertFails("reviewed commit abcdef1 not found", body="Review: round 1 at abcdef1, verdict pass\n")
 
-    def test_blocked_needs_an_override(self) -> None:
+    def test_blocked_needs_every_blocking_finding_overridden(self) -> None:
         sha = self.change()
-        self.assertFails("verdict blocked without", body=f"Review: round 1 at {sha}, verdict blocked\n")
-        self.assertPasses(body=f"- R1-1 (P1): overridden: nie dotyczy\n\nReview: round 1 at {sha}, verdict blocked\n")
+        line = f"\nReview: round 1 at {sha}, verdict blocked\n"
+        self.assertFails("verdict blocked needs the findings table", body="nothing overridden: n/a" + line)
+        self.assertFails("R1-2: P1 is not overridden",
+                         body=TABLE + row("R1-1", "P1", "overridden: nie dotyczy") + row("R1-2", "P1", "open") + line)
+        self.assertPasses(body=TABLE + row("R1-1", "P1", "overridden: nie dotyczy") + row("R1-2", "P3", "open") + line)
+
+    def test_sha_off_the_branch_fails_and_a_merge_after_it_passes(self) -> None:
+        sha = self.change()
+        self.git("switch", "-q", "develop")
+        self.write("docs/b.md", "from develop\n")
+        other = self.commit("docs: #3 other")
+        self.git("switch", "-q", "feat/2-x")
+        self.assertFails(f"reviewed commit {other} is not on the branch", body=f"Review: round 1 at {other}, verdict pass\n")
+        self.git("merge", "-q", "--no-edit", "develop")
+        self.assertPasses(body=f"Review: round 1 at {sha}, verdict pass\n")
 
     def test_a_fourth_round_needs_escalation(self) -> None:
         sha = self.change()

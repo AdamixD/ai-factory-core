@@ -50,6 +50,7 @@ RECORD = "review.md"
 BODY_VARIABLE = "PR_BODY"
 FILE_CLASSES = ".factory/file-classes.json"
 ALWAYS = ("spec", "standards")
+AXES = ("spec", "standards", "contract", "data", "ui")
 CLASS_AXES = ("contract", "data", "ui")  # file classes that select a review axis (ADR-0030, ADR-0037)
 VERDICTS = ("pass", "pass with remarks", "blocked")
 ROUND = re.compile(r"^## Round (\d+) [–-] (\d{4}-\d{2}-\d{2}) [–-] `([0-9a-f]{7,40})`\s*$")
@@ -224,6 +225,14 @@ def file_classes(head: str) -> dict[str, list[re.Pattern[str]]]:
     return {name: [glob_regex(g) for g in globs] for name, globs in data.get("classes", {}).items() if name in CLASS_AXES}
 
 
+def branch_paths(start: str, end: str, base: str) -> list[str]:
+    """Files changed by the branch's own commits in start..end: no merges, no commits of the base."""
+    found: set[str] = set()
+    for commit in git("rev-list", "--no-merges", f"{start}..{end}", "--not", base).split():
+        found.update(git("-c", "core.quotepath=off", "diff-tree", "--no-commit-id", "--name-only", "-r", commit).splitlines())
+    return sorted(found)
+
+
 def required_axes(paths: list[str], classes: dict[str, list[re.Pattern[str]]]) -> set[str]:
     return set(ALWAYS) | {name for name, globs in classes.items() if any(g.match(p) for p in paths for g in globs)}
 
@@ -253,7 +262,9 @@ def fix_problem(where: str, finding: Finding, fix: str, reviewed: str, head: str
         return f"{where}: {finding.ident}: fixed in {fix}: commit is not on the branch"
     if git("rev-parse", fix).strip() == git("rev-parse", reviewed).strip() or not succeeds("merge-base", "--is-ancestor", reviewed, fix):
         return f"{where}: {finding.ident}: fixed in {fix}: commit does not come after the reviewed {reviewed}"
-    files = git("-c", "core.quotepath=off", "diff-tree", "--no-commit-id", "--name-only", "-r", "-m", fix).splitlines()
+    if len(git("rev-list", "--parents", "-n", "1", fix).split()) > 2:
+        return f"{where}: {finding.ident}: fixed in {fix}: a merge commit fixes nothing; name the commit that changes the finding"
+    files = git("-c", "core.quotepath=off", "diff-tree", "--no-commit-id", "--name-only", "-r", fix).splitlines()
     if not [f for f in files if f != path]:
         return f"{where}: {finding.ident}: fixed in {fix}: the commit changes only {path}, not the finding"
     return None
@@ -275,6 +286,12 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
         problems += table_problems
         if "Axes" not in r.lines:
             problems.append(f"{where}: no 'Axes:' line")
+        else:
+            named = axes_of(r.lines["Axes"])
+            unknown = sorted(named - set(AXES))
+            if not named or unknown:
+                problems.append(f"{where}: 'Axes:' must list axes of {', '.join(AXES)}"
+                                + (f"; unknown: {', '.join(unknown)}" if unknown else "; it is empty"))
         reviewers = r.lines.get("Reviewers")
         if reviewers is None or not REVIEWERS.match(reviewers):
             problems.append(f"{where}: no 'Reviewers: <subagent|sequential>, <model>' line")
@@ -321,7 +338,7 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
         problems.append(f"{path}: no round ran the axes {', '.join(sorted(whole - ran))}, which the changed files require")
     if found and succeeds("rev-parse", "--verify", "--quiet", f"{found[-1].sha}^{{commit}}"):
         start = found[-2].sha if len(found) > 1 and succeeds("rev-parse", "--verify", "--quiet", f"{found[-2].sha}^{{commit}}") else merge_base
-        delta = required_axes(changed_paths(start, found[-1].sha), classes)
+        delta = required_axes(branch_paths(start, found[-1].sha, base), classes)
         missing = delta - axes_of(found[-1].lines.get("Axes"))
         if missing:
             problems.append(f"{path} round {found[-1].number}: 'Axes:' misses {', '.join(sorted(missing))}, which its delta requires")
@@ -363,8 +380,13 @@ def check_lean(body: str | None, base: str, head: str) -> list[str]:
         return [f"{where}: reviewed commit {sha} is not on the branch"]
     problems = [f"{where}: commit {commit[:7]} after the reviewed {sha} changes {', '.join(others[:5])}; review the new HEAD"
                 for commit, others in commits_after(sha, head, base, "")]
-    if verdict == "blocked" and not re.search(r"overridden:\s*\S", body):
-        problems.append(f"{where}: verdict blocked without the maintainer's 'overridden: <reason>'")
+    if verdict == "blocked":
+        findings, _ = parse_findings(where, body.splitlines())
+        blocking = [f for f in findings if f.severity in BLOCKING]
+        if not blocking:
+            problems.append(f"{where}: verdict blocked needs the findings table with every P0 and P1 'overridden: <reason>'")
+        problems += [f"{where}: {f.ident}: {f.severity} is not overridden; a blocked lean review passes only with every P0 and P1 overridden"
+                     for f in blocking if not (OVERRIDDEN.match(f.status) and OVERRIDDEN.match(f.status).group(1).strip())]
     if int(number) > MAX_ROUNDS and not re.search(r"^Escalated:\s*\S", body, re.M):
         problems.append(f"{where}: round {number} after the third needs 'Escalated: <the maintainer's words>'")
     return problems
