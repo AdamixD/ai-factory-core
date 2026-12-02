@@ -22,7 +22,7 @@
 | living docs | `docs/`; the current state of the product, updated in the same pull request as the change. | – |
 | review axis | A named area of a code review (`spec`, `standards`, `contract`, `data`, later `ui`) with a selection condition, a checklist and a reviewer agent (ADR-0030). | – |
 | review round | One review of a branch's HEAD: its SHA, the axes run and the findings with severity P0–P3 and status (ADR-0030). | – |
-| review record | `specs/<feature>/review.md`, the review rounds of one feature, checked by CI `Review record` (FR-19). | – |
+| review record | `specs/<feature>/review.md`, the review rounds of one feature, checked by CI `Review record` (FR-25). | – |
 | file class | A named set of paths (`source`, `contract`, `data`) declared in `stack.yaml`; selects path-scoped rules and review axes (ADR-0017, ADR-0030). | – |
 | router | The skill `af-factory`: reads the repository state, classifies a request, names the path and the next step, and holds the gates; the named skills do the work (FR-04, ADR-0033). | – |
 | repository state | The JSON document of `scripts/factory_status.py` (schema 1): profile, stage, branch, feature artefacts, review, step, next, gates, GitHub; read by the router and the dashboard (FR-22). | – |
