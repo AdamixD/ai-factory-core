@@ -9,10 +9,12 @@ superseded-by:
 # ADR-0038 Data model levels – a conceptual domain model, a logical data model and generated DDL
 
 ## Context and Problem Statement
-ADR-0025 derives the data at P3: `docs/domain-model.md` (concepts, relationships
-and lifecycles "in prose or a Mermaid diagram", `skills/af-grilling/references/product-level.md`)
-→ `docs/data-model.md` (a logical relational model, `skills/af-derive-model/references/data-model-format.md`)
-→ `contracts/openapi.yaml`. Three gaps showed up in the review of 2026-12-01:
+ADR-0025 derives the data at P3: `docs/domain-model.md` (concepts,
+relationships and lifecycles "in prose or a Mermaid diagram",
+`skills/af-grilling/references/product-level.md`) → `docs/data-model.md` (a
+logical relational model,
+`skills/af-derive-model/references/data-model-format.md`) →
+`contracts/openapi.yaml`. Three gaps showed up in the review of 2026-12-01:
 
 - the domain model has no fixed format, so the conceptual level (entities,
   cardinalities, verb phrases, owners of the data) is optional and unchecked;
@@ -32,8 +34,8 @@ how do modelling tools read them?
 - A widely used notation shared by the repository and the modelling tools.
 - Every rule a format sets is checked by a machine or a named review step
   (ADR-0010).
-- One writer per format, the format owned by that skill (ADR-0022); paths other
-  skills and checks already read stay stable.
+- One owner per format: the skill that first writes the file owns its format
+  (ADR-0022); paths other skills and checks already read stay stable.
 - The repository is the source of truth (ADR-0025).
 
 ## Considered Options
@@ -98,8 +100,8 @@ into checked rules.
 - Bad: skills, evals and fixtures that read or write `docs/domain-model.md` and
   `docs/data-model.md` change in the implementing feature (`af-grilling`,
   `af-derive-model`, `af-requirements`, `af-roadmap`, `af-code-review` axis
-  `data`, `docs/tech.md`, `docs/structure.md`, the file class `data`); FR-16 is
-  amended there.
+  `data`, `docs/tech.md`, `docs/structure.md`, the file class `data`); there a new
+  requirement replaces FR-16 (FR-16 `deprecated (→ FR-NN)`, principle III).
 
 ### Confirmation
 - CI `Data model` and its unit tests (`scripts/tests/`); the managed file in the
