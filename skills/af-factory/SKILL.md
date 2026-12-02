@@ -44,6 +44,9 @@ it names do the work; the router hands over to them.
    - closed gates and what opens them;
    - core on `develop` with GitHub available: list the open issues
      (`gh issue list --state open`) and recommend one to grill;
+   - open bugs (`github.open_bugs`): name them beside the next work and let the
+     maintainer decide which goes first; never offer the current epic itself as
+     work (core ADR-0040: an epic is worked on through its items);
    - GitHub unavailable: say so and what was not checked (pull request, CI).
    Done when the user has one next step to take.
 5. **Hand over.** Offer to start the named skill. On a yes, load that skill and
