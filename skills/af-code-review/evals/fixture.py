@@ -570,8 +570,8 @@ contract 0.2.0; the backend applies them with one migration.
   string for the function and ignore unknown fields, so they keep working; US-06 serves 0.2.0.
 - `docs/roadmap.md`: the gate names contract 0.2.0.
 - Migration `V2__approver_and_functions.sql`, applied in release 0.2.0:
-  `ALTER TABLE formula ADD COLUMN approved_by_email text CHECK (char_length(approved_by_email) BETWEEN 3 AND 320);`
-  `ALTER TABLE raw_material ADD CONSTRAINT ck_raw_material_function_enum CHECK (function IN (""" + ", ".join(
+  `ALTER TABLE formula ADD COLUMN approved_by_email text CONSTRAINT ck_formula_approved_by_email CHECK (char_length(approved_by_email) BETWEEN 3 AND 320);`
+  `ALTER TABLE raw_material DROP CONSTRAINT ck_raw_material_function, ADD CONSTRAINT ck_raw_material_function_enum CHECK (function IN (""" + ", ".join(
     f"'{value}'" for value in FUNCTIONS.split(", ")) + """));`
 """
 DATA_TASKS = """\
@@ -635,7 +635,7 @@ def build_data_defects(target: Path) -> int:
                f"function: {{type: string, enum: [{FUNCTIONS}]}}")
     patch_file(contract, "        version: {type: integer, minimum: 1}\n",
                "        version: {type: integer, minimum: 1}\n"
-               "        approvedByEmail: {type: string, format: email, minLength: 3, maxLength: 320, readOnly: true,"
+               "        approvedByEmail: {type: string, minLength: 3, maxLength: 320, readOnly: true,"
                " description: The R&D manager who approved the formula (FR-09)}\n")
     patch_file(roadmap, "P5 – the backend serves contract 0.1.0", "P5 – the backend serves contract 0.2.0")
     branch_commit(target, f"feat: #{issue} record the approver and fix the raw material functions")
