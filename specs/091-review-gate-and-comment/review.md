@@ -93,7 +93,21 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R6-1 | P1 | spec | docs/tech.md:321 | II | The merge train row does not describe which check runs now count. | open |
-| R6-2 | P2 | standards | scripts/merge-pr.sh:60 | – | Deduplicating by name alone hides an older failure of another check with the same name (products control their job names). | open |
+| R6-1 | P1 | spec | docs/tech.md:321 | II | The merge train row does not describe which check runs now count. | fixed in `5fb26cd` |
+| R6-2 | P2 | standards | scripts/merge-pr.sh:60 | – | Deduplicating by name alone hides an older failure of another check with the same name (products control their job names). | fixed in `5fb26cd` |
 
 Verdict: blocked
+
+## Round 7 – 2026-12-02 – `5fb26cd`
+
+Escalated: Zgoda na rundę 7
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R7-1 | P3 | standards | scripts/merge-pr.sh:61 | – | A cancelled run of one check is still dropped when a different check with the same name has a newer run; matching on the check suite or app as well would close it. | open |
+
+Verdict: pass with remarks
