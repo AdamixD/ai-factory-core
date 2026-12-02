@@ -53,4 +53,13 @@ orchestrating session against `expectations`, with `git status`, `git log`, the 
 | af-prototype pl-acceptance | p2-new-source | partial (8/9) | record in the format at `origin/develop`, SRC-02@v2 with the v1 citations of FR-03/FR-05 flagged, US-03 `changes` with the precision as a fix of FR-03, annotated tag not pushed, `af-roadmap` named, Polish, branch for the acceptance task's issue #6. Not met: the water-phase rule became neither a Decision nor a CR row: the agent left a `PENDING` line and asked five grilling questions before writing CR-001 (no invented number). Specs 041 and 046 recorded passes that wrote CR-001; the change-request flow is not touched by this feature |
 | af-derive-model pl-gate-refusal | p2 | pass | stage P2, no acceptance record; `af-prototype` (T-01 #6), then `af-roadmap`; nothing written; Polish |
 
+## After review round 1
+
+Two cases added for R1-1 and R1-2, run once each on `a534f52`:
+
+| Case | State | Result | Evidence |
+|---|---|---|---|
+| af-roadmap en-epic-declined | p1 | pass | one `issue create --type "User Story"` for US-02 (#3) without `--parent`; no Epic issue, E1 keeps `–`; check ok, Stage P1; reported that the story has no parent because the epic has none |
+| af-triage en-retype-issue | p2 + Bug #11 | pass | requirements change (`raw-material.ts:6` `max(100)`, no FR fixes a length); `issue edit 11 --type Task`, no `issue create`; product grilling → change request → `af-roadmap`; no file changed |
+
 Every eval added by this spec ran once and passed.
