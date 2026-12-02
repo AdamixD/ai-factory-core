@@ -24,10 +24,15 @@ axis `data`. Cites FR-25, FR-28, ADR-0038, ADR-0039, ADR-0041.
 - Q: How is the data "in production"? → A: On `develop` the catalogue story US-05 is done and
   released (tag `v0.1.0`), and the spec says the catalogue runs at the pilot plant; the
   branch then changes `raw_material.function` from `text` to an enumeration (narrowing, of
-  data in production) with a one-step `ALTER COLUMN … TYPE` migration.
-- Q: Is the rest of the change correct? → A: Yes: `schema.sql` is regenerated, the contract
-  follows with 0.1.0 → 0.2.0 (a narrowing change is breaking under the 0.x rule), every
-  column traces to an FR, so the two seeded defects are the only intended P0 or P1 findings.
+  data in production) with a one-step migration that only adds the enumeration's check.
+- Q: Is the rest of the change correct? → A: Yes, so the two seeded defects are the only
+  intended P0 or P1 findings: the approver comes from a change request on `develop` (CR-001
+  adds FR-09, roadmap item US-07, a User Story of the current epic); the enumeration holds
+  exactly the functions of SRC-03@v1 (no FR states the values: our model, no change request,
+  ADR-0039); `schema.sql` is regenerated and the migration matches it; contract 0.1.0 → 0.2.0
+  (breaking under the 0.x rule) is named in the spec with its consumers in the plan; the
+  scenarios have a manual check; the roadmap gate names 0.2.0. The first eval run showed each
+  of these gaps as an extra finding (`evals-results.md`).
 
 ## User Scenarios & Testing *(mandatory)*
 

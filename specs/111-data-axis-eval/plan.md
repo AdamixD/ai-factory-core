@@ -19,17 +19,20 @@ catalogue on `develop` and checks out a work branch with two seeded data defects
 ## Design
 
 - `skills/af-code-review/evals/fixture.py`: state `data-defects`. It runs the `af-roadmap`
-  fixture with `--state p4` (the other states keep `p3`), adds the issue to the `gh` stub,
-  marks US-05 done in `docs/roadmap.md` and tags `v0.1.0` on `develop` (the catalogue in
-  production), then on `feat/<n>-approver-and-functions`:
-  - `docs/data-model.md`: `formula.approved_by_email` (`text`, null, length 3..320,
-    Class `–` – defect M1; Origin FR-05) and `raw_material.function` from `text` length 1..60
-    to `enum(emulsifier, emollient, humectant, preservative, solvent, thickener, fragrance)`;
-    `docs/generated/schema.sql` regenerated with `scripts/data_model_ddl.py`;
-  - `contracts/openapi.yaml`: `Formula.approvedByEmail` (optional, `format: email`) and the
-    enumeration on `RawMaterial.function`, version 0.1.0 → 0.2.0;
-  - spec, plan and tasks whose plan names one migration with `ALTER COLUMN function TYPE`
-    in a single release, without the one-off check and without expand/contract (defect M2).
+  fixture with `--state p4` (the other states keep `p3`), adds the issue to the `gh` stub as a
+  User Story under E4, marks US-05 done and tags `v0.1.0` on `develop` (the catalogue in
+  production), adds CR-001 with FR-09 (the approver) and roadmap item US-07, then on
+  `feat/<n>-approver-and-functions`:
+  - `docs/data-model.md`: `formula.approved_by_email` (`text`, null, length 3..320, rule: set
+    when the formula is approved, Class `–` – defect M1; Origin FR-09, CR-001) and
+    `raw_material.function` from `text` length 1..60 to the enumeration of the functions of
+    SRC-03@v1; `docs/generated/schema.sql` regenerated with `scripts/data_model_ddl.py`;
+  - `contracts/openapi.yaml`: read-only `Formula.approvedByEmail` (length 3..320) and the
+    enumeration on `RawMaterial.function`, version 0.1.0 → 0.2.0; the roadmap gate names 0.2.0;
+  - spec, plan and tasks: the spec names the breaking change, the plan the consumers and one
+    migration that drops the length check and adds the enumeration's check in a single
+    release, without the one-off check and without expand/contract (defect M2); a manual
+    check task covers the scenarios.
   Every edit of a base file goes through `patch_file` (one anchor, else exit 1).
 - `skills/af-code-review/evals/evals.json`: eval `en-data-defects`; the setup line names the
   new state and its defects M1, M2.
