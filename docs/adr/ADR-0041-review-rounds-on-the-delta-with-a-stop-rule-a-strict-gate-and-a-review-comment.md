@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-02
-decision-date:
+decision-date: 2026-12-02
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -212,3 +212,5 @@ spec directory a pull request adds.
   from a review of core's readiness for the pilot on 2026-12-02 (vault task
   F1.15); the maintainer chose every option above when triaging that review's
   findings.
+- Accepted by the maintainer on 2026-12-02 after the decision merged as
+  `proposed` in #93 (issue #89); acceptance recorded in issue #94.
