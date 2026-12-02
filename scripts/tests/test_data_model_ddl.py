@@ -23,8 +23,8 @@ _spec.loader.exec_module(ddl)
 
 FORMAT = ROOT / "skills" / "af-derive-model" / "references" / "data-model-format.md"
 HEADER = "| Column | Type | Null | Key | Constraint | Class | Meaning | Origin |\n|---|---|---|---|---|---|---|---|\n"
-REL_HEADER = ("| Parent | Child | Foreign key | Phrase (parent → child) | Phrase (child → parent) | Cardinality | On delete |\n"
-              "|---|---|---|---|---|---|---|\n")
+REL_HEADER = ("| Parent | Child | Foreign key | Phrase (parent → child) | Phrase (child → parent) "
+              "| Cardinality (parents per child : children per parent) | On delete |\n|---|---|---|---|---|---|---|\n")
 DIAGRAM = "```mermaid\nerDiagram\n  CUSTOMER ||--o{ RENTAL : places\n```\n\n"
 
 
@@ -214,6 +214,61 @@ class Errors(unittest.TestCase):
         extra = ("| starts_on | date | no | – | – | – | Start. | FR-01 |\n"
                  "| ends_on | integer | no | – | check: ends_on >= starts_on | – | End. | FR-01 |\n")
         self.assertError(rental(extra=extra), "compares two columns of the same ordered type")
+
+    def test_constraint_on_the_wrong_type(self) -> None:
+        self.assertError(rental(extra="| note | text | no | – | range 1..2 | – | Note. | FR-01 |\n"), "'range' applies only to integer and decimal")
+        self.assertError(rental(extra="| note | text | no | – | > 0 | – | Note. | FR-01 |\n"), "'> x' applies only to integer and decimal")
+        self.assertError(rental(extra="| days | integer | no | – | pattern ^1$ | – | Days. | FR-01 |\n"), "'pattern' applies only to text")
+
+    def test_empty_length_and_range(self) -> None:
+        self.assertError(rental(extra="| note | text | no | – | length 5..1 | – | Note. | FR-01 |\n"), "'length 5..1' is empty")
+        self.assertError(rental(extra="| days | integer | no | – | range 9..1 | – | Days. | FR-01 |\n"), "'range 9..1' is empty")
+
+    def test_check_starts_with_its_column(self) -> None:
+        extra = ("| starts_on | date | no | – | – | – | Start. | FR-01 |\n"
+                 "| ends_on | date | no | – | check: starts_on <= ends_on | – | End. | FR-01 |\n")
+        self.assertError(rental(extra=extra), "'check:' starts with the column itself")
+
+    def test_unique_key_members(self) -> None:
+        self.assertError(rental(extra="| code | text | no | UK(customer_id) | – | – | Code. | FR-01 |\n"), "does not include the column itself")
+        self.assertError(rental(extra="| code | text | no | UK(code, branch) | – | – | Code. | FR-01 |\n"), "UK names unknown columns ['branch']")
+
+    def test_fk_target_missing(self) -> None:
+        self.assertError(rental().replace("FK → customer.id", "FK → customer.uid"), "FK target customer.uid does not exist")
+
+    def test_relationship_rows(self) -> None:
+        self.assertError(rental(rel="| client | rental | customer_id | places | is placed by | 1 : 0..n | restrict |\n"),
+                         "Relationships client → rental: both are tables of this model")
+        row = "| customer | rental | customer_id | places | is placed by | 1 : 0..n | restrict |\n"
+        self.assertError(rental(rel=row + row), "foreign key rental.customer_id has two rows")
+        self.assertError(rental(rel="| customer | rental | customer_id | places | 1 : 0..n | restrict |\n"), "has 6 cells, not 7")
+        self.assertError(rental(rel=row.replace("restrict", "nothing")), "on delete 'nothing' is not one of")
+
+    def test_relationships_header(self) -> None:
+        text = rental().replace("| Parent | Child |", "| Child | Parent |")
+        self.assertError(text, "Relationships: the table's header must be")
+
+    def test_names_in_snake_case(self) -> None:
+        self.assertError(rental(extra="| Note | text | no | – | – | – | Note. | FR-01 |\n"), "a column name is lower snake case")
+        self.assertError(rental().replace("## rental\n", "## Rental\n"), "a table name is lower snake case")
+
+    def test_title_and_column_table(self) -> None:
+        self.assertError(rental().replace("**Rental** – A rental.\n", ""), "rental: missing the line '**<Logical Name>** – <definition>'")
+        text = rental().replace("| Column | Type | Null | Key | Constraint | Class | Meaning | Origin |", "| Column | Type | Null | Key | Constraint | Meaning | Class | Origin |")
+        self.assertError(text, "the column table's header must be")
+        broken = rental().split("## rental")[0] + "## rental\n**Rental** – A rental.\nConcept: rental · System of record: rental-desk\n"
+        self.assertError(broken, "rental: missing the column table")
+
+    def test_table_twice_and_empty_origin(self) -> None:
+        self.assertError(rental() + CUSTOMER, "customer: the table is defined twice")
+        self.assertError(rental(extra="| note | text | no | – | – | – | Note. |  |\n"), "rental.note: Origin is required")
+
+    def test_pattern_with_a_comma(self) -> None:
+        extra = "| code | text | no | – | pattern ^[A-Z],[0-9]$, length 3..3 | – | Code. | FR-01 |\n"
+        tables, relationships, errors = ddl.parse(rental(extra=extra))
+        out, more = ddl.generate(tables, relationships, "m")
+        self.assertEqual(errors + more, [])
+        self.assertIn("CHECK (code ~ '^[A-Z],[0-9]$' AND char_length(code) BETWEEN 3 AND 3)", out)
 
     def test_diagram_and_nothing_stored(self) -> None:
         self.assertError(rental().replace(DIAGRAM, ""), "missing the Mermaid erDiagram")

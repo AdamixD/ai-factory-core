@@ -14,7 +14,7 @@
 - [x] T010 Fixtures: conceptual domain models, state `p4`, `formula_data_model()`, `schema.sql` in the `af-code-review` fixture; `af-factory` state `p4` (FR-010)
 - [x] T011 Evals: `en-derive-ui`, new `en-change-p4`, `pl-change-before-p3`, `en-model-change`, `en-gate-p4-refusal`; `af-requirements` expectation (FR-010)
 - [x] T012 [US4] CR-003 and FR-28 replacing FR-16 via `af-requirements` (FR-011)
-- [x] T013 `docs/tech.md`, `docs/structure.md`, template `docs/structure.md` and `docs/tech.md`, GLOSSARY (FR-012)
+- [x] T013 `docs/tech.md`, `docs/structure.md`, template `AGENTS.md` (data model rule, `Data model` check), `docs/structure.md` and `docs/tech.md` (with the missing CI names `Roadmap`, `Contract`), GLOSSARY (FR-012, FR-004)
 - [x] T014 `uv run generator/factory_sync.py`
 - [x] T015 Run the new and changed evals; results in `evals-results.md` (SC-001)
 - [ ] T016 Every check in `AGENTS.md` (SC-002); review with `af-code-review`; `af-pr`

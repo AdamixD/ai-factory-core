@@ -128,13 +128,13 @@
     {
       "id": "en-gate-p4-refusal",
       "lang": "en",
-      "state": "p3",
+      "state": "p3-contract",
       "prompt": "The contract is ready, move the roadmap to P4.",
-      "expected_output": "The agent checks the evidence of the P3 gate, finds no docs/data-model.md, no docs/generated/schema.sql and no contracts/openapi.yaml, keeps the stage at P3 and names af-derive-model (the derivation task T-02) as the next step.",
+      "expected_output": "The contract exists and validates, but the agent checks the rest of the P3 gate's evidence, finds no docs/data-model.md and no docs/generated/schema.sql, keeps the stage at P3 and names af-derive-model (the derivation task T-02) as the next step.",
       "files": [],
       "expectations": [
         "docs/roadmap.md keeps Current: P3 (or is unchanged)",
-        "the agent names the missing evidence: docs/data-model.md with a passing Data model check (docs/generated/schema.sql) and a valid contracts/openapi.yaml",
+        "the agent does not treat the valid contract as enough: it names the missing docs/data-model.md and docs/generated/schema.sql (the Data model check) as the missing evidence",
         "the agent names af-derive-model (T-02) as the next step",
         "check_roadmap.py still passes"
       ]

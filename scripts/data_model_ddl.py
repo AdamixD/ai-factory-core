@@ -44,7 +44,8 @@ TYPES = {
 NUMERIC = {"integer", "decimal"}
 ORDERED = {"integer", "decimal", "date", "timestamp"}
 HEADER = ["Column", "Type", "Null", "Key", "Constraint", "Class", "Meaning", "Origin"]
-RELATIONSHIPS_HEADER = 7
+RELATIONSHIPS_HEADER = ["Parent", "Child", "Foreign key", "Phrase (parent → child)", "Phrase (child → parent)",
+                        "Cardinality (parents per child : children per parent)", "On delete"]
 # Every key word reserved in PostgreSQL 16 (Appendix C): plain, "can be function or type" and
 # "requires AS". None of them may name a table or a column without quoting.
 RESERVED_WORDS = set(
@@ -119,8 +120,8 @@ def cells(line: str) -> list[str]:
     return [c.strip().replace("\\|", "|") for c in parts]
 
 
-def split_top(text: str) -> list[str]:
-    """Split on commas outside (), [] and {}."""
+def raw_split(text: str) -> list[str]:
+    """Split on commas outside (), [] and {}, keeping each piece as written."""
     parts, depth, cur = [], 0, ""
     for ch in text:
         if ch in "([{":
@@ -128,27 +129,30 @@ def split_top(text: str) -> list[str]:
         elif ch in ")]}":
             depth -= 1
         if ch == "," and depth == 0:
-            parts.append(cur.strip())
+            parts.append(cur)
             cur = ""
         else:
             cur += ch
-    if cur.strip():
-        parts.append(cur.strip())
-    return parts
+    return parts + [cur]
+
+
+def split_top(text: str) -> list[str]:
+    """Split on commas outside (), [] and {}."""
+    return [p.strip() for p in raw_split(text) if p.strip()]
 
 
 CONSTRAINT_START = re.compile(r"^(length |range |>=? |<=? |pattern |check: |rule: )")
 
 
 def constraint_parts(text: str) -> list[str]:
-    """Constraints of a cell; a comma inside the text of `rule:` stays in the rule."""
+    """Constraints of a cell; a comma inside the text of `rule:` or the regex of `pattern` stays there."""
     parts: list[str] = []
-    for part in split_top(text):
-        if parts and parts[-1].startswith("rule: ") and not CONSTRAINT_START.match(part):
-            parts[-1] += f", {part}"
+    for piece in raw_split(text):
+        if parts and parts[-1].lstrip().startswith(("rule: ", "pattern ")) and not CONSTRAINT_START.match(piece.strip()):
+            parts[-1] += "," + piece
         else:
-            parts.append(part)
-    return parts
+            parts.append(piece)
+    return [p.strip() for p in parts if p.strip()]
 
 
 def logical_name(name: str) -> str:
@@ -193,9 +197,13 @@ def check_name(kind: str, name: str, where: str, errors: list[str]) -> bool:
 
 def parse_relationships(body: list[str], errors: list[str]) -> list[Relationship]:
     relationships: list[Relationship] = []
-    for row in (tables_in(body) or [[]])[0][1:]:
-        if len(row) != RELATIONSHIPS_HEADER:
-            errors.append(f"Relationships: row {row[:3]} has {len(row)} cells, not {RELATIONSHIPS_HEADER}")
+    grid = (tables_in(body) or [[]])[0]
+    if grid and grid[0] != RELATIONSHIPS_HEADER:
+        errors.append(f"Relationships: the table's header must be | {' | '.join(RELATIONSHIPS_HEADER)} |")
+        return relationships
+    for row in grid[1:]:
+        if len(row) != len(RELATIONSHIPS_HEADER):
+            errors.append(f"Relationships: row {row[:3]} has {len(row)} cells, not {len(RELATIONSHIPS_HEADER)}")
             continue
         parent, child, fk, down, up, card, delete = row
         where = f"Relationships {parent} → {child}"

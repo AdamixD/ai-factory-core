@@ -19,6 +19,8 @@ States, product `formula-maker` (`ui: web`, stack `react`) unless noted:
   p3         p2 accepted: record prototype-v1, tag prototype-v1, E2 and T-01 in
              Done, Stage P3, the current epic E3 (open question due at P3) with
              T-02, the derivation
+  p3-contract  p3 + a valid contracts/openapi.yaml 0.1.0 on develop, but no
+             docs/data-model.md and no docs/generated/schema.sql
   p4         p3 derived: the logical model docs/data-model.md with its generated
              docs/generated/schema.sql, contracts/openapi.yaml 0.1.0, E3 and T-02 in
              Done, Stage P4, the current epic E4 (#9) with US-05 in progress (#10)
@@ -168,13 +170,14 @@ stateDiagram-v2
 """
 
 CR_GLOSSARY = "| variant | A copy of an approved formula kept beside it as A, B, …; starts as a draft and is approved on its own. | – |\n"
+CR_VARIANT = glossary_meaning(CR_GLOSSARY, "variant")
 # CR-001 changed the domain model through af-requirements: (old, new) pairs.
 CR_DOMAIN = [
     ("  PHASE }o--|{ RAW_MATERIAL : contains\n", "  FORMULA ||--o{ VARIANT : \"has as variant\"\n  PHASE }o--|{ RAW_MATERIAL : contains\n"),
     ("| BR-04 | A change to an approved formula creates a new version (open: linear versions or variants, decided at P3). | FR-06 |",
      "| BR-04 | A change to an approved formula creates a variant (A, B, …) kept beside it; each variant starts as a draft and is approved on its own. | FR-09; CR-001 |"),
     ("| raw material |",
-     "| variant | A copy of an approved formula kept beside it as A, B, …; starts as a draft and is approved on its own. | formula-maker | yes | [formula](#formula) |\n| raw material |"),
+     f"| variant | {CR_VARIANT} | formula-maker | yes | [formula](#formula) |\n| raw material |"),
     ("| phase | contains |", "| formula | has as variant | variant | is a variant of | 0..n | 1 | FR-09; CR-001 |\n| phase | contains |"),
 ]
 
@@ -547,7 +550,7 @@ def archive(target: Path, file: Path, title: str, lang: str, slug: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", required=True, choices=["p0b-open", "p0b", "p1", "p1-cr", "p1-done", "p2", "p2-new-source", "p3",
-                                                           "p4", "service-p0b", "service-p3"])
+                                                           "p3-contract", "p4", "service-p0b", "service-p3"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     target: Path = args.target.resolve()
@@ -608,16 +611,20 @@ def main(argv: list[str] | None = None) -> int:
     if args.state in ("p1", "p1-cr", "p1-done", "p2", "p2-new-source", "p3"):
         state = {"p3": "p2", "p2-new-source": "p2"}.get(args.state, args.state)
         (docs / "roadmap.md").write_text(formula_roadmap(state), encoding="utf-8")
-    if args.state in ("p2", "p2-new-source", "p3", "p4"):
+    if args.state in ("p2", "p2-new-source", "p3", "p3-contract", "p4"):
         shutil.copytree(HERE / "prototype/web", target / "web", dirs_exist_ok=True)
     git_setup(target)
-    if args.state in ("p3", "p4"):
+    if args.state in ("p3", "p3-contract", "p4"):
         sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=target, capture_output=True, text=True, check=True).stdout.strip()
         run("git", "tag", "-a", "prototype-v1", sha, "-m", "Prototype v1 shown to the product owner on 2026-11-29", cwd=target)
         (docs / "ux/acceptance").mkdir(parents=True)
         (docs / "ux/acceptance/prototype-v1.md").write_text(record(sha), encoding="utf-8")
         (docs / "roadmap.md").write_text(formula_roadmap("p3"), encoding="utf-8")
         commit(target, "docs: #6 record the acceptance of prototype v1")
+    if args.state == "p3-contract":  # a valid contract 0.1.0 without the logical model (the P3 gate still fails)
+        (target / "contracts").mkdir(exist_ok=True)
+        (target / "contracts/openapi.yaml").write_text(FORMULA_CONTRACT, encoding="utf-8")
+        commit(target, "feat: #8 add contract 0.1.0")
     if args.state == "p4":  # P3 done: the logical model, its DDL and contract 0.1.0 (af-derive-model), roadmap at P4
         (docs / "data-model.md").write_text(formula_data_model(), encoding="utf-8")
         run(sys.executable, "scripts/data_model_ddl.py", cwd=target)

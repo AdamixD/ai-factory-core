@@ -108,7 +108,7 @@ from `rental.starts_on` to `rental.ends_on`.
 | Type | `uuid`, `text`, `integer`, `decimal(p,s)`, `boolean`, `date`, `timestamp`, `enum(a, b)`, `json` |
 | Null | `yes` or `no` |
 | Key | `PK` (several columns: a composite key); `UK`; `UK(<col>, <col>)` written on every member; `FK → <table>.<column>` to a single-column PK or UK; several separated by commas; `–` when none |
-| Constraint | comma-separated: `length a..b` (text), `range a..b`, `> x`, `>= x`, `< x`, `<= x` (integer, decimal), `pattern <regex>` (text; write a bar as `\|`), `check: <column> <op> <column>` (same ordered type; op `>=`, `<=`, `>`, `<`, `<>`), `rule: <text>` (a rule a check cannot hold: across tables or a process; cites its `BR-NN`); `–` when none |
+| Constraint | comma-separated: `length a..b` (text), `range a..b`, `> x`, `>= x`, `< x`, `<= x` (integer, decimal), `pattern <regex>` (text; write a bar as `\|`; a comma stays in the regex unless what follows it starts another constraint), `check: <column> <op> <column>` (same ordered type; op `>=`, `<=`, `>`, `<`, `<>`), `rule: <text>` (a rule a check cannot hold: across tables or a process; cites its `BR-NN`; a comma stays in the text as in `pattern`); `–` when none |
 | Class | `–`, `personal` (identifies a person), `special` (a special category of GDPR art. 9), `confidential` (a business secret) |
 | Meaning | one sentence: what the value is, with its unit; required for every column |
 | Origin | at least one of: a GLOSSARY term, an FR ID, a `BR-NN`, a prototype schema file, a source citation `SRC-NN@vN §<section>`; `–` only for `id` and `*_at` columns |
