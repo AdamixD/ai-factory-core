@@ -10,5 +10,5 @@
 - [x] T006 [US3] `af-code-review` (rounds, delta, previous findings, new lines), `references/review-record.md`, `agents/af-reviewer.md`, `af-pr` (deferral, lean line); `factory sync` (FR-002, FR-003, FR-004)
 - [x] T007 [US3] Fixture states `delta`, `round3`, `remarks`; evals `en-delta-round`, `pl-delta-round`, `en-round-limit`, `en-defer-remarks`, `en-lean-review-line`
 - [x] T008 `docs/tech.md`, `docs/structure.md`, product template `AGENTS.md` and `docs/tech.md`; FR-25 and CR-001 (FR-006)
-- [ ] T009 Run the new evals; results in `evals-results.md`
+- [x] T009 Run the new evals; results in `evals-results.md`
 - [ ] T010 Every check in `AGENTS.md`; review with `af-code-review` in the new format (SC-002); `af-pr`; the comment appears and is edited on a second run (SC-003)
