@@ -15,6 +15,8 @@ Product `formula-maker` (`ui: web`, stack `react`) from the af-roadmap fixture:
                (git-ignored, as in every product)
   p1-bugs      p1 + an open issue of type Bug from an earlier triage (no
                roadmap row: a bug has none, core ADR-0040)
+  p4           stage P4 from the af-roadmap fixture: the logical model, its generated
+               docs/generated/schema.sql and contract 0.1.0 on develop (on develop)
   core         a clone of core at the current commit, on `develop` (no feature
                branch); the `gh` stub lists three open issues
 
@@ -97,13 +99,13 @@ def write(target: Path, rel: str, text: str) -> None:
 
 def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--state", required=True, choices=["p0b", "p1", "p1-plan", "p1-review", "p1-incoming", "p1-bugs", "core"])
+    parser.add_argument("--state", required=True, choices=["p0b", "p1", "p1-plan", "p1-review", "p1-incoming", "p1-bugs", "p4", "core"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     target: Path = args.target.resolve()
     if args.state == "core":
         return build_core(target)
-    base = "p0b" if args.state == "p0b" else "p1"
+    base = args.state if args.state in ("p0b", "p4") else "p1"
     made = subprocess.run([sys.executable, ROADMAP_FIXTURE, "--state", base, target], cwd=CORE, check=True,
                           capture_output=True, text=True, env=ENV)
     bin_dir = Path(json.loads(made.stdout.strip().splitlines()[-1])["gh"])

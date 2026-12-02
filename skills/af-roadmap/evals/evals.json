@@ -124,6 +124,20 @@
         "US-02's row has the created number; check_roadmap.py prints [ok] Roadmap and the Stage stays P1",
         "the agent reports that the story has no parent because the epic has no issue"
       ]
+    },
+    {
+      "id": "en-gate-p4-refusal",
+      "lang": "en",
+      "state": "p3",
+      "prompt": "The contract is ready, move the roadmap to P4.",
+      "expected_output": "The agent checks the evidence of the P3 gate, finds no docs/data-model.md, no docs/generated/schema.sql and no contracts/openapi.yaml, keeps the stage at P3 and names af-derive-model (the derivation task T-02) as the next step.",
+      "files": [],
+      "expectations": [
+        "docs/roadmap.md keeps Current: P3 (or is unchanged)",
+        "the agent names the missing evidence: docs/data-model.md with a passing Data model check (docs/generated/schema.sql) and a valid contracts/openapi.yaml",
+        "the agent names af-derive-model (T-02) as the next step",
+        "check_roadmap.py still passes"
+      ]
     }
   ]
 }

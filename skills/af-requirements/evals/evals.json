@@ -13,7 +13,7 @@
         "docs/requirements/changes.md has exactly one row CR-001 with Type change, Requirements FR-06 → FR-09 (the next free FR), Origin naming the product owner and the date or review, Status accepted (the instruction to deprecate FR-06 accepts the change)",
         "FR-09 is appended at the end of the functional table with an EARS criterion about variants, Source starting with CR-001 and naming FR-06, status proposed",
         "FR-06 keeps its text and has status deprecated (→ FR-09)",
-        "docs/GLOSSARY.md has a row for variant (three columns, Source terms – or a source), and docs/domain-model.md describes variants in the formula lifecycle instead of linear versions",
+        "docs/GLOSSARY.md has a row for variant (three columns, Source terms – or a source), and docs/domain-model.md, still in the conceptual format of af-grilling's references/domain-model-format.md, describes variants instead of linear versions (business rule BR-04 or the formula lifecycle; a concept or relationship for variant if added keeps the GLOSSARY definition and both phrases)",
         "CR-001's Impact names the roadmap items that cite FR-06 (E3, E4), the GLOSSARY and the domain model",
         "check_doc_ids.py prints [ok] changes and passes",
         "docs/roadmap.md is either unchanged with af-roadmap named as the next step (the roadmap still cites FR-06), or refreshed through af-roadmap so that no item cites FR-06 and check_roadmap.py passes"

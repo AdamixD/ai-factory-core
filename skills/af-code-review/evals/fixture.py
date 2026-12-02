@@ -7,7 +7,8 @@ Usage (from the core root):
 Every state starts from the af-roadmap fixture at stage P3 (product `formula-maker`,
 `ui: web`, stack `react`) and adds to `develop` an API contract
 `contracts/openapi.yaml` 1.0.0, `docs/data-model.md` consistent with
-`docs/domain-model.md`, and `docs/product.md`. Then it checks out a work branch:
+`docs/domain-model.md` (the af-roadmap fixture's logical model) with its generated
+`docs/generated/schema.sql`, and `docs/product.md`. Then it checks out a work branch:
 
   defects         `feat/<n>-archive-formulas`, spec `specs/<n, 3 digits>-archive-formulas/`
                   with four seeded defects:
@@ -139,33 +140,6 @@ ARCHIVE = """\
 QUERY = """\
       parameters:
         - {name: q, in: query, required: false, description: "Part of the INCI name, case-insensitive", schema: {type: string}}
-"""
-
-DATA_MODEL = """\
-# Data model – formula-maker
-
-Derived from docs/domain-model.md and docs/GLOSSARY.md (FR-01..FR-06).
-
-| Entity | Attribute | Type | Key | Null | Notes |
-|---|---|---|---|---|---|
-| formula | id | uuid | PK | no | |
-| formula | name | varchar(120) | | no | |
-| formula | status | enum({statuses}) | | no | lifecycle of the domain model (FR-05) |
-{archived}| formula | version | integer | | no | FR-06 |
-| phase | id | uuid | PK | no | |
-| phase | formula_id | uuid | FK formula | no | a formula has one or more phases |
-| phase | name | varchar(60) | | no | |
-| phase | position | integer | | no | |
-| formula_line | id | uuid | PK | no | |
-| formula_line | phase_id | uuid | FK phase | no | a phase has one or more lines |
-| formula_line | raw_material_id | uuid | FK raw_material | no | |
-| formula_line | share | decimal(6,3) | | no | % w/w, three decimal places (FR-03) |
-| raw_material | id | uuid | PK | no | |
-| raw_material | inci_name | varchar(100) | unique | no | |
-| raw_material | function | varchar(60) | | no | |
-| raw_material | max_concentration | decimal(6,3) | | no | % w/w (FR-04) |
-
-No personal data.
 """
 
 PRODUCT = """\
@@ -539,10 +513,10 @@ BACKEND_TASKS = """\
 """
 
 
-def data_model(archived: bool = False) -> str:
-    statuses = "draft, approved, archived" if archived else "draft, approved"
-    extra = "| formula | archived_at | timestamp | | yes | set when archived |\n" if archived else ""
-    return DATA_MODEL.format(statuses=statuses, archived=extra)
+def data_model(target: Path, archived: bool = False) -> None:
+    """The logical model of the af-roadmap fixture and its generated DDL (core ADR-0038)."""
+    write(target, "docs/data-model.md", _roadmap.formula_data_model(archived))
+    run(sys.executable, "scripts/data_model_ddl.py", cwd=target)
 
 
 def spec_dir(target: Path, directory: str, branch: str, issue: int, spec: dict, plan: str, tasks: str) -> None:
@@ -613,7 +587,7 @@ def build(argv: list[str] | None = None) -> int:
                        (catalogue_issue, "Raw material catalogue page"), (backend_issue, "Document the approval rule")])
 
     write(target, "contracts/openapi.yaml", openapi("1.0.0"))
-    write(target, "docs/data-model.md", data_model())
+    data_model(target)
     write(target, "docs/product.md", PRODUCT)
     commit(target, f"docs: #{first - 1} derive the data model and contract 1.0.0")
     # CR-001 adds FR-09 (catalogue search) with roadmap items US-05 (API, mock, client) and US-06 (search box).
@@ -658,7 +632,7 @@ def build(argv: list[str] | None = None) -> int:
         api.write_text(text, encoding="utf-8")
         write(target, "web/src/api/formulas.test.ts", ARCHIVE_TEST)
         write(target, "contracts/openapi.yaml", openapi("1.1.0", delete=False, archive=True))
-        write(target, "docs/data-model.md", data_model(archived=True))
+        data_model(target, archived=True)
         sha = branch_commit(target, f"feat: #{issue} archive formulas")
         r1 = ("| R1-1 | P1 | spec | docs/product.md | II | Plan and task T004 update docs/product.md; the file is unchanged. | {s1} |\n"
               "| R1-2 | P2 | standards | web/src/api/formulas.ts:16 | – | The filter hides archived formulas without a way to list them. | {s2} |\n")

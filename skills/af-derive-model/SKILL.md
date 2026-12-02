@@ -8,9 +8,10 @@ metadata:
 
 # af-derive-model
 
-This skill owns the product's logical data model (core FR-28, core ADR-0025, core
-ADR-0038, core ADR-0039): **derive**, never invent. Every table, column, path and schema
-traces to a GLOSSARY term, an FR, a business rule, a prototype schema or a source.
+This skill owns the product's logical data model (core FR-28, core ADR-0025,
+core ADR-0038, core ADR-0039): **derive**, never invent. Every table, column, path
+and schema traces to a GLOSSARY term, an FR, a business rule, a prototype schema or
+a source.
 
 ```text
 docs/domain-model.md ─┐

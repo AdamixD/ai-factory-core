@@ -82,7 +82,7 @@ from, the diagram, `## Concepts`, `## Relationships`, `## Business rules`, `## L
 | Part | Rule |
 |---|---|
 | Diagram | Mermaid `erDiagram` in crow's foot notation: concepts without attributes, names in upper snake case, every relationship of the table with its cardinality; the label is the phrase read from the first concept |
-| Concepts | Concept (a GLOSSARY term, lower case, singular); Definition (the GLOSSARY's meaning, copied unchanged); System of record (this product, another product, or an external system with its source); Stored by this product (`yes`, or `no, referenced by <key>`); Lifecycle (a link to its `###`, or `–`) |
+| Concepts | Concept (a GLOSSARY term, lower case, singular); Definition (the GLOSSARY's meaning, copied unchanged); System of record (this product, another product, or an external system with its source); Stored by this product (`yes`; `no, referenced by <key>`; or `no, computed on request` for a value the product returns without keeping it); Lifecycle (a link to its `###`, or `–`) |
 | Relationships | From, Phrase (from → to), To, Phrase (to → from), To per from, From per to (each `1`, `0..1`, `0..n` or `1..n`), Origin; one sentence under the table shows how to read a row |
 | Business rules | ID `BR-NN` (never reused, also after the rule is dropped), the rule in one sentence, Origin |
 | Lifecycles | Mermaid `stateDiagram-v2`: the states, and each transition labelled with the event that causes it |
