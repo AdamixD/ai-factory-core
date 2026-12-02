@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-02
-decision-date:
+decision-date: 2026-12-02
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -170,6 +170,8 @@ still fails loudly when an announcement is late or incomplete.
   shows up far from its cause.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-02 after the decision merged as
+  `proposed` in #83 (issue #81); acceptance recorded in issue #85.
 - Decision of the maintainer on 2026-12-02 (assumptions, option 1 with
   boundary validation, record now and implement in F1.17 and F2.1); issue #81.
 - Related: FR-12, FR-16, ADR-0016, ADR-0022, ADR-0023, ADR-0024, ADR-0025,
