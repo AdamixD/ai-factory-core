@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test the squash commit body of scripts/merge-pr.sh (FR-19, ADR-0030; spec 057 US3) with a fake `gh`.
+# Test the squash commit body of scripts/merge-pr.sh (FR-25, ADR-0030; spec 057 US3) with a fake `gh`.
 # A squash merge passes the description without HTML comments as --body-file; a release
 # (--release, develop -> main) passes no body; a body that cannot be read stops the train (exit 3).
 # Usage: bash scripts/tests/test_merge_pr_body.sh   (exit 0 = all cases pass)
