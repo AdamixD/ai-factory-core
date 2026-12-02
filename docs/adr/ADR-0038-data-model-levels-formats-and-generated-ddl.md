@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-02
-decision-date:
+decision-date: 2026-12-02
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -130,6 +130,8 @@ into checked rules.
   current format.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-02 after the decision merged as
+  `proposed` in #78 (issue #77); implementation follows in a later feature.
 - Related: FR-16, ADR-0008, ADR-0010, ADR-0022, ADR-0024, ADR-0025; review axis
   `data`; issue #77.
 - Refines ADR-0025 (the conceptual model is written at P0b, completed at P3); does
