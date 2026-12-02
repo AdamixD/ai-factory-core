@@ -32,7 +32,7 @@ yes and never merges: merging is a separate approval through `af-merge`.
      the record; the merge train writes it into the squash commit body. After
      step 5 it ends "How it was checked" with the line
      `Review: round <n> at <sha>, verdict <verdict>` exactly: CI `Review record`
-     reads it (ADR-0041).
+     reads it (core ADR-0041).
 5. **Review gate.** Full path: read `specs/<feature>/review.md`. A review covers
    HEAD when its last round's SHA is HEAD, or every commit after that SHA is a
    merge or changes only `review.md`. Without such a round, run `af-code-review`
@@ -52,7 +52,7 @@ yes and never merges: merging is a separate approval through `af-merge`.
      author does not fix now: create one issue for them,
      `gh issue create --type Task --title "Deferred review findings of #<issue>"`
      with a table of those findings, and set their status to `deferred: #<new>`
-     (ADR-0041). Full path: in the last round, then commit `review.md` alone
+     (core ADR-0041). Full path: in the last round, then commit `review.md` alone
      (`chore: #<issue> defer review findings to #<new>`); lean path: in the review
      summary. A P3 may stay `open` (knowingly dropped); a P2 may not. A finding
      the author fixes now needs a delta round (`af-code-review`).

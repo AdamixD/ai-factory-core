@@ -35,7 +35,7 @@ Reviewers: subagent, claude-opus-5-5
 Verdict: pass with remarks
 ```
 
-Rules (CI `Review record`, `scripts/ci/check_review_record.py`, ADR-0030 and ADR-0041):
+Rules (CI `Review record`, `scripts/ci/check_review_record.py`, core ADR-0030 and core ADR-0041):
 
 - Heading ``## Round <n> – <YYYY-MM-DD> – `<sha>` ``: `n` counts 1, 2, 3 … in order;
   the SHA (7 to 40 hex characters) is the HEAD the round reviewed, before the record
@@ -43,7 +43,7 @@ Rules (CI `Review record`, `scripts/ci/check_review_record.py`, ADR-0030 and ADR
 - `Escalated: <the maintainer's words, verbatim>`: first line of every round after the
   third.
 - `Axes:` lists the axes that ran. There is no line about a UI review: axis `ui` is in
-  `Axes:` when it ran (ADR-0037). Together the rounds hold `spec`, `standards` and every
+  `Axes:` when it ran (core ADR-0037). Together the rounds hold `spec`, `standards` and every
   axis the changed files require by their class; the last round holds those its own
   delta requires.
 - `Reviewers: <subagent|sequential>, <model>`: how the axes ran and the model the tool
@@ -51,7 +51,7 @@ Rules (CI `Review record`, `scripts/ci/check_review_record.py`, ADR-0030 and ADR
 - Findings: the table of the skill's finding format, or the line `No findings.`
 - Status: `open`, `fixed in <sha>` (backticks optional), `overridden: <reason>` with a
   non-empty reason given by the maintainer, copied verbatim in the language they used
-  (ADR-0037), `carried: R<n>-<m>` or `deferred: #<issue>`.
+  (core ADR-0037), `carried: R<n>-<m>` or `deferred: #<issue>`.
   - An earlier round has no `open` P0 or P1. Its `carried:` names a row of the next round
     with the same or a higher severity. Its `fixed in <sha>` names a commit on the
     branch, after that round's SHA, that changes more than this file.

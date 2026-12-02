@@ -30,7 +30,7 @@ Rules:
   `git merge-base`, `git ls-files`, and checks that only read.
 - Do not run the orchestration steps of `af-code-review` (axis selection,
   starting reviewers, the review record); the skill that started you does that.
-- In a later round (ADR-0041) the task also gives the previous round's findings
+- In a later round (core ADR-0041) the task also gives the previous round's findings
   of your axis, and the range is only the delta since that round. Judge each
   previous finding against HEAD: fixed, or still open. Report new findings only
   in lines the delta changes, except a P0, which you report anywhere.

@@ -41,7 +41,7 @@ One table row per finding, the same for every reviewer and for the record:
   (the next round still finds it, as that row) or `deferred: #<issue>` (P2 and P3
   only, set by `af-pr`). A finding is `open` only in the last round.
 
-## Rounds (ADR-0041)
+## Rounds (core ADR-0041)
 
 - **Round 1** reviews the whole range. **Round n > 1** reviews only the delta
   `<previous round's SHA>..HEAD`; each reviewer also gets the previous round's
@@ -113,7 +113,7 @@ One table row per finding, the same for every reviewer and for the record:
    review the axes yourself, one after another, each time reading only the same
    inputs and that axis's checklist (for `ui`, look at the images). A tool that
    cannot read images reviews `ui` from the code only and says so in the record's
-   findings (P2, `Cites` ADR-0037). In round n > 1 give each reviewer also the
+   findings (P2, `Cites` core ADR-0037). In round n > 1 give each reviewer also the
    previous round's findings of its axis (ID, severity, location, finding). Done
    when every axis has returned the status of each previous finding and a table of
    new findings or `No findings.`
