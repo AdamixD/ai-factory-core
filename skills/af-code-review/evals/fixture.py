@@ -605,12 +605,15 @@ def build_data_defects(target: Path) -> int:
     run("git", "tag", "-a", "v0.1.0", "-m", "Release 0.1.0: the raw material catalogue at the pilot plant", cwd=target)
     # CR-001 adds FR-09 (the approver) with roadmap item US-07.
     register = target / "docs/requirements/requirements.md"
-    patch_file(register, "\n## Non-functional requirements", "\n" + APPROVER_FR.rstrip("\n") + "\n\n## Non-functional requirements")
-    text = register.read_text(encoding="utf-8")
-    register.write_text(text.replace("|\n\n" + APPROVER_FR, "|\n" + APPROVER_FR), encoding="utf-8")
-    changes = target / "docs/requirements/changes.md"
-    changes.write_text(changes.read_text(encoding="utf-8") + APPROVER_CR.format(issue=issue), encoding="utf-8")
-    us06 = next(line for line in roadmap.read_text(encoding="utf-8").splitlines() if line.startswith("| US-06 "))
+    patch_file(register, "|\n\n## Non-functional requirements", "|\n" + APPROVER_FR + "\n## Non-functional requirements")
+    changes = target / "docs/requirements/changes.md"  # its table of change requests ends the file
+    text = changes.read_text(encoding="utf-8")
+    if not text.endswith("|\n"):
+        raise FixtureError(f"{changes}: does not end with its change request table")
+    changes.write_text(text + APPROVER_CR.format(issue=issue), encoding="utf-8")
+    us06 = next((line for line in roadmap.read_text(encoding="utf-8").splitlines() if line.startswith("| US-06 ")), None)
+    if us06 is None:
+        raise FixtureError(f"{roadmap}: no item US-06 to anchor US-07")
     patch_file(roadmap, us06, us06 + "\n" + APPROVER_ITEM.format(issue=issue))
     commit(target, f"docs: #{issue} record who approved a formula (CR-001, FR-09)")
     run("git", "push", "--quiet", "origin", "develop", "v0.1.0", cwd=target)
