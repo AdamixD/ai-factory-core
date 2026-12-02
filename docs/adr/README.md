@@ -74,3 +74,4 @@ move to product repositories.
 | [ADR-0037](ADR-0037-ui-review-and-quality-gates.md) | UI review and quality gates – the `ui` axis, visual baselines and community patterns in core's standard | accepted |
 | [ADR-0038](ADR-0038-data-model-levels-formats-and-generated-ddl.md) | Data model levels – a conceptual domain model, a logical data model and generated DDL | accepted |
 | [ADR-0039](ADR-0039-data-model-changes-at-any-stage-including-after-production.md) | Data model changes at any stage – announced changes, the logical model as the source of truth and expand/contract after production | proposed |
+| [ADR-0040](ADR-0040-work-item-types-epic-user-story-bug-and-task.md) | Work item types – epic, user story, bug and task as native GitHub issue types, the current epic as the parent | proposed |
