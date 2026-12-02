@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-02
-decision-date:
+decision-date: 2026-12-02
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -148,6 +148,8 @@ whole module run against a local OIDC server.
   the move to PingFederate is planned product by product.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-02 after the decision merged as
+  `proposed` in #125 (issue #124); acceptance recorded in issue #129.
 - Decision of the maintainer on 2026-12-02 after a grilling round: BFF, JWT by default
   with optional introspection, Entra ID and PingFederate as two IdP profiles, delegated
   calls by token exchange in a user context and `client_credentials` without a user,
