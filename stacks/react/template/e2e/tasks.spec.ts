@@ -85,7 +85,8 @@ test("selected tasks are deleted after a confirmation and the result is announce
   await expect(bar).toBeHidden();
   // The state is the result the test asserts: the new row count in the whole footer. The toast
   // would cover the footer's right part; its look is the catalogue's "toast shown" state.
-  await toast.getByRole("button", { name: "Close toast" }).click();
+  // Base UI renders the close button aria-hidden, so a role query cannot find it; its slot can.
+  await toast.locator('[data-slot="toast-close"]').click();
   await expect(toast).toBeHidden();
   await page.getByText("118 rows").evaluate((count) => count.scrollIntoView({ block: "center" }));
   await checkState(page, "after delete");
