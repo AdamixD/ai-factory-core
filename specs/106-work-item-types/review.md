@@ -31,7 +31,17 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | spec | skills/af-factory/references/status.md:26 | AC US4/5 | The `github` row says `issue` is `null` only without a branch issue or when unavailable; it is also `null` when `gh` lists no issue types (available, no reason), as `test_gh_without_issue_types_counts_issues_only` asserts. | open |
-| R2-2 | P3 | standards | skills/af-roadmap/SKILL.md:91 | – | Step 6 still breaks early before "stage, the gate and the next step."; join the two lines. | open |
+| R2-1 | P3 | spec | skills/af-factory/references/status.md:26 | AC US4/5 | The `github` row says `issue` is `null` only without a branch issue or when unavailable; it is also `null` when `gh` lists no issue types (available, no reason), as `test_gh_without_issue_types_counts_issues_only` asserts. | fixed in `29eed5e` |
+| R2-2 | P3 | standards | skills/af-roadmap/SKILL.md:91 | – | Step 6 still breaks early before "stage, the gate and the next step."; join the two lines. | fixed in `29eed5e` |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-02 – `29eed5e`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
