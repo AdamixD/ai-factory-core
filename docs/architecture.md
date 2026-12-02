@@ -75,4 +75,4 @@ See `docs/adr/README.md`.
 | Spec Kit API changes between releases | exact pin, drift test, monthly upgrade PR |
 | A broken HEAD blocks core's own process | recovery from the last tag; fixture product test in CI (planned) |
 | Claude and Copilot integrations conflict in one repository | PoC F1.2 before the generator is built |
-| No enforced branch protection on a personal private repository | CI checks and review discipline until the move to an organisation |
+| No enforced branch protection (available since core became public, ADR-0046, but not enabled) | CI checks, the merge train and review discipline until branch protection is enabled or core moves to an organisation |
