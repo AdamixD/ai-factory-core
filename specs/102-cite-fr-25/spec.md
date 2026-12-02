@@ -22,7 +22,8 @@ the review and merge scripts with their tests. Cites CR-001, FR-25, ADR-0041.
   specs record history and cite FR-19 as it was when they were written.
 - Q: How does it stay fixed? → A: A standard-library test reads the deprecated rows of the
   register and fails on any of their IDs cited in a tracked file outside `docs/` and
-  `specs/`, naming `path:line` and the replacement.
+  `specs/`, naming `path:line` and the replacement. In files that reach products or hold
+  product fixtures a bare ID is a product's record, so only `core <ID>` counts there.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -33,10 +34,11 @@ the review and merge scripts with their tests. Cites CR-001, FR-25, ADR-0041.
 **Acceptance Scenarios**:
 
 1. **Given** the files outside `docs/` and `specs/`, **When** they cite the review
-   requirement, **Then** they cite FR-25 (`core FR-25` in skills and agents).
+   requirement, **Then** they cite FR-25 (`core FR-25` in skills, the eval and the managed
+   workflow, which reach products).
 2. **Given** a tracked file outside `docs/` and `specs/` that cites a requirement whose
-   register row is `deprecated (→ X)`, **When** the test runs, **Then** it fails and names
-   the file, the line, the ID and X.
+   register row is `deprecated (→ X)` (as `core <ID>`, or bare in a core-only file),
+   **When** the test runs, **Then** it fails and names the file, the line, the ID and X.
 
 ## Requirements *(mandatory)*
 

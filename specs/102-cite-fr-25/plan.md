@@ -22,10 +22,13 @@ the locations of #102 and regenerates the skill copies.
   `NFR-NN` row whose status is `deprecated (→ X)` to X; `violations(text, deprecated)`
   returns `line: ID is deprecated (→ X)` for whole-word matches; the scan covers
   `git ls-files` outside `docs/` and `specs/` with a text suffix, and reports `path:line`.
+  Files that reach products or hold product fixtures (`skills/`, `agents/`, `.claude/`,
+  `stacks/`, any `tests/` or `evals/` directory) use bare IDs for a product's records (the
+  example `FR-01`), so there only `core <ID>` counts; elsewhere a bare ID counts too.
   Its own unit cases use IDs that are not in the register.
 - `scripts/tests/test_core_citations.py` uses FR-21 (deprecated, → FR-27) as sample text:
   switch it to FR-27, so the guard needs no exceptions.
-- Replace FR-19 with FR-25 in `AGENTS.md`, `skills/af-code-review/SKILL.md`,
+- Replace FR-19 with FR-25 (`core FR-25` in product-facing files and the eval) in `AGENTS.md`, `skills/af-code-review/SKILL.md`,
   `skills/af-pr/SKILL.md`, `skills/af-factory/evals/evals.json`, `.github/workflows/ci.yml`,
   `.github/workflows/review.yml`, `stacks/common/managed/review.yml`,
   `scripts/ci/check_review_record.py`, `scripts/merge-pr.sh`, `scripts/squash_body.py`,
