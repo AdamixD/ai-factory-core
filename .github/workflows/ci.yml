@@ -84,7 +84,6 @@ jobs:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: python3 scripts/ci/check_spec_artifacts.py --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
 
-
   generated-files:
     name: Generated files
     runs-on: ubuntu-latest

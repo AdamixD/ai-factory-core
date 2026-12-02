@@ -34,7 +34,7 @@ jobs:
     name: Review summary
     needs: review-record
     # Forks get a read-only token; the gate above still runs for them.
-    if: always() && github.event.pull_request.head.repo.full_name == github.repository
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -44,6 +44,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - name: Sticky comment "AI review (advisory)" from the record
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}

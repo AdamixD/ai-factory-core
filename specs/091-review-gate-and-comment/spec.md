@@ -96,7 +96,8 @@ puts the P2 and P3 findings the author does not fix into one Task issue.
 
 A maintainer opening a pull request sees one comment "AI review (advisory)". It shows the
 verdict per axis, the mode and declared model, open, deferred and overridden findings, the
-gate result, earlier rounds folded away, and a link to `review.md` at the reviewed SHA.
+gate result, findings overridden or deferred in earlier rounds, earlier rounds folded away, and a
+link to `review.md` at the head SHA (the commit that holds the record).
 
 **Independent Test**: `scripts/tests/test_review_summary.py`; a CI run on this pull request
 shows the comment.
@@ -105,8 +106,8 @@ shows the comment.
 
 1. **Given** the same record twice, **When** `review_summary.py` renders it, **Then** the output
    is byte-for-byte equal.
-2. **Given** any record, **When** rendered, **Then** the text contains `<!-- af-review -->` and
-   never "approved".
+2. **Given** any record, **When** rendered, **Then** the text contains `<!-- af-review -->` and its own wording
+   never says "approved" (finding text is quoted as recorded).
 3. **Given** a second CI run, **When** the job posts, **Then** it edits the existing marked
    comment instead of adding one.
 4. **Given** a product made by `factory init`, **When** its CI is read, **Then** it has the same
@@ -138,8 +139,8 @@ shows the comment.
   the exact format the check reads.
 - **FR-005**: `scripts/ci/review_summary.py` MUST render the comment deterministically. A CI
   job `Review summary` MUST post or edit it, with `pull-requests: write` in that job only, on
-  `pull_request`, skipping forks. This MUST hold in core's CI and in
-  `stacks/common/managed/ci.yml`; the script MUST be managed.
+  `pull_request`, skipping forks. This MUST hold in core's `.github/workflows/review.yml` and in
+  the products' managed `stacks/common/managed/review.yml`; the script MUST be managed.
 - **FR-006**: A change request (CR-001, through `af-requirements`) MUST add FR-25, which replaces
   FR-19 with the rules above, the lean path line and the comment; FR-19 becomes `deprecated` only
   when the maintainer accepts CR-001.

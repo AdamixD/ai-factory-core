@@ -80,7 +80,8 @@ One table row per finding, the same for every reviewer and for the record:
    that its checklist names.
 3. **Axes.** Always `spec` and `standards`. Read `.factory/file-classes.json`
    (written by `factory sync`); list the changed paths with
-   `git diff --name-only <range>`. Add `contract` when a changed path matches a
+   `git diff --name-only <range>` (round 1), or for a delta round only the
+   branch's own commits, `git log --no-merges --name-only --format= <previous SHA>..HEAD --not origin/<base>`. Add `contract` when a changed path matches a
    glob of class `contract`, `data` when one matches a glob of class `data`, and
    `ui` when one matches a glob of class `ui` (FR-24, ADR-0037). A change without a
    `ui` path gets no `ui` axis and no line about a UI review.
@@ -130,7 +131,7 @@ One table row per finding, the same for every reviewer and for the record:
      reports) and, from round 4, the `Escalated:` line. For each finding `open`
      in the previous round, set its status there: `fixed in <sha>` when the
      reviewer reports it fixed (the last commit of the delta that changes its
-     file, `git log -1 --format=%h <previous SHA>..HEAD -- <file>`, else the
+     file, `git log -1 --no-merges --format=%h <previous SHA>..HEAD --not origin/<base> -- <file>`, else the
      last commit of the delta that changes more than the record), or
      `carried: R<n>-<m>` naming its row in this round. Commit the record alone:
      `chore: #<issue> record review round <n>` (NFR-07, the issue from the branch

@@ -63,8 +63,12 @@ first) and a requirements change.
 - Commits and pull request titles: `<type>: #<issue> <description>`, with
   `Co-Authored-By` when an agent contributed.
 - Before a pull request, review the branch with `af-code-review` (full path: the
-  round in `specs/<feature>/review.md`, CI `Review record`) and prepare the pull
-  request with `af-pr`; it pushes only on the maintainer's yes.
+  round in `specs/<feature>/review.md`; lean path: the line
+  `Review: round <n> at <sha>, verdict <verdict>` in the description; CI `Review
+  record` and the `Review summary` comment) and prepare the pull request with
+  `af-pr`; it pushes only on the maintainer's yes. Round 1 reviews the whole branch,
+  later rounds only the delta; a passing round ends the review, and after round 3
+  the maintainer decides.
 - Do not push, open pull requests or change repository settings without the
   maintainer's explicit approval. Never push to `main` or `develop`; merge only
   through the merge train (`af-merge`, `scripts/merge-pr.sh`).
