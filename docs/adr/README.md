@@ -79,3 +79,4 @@ move to product repositories.
 | [ADR-0042](ADR-0042-no-sync-exemption-before-product-sync-and-a-bootstrap-push.md) | No `sync/` exemption before product sync, and one bootstrap push | accepted |
 | [ADR-0043](ADR-0043-issue-types-set-up-per-owner-feature-renamed-to-user-story-and-epic-added.md) | Issue types set up per owner – GitHub's Feature renamed to User Story, Epic added, one fallback | accepted |
 | [ADR-0044](ADR-0044-core-roadmap-in-the-repository-with-a-one-way-sync-to-the-design-vault.md) | Core roadmap in the repository, synced one way to the design vault, implemented after the pilot passes P2 | accepted |
+| [ADR-0045](ADR-0045-public-core-and-pilot-repositories-with-fictitious-data.md) | Public core and pilot repositories, with fictitious data only in the pilots | proposed |
