@@ -82,3 +82,18 @@ Reviewers: subagent, claude-opus-5-5
 No findings.
 
 Verdict: pass
+
+## Round 6 – 2026-12-02 – `dcc787e`
+
+Escalated: Zgoda na rundę 6
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R6-1 | P1 | spec | docs/tech.md:321 | II | The merge train row does not describe which check runs now count. | open |
+| R6-2 | P2 | standards | scripts/merge-pr.sh:60 | – | Deduplicating by name alone hides an older failure of another check with the same name (products control their job names). | open |
+
+Verdict: blocked
