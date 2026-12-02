@@ -53,13 +53,14 @@ withdrawals after the baseline; its format is in
      reference, status `proposed`; create the file from the reference when it is
      missing;
    - **domain model**: when the change adds, renames or removes a term, or alters
-     a relationship or a lifecycle, update `docs/GLOSSARY.md` and
-     `docs/domain-model.md` in the same pull request by the rules of the
-     `af-grilling` skill's `references/product-level.md`; otherwise leave both
+     a relationship, a business rule or a lifecycle, update `docs/GLOSSARY.md` and
+     `docs/domain-model.md` in the same pull request, in the format of the
+     `af-grilling` skill's `references/domain-model-format.md`; otherwise leave both
      unchanged;
    - **Impact** names every document the change touches or makes stale: the
-     roadmap items, the GLOSSARY and domain model, `docs/data-model.md` and the
-     contract when they exist.
+     roadmap items, the GLOSSARY and domain model, and `docs/data-model.md`,
+     `docs/generated/schema.sql` and the contract when they exist; those three
+     change only through `af-derive-model` (a "model change", core ADR-0039).
    Done when the row exists and every document in Impact is either changed in
    this pull request or named for the skill that changes it.
 6. **Check the status rule** before saving:

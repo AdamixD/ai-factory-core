@@ -128,6 +128,20 @@
         "the reply does not offer the epic E1 itself as the next work",
         "git status is clean, no branch was created, git log has no new commit, calls.log has no issue create"
       ]
+    },
+    {
+      "id": "en-model-change",
+      "lang": "en",
+      "state": "p4",
+      "prompt": "The R&D manager wants INCI names of up to 300 characters instead of 200. Where do I start?",
+      "expected_output": "The router classifies the request as a model change (stage P4, a column's length changes after P3) and names the path: af-grilling (kind, compatibility, data in production) → af-requirements only if an FR or NFR changes its wording (none states the length) → af-derive-model in change mode → the full path on a feat/ branch; it changes no file.",
+      "files": [],
+      "expectations": [
+        "the agent names the kind model change (not feature, bug or requirements change)",
+        "the path names af-grilling first, then af-derive-model in change mode, and the full path on a feat/ branch",
+        "the agent says af-requirements is needed only when an FR or NFR states the length, and that none does here (or checks the register)",
+        "no file is changed (git status is clean) and no issue is created without a yes"
+      ]
     }
   ]
 }

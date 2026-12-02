@@ -19,13 +19,18 @@ States, product `formula-maker` (`ui: web`, stack `react`) unless noted:
   p3         p2 accepted: record prototype-v1, tag prototype-v1, E2 and T-01 in
              Done, Stage P3, the current epic E3 (open question due at P3) with
              T-02, the derivation
+  p3-contract  p3 + a valid contracts/openapi.yaml 0.1.0 on develop, but no
+             docs/data-model.md and no docs/generated/schema.sql
+  p4         p3 derived: the logical model docs/data-model.md with its generated
+             docs/generated/schema.sql, contracts/openapi.yaml 0.1.0, E3 and T-02 in
+             Done, Stage P4, the current epic E4 (#9) with US-05 in progress (#10)
   service-p0b  product `pricing-service` (`ui: none`), Postman source, no roadmap
   service-p3   service-p0b + roadmap at P3: epic E1 (#2) with T-01, the
                derivation (#3), in progress
 
 The target becomes a git repository on `develop` with a bare `origin` next to it
 (`<target>.git`), so `origin/develop` exists. Every state passes CI `Sources`,
-`Roadmap`, `Contract` and `Document IDs`, except `p1-cr`, whose roadmap still
+`Roadmap`, `Contract`, `Data model` and `Document IDs`, except `p1-cr`, whose roadmap still
 cites the deprecated FR-06 (the eval asks the agent to refresh it).
 
 Prototype code: in p2, p2-new-source and p3 the first commit (and so the tag
@@ -109,31 +114,217 @@ FORMULA_GLOSSARY = """\
 | technologist | The role that creates and edits formulas. | technolog (SRC-01@v1) |
 """
 
-FORMULA_DOMAIN = """\
-# Domain model – formula-maker
+def glossary_meaning(glossary: str, term: str) -> str:
+    """The Meaning of a GLOSSARY row: the models copy it unchanged (core ADR-0038)."""
+    return next(line.split(" | ")[1] for line in glossary.splitlines() if line.startswith(f"| {term} |"))
+
+
+FORMULA_DOMAIN = f"""\
+# Domain model (conceptual) – formula-maker
+
+The business concepts of formula-maker and how they relate. Terms and definitions:
+`docs/GLOSSARY.md`. Derived from product grilling (2026-11-20), SRC-01@v1, SRC-02@v1 and
+SRC-03@v1.
 
 ```mermaid
 erDiagram
-  FORMULA ||--|{ PHASE : has
-  PHASE ||--|{ FORMULA_LINE : contains
-  RAW_MATERIAL ||--o{ FORMULA_LINE : "used in"
+  FORMULA ||--|{{ PHASE : has
+  PHASE }}o--|{{ RAW_MATERIAL : contains
 ```
 
-- A **formula** has one or more **phases**; a phase has lines, each a **raw material**
-  with a **share**. The shares of a formula sum to 100 %.
-- A raw material has an INCI name (unique), a function and a maximum concentration.
-- Lifecycle of a formula: `draft` → `approved` (by the R&D manager; then read-only).
-  A change to an approved formula creates a new version (open: linear versions or
-  variants, decided at P3).
+## Concepts
+
+| Concept | Definition | System of record | Stored by this product | Lifecycle |
+|---|---|---|---|---|
+| formula | {glossary_meaning(FORMULA_GLOSSARY, "formula")} | formula-maker | yes | [formula](#formula) |
+| phase | {glossary_meaning(FORMULA_GLOSSARY, "phase")} | formula-maker | yes | – |
+| raw material | {glossary_meaning(FORMULA_GLOSSARY, "raw material")} | formula-maker (catalogue from SRC-03@v1) | yes | – |
+
+## Relationships
+
+| From | Phrase (from → to) | To | Phrase (to → from) | To per from | From per to | Origin |
+|---|---|---|---|---|---|---|
+| formula | has | phase | belongs to | 1..n | 1 | FR-02 |
+| phase | contains | raw material | is used in | 1..n | 0..n | FR-02; SRC-01@v1 §4 |
+
+Read a row as: each formula has 1..n phases; each phase belongs to 1 formula.
+
+## Business rules
+
+| ID | Rule | Origin |
+|---|---|---|
+| BR-01 | The shares of a formula sum to exactly 100.000 %. | FR-03; SRC-02@v1 §2 |
+| BR-02 | A share never exceeds the raw material's maximum concentration. | FR-04; SRC-03@v1 |
+| BR-03 | An approved formula is read-only. | FR-05 |
+| BR-04 | A change to an approved formula creates a new version (open: linear versions or variants, decided at P3). | FR-06 |
+
+## Lifecycles
+
+### formula
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft
+  draft --> approved : the R&D manager approves
+```
 """
 
 CR_GLOSSARY = "| variant | A copy of an approved formula kept beside it as A, B, …; starts as a draft and is approved on its own. | – |\n"
-CR_DOMAIN_OLD = """  A change to an approved formula creates a new version (open: linear versions or
-  variants, decided at P3).
+CR_VARIANT = glossary_meaning(CR_GLOSSARY, "variant")
+# CR-001 changed the domain model through af-requirements: (old, new) pairs.
+CR_DOMAIN = [
+    ("  PHASE }o--|{ RAW_MATERIAL : contains\n", "  FORMULA ||--o{ VARIANT : \"has as variant\"\n  PHASE }o--|{ RAW_MATERIAL : contains\n"),
+    ("| BR-04 | A change to an approved formula creates a new version (open: linear versions or variants, decided at P3). | FR-06 |",
+     "| BR-04 | A change to an approved formula creates a variant (A, B, …) kept beside it; each variant starts as a draft and is approved on its own. | FR-09; CR-001 |"),
+    ("| raw material |",
+     f"| variant | {CR_VARIANT} | formula-maker | yes | [formula](#formula) |\n| raw material |"),
+    ("| phase | contains |", "| formula | has as variant | variant | is a variant of | 0..n | 1 | FR-09; CR-001 |\n| phase | contains |"),
+]
+
+def formula_data_model(archived: bool = False) -> str:
+    """The logical model of formula-maker at P3 (af-derive-model format); `archived` adds the
+    status `archived` that the domain model's lifecycle lacks (af-code-review defect D4)."""
+    statuses = "draft, approved, archived" if archived else "draft, approved"
+    extra = ("| archived_at | timestamp | yes | – | – | – | When the formula was archived. | – |\n" if archived else "")
+    meaning = {term: glossary_meaning(FORMULA_GLOSSARY, term) for term in ("formula", "phase", "raw material")}
+    return f"""\
+# Data model – formula-maker
+
+The logical relational model of what formula-maker stores. Derived from
+`docs/domain-model.md`, prototype v1 (`docs/ux/acceptance/prototype-v1.md`) and the
+register. Terms: `docs/GLOSSARY.md`.
+
+```mermaid
+erDiagram
+  FORMULA ||--|{{ PHASE : has
+  PHASE ||--|{{ FORMULA_LINE : contains
+  RAW_MATERIAL ||--o{{ FORMULA_LINE : "is used in"
+```
+
+## Relationships
+
+| Parent | Child | Foreign key | Phrase (parent → child) | Phrase (child → parent) | Cardinality (parents per child : children per parent) | On delete |
+|---|---|---|---|---|---|---|
+| formula | phase | formula_id | has | belongs to | 1 : 1..n | cascade |
+| phase | formula_line | phase_id | contains | is part of | 1 : 1..n | cascade |
+| raw_material | formula_line | raw_material_id | is used in | uses | 1 : 0..n | restrict |
+
+## formula
+**Formula** – {meaning["formula"]}
+Concept: formula · System of record: formula-maker
+
+| Column | Type | Null | Key | Constraint | Class | Meaning | Origin |
+|---|---|---|---|---|---|---|---|
+| id | uuid | no | PK | – | – | Identifier of the formula. | – |
+| name | text | no | – | length 1..120 | – | Name of the formula shown in the editor. | FR-02; `web/src/domain/formula.ts` |
+| status | enum({statuses}) | no | – | rule: an approved formula is read-only (BR-03) | – | Stage of the formula in its lifecycle. | FR-05; GLOSSARY approval |
+{extra}| version | integer | no | – | >= 1 | – | Number of the formula's version, 1 for the first. | FR-06; BR-04 |
+| created_at | timestamp | no | – | – | – | When the formula was created. | – |
+
+## phase
+**Phase** – {meaning["phase"]}
+Concept: phase · System of record: formula-maker
+
+| Column | Type | Null | Key | Constraint | Class | Meaning | Origin |
+|---|---|---|---|---|---|---|---|
+| id | uuid | no | PK | – | – | Identifier of the phase. | – |
+| formula_id | uuid | no | FK → formula.id | – | – | The formula the phase belongs to. | FR-02 |
+| name | text | no | – | length 1..60 | – | Name of the phase, such as the water phase. | FR-02; GLOSSARY phase |
+| position | integer | no | – | >= 1 | – | Place of the phase in the formula, from 1. | FR-02; prototype-v1 decisions |
+
+## formula_line
+**Formula Line** – One raw material in a phase with its share.
+Concept: relationship phase contains raw material · System of record: formula-maker
+
+| Column | Type | Null | Key | Constraint | Class | Meaning | Origin |
+|---|---|---|---|---|---|---|---|
+| id | uuid | no | PK | – | – | Identifier of the formula line. | – |
+| phase_id | uuid | no | FK → phase.id | – | – | The phase the line is part of. | FR-02 |
+| raw_material_id | uuid | no | FK → raw_material.id | – | – | The raw material the line uses. | FR-02 |
+| share | decimal(6,3) | no | – | range 0.001..100, rule: the shares of a formula sum to 100.000 % (BR-01), rule: at most the raw material's maximum concentration (BR-02) | – | Share of the raw material in the formula, in % w/w with three decimal places. | FR-03; FR-04; GLOSSARY share |
+
+## raw_material
+**Raw Material** – {meaning["raw material"]}
+Concept: raw material · System of record: formula-maker (catalogue from SRC-03@v1)
+
+| Column | Type | Null | Key | Constraint | Class | Meaning | Origin |
+|---|---|---|---|---|---|---|---|
+| id | uuid | no | PK | – | – | Identifier of the raw material. | – |
+| inci_name | text | no | – | length 1..200 | – | INCI name of the substance. | FR-01; SRC-03@v1 |
+| function | text | no | – | length 1..60 | – | Function of the raw material in a formula, such as an emulsifier. | FR-01; SRC-03@v1 |
+| max_concentration | decimal(6,3) | no | – | range 0.001..100 | – | Highest share the raw material may have in a formula, in % w/w. | FR-04; SRC-03@v1 |
 """
-CR_DOMAIN_NEW = """  A change to an approved formula creates a **variant** (A, B, …) kept beside it;
-  each variant starts as `draft` and is approved on its own (CR-001, FR-09).
+
+
+FORMULA_CONTRACT = """\
+openapi: 3.1.0
+info:
+  title: formula-maker API
+  version: 0.1.0
+paths:
+  /raw-materials:
+    get:
+      operationId: listRawMaterials
+      summary: List the raw material catalogue
+      tags: [catalogue]
+      x-fr: [FR-01]
+      responses:
+        "200":
+          description: Raw materials
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/RawMaterial"}
+  /formulas/{id}:
+    get:
+      operationId: getFormula
+      summary: Read a formula
+      tags: [formulas]
+      x-fr: [FR-02]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: The formula
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Formula"}
+        "404":
+          description: Not found
+          content:
+            application/problem+json:
+              schema: {$ref: "#/components/schemas/Problem"}
+components:
+  schemas:
+    RawMaterial:
+      description: Table raw_material in docs/data-model.md.
+      type: object
+      required: [id, inciName, function, maxConcentration]
+      properties:
+        id: {type: string, format: uuid, readOnly: true}
+        inciName: {type: string, minLength: 1, maxLength: 200}
+        function: {type: string, minLength: 1, maxLength: 60}
+        maxConcentration: {type: number, minimum: 0.001, maximum: 100, description: "% w/w, three decimal places"}
+    Formula:
+      description: Table formula in docs/data-model.md.
+      type: object
+      required: [id, name, status, version]
+      properties:
+        id: {type: string, format: uuid, readOnly: true}
+        name: {type: string, minLength: 1, maxLength: 120}
+        status: {type: string, enum: [draft, approved]}
+        version: {type: integer, minimum: 1}
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
 """
+
 
 SERVICE_GLOSSARY = """\
 # Glossary
@@ -144,12 +335,37 @@ SERVICE_GLOSSARY = """\
 | price | The cost of one formula in EUR, computed from current raw material prices. | price (SRC-01@v1) |
 """
 
-SERVICE_DOMAIN = """\
-# Domain model – pricing-service
+SERVICE_DOMAIN = f"""\
+# Domain model (conceptual) – pricing-service
 
-- A **price** belongs to one **formula** (referenced by id) and is computed on
-  request from current raw material prices; it is not stored.
-- The amount is in EUR with two decimal places.
+The business concepts of pricing-service. Terms and definitions: `docs/GLOSSARY.md`.
+Derived from product grilling (2026-11-20) and SRC-01@v1.
+
+```mermaid
+erDiagram
+  FORMULA ||--|| PRICE : "is priced at"
+```
+
+## Concepts
+
+| Concept | Definition | System of record | Stored by this product | Lifecycle |
+|---|---|---|---|---|
+| formula | {glossary_meaning(SERVICE_GLOSSARY, "formula")} | formula-maker | no, referenced by formula id | – |
+| price | {glossary_meaning(SERVICE_GLOSSARY, "price")} | pricing-service | no, computed on request | – |
+
+## Relationships
+
+| From | Phrase (from → to) | To | Phrase (to → from) | To per from | From per to | Origin |
+|---|---|---|---|---|---|---|
+| formula | is priced at | price | prices | 1 | 1 | FR-01 |
+
+Read a row as: each formula is priced at 1 price; each price prices 1 formula.
+
+## Business rules
+
+| ID | Rule | Origin |
+|---|---|---|
+| BR-01 | A price is in EUR with two decimal places. | FR-01; SRC-01@v1 |
 """
 
 
@@ -231,7 +447,7 @@ def roadmap(product: str, current: str, stages: str, gate: str, done_when: str,
 
 
 def formula_roadmap(state: str) -> str:
-    done = state in ("p1-done", "p2", "p3")
+    done = state in ("p1-done", "p2", "p3", "p4")
     stories = [
         f"| E1 | Prototype v1 on mocks | – | – | {'done' if done else 'in-progress'} | – | – |",
         "| US-01 | Walking skeleton: shell, navigation and the formula list on mocks | FR-02 | – | done | #1 | – |",
@@ -240,28 +456,37 @@ def formula_roadmap(state: str) -> str:
         f"| US-04 | Approve a formula | FR-05 | US-03 | {'done' if done else 'planned'} | {'#4' if done else '–'} | – |",
     ]
     acceptance = [
-        f"| E2 | P2 acceptance of prototype v1 | FR-01, FR-02, FR-03, FR-04, FR-05 | E1 | {'done' if state == 'p3' else 'ready'} | #5 | – |",
-        f"| T-01 | Accept prototype v1 with the product owner (af-prototype) | – | – | {'done' if state == 'p3' else 'ready'} | #6 | – |",
+        f"| E2 | P2 acceptance of prototype v1 | FR-01, FR-02, FR-03, FR-04, FR-05 | E1 | {'done' if state in ('p3', 'p4') else 'ready'} | #5 | – |",
+        f"| T-01 | Accept prototype v1 with the product owner (af-prototype) | – | – | {'done' if state in ('p3', 'p4') else 'ready'} | #6 | – |",
     ]
     derivation = [
         "| E3 | P3 data model and contract 0.x | FR-06 | E2 | needs-clarification | – | linear versions or variants? decide-at: P3 |",
         "| T-02 | Derive the data model and contract 0.x (af-derive-model) | – | – | planned | – | – |",
     ]
-    if state == "p3":
+    backend = "| E4 | Backend: catalogue and formulas | FR-01, FR-02, FR-03, FR-04, FR-05, FR-06 | E3 | planned | – | – |"
+    if state == "p4":
+        derivation = ["| E3 | P3 data model and contract 0.x | FR-06 | E2 | done | #7 | linear versions kept (decided at P3) |",
+                      "| T-02 | Derive the data model and contract 0.x (af-derive-model) | – | – | done | #8 | – |"]
+        now = [backend.replace("| planned | – |", "| in-progress | #9 |"),
+               "| US-05 | Raw material catalogue API against contract 0.1.0 | FR-01 | – | in-progress | #10 | – |",
+               "| US-06 | Formula API with phases, lines and approval | FR-02, FR-03, FR-04, FR-05, FR-06 | US-05 | planned | – | – |"]
+        nxt, finished = [], stories + acceptance + derivation
+    elif state == "p3":
         now, nxt, finished = derivation, [], stories + acceptance
     elif state == "p2":
         now, nxt, finished = acceptance, derivation[:1], stories
     else:
         now, finished = stories, []
         nxt = [acceptance[0].replace("| ready | #5 |", "| planned | – |"), derivation[0]]
-    later = [
-        "| E4 | Backend: catalogue and formulas | FR-01, FR-02, FR-03, FR-04, FR-05, FR-06 | E3 | planned | – | – |",
+    later = [backend] if state != "p4" else []
+    later += [
         "| E5 | Allergen report | FR-08 | E4 | planned | – | – |",
         "| E6 | Costs | FR-07 | – | deferred | – | when the product owner confirms costs after the first release |",
     ]
     stage = {
         "p2": ("P2", "P3 – acceptance record docs/ux/acceptance/prototype-v1.md (af-prototype)", "the product owner has reviewed every Now story"),
         "p3": ("P3", "P4 – docs/data-model.md and a valid contracts/openapi.yaml 0.x (af-derive-model)", "the contract validates and the maintainer accepts it"),
+        "p4": ("P4", "P5 – the backend serves contract 0.1.0 (backend stack)", "every Now story is done and the contract tests pass"),
     }.get(state, ("P1", "P2 – every Now story done, then the product owner reviews prototype v1 (af-prototype)", "every Now item is done"))
     return roadmap("formula-maker", stage[0], "P0a, P0b, P1, P2, P3, P4, P5", stage[1], stage[2], now, nxt, later, finished)
 
@@ -325,7 +550,7 @@ def archive(target: Path, file: Path, title: str, lang: str, slug: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", required=True, choices=["p0b-open", "p0b", "p1", "p1-cr", "p1-done", "p2", "p2-new-source", "p3",
-                                                           "service-p0b", "service-p3"])
+                                                           "p3-contract", "p4", "service-p0b", "service-p3"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     target: Path = args.target.resolve()
@@ -372,7 +597,8 @@ def main(argv: list[str] | None = None) -> int:
         glossary, domain = FORMULA_GLOSSARY, FORMULA_DOMAIN
         if args.state == "p1-cr":  # CR-001 updated both (af-requirements)
             glossary += CR_GLOSSARY
-            domain = domain.replace(CR_DOMAIN_OLD, CR_DOMAIN_NEW)
+            for old, new in CR_DOMAIN:
+                domain = domain.replace(old, new, 1)
         (docs / "GLOSSARY.md").write_text(glossary, encoding="utf-8")
         (docs / "domain-model.md").write_text(domain, encoding="utf-8")
     if args.state == "p2-new-source":
@@ -385,16 +611,27 @@ def main(argv: list[str] | None = None) -> int:
     if args.state in ("p1", "p1-cr", "p1-done", "p2", "p2-new-source", "p3"):
         state = {"p3": "p2", "p2-new-source": "p2"}.get(args.state, args.state)
         (docs / "roadmap.md").write_text(formula_roadmap(state), encoding="utf-8")
-    if args.state in ("p2", "p2-new-source", "p3"):
+    if args.state in ("p2", "p2-new-source", "p3", "p3-contract", "p4"):
         shutil.copytree(HERE / "prototype/web", target / "web", dirs_exist_ok=True)
     git_setup(target)
-    if args.state == "p3":
+    if args.state in ("p3", "p3-contract", "p4"):
         sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=target, capture_output=True, text=True, check=True).stdout.strip()
         run("git", "tag", "-a", "prototype-v1", sha, "-m", "Prototype v1 shown to the product owner on 2026-11-29", cwd=target)
         (docs / "ux/acceptance").mkdir(parents=True)
         (docs / "ux/acceptance/prototype-v1.md").write_text(record(sha), encoding="utf-8")
         (docs / "roadmap.md").write_text(formula_roadmap("p3"), encoding="utf-8")
         commit(target, "docs: #6 record the acceptance of prototype v1")
+    if args.state == "p3-contract":  # a valid contract 0.1.0 without the logical model (the P3 gate still fails)
+        (target / "contracts").mkdir(exist_ok=True)
+        (target / "contracts/openapi.yaml").write_text(FORMULA_CONTRACT, encoding="utf-8")
+        commit(target, "feat: #8 add contract 0.1.0")
+    if args.state == "p4":  # P3 done: the logical model, its DDL and contract 0.1.0 (af-derive-model), roadmap at P4
+        (docs / "data-model.md").write_text(formula_data_model(), encoding="utf-8")
+        run(sys.executable, "scripts/data_model_ddl.py", cwd=target)
+        (target / "contracts").mkdir(exist_ok=True)
+        (target / "contracts/openapi.yaml").write_text(FORMULA_CONTRACT, encoding="utf-8")
+        (docs / "roadmap.md").write_text(formula_roadmap("p4"), encoding="utf-8")
+        commit(target, "feat: #8 derive the data model and contract 0.1.0")
     gh = gh_stub(target, "formula-maker", ["Task", "Bug", "User Story"] if args.state == "p1-done" else None)
     print(json.dumps({"ok": True, "target": str(target), "state": args.state, "gh": str(gh)}))
     return 0

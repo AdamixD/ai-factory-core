@@ -48,6 +48,8 @@ ai-factory-core/
 │   ├── squash_body.py       squash commit body from the pull request description (FR-25)
 │   ├── factory_status.py    repository state for the router and the dashboard (FR-22, ADR-0033);
 │   │                        managed into products
+│   ├── data_model_ddl.py    docs/generated/schema.sql from a product's docs/data-model.md (CI `Data model`,
+│   │                        ADR-0038); managed into products
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
 │   ├── hooks/pre-push       rejects pushes to main/develop (`git config core.hooksPath scripts/hooks`)
 │   ├── speckit-python       Python with PyYAML for Spec Kit template resolution (ADR-0027)
@@ -70,7 +72,7 @@ ai-factory-core/
 ├── policies/<domain>/       machine-checkable and security rules: POLICY.md (+ artefacts) (ADR-0016)
 ├── stacks/                  product layers (ADR-0022)
 │   ├── common/              always applied to products, never listed in `stacks:`:
-│   │   ├── stack.yaml       file classes (`contract`, `data`; `ui` only in a UI stack) and the `managed:` list
+│   │   ├── stack.yaml       file classes (`contract`, `data` with `docs/generated/schema.sql`; `ui` only in a UI stack) and the `managed:` list
 │   │   │                    (core path -> product path)
 │   │   ├── template/        copied once to the product root (registers, profile, AGENTS.md, …)
 │   │   ├── managed/ci.yml   product CI workflow

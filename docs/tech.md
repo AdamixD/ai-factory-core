@@ -17,11 +17,11 @@
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-10; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
 | Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`; axis `ui` on screenshots), `af-pr` (draft, gate, open on a yes) | FR-25, FR-24; ADR-0030, ADR-0029, ADR-0037 |
 | Router and triage | `af-factory` (state from `scripts/factory_status.py`, paths, gates), `af-triage` (defect or requirements change, defect grounded input) | FR-04, FR-22, FR-27; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
-| Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage), `af-prototype` (P1 build, P2 acceptance; stack `react`), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; stack `react`), `af-derive-model` (P3 data model and contract) | FR-12, FR-15, FR-16, FR-20, FR-23, FR-26; ADR-0025, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
+| Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage), `af-prototype` (P1 build, P2 acceptance; stack `react`), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; stack `react`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5) | FR-12, FR-15, FR-16, FR-20, FR-23, FR-26, FR-28; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-11; ADR-0022, ADR-0024 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins | FR-13, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
 | Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format, light colours in OKLCH, linted by `@google/design.md` 0.4.0) and the DTCG sidecars `design/tokens/dark.tokens.json` and `motion.tokens.json`; the stack's `scripts/tokens.mjs` generates `src/styles/tokens.css`, `src/styles/motion.ts` and the DTCG export; the UX standard `design/UX.md` | managed into UI products as `.factory/design/`; core CI uploads the DTCG export (artefact `design-tokens-dtcg`); FR-23; ADR-0031, ADR-0032, ADR-0036 |
-| Product checks | `check_roadmap.py` (CI `Roadmap`), `check_contract.py` (CI `Contract`), `check_catalogue_changes.py` (CI `Catalogue` of `react` products, FR-20, ADR-0031), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx` | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
+| Product checks | `check_roadmap.py` (CI `Roadmap`), `check_contract.py` (CI `Contract`), `data_model_ddl.py` (CI `Data model`: the logical model's format and the generated `docs/generated/schema.sql`, ADR-0038), `check_catalogue_changes.py` (CI `Catalogue` of `react` products, FR-20, ADR-0031), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx` | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
 | Document conversion (in products) | MarkItDown 0.1.9 (MIT) through `uvx`, called by `af-intake`; EML with a standard-library script | ADR-0023; no OCR |
 | Products' target platform | Azure | relevant to stack packages, not to core itself |
 
@@ -243,8 +243,8 @@ an error.
 Not in v0: Spec Kit drift and `Generated files` in products and tracking of managed files
 (product sync, F2.3); only the UI catalogue is tracked, by its lock. CI `Init smoke`
 creates a product (with network) and runs its
-`Document IDs`, `Sources`, `Roadmap`, `Contract`, `Commit messages` and `Spec
-artefacts` checks, checks the constitution, the Sources section in the resolved
+`Document IDs`, `Sources`, `Roadmap`, `Contract`, `Data model`, `Commit messages` and
+`Spec artefacts` checks, checks the constitution, the Sources section in the resolved
 spec template, the bundle record and the absence of a catalogue, then creates a
 `react` product and checks its plan and tasks sections, both bundles, the catalogue,
 its index (with the blocks table) and lock (every hash), the blocks, the organisation
@@ -257,6 +257,26 @@ them. `scripts/ci/check_sources.py` (standard library) checks the register's row
 hashes, unregistered files, `SRC-NN@vN` citations in `docs/` and `specs/`,
 `Supersedes`, and a 25 MB limit per file; without `docs/sources/` (core) it
 passes. Tests: `scripts/tests/test_check_sources.py`, `test_af_intake.py`.
+
+## Data model and CI `Data model` (FR-28, ADR-0038, ADR-0039)
+A product's data model has three levels: the conceptual `docs/domain-model.md` (format in
+`skills/af-grilling/references/domain-model-format.md`, written at P0b), the logical
+`docs/data-model.md` (format in `skills/af-derive-model/references/data-model-format.md`,
+written at P3, changed P3–P5 by `af-derive-model`'s change mode) and
+`docs/generated/schema.sql`, PostgreSQL 16 DDL generated by the managed
+`scripts/data_model_ddl.py` (standard library) with logical names, meanings, data classes,
+rules and relationship phrases in `COMMENT ON`. The logical model stays the source of truth
+at every stage; migrations of the backend stack apply it (F2.1 compares them). Product CI
+`Data model` runs the script with `--check`: format errors (names, types, keys, constraints,
+classes, meanings, origins, relationships against foreign keys and nullability, reserved
+words, names over 63 bytes) and a `schema.sql` that differs from the output fail; no
+`docs/data-model.md` (before P3) passes unless `schema.sql` exists, and a model with
+`No stored entities` has no `schema.sql`. The conceptual rules are review axis `data`.
+Core CI `Data model` generates the DDL of the logical format's example and applies it to
+PostgreSQL 16 in a service container (`postgres:16.16` pinned by digest), asserting the
+tables, comments, foreign keys and enumeration checks; the unit tests are
+`scripts/tests/test_data_model_ddl.py`. erwin Data Modeler reads the script by Reverse
+Engineer (an assumption the maintainer accepted, ADR-0038).
 
 ## Presets, bundles and the product constitution (ADR-0027)
 Presets live in `speckit/presets/<id>/` (`preset.yml`, `templates/`, `README.md`),
@@ -369,7 +389,8 @@ Before a pull request, `af-code-review` reviews the branch against the merge bas
 with its base (`develop`, `main` for a hotfix) along **axes**: `spec` and
 `standards` always, `contract` when a changed path matches class `contract`, `data`
 when one matches class `data` (globs from `.factory/file-classes.json`; the common
-layer declares `data`: `docs/data-model.md`, `docs/domain-model.md`), and `ui` when one
+layer declares `data`: `docs/data-model.md`, `docs/domain-model.md`,
+`docs/generated/schema.sql`), and `ui` when one
 matches class `ui` (FR-24, ADR-0037; a change without one gets no `ui` axis and no line
 about it). Each axis runs in a fresh context in the agent
 `af-reviewer` (`agents/af-reviewer.md`: `Read, Grep, Glob, Bash`, preloaded
