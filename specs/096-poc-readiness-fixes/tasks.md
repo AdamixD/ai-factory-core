@@ -4,35 +4,35 @@
 
 ## User Story 1 – the router never loops and agrees with CI
 
-- [ ] T001 [US1] `archive.py`: refuse a registered SHA-256, delete the original from `incoming/`, report it; `af-intake` text; tests (FR-001)
-- [ ] T002 [US1] `check_spec_artifacts.py`: `spec_problems(new_dirs, read)` used by `check()` (FR-002)
-- [ ] T003 [US1] Router: feature from committed and working-tree new spec directories, problems into gate `spec-artefacts`; `status.md`; tests (FR-002)
-- [ ] T004 [US1] `af-pr` step 5 takes coverage from the router (FR-003)
+- [x] T001 [US1] `archive.py`: refuse a registered SHA-256, delete the original from `incoming/`, report it; `af-intake` text; tests (FR-001)
+- [x] T002 [US1] `check_spec_artifacts.py`: `spec_problems(new_dirs, read)` used by `check()` (FR-002)
+- [x] T003 [US1] Router: feature from committed and working-tree new spec directories, problems into gate `spec-artefacts`; `status.md`; tests (FR-002)
+- [x] T004 [US1] `af-pr` step 5 takes coverage from the router (FR-003)
 
 ## User Story 2 – bootstrap of a new product
 
-- [ ] T005 [US2] `pre-push` allows creating `develop` / `main`; tests (FR-005)
-- [ ] T006 [US2] Runbook in the product template, template `AGENTS.md`, `factory_init.py` message (FR-004)
-- [ ] T007 [US2] Router step `bootstrap`; `status.md`; test (FR-004)
+- [x] T005 [US2] `pre-push` allows creating `develop` / `main`; tests (FR-005)
+- [x] T006 [US2] Runbook in the product template, template `AGENTS.md`, `factory_init.py` message (FR-004)
+- [x] T007 [US2] Router step `bootstrap`; `status.md`; test (FR-004)
 
 ## User Story 3 – no branch name turns off the full path
 
-- [ ] T008 [US3] Remove the `sync/` skip from three checks; tests; `docs/tech.md` (FR-006)
-- [ ] T009 [US3] Branch script and command without `sync`; extension version; reinstall; test (FR-006)
-- [ ] T010 [US3] ADR-0019 note (FR-006)
+- [x] T008 [US3] Remove the `sync/` skip from three checks; tests; `docs/tech.md` (FR-006)
+- [x] T009 [US3] Branch script and command without `sync`; extension version; reinstall; test (FR-006)
+- [x] T010 [US3] ADR-0019 note (FR-006)
 
 ## User Story 4 – citations
 
-- [ ] T011 [US4] Prefix core IDs in `skills/` and `agents/`, constitution principles by name (FR-007)
-- [ ] T012 [US4] `scripts/tests/test_core_citations.py` (FR-007)
-- [ ] T013 [US4] Vault ADR numbers → core numbers (FR-008)
-- [ ] T014 [US4] Notes in ADR-0006 and ADR-0001 (FR-009)
+- [x] T011 [US4] Prefix core IDs in `skills/` and `agents/`, constitution principles by name (FR-007)
+- [x] T012 [US4] `scripts/tests/test_core_citations.py` (FR-007)
+- [x] T013 [US4] Vault ADR numbers → core numbers (FR-008)
+- [x] T014 [US4] Notes in ADR-0006 and ADR-0001 (FR-009)
 
 ## User Story 5 – contract from P3
 
-- [ ] T015 [US5] `plan-react.md`, `af-prototype` build rule, constitution template VI 1.1.0; preset and bundle versions; reinstall (FR-010)
+- [x] T015 [US5] `plan-react.md`, `af-prototype` build rule, constitution template VI 1.1.0; preset and bundle versions; reinstall (FR-010)
 
 ## Finish
 
-- [ ] T016 Regenerate `.claude/` (`factory_sync.py`) and run every check in `AGENTS.md`, init and template smoke where possible (SC-001, SC-002)
+- [x] T016 Regenerate `.claude/` (`factory_sync.py`) and run every check in `AGENTS.md`, init and template smoke where possible (SC-001, SC-002)
 - [ ] T017 Review with `af-code-review` (record in `review.md`); then `af-pr`

@@ -98,8 +98,9 @@ fails while it differs.
   `Catalogue` (`scripts/ci/check_catalogue_changes.py`, run as it is at the merge
   base) fails a pull request that changes the catalogue, the tokens, the lock or
   their checks, or changes the npm scripts (`lint` runs ESLint with `--no-inline-config` and
-  `-c eslint.config.js`, so no comment or nested configuration switches a rule off), unless the branch is `sync/` (a release from `develop`
-  into `main` is skipped; a hotfix into `main` is checked).
+  `-c eslint.config.js`, so no comment or nested configuration switches a rule off); no branch name exempts a pull request until product
+  sync (F2.3) brings its own exception (issue #96); a release from `develop`
+  into `main` is skipped; a hotfix into `main` is checked.
 - The lock hashes bytes: core's `.gitattributes` keeps `stacks/react/catalogue/` and the
   products' common `.gitattributes` keeps the catalogue files in LF on every platform
   (`text eol=lf`), so `core.autocrlf` cannot break the hashes; a file
@@ -224,7 +225,11 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
    fill `.factory/factory.yaml` (`product`, `ui`, `stacks`, `core-commit`).
 4. Run `factory sync` with core as source and the product as target.
 5. `git init -b develop`, `core.hooksPath scripts/hooks`; no commit. The maintainer
-   reviews, commits and creates the GitHub repository with approval.
+   then follows the product's `docs/runbooks/bootstrap.md` (from the common
+   template): first commit, `main`, the GitHub repository, the first push (the
+   `pre-push` hook lets it create `develop` and `main`), the default branch; the
+   router reports step `bootstrap` until a product has a commit and the remote
+   `origin`.
 
 Stacks (ADR-0024): init refuses `--ui web` without a stack with `ui: true` and such
 a stack with `--ui none`, copies each selected stack's `managed:` files, and appends
@@ -314,7 +319,7 @@ queue are unavailable (API returns 403). Protection is by convention plus checks
 |---|---|---|
 | `scripts/merge-pr.sh <pr> [--release] [--dry-run] [--yes]` | refuses unless the base tip is green; updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release`: `gh pr update-branch`); waits for check runs of that exact head; re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop` with the pull request description, without HTML comments, and the branch commits' `Co-Authored-By` trailers as the commit body – `scripts/squash_body.py`, FR-19; merge commit for `develop → main`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
 | CI `Base is current` | fails a pull request whose **head** lacks the base tip (checks out the head, not the merge ref, which always contains the base) | runs only on pull request events, so a green result goes stale when the base moves |
-| `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop` | must be enabled per clone; bypassed by `--no-verify` |
+| `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop`; lets a push create them on a remote that lacks them (a new product's first push, `docs/runbooks/bootstrap.md` of the product template) | must be enabled per clone; bypassed by `--no-verify`; a deleted remote branch could be recreated |
 | `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code | prefix rules; a bare `git push` on `develop` is caught only by the hook |
 | Convention | no merge button, no "Update branch" button, no direct pushes | GitHub cannot enforce it on this plan |
 
@@ -352,8 +357,9 @@ paths) and applies ADR-0019:
   `specs/<name>/` with `spec.md`, `plan.md` and `tasks.md`;
 - a spec directory that exists on the merge base is never changed (constitution II).
 
-Pull requests into `main` (releases, the second half of a hotfix) and from
-`sync/` branches are skipped. Clarify and analyze leave no file of their own, so
+Pull requests into `main` (releases, the second half of a hotfix) are skipped; a
+`sync/` head is checked like any other until product sync (F2.3) defines its
+exception, limited to managed files (issue #96, note in ADR-0019). Clarify and analyze leave no file of their own, so
 review checks that they ran. The check does not compare the spec directory's name
 with the branch's issue number: the core extension's script names it (NFR-06).
 
@@ -384,8 +390,8 @@ maintainability; P3 nit.
   its `review.md`; the last round's SHA is on the branch; after it only merge
   commits, commits of the base and commits that change nothing but `review.md`;
   no open P0 or P1 in the last round; every override has a reason. No new spec
-  directory: pass. Like `Spec artefacts`, it skips `main` targets and `sync/`
-  heads. It proves that a review was recorded, not its quality (ADR-0010 L4).
+  directory: pass. Like `Spec artefacts`, it skips `main` targets (not `sync/`
+  heads, issue #96). It proves that a review was recorded, not its quality (ADR-0010 L4).
 - **`af-pr`**: path, title (NFR-07), description drafted from
   `.github/pull_request_template.md` (products get their copy from the common
   template) before the review, so a lean review checks it against the diff; review

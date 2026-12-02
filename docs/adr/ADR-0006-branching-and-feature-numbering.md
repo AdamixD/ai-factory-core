@@ -109,6 +109,12 @@ CODEOWNERS on files managed by core.
   - `branch_template`: not used; branches and spec directories come from the core
     extension (ADR-0004), as found in PoC F1.3.
   - the path of `fix/`: ADR-0019 decides the path by changed paths; ADR-0034
-    (proposed) would replace the consequence that `fix/` takes the lean path (a
-    defect takes the full path with a short defect spec).
+    (accepted 2026-12-01) replaces the consequence that `fix/` takes the lean
+    path: a defect takes the full path with a short defect spec;
+  - commitlint in CI: replaced by the check `Commit messages`
+    (`scripts/ci/check_commits.py`, ADR-0018), also in Confirmation;
+  - semantic-release on `main`: deferred until core has releases (ADR-0018,
+    `docs/roadmap.md`);
+  - `sync/core-<version>`: no check skips a `sync/` branch until product sync
+    (F2.3; note in ADR-0019, issue #96).
 - Related: ADR-0009 (AI attribution in commits).

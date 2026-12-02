@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Document ID checks (ADR-0006 baseline).
+"""Document ID checks (ai-factory-core ADR-0007).
 
 - ADR files are named ADR-NNNN-kebab.md, numbers are unique, frontmatter has a status.
 - docs/adr/README.md lists every ADR exactly once, with the status from its file.
@@ -7,7 +7,7 @@
 - Change request IDs (CR-NNN) in docs/requirements/changes.md are unique; every CR-NNN
   cited in the register, docs/roadmap.md or docs/ux/acceptance/*.md has a row there;
   every FR/NFR named in a change request's Requirements column is in the register
-  (ADR-0028). Other files (ADRs, specs, skills) may use CR IDs as examples.
+  (ai-factory-core ADR-0028). Other files (ADRs, specs, skills) may use CR IDs as examples.
 
 Exit code 0 = ok, 1 = problems found. Standard library only.
 """

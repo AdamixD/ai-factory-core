@@ -79,6 +79,7 @@ class Base(unittest.TestCase):
         self.bin = Path(self._tmp.name) / "bin"
         self.bin.mkdir()
         self.git("init", "-q", "-b", "develop")
+        self.git("remote", "add", "origin", "https://example.invalid/demo.git")  # bootstrapped (never fetched)
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
@@ -143,9 +144,10 @@ class Base(unittest.TestCase):
     def feature_branch(self, name: str = "feat/4-edit-formulas") -> None:
         self.git("switch", "-q", "-c", name)
 
-    def spec(self, *files: str, tasks: str = "- [ ] T001 a\n- [ ] T002 b\n") -> None:
+    def spec(self, *files: str, tasks: str = "- [ ] T001 a\n- [ ] T002 b\n", directory: str = "specs/004-edit-formulas") -> None:
+        texts = {"tasks.md": tasks, "spec.md": "# spec.md\n\n## Sources\n\nNone – test fixture\n"}
         for name in files:
-            self.write(f"specs/004-edit-formulas/{name}", tasks if name == "tasks.md" else f"# {name}\n")
+            self.write(f"{directory}/{name}", texts.get(name, f"# {name}\n"))
 
     def gh_stub(self, pr: dict | None = None, prs: int = 0, issues: int = 0, fail: str | None = None,
                 head_error: str | None = None, raw: str | None = None) -> str:
@@ -392,6 +394,39 @@ class FeatureSteps(Base):
         state = self.state()
         self.assertEqual(self.gates(state), {"not-in-roadmap": "specify"})
 
+    def test_spec_directory_named_after_another_issue_is_the_feature(self) -> None:
+        # CI does not compare the name with the issue, so neither does the router (F1.19 B-1)
+        self.spec("spec.md", "plan.md", "tasks.md", tasks="- [x] T001 a\n", directory="specs/011-edit-formulas")
+        sha = self.commit("feat: #4 x")
+        self.write("specs/011-edit-formulas/review.md", f"# R\n\n## Round 1 – 2026-12-01 – `{sha}`\n\nNo findings.\n\nVerdict: pass\n")
+        self.commit("chore: #4 record review round 1")
+        state = self.assertStep("pr", ["af-pr"])
+        self.assertEqual(state["feature"]["directory"], "specs/011-edit-formulas")
+        self.assertEqual(state["gates"], [])
+
+    def test_spec_without_sources_is_a_gate(self) -> None:
+        self.spec("plan.md", "tasks.md", tasks="- [x] T001 a\n")
+        self.write("specs/004-edit-formulas/spec.md", "# spec\n")
+        sha = self.commit("feat: #4 x")
+        self.write("specs/004-edit-formulas/review.md", f"# R\n\n## Round 1 – 2026-12-01 – `{sha}`\n\nNo findings.\n\nVerdict: pass\n")
+        self.commit("chore: #4 record review round 1")
+        state = self.state()
+        self.assertEqual(self.gates(state), {"spec-artefacts": "pr"})
+        self.assertIn("no '## Sources' section", state["gates"][0]["reason"])
+
+    def test_two_new_spec_directories_are_a_gate(self) -> None:
+        self.spec("spec.md", "plan.md", "tasks.md")
+        self.spec("spec.md", "plan.md", "tasks.md", directory="specs/005-other")
+        state = self.state()
+        self.assertEqual(state["feature"]["directory"], "specs/004-edit-formulas")
+        self.assertIn("more than one new spec directory", state["gates"][0]["reason"])
+
+    def test_missing_artefacts_are_reported_before_the_pull_request(self) -> None:
+        self.spec("spec.md")
+        state = self.assertStep("clarify-plan", ["speckit-clarify", "speckit-plan"])
+        self.assertEqual(self.gates(state), {"spec-artefacts": "pr"})
+        self.assertIn("missing plan.md (and 1 more)", state["gates"][0]["reason"])
+
     def test_old_spec_directory_is_not_the_feature(self) -> None:
         self.git("switch", "-q", "develop")
         self.write("specs/004-old/spec.md", "old\n")
@@ -455,9 +490,7 @@ class OtherBranches(Base):
         self.p1()
         self.feature_branch("docs/5-fix-links")
         self.write("scripts/x.py", "print(1)\n")
-        for name in ("spec.md", "plan.md"):
-            self.write(f"specs/005-fix-links/{name}", "x\n")
-        self.write("specs/005-fix-links/tasks.md", "- [x] T001 a\n")
+        self.spec("spec.md", "plan.md", "tasks.md", tasks="- [x] T001 a\n", directory="specs/005-fix-links")
         sha = self.commit("docs: #5 x")
         self.write("specs/005-fix-links/review.md", f"# R\n\n## Round 1 – 2026-12-01 – `{sha}`\n\nNo findings.\n\nVerdict: pass\n")
         self.commit("chore: #5 record review round 1")
@@ -534,11 +567,24 @@ class OtherBranches(Base):
         self.assertEqual((state["step"], self.runs(state)), ("no-base", ["git fetch origin main"]))
         self.assertEqual(self.gates(state), {"base-missing": "pr"})
 
-    def test_unborn_head(self) -> None:
+    def test_unborn_head_is_bootstrap(self) -> None:
         self.product()
         state = self.state()
         self.assertEqual((state["branch"]["name"], state["branch"]["head"]), ("develop", None))
-        self.assertEqual(state["step"], "no-feature")
+        self.assertEqual((state["step"], self.runs(state)), ("bootstrap", ["docs/runbooks/bootstrap.md"]))
+        self.assertIn("no commit yet", state["next"][0]["why"])
+
+    def test_product_without_origin_is_bootstrap(self) -> None:
+        self.p1()
+        self.git("remote", "remove", "origin")
+        state = self.state()
+        self.assertEqual((state["step"], self.runs(state)), ("bootstrap", ["docs/runbooks/bootstrap.md"]))
+        self.assertIn("no remote origin", state["next"][0]["why"])
+
+    def test_core_is_never_bootstrap(self) -> None:
+        self.core()
+        self.git("remote", "remove", "origin")
+        self.assertEqual(self.state()["step"], "no-feature")
 
     def test_lean_docs_branch(self) -> None:
         self.p1()

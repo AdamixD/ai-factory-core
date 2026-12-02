@@ -3,7 +3,7 @@ schema_version: "1.0"
 extension:
   id: ai-factory
   name: "AI Factory"
-  version: "0.1.0"
+  version: "0.1.1"
   description: "AI Factory process: work branches and spec directories named after the GitHub issue"
   author: ai-factory-core
   repository: https://github.com/AdamixD/ai-factory-core

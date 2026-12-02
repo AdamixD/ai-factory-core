@@ -10,14 +10,14 @@ path is a chain of skills; the router names the first link that is not done.
 | requirements change | "we change / drop / add …" to agreed behaviour | `af-grilling` (product) → `af-requirements` (change request) → `af-roadmap` | `docs/` (lean) |
 | feature | a `ready` roadmap item (product), an open issue (core); new behaviour that no roadmap item names goes to `af-roadmap` first, and to the requirements path when no FR covers it | `af-grilling` (feature) → `speckit-specify` … `speckit-implement` (`af-prototype` at P1, `af-ui` for screens) → `af-code-review` → `af-pr` → `af-merge` | `feat/` (full) |
 | bug | "does not work", "broken", a failing test, wrong output | `af-triage`: a violated FR → defect (full path with a defect spec); no FR → requirements change | `fix/` (full) |
-| hotfix | a defect on `main` the maintainer wants fixed in production | `af-triage` → full path; two pull requests: into `develop`, then `main` (ADR-0006) | `hotfix/` from `main` |
+| hotfix | a defect on `main` the maintainer wants fixed in production | `af-triage` → full path; two pull requests: into `develop`, then `main` (core ADR-0006) | `hotfix/` from `main` |
 | spike | "let's check whether …", an experiment | the experiment; the outcome through `af-adr` or `af-requirements`; never merged | `spike/` |
-| chore, refactor | a change without new behaviour outside `docs/` | full path (NFR-08) | `chore/`, `refactor/` |
-| documentation | only `docs/` changes: wording, links, catching up | lean path: `af-pr`; the changed paths decide, not the branch type (ADR-0019) | `docs/` |
+| chore, refactor | a change without new behaviour outside `docs/` | full path (core NFR-08) | `chore/`, `refactor/` |
+| documentation | only `docs/` changes: wording, links, catching up | lean path: `af-pr`; the changed paths decide, not the branch type (core ADR-0019) | `docs/` |
 | decision | "decide", "record", choosing between options | `af-grilling` → `af-adr` | `docs/` (lean) |
 | acceptance | stage P2: the prototype is shown to the product owner | `af-prototype` (acceptance) | `docs/` (lean) |
 | derivation | stage P3: data model and contract | `af-derive-model` | `feat/` (full) |
-| release | "release", `develop → main` (maintainer only) | `af-merge --release`; sync to products comes from the tag (ADR-0021) | – |
+| release | "release", `develop → main` (maintainer only) | `af-merge --release`; sync to products comes from the tag (core ADR-0021) | – |
 
 Core has no product stages, no source materials and no roadmap gate: in core the
 first four rows reduce to `af-grilling` and `af-requirements`, and a feature
@@ -26,6 +26,6 @@ starts from an open issue.
 Rules every kind follows:
 - A work branch comes from the `speckit-specify` hook for the full path, or from
   `.specify/extensions/ai-factory/scripts/bash/create-feature-branch.sh` for a
-  lean or spike branch, always for an existing issue (NFR-06).
+  lean or spike branch, always for an existing issue (core NFR-06).
 - Every change reaches `develop` through `af-pr` and `af-merge`; nothing is
   pushed or merged without the maintainer's yes.

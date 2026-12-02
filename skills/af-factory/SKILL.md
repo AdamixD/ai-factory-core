@@ -6,7 +6,7 @@ description: "Name the stage, the current step and the next skill or command fro
 # af-factory
 
 The router is a **dispatcher**: it reads the state, classifies the request, names
-the path and the next step, and holds the **gates** (FR-04, ADR-0033). The skills
+the path and the next step, and holds the **gates** (core FR-04, core ADR-0033). The skills
 it names do the work; the router hands over to them.
 
 ## Steps
@@ -29,7 +29,7 @@ it names do the work; the router hands over to them.
    the gate's reason and name the step that opens it. Judge these yourself:
    - `speckit-specify` while feature or product decisions are still open (no
      grounded input from `af-grilling` in this session or the issue) → grilling
-     first (ADR-0012);
+     first (core ADR-0012);
    - a product feature that no roadmap item names (before its branch exists, so
      `not-in-roadmap` cannot show it yet) → `af-roadmap` first, and the
      requirements path when no FR covers it;

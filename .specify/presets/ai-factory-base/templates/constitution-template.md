@@ -48,7 +48,11 @@ a roadmap item in the same pull request. CI `Roadmap` checks the plan.
 A feature drafts its changes in `specs/<feature>/contracts/`; the pull request
 that changes such a draft updates `contracts/openapi.yaml` too. No OpenAPI
 document exists anywhere else, and the canon stays valid and self-contained (no
-remote `$ref`). CI `Contract` enforces it (ai-factory-core NFR-09).
+remote `$ref`). CI `Contract` enforces it (ai-factory-core NFR-09). Stage
+exception: before P3 there is no contract – the prototype of P1 and P2 runs on
+mocks, which are not a contract; the first canon is derived at P3 from the data
+model (`af-derive-model`). A product without a user interface starts with the
+contract.
 
 ### VII. Core-Managed and Local Layers
 The process, skills, rules, checks and workflows come from ai-factory-core.
@@ -83,4 +87,4 @@ principles, MINOR for new principles or sections, PATCH for wording. Changes fro
 ai-factory-core arrive in the `ai-factory-base` preset's `constitution-template`
 and are applied the same way. Reviewers verify compliance on every pull request.
 
-**Version**: 1.0.0 | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
+**Version**: 1.1.0 | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]

@@ -14,8 +14,8 @@ path, NFR-08) must carry the review record specs/<name>/review.md written by
   with a non-empty reason, and no P0 or P1 finding is `open`.
 
 A pull request that adds no spec directory (the lean path) passes; pull requests
-into another branch (main) or from sync/ branches are skipped, as in the spec
-artefacts check.
+into another branch (main) are skipped, as in the spec artefacts check, and a sync/
+head is checked like any other (issue #96).
 
 Usage: check_review_record.py --base REV [--head REV] [--target-branch NAME] [--head-branch NAME]
 Exit code 0 = ok, 1 = problems found, 2 = usage or git error. Standard library only.
@@ -29,7 +29,6 @@ import subprocess
 import sys
 
 CHECKED_TARGET = "develop"
-SKIPPED_HEAD_PREFIX = "sync/"
 PREFIX = "Review record:"
 RECORD = "review.md"
 ROUND = re.compile(r"^## Round (\d+) [–-] (\d{4}-\d{2}-\d{2}) [–-] `([0-9a-f]{7,40})`\s*$")
@@ -169,9 +168,6 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.target_branch != CHECKED_TARGET:
         print(f"{PREFIX} skipped (target {args.target_branch})")
-        return 0
-    if args.head_branch.startswith(SKIPPED_HEAD_PREFIX):
-        print(f"{PREFIX} skipped (head {args.head_branch})")
         return 0
     try:
         merge_base = git("merge-base", args.base, args.head).strip()

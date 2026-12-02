@@ -7,9 +7,9 @@ description: "Triage a bug report: reproduce it, decide whether a requirement is
 
 A bug is either a **defect** – the code violates an FR – or a **requirements
 change** – no FR covers the behaviour, or the FR itself is what the reporter
-rejects (FR-21, ADR-0034). Triage decides which, with evidence, before any code
+rejects (core FR-21, core ADR-0034). Triage decides which, with evidence, before any code
 changes. A defect takes the full path with a short defect spec and a regression
-test that is **red** before the fix; NFR-08 applies as to any change.
+test that is **red** before the fix; core NFR-08 applies as to any change.
 
 ## Steps
 
@@ -35,7 +35,7 @@ test that is **red** before the fix; NFR-08 applies as to any change.
    two FR rows conflict, say so: that is a requirements change.
 4. **Choose the branch** (defect only): `fix/` from `develop`; `hotfix/` from
    `main` only when the defect is on `main` and the maintainer wants it fixed in
-   production (two pull requests, ADR-0006). Ask when the report does not say.
+   production (two pull requests, core ADR-0006). Ask when the report does not say.
 5. **Hand over** in the user's language:
    - defect: the grounded input for `/speckit-specify` from
      [references/defect-spec.md](references/defect-spec.md), filled in; the first

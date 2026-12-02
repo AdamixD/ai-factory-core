@@ -2,7 +2,7 @@
 
 ## Defect: grounded input for `/speckit-specify`
 
-The defect takes the full path (NFR-08) with the standard spec template; this
+The defect takes the full path (core NFR-08) with the standard spec template; this
 input maps the defect onto it, so the spec stays short and clarify asks nothing
 already answered. Fill every line; write `unknown` only for the cause.
 
@@ -31,7 +31,7 @@ comes after it.
 ```
 
 On a `hotfix/` branch (from `main`) the change reaches `develop` first and then
-`main`: two pull requests from one branch (ADR-0006).
+`main`: two pull requests from one branch (core ADR-0006).
 
 ## Requirements change: hand-over
 

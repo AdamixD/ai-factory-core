@@ -9,7 +9,7 @@ metadata:
 # af-ui
 
 Every AI Factory application looks and behaves the same because its UI is **composed** from
-one catalogue (FR-20, FR-23, ADR-0031, ADR-0032, ADR-0036): blocks in
+one catalogue (core FR-20, core FR-23, core ADR-0031, core ADR-0032, core ADR-0036): blocks in
 `web/src/components/blocks/`, components in `web/src/components/ui/`, tokens in
 `web/src/styles/`, and the UX standard `.factory/design/UX.md`. Core owns all of them; the
 product composes them. `npm run lint` and product CI reject any change to those files, any
@@ -53,7 +53,7 @@ and any colour or size outside the tokens.
    e2e test imports `test`, `expect` and `checkState` from `./state` and ends every state of
    every acceptance scenario (empty, no results, invalid, error, dialog open) with
    `await checkState(page, "<state in words>")`: the helper scans it with axe and compares its
-   screenshot with the baseline in light and dark mode (spec 061, ADR-0037). Never skip, focus
+   screenshot with the baseline in light and dark mode (core spec 061, core ADR-0037). Never skip, focus
    or weaken a test, scan or screenshot yourself: lint fails. Locally the comparison is
    skipped; CI compares in the pinned Linux container. A screen that looks different needs new
    baselines in the same pull request: after CI fails, `npm run e2e:accept -- <run id>`
@@ -76,4 +76,4 @@ in one product ("make the button pink", "show errors in a popup") is a change fo
 application: explain that the catalogue, the tokens and the UX standard are owned by core and
 draft the request as in step 5. The files in `web/src/components/ui/`,
 `web/src/components/blocks/`, `web/src/styles/`, `.factory/ui.lock.json` and
-`.factory/design/` change only through a `sync/` branch from core.
+`.factory/design/` change only through product sync from core (core F2.3).

@@ -34,11 +34,11 @@ Rules:
   (7 to 40 hex characters) is the HEAD the round reviewed, before the record
   commit.
 - `Axes:` lists the axes that ran. There is no line about a UI review: axis `ui`
-  is in `Axes:` when it ran (ADR-0037).
+  is in `Axes:` when it ran (core ADR-0037).
 - Findings: the table of the skill's finding format, or the line `No findings.`
 - Status: `open`, `fixed in <sha>` (backticks optional), or
   `overridden: <reason>` with a non-empty reason given by the maintainer, copied
-  verbatim in the language they used (ADR-0037).
+  verbatim in the language they used (core ADR-0037).
 - `Verdict:` `pass`, `pass with remarks` or `blocked`, as set when the round ran;
   it is not rewritten when statuses change later.
 - CI passes when the last round has no P0 or P1 finding with status `open`, every

@@ -5,11 +5,11 @@ description: "Merge a pull request through the merge train (scripts/merge-pr.sh)
 
 # af-merge
 
-The **merge train** is the only merge path into `develop` and `main` (ADR-0002):
+The **merge train** is the only merge path into `develop` and `main` (core ADR-0002):
 the script updates the branch with the base tip, waits for green CI on that exact
 head, and merges only that head. Options and exit codes: `scripts/merge-pr.sh --help`.
 Into `develop` the update is a local merge pushed to the pull request branch
-(`scripts/update-pr-branch.sh`, ADR-0003), so run it from a clone with push access;
+(`scripts/update-pr-branch.sh`, core ADR-0003), so run it from a clone with push access;
 a pull request that GitHub shows as conflicting only in the requirements register
 or the ADR index is expected to update cleanly.
 

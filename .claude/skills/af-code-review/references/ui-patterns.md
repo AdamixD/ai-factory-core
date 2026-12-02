@@ -5,7 +5,7 @@ Adapted from Impeccable (https://github.com/pbakaus/impeccable), tag `skill-v4.1
 ([LICENSE-impeccable.txt](LICENSE-impeccable.txt)): `crates/live/assets/antipatterns.json` (blob
 `d0eb4b95`) and `skill/reference/critique-rubric.md` (blob `525c60a3`).
 
-**Modified by ai-factory-core (spec 061, ADR-0037):** only the anti-patterns that lint, the
+**Modified by ai-factory-core (core spec 061, core ADR-0037):** only the anti-patterns that lint, the
 locked catalogue or the end-to-end scan cannot decide are kept, rewritten for screens built
 from the catalogue blocks; the cognitive-load checklist and Nielsen's heuristics are kept as
 review questions without the 0–4 score; personas are replaced by the users named in

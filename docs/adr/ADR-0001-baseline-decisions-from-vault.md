@@ -70,3 +70,15 @@ index in CI. The migration task is tracked in the vault roadmap.
 
 ## More Information
 - Design vault: `AI-Factory/02 ADR/` (local Obsidian vault, Polish).
+- Later decisions that replace or refine rows of the table above, without
+  rewriting this record (added 2026-12-02, issue #96); read them before the row:
+
+  | Row | Rule in the row | Later decision |
+  |---|---|---|
+  | vault:ADR-0005 | rulesets, merge queue, CODEOWNERS | ADR-0002: protection by convention and the merge train |
+  | vault:ADR-0005 | commitlint, semantic-release on `main` | ADR-0018: check `Commit messages`; semantic-release deferred |
+  | vault:ADR-0012 | attribution enforced by commitlint | ADR-0009, superseded by ADR-0018: `Co-Authored-By` by convention, not checked |
+  | vault:ADR-0017 | `.factory/manifest.json` with hashes | ADR-0013; manifest deferred to product sync (ADR-0020, ADR-0021) |
+  | vault:ADR-0019 | Impeccable as the core of the UI skill set | ADR-0015, superseded by ADR-0037 |
+
+  Every migrated record is listed in `docs/adr/README.md`.

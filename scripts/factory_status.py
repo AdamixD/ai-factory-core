@@ -5,8 +5,9 @@ Usage: python3 scripts/factory_status.py [--json] [--offline] [--root DIR]
 
 Reads the profile (.factory/factory.yaml), the product stage and items
 (docs/roadmap.md), the source register and incoming/ drop folder, the
-requirements register, the current branch and the feature directory it adds
-(specs/<issue, 3 digits>-*), the task progress and the review record, and -
+requirements register, the current branch and the spec directory it adds
+(the new specs/<name>/ that CI Spec artefacts sees, plus new ones in the working
+tree), the task progress and the review record, and -
 unless --offline or `gh` is unavailable - the branch's pull request and its
 checks. From these facts it computes the current step, the next skills or
 commands and the gate flags by fixed rules. The document format (schema 1) is
@@ -41,6 +42,7 @@ SCHEMA = 1
 PROFILE = Path(".factory/factory.yaml")
 SOURCES = Path("docs/sources/README.md")
 INCOMING = Path("docs/sources/incoming")
+BOOTSTRAP = Path("docs/runbooks/bootstrap.md")  # product template; the maintainer follows it once
 BRANCH = re.compile(r"^(feat|fix|chore|docs|refactor|spike|hotfix|sync)/([1-9]\d*)-([a-z0-9][a-z0-9-]*)$")
 PROTECTED = ("develop", "main")
 ACCEPTED = ("accepted", "implemented", "verified")
@@ -208,16 +210,24 @@ def changed_paths(start: str) -> list[str]:
     return sorted(path for path in git("diff", "--name-only", "--no-renames", start, "HEAD").splitlines() if path)
 
 
+def read_text(path: str) -> str | None:
+    file = Path(path)
+    return file.read_text(encoding="utf-8") if file.is_file() else None
+
+
 def read_feature(branch: dict, context: BranchContext) -> dict | None:
+    """The new spec directory, whatever its name: the committed ones CI sees plus new ones in the
+    working tree. Their problems (CI `spec_problems`, read from the working tree) join
+    `context.problems`, so gate spec-artefacts reports what CI Spec artefacts will report."""
     if branch["path"] != "full":
         return None
-    candidates: list[str] = []
+    candidates = set(context.new_dirs)
     if Path("specs").is_dir():
-        for path in Path("specs").glob(f"{branch['issue']:03d}-*"):
-            if path.is_dir() and path.as_posix() not in context.existing:
-                candidates.append(path.as_posix())
+        candidates |= {path.as_posix() for path in Path("specs").iterdir()
+                       if path.is_dir() and not path.name.startswith(".") and path.as_posix() not in context.existing}
     if not candidates:
         return None
+    context.problems += path_rules.spec_problems(candidates, read_text)
     directory = Path(sorted(candidates)[0])
     artefacts = {name.removesuffix(".md"): (directory / name).is_file() for name in ("spec.md", "plan.md", "tasks.md", "review.md")}
     marks: list[str] = []
@@ -325,7 +335,7 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
         gates.append(gate("spec-artefacts", "pr", f"CI Spec artefacts will fail: {context.problems[0]}{more}"))
     if branch["type"] == "docs" and context.outside and not context.new_dirs:
         gates.append(gate("not-lean", "pr", "a docs/ branch changes paths outside docs/ and specs/ without a spec "
-                          "directory: take the full path (ADR-0019, CI Spec artefacts)"))
+                          "directory: take the full path (core ADR-0019, CI Spec artefacts)"))
     if state["profile"]["kind"] == "product" and branch["type"] == "feat":
         if not roadmap["present"]:
             gates.append(gate("not-in-roadmap", "specify", "there is no docs/roadmap.md: plan the feature with af-roadmap first"))
@@ -345,6 +355,10 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
 
 def compute_step(state: dict, context: BranchContext) -> tuple[str, list[dict]]:
     branch, feature, github = state["branch"], state["feature"], state["github"]
+    if state["profile"]["kind"] == "product" and (branch["head"] is None or not git_ok("remote", "get-url", "origin")):
+        missing = "no commit yet" if branch["head"] is None else "no remote origin"
+        return "bootstrap", [step(BOOTSTRAP.as_posix(), f"{missing}: the maintainer follows this runbook once (first commit "
+                                  "on develop, main, the GitHub repository, the first push) before any other step")]
     if branch["name"] in PROTECTED:
         return "no-feature", start_work(state)
     if branch["type"] is None:
@@ -363,13 +377,13 @@ def compute_step(state: dict, context: BranchContext) -> tuple[str, list[dict]]:
     if pull and pull["state"] == "merged":
         return "done", [step("af-factory", f"pull request #{pull['number']} is merged; switch to develop for the next item")]
     if branch["path"] == "lean":
-        return "lean", [step("af-pr", "lean path (only docs/ changes, ADR-0019): the pull request description is the record")]
+        return "lean", [step("af-pr", "lean path (only docs/ changes, core ADR-0019): the pull request description is the record")]
     if feature is None:
         return "specify", [step("af-grilling", "feature level: settle the open decisions first"),
                            step("speckit-specify", f"name issue #{branch['issue']} and type {branch['type']}")]
     artefacts, tasks, review = feature["artefacts"], feature["tasks"], feature["review"]
     if not artefacts["plan"]:
-        return "clarify-plan", [step("speckit-clarify", "clarify runs on every full-path feature (ADR-0019)"),
+        return "clarify-plan", [step("speckit-clarify", "clarify runs on every full-path feature (core ADR-0019)"),
                                 step("speckit-plan", "then plan")]
     if not artefacts["tasks"]:
         return "tasks", [step("speckit-tasks", "plan.md exists, tasks.md does not")]
