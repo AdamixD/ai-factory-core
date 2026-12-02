@@ -140,7 +140,9 @@ shows the comment.
   job `Review summary` MUST post or edit it, with `pull-requests: write` in that job only, on
   `pull_request`, skipping forks. This MUST hold in core's CI and in
   `stacks/common/managed/ci.yml`; the script MUST be managed.
-- **FR-006**: FR-19 MUST describe the lean path line and the comment (through `af-requirements`).
+- **FR-006**: A change request (CR-001, through `af-requirements`) MUST add FR-25, which replaces
+  FR-19 with the rules above, the lean path line and the comment; FR-19 becomes `deprecated` only
+  when the maintainer accepts CR-001.
 
 ### Key Entities
 

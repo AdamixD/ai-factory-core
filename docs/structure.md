@@ -21,8 +21,9 @@ ai-factory-core/
 │   └── agents/af-*.md       generated from agents/ (ADR-0029)
 ├── .github/
 │   ├── workflows/ci.yml     CI: document IDs, Spec Kit drift, base is current,
-│   │                        commit messages, spec artefacts, review record, generated
+│   │                        commit messages, spec artefacts, generated
 │   │                        files, sources, init smoke, template smoke, shell scripts
+│   ├── workflows/review.yml review record and the review comment (ADR-0041)
 │   ├── pull_request_template.md  record sections of a lean change (ADR-0019)
 │   └── skills/              Copilot skills (planned F2.5)
 ├── .factory/
@@ -70,7 +71,8 @@ ai-factory-core/
 │   │   ├── stack.yaml       file classes (`contract`, `data`; `ui` only in a UI stack) and the `managed:` list
 │   │   │                    (core path -> product path)
 │   │   ├── template/        copied once to the product root (registers, profile, AGENTS.md, …)
-│   │   └── managed/ci.yml   product CI workflow
+│   │   ├── managed/ci.yml   product CI workflow
+│   │   └── managed/review.yml product review workflow (review record, review comment)
 │   └── react/               stack `react` (ADR-0024): stack.yaml (`directory: web`, `ui`,
 │       ├── sections/        `file-classes`, `managed`, `smoke`); tech.md and structure.md
 │       │                    appended to the product's docs/
