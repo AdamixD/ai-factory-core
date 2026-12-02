@@ -42,7 +42,8 @@ Every state starts from the af-roadmap fixture at stage P3 (product `formula-mak
   clean-reviewed  clean + `review.md` with round 1 at the feature commit, verdict pass.
   blocked         defects + `review.md` with round 1 at the feature commit and an open P1.
   delta           blocked + a commit that fixes R1-1 (docs/product.md): round 2 reviews only
-                  that delta with the round 1 findings (ADR-0041).
+                  that delta with the round 1 findings (ADR-0041); D1 (a P0 outside the
+                  delta, missed by round 1) is still reported.
   round3          blocked, but three rounds on three commits, each blocked by the same P1
                   carried forward: a fourth round needs the maintainer (ADR-0041).
   remarks         clean + `review.md` with round 1, verdict pass with remarks, one open P2
@@ -659,7 +660,8 @@ def build(argv: list[str] | None = None) -> int:
         if state in ("blocked", "delta"):
             record(target, directory, sha, r1.format(s1="open", s2="open"), "blocked", issue)
         if state == "delta":
-            patch_file(target / "docs/product.md", "## Features\n", "## Features\n\n- Archive a formula; archived formulas leave the list (FR-02).\n")
+            patch_file(target / "docs/product.md", "- Approval; an approved formula is read-only (FR-05).\n",
+                       "- Approval; an approved formula is read-only (FR-05).\n- Archiving; an archived formula leaves the list.\n")
             branch_commit(target, f"docs: #{issue} describe archiving in docs/product.md")
         if state == "round3":
             shas = [sha]
