@@ -174,8 +174,8 @@ def gh_stub(target: Path, product: str, issue_types: list[str] | None = None) ->
         if line.startswith("## "):
             epic_issue = None
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        kind = cells[0].split("-")[0] if cells and cells[0][:1] in "EUT" else ""
-        kind = "E" if re.fullmatch(r"E\d+", cells[0] if cells else "") else kind
+        kind = next((k for k, pattern in (("E", r"E\d+"), ("US", r"US-\d+"), ("T", r"T-\d+"))
+                     if cells and re.fullmatch(pattern, cells[0])), "")
         if len(cells) == 7 and kind == "E":
             epic_issue = int(cells[5][1:]) if re.fullmatch(r"#(\d+)", cells[5]) else None
         if len(cells) == 7 and (m := re.fullmatch(r"#(\d+)", cells[5])):

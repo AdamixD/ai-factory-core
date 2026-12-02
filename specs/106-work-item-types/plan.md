@@ -56,6 +56,8 @@ request. Standard library Python, no new dependency, no new workflow.
      later CI check (F1.20) imports it.
    - `skills/af-factory/references/status.md` (fields, gates) and `paths.md`/`SKILL.md`
      (name open bugs with the next work; an epic is never the next work).
+   - `start_work`: a ready task at stage P2 (the acceptance) names `af-prototype`, not
+     `af-grilling`; a failed `gh issue view` sets `reason` while GitHub stays available.
    - Tests in `scripts/tests/test_factory_status.py`.
 3. **`gh` stub** (`skills/af-roadmap/evals/fixture/gh_stub.py`): `--type` and `--parent` on
    `issue create` (stored as `issueType: {name}` and `parent: {number}`), refusal of a type not
@@ -74,6 +76,9 @@ request. Standard library Python, no new dependency, no new workflow.
      `gh issue edit <n> --type Task`; an issue without a roadmap ID keeps its usual title in
      the fallback (R3-1 of #105).
    - `af-requirements` step 8: a Task issue for P0 work.
+   - `af-prototype`: the acceptance gate is stage P2 with the epic's acceptance task in
+     Now (FR-004); its pull request uses that task's issue. Found by the eval
+     `pl-p2-epic-tasks`.
    - `af-factory`: open bugs named; epic never the next work; the two gates.
    - `factory sync` for the generated copies.
 6. **Evals**: update `en-issues-after-yes` (types and parent) and triage expectations

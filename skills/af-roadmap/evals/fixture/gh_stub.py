@@ -119,7 +119,7 @@ def main(argv: list[str]) -> int:
             items = [i for i in items if (i.get("issueType") or {}).get("name") == name]
         emit(sorted(items, key=lambda i: -i["number"]), flags, lambda i: f"{i['number']}\t{i['state']}\t{i['title']}")
     elif command == "issue view":
-        number = int(positional[2].lstrip("#").rsplit("/", 1)[-1]) if len(positional) > 2 else 0
+        number = (issue_number(positional[2]) if len(positional) > 2 else None) or 0
         match = [i for i in state["issues"] if i["number"] == number]
         if not match:
             code, out = 1, f"GraphQL: Could not resolve to an issue with the number of {number}."

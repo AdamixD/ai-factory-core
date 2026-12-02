@@ -79,12 +79,14 @@ feature grilling when it starts, not from the roadmap.
 5. **Correct the issues**: the roadmap wins over GitHub (core ADR-0040). For each
    issue in Now (`gh issue view <n> --json issueType,parent`), list a wrong type or
    parent in step 4's proposal (or ask on its own when there is none) and, on the
-   yes, fix it with `gh issue edit <n> --type … --parent <epic issue>`. Bugs have no row and keep their own issues. Done when every Now issue
-   has its type (when the owner has it) and the epic as parent.
+   yes, fix it with `gh issue edit <n> --type … --parent <epic issue>`. Bugs
+   have no row and keep their own issues. Done when every Now issue has its type
+   (when the owner has it) and the epic as parent.
 6. **Report** in the conversation, in the maintainer's language: the stage and
    its gate, the current epic and its Now items in order, the issues created or
-   corrected, the open questions with their `decide-at`,
-   and the next step (usually `af-grilling` at feature level for the first `ready`
-   item; `af-prototype` for the P2 acceptance task). The roadmap change goes in a `docs/` pull request (lean path), together
-   with the requirement change that caused it. Done when the maintainer has the
+   corrected, the open questions with their `decide-at`, and the next step
+   (usually `af-grilling` at feature level for the first `ready` item;
+   `af-prototype` for the P2 acceptance task). The roadmap change goes in a
+   `docs/` pull request (lean path), together with the requirement change that
+   caused it. Done when the maintainer has the
    stage, the gate and the next step.

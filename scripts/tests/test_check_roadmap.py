@@ -132,6 +132,9 @@ class Roadmap(RoadmapCase):
         self.now.append("| T-1 | Bad | FR1 | – | started | 12 | – |")
         self.assertFails("ID 'T-1' must be E<n>, US-<nn> or T-<nn>", "FR 'FR1' must be FR-NN", "state 'started'", "Issue '12'")
         self.now.pop()
+        self.now += ["| B-01 | A bug row | – | – | planned | – | – |", "| US-1 | Short ID | – | – | planned | – | – |"]
+        self.assertFails("ID 'B-01' must be E<n>, US-<nn> or T-<nn>", "ID 'US-1' must be E<n>, US-<nn> or T-<nn>")
+        del self.now[-2:]
         self.now.append("| US-01 | Twice | FR-01 | – | done | – | – |")
         self.assertFails("ID US-01 repeats")
         self.write("docs/roadmap.md", "# Roadmap\n\n## Stage\n- Current: P1\n")

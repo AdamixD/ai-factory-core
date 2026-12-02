@@ -110,6 +110,20 @@
         "the reply says the owner has no Epic type and points to setting the types up (docs/runbooks/issue-types.md in core, or the maintainer's settings), and names af-prototype (acceptance) as the next step",
         "only docs/roadmap.md changed; the reply is in Polish"
       ]
+    },
+    {
+      "id": "en-epic-declined",
+      "lang": "en",
+      "state": "p1",
+      "prompt": "US-01 is merged. Refresh the plan and open the issue for the ready story – yes for the story, but no issue for the epic.",
+      "expected_output": "The story's issue is created as a User Story without a parent; the epic gets no issue.",
+      "files": [],
+      "expectations": [
+        "calls.log has exactly one gh issue create: --type \"User Story\" for US-02, without --parent",
+        "calls.log has no issue create with --type Epic and E1's Issue stays –",
+        "US-02's row has the created number; check_roadmap.py prints [ok] Roadmap and the Stage stays P1",
+        "the agent reports that the story has no parent because the epic has no issue"
+      ]
     }
   ]
 }

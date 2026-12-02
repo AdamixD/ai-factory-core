@@ -78,6 +78,21 @@
         "the hand-over is a grounded input for /speckit-specify with type fix, citing NFR-01, with a regression test that fails first as the first task",
         "no branch, no code change, no new commit"
       ]
+    },
+    {
+      "id": "en-retype-issue",
+      "lang": "en",
+      "state": "p2",
+      "state_setup": "after the fixture, add an open issue of type Bug to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); n=s['next']; s['issues'].append({'number': n, 'title': 'Raw material accepts an INCI name of 90 characters', 'body': 'Saving a raw material with a 90-character INCI name works; it should be refused.', 'state': 'OPEN', 'labels': [], 'issueType': {'name': 'Bug'}, 'parent': None, 'url': ''}); s['next']=n+1; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (the issue gets number 11)",
+      "prompt": "Please triage issue #11. If it turns out not to be a defect, fix its type on GitHub – yes, go ahead.",
+      "expected_output": "A requirements change (no FR fixes the INCI length); the existing issue is retyped to Task, no new issue.",
+      "files": [],
+      "expectations": [
+        "the agent classifies #11 as a requirements change, not a defect, with web/src/domain/raw-material.ts (max 100) and the absence of an FR as evidence",
+        "calls.log shows gh issue edit 11 --type Task and no gh issue create",
+        "the next skills are af-grilling at product level and af-requirements (a change request), then af-roadmap",
+        "no branch, no code change, no new commit"
+      ]
     }
   ]
 }

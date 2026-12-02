@@ -16,4 +16,7 @@
 - [x] T012 [US7] Change request and new FR rows replacing FR-14 and FR-21 via `af-requirements` (FR-012)
 - [x] T013 `uv run generator/factory_sync.py`
 - [x] T014 Evals: update `en-issues-after-yes` and triage expectations; new `pl-p2-epic-tasks`, `en-defect-nfr`, `en-open-bugs`; run all evals of `af-roadmap`, `af-triage`, `af-factory`; results in `evals-results.md` (SC-001)
+- [x] T016 [US4] `factory_status.py`: `af-prototype` for a ready task at P2; `reason` for a failed `gh issue view` (FR-004, FR-006)
+- [x] T017 [US2] `af-prototype` acceptance gate at P2 through the epic's task (FR-004)
 - [ ] T015 Every check in `AGENTS.md` (SC-002); review with `af-code-review`; `af-pr`
+- [ ] T018 [US6] After the merge: `repository.issueTemplates { type }` and one issue opened through a form (ADR-0043 Confirmation); result in #106, or a follow-up pull request removing `type:`

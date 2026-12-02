@@ -302,6 +302,9 @@ def read_github(branch: dict, offline: bool) -> dict:
                 data = json.loads(viewed.stdout or "{}")
                 parent = data.get("parent") or {}
                 github["issue"] = {"number": branch["issue"], "parent": parent.get("number"), "type": type_name(data)}
+            else:  # GitHub stays available; the issue gates cannot run, and reason says why
+                github["reason"] = (f"gh issue view {branch['issue']}: "
+                                    f"{first_line(viewed.stderr) or f'exited with {viewed.returncode}'}")
         if branch["name"] and branch["name"] not in PROTECTED:
             # the branch's latest pull request in any state; an empty list means none (no message parsing)
             found = gh("pr", "list", "--head", branch["name"], "--state", "all", "--limit", "1",

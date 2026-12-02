@@ -70,5 +70,6 @@ the Spec Kit steps); this skill shapes its plan and its implementation.
    the maintainer to run `af-roadmap` to pass the P2 gate (or to plan the changes
    as prototype vN+1). The record and the change requests go in one `docs/` pull
    request (lean path) for the issue of the roadmap's acceptance task (`T-<nn>`,
-   core ADR-0040); without one, `af-roadmap` proposes it. Done when every change requested has a `CR-NNN` with a row
-   and `python3 scripts/ci/check_doc_ids.py` passes.
+   core ADR-0040); without one, `af-roadmap` proposes it. Done when every
+   change requested has a `CR-NNN` with a row and
+   `python3 scripts/ci/check_doc_ids.py` passes.

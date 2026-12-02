@@ -156,11 +156,12 @@ class Base(unittest.TestCase):
 
     def gh_stub(self, pr: dict | None = None, prs: int = 0, issues: int = 0, fail: str | None = None,
                 head_error: str | None = None, raw: str | None = None, bugs: int = 0,
-                view: dict | None = None) -> str:
+                view: dict | None = None, untyped: bool = False, view_error: str | None = None) -> str:
         """A `gh` on PATH that answers the calls of the script; returns PATH."""
         listed = [{"number": n, "issueType": {"name": "Bug" if n <= bugs else "Task"}} for n in range(1, issues + 1)]
         data = {"pr": pr, "prs": [{"number": n} for n in range(1, prs + 1)],
-                "issues": listed, "fail": fail, "head_error": head_error, "raw": raw, "view": view}
+                "issues": listed, "fail": fail, "head_error": head_error, "raw": raw, "view": view,
+                "untyped": untyped, "view_error": view_error}
         (self.bin / "data.json").write_text(json.dumps(data), encoding="utf-8")
         stub = self.bin / "gh"
         stub.write_text(
@@ -182,7 +183,12 @@ class Base(unittest.TestCase):
             "elif args[:2] == ['pr', 'list']:\n"
             "    print(json.dumps(data['prs']))\n"
             "elif args[:2] == ['issue', 'list']:\n"
-            "    print(json.dumps(data['issues']))\n"
+            "    fields = args[args.index('--json') + 1].split(',') if '--json' in args else ['number']\n"
+            "    if data.get('untyped') and 'issueType' in fields:\n"
+            "        print('Unknown JSON field: \"issueType\"', file=sys.stderr); sys.exit(1)\n"
+            "    print(json.dumps([{k: i.get(k) for k in fields} for i in data['issues']]))\n"
+            "elif args[:2] == ['issue', 'view'] and data.get('view_error'):\n"
+            "    print(data['view_error'], file=sys.stderr); sys.exit(1)\n"
             "elif args[:2] == ['issue', 'view'] and data.get('view') is not None:\n"
             "    print(json.dumps(data['view']))\n"
             "else:\n"
@@ -312,6 +318,30 @@ class ProductWithoutFeature(Base):
         self.assertEqual(state["branch"]["uncommitted"], 1)
 
 
+class CoreIssueGates(Base):
+    """In core the type gate runs; the parent gate needs a product roadmap and does not."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.core()
+        self.commit("seed")
+
+    def test_type_gate_runs_in_core(self) -> None:
+        self.git("switch", "-q", "-c", "fix/66-doc-ids")
+        self.commit("fix work")
+        view = {"number": 66, "issueType": {"name": "User Story"}, "parent": None}
+        state = self.state(offline=False, path=self.gh_stub(view=view))
+        self.assertIn("issue-type-mismatch", self.gates(state))
+
+    def test_parent_gate_does_not_run_in_core(self) -> None:
+        self.git("switch", "-q", "-c", "feat/61-ui-quality")
+        self.commit("feature work")
+        view = {"number": 61, "issueType": {"name": "User Story"}, "parent": None}
+        state = self.state(offline=False, path=self.gh_stub(view=view))
+        self.assertNotIn("issue-parent-mismatch", self.gates(state))
+        self.assertNotIn("issue-type-mismatch", self.gates(state))
+
+
 class FeatureSteps(Base):
     def setUp(self) -> None:
         super().setUp()
@@ -411,6 +441,34 @@ class FeatureSteps(Base):
         self.assertIn("current epic E1 is #2", state["gates"][0]["reason"])
         view["parent"] = {"number": 2}
         self.assertEqual(self.gates(self.state(offline=False, path=self.gh_stub(view=view))), {})
+
+    def test_gh_without_issue_types_counts_issues_only(self) -> None:
+        self.review()
+        view = {"number": 4, "issueType": {"name": "Bug"}, "parent": None}
+        state = self.state(offline=False, path=self.gh_stub(issues=3, bugs=1, untyped=True, view=view))
+        self.assertTrue(state["github"]["available"])
+        self.assertEqual(state["github"]["open_issues"], 3)
+        self.assertIsNone(state["github"]["open_bugs"])
+        self.assertIsNone(state["github"]["issue"])
+        self.assertEqual(self.gates(state), {})
+
+    def test_failed_issue_view_is_named(self) -> None:
+        self.review()
+        state = self.state(offline=False, path=self.gh_stub(view_error="HTTP 502: Bad Gateway"))
+        self.assertTrue(state["github"]["available"])
+        self.assertIsNone(state["github"]["issue"])
+        self.assertEqual(state["github"]["reason"], "gh issue view 4: HTTP 502: Bad Gateway")
+        self.assertEqual(self.gates(state), {})
+
+    def test_fix_branch_takes_a_bug(self) -> None:
+        self.git("switch", "-q", "-c", "fix/9-share-decimals")
+        self.commit("fix work")
+        view = {"number": 9, "issueType": {"name": "User Story"}, "parent": None}
+        state = self.state(offline=False, path=self.gh_stub(view=view))
+        self.assertIn("issue-type-mismatch", self.gates(state))
+        self.assertIn("fix/ branch takes Bug", next(g for g in state["gates"] if g["id"] == "issue-type-mismatch")["reason"])
+        view["issueType"] = {"name": "Bug"}
+        self.assertNotIn("issue-type-mismatch", self.gates(self.state(offline=False, path=self.gh_stub(view=view))))
 
     def test_issue_without_type_passes(self) -> None:
         self.review()
