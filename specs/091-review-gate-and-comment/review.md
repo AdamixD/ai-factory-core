@@ -37,14 +37,24 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | scripts/tests/test_check_review_record.py:234 | SC-001 | (R1-7) No test reaches the `fixed in` branch "commit is not on the branch": the off-branch commit in the new test is merged before the check. | open |
-| R2-2 | P2 | standards | scripts/tests/test_review_summary.py:103 | – | The malformed-row test does not guard the R1-12 fix: both rows have axis `spec`, so the old pairing gives the same counts. | open |
-| R2-3 | P2 | standards | scripts/ci/check_review_record.py:384 | – | Lean path: table problems of `parse_findings` are dropped; a P0/P1 row with a wrong cell count or a bad status is skipped and a blocked lean review can pass. | open |
-| R2-4 | P3 | spec | AGENTS.md:73 | FR-006; III | AGENTS.md cites FR-25 (proposed) while docs/tech.md cites FR-19 (accepted) for the same rule; FR-19 stays in force until CR-001 is accepted. | open |
-| R2-5 | P3 | standards | scripts/ci/review_summary.py:96 | – | Overridden or deferred rows of an earlier round with a different header are dropped silently. | open |
-| R2-6 | P3 | standards | scripts/tests/test_check_review_record.py:259 | – | The test of unknown or empty axes exercises only unknown names. | open |
-| R2-7 | P3 | standards | scripts/tests/test_review_summary.py:33 | – | The `gh` stub filters on a literal bot login, so a wrong `BOT` value in the script would pass. | open |
-| R2-8 | P3 | standards | scripts/ci/check_review_record.py:389 | – | `OVERRIDDEN.match(f.status)` is evaluated twice in one expression. | open |
-| R2-9 | P3 | standards | scripts/ci/review_summary.py:45 | – | `BOT` sits between functions instead of with the other constants. | open |
+| R2-1 | P2 | spec | scripts/tests/test_check_review_record.py:234 | SC-001 | (R1-7) No test reaches the `fixed in` branch "commit is not on the branch": the off-branch commit in the new test is merged before the check. | fixed in `1dbead7` |
+| R2-2 | P2 | standards | scripts/tests/test_review_summary.py:103 | – | The malformed-row test does not guard the R1-12 fix: both rows have axis `spec`, so the old pairing gives the same counts. | fixed in `1dbead7` |
+| R2-3 | P2 | standards | scripts/ci/check_review_record.py:384 | – | Lean path: table problems of `parse_findings` are dropped; a P0/P1 row with a wrong cell count or a bad status is skipped and a blocked lean review can pass. | fixed in `1dbead7` |
+| R2-4 | P3 | spec | AGENTS.md:73 | FR-006; III | AGENTS.md cites FR-25 (proposed) while docs/tech.md cites FR-19 (accepted) for the same rule; FR-19 stays in force until CR-001 is accepted. | fixed in `1dbead7` |
+| R2-5 | P3 | standards | scripts/ci/review_summary.py:96 | – | Overridden or deferred rows of an earlier round with a different header are dropped silently. | fixed in `1dbead7` |
+| R2-6 | P3 | standards | scripts/tests/test_check_review_record.py:259 | – | The test of unknown or empty axes exercises only unknown names. | fixed in `1dbead7` |
+| R2-7 | P3 | standards | scripts/tests/test_review_summary.py:33 | – | The `gh` stub filters on a literal bot login, so a wrong `BOT` value in the script would pass. | fixed in `1dbead7` |
+| R2-8 | P3 | standards | scripts/ci/check_review_record.py:389 | – | `OVERRIDDEN.match(f.status)` is evaluated twice in one expression. | fixed in `1dbead7` |
+| R2-9 | P3 | standards | scripts/ci/review_summary.py:45 | – | `BOT` sits between functions instead of with the other constants. | fixed in `1dbead7` |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-02 – `1dbead7`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
