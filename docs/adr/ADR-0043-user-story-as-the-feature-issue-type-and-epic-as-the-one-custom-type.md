@@ -67,9 +67,18 @@ default types, which every owner has, and only Epic needs a settings change.
   request removes `type:` from the forms; the skills set the type with
   `gh issue create --type` either way.
 
-This refines ADR-0040 in two places: the sentence "The default type Feature is
-not used", and the Confirmation's test of `type:` before the feature, which
-moves to right after it. Everything else in ADR-0040 stands.
+This refines ADR-0040 wherever it names the issue type of a user story or of
+an epic:
+- the owner defines one custom type, Epic, not four; "The default type Feature
+  is not used" no longer holds;
+- the type table's User Story row, the sub-issue command
+  (`gh issue create --type Feature --parent <epic>`) and the forms "for User
+  Story, Bug and Task" set the type Feature for a user story;
+- the epic's issue has type Epic, or, when the owner has no Epic type, no type
+  and the title `E<n>: <name>`;
+- the Confirmation's test of `type:` moves from before the feature to right
+  after it.
+Everything else in ADR-0040 stands.
 
 ### Consequences
 - Good: a new owner needs one custom type, not two; a product repository of an
