@@ -347,7 +347,10 @@ jobs:
           env -u CI npx playwright test --update-snapshots=changed --reporter=list
           status=$?
           set -e
-          images=$(find e2e/__screenshots__ -name '*.png' -newer "$marker" | wc -l | tr -d ' ')
+          images=0  # no directory: no comparison ever wrote one, and find would fail the step
+          if [ -d e2e/__screenshots__ ]; then
+            images=$(find e2e/__screenshots__ -name '*.png' -newer "$marker" | wc -l | tr -d ' ')
+          fi
           echo "images=$images" >> "$GITHUB_OUTPUT"
           if [ "$status" -ne 0 ]; then
             reason="The re-render failed (exit $status): tests fail for another reason than a screenshot (axe, an assertion, a flaky state); see this step's log. $images new or changed images were rendered before it stopped."
