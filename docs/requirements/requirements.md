@@ -4,6 +4,8 @@ Single register of functional (FR) and non-functional (NFR) requirements.
 
 Rules (ADR-0007):
 - IDs are never reused. A changed requirement gets a new row; the old row becomes `deprecated (→ FR-NN)`.
+  In the same pull request, citations of the old ID outside `docs/` and `specs/` (which keep
+  history) move to the new one; `scripts/tests/test_deprecated_citations.py` fails otherwise.
 - New rows are appended at the end of their table.
 - Acceptance criteria use EARS (`WHEN … THE SYSTEM SHALL …`, `IF … THEN …`, `WHILE …`).
 - Status flow: `proposed → accepted → implemented → verified`, or `deprecated (→ ID)`.

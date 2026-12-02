@@ -23,7 +23,12 @@ the review and merge scripts with their tests. Cites CR-001, FR-25, ADR-0041.
 - Q: How does it stay fixed? → A: A standard-library test reads the deprecated rows of the
   register and fails on any of their IDs cited in a tracked file outside `docs/` and
   `specs/`, naming `path:line` and the replacement. In files that reach products or hold
-  product fixtures a bare ID is a product's record, so only `core <ID>` counts there.
+  product fixtures a bare ID is a product's record, so there only `core <ID>` counts, and a
+  bare ID only where core speaks for itself: the module docstring and `#` comments of
+  `scripts/`, `generator/` and `stacks/<stack>/managed/`. The eval texts of `skills/*/evals/`
+  cite a fixture's product IDs bare, so a core ID there is `core <ID>`.
+- Q: Who learns the rule? → A: The register's deprecation rule names it, so the author of a
+  change request moves the citations in the same pull request.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -43,12 +48,14 @@ the review and merge scripts with their tests. Cites CR-001, FR-25, ADR-0041.
 ## Requirements *(mandatory)*
 
 - **FR-001**: Files outside `docs/` and `specs/` MUST NOT cite a deprecated FR or NFR.
-- **FR-002**: Generated copies (`.claude/skills/`) MUST come from `factory sync`, not hand edits.
+- **FR-002**: The register's deprecation rule MUST name the move of citations and the test.
+- **FR-003**: Generated copies (`.claude/skills/`) MUST come from `factory sync`, not hand edits.
 
 ## Success Criteria *(mandatory)*
 
-- **SC-001**: The new test fails on `develop` before the fix, naming every location of
-  #102, and passes after it.
+- **SC-001**: The new test fails on `develop` before the fix, naming every location of #102
+  but the eval text `skills/af-factory/evals/evals.json:40` (a bare ID in an eval is a
+  product's; the fix writes `core FR-25` there, which the test checks), and passes after it.
 
 ## Sources *(mandatory)*
 
