@@ -65,18 +65,18 @@ view on GitHub while the plan, its IDs and its checks stay in the repository.
   |---|---|---|---|
   | Epic | a group of items of one stage or area; never worked on directly | `E<n>` | none |
   | User Story | new behaviour a user sees, from an FR; in core, a new capability of the factory for its developers | `US-<nn>` | `feat/` |
-  | Bug | a defect: the code violates an FR that is not deprecated (`af-triage`) | none | `fix/`, `hotfix/` |
-  | Task | work without new user-visible behaviour or without an FR to violate: chore, refactor, documentation, a decision (ADR), a change request record, a spike, the P2 acceptance, the P3 derivation, a model change without an FR change (ADR-0039) | `T-<nn>` when it is a roadmap item | `chore/`, `refactor/`, `docs/`, `spike/`, or `feat/` when it adds `contracts/` or code |
+  | Bug | a defect: the code violates a requirement (FR or NFR) that is not deprecated (`af-triage`, ADR-0034) | none | `fix/`, `hotfix/` |
+  | Task | any other work: neither new user-visible behaviour (User Story) nor a defect (Bug); chore, refactor, documentation, a decision (ADR), a change request record, a spike, the P2 acceptance, the P3 derivation, a model change without an FR change (ADR-0039), a core sync | `T-<nn>` when it is a roadmap item | `chore/`, `refactor/`, `docs/`, `spike/`, `sync/`, or `feat/` when it adds `contracts/` or code |
 
 - **One item, one issue.** One user story, bug or task is one issue and one
   branch; on the full path also one spec directory (ADR-0004), while the lean
   path keeps its record in the pull request (ADR-0019) and a spike is never
-  merged (ADR-0006). A core sync pull request (`sync/core-<version>`, opened by
-  the sync workflow without an issue, ADR-0006) has no type. Issues are still created just in time, for
+  merged (ADR-0006). Issues are still created just in time, for
   the nearest one to three `ready` items, after the maintainer's yes
   (ADR-0025).
 - **The epic as the parent.** When an epic becomes the current one, `af-roadmap`
-  creates its issue (type Epic); every issue of its items is created as a
+  proposes its issue (type Epic) and creates it on the maintainer's yes, as for
+  the items' issues (ADR-0025); every issue of its items is created as a
   sub-issue (`gh issue create --type "User Story" --parent <epic>`). Now holds
   the current epic's row and its items. Epics in Next and Later get an issue only
   when they become current.
