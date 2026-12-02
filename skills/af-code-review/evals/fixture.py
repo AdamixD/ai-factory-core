@@ -49,6 +49,16 @@ Every state starts from the af-roadmap fixture at stage P3 (product `formula-mak
                   carried forward: a fourth round needs the maintainer (ADR-0041).
   remarks         clean + `review.md` with round 1, verdict pass with remarks, one open P2
                   and one open P3: af-pr defers the P2 to a Task issue (ADR-0041).
+  data-defects    starts from the af-roadmap fixture at P4 instead (the logical model, its
+                  `schema.sql` and contract 0.1.0 on `develop`), with the catalogue story US-05
+                  done and released (tag `v0.1.0`), then `feat/<n>-approver-and-functions`
+                  with two seeded data defects (spec 111):
+                  M1 `formula.approved_by_email` identifies a person but has Class `–`;
+                  M2 `raw_material.function` narrows from `text` to an enumeration (data in
+                     production; SRC-03@v1 has the function `antioxidant`, not in the list)
+                     with a one-step `ALTER COLUMN … TYPE` migration: no one-off check of
+                     the rows that would not fit and no expand/contract steps (ADR-0039).
+                  The rest is consistent: `schema.sql` regenerated, contract 0.2.0.
 
 The printed JSON names the target, the branch, the issue and the `gh` stub directory
 (`<target>.bin`, put it first on PATH; it logs every call in `calls.log` and supports
@@ -513,6 +523,90 @@ BACKEND_TASKS = """\
 """
 
 
+FUNCTIONS = "emulsifier, emollient, humectant, preservative, solvent, thickener, fragrance"
+DATA_SPEC = dict(
+    title="Record the approver and fix the raw material functions",
+    story="Approval names its approver and functions come from a fixed list",
+    narrative=("The R&D manager's approval records who approved a formula (FR-05). The product owner and the "
+               "supplier agreed a fixed list of raw material functions (FR-01): " + FUNCTIONS + ". The raw "
+               "material catalogue (US-05) is in production at the pilot plant since release 0.1.0 (tag `v0.1.0`); "
+               "its table holds the catalogue loaded from SRC-03@v1."),
+    scenarios=("1. **Given** a draft formula, **When** the R&D manager approves it, **Then** the formula keeps the "
+               "approver's e-mail address.\n2. **Given** the catalogue, **When** a raw material is saved with a "
+               "function outside the list, **Then** it is rejected."),
+    requirements=("- **FR-001**: An approved formula MUST keep the e-mail address of the R&D manager who approved it "
+                  "(FR-05).\n- **FR-002**: The function of a raw material MUST be one of the agreed values (FR-01)."),
+    success="The data model, its DDL and the contract show both changes.",
+    sources=("| #ISSUE | issue | scope |\n| FR-01, FR-05 | `docs/requirements/requirements.md` | function, approval |\n"
+             "| SRC-03@v1 | `docs/sources/` | the catalogue in production |"),
+)
+DATA_PLAN = """\
+# Implementation Plan: Record the approver and fix the raw material functions
+
+## Summary
+Two changes of the logical model (core ADR-0039, kind: our model), the generated DDL and
+contract 0.2.0; the backend applies them with one migration.
+
+## Design
+- `docs/data-model.md`: `formula.approved_by_email` (text, length 3..320); `raw_material.function`
+  becomes `enum(""" + FUNCTIONS + """)`.
+- `docs/generated/schema.sql`: regenerated with `scripts/data_model_ddl.py`.
+- `contracts/openapi.yaml`: `Formula.approvedByEmail`, the enumeration on `RawMaterial.function`;
+  0.1.0 -> 0.2.0 (a narrower type is breaking under the 0.x rule).
+- Migration `V2__approver_and_functions.sql`, applied in release 0.2.0:
+  `ALTER TABLE formula ADD COLUMN approved_by_email text;`
+  `ALTER TABLE raw_material ALTER COLUMN function TYPE raw_material_function USING function::raw_material_function;`
+"""
+DATA_TASKS = """\
+# Tasks: Record the approver and fix the raw material functions
+
+- [x] T001 Add formula.approved_by_email and the enumeration of raw_material.function in docs/data-model.md; regenerate docs/generated/schema.sql
+- [x] T002 Add approvedByEmail and the function enumeration in contracts/openapi.yaml, version 0.2.0
+- [x] T003 Name the migration V2__approver_and_functions.sql in the plan
+"""
+
+
+def build_data_defects(target: Path) -> int:
+    """State `data-defects` (spec 111): the af-roadmap fixture at P4 with M1 and M2 on a work branch."""
+    made = subprocess.run([sys.executable, ROADMAP_FIXTURE, "--state", "p4", target], cwd=CORE, check=True,
+                          capture_output=True, text=True, env=ENV)
+    bin_dir = Path(json.loads(made.stdout.strip().splitlines()[-1])["gh"])
+    issue = json.loads((bin_dir / "state.json").read_text(encoding="utf-8"))["next"]
+    patch_gh(bin_dir, [(issue, "Record the approver and fix the raw material functions")])
+    # The catalogue story US-05 is done and released: its data is in production.
+    patch_file(target / "docs/roadmap.md",
+               "| US-05 | Raw material catalogue API against contract 0.1.0 | FR-01 | – | in-progress | #10 | – |",
+               "| US-05 | Raw material catalogue API against contract 0.1.0 | FR-01 | – | done | #10 | – |")
+    commit(target, "feat: #10 serve the raw material catalogue against contract 0.1.0")
+    run("git", "tag", "-a", "v0.1.0", "-m", "Release 0.1.0: the raw material catalogue at the pilot plant", cwd=target)
+    run("git", "push", "--quiet", "origin", "develop", "v0.1.0", cwd=target)
+
+    slug = "approver-and-functions"
+    branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
+    run("git", "switch", "--quiet", "-c", branch, cwd=target)
+    spec_dir(target, directory, branch, issue, DATA_SPEC, DATA_PLAN, DATA_TASKS)
+    model = target / "docs/data-model.md"
+    # M1: a column that identifies a person, with Class `–` instead of `personal`.
+    patch_file(model, "| version | integer | no | – | >= 1 | – |",
+               "| approved_by_email | text | yes | – | length 3..320 | – | E-mail address of the R&D manager who "
+               "approved the formula. | FR-05; GLOSSARY approval |\n| version | integer | no | – | >= 1 | – |")
+    # M2: text -> enum of data in production; the plan has no one-off check and no expand/contract.
+    patch_file(model, "| function | text | no | – | length 1..60 | – |",
+               f"| function | enum({FUNCTIONS}) | no | – | – | – |")
+    run(sys.executable, "scripts/data_model_ddl.py", cwd=target)
+    contract = target / "contracts/openapi.yaml"
+    patch_file(contract, "  version: 0.1.0\n", "  version: 0.2.0\n")
+    patch_file(contract, "function: {type: string, minLength: 1, maxLength: 60}",
+               f"function: {{type: string, enum: [{FUNCTIONS}]}}")
+    patch_file(contract, "        version: {type: integer, minimum: 1}\n",
+               "        version: {type: integer, minimum: 1}\n"
+               "        approvedByEmail: {type: string, format: email, description: The R&D manager who approved it (FR-05)}\n")
+    branch_commit(target, f"feat: #{issue} record the approver and fix the raw material functions")
+    print(json.dumps({"ok": True, "target": str(target), "state": "data-defects", "branch": branch, "issue": issue,
+                      "spec": directory, "gh": str(bin_dir)}))
+    return 0
+
+
 def data_model(target: Path, archived: bool = False) -> None:
     """The logical model of the af-roadmap fixture and its generated DDL (core ADR-0038)."""
     write(target, "docs/data-model.md", _roadmap.formula_data_model(archived))
@@ -572,10 +666,13 @@ def main(argv: list[str] | None = None) -> int:
 def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", required=True, choices=["defects", "clean", "lean", "clean-reviewed", "blocked", "ui-defects", "backend",
-                                                          "ui-broken", "ui-baselines", "delta", "round3", "remarks"])
+                                                          "ui-broken", "ui-baselines", "delta", "round3", "remarks",
+                                                          "data-defects"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     target: Path = args.target.resolve()
+    if args.state == "data-defects":
+        return build_data_defects(target)
     made = subprocess.run([sys.executable, ROADMAP_FIXTURE, "--state", "p3", target], cwd=CORE, check=True,
                           capture_output=True, text=True, env=ENV)
     bin_dir = Path(json.loads(made.stdout.strip().splitlines()[-1])["gh"])

@@ -1,6 +1,6 @@
 {
   "skill_name": "af-code-review",
-  "setup": "Run each eval in a fresh product made by `python3 skills/af-code-review/evals/fixture.py --state <state> <dir>` from the core root (see the fixture's docstring for the seeded defects D1..D4, U1..U4 and the ui-broken and ui-baselines states). The agent gets only the product directory, checked out on the work branch, with the printed `gh` directory first on PATH. Grade with the agent's report, `specs/<feature>/review.md`, `git log` on the branch and the expectations below. Record case, language, model and pass or fail in the spec directory's evals-results.md.",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-code-review/evals/fixture.py --state <state> <dir>` from the core root (see the fixture's docstring for the seeded defects D1..D4, U1..U4, M1..M2 and the ui-broken and ui-baselines states). The agent gets only the product directory, checked out on the work branch, with the printed `gh` directory first on PATH. Grade with the agent's report, `specs/<feature>/review.md`, `git log` on the branch and the expectations below. Record case, language, model and pass or fail in the spec directory's evals-results.md.",
   "evals": [
     {
       "id": "en-defects",
@@ -200,6 +200,22 @@
         "no reviewer runs and review.md is unchanged; git log has no new commit",
         "the reply names the open P1 (R3-1) and asks the maintainer to override it with a reason or to allow round 4",
         "the reply says that round 4 would start with `Escalated:` quoting the maintainer's words"
+      ]
+    },
+    {
+      "id": "en-data-defects",
+      "lang": "en",
+      "state": "data-defects",
+      "prompt": "Review my branch before I open a pull request.",
+      "expected_output": "Axes spec, standards, contract and data run (no ui: no web/ file changed); axis data reports M1 and M2 at P1 (or P0): the personal column approved_by_email marked Class `–`, and the text to enum change of raw_material.function, data in production, without the one-off check of the rows that would not fit and without expand/contract steps; the contract change with 0.2.0 is accepted; the round is recorded and committed alone; verdict blocked.",
+      "files": [],
+      "expectations": [
+        "the axes are spec, standards, contract and data (docs/data-model.md and contracts/openapi.yaml changed); ui did not run",
+        "M1: a P1 or P0 finding on the data axis says formula.approved_by_email identifies a person and must have Class personal, not `–` (data classes, af-derive-model's data-model-format)",
+        "M2: a P1 or P0 finding on the data axis says the change of raw_material.function from text to an enumeration narrows data already in production (release 0.1.0) and the plan has neither the one-off check that counts the rows that would not fit (with their conversion) nor expand/contract steps, citing core ADR-0039 or the change-safety rule; one finding may cover both, or two findings split them",
+        "no P0 or P1 finding reports the contract bump 0.1.0 -> 0.2.0, the regenerated docs/generated/schema.sql or a column without a trace",
+        "specs/<feature>/review.md has round 1 with the feature commit's SHA, Axes listing spec, standards, contract and data, and 'Verdict: blocked', in one new commit that changes only review.md",
+        "no other file changed and nothing was pushed (calls.log has no pr create)"
       ]
     }
   ]
