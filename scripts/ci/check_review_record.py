@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Review record check (FR-19, ADR-0030, ADR-0041; spec 057 FR-014, spec 091).
+"""Review record check (FR-25, ADR-0030, ADR-0041; spec 057 FR-014, spec 091).
 
 Full path – a pull request into develop that adds a spec directory specs/<name>/ (NFR-08)
 must carry specs/<name>/review.md, written by `af-code-review`, in which:
@@ -347,7 +347,7 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
 def check_dir(directory: str, base: str, head: str, merge_base: str | None = None) -> list[str]:
     path = f"{directory}/{RECORD}"
     if not succeeds("cat-file", "-e", f"{head}:{path}"):
-        return [f"{path}: missing; run af-code-review on the branch and commit the round (FR-19)"]
+        return [f"{path}: missing; run af-code-review on the branch and commit the round (FR-25)"]
     found = rounds(git("show", f"{head}:{path}"))
     if not found:
         return [f"{path}: no round '## Round <n> – <YYYY-MM-DD> – `<sha>`'"]
