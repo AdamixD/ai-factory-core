@@ -10,7 +10,8 @@ superseded-by:
 
 ## Context and Problem Statement
 Every work branch and spec directory carries a GitHub issue number (NFR-06,
-ADR-0004, ADR-0006), so one issue is already one branch and one spec. The kinds
+ADR-0004, ADR-0006), so one issue is already one branch and, on the full path,
+one spec. The kinds
 of work exist only in parts:
 
 - the product roadmap has epics `E<n>` and user stories `US-<nn>`, and issues
@@ -21,7 +22,7 @@ of work exist only in parts:
 - a bug is a defect or a requirements change (ADR-0034); a defect takes `fix/` or
   `hotfix/`;
 - work that is neither a story nor a bug (chores, decisions, change requests,
-  spikes, the P2 acceptance, the P3 derivation, core syncs) has issues too, with
+  spikes, the P2 acceptance, the P3 derivation) has issues too, with
   nothing that says what it is;
 - issues carry no type: the repository offers GitHub's default types Task, Bug
   and Feature, unused;
@@ -65,10 +66,13 @@ view on GitHub while the plan, its IDs and its checks stay in the repository.
   | Epic | a group of items of one stage or area; never worked on directly | `E<n>` | none |
   | User Story | new behaviour a user sees, from an FR; in core, a new capability of the factory for its developers | `US-<nn>` | `feat/` |
   | Bug | a defect: the code violates an FR that is not deprecated (`af-triage`) | none | `fix/`, `hotfix/` |
-  | Task | work without new user-visible behaviour or without an FR to violate: chore, refactor, documentation, a decision (ADR), a change request record, a spike, the P2 acceptance, the P3 derivation, a model change without an FR change (ADR-0039), a core sync | `T-<nn>` when it is a roadmap item | `chore/`, `refactor/`, `docs/`, `spike/`, `sync/`, or `feat/` when it adds `contracts/` or code |
+  | Task | work without new user-visible behaviour or without an FR to violate: chore, refactor, documentation, a decision (ADR), a change request record, a spike, the P2 acceptance, the P3 derivation, a model change without an FR change (ADR-0039) | `T-<nn>` when it is a roadmap item | `chore/`, `refactor/`, `docs/`, `spike/`, or `feat/` when it adds `contracts/` or code |
 
-- **One item, one issue.** One user story, bug or task is one issue, one branch
-  and one spec directory (ADR-0004). Issues are still created just in time, for
+- **One item, one issue.** One user story, bug or task is one issue and one
+  branch; on the full path also one spec directory (ADR-0004), while the lean
+  path keeps its record in the pull request (ADR-0019) and a spike is never
+  merged (ADR-0006). A core sync pull request (`sync/core-<version>`, opened by
+  the sync workflow without an issue, ADR-0006) has no type. Issues are still created just in time, for
   the nearest one to three `ready` items, after the maintainer's yes
   (ADR-0025).
 - **The epic as the parent.** When an epic becomes the current one, `af-roadmap`
@@ -161,7 +165,8 @@ view on GitHub while the plan, its IDs and its checks stay in the repository.
   sub-issues, at most 100 per parent and 8 levels
   (https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/adding-sub-issues);
   `gh` 2.103.3 has `issue create --type` and `--parent`.
-- Related: FR-14, FR-21, NFR-06, ADR-0004, ADR-0006, ADR-0008, ADR-0025,
+- Related: FR-14, FR-21, NFR-06, ADR-0004, ADR-0006, ADR-0008, ADR-0019, ADR-0025,
   ADR-0028, ADR-0034, ADR-0039.
 - Refines ADR-0025 (issues of the current epic, `T-<nn>`) and ADR-0034 (issue
   types of triage); does not supersede either.
+- Depends on ADR-0039 (pull request of issue #81), which merges first.
