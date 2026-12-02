@@ -131,7 +131,12 @@ class Base(unittest.TestCase):
     def register(self, *rows: tuple[str, str]) -> None:
         self.write("docs/requirements/requirements.md", REGISTER.format(rows="".join(fr_row(fr, status) + "\n" for fr, status in rows)))
 
-    def roadmap(self, current: str = "P1", now: str = NOW_P1, next_: str = NEXT_P1) -> None:
+    def roadmap(self, current: str = "P1", now: str = NOW_P1, next_: str = NEXT_P1, epic: bool = True) -> None:
+        if epic and now:  # the current epic heads Now, its state following its items (core ADR-0040)
+            states = [line.split("|")[5].strip() for line in now.splitlines() if line.strip()]
+            state = ("done" if all(s == "done" for s in states)
+                     else "in-progress" if any(s in ("in-progress", "done") for s in states) else "ready")
+            now = f"| E1 | Prototype v1 on mocks | – | – | {state} | #2 | – |\n" + now
         self.write("docs/roadmap.md", ROADMAP.format(current=current, table=TABLE, now=now, next=next_))
 
     def p1(self) -> None:
@@ -150,11 +155,12 @@ class Base(unittest.TestCase):
             self.write(f"{directory}/{name}", texts.get(name, f"# {name}\n"))
 
     def gh_stub(self, pr: dict | None = None, prs: int = 0, issues: int = 0, fail: str | None = None,
-                head_error: str | None = None, raw: str | None = None) -> str:
-        """A `gh` on PATH that answers the three calls of the script; returns PATH."""
+                head_error: str | None = None, raw: str | None = None, bugs: int = 0,
+                view: dict | None = None) -> str:
+        """A `gh` on PATH that answers the calls of the script; returns PATH."""
+        listed = [{"number": n, "issueType": {"name": "Bug" if n <= bugs else "Task"}} for n in range(1, issues + 1)]
         data = {"pr": pr, "prs": [{"number": n} for n in range(1, prs + 1)],
-                "issues": [{"number": n} for n in range(1, issues + 1)], "fail": fail,
-                "head_error": head_error, "raw": raw}
+                "issues": listed, "fail": fail, "head_error": head_error, "raw": raw, "view": view}
         (self.bin / "data.json").write_text(json.dumps(data), encoding="utf-8")
         stub = self.bin / "gh"
         stub.write_text(
@@ -177,6 +183,8 @@ class Base(unittest.TestCase):
             "    print(json.dumps(data['prs']))\n"
             "elif args[:2] == ['issue', 'list']:\n"
             "    print(json.dumps(data['issues']))\n"
+            "elif args[:2] == ['issue', 'view'] and data.get('view') is not None:\n"
+            "    print(json.dumps(data['view']))\n"
             "else:\n"
             "    sys.exit(2)\n",
             encoding="utf-8")
@@ -222,6 +230,26 @@ class ProductWithoutFeature(Base):
         self.assertEqual(self.runs(state), ["af-grilling"])
         self.assertIn("US-02", state["next"][0]["why"])
         self.assertEqual(state["gates"], [])
+
+    def test_epic_is_reported_and_never_ready(self) -> None:
+        self.product()
+        self.sources(1)
+        self.register(("FR-01", "accepted"), ("FR-02", "accepted"))
+        self.roadmap(now="| E1 | Prototype v1 on mocks | FR-01, FR-02 | – | ready | #2 | – |\n", epic=False,
+                     next_="| E2 | P2 acceptance | FR-01, FR-02 | E1 | planned | – | – |\n")
+        self.commit("seed")
+        state = self.state()
+        self.assertEqual(state["roadmap"]["errors"], [])
+        self.assertEqual(state["roadmap"]["ready"], [])
+        self.assertEqual(state["roadmap"]["epic"], {"id": "E1", "issue": 2, "state": "ready"})
+        self.assertEqual(self.runs(state), ["af-roadmap"])
+
+    def test_open_bugs_are_named_beside_the_next_work(self) -> None:
+        self.p1()
+        state = self.state(offline=False, path=self.gh_stub(issues=4, bugs=2))
+        self.assertEqual(state["github"]["open_bugs"], 2)
+        self.assertEqual(self.runs(state), ["af-grilling", 'gh issue list --search "type:Bug" --state open'])
+        self.assertIn("2 open bug(s)", state["next"][1]["why"])
 
     def test_no_ready_item_names_roadmap(self) -> None:
         self.product()
@@ -342,8 +370,8 @@ class FeatureSteps(Base):
     def test_pr_offline(self) -> None:
         self.review()
         state = self.assertStep("pr", ["af-pr"])
-        self.assertEqual(state["github"], {"available": False, "open_issues": None, "open_pull_requests": None,
-                                           "pull_request": None, "reason": "offline"})
+        self.assertEqual(state["github"], {"available": False, "issue": None, "open_bugs": None, "open_issues": None,
+                                           "open_pull_requests": None, "pull_request": None, "reason": "offline"})
 
     def test_pr_without_pull_request(self) -> None:
         self.review()
@@ -352,6 +380,32 @@ class FeatureSteps(Base):
         self.assertEqual(state["github"]["available"], True)
         self.assertEqual(state["github"]["open_pull_requests"], 2)
         self.assertEqual(state["github"]["open_issues"], 5)
+        self.assertEqual(state["github"]["open_bugs"], 0)
+        self.assertIsNone(state["github"]["issue"])
+
+    def test_issue_type_mismatch_is_a_gate(self) -> None:
+        self.review()
+        view = {"number": 4, "issueType": {"name": "Bug"}, "parent": {"number": 2}}
+        state = self.state(offline=False, path=self.gh_stub(view=view))
+        self.assertEqual(state["github"]["issue"], {"number": 4, "parent": 2, "type": "Bug"})
+        self.assertEqual(self.gates(state), {"issue-type-mismatch": "pr"})
+        self.assertIn("feat/ branch takes User Story or Task", state["gates"][0]["reason"])
+
+    def test_issue_parent_mismatch_is_a_gate(self) -> None:
+        self.review()
+        view = {"number": 4, "issueType": {"name": "User Story"}, "parent": None}
+        state = self.state(offline=False, path=self.gh_stub(view=view))
+        self.assertEqual(self.gates(state), {"issue-parent-mismatch": "pr"})
+        self.assertIn("current epic E1 is #2", state["gates"][0]["reason"])
+        view["parent"] = {"number": 2}
+        self.assertEqual(self.gates(self.state(offline=False, path=self.gh_stub(view=view))), {})
+
+    def test_issue_without_type_passes(self) -> None:
+        self.review()
+        view = {"number": 4, "issueType": None, "parent": None}
+        state = self.state(offline=False, path=self.gh_stub(view=view))
+        self.assertEqual(state["github"]["issue"]["type"], None)
+        self.assertEqual(self.gates(state), {})
 
     def pr(self, state: str, *conclusions: tuple[str, str]) -> dict:
         self.review()
@@ -446,8 +500,9 @@ class FeatureSteps(Base):
 
     def test_pr_list_error_makes_github_unavailable(self) -> None:
         state = self.state(offline=False, path=self.gh_stub(head_error="HTTP 502: Bad Gateway", prs=1, issues=1))
-        self.assertEqual(state["github"], {"available": False, "open_issues": None, "open_pull_requests": None,
-                                           "pull_request": None, "reason": "HTTP 502: Bad Gateway"})
+        self.assertEqual(state["github"], {"available": False, "issue": None, "open_bugs": None, "open_issues": None,
+                                           "open_pull_requests": None, "pull_request": None,
+                                           "reason": "HTTP 502: Bad Gateway"})
         self.assertEqual(state["step"], "specify")
 
     def test_no_checks_yet(self) -> None:

@@ -50,6 +50,18 @@ TASK = re.compile(r"^\s*- \[([ xX])\] ")
 FAILED = ("FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR")
 PASSED = ("SUCCESS", "NEUTRAL", "SKIPPED")
 GH_TIMEOUT = 20
+# Issue types a branch type may carry (core ADR-0040, core ADR-0043); an issue without a type
+# passes (the owner may lack it). One source for the router's gate and the later CI check.
+ALLOWED_TYPES = {
+    "feat": ("User Story", "Task"),
+    "fix": ("Bug",),
+    "hotfix": ("Bug",),
+    "chore": ("Task",),
+    "docs": ("Task",),
+    "refactor": ("Task",),
+    "spike": ("Task",),
+    "sync": ("Task",),
+}
 
 
 class NotARepository(Exception):
@@ -95,7 +107,7 @@ def read_profile() -> dict:
 def read_roadmap(profile: dict) -> tuple[dict, dict, list]:
     """(stage, roadmap facts, roadmap items); parsing and rules are those of check_roadmap.py."""
     stage = {"current": None, "done_when": None, "gate": None, "reason": None}
-    roadmap = {"due": [], "errors": [], "present": False, "ready": []}
+    roadmap = {"due": [], "epic": None, "errors": [], "present": False, "ready": []}
     if profile["kind"] == "core":
         stage["reason"] = "core has no product stages"
         return stage, roadmap, []
@@ -115,8 +127,11 @@ def read_roadmap(profile: dict) -> tuple[dict, dict, list]:
         stage["reason"] = f"Current {stage['current']!r} is not a stage of ui: {profile['ui']}"
         stage["current"] = None
     items, _ = roadmap_rules.parse_items(found)
+    epic = roadmap_rules.current_epic(items)
+    if epic:
+        roadmap["epic"] = {"id": epic.id, "issue": epic.issue, "state": epic.state}
     for item in items:
-        if item.horizon == "Now" and item.state == "ready":
+        if item.horizon == "Now" and item.state == "ready" and not roadmap_rules.is_epic(item):
             roadmap["ready"].append({"id": item.id, "issue": item.issue})
         decide = roadmap_rules.DECIDE_AT.search(item.notes)
         if (item.state == "needs-clarification" and decide and stage["current"]
@@ -257,7 +272,8 @@ def read_review(path: Path, base: str) -> dict:
 
 
 def read_github(branch: dict, offline: bool) -> dict:
-    github = {"available": False, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": None}
+    github = {"available": False, "issue": None, "open_bugs": None, "open_issues": None, "open_pull_requests": None,
+              "pull_request": None, "reason": None}
     if offline:
         github["reason"] = "offline"
         return github
@@ -267,20 +283,32 @@ def read_github(branch: dict, offline: bool) -> dict:
 
     try:
         prs = gh("pr", "list", "--state", "open", "--json", "number", "--limit", "200")
-        issues = gh("issue", "list", "--state", "open", "--json", "number", "--limit", "200")
+        issues = gh("issue", "list", "--state", "open", "--json", "number,issueType", "--limit", "200")
+        typed = issues.returncode == 0
+        if not typed:  # a gh without issue types: count issues, leave open_bugs unknown
+            issues = gh("issue", "list", "--state", "open", "--json", "number", "--limit", "200")
         for result in (prs, issues):
             if result.returncode != 0:
                 github["reason"] = first_line(result.stderr) or f"gh exited with {result.returncode}"
                 return github
         github["open_pull_requests"] = len(json.loads(prs.stdout or "[]"))
-        github["open_issues"] = len(json.loads(issues.stdout or "[]"))
+        listed_issues = json.loads(issues.stdout or "[]")
+        github["open_issues"] = len(listed_issues)
+        if typed:
+            github["open_bugs"] = sum(1 for issue in listed_issues if type_name(issue) == "Bug")
+        if typed and branch["issue"]:
+            viewed = gh("issue", "view", str(branch["issue"]), "--json", "number,issueType,parent")
+            if viewed.returncode == 0:
+                data = json.loads(viewed.stdout or "{}")
+                parent = data.get("parent") or {}
+                github["issue"] = {"number": branch["issue"], "parent": parent.get("number"), "type": type_name(data)}
         if branch["name"] and branch["name"] not in PROTECTED:
             # the branch's latest pull request in any state; an empty list means none (no message parsing)
             found = gh("pr", "list", "--head", branch["name"], "--state", "all", "--limit", "1",
                        "--json", "number,state,statusCheckRollup")
             if found.returncode != 0:
                 github["reason"] = first_line(found.stderr) or f"gh exited with {found.returncode}"
-                github["open_issues"] = github["open_pull_requests"] = None
+                github["open_issues"] = github["open_pull_requests"] = github["open_bugs"] = github["issue"] = None
                 return github
             listed = json.loads(found.stdout or "[]")
             if listed:
@@ -298,6 +326,10 @@ def read_github(branch: dict, offline: bool) -> dict:
         return github
     github["available"] = True
     return github
+
+
+def type_name(issue: dict) -> str | None:
+    return (issue.get("issueType") or {}).get("name")
 
 
 def first_line(text: str) -> str:
@@ -342,6 +374,7 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
             gates.append(gate("not-in-roadmap", "specify", "there is no docs/roadmap.md: plan the feature with af-roadmap first"))
         elif branch["issue"] not in {item.issue for item in items}:
             gates.append(gate("not-in-roadmap", "specify", f"issue #{branch['issue']} is in no roadmap item; plan it with af-roadmap first"))
+    gates += issue_gates(state, items)
     if feature and feature["artefacts"]["tasks"] and feature["tasks"]["total"] and feature["tasks"]["done"] == feature["tasks"]["total"]:
         review = feature["review"]
         if not review or not review["covers_head"]:
@@ -352,6 +385,26 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
     if pull and pull["state"] == "open" and pull["checks"] == "failure":
         gates.append(gate("checks-failing", "merge", f"checks of pull request #{pull['number']} fail"))
     return sorted(gates, key=lambda g: g["id"])
+
+
+def issue_gates(state: dict, items: list) -> list[dict]:
+    """The branch issue's type and parent against its branch and the current epic (core ADR-0040)."""
+    branch, issue = state["branch"], state["github"]["issue"]
+    if not issue or not issue["type"]:
+        return []
+    gates: list[dict] = []
+    allowed = ALLOWED_TYPES.get(branch["type"] or "", ())
+    if allowed and issue["type"] not in allowed:
+        gates.append(gate("issue-type-mismatch", "pr", f"issue #{issue['number']} has type {issue['type']}; a "
+                          f"{branch['type']}/ branch takes {' or '.join(allowed)} (gh issue edit {issue['number']} --type …)"))
+    if state["profile"]["kind"] == "product":
+        epic = roadmap_rules.current_epic(items)
+        item = next((i for i in items if i.horizon == "Now" and i.issue == issue["number"] and not roadmap_rules.is_epic(i)), None)
+        if epic and epic.issue and item and issue["parent"] != epic.issue:
+            found = f"#{issue['parent']}" if issue["parent"] else "none"
+            gates.append(gate("issue-parent-mismatch", "pr", f"issue #{issue['number']} ({item.id}) has parent {found}; the "
+                              f"current epic {epic.id} is #{epic.issue} (gh issue edit {issue['number']} --parent {epic.issue})"))
+    return gates
 
 
 def compute_step(state: dict, context: BranchContext) -> tuple[str, list[dict]]:
@@ -411,7 +464,7 @@ def start_work(state: dict) -> list[dict]:
     """Next step on develop or main: by the profile and the product's evidence."""
     profile, sources, roadmap, requirements = state["profile"], state["sources"], state["roadmap"], state["requirements"]
     if profile["kind"] == "core":
-        return [step("af-grilling", "no feature in progress: pick an open issue and grill it at feature level")]
+        return [step("af-grilling", "no feature in progress: pick an open issue and grill it at feature level")] + bugs_step(state)
     if sources["incoming"]:
         return [step("af-intake", "archive the files in docs/sources/incoming/ before new work")]
     if not roadmap["present"]:
@@ -430,8 +483,17 @@ def start_work(state: dict) -> list[dict]:
     if roadmap["ready"]:
         first = roadmap["ready"][0]
         issue = f" (issue #{first['issue']})" if first["issue"] else " (no issue yet: af-roadmap proposes one)"
-        return [step("af-grilling", f"feature level for {first['id']}{issue}, the first ready item")]
-    return [step("af-roadmap", f"no ready item: refresh the plan or pass the gate ({state['stage']['gate'] or 'see Stage'})")]
+        return [step("af-grilling", f"feature level for {first['id']}{issue}, the first ready item")] + bugs_step(state)
+    return [step("af-roadmap", f"no ready item: refresh the plan or pass the gate ({state['stage']['gate'] or 'see Stage'})")] + bugs_step(state)
+
+
+def bugs_step(state: dict) -> list[dict]:
+    """Open bugs, named beside the next work; the maintainer decides which goes first."""
+    count = state["github"]["open_bugs"]
+    if not count:
+        return []
+    return [step('gh issue list --search "type:Bug" --state open',
+                 f"{count} open bug(s): decide whether one goes before the next item (fix/ branch, af-triage hand-over)")]
 
 
 # --- output ----------------------------------------------------------------
