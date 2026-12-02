@@ -58,6 +58,7 @@ behind_by() { gh api "repos/$repo/compare/$1...$2" --jq .behind_by; }
 # that a newer run of the same name supersedes (a newer event on the same commit, such as an
 # edited description, cancels the older review run, ADR-0041). Every other run counts, also
 # when another check shares its name. Tested by scripts/tests/test_checks_state.sh.
+# shellcheck disable=SC2016  # $runs and $c are jq variables
 CHECK_RUNS_JQ='.check_runs as $runs | $runs[] | . as $c | select($c.conclusion != "cancelled" or ([$runs[] | select(.name == $c.name and .id > $c.id)] | length) == 0) | "\(.status)\t\(.conclusion // "none")\t\(.name)"'
 
 # Summarise check runs of one commit: prints "none", "pending", "failure <names>" or "success".

@@ -12,7 +12,7 @@ failures=0
 pass() { echo "ok   - $1"; }
 fail() { echo "FAIL - $1"; failures=$((failures + 1)); }
 
-[ -n "$filter" ] && pass "filter found in merge-pr.sh" || fail "no CHECK_RUNS_JQ line in merge-pr.sh"
+if [ -n "$filter" ]; then pass "filter found in merge-pr.sh"; else fail "no CHECK_RUNS_JQ line in merge-pr.sh"; fi
 runs='{"check_runs": [
   {"id": 11, "name": "Review record", "status": "completed", "conclusion": "cancelled"},
   {"id": 12, "name": "Review summary", "status": "completed", "conclusion": "cancelled"},
@@ -26,4 +26,4 @@ out="$(jq -r "$filter" <<< "$runs" | sort)"
 expected="$(printf 'completed\tcancelled\tLint\ncompleted\tfailure\tInit smoke\ncompleted\tfailure\ttest\ncompleted\tsuccess\tReview record\ncompleted\tsuccess\ttest\nin_progress\tnone\tReview summary' | sort)"
 if [ "$out" = "$expected" ]; then pass "superseded cancelled runs dropped; failures and a lone cancelled run kept"; else fail "unexpected: $out"; fi
 
-[ "$failures" -eq 0 ] && echo "all cases passed" || { echo "$failures case(s) failed"; exit 1; }
+if [ "$failures" -eq 0 ]; then echo "all cases passed"; else echo "$failures case(s) failed"; exit 1; fi
