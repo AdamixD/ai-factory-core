@@ -70,8 +70,10 @@ Chosen option: 1, by the maintainer on 2026-12-02 (issue #96).
   head; the branch script refuses `--type sync`.
 - `scripts/tests/test_pre_push.sh`: creating `develop` and `main` on an empty remote
   passes; every later push to them is refused.
-- Init smoke: a new product contains `docs/runbooks/bootstrap.md`, and the router
-  reports step `bootstrap` until it has a commit and the remote `origin`.
+- `generator/tests/test_init.py`: `factory init` writes `docs/runbooks/bootstrap.md`
+  and names it in its final message; `scripts/tests/test_factory_status.py`: the
+  router reports step `bootstrap` until a product has a commit and the remote
+  `origin`.
 
 ## Pros and Cons of the Options
 

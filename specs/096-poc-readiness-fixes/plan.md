@@ -5,9 +5,11 @@
 ## Summary
 
 Nine small fixes in the files a product receives (skills, managed scripts, the hook, templates,
-presets) and in core's ADRs. Code changes come with tests; text changes with a check or a `grep`.
-No new FR or ADR: the decisions are in the spec's Clarifications; ADR-0019, ADR-0006 and
-ADR-0001 get notes in "More Information", as ADR-0006 already has.
+presets) and in core's ADRs. Code changes come with tests; text changes with a check or a test
+(`test_poc_readiness_texts.py`). No new FR. The two decisions that change accepted rules (no
+`sync/` exemption; the bootstrap push) are recorded in ADR-0042 (`proposed`, after review round
+1), which ADR-0002, ADR-0019 and ADR-0031 link to; ADR-0006 and ADR-0001 get notes that only
+point at later accepted decisions, as ADR-0006 already has.
 
 ## Technical Context
 
@@ -26,7 +28,7 @@ template smoke in CI.
 | IV. No fork of Spec Kit | Pass – presets and the extension are reinstalled from source, nothing installed is edited by hand |
 | V. One source, two agents | Pass – `skills/` and `agents/` edited, `.claude/` regenerated |
 | VI. Guardrails are checks | Pass – the citation rule gets a test in CI |
-| VII. Decisions are recorded | Pass – maintainer decisions in Clarifications, notes in ADR-0019 / 0006 / 0001 |
+| VII. Decisions are recorded | Pass – ADR-0042 (`proposed`) records the changed rules; notes in ADR-0006 / 0001 only point at later ADRs |
 | VIII. English | Pass |
 
 ## Design
@@ -50,11 +52,12 @@ template smoke in CI.
    `python3 scripts/factory_status.py --json --offline`; the rule itself stays only in
    `skills/af-factory/references/status.md`.
 4. **C-3 / E-2 bootstrap.**
-   - Runbook `stacks/common/template/docs/runbooks/bootstrap.md` (copied once by init): first
-     commit on `develop`, `git branch main`, `gh repo create <owner>/ai-factory-<product>
-     --private --source . --remote origin` by the maintainer, `git push -u origin develop main`
-     (the hook allows creation), default branch `develop`, `git fetch origin`, then check that
-     CI on `develop` is green (the merge train needs a green base), then the router.
+   - Runbook `stacks/common/template/docs/runbooks/bootstrap.md` (copied once by init), run
+     by the maintainer: an empty private GitHub repository as `origin`, a bootstrap issue, the
+     first commit `chore: #<n> …` on `develop` (GR-GIT-001), `git branch main`,
+     `git push -u origin develop main` (the hook allows creation, ADR-0042), default branch
+     `develop`, close the issue, then check that CI on `develop` is green (the merge train
+     needs a green base), then the router.
    - `scripts/hooks/pre-push`: a push whose remote SHA is all zeros and local SHA is not
      (creation) passes for `develop` / `main`; update and deletion are refused as before. Tests
      in `scripts/tests/test_pre_push.sh`.
@@ -67,9 +70,9 @@ template smoke in CI.
    `check_review_record.py` and `check_catalogue_changes.py` (constants, docstrings, help);
    tests that expected the skip now expect the check to run. Remove `sync` from `TYPES` in
    `create-feature-branch.sh` and from the extension command; bump the extension version and
-   reinstall it. `docs/tech.md` (CI table) and ADR-0019 "More Information" note: until product
-   sync (F2.3) no check skips `sync/`; F2.3 brings a skip back only for a diff limited to managed
-   files (issue #96). The router keeps step `sync` for F2.3 branches.
+   reinstall it. `docs/tech.md` and the react sections describe it; ADR-0042 records it and
+   ADR-0019 and ADR-0031 link to it; F2.3 brings a skip back only for a diff limited to managed
+   files. The router keeps step `sync` for F2.3 branches.
 6. **D-1 citations.** In `skills/**` (except `evals/`) and `agents/*.md`: prose citations of
    core IDs get `core ` (`core FR-21`, `core ADR-0034`, `core NFR-08`, `core spec 061`,
    `core spec 057 FR-003`); constitution principles are cited by name ("the constitution's

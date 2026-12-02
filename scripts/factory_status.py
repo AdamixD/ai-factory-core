@@ -359,7 +359,7 @@ def compute_step(state: dict, context: BranchContext) -> tuple[str, list[dict]]:
     if state["profile"]["kind"] == "product" and (branch["head"] is None or not branch["origin"]):
         missing = "no commit yet" if branch["head"] is None else "no remote origin"
         return "bootstrap", [step(BOOTSTRAP.as_posix(), f"{missing}: the maintainer follows this runbook once (the GitHub "
-                                  "repository, the first commit, main, the first push) before any other step")]
+                                  "repository, a bootstrap issue, the first commit, main, the first push) before any other step")]
     if branch["name"] in PROTECTED:
         return "no-feature", start_work(state)
     if branch["type"] is None:
