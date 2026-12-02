@@ -172,7 +172,7 @@ jobs:
           assert state["stage"]["current"] is None and state["stage"]["reason"] == "no docs/roadmap.md", state["stage"]
           assert state["branch"]["path"] == "lean", state["branch"]
           assert state["step"] == "lean" and state["next"][0]["run"] == "af-pr", (state["step"], state["next"])
-          assert state["github"] == {"available": False, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline"}
+          assert state["github"] == {"available": False, "issue": None, "open_bugs": None, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline"}
           PY
           test -z "$(git status --porcelain)"
       - name: The product has its constitution, the Sources section and bundle ai-factory (ADR-0027)

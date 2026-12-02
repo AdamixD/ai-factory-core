@@ -88,5 +88,4 @@ feature grilling when it starts, not from the roadmap.
    (usually `af-grilling` at feature level for the first `ready` item;
    `af-prototype` for the P2 acceptance task). The roadmap change goes in a
    `docs/` pull request (lean path), together with the requirement change that
-   caused it. Done when the maintainer has the
-   stage, the gate and the next step.
+   caused it. Done when the maintainer has the stage, the gate and the next step.
