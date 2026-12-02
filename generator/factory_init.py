@@ -69,8 +69,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  - {error}")
         return 1
     print(f"[ok] factory init: {target}")
-    print("Next: the maintainer follows docs/runbooks/bootstrap.md in the product (first commit on")
-    print("develop, main, the GitHub repository, the first push, the default branch).")
+    print("Next: the maintainer follows docs/runbooks/bootstrap.md in the product (the GitHub")
+    print("repository, a bootstrap issue, the first commit, main, the first push, the default branch).")
     return 0
 
 

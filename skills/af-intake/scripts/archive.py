@@ -27,7 +27,7 @@ from pathlib import Path
 SOURCES = Path("docs/sources")
 REGISTER = SOURCES / "README.md"
 INCOMING = SOURCES / "incoming"
-ROW = re.compile(r"^\| (SRC-(\d{2,})) \| v(\d+) \| ([^|]*) \| (SRC-\d{2,}-[a-z0-9-]+)/v\d+/[^|]+ \|")
+ROW = re.compile(r"^\| (SRC-(\d{2,})) \| v(\d+) \| ([^|]*) \| (SRC-\d{2,}-[a-z0-9-]+)/v\d+/[^|]+ \| [^|]* \| ([^|]*) \|")
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
@@ -72,8 +72,8 @@ def main(argv: list[str] | None = None) -> int:
     lines = register.read_text(encoding="utf-8").splitlines()
     rows = [(i, m) for i, line in enumerate(lines) if (m := ROW.match(line))]
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
-    for i, m in rows:
-        if lines[i].split(" | ")[5] == digest:
+    for _, m in rows:
+        if m.group(6).strip() == digest:
             return refuse(f"{args.file} is already archived as {m.group(1)}@v{m.group(3)} (same SHA-256)")
     if args.new_version_of:
         mine = [(i, m) for i, m in rows if m.group(1) == args.new_version_of]

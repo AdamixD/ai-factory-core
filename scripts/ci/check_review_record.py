@@ -15,7 +15,7 @@ path, NFR-08) must carry the review record specs/<name>/review.md written by
 
 A pull request that adds no spec directory (the lean path) passes; pull requests
 into another branch (main) are skipped, as in the spec artefacts check, and a sync/
-head is checked like any other (issue #96).
+head is checked like any other (core ADR-0042).
 
 Usage: check_review_record.py --base REV [--head REV] [--target-branch NAME] [--head-branch NAME]
 Exit code 0 = ok, 1 = problems found, 2 = usage or git error. Standard library only.

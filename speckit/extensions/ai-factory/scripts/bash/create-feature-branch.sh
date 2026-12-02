@@ -11,7 +11,7 @@
 set -euo pipefail
 
 # No `sync`: product sync (F2.3) creates its own branches; until then a sync/ head
-# gets no exemption from CI (issue #96).
+# gets no exemption from CI (core ADR-0042).
 TYPES="feat fix chore docs refactor spike hotfix"
 TYPE="" ISSUE="" SLUG="" BASE="" JSON=false DRY_RUN=false
 

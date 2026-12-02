@@ -147,9 +147,5 @@ built through the full path, together with:
 - Related: constitution I and VI; FR-04 (router), FR-05 (grilling); NFR-07
   (pull request titles); roadmap F1.4.
 - Decided in a grilling session with the maintainer and accepted on 2026-11-29.
-- Note 2026-12-02 (issue #96, maintainer's decision): until product sync (F2.3)
-  exists, no check skips a `sync/` head – `Spec artefacts`, `Review record` and
-  `Catalogue` check it like any other branch, and the branch script no longer
-  creates `sync/` branches, because the name alone switched the full path off.
-  F2.3 brings the exception back only for a diff limited to managed files.
-  The skip of release pull requests (`develop → main`) is unchanged.
+- Refined by ADR-0042 (proposed 2026-12-02, issue #96): the skip of sync pull
+  requests in Enforcement and Confirmation.

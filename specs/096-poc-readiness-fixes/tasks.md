@@ -35,4 +35,5 @@
 ## Finish
 
 - [x] T016 Regenerate `.claude/` (`factory_sync.py`) and run every check in `AGENTS.md`, init and template smoke where possible (SC-001, SC-002)
+- [x] T018 Review round 1: ADR-0042 (proposed) instead of the ADR-0019 note, GR-GIT-004 exception, runbook with a bootstrap issue, react sections, init message and text tests (`test_poc_readiness_texts.py`), constitution header, `branch.origin`, `ROW` hash
 - [ ] T017 Review with `af-code-review` (record in `review.md`); then `af-pr`

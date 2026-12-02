@@ -30,7 +30,7 @@
   feat/42-formula-versions
   ```
 
-- GR-GIT-004 MUST: Changes reach `main` and `develop` only through a merged pull request.
+- GR-GIT-004 MUST: Changes reach `main` and `develop` only through a merged pull request. The one exception is their creation: the first push of a new repository creates both (`docs/runbooks/bootstrap.md`, core ADR-0042); the `pre-push` hook refuses every later push to them.
 
   ```bash
   # Incorrect

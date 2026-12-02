@@ -18,7 +18,7 @@ its definition, and a change of meaning bumps `schema`.
 | `roadmap` | `present`; `errors` (the messages of `check_roadmap.py`); `ready` (Now items in state `ready`: `id`, `issue` number or `null`); `due` (`needs-clarification` items whose `decide-at` stage is at or before Current: `id`, `decide_at`) |
 | `sources` | `registered` (rows of `docs/sources/README.md`), `incoming` (paths under `docs/sources/incoming/`); `null` in core |
 | `requirements` | `accepted` (FR rows `accepted`, `implemented` or `verified`), `proposed` (FR rows) |
-| `branch` | `name` (`null` when detached), `type` and `issue` from `<type>/<issue>-<slug>` (else `null`), `base` (`develop`; `main` for `hotfix`), `head` (short SHA, `null` before the first commit), `uncommitted` (lines of `git status --porcelain`), `changed` (the number of paths the branch's commits change against the merge base) and `path`: `lean` when every such path is under `docs/` (a `docs/` branch without commits yet too), else `full` – the rule of CI `Spec artefacts` (`classify` in `check_spec_artifacts.py`, core ADR-0019); uncommitted files never change `path`; `changed` and `path` are `null` for `spike`, `sync`, without a work branch, and when the base branch or its merge base with HEAD is not available locally |
+| `branch` | `name` (`null` when detached), `type` and `issue` from `<type>/<issue>-<slug>` (else `null`), `base` (`develop`; `main` for `hotfix`), `head` (short SHA, `null` before the first commit), `origin` (`true` when the remote `origin` exists), `uncommitted` (lines of `git status --porcelain`), `changed` (the number of paths the branch's commits change against the merge base) and `path`: `lean` when every such path is under `docs/` (a `docs/` branch without commits yet too), else `full` – the rule of CI `Spec artefacts` (`classify` in `check_spec_artifacts.py`, core ADR-0019); uncommitted files never change `path`; `changed` and `path` are `null` for `spike`, `sync`, without a work branch, and when the base branch or its merge base with HEAD is not available locally |
 | `feature` | `null`, or for a branch whose `path` is `full` with a new spec directory – one the branch's commits add (what CI `Spec artefacts` sees) or one in the working tree that is not on the merge base, whatever its name; the first in sorted order when there are several – read from the working tree, so files just written count: `directory`; `artefacts` (`spec`, `plan`, `tasks`, `review`: booleans); `tasks` (`done`, `total` checkboxes of `tasks.md`); `review` (`null` without `review.md`, else `round`, `covers_head`, `blocking`: IDs of open P0/P1 findings of the last round) |
 | `step` | see Steps |
 | `next` | ordered list of `{"run", "why"}`: a skill (`af-*`), a Spec Kit command (`speckit-*`), a shell command, or for step `bootstrap` the runbook the maintainer follows, and one sentence |
@@ -36,7 +36,7 @@ the changed paths do (core ADR-0019).
 
 | `step` | When | `next` |
 |---|---|---|
-| `bootstrap` | a product without a commit or without the remote `origin` | `docs/runbooks/bootstrap.md`, which the maintainer follows once |
+| `bootstrap` | a product without a commit (`branch.head` is `null`) or without the remote `origin` (`branch.origin` is `false`) | `docs/runbooks/bootstrap.md`, which the maintainer follows once |
 | `no-feature` | on `develop` or `main` | by evidence, below |
 | `no-feature` | detached, or a branch outside `<type>/<issue>-<slug>` | `speckit-specify` (its hook creates the branch) |
 | `spike` | `spike/` | `af-adr`, `af-requirements` (never merged) |

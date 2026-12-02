@@ -116,5 +116,5 @@ CODEOWNERS on files managed by core.
   - semantic-release on `main`: deferred until core has releases (ADR-0018,
     `docs/roadmap.md`);
   - `sync/core-<version>`: no check skips a `sync/` branch until product sync
-    (F2.3; note in ADR-0019, issue #96).
+    (ADR-0042, proposed).
 - Related: ADR-0009 (AI attribution in commits).

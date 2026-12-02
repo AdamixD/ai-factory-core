@@ -161,7 +161,8 @@ def read_branch() -> tuple[dict, BranchContext]:
     symbolic = subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], capture_output=True, text=True)
     name = symbolic.stdout.strip() if symbolic.returncode == 0 else None  # None: detached
     head = git("rev-parse", "--short", "HEAD") if git_ok("rev-parse", "--verify", "--quiet", "HEAD") else None
-    branch = {"base": None, "changed": None, "head": head, "issue": None, "name": name, "path": None, "type": None,
+    branch = {"base": None, "changed": None, "head": head, "issue": None, "name": name,
+              "origin": git_ok("remote", "get-url", "origin"), "path": None, "type": None,
               "uncommitted": len([line for line in git("status", "--porcelain").splitlines() if line])}
     context = BranchContext()
     match = BRANCH.match(name or "")
@@ -355,10 +356,10 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
 
 def compute_step(state: dict, context: BranchContext) -> tuple[str, list[dict]]:
     branch, feature, github = state["branch"], state["feature"], state["github"]
-    if state["profile"]["kind"] == "product" and (branch["head"] is None or not git_ok("remote", "get-url", "origin")):
+    if state["profile"]["kind"] == "product" and (branch["head"] is None or not branch["origin"]):
         missing = "no commit yet" if branch["head"] is None else "no remote origin"
-        return "bootstrap", [step(BOOTSTRAP.as_posix(), f"{missing}: the maintainer follows this runbook once (first commit "
-                                  "on develop, main, the GitHub repository, the first push) before any other step")]
+        return "bootstrap", [step(BOOTSTRAP.as_posix(), f"{missing}: the maintainer follows this runbook once (the GitHub "
+                                  "repository, the first commit, main, the first push) before any other step")]
     if branch["name"] in PROTECTED:
         return "no-feature", start_work(state)
     if branch["type"] is None:

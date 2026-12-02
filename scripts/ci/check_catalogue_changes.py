@@ -28,7 +28,7 @@ configuration (dependencies) is left to review (ADR-0031).
 
 Changing the files and the lock together does not help, and no branch name exempts a pull
 request: updates from core will arrive through product sync (F2.3, ADR-0021), which brings
-its own exception (issue #96). A release pull request from `develop` into `main` is
+its own exception (core ADR-0042). A release pull request from `develop` into `main` is
 skipped: its changes were checked on their way into develop. The protected paths are fixed
 here, not read from a file the pull request could change; product CI runs this script as it
 is at the merge base.

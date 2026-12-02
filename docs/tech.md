@@ -99,7 +99,7 @@ fails while it differs.
   base) fails a pull request that changes the catalogue, the tokens, the lock or
   their checks, or changes the npm scripts (`lint` runs ESLint with `--no-inline-config` and
   `-c eslint.config.js`, so no comment or nested configuration switches a rule off); no branch name exempts a pull request until product
-  sync (F2.3) brings its own exception (issue #96); a release from `develop`
+  sync (F2.3) brings its own exception (ADR-0042); a release from `develop`
   into `main` is skipped; a hotfix into `main` is checked.
 - The lock hashes bytes: core's `.gitattributes` keeps `stacks/react/catalogue/` and the
   products' common `.gitattributes` keeps the catalogue files in LF on every platform
@@ -226,8 +226,9 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
 4. Run `factory sync` with core as source and the product as target.
 5. `git init -b develop`, `core.hooksPath scripts/hooks`; no commit. The maintainer
    then follows the product's `docs/runbooks/bootstrap.md` (from the common
-   template): first commit, `main`, the GitHub repository, the first push (the
-   `pre-push` hook lets it create `develop` and `main`), the default branch; the
+   template): the GitHub repository, a bootstrap issue, the first commit, `main`,
+   the first push (the `pre-push` hook lets it create `develop` and `main`,
+   ADR-0042), the default branch; the
    router reports step `bootstrap` until a product has a commit and the remote
    `origin`.
 
@@ -359,7 +360,7 @@ paths) and applies ADR-0019:
 
 Pull requests into `main` (releases, the second half of a hotfix) are skipped; a
 `sync/` head is checked like any other until product sync (F2.3) defines its
-exception, limited to managed files (issue #96, note in ADR-0019). Clarify and analyze leave no file of their own, so
+exception, limited to managed files (ADR-0042). Clarify and analyze leave no file of their own, so
 review checks that they ran. The check does not compare the spec directory's name
 with the branch's issue number: the core extension's script names it (NFR-06).
 
@@ -391,7 +392,7 @@ maintainability; P3 nit.
   commits, commits of the base and commits that change nothing but `review.md`;
   no open P0 or P1 in the last round; every override has a reason. No new spec
   directory: pass. Like `Spec artefacts`, it skips `main` targets (not `sync/`
-  heads, issue #96). It proves that a review was recorded, not its quality (ADR-0010 L4).
+  heads, ADR-0042). It proves that a review was recorded, not its quality (ADR-0010 L4).
 - **`af-pr`**: path, title (NFR-07), description drafted from
   `.github/pull_request_template.md` (products get their copy from the common
   template) before the review, so a lean review checks it against the diff; review

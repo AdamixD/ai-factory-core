@@ -8,7 +8,7 @@ immutable. The spec.md of a new spec directory has a non-empty `## Sources`
 section: a table row other than the template placeholder, or a line
 `None – <reason>` (ADR-0027). Pull requests into another branch (main) are
 skipped. A sync/ head is checked like any other until product sync (F2.3) defines
-its exception (issue #96).
+its exception (core ADR-0042).
 
 Changed paths come from `git diff --name-only --no-renames <merge base> <head>`,
 so a rename counts at its old and its new path.

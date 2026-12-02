@@ -31,6 +31,14 @@ FR-04, FR-12, FR-22, NFR-08, NFR-09; ADR-0002, ADR-0006, ADR-0019, ADR-0023, ADR
   on a remote that does not have them yet; updates and deletions stay refused. Claude Code's
   deny rules for agents stay.
 
+### Session 2026-12-02 (maintainer, after review round 1)
+
+- Q: Both decisions change accepted rules (ADR-0019, ADR-0031; ADR-0002 and GR-GIT-004),
+  and constitution VII forbids rewriting an ADR. How are they recorded? → A: One new
+  ADR-0042 (`proposed`) in this pull request, which refines ADR-0002, ADR-0019 and ADR-0031;
+  GR-GIT-004 names the bootstrap exception; the pull request merges after the maintainer
+  accepts ADR-0042.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The router never loops and agrees with CI (Priority: P1)
@@ -163,10 +171,11 @@ template; template smoke.
   router MUST report step `bootstrap` for a product without a commit or without `origin`, and
   `factory_init.py` MUST name the runbook.
 - **FR-005** (E-2): `pre-push` MUST allow creating `develop` or `main` on a remote that lacks them
-  and MUST still refuse updating or deleting them.
+  and MUST still refuse updating or deleting them; ADR-0042 and GR-GIT-004 MUST record this
+  exception, and the runbook's first commit MUST carry a bootstrap issue number (GR-GIT-001).
 - **FR-006** (E-1): CI `Spec artefacts`, `Review record` and `Catalogue` MUST NOT skip a `sync/`
-  head; the branch script and its command MUST NOT offer type `sync`; ADR-0019 MUST note the
-  change.
+  head; the branch script and its command MUST NOT offer type `sync`; ADR-0042 MUST record the
+  decision and ADR-0019 and ADR-0031 MUST link to it.
 - **FR-007** (D-1): every skill and agent source MUST cite core requirements, ADRs and specs with
   the prefix `core` and constitution principles by name; a CI check MUST enforce it outside code
   spans and fenced blocks.

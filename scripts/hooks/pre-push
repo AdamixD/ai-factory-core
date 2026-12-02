@@ -4,7 +4,7 @@
 # Changes reach main and develop only through pull requests merged with
 # scripts/merge-pr.sh (skill af-merge). Creating main or develop on a remote
 # that does not have it yet is allowed: the first push of a new product
-# (docs/runbooks/bootstrap.md) has no pull request to go through.
+# (docs/runbooks/bootstrap.md) has no pull request to go through (core ADR-0042).
 set -euo pipefail
 
 protected_re='^refs/heads/(main|develop)$'

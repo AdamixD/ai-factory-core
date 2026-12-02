@@ -1,7 +1,7 @@
 <!--
 Sync Impact Report
-- Version: 1.0.0 (written by `factory init` from the ai-factory-core preset
-  `ai-factory-base` 0.1.1)
+- Version: 1.1.0 (written by `factory init` from the ai-factory-core preset
+  `ai-factory-base` 0.1.2; 1.1.0 adds the stage exception of VI)
 - Amend with /speckit-constitution in a pull request; core's later changes arrive
   in the preset's `constitution-template` and are applied the same way.
 -->
