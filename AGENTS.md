@@ -68,8 +68,12 @@ through `af-triage` (ADR-0034).
   `.claude/settings.json`; other agents and terminals run
   `export SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python` in the repository root.
 - Before a pull request, review the branch with `af-code-review` (axes, one
-  `af-reviewer` per axis; full path: the round in `specs/<feature>/review.md`,
-  CI `Review record`, FR-19, ADR-0030) and prepare the pull request with `af-pr`.
+  `af-reviewer` per axis; full path: the round in `specs/<feature>/review.md`;
+  lean path: the line `Review: round <n> at <sha>, verdict <verdict>` in the
+  description; CI `Review record` and the `Review summary` comment, FR-19, ADR-0030,
+  ADR-0041) and prepare the pull request with `af-pr`. Round 1 reviews the whole
+  branch, later rounds only the delta; a passing round ends the review, and after
+  round 3 the maintainer decides.
   A change to the catalogue, the template's UI files or `design/` gets axis `ui` on
   screenshots, and a visual change needs new baselines from CI or the pinned container
   (`docs/runbooks/visual-baselines.md`, FR-24, ADR-0037). Override reasons are quoted

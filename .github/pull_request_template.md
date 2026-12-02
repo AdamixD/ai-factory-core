@@ -19,4 +19,6 @@ Spec: `specs/<NNN>-<slug>/` (full path) or lean path
 <!-- Grilling questions and answers (Q → A); required when requirements change. "None" otherwise. -->
 
 ## How it was checked
-<!-- Commands run and their result. -->
+<!-- Commands run and their result. Lean path: end with the line
+`Review: round <n> at <sha>, verdict <verdict>` written by af-code-review; CI `Review record`
+reads it (ADR-0041). -->

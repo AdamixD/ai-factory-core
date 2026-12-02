@@ -23,6 +23,7 @@ git remote add origin "$work/remote.git"
 mkdir -p docs/requirements docs/adr
 cp "$repo_root/.gitattributes" .gitattributes
 cp "$repo_root/$REQ" "$REQ"
+cp "$repo_root/docs/requirements/changes.md" docs/requirements/changes.md  # change requests the register cites
 cp "$repo_root"/docs/adr/*.md docs/adr/
 echo "seed" > notes.txt
 git add -A && git commit -q -m "chore: seed"

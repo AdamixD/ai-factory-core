@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Review summary: the review comment of a pull request (ADR-0041, spec 091).
+
+Renders the review of a pull request – the record specs/<feature>/review.md on the full path,
+the review line of the description (environment variable PR_BODY) on the lean path – into one
+comment marked `<!-- af-review -->`. The same inputs give the same text. With --post the
+comment is created, or edited in place when the pull request already has one (`gh api`).
+
+The review is advisory (ADR-0010 L4): the comment says "AI review (advisory)" and
+"gate passed" or "gate failed", never that the change is approved.
+
+Usage: review_summary.py --base REV [--head REV] [--gate success|failure|...]
+                         [--repo OWNER/NAME] [--server-url URL] [--post --pr N]
+Exit code 0 = ok, 1 = posting failed, 2 = usage or git error. Standard library only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_review_record as record  # noqa: E402
+
+MARKER = "<!-- af-review -->"
+TITLE = "### AI review (advisory)"
+BOT = "github-actions[bot]"  # the author of the comment this job edits
+FOOTER = ("_The AI review is advisory (ADR-0010, ADR-0041): it judges what CI cannot check; "
+          "the maintainer decides the merge._")
+
+
+def gate_line(gate: str) -> str:
+    state = {"success": "gate passed", "failure": "gate failed"}.get(gate, f"gate {gate or 'not run'}")
+    return f"CI `Review record`: **{state}**"
+
+
+def severities(findings: list[record.Finding]) -> str:
+    counts = {s: sum(f.severity == s for f in findings) for s in ("P0", "P1", "P2", "P3")}
+    return ", ".join(f"{s} {n}" for s, n in counts.items() if n) or "no findings"
+
+
+def rows_of(body: list[str]) -> tuple[list[str], list[list[str]]]:
+    """Header and the well-formed rows of a round's table (right cell count, severity P0..P3)."""
+    table = record.findings_table(body)
+    if not table or record.columns(table[0]) is None:
+        return [], []
+    header, data = table
+    sev = header.index("severity")
+    return header, [cells for cells in data if len(cells) == len(header) and record.SEVERITY.match(cells[sev])]
+
+
+def as_findings(header: list[str], rows: list[list[str]]) -> list[record.Finding]:
+    sev, stat, ident = record.columns(header)
+    return [record.Finding(cells[ident] if ident is not None else "", cells[sev], cells[stat]) for cells in rows]
+
+
+def table(header: list[str], rows: list[list[str]]) -> list[str]:
+    return (["| " + " | ".join(h.capitalize() for h in header) + " |", "|" + "---|" * len(header)]
+            + ["| " + " | ".join(cells) + " |" for cells in rows])
+
+
+def render_full(path: str, text: str, gate: str, link: str) -> str:
+    rounds = record.rounds(text)
+    if not rounds:
+        return "\n".join([MARKER, TITLE, "", gate_line(gate), "", f"`{path}` has no review round yet.", "", FOOTER, ""])
+    last = rounds[-1]
+    header, data = rows_of(last.body)
+    findings = as_findings(header, data) if header else []
+    verdict = last.lines.get("Verdict", "Verdict: –").removeprefix("Verdict:").strip()
+    reviewers = last.lines.get("Reviewers", "Reviewers: –, –").removeprefix("Reviewers:").strip()
+    mode, _, model = reviewers.partition(",")
+    axis_col = header.index("axis") if "axis" in header else None
+    out = [MARKER, TITLE, "", gate_line(gate), "",
+           f"Record: [`{path}`]({link}) · round {last.number} at `{last.sha}` · verdict **{verdict}**", ""]
+    if last.lines.get("Escalated"):
+        out += [f"> {last.lines['Escalated']}", ""]
+    out += ["| Axis | Mode | Model (declared) | Verdict | Findings |", "|---|---|---|---|---|"]
+    for axis in sorted(record.axes_of(last.lines.get("Axes"))):
+        mine = [f for f, cells in zip(findings, data) if axis_col is not None and cells[axis_col] == axis]
+        out.append(f"| {axis} | {mode.strip() or '–'} | {model.strip() or '–'} | {record.expected_verdict(mine)} | {severities(mine)} |")
+    out.append("")
+    if data:
+        out += [f"#### Findings of round {last.number}", "", *table(header, data), ""]
+    settled: list[tuple[list[str], list[list[str]]]] = []  # one table per header shape, in round order
+    for r in rounds[:-1]:
+        h, rows = rows_of(r.body)
+        stat = h.index("status") if h else 0
+        keep = [cells for cells in rows if cells[stat].startswith(("overridden:", "deferred:"))]
+        if keep and settled and settled[-1][0] == h:
+            settled[-1][1].extend(keep)
+        elif keep:
+            settled.append((h, keep))
+    if settled:
+        out += ["#### Overridden or deferred in earlier rounds", ""]
+        for h, rows in settled:
+            out += [*table(h, rows), ""]
+    if len(rounds) > 1:
+        out += [f"<details><summary>Earlier rounds ({len(rounds) - 1})</summary>", ""]
+        for r in rounds[:-1]:
+            h, rows = rows_of(r.body)
+            earlier = as_findings(h, rows) if h else []
+            v = r.lines.get("Verdict", "Verdict: –").removeprefix("Verdict:").strip()
+            out.append(f"- Round {r.number} at `{r.sha}`: {v} ({severities(earlier)})")
+        out += ["", "</details>", ""]
+    out += [FOOTER, ""]
+    return "\n".join(out)
+
+
+def render_lean(body: str | None, gate: str) -> str:
+    lines = record.LEAN_REVIEW.findall(body or "")
+    out = [MARKER, TITLE, "", gate_line(gate), ""]
+    if lines:
+        number, sha, verdict = lines[-1]
+        out += [f"Record: the pull request description (lean path, ADR-0019) · round {number} at `{sha}` · verdict **{verdict}**", ""]
+    else:
+        out += ["Record: the pull request description has no review line yet (lean path, ADR-0019).", ""]
+    out += [FOOTER, ""]
+    return "\n".join(out)
+
+
+def render(base: str, head: str, gate: str, repo: str, server: str, body: str | None) -> str:
+    merge_base = record.git("merge-base", base, head).strip()
+    directories = record.new_spec_dirs(merge_base, head)
+    if not directories:
+        return render_lean(body, gate)
+    head_sha = record.git("rev-parse", head).strip()
+    parts = []
+    for directory in directories:
+        path = f"{directory}/{record.RECORD}"
+        text = record.git("show", f"{head}:{path}") if record.succeeds("cat-file", "-e", f"{head}:{path}") else ""
+        parts.append(render_full(path, text, gate, f"{server}/{repo}/blob/{head_sha}/{path}"))
+    return parts[0] if len(parts) == 1 else MARKER + "\n" + "\n".join(p.removeprefix(MARKER + "\n") for p in parts)
+
+
+def post(repo: str, pr: int, text: str) -> None:
+    listing = subprocess.run(["gh", "api", "--paginate", f"repos/{repo}/issues/{pr}/comments", "--jq",
+                              f'.[] | select(.user.login == "{BOT}" and (.body | startswith("{MARKER}"))) | .id'],
+                             check=True, capture_output=True, text=True).stdout.split()
+    payload = json.dumps({"body": text})
+    if listing:
+        args = ["gh", "api", "--method", "PATCH", f"repos/{repo}/issues/comments/{listing[0]}", "--input", "-"]
+    else:
+        args = ["gh", "api", "--method", "POST", f"repos/{repo}/issues/{pr}/comments", "--input", "-"]
+    subprocess.run(args, input=payload, check=True, capture_output=True, text=True)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--base", required=True, help="base revision, e.g. origin/develop")
+    parser.add_argument("--head", default="HEAD", help="head revision (default HEAD)")
+    parser.add_argument("--gate", default="", help="result of the Review record job (success, failure, ...)")
+    parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""), help="OWNER/NAME")
+    parser.add_argument("--server-url", default=os.environ.get("GITHUB_SERVER_URL", "https://github.com"))
+    parser.add_argument("--post", action="store_true", help="create or edit the comment with gh")
+    parser.add_argument("--pr", type=int, help="pull request number (with --post)")
+    args = parser.parse_args(argv)
+    if args.post and not (args.pr and args.repo):
+        parser.error("--post needs --pr and --repo")
+    try:
+        text = render(args.base, args.head, args.gate, args.repo, args.server_url, os.environ.get(record.BODY_VARIABLE))
+    except subprocess.CalledProcessError as exc:
+        print(f"Review summary: git {' '.join(exc.cmd[1:])} failed: {exc.stderr.strip()}", file=sys.stderr)
+        return 2
+    if not args.post:
+        print(text, end="")
+        return 0
+    try:
+        post(args.repo, args.pr, text)
+    except subprocess.CalledProcessError as exc:
+        print(f"Review summary: gh failed: {exc.stderr.strip()}", file=sys.stderr)
+        return 1
+    print(f"Review summary: posted on #{args.pr}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

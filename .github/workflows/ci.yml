@@ -84,21 +84,6 @@ jobs:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: python3 scripts/ci/check_spec_artifacts.py --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
 
-  review-record:
-    name: Review record
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-      - name: A new spec directory has a review record whose last round covers the head (FR-19, ADR-0030)
-        env:
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: python3 scripts/ci/check_review_record.py --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
-
   generated-files:
     name: Generated files
     runs-on: ubuntu-latest
@@ -119,7 +104,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Source materials match their register (FR-12, ADR-0023)
         run: python3 scripts/ci/check_sources.py
-      - name: Tests of the Python checks (Sources, Roadmap, Contract, Review record), the squash body, the af-intake scripts and the af-code-review eval fixture
+      - name: Tests of the Python checks (Sources, Roadmap, Contract, Review record, Review summary), the squash body, the af-intake scripts and the af-code-review eval fixture
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
   init-smoke:
@@ -165,7 +150,11 @@ jobs:
           python3 scripts/ci/check_contract.py --base develop
           python3 scripts/ci/check_commits.py --title "docs: #2 add the first requirement" --range develop..HEAD
           python3 scripts/ci/check_spec_artifacts.py --base develop --head-branch docs/2-first-requirement
+          test -f .github/workflows/review.yml && grep -q 'name: Review summary' .github/workflows/review.yml
+          export PR_BODY="Review: round 1 at $(git rev-parse --short HEAD), verdict pass"
           python3 scripts/ci/check_review_record.py --base develop --head-branch docs/2-first-requirement
+          python3 scripts/ci/review_summary.py --base develop --gate success | grep -q 'AI review (advisory)'
+          unset PR_BODY
           printf '<!-- hint -->\nCloses #2\n' | python3 scripts/squash_body.py | grep -qx 'Closes #2'
       - name: The product reports its state for the router (FR-22, ADR-0033)
         working-directory: ${{ runner.temp }}/ai-factory-smoke
@@ -355,3 +344,5 @@ jobs:
         run: bash scripts/tests/test_check_spec_artifacts.sh
       - name: Merge train squash body from the description (FR-19)
         run: bash scripts/tests/test_merge_pr_body.sh
+      - name: Merge train counts the latest run of each check (ADR-0041)
+        run: bash scripts/tests/test_checks_state.sh

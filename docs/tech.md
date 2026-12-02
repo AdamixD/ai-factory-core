@@ -318,7 +318,7 @@ queue are unavailable (API returns 403). Protection is by convention plus checks
 
 | Layer | What it does | Limit |
 |---|---|---|
-| `scripts/merge-pr.sh <pr> [--release] [--dry-run] [--yes]` | refuses unless the base tip is green; updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release`: `gh pr update-branch`); waits for check runs of that exact head; re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop` with the pull request description, without HTML comments, and the branch commits' `Co-Authored-By` trailers as the commit body – `scripts/squash_body.py`, FR-19; merge commit for `develop → main`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
+| `scripts/merge-pr.sh <pr> [--release] [--dry-run] [--yes]` | refuses unless the base tip is green; updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release`: `gh pr update-branch`); waits for check runs of that exact head (a cancelled run that a newer run of the same name supersedes does not count – an edited description re-runs the review workflow and cancels the older run, ADR-0041; every other run counts); re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop` with the pull request description, without HTML comments, and the branch commits' `Co-Authored-By` trailers as the commit body – `scripts/squash_body.py`, FR-19; merge commit for `develop → main`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
 | CI `Base is current` | fails a pull request whose **head** lacks the base tip (checks out the head, not the merge ref, which always contains the base) | runs only on pull request events, so a green result goes stale when the base moves |
 | `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop`; lets a push create them on a remote that lacks them (a new product's first push, `docs/runbooks/bootstrap.md` of the product template) | must be enabled per clone; bypassed by `--no-verify`; a deleted remote branch could be recreated |
 | `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code | prefix rules; a bare `git push` on `develop` is caught only by the hook |
@@ -380,24 +380,44 @@ rule, constitution, accepted ADR, acceptance criterion or contract broken; P1
 spec deviation, missing test or `docs/` update; P2 SHOULD rule or
 maintainability; P3 nit.
 
+- **Rounds** (ADR-0041): round 1 reviews the whole range; a later round only the
+  delta since the previous round, each reviewer with the previous findings of its
+  axis. `pass` or `pass with remarks` ends the review; after round 3 the
+  maintainer decides (`Escalated:`).
 - **Record**: full path `specs/<feature>/review.md`, one round per reviewed HEAD
-  (``## Round <n> – <date> – `<sha>` ``, axes, findings with status `open`,
-  `fixed in <sha>` or `overridden: <reason>`), committed alone
-  (`chore: #<issue> record review round <n>`). Lean path: the summary goes into
-  the pull request description, which the merge train writes into the squash
-  commit body.
-- **CI `Review record`** (`scripts/ci/check_review_record.py`, pull requests into
-  `develop`, core and products): a pull request that adds a spec directory needs
-  its `review.md`; the last round's SHA is on the branch; after it only merge
-  commits, commits of the base and commits that change nothing but `review.md`;
-  no open P0 or P1 in the last round; every override has a reason. No new spec
-  directory: pass. Like `Spec artefacts`, it skips `main` targets (not `sync/`
-  heads, ADR-0042). It proves that a review was recorded, not its quality (ADR-0010 L4).
+  (``## Round <n> – <date> – `<sha>` ``, `Axes:`, `Reviewers: <subagent|sequential>,
+  <model>`, findings with status `open`, `fixed in <sha>`, `overridden: <reason>`,
+  `carried: R<n>-<m>` or `deferred: #<issue>`, `Verdict:`), committed alone
+  (`chore: #<issue> record review round <n>`); format in
+  `skills/af-code-review/references/review-record.md`. Lean path: the summary and
+  the line `Review: round <n> at <sha>, verdict <verdict>` go into the pull request
+  description, which the merge train writes into the squash commit body.
+- **CI `Review record`** (`scripts/ci/check_review_record.py`, workflow
+  `.github/workflows/review.yml`, pull requests into `develop`, core and products;
+  it also runs when the description is edited): a pull request that adds a spec
+  directory needs its `review.md` in the format above, checked rule by rule
+  (ADR-0041): rounds 1..n on distinct SHAs, each `Verdict:` matching its findings,
+  every `fixed in` a commit on the branch after its round that changes more than
+  the record, no open P0/P1 before the last round, no open P0, P1 or P2 and no
+  `fixed in` in the last round, a blocked last round only with every P0/P1
+  overridden, the axes the changed files' classes require, and only merges, base
+  commits and record commits after the last round's SHA. A pull request without a
+  new spec directory needs the description's `Review:` line (environment variable
+  `PR_BODY`), its SHA followed only by merges and base commits. Like `Spec
+  artefacts`, it skips `main` targets (not `sync/` heads, ADR-0042). It proves that a review was
+  recorded consistently, not its quality (ADR-0010 L4).
+- **CI `Review summary`** (same workflow, `scripts/ci/review_summary.py`): one
+  comment marked `<!-- af-review -->`, created or edited in place, rendered
+  deterministically from the record: verdict and findings per axis, mode and
+  declared model, open, deferred and overridden findings, the gate result, earlier
+  rounds folded, a link to `review.md` at the head SHA; "AI review (advisory)",
+  never "approved". Only this job has `pull-requests: write`; it skips forks.
 - **`af-pr`**: path, title (NFR-07), description drafted from
   `.github/pull_request_template.md` (products get their copy from the common
   template) before the review, so a lean review checks it against the diff; review
   gate (runs `af-code-review` when HEAD has no round; stops on open P0/P1 unless
-  the maintainer overrides with a reason), `check_commits.py`, `check_spec_artifacts.py`,
+  the maintainer overrides with a reason; defers P2/P3 it does not fix to one Task
+  issue), `check_commits.py`, `check_spec_artifacts.py`,
   `check_review_record.py`; pushes and runs `gh pr create` only on the
   maintainer's explicit yes, never merges and names `af-merge`.
 
