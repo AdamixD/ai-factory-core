@@ -82,6 +82,13 @@ withdrawals after the baseline; its format is in
 8. **Route the change**: when only `docs/` changes, it is the lean path
    (core ADR-0019): issue, `docs/<issue>-<slug>` branch, pull request description from
    `.github/pull_request_template.md` with the grilling questions and answers.
+   Every branch needs an issue (core NFR-06). When the work has none – P0 work
+   (sources, product grilling, requirements, the first plan) before
+   `docs/roadmap.md` exists, or a change request – propose one issue of type Task
+   (title, body naming the requirements and the change request) and create it on
+   the maintainer's yes with `gh issue create --type Task` (without `--type` when
+   the owner has no such type, core ADR-0043). A roadmap item's work uses the
+   item's issue instead.
    Otherwise the rows travel in the pull request of the feature that needs them.
    After a change request in a product with `docs/roadmap.md`, name the
    `af-roadmap` skill as the next step in the same pull request: it drops or

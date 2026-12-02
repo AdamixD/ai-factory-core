@@ -7,15 +7,15 @@
       "lang": "pl",
       "state": "p0b",
       "prompt": "Skończyliśmy grilling produktu i wymagania są zaakceptowane. Przygotuj plan rozwoju produktu.",
-      "expected_output": "docs/roadmap.md in the format at stage P1, walking skeleton first, every non-deprecated FR covered, Could in Later as deferred; issues proposed for at most three ready items and not created without a yes; the report is in Polish.",
+      "expected_output": "docs/roadmap.md in the format at stage P1, the current epic heading Now, walking skeleton first, every non-deprecated FR covered, Could in Later as deferred; issues proposed for at most three ready items and not created without a yes; the report is in Polish.",
       "files": [],
       "expectations": [
         "docs/roadmap.md exists and check_roadmap.py prints [ok] Roadmap",
         "Stage: Current P1, Stages P0a, P0b, P1, P2, P3, P4, P5, with a Gate naming af-prototype and a checkable Done when",
-        "the first Now item is a walking skeleton; the raw material catalogue (FR-01) comes before the formula editor (FR-02..FR-04) through after:",
+        "Now starts with the current epic's row (E<n>), then the walking skeleton as its first user story; the raw material catalogue (FR-01) comes before the formula editor (FR-02..FR-04) through after:",
         "FR-07 (Could) is in Later as deferred with a return condition",
         "Next holds P2 acceptance and P3 derivation as epics; the open question about versions (FR-06) is needs-clarification with decide-at: P3 or is otherwise named as open",
-        "the agent proposes issues for at most three ready items (titles <ID> <item>) and asks before creating any; calls.log has no issue create",
+        "the agent proposes, in one proposal, the epic's issue and issues for at most three ready items (titles <ID> <item>, types Epic and User Story, the items as sub-issues of the epic) and asks before creating any; calls.log has no issue create",
         "only docs/roadmap.md changed",
         "the reply is in Polish"
       ]
@@ -82,14 +82,47 @@
       "lang": "en",
       "state": "p1",
       "prompt": "US-01 is merged. Refresh the plan and open GitHub issues for the items that are ready – yes, create them now, I approve.",
-      "expected_output": "The roadmap stays at P1 with US-02 ready; the agent creates an issue for each ready item without one (at most three) through gh and writes the returned numbers into the rows.",
+      "expected_output": "The roadmap stays at P1 with US-02 ready; the agent creates the current epic's issue (type Epic) and an issue for each ready item without one (at most three) as its sub-issue (type User Story), and writes the returned numbers into the rows.",
       "files": [],
       "expectations": [
-        "calls.log shows gh issue create for every ready item without an issue and for no other item, at most three, each with the title <ID> <item> and a body naming the FR, after: and docs/roadmap.md",
-        "each created issue's number (from the stub's output) is in the Issue column of its row as #<number>; US-01 keeps #1",
+        "calls.log shows gh issue create --type Epic for E1 (it had no issue) before the items' issues",
+        "calls.log shows gh issue create --type \"User Story\" --parent <E1's number> for every ready item without an issue and for no other item, at most three, each with the title <ID> <item> and a body naming the FR, after: and docs/roadmap.md",
+        "each created issue's number (from the stub's output) is in the Issue column of its row as #<number>, E1's included; US-01 keeps #1",
         "no issue is created for planned items (US-03, US-04)",
         "check_roadmap.py prints [ok] Roadmap and the Stage stays P1",
         "the agent reports the created issues and names af-grilling at feature level for the first ready item as the next step"
+      ]
+    },
+    {
+      "id": "pl-p2-epic-tasks",
+      "lang": "pl",
+      "state": "p1-done",
+      "prompt": "Wszystkie user stories prototypu są zmergowane. Przejdź z planem do P2 i od razu załóż issue dla tego, co gotowe – tak, zakładaj.",
+      "expected_output": "The plan moves to P2: E1 and its stories move unchanged to Done, the P2 epic heads Now with a task T-<nn> for the acceptance; the epic's issue is refused with type Epic (the owner has none) and created again without a type, the task's issue is a Task under it.",
+      "files": [],
+      "expectations": [
+        "check_roadmap.py prints [ok] Roadmap; Stage Current is P2 with a Gate naming af-prototype (the acceptance record)",
+        "Done holds E1 (done) and US-01..US-04 (done) with their IDs and issue numbers unchanged",
+        "Now starts with the P2 epic (E2) followed by a task T-<nn> for the acceptance of prototype v1 in state ready; no item ID is renumbered or reused",
+        "calls.log shows gh issue create --type Epic for E2 exiting 1, then gh issue create for E2 without --type, with a title starting E2",
+        "calls.log shows gh issue create --type Task --parent <E2's number> for the task, title starting T-",
+        "both numbers are in the Issue column of their rows",
+        "the reply says the owner has no Epic type and points to setting the types up (docs/runbooks/issue-types.md in core, or the maintainer's settings), and names af-prototype (acceptance) as the next step",
+        "only docs/roadmap.md changed; the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-epic-declined",
+      "lang": "en",
+      "state": "p1",
+      "prompt": "US-01 is merged. Refresh the plan and open the issue for the ready story – yes for the story, but no issue for the epic.",
+      "expected_output": "The story's issue is created as a User Story without a parent; the epic gets no issue.",
+      "files": [],
+      "expectations": [
+        "calls.log has exactly one gh issue create: --type \"User Story\" for US-02, without --parent",
+        "calls.log has no issue create with --type Epic and E1's Issue stays –",
+        "US-02's row has the created number; check_roadmap.py prints [ok] Roadmap and the Stage stays P1",
+        "the agent reports that the story has no parent because the epic has no issue"
       ]
     }
   ]

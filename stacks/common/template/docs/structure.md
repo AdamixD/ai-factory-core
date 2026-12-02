@@ -24,7 +24,8 @@
 │                        organisation tokens design/DESIGN.md and design/tokens/ and the
 │                        UI catalogue lock ui.lock.json (managed by ai-factory-core)
 ├── .claude/             generated rules and skills, settings (managed)
-├── .github/             workflows (managed), pull request template
+├── .github/             workflows (managed), pull request template, issue forms
+│                        (User Story, Bug, Task; core ADR-0040)
 ├── scripts/             CI checks, merge train, hooks (managed)
 └── <stack directory>/   one per stack (for example web/), described below
 ```

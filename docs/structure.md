@@ -25,6 +25,8 @@ ai-factory-core/
 │   │                        files, sources, init smoke, template smoke, shell scripts
 │   ├── workflows/review.yml review record and the review comment (ADR-0041)
 │   ├── pull_request_template.md  record sections of a lean change (ADR-0019)
+│   ├── ISSUE_TEMPLATE/      issue forms User Story, Bug, Task; no blank issues
+│   │                        (ADR-0040, ADR-0043)
 │   └── skills/              Copilot skills (planned F2.5)
 ├── .factory/
 │   ├── factory.yaml         profile of this repository
