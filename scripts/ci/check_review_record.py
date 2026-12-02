@@ -381,12 +381,13 @@ def check_lean(body: str | None, base: str, head: str) -> list[str]:
     problems = [f"{where}: commit {commit[:7]} after the reviewed {sha} changes {', '.join(others[:5])}; review the new HEAD"
                 for commit, others in commits_after(sha, head, base, "")]
     if verdict == "blocked":
-        findings, _ = parse_findings(where, body.splitlines())
+        findings, table_problems = parse_findings(where, body.splitlines())
+        problems += table_problems
         blocking = [f for f in findings if f.severity in BLOCKING]
         if not blocking:
             problems.append(f"{where}: verdict blocked needs the findings table with every P0 and P1 'overridden: <reason>'")
         problems += [f"{where}: {f.ident}: {f.severity} is not overridden; a blocked lean review passes only with every P0 and P1 overridden"
-                     for f in blocking if not (OVERRIDDEN.match(f.status) and OVERRIDDEN.match(f.status).group(1).strip())]
+                     for f in blocking if not ((m := OVERRIDDEN.match(f.status)) and m.group(1).strip())]
     if int(number) > MAX_ROUNDS and not re.search(r"^Escalated:\s*\S", body, re.M):
         problems.append(f"{where}: round {number} after the third needs 'Escalated: <the maintainer's words>'")
     return problems

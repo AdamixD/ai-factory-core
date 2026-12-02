@@ -19,7 +19,7 @@ from test_check_review_record import TABLE, Repo, round_text, row  # noqa: E402
 SCRIPT = Path(__file__).resolve().parents[1] / "ci" / "review_summary.py"
 
 GH_STUB = """#!/usr/bin/env python3
-import json, sys
+import json, re, sys
 from pathlib import Path
 state = Path(__file__).with_name("comments.json")
 log = Path(__file__).with_name("calls.log")
@@ -29,8 +29,9 @@ with log.open("a") as f:
     f.write(json.dumps(args) + "\\n")
 if "--paginate" in args:
     expr = args[args.index("--jq") + 1]
+    login = re.search(r'\.user\.login == "([^"]+)"', expr)
     for c in comments:
-        if c["body"].startswith("<!-- af-review -->") and ("user.login" not in expr or c["user"] == "github-actions[bot]"):
+        if c["body"].startswith("<!-- af-review -->") and (login is None or c["user"] == login.group(1)):
             print(c["id"])
     sys.exit(0)
 method = args[args.index("--method") + 1]
@@ -93,7 +94,7 @@ class ReviewSummary(Repo):
         sha2 = self.commit("fix: #2 x")
         self.write("specs/002-x/review.md", "# Review record: 002-x\n\n"
                    + round_text(1, sha1, TABLE + row("R1-1", "P1", "overridden: świadomie") + row("R1-2", "P2", "deferred: #12"))
-                   + round_text(2, sha2, TABLE + "| R2-1 | P9 | spec | x | – | broken | open |\n" + row("R2-2", "P3", "open"),
+                   + round_text(2, sha2, TABLE + "| R2-1 | P9 | standards | x | – | broken | open |\n" + row("R2-2", "P3", "open"),
                                 verdict="pass with remarks", axes="standards, spec"))
         self.commit("chore: #2 record review round 2")
         text = self.summary()
@@ -101,7 +102,7 @@ class ReviewSummary(Repo):
         self.assertIn("overridden: świadomie", text)
         self.assertIn("deferred: #12", text)
         self.assertIn("| spec | subagent | claude-opus-5-5 | pass with remarks | P3 1 |", text)
-        self.assertNotIn("P9", text.split("#### Findings")[0])
+        self.assertIn("| standards | subagent | claude-opus-5-5 | pass | no findings |", text)
 
     def test_post_creates_then_edits_its_own_comment(self) -> None:
         self.full()

@@ -28,6 +28,7 @@ import check_review_record as record  # noqa: E402
 
 MARKER = "<!-- af-review -->"
 TITLE = "### AI review (advisory)"
+BOT = "github-actions[bot]"  # the author of the comment this job edits
 FOOTER = ("_The AI review is advisory (ADR-0010, ADR-0041): it judges what CI cannot check; "
           "the maintainer decides the merge._")
 
@@ -40,9 +41,6 @@ def gate_line(gate: str) -> str:
 def severities(findings: list[record.Finding]) -> str:
     counts = {s: sum(f.severity == s for f in findings) for s in ("P0", "P1", "P2", "P3")}
     return ", ".join(f"{s} {n}" for s, n in counts.items() if n) or "no findings"
-
-
-BOT = "github-actions[bot]"
 
 
 def rows_of(body: list[str]) -> tuple[list[str], list[list[str]]]:
@@ -87,16 +85,19 @@ def render_full(path: str, text: str, gate: str, link: str) -> str:
     out.append("")
     if data:
         out += [f"#### Findings of round {last.number}", "", *table(header, data), ""]
-    settled: list[list[str]] = []
-    settled_header: list[str] = []
+    settled: list[tuple[list[str], list[list[str]]]] = []  # one table per header shape, in round order
     for r in rounds[:-1]:
         h, rows = rows_of(r.body)
         stat = h.index("status") if h else 0
         keep = [cells for cells in rows if cells[stat].startswith(("overridden:", "deferred:"))]
-        if keep and (not settled_header or h == settled_header):
-            settled_header, settled = h, settled + keep
+        if keep and settled and settled[-1][0] == h:
+            settled[-1][1].extend(keep)
+        elif keep:
+            settled.append((h, keep))
     if settled:
-        out += ["#### Overridden or deferred in earlier rounds", "", *table(settled_header, settled), ""]
+        out += ["#### Overridden or deferred in earlier rounds", ""]
+        for h, rows in settled:
+            out += [*table(h, rows), ""]
     if len(rounds) > 1:
         out += [f"<details><summary>Earlier rounds ({len(rounds) - 1})</summary>", ""]
         for r in rounds[:-1]:

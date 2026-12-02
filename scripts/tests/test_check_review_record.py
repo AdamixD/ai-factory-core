@@ -249,17 +249,24 @@ class ReviewRecord(Repo):
         self.git("switch", "-q", "feat/2-x")
         self.git("merge", "-q", "--no-edit", "develop")
         merge = self.git("rev-parse", "--short", "HEAD")
+        self.git("switch", "-q", "develop")
+        self.write("docs/c.md", "never merged\n")
+        unreachable = self.commit("docs: #4 elsewhere")
+        self.git("switch", "-q", "feat/2-x")
         self.write("scripts/x.py", "print(2)\n")
         sha2 = self.commit("fix: #2 x")
-        self.record(round_text(1, sha1, TABLE + row("R1-1", "P1", f"fixed in {merge}") + row("R1-2", "P1", f"fixed in {off}"))
-                    + round_text(2, sha2))
+        self.record(round_text(1, sha1, TABLE + row("R1-1", "P1", f"fixed in {merge}") + row("R1-2", "P1", f"fixed in {off}")
+                               + row("R1-3", "P1", f"fixed in {unreachable}")) + round_text(2, sha2))
         stderr = self.assertFails(f"R1-1: fixed in {merge}: a merge commit fixes nothing")
         self.assertIn(f"R1-2: fixed in {off}: commit does not come after the reviewed", stderr)
+        self.assertIn(f"R1-3: fixed in {unreachable}: commit is not on the branch", stderr)
 
     def test_unknown_or_empty_axes_fail(self) -> None:
         sha = self.feature()
         self.record(round_text(1, sha, axes="spec, standards, standrads"))
         self.assertFails("'Axes:' must list axes of spec, standards, contract, data, ui; unknown: standrads")
+        self.record(round_text(1, sha, axes=""))
+        self.assertFails("'Axes:' must list axes of spec, standards, contract, data, ui; it is empty")
 
     def test_open_p1_in_an_earlier_round_fails(self) -> None:
         """A second round that drops an open P0/P1 instead of carrying it (lens A, T3)."""
@@ -388,6 +395,8 @@ class LeanPath(Repo):
         self.assertFails("R1-2: P1 is not overridden",
                          body=TABLE + row("R1-1", "P1", "overridden: nie dotyczy") + row("R1-2", "P1", "open") + line)
         self.assertPasses(body=TABLE + row("R1-1", "P1", "overridden: nie dotyczy") + row("R1-2", "P3", "open") + line)
+        self.assertFails("has 6 cells, the header 7",
+                         body=TABLE + row("R1-1", "P1", "overridden: ok") + "| R1-2 | P1 | spec | x | a | open |\n" + line)
 
     def test_sha_off_the_branch_fails_and_a_merge_after_it_passes(self) -> None:
         sha = self.change()
