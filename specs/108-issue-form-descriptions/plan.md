@@ -20,6 +20,6 @@ product template.
 
 - `scripts/tests/test_issue_forms.py`: for each `*.yml` in `.github/ISSUE_TEMPLATE/` and
   `stacks/common/template/.github/ISSUE_TEMPLATE/`, lines that are an indented
-  `description:` (a field's, rendered as Markdown) must have no `<…>` once code spans are
-  removed; both directories hold the same files with the same content.
+  `description:` (a field's, rendered as Markdown, also as a block scalar `|` or `>` with its
+  deeper lines) must have no `<…>` once code spans are removed, reported as `path:line`; both directories hold the same files with the same content.
 - Edit `task.yml` and `user-story.yml` in both directories.
