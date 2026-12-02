@@ -137,6 +137,20 @@ def split_top(text: str) -> list[str]:
     return parts
 
 
+CONSTRAINT_START = re.compile(r"^(length |range |>=? |<=? |pattern |check: |rule: )")
+
+
+def constraint_parts(text: str) -> list[str]:
+    """Constraints of a cell; a comma inside the text of `rule:` stays in the rule."""
+    parts: list[str] = []
+    for part in split_top(text):
+        if parts and parts[-1].startswith("rule: ") and not CONSTRAINT_START.match(part):
+            parts[-1] += f", {part}"
+        else:
+            parts.append(part)
+    return parts
+
+
 def logical_name(name: str) -> str:
     return " ".join(ACRONYMS.get(w, w.capitalize()) for w in name.split("_"))
 
@@ -239,7 +253,7 @@ def parse_table(name: str, body: list[str], errors: list[str]) -> Table | None:
         elif origin == "–" and not (col == "id" or col.endswith("_at")):
             errors.append(f"{where}: Origin '–' is allowed only for technical columns (id, *_at)")
         keys = [] if key in ("–", "") else split_top(key)
-        constraints = [] if constraint in ("–", "") else split_top(constraint)
+        constraints = [] if constraint in ("–", "") else constraint_parts(constraint)
         table.columns.append(Column(col, typ, NULLS.get(null, False), keys, constraints, data_class, meaning))
     return table
 

@@ -201,6 +201,14 @@ class Errors(unittest.TestCase):
         self.assertEqual(errors + more, [])
         self.assertIn("CHECK (code ~ '^(A|B)[0-9]{1,3}$')", out)
 
+    def test_rule_with_a_comma(self) -> None:
+        extra = "| code | text | no | – | rule: unique per customer, case-insensitive (BR-07), length 1..10 | – | Code. | FR-01 |\n"
+        tables, relationships, errors = ddl.parse(rental(extra=extra))
+        out, more = ddl.generate(tables, relationships, "m")
+        self.assertEqual(errors + more, [])
+        self.assertIn("Rule: unique per customer, case-insensitive (BR-07).", out)
+        self.assertIn("char_length(code) BETWEEN 1 AND 10", out)
+
     def test_cross_column_check(self) -> None:
         self.assertError(rental(extra="| ends_on | date | no | – | check: ends_on >= created | – | End. | FR-01 |\n"), "names unknown column created")
         extra = ("| starts_on | date | no | – | – | – | Start. | FR-01 |\n"
