@@ -73,7 +73,7 @@ ends the rounds by rule and makes the gate check what the record claims.
   - new findings in lines the delta changes;
   - a new P0 anywhere.
   The orchestrator writes the statuses of previous findings into the previous
-  round's rows (ADR-0030, below); round n's table holds the findings still open
+  round's rows (the statuses of ADR-0030 and of "Statuses" below); round n's table holds the findings still open
   after round n and the new ones.
   Axes for round n are `spec`, `standards` and the axes the delta's file classes
   require.
@@ -96,8 +96,10 @@ ends the rounds by rule and makes the gate check what the record claims.
   ones:
   - `carried: R<n>-<m>`: the next round still finds it, as its row `R<n>-<m>`;
   - `deferred: #<issue>`.
-- A finding is `open` only in the last round. In an earlier round, each row
-  ends as `fixed in`, `overridden`, `carried` or `deferred`.
+- A P0 or P1 is `open` only in the last round; in an earlier round it ends as
+  `fixed in`, `overridden` or `carried`. P2 and P3 rows of earlier rounds keep
+  their status: a P2 or P3 that is still there appears again in the last
+  round, where it ends as below.
 - `deferred` is only for P2 and P3. When a round passes, `af-pr` creates one
   issue of type Task (ADR-0040) for the pull request and lists every P2 and P3
   finding the author does not fix in it. The findings get `deferred: #<issue>`.
