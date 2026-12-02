@@ -5,7 +5,7 @@ compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
   author: ai-factory-core
   source: ai-factory:commands/speckit.ai-factory.feature.md
-  version: 0.1.0
+  version: 0.1.1
 user-invocable: true
 disable-model-invocation: false
 ---
@@ -31,8 +31,7 @@ You **MUST** consider the user input before proceeding (if not empty).
    or a GitHub issue URL). If the input has none, **stop and ask** the user for it.
    Never invent a number, never use the next free number, and never create an issue
    unless the user asks you to.
-2. **Type** – one of `feat`, `fix`, `chore`, `docs`, `refactor`, `spike`, `hotfix`,
-   `sync`. Use the type the user gives. Otherwise infer it from the description
+2. **Type** – one of `feat`, `fix`, `chore`, `docs`, `refactor`, `spike`, `hotfix`. Use the type the user gives. Otherwise infer it from the description
    (`feat` for new behaviour, `fix` for a bug, `chore` for tooling or process) and
    say which type you chose.
 3. **Short name** – 2-4 words in action-noun form (for example `merge-train`,

@@ -26,8 +26,8 @@ environment variable PR_BODY, has a line `Review: round <n> at <sha>, verdict <v
 whose SHA is on the branch and followed only by merge commits and commits of the base;
 `blocked` needs an `overridden: <reason>` and a round after the third an `Escalated:` line.
 
-Pull requests into another branch (main) or from sync/ branches are skipped, as in the spec
-artefacts check.
+Pull requests into another branch (main) are skipped, as in the spec artefacts check, and a
+sync/ head is checked like any other (core ADR-0042).
 
 Usage: check_review_record.py --base REV [--head REV] [--target-branch NAME] [--head-branch NAME]
 Exit code 0 = ok, 1 = problems found, 2 = usage or git error. Standard library only.
@@ -44,7 +44,6 @@ import sys
 from dataclasses import dataclass, field
 
 CHECKED_TARGET = "develop"
-SKIPPED_HEAD_PREFIX = "sync/"
 PREFIX = "Review record:"
 RECORD = "review.md"
 BODY_VARIABLE = "PR_BODY"
@@ -403,9 +402,6 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.target_branch != CHECKED_TARGET:
         print(f"{PREFIX} skipped (target {args.target_branch})")
-        return 0
-    if args.head_branch.startswith(SKIPPED_HEAD_PREFIX):
-        print(f"{PREFIX} skipped (head {args.head_branch})")
         return 0
     try:
         merge_base = git("merge-base", args.base, args.head).strip()

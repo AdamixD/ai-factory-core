@@ -45,7 +45,7 @@ feat/42-formula-versions
 Rationale: the type picks the base branch and the number ties the branch to its issue and spec directory.
 
 ### GR-GIT-004
-**MUST** – Changes reach `main` and `develop` only through a merged pull request.
+**MUST** – Changes reach `main` and `develop` only through a merged pull request. The one exception is their creation: the first push of a new repository creates both (`docs/runbooks/bootstrap.md`, core ADR-0042); the `pre-push` hook refuses every later push to them.
 
 ```bash
 # Incorrect

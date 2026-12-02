@@ -147,3 +147,5 @@ built through the full path, together with:
 - Related: constitution I and VI; FR-04 (router), FR-05 (grilling); NFR-07
   (pull request titles); roadmap F1.4.
 - Decided in a grilling session with the maintainer and accepted on 2026-11-29.
+- Refined by ADR-0042 (proposed 2026-12-02, issue #96): the skip of sync pull
+  requests in Enforcement and Confirmation.

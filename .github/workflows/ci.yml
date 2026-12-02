@@ -120,9 +120,17 @@ jobs:
       - name: The product passes its own checks
         working-directory: ${{ runner.temp }}/ai-factory-smoke
         run: |
-          # bootstrap commit on develop, then a docs-only change on a work branch (lean path)
+          # bootstrap (docs/runbooks/bootstrap.md, ADR-0042): the router holds step bootstrap until the
+          # product has a commit and the remote origin; then a docs-only change on a work branch (lean path)
+          test -f docs/runbooks/bootstrap.md
+          python3 scripts/factory_status.py --json --offline | python3 -c 'import json, sys; assert json.load(sys.stdin)["step"] == "bootstrap"'
           export GIT_AUTHOR_NAME=ci GIT_AUTHOR_EMAIL=ci@example.invalid GIT_COMMITTER_NAME=ci GIT_COMMITTER_EMAIL=ci@example.invalid
           git add -A && git commit --quiet -m "chore: #1 create product with factory init"
+          git branch main
+          git init --quiet --bare "$RUNNER_TEMP/smoke-remote.git"
+          git remote add origin "$RUNNER_TEMP/smoke-remote.git"
+          git push --quiet -u origin develop main   # the hook lets the first push create both
+          python3 scripts/factory_status.py --json --offline | python3 -c 'import json, sys; assert json.load(sys.stdin)["step"] != "bootstrap"'
           git switch --quiet --create docs/2-first-requirement
           echo "| NFR-01 | First requirement | Must | P1 | WHEN x THE SYSTEM SHALL y | product owner | proposed |" >> docs/requirements/requirements.md
           git commit --quiet -am "docs: #2 add the first requirement"

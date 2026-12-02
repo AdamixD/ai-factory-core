@@ -10,7 +10,9 @@ github/spec-kit). The process, skills, rules and CI checks come from
 ai-factory-core; the product owns its code, `docs/` and `specs/`.
 
 ## Start every session
-Start with the `af-factory` skill: it reads the state of the repository
+A repository fresh from `factory init` (no commit, or no GitHub remote) is
+bootstrapped first by the maintainer: `docs/runbooks/bootstrap.md`.
+Then start every session with the `af-factory` skill: it reads the state of the repository
 (`python3 scripts/factory_status.py --json`) and names the stage, the next step
 and the gates that block it. Do not rely on chat history; the state is in the
 repository (`docs/`, `specs/`, issues, pull requests). Report bugs through
@@ -75,7 +77,7 @@ first) and a requirements change.
 
 ## Setup (once per clone)
 ```bash
-git config core.hooksPath scripts/hooks   # pre-push rejects pushes to main and develop
+git config core.hooksPath scripts/hooks   # pre-push rejects pushes to main and develop (it lets the first push create them)
 ```
 
 ## Checks

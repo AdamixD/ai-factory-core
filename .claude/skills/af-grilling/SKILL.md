@@ -11,7 +11,7 @@ metadata:
 # af-grilling
 
 Interview the maintainer relentlessly until you reach a shared understanding
-(FR-05, ADR-0012). Map the work as a **design tree**: every decision branches into
+(core FR-05, core ADR-0012). Map the work as a **design tree**: every decision branches into
 the decisions that hang off it.
 
 ## Pick the level
@@ -63,4 +63,4 @@ the decisions that hang off it.
 
    Done when the maintainer confirms it is the shared understanding. The spec
    records the pairs under `## Clarifications`, and clarify does not ask them
-   again (ADR-0019).
+   again (core ADR-0019).

@@ -1,6 +1,6 @@
 # Contract rules (`contracts/openapi.yaml`)
 
-`contracts/openapi.yaml` is the product's only API canon (ADR-0024, NFR-09): a
+`contracts/openapi.yaml` is the product's only API canon (core ADR-0024, core NFR-09): a
 feature's draft lives in `specs/<feature>/contracts/` and the same pull request
 updates the canon. CI `Contract` checks the location, the update and validity.
 

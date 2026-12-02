@@ -11,7 +11,7 @@ metadata:
 # af-adr
 
 Decisions live in `docs/adr/` as MADR 4.0 records with an index in
-`docs/adr/README.md` (FR-06, ADR-0007, constitution VII).
+`docs/adr/README.md` (core FR-06, core ADR-0007; the constitution's principle on decisions).
 
 ## Is it an ADR?
 
@@ -50,12 +50,12 @@ spec's Clarifications, a requirement row or the pull request description:
 ## Status change
 
 Only on the maintainer's explicit instruction in this conversation ("accept
-ADR-0021", "reject ADR-0021"). Then:
+core ADR-0021", "reject core ADR-0021"). Then:
 - set `status` (`accepted` or `rejected`) and `decision-date` today, and the
   index row's status;
 - on acceptance of a superseding ADR, also set the old ADR's `status:
   superseded` and `superseded-by: ADR-NNNN`, and its index row;
 - old ADRs are never rewritten otherwise; a changed decision is a new ADR.
 
-A decision-only change touches only `docs/` and takes the lean path (ADR-0019):
+A decision-only change touches only `docs/` and takes the lean path (core ADR-0019):
 the pull request description records the decision and the grilling answers.

@@ -1,7 +1,7 @@
 # Axis `ui` – does the screen follow the organisation's UI standard and fit its job?
 
-Selected when a changed path matches class `ui` in `.factory/file-classes.json` (FR-24,
-ADR-0037). The reviewer judges the screens on their screenshots: read every image file you
+Selected when a changed path matches class `ui` in `.factory/file-classes.json` (core FR-24,
+core ADR-0037). The reviewer judges the screens on their screenshots: read every image file you
 are given (they are pictures of the running application in light and dark mode), together
 with the code that produced them.
 

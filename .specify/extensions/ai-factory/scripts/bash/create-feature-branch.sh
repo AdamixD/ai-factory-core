@@ -10,7 +10,9 @@
 # git failure), 2 usage error.
 set -euo pipefail
 
-TYPES="feat fix chore docs refactor spike hotfix sync"
+# No `sync`: product sync (F2.3) creates its own branches; until then a sync/ head
+# gets no exemption from CI (core ADR-0042).
+TYPES="feat fix chore docs refactor spike hotfix"
 TYPE="" ISSUE="" SLUG="" BASE="" JSON=false DRY_RUN=false
 
 usage() {

@@ -41,8 +41,9 @@ web/
   (FR-20, FR-23, ADR-0031, ADR-0036), and so does the UX standard `../.factory/design/UX.md`: `factory init` (later product sync) writes them with
   `../.factory/ui.lock.json`; lint fails when a file there is changed, added or
   removed, and the `Catalogue` job fails a pull request that changes them, the token
-  files, `eslint.config.js` or the checks of `npm run lint`, outside a `sync/` branch
-  (a release from `develop` into `main` is skipped). A missing block, component, variant, icon
+  files, `eslint.config.js` or the checks of `npm run lint`, whatever its branch name
+  (a release from `develop` into `main` is skipped; product sync brings its own
+  exception, ai-factory-core ADR-0042). A missing block, component, variant, icon
   or token is requested from ai-factory-core (skill `af-ui`).
 - Screens start from blocks: lists from `DataTable`, forms from `FormPage`, settings from
   `SettingsPage`, pages from `PageContainer` and `PageHeader`, states from the states block

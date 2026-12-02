@@ -8,8 +8,8 @@ metadata:
 
 # af-roadmap
 
-`docs/roadmap.md` is the product's plan and the record of its **stage** (FR-14,
-ADR-0025). The router reads the stage from it; agents read the order of work from
+`docs/roadmap.md` is the product's plan and the record of its **stage** (core FR-14,
+core ADR-0025). The router reads the stage from it; agents read the order of work from
 it; GitHub issues exist only for the nearest `ready` items. This skill is its only
 writer. The format is in
 [references/roadmap-format.md](references/roadmap-format.md); CI `Roadmap`

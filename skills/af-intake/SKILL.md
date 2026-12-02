@@ -9,14 +9,14 @@ metadata:
 # af-intake
 
 `docs/sources/` keeps what the team received, byte for byte, as **evidence** that
-requirements, prototypes and acceptances cite as `SRC-NN@vN §<section>` (FR-12,
-ADR-0023). The register `docs/sources/README.md` has one row per version; its
+requirements, prototypes and acceptances cite as `SRC-NN@vN §<section>` (core FR-12,
+core ADR-0023). The register `docs/sources/README.md` has one row per version; its
 format is in [references/register.md](references/register.md). CI `Sources` checks
 every hash, file and citation.
 
 Talk to the product owner in their language. Originals and `content.md` stay in the
 original's language: they are data in another language, which keeps its language
-(constitution VIII).
+(the constitution's language rule).
 
 ## Steps
 
@@ -51,8 +51,12 @@ original's language: they are data in another language, which keeps its language
    python3 <skill>/scripts/archive.py --file <path> --title "<title>" --lang <lang> --new-version-of SRC-NN
    ```
    It picks the next ID or version, copies the file, computes SHA-256, appends the
-   row, marks the previous version `superseded`, and prints JSON with the version
-   directory. Done when it prints `"ok": true`.
+   row, marks the previous version `superseded`, deletes the file when it was in
+   `docs/sources/incoming/` (`"removed"`), and prints JSON with the version
+   directory. It refuses a file whose SHA-256 is already registered and names that
+   citation: the material is archived already, so cite it and delete the duplicate
+   from `incoming/`. Done when it prints `"ok": true` and `incoming/` holds no file
+   you archived.
 5. **Write `content.md`** in the version directory, by type:
 
    | Original | `content.md` |

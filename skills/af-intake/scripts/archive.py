@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Archive one source material in docs/sources/ (skill af-intake; ADR-0023).
+"""Archive one source material in docs/sources/ (skill af-intake; core ADR-0023).
 
 Run from the product repository root:
   python3 <skill>/scripts/archive.py --file <path> --title <title> --lang pl|en|mixed
@@ -7,8 +7,10 @@ Run from the product repository root:
 
 Picks the next free SRC-NN (or the next vN of --new-version-of, marking its current
 row superseded), copies the file byte for byte to SRC-NN-<slug>/vN/original.<ext>,
-computes SHA-256, appends the register row and prints the result as JSON.
-Writes nothing when it refuses. Exit code 0 = archived, 1 = refused. Standard library only.
+computes SHA-256, appends the register row, deletes the file when it was dropped in
+docs/sources/incoming/ (so the router's gate incoming-sources opens) and prints the result
+as JSON. Refuses a file whose SHA-256 is already in the register. Writes nothing when it
+refuses. Exit code 0 = archived, 1 = refused. Standard library only.
 """
 
 from __future__ import annotations
@@ -24,7 +26,8 @@ from pathlib import Path
 
 SOURCES = Path("docs/sources")
 REGISTER = SOURCES / "README.md"
-ROW = re.compile(r"^\| (SRC-(\d{2,})) \| v(\d+) \| ([^|]*) \| (SRC-\d{2,}-[a-z0-9-]+)/v\d+/[^|]+ \|")
+INCOMING = SOURCES / "incoming"
+ROW = re.compile(r"^\| (SRC-(\d{2,})) \| v(\d+) \| ([^|]*) \| (SRC-\d{2,}-[a-z0-9-]+)/v\d+/[^|]+ \| [^|]* \| ([^|]*) \|")
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
@@ -55,10 +58,12 @@ def main(argv: list[str] | None = None) -> int:
     source = args.file.resolve()
     if not source.is_file():
         return refuse(f"{args.file}: no such file")
+    dropped = False  # in incoming/: deleted once archived
     try:
         inside = source.relative_to((root / SOURCES).resolve())
-        if inside.parts[0] != "incoming":
+        if inside.parts[0] != INCOMING.name:
             return refuse(f"{args.file} is already under {SOURCES}; only incoming/ may be archived")
+        dropped = True
     except ValueError:
         pass
     if "|" in args.title:
@@ -66,6 +71,10 @@ def main(argv: list[str] | None = None) -> int:
 
     lines = register.read_text(encoding="utf-8").splitlines()
     rows = [(i, m) for i, line in enumerate(lines) if (m := ROW.match(line))]
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    for _, m in rows:
+        if m.group(6).strip() == digest:
+            return refuse(f"{args.file} is already archived as {m.group(1)}@v{m.group(3)} (same SHA-256)")
     if args.new_version_of:
         mine = [(i, m) for i, m in rows if m.group(1) == args.new_version_of]
         if not mine:
@@ -89,7 +98,6 @@ def main(argv: list[str] | None = None) -> int:
     target = root / SOURCES / rel
     if target.parent.exists():
         return refuse(f"{SOURCES}/{directory}/v{version} already exists")
-    digest = hashlib.sha256(source.read_bytes()).hexdigest()
 
     target.parent.mkdir(parents=True)
     shutil.copyfile(source, target)
@@ -104,10 +112,13 @@ def main(argv: list[str] | None = None) -> int:
         f"| {source_id} | v{version} | {args.title} | {rel} | {args.lang} | {digest} | current | {supersedes} | {args.received} |"
     )
     register.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if dropped:
+        source.unlink()
     print(json.dumps({
         "ok": True, "id": source_id, "version": f"v{version}", "citation": f"{source_id}@v{version}",
         "directory": f"{SOURCES}/{directory}/v{version}", "original": f"{SOURCES}/{rel}", "sha256": digest,
         "supersedes": None if supersedes == "–" else supersedes,
+        "removed": (INCOMING / inside.relative_to(INCOMING.name)).as_posix() if dropped else None,
     }))
     return 0
 

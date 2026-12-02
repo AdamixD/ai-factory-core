@@ -316,6 +316,16 @@ class Cli(InitCase):
         self.assertIn("missing --product", run.stdout)
         self.assertFalse(self.target.exists())
 
+    def test_success_names_the_bootstrap_runbook(self) -> None:
+        # spec 096 US2/3: the maintainer is sent to the runbook the product received (core ADR-0042)
+        run = subprocess.run(
+            [sys.executable, str(INIT), "--product", "demo", "--ui", "none", "--skip-speckit", str(self.target)],
+            capture_output=True, text=True, stdin=subprocess.DEVNULL,
+        )
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("docs/runbooks/bootstrap.md", run.stdout)
+        self.assertTrue((self.target / "docs/runbooks/bootstrap.md").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

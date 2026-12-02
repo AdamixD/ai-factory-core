@@ -78,7 +78,7 @@ def documents(root: Path) -> tuple[list[str], list[str]]:
 
 def check_location(docs: list[str]) -> list[str]:
     return [
-        f"{rel}: an OpenAPI document outside {CANON} and specs/<feature>/contracts/ – move it into the canon (NFR-09)"
+        f"{rel}: an OpenAPI document outside {CANON} and specs/<feature>/contracts/ – move it into the canon (core NFR-09)"
         for rel in docs
         if rel != CANON and not is_draft(rel)
     ]
@@ -106,7 +106,7 @@ def check_canon_updated(root: Path, base: str) -> list[str]:
             drafts.append(path)
     if drafts and CANON not in changed:
         return [
-            f"{path}: this OpenAPI draft changed but {CANON} did not – update the canon in the same pull request (NFR-09)"
+            f"{path}: this OpenAPI draft changed but {CANON} did not – update the canon in the same pull request (core NFR-09)"
             for path in drafts
         ]
     return []

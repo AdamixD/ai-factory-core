@@ -33,7 +33,7 @@
 | Sources | every source cited (through the register's Source column) by an FR of a shown story, as `SRC-NN@vN` of the version current on the date; CI `Sources` checks that each exists |
 | Stories | every story shown; outcome `accepted`, `changes` or `rejected`; Notes say what changes or why rejected |
 | Decisions | what the product owner decided that is not a requirement change |
-| Changes requested | one line per change request, starting with its `CR-NNN` from `docs/requirements/changes.md` (recorded through `af-requirements`, status `proposed`), then the change and the FR; `- None.` when there is none. A story that misses an existing FR (precision below what FR-03 requires) is a fix for the prototype, listed in the story's Notes, not a change request |
+| Changes requested | one line per change request, starting with its `CR-NNN` from `docs/requirements/changes.md` (recorded through `af-requirements`, status `proposed`), then the change and the FR; `- None.` when there is none. A story that misses an existing FR (precision below what `FR-03` of the example requires) is a fix for the prototype, listed in the story's Notes, not a change request |
 
 A record is never edited after its pull request merges: a later walkthrough is a
 new version with its own record.

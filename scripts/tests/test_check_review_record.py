@@ -184,10 +184,12 @@ class ReviewRecord(Repo):
         self.commit("feat: #2 second spec")
         self.assertFails("specs/003-y/review.md: missing")
 
-    def test_skipped_target_and_sync_branch(self) -> None:
+    def test_skipped_target_and_checked_sync_branch(self) -> None:
         self.feature()
         self.assertIn("skipped (target main)", self.assertPasses("--target-branch", "main"))
-        self.assertIn("skipped (head sync/1-x)", self.assertPasses("--head-branch", "sync/1-x"))
+        result = self.run_check("--head-branch", "sync/1-x")  # checked like any head (issue #96)
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("skipped", result.stdout)
 
     # --- ADR-0041: statuses of the last round ---
 

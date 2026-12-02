@@ -15,8 +15,11 @@
   source it comes from.
 - **API and mocks**: client calls in `web/src/api/`; an MSW handler in
   `web/src/mocks/` for every endpoint the feature uses, returning data parsed by
-  the schema; an API change also changes the draft in `specs/<feature>/contracts/`
-  and `contracts/openapi.yaml` (constitution VI).
+  the schema. Stages P1–P2 (prototype, acceptance): the mocks are not a contract –
+  no `specs/<feature>/contracts/` and no change to `contracts/openapi.yaml`; the
+  contract starts at P3 (`af-derive-model`). From P3 on, an API change also changes
+  the draft in `specs/<feature>/contracts/` and `contracts/openapi.yaml`
+  (constitution, One API Canon).
 - **Components and tokens**: `web/src/components/ui/` (shadcn/ui) and theme
   classes only; no colour literals, arbitrary values or inline styles.
 - **Tests**: unit tests next to the code; one end-to-end test per user story in

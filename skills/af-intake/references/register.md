@@ -23,14 +23,15 @@ One table, one row per version, appended at the end (`merge=union`):
 
 Each version directory holds exactly one `original.<ext>` and, for converted types,
 `content.md`. Nothing else lives in `docs/sources/` apart from `README.md` and the
-git-ignored `incoming/`.
+git-ignored `incoming/`, a drop folder that `archive.py` empties: the router holds
+new work while it has a file (gate `incoming-sources`).
 
 **Citations** in requirements, specs, the glossary and acceptance records:
 `SRC-NN@vN §<section>`, where the section is a heading or numbered section of the
 original. A citation of a `superseded` version stays valid: it records what was
 decided from that version.
 
-**Language exception** (ADR-0023): the original and `content.md` keep their
+**Language exception** (core ADR-0023): the original and `content.md` keep their
 language; register rows except Title, and everything derived, are in English.
 
 CI `Sources` fails on: a malformed row, a repeated (ID, version), one ID with two

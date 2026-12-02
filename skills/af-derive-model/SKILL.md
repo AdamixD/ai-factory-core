@@ -9,7 +9,7 @@ metadata:
 # af-derive-model
 
 Stage P3 turns what the product owner accepted into the two artefacts the backend
-builds on (FR-16, ADR-0025): **derive**, never invent. Every entity, column,
+builds on (core FR-16, core ADR-0025): **derive**, never invent. Every entity, column,
 path and schema traces to a GLOSSARY term, an FR, a prototype schema or a source.
 
 ```text

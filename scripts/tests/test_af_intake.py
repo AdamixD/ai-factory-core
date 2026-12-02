@@ -71,7 +71,31 @@ class Archive(unittest.TestCase):
         dropped = self.root / "docs/sources/incoming/spec.pdf"
         dropped.parent.mkdir()
         dropped.write_bytes(b"%PDF")
-        self.assertTrue(self.archive("--file", str(dropped), "--title", "Spec", "--lang", "en")["ok"])
+        result = self.archive("--file", str(dropped), "--title", "Spec", "--lang", "en")
+        self.assertTrue(result["ok"])
+        # the drop folder is emptied, so the router's gate incoming-sources opens (F1.19 C-1)
+        self.assertEqual(result["removed"], "docs/sources/incoming/spec.pdf")
+        self.assertFalse(dropped.exists())
+        self.assertEqual((self.root / result["original"]).read_bytes(), b"%PDF")
+
+    def test_file_outside_incoming_is_kept(self) -> None:
+        kept = self.file("brief.pdf", b"%PDF-brief")
+        result = self.archive("--file", str(kept), "--title", "Brief", "--lang", "en")
+        self.assertIsNone(result["removed"])
+        self.assertTrue(kept.exists())
+
+    def test_refuses_a_registered_hash(self) -> None:
+        one = self.archive("--file", str(self.file("a.pdf", b"same")), "--title", "A", "--lang", "en")
+        before = (self.root / "docs/sources/README.md").read_bytes()
+        dropped = self.root / "docs/sources/incoming/copy.pdf"
+        dropped.parent.mkdir()
+        dropped.write_bytes(b"same")
+        refused = self.archive("--file", str(dropped), "--title", "A again", "--lang", "en")
+        self.assertIn(f"already archived as {one['citation']}", refused["error"])
+        again = self.archive("--file", str(dropped), "--title", "A", "--lang", "en", "--new-version-of", "SRC-01")
+        self.assertIn("already archived as SRC-01@v1", again["error"])
+        self.assertEqual((self.root / "docs/sources/README.md").read_bytes(), before)
+        self.assertTrue(dropped.exists())
 
     def test_unknown_source_for_new_version(self) -> None:
         refused = self.archive("--file", str(self.file("a.pdf", b"x")), "--title", "A", "--lang", "en", "--new-version-of", "SRC-09")

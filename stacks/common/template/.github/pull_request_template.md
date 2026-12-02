@@ -5,7 +5,7 @@ Closes #<issue>
 <!--
 Full path (any change outside docs/): the spec directory is the record; name it
 below and keep the rest short.
-Lean path (docs/ only, ADR-0019): this description is the record; fill every section.
+Lean path (docs/ only, ai-factory-core ADR-0019): this description is the record; fill every section.
 -->
 
 Spec: `specs/<NNN>-<slug>/` (full path) or lean path
