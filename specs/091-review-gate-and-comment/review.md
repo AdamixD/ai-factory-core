@@ -108,6 +108,20 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R7-1 | P3 | standards | scripts/merge-pr.sh:61 | – | A cancelled run of one check is still dropped when a different check with the same name has a newer run; matching on the check suite or app as well would close it. | open |
+| R7-1 | P3 | standards | scripts/merge-pr.sh:61 | – | A cancelled run of one check is still dropped when a different check with the same name has a newer run; matching on the check suite or app as well would close it. | carried: R8-1 |
+
+Verdict: pass with remarks
+
+## Round 8 – 2026-12-02 – `996f84e`
+
+Escalated: Zgoda na rundę 8
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R8-1 | P3 | standards | scripts/merge-pr.sh:62 | – | A cancelled run of one check is still dropped when a different check with the same name has a newer run; matching on the check suite or app as well would close it. | open |
 
 Verdict: pass with remarks
