@@ -73,3 +73,4 @@ move to product repositories.
 | [ADR-0036](ADR-0036-catalogue-v1-operate-blocks-and-the-ux-standard.md) | Catalogue v1 – Operate blocks and the UX standard | accepted |
 | [ADR-0037](ADR-0037-ui-review-and-quality-gates.md) | UI review and quality gates – the `ui` axis, visual baselines and community patterns in core's standard | accepted |
 | [ADR-0038](ADR-0038-data-model-levels-formats-and-generated-ddl.md) | Data model levels – a conceptual domain model, a logical data model and generated DDL | accepted |
+| [ADR-0039](ADR-0039-data-model-changes-at-any-stage-including-after-production.md) | Data model changes at any stage – announced changes, the logical model as the source of truth and expand/contract after production | proposed |
