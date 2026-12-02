@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-02
-decision-date:
+decision-date: 2026-12-02
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -157,6 +157,8 @@ view on GitHub while the plan, its IDs and its checks stay in the repository.
   server.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-02 after the decision merged as
+  `proposed` in #84 (issue #82); acceptance recorded in issue #85.
 - Decision of the maintainer on 2026-12-02 (option 1, the definition of Task,
   `T-<nn>`, core and products); issue #82.
 - Research in the maintainer's vault: "Podział epic, user story i bug na GitHub
