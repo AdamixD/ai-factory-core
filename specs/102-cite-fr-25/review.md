@@ -24,9 +24,22 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | standards | stacks/common/managed/review.yml:5 | – | The delta turns `core FR-25, core ADR-0030, core ADR-0041` back into bare IDs in a file products receive, where a bare ID names the product's record; the `core` form needs no core-voice exception. | open |
-| R2-2 | P3 | standards | scripts/tests/test_deprecated_citations.py:42 | – | The parameter `bare_lines` of `violations()` shadows the module function `bare_lines(path, text)`. | open |
-| R2-3 | P3 | standards | scripts/tests/test_deprecated_citations.py:69 | – | `core_voice_lines` treats every line starting with `#` as a comment, also a Markdown heading inside a fixture string of a Python test. | open |
-| R2-4 | P3 | spec | specs/102-cite-fr-25/spec.md:51 | – | The new requirement takes FR-002 and renumbers the old FR-002 to FR-003; appending it as FR-003 would keep the existing ID and its citation in T002. | open |
+| R2-1 | P2 | standards | stacks/common/managed/review.yml:5 | – | The delta turns `core FR-25, core ADR-0030, core ADR-0041` back into bare IDs in a file products receive, where a bare ID names the product's record; the `core` form needs no core-voice exception. | fixed in `9138db7` |
+| R2-2 | P3 | standards | scripts/tests/test_deprecated_citations.py:42 | – | The parameter `bare_lines` of `violations()` shadows the module function `bare_lines(path, text)`. | fixed in `9138db7` |
+| R2-3 | P3 | standards | scripts/tests/test_deprecated_citations.py:69 | – | `core_voice_lines` treats every line starting with `#` as a comment, also a Markdown heading inside a fixture string of a Python test. | fixed in `9138db7` |
+| R2-4 | P3 | spec | specs/102-cite-fr-25/spec.md:51 | – | The new requirement takes FR-002 and renumbers the old FR-002 to FR-003; appending it as FR-003 would keep the existing ID and its citation in T002. | fixed in `9138db7` |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-02 – `9138db7`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | scripts/tests/test_deprecated_citations.py:79 | – | A line with code and a trailing comment is checked bare as a whole, so an ID in a string before a trailing comment in a `scripts/tests/*.py` file would be reported. | open |
+| R3-2 | P3 | standards | scripts/tests/test_deprecated_citations.py:81 | – | A Python file that does not parse returns no bare lines, where it fell back to `#` lines before; no test covers the fallback. | open |
 
 Verdict: pass with remarks
