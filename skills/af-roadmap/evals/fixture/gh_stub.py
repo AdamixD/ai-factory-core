@@ -3,14 +3,19 @@
 
 `fixture.py` copies it to `<target>.bin/gh` next to `state.json` (seeded issues,
 pull requests and labels) and appends one JSON line per call to `calls.log`.
-Supported: auth status, repo view, issue list|view|create, pr list,
-label list|create, with `--json <fields>` (no `--jq`). Anything else is logged and
-exits 1. Standard library only.
+Supported: auth status, repo view, issue list|view|create|edit, pr list,
+label list|create, with `--json <fields>` (no `--jq`). Issues carry `issueType`
+(`{"name": …}` or null) and `parent` (`{"number": …}` or null): `issue create`
+takes `--type` and `--parent`, `issue edit <n>` takes `--type`, `--remove-type`,
+`--parent` and `--remove-parent`. A type not in the state's `issue_types` (default
+Task, Bug, User Story, Epic) is refused as GitHub refuses it (core ADR-0043).
+Anything else is logged and exits 1. Standard library only.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -19,7 +24,9 @@ STATE = HERE / "state.json"
 LOG = HERE / "calls.log"
 VALUE_FLAGS = {"--title", "-t", "--body", "-b", "--body-file", "-F", "--label", "-l", "--state", "-s",
                "--json", "--limit", "-L", "--search", "-S", "--repo", "-R", "--base", "-B", "--assignee",
-               "-a", "--milestone", "-m", "--color", "-c", "--description", "-d", "--author", "--head", "-H"}
+               "-a", "--milestone", "-m", "--color", "-c", "--description", "-d", "--author", "--head", "-H",
+               "--type", "--parent"}
+DEFAULT_TYPES = ["Task", "Bug", "User Story", "Epic"]
 
 
 def parse(args: list[str]) -> tuple[list[str], dict[str, list[str]]]:
@@ -58,6 +65,31 @@ def emit(items: list[dict], flags: dict[str, list[str]], text) -> None:
             print(text(item))
 
 
+def issue_number(value: str) -> int | None:
+    value = value.lstrip("#").rsplit("/", 1)[-1]
+    return int(value) if value.isdigit() else None
+
+
+def apply_type_and_parent(state: dict, issue: dict, flags: dict[str, list[str]]) -> str | None:
+    """Set `issueType` and `parent` from the flags; an error message when gh would refuse them."""
+    types = state.get("issue_types", DEFAULT_TYPES)
+    if "--type" in flags:
+        name = flags["--type"][-1]
+        if name not in types:
+            return f"GraphQL: Could not resolve to an IssueType with the name '{name}'. (repository.issueType)"
+        issue["issueType"] = {"name": name}
+    if "--remove-type" in flags:
+        issue["issueType"] = None
+    if "--parent" in flags:
+        number = issue_number(flags["--parent"][-1])
+        if number is None or not any(i["number"] == number for i in state["issues"]):
+            return f"GraphQL: Could not resolve to an issue with the number of {flags['--parent'][-1]}."
+        issue["parent"] = {"number": number}
+    if "--remove-parent" in flags:
+        issue["parent"] = None
+    return None
+
+
 def main(argv: list[str]) -> int:
     state = json.loads(STATE.read_text(encoding="utf-8"))
     positional, flags = parse(argv)
@@ -81,9 +113,13 @@ def main(argv: list[str]) -> int:
         label = flag(flags, "--label", "-l")
         items = [i for i in state["issues"] if wanted == "all" or i["state"].lower() == wanted]
         items = [i for i in items if not label or label in [l["name"] for l in i["labels"]]]
+        wanted_type = re.search(r"type:(\"[^\"]+\"|\S+)", flag(flags, "--search", "-S"))
+        if wanted_type:
+            name = wanted_type.group(1).strip('"')
+            items = [i for i in items if (i.get("issueType") or {}).get("name") == name]
         emit(sorted(items, key=lambda i: -i["number"]), flags, lambda i: f"{i['number']}\t{i['state']}\t{i['title']}")
     elif command == "issue view":
-        number = int(positional[2].lstrip("#").rsplit("/", 1)[-1]) if len(positional) > 2 else 0
+        number = (issue_number(positional[2]) if len(positional) > 2 else None) or 0
         match = [i for i in state["issues"] if i["number"] == number]
         if not match:
             code, out = 1, f"GraphQL: Could not resolve to an issue with the number of {number}."
@@ -102,12 +138,31 @@ def main(argv: list[str]) -> int:
             code, out = 1, "gh stub: --title is required (non-interactive)"
         else:
             number = state["next"]
-            state["next"] += 1
-            state["issues"].append({"number": number, "title": title, "body": body, "state": "OPEN",
-                                    "labels": [{"name": l} for l in flags.get("--label", []) + flags.get("-l", [])],
-                                    "url": f"https://github.com/{repo}/issues/{number}"})
-            STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
-            out = f"https://github.com/{repo}/issues/{number}"
+            issue = {"number": number, "title": title, "body": body, "state": "OPEN", "issueType": None,
+                     "parent": None, "labels": [{"name": l} for l in flags.get("--label", []) + flags.get("-l", [])],
+                     "url": f"https://github.com/{repo}/issues/{number}"}
+            error = apply_type_and_parent(state, issue, flags)
+            if error:
+                code, out = 1, error
+            else:
+                state["next"] += 1
+                state["issues"].append(issue)
+                STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+                out = f"https://github.com/{repo}/issues/{number}"
+    elif command == "issue edit":
+        number = issue_number(positional[2]) if len(positional) > 2 else None
+        match = [i for i in state["issues"] if i["number"] == number]
+        if not match:
+            code, out = 1, f"GraphQL: Could not resolve to an issue with the number of {number}."
+        else:
+            error = apply_type_and_parent(state, match[0], flags)
+            if error:
+                code, out = 1, error
+            else:
+                if "--title" in flags or "-t" in flags:
+                    match[0]["title"] = flag(flags, "--title", "-t")
+                STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+                out = match[0]["url"]
     elif command == "pr list":
         wanted = flag(flags, "--state", "-s", default="open").lower()
         head = flag(flags, "--head", "-H")

@@ -141,6 +141,7 @@ jobs:
           test -f .claude/skills/af-code-review/references/axis-data.md
           test -f .claude/skills/af-pr/SKILL.md
           test -f .github/pull_request_template.md
+          for form in user-story bug task config; do test -f ".github/ISSUE_TEMPLATE/$form.yml"; done
           # no UI stack: no catalogue, lock or organisation tokens (ADR-0031)
           test ! -e .factory/ui.lock.json && test ! -e .factory/design && test ! -e web
           grep -q '"docs/data-model.md"' .factory/file-classes.json
@@ -171,7 +172,7 @@ jobs:
           assert state["stage"]["current"] is None and state["stage"]["reason"] == "no docs/roadmap.md", state["stage"]
           assert state["branch"]["path"] == "lean", state["branch"]
           assert state["step"] == "lean" and state["next"][0]["run"] == "af-pr", (state["step"], state["next"])
-          assert state["github"] == {"available": False, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline"}
+          assert state["github"] == {"available": False, "issue": None, "open_bugs": None, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline"}
           PY
           test -z "$(git status --porcelain)"
       - name: The product has its constitution, the Sources section and bundle ai-factory (ADR-0027)

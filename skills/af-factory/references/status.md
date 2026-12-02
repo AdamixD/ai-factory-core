@@ -15,7 +15,7 @@ its definition, and a change of meaning bumps `schema`.
 | `schema` | `1` |
 | `profile` | `kind` (`core` \| `product`), `product`, `ui` (`none` \| `web`), `stacks` (list) from `.factory/factory.yaml` |
 | `stage` | `current` (`P0a` … `P5`, or `null`), `gate`, `done_when` from Stage of `docs/roadmap.md`; `reason` when `current` is `null` (`core has no product stages`, `no docs/roadmap.md`, an invalid Current) |
-| `roadmap` | `present`; `errors` (the messages of `check_roadmap.py`); `ready` (Now items in state `ready`: `id`, `issue` number or `null`); `due` (`needs-clarification` items whose `decide-at` stage is at or before Current: `id`, `decide_at`) |
+| `roadmap` | `present`; `errors` (the messages of `check_roadmap.py`); `ready` (Now's user stories and tasks in state `ready`, never the epic: `id`, `issue` number or `null`); `epic` (Now's epic row, the current epic: `id`, `issue` number or `null`, `state`; `null` when Now has none or several); `due` (`needs-clarification` items whose `decide-at` stage is at or before Current: `id`, `decide_at`) |
 | `sources` | `registered` (rows of `docs/sources/README.md`), `incoming` (paths under `docs/sources/incoming/`); `null` in core |
 | `requirements` | `accepted` (FR rows `accepted`, `implemented` or `verified`), `proposed` (FR rows) |
 | `branch` | `name` (`null` when detached), `type` and `issue` from `<type>/<issue>-<slug>` (else `null`), `base` (`develop`; `main` for `hotfix`), `head` (short SHA, `null` before the first commit), `origin` (`true` when the remote `origin` exists), `uncommitted` (lines of `git status --porcelain`), `changed` (the number of paths the branch's commits change against the merge base) and `path`: `lean` when every such path is under `docs/` (a `docs/` branch without commits yet too), else `full` – the rule of CI `Spec artefacts` (`classify` in `check_spec_artifacts.py`, core ADR-0019); uncommitted files never change `path`; `changed` and `path` are `null` for `spike`, `sync`, without a work branch, and when the base branch or its merge base with HEAD is not available locally |
@@ -23,7 +23,7 @@ its definition, and a change of meaning bumps `schema`.
 | `step` | see Steps |
 | `next` | ordered list of `{"run", "why"}`: a skill (`af-*`), a Spec Kit command (`speckit-*`), a shell command, or for step `bootstrap` the runbook the maintainer follows, and one sentence |
 | `gates` | list of `{"id", "blocks", "reason"}`, sorted by `id`; see Gates |
-| `github` | `available`; `reason` when not (`offline`, `gh` missing, not authenticated, an error, a timeout); `pull_request` of the current branch (`number`, `state` `open` \| `closed` \| `merged`, `checks` `success` \| `failure` \| `pending` \| `none`) or `null`; `open_pull_requests`, `open_issues` (counts, `null` when unavailable) |
+| `github` | `available`; `reason` when not (`offline`, `gh` missing, not authenticated, an error, a timeout), or, with `available` true, when `gh issue view` of the branch issue failed (`issue` is then `null` and the issue gates do not run); `pull_request` of the current branch (`number`, `state` `open` \| `closed` \| `merged`, `checks` `success` \| `failure` \| `pending` \| `none`) or `null`; `open_pull_requests`, `open_issues` (counts, `null` when unavailable); `open_bugs` (open issues of type Bug, `null` when unavailable or `gh` lists no types); `issue` of the branch (`number`, `type` name or `null`, `parent` number or `null`; `null` without a branch issue, when unavailable, or when `gh` lists no issue types – then `open_bugs` is `null` too and the issue gates do not run) |
 
 A review round **covers HEAD** when its SHA is an ancestor of HEAD and every
 non-merge commit after it that is not on the base changes only `review.md` (the
@@ -58,8 +58,11 @@ the changed paths do (core ADR-0019).
 Product → files in `incoming/`: `af-intake`; no roadmap: no registered source
 `af-intake`, no accepted FR `af-grilling` + `af-requirements`, else
 `af-roadmap`; roadmap errors: `af-roadmap`; due items: `af-grilling` (product
-level) + `af-roadmap`; a ready item: `af-grilling` for the first one; else
-`af-roadmap` (refresh, or pass the gate named in Stage).
+level) + `af-roadmap`; a ready item: `af-grilling` for the first one (`af-prototype`
+for a task at P2, the acceptance); else `af-roadmap` (refresh, or pass the gate
+named in Stage). With `github.open_bugs` above zero, a last entry names them
+(`gh issue list --search "type:Bug" --state open`): the maintainer decides whether
+one goes first.
 
 Clarify and analyze leave no file: `next` names them, the state cannot prove they
 ran (core ADR-0019 leaves that to review).
@@ -77,4 +80,6 @@ ran (core ADR-0019 leaves that to review).
 | `not-in-roadmap` | `specify` | a product `feat/` branch whose issue no roadmap item names, or a product without `docs/roadmap.md` |
 | `review-missing` | `pr` | every task is checked and no round covers HEAD |
 | `review-blocking` | `pr` | the covering round has open P0/P1 findings |
+| `issue-type-mismatch` | `pr` | the branch issue has a type its branch type does not take (`feat` → User Story or Task; `fix`, `hotfix` → Bug; `docs`, `chore`, `refactor`, `spike`, `sync` → Task; `ALLOWED_TYPES`, core ADR-0040); an issue without a type passes (core ADR-0043); needs `gh` |
+| `issue-parent-mismatch` | `pr` | a product branch issue that is a Now item, while Now's epic has an issue, has another parent or none; needs `gh` |
 | `checks-failing` | `merge` | the open pull request's checks report `failure` |

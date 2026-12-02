@@ -626,10 +626,15 @@ def build(argv: list[str] | None = None) -> int:
     changes.write_text(changes.read_text(encoding="utf-8") + SEARCH_CR.format(issue=search_issue), encoding="utf-8")
     plan = docs / "roadmap.md"
     text = plan.read_text(encoding="utf-8")
-    anchor = next((line for line in text.splitlines() if line.startswith("| US-04 ")), None)
-    if anchor is None:
-        raise FixtureError(f"{plan}: no roadmap item US-04 to anchor US-05")
-    plan.write_text(patch(text, anchor, anchor + "\n" + SEARCH_ITEMS.format(issue=search_issue), str(plan)), encoding="utf-8")
+    # P3 is done (contract 1.0.0 above): the current epic E3 is in progress, its derivation T-02 done,
+    # and the search stories join E3 in Now (core ADR-0040).
+    epic = next((line for line in text.splitlines() if line.startswith("| E3 ")), None)
+    anchor = next((line for line in text.splitlines() if line.startswith("| T-02 ")), None)
+    if epic is None or anchor is None:
+        raise FixtureError(f"{plan}: no current epic E3 with its task T-02 to anchor US-05")
+    text = patch(text, epic, "| E3 | P3 data model and contract 0.x | FR-06 | E2 | in-progress | – | – |", str(plan))
+    done = anchor.replace("| planned |", "| done |")
+    plan.write_text(patch(text, anchor, done + "\n" + SEARCH_ITEMS.format(issue=search_issue), str(plan)), encoding="utf-8")
     commit(target, f"docs: #{search_issue} add catalogue search (CR-001, FR-09)")
     if args.state == "ui-baselines":
         (target / BASELINE).parent.mkdir(parents=True, exist_ok=True)

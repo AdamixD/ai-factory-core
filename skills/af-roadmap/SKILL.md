@@ -1,6 +1,6 @@
 ---
 name: af-roadmap
-description: "Write or refresh the product's development plan docs/roadmap.md (stage, gate, rolling-wave items and their states) and open issues for ready items. Use after product grilling, after a story merges, at a stage gate, after a change request, or when asked what to build next."
+description: "Write or refresh the product's development plan docs/roadmap.md (stage, gate, the current epic and its user stories and tasks, their states) and open typed issues for the epic and its ready items. Use after product grilling, after a story merges, at a stage gate, after a change request, or when asked what to build next."
 metadata:
   author: ai-factory-core
   scope: "kind:product"
@@ -8,16 +8,18 @@ metadata:
 
 # af-roadmap
 
-`docs/roadmap.md` is the product's plan and the record of its **stage** (core FR-14,
+`docs/roadmap.md` is the product's plan and the record of its **stage** (core FR-26,
 core ADR-0025). The router reads the stage from it; agents read the order of work from
-it; GitHub issues exist only for the nearest `ready` items. This skill is its only
-writer. The format is in
+it; GitHub issues exist only for the current epic and its nearest `ready` items,
+typed and linked as sub-issues (core ADR-0040, core ADR-0043). This skill is its
+only writer. The format is in
 [references/roadmap-format.md](references/roadmap-format.md); CI `Roadmap`
 (`scripts/ci/check_roadmap.py`) checks it.
 
-Plan as a **rolling wave**: the current epic in detail (Now), the next stages as
-epics with entry conditions and open questions (Next), the rest as epics per area
-(Later). Detail arrives just in time: a user story's specification comes from
+Plan as a **rolling wave**: the current epic in detail (Now: its row, then its user
+stories `US-<nn>` and tasks `T-<nn>`), the next stages as epics with entry
+conditions and open questions (Next), the rest as epics per area (Later); finished
+epics with their items in Done. Detail arrives just in time: a user story's specification comes from
 feature grilling when it starts, not from the roadmap.
 
 ## Steps
@@ -41,7 +43,13 @@ feature grilling when it starts, not from the roadmap.
    - **States from evidence**: an item whose pull request merged into `develop`
      (`gh pr list --state merged`, `git log origin/develop`) is `done`; one with an
      open branch or pull request is `in-progress`; a `planned` item whose `after:`
-     items are all `done` and that has no open question becomes `ready`.
+     items are all `done` and that has no open question becomes `ready`. The
+     current epic's state follows its items (the reference's table).
+   - **Epics**: Now starts with the current epic's row. When it is `done` and the
+     gate passes, move its row and its items unchanged to Done, and move the next
+     epic from Next into Now with its items: user stories for new behaviour,
+     tasks `T-<nn>` for other planned work. The P2 acceptance and the P3
+     derivation are tasks of their epics (`af-prototype`, `af-derive-model`).
    - **Order**: for a prototype, a **walking skeleton** first (layout, navigation,
      one flow end to end on mocks), then Must stories by data dependency (a
      catalogue before what uses it), then Should; Could and uncertain
@@ -51,15 +59,33 @@ feature grilling when it starts, not from the roadmap.
      items; IDs are never reused.
    Done when `python3 scripts/ci/check_roadmap.py` prints `[ok] Roadmap` and
    `python3 scripts/ci/check_doc_ids.py` passes.
-4. **Propose issues** for the nearest `ready` items without one, at most three:
-   for each, the title `<ID> <item>` and a body with the FR, `after:` and a link to
-   `docs/roadmap.md`. Ask the maintainer; on a yes, create each with
-   `gh issue create --title … --body …` and write `#<number>` into the row. With
-   no yes, or `gh` unavailable, print the titles and bodies and leave Issue as `–`.
-   Done when every proposed item has an issue or the maintainer declined.
-5. **Report** in the conversation, in the maintainer's language: the stage and
-   its gate, the Now items in order, the open questions with their `decide-at`,
-   and the next step (usually `af-grilling` at feature level for the first `ready`
-   item). The roadmap change goes in a `docs/` pull request (lean path), together
-   with the requirement change that caused it. Done when the maintainer has the
-   stage, the gate and the next step.
+4. **Propose issues** in one proposal: the current epic's issue when it has none,
+   and the nearest `ready` items without one, at most three. For each, the title
+   `<ID> <item>`, the type (Epic, User Story for `US-`, Task for `T-`) and a body
+   with the FR, `after:` and a link to `docs/roadmap.md`. Ask the maintainer once;
+   on a yes, create the epic's issue first, then each item's:
+   ```bash
+   gh issue create --type Epic --title "E2 P2 acceptance of prototype v1" --body …
+   gh issue create --type "User Story" --parent <epic issue> --title "US-05 …" --body …
+   gh issue create --type Task --parent <epic issue> --title "T-01 …" --body …
+   ```
+   and write each `#<number>` into its row. When `gh` refuses a type because the
+   repository's owner has none of that name, create that issue again without
+   `--type` (same title) and tell the maintainer to set the types up
+   (`docs/runbooks/issue-types.md` in core; core ADR-0043). When the maintainer
+   declines the epic's issue, create the items' issues without `--parent`. With
+   no yes, or `gh` unavailable, print the proposal and leave Issue as `–`. Done
+   when every proposed issue exists or the maintainer declined it.
+5. **Correct the issues**: the roadmap wins over GitHub (core ADR-0040). For each
+   issue in Now (`gh issue view <n> --json issueType,parent`), list a wrong type or
+   parent in step 4's proposal (or ask on its own when there is none) and, on the
+   yes, fix it with `gh issue edit <n> --type … --parent <epic issue>`. Bugs
+   have no row and keep their own issues. Done when every Now issue has its type
+   (when the owner has it) and the epic as parent.
+6. **Report** in the conversation, in the maintainer's language: the stage and
+   its gate, the current epic and its Now items in order, the issues created or
+   corrected, the open questions with their `decide-at`, and the next step
+   (usually `af-grilling` at feature level for the first `ready` item;
+   `af-prototype` for the P2 acceptance task). The roadmap change goes in a
+   `docs/` pull request (lean path), together with the requirement change that
+   caused it. Done when the maintainer has the stage, the gate and the next step.

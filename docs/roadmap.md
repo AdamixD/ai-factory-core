@@ -1,7 +1,10 @@
 # Roadmap – ai-factory-core
 
-The detailed task list is maintained in the design vault until it moves to
-GitHub Issues; this file is the summary.
+The detailed task list is maintained in the design vault; this file is a
+summary of phases and milestones, not a product roadmap: it has no Stage, no
+epic rows and no `E<n>`, `US-<nn>` or `T-<nn>` IDs, and CI `Roadmap` skips it in
+core. Core's work items are its GitHub issues, each typed User Story, Bug or
+Task, with an optional epic (ADR-0040, ADR-0043).
 
 | Phase | Goal | Milestone |
 |---|---|---|
