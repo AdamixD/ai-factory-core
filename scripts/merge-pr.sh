@@ -54,11 +54,15 @@ pr_field() { gh pr view "$pr" --repo "$repo" --json "$1" --jq ".$1"; }
 branch_sha() { gh api "repos/$repo/commits/$1" --jq .sha; }
 behind_by() { gh api "repos/$repo/compare/$1...$2" --jq .behind_by; }
 
+# The latest run of each check name (a re-run, or a run that supersedes one cancelled by
+# a newer event on the same commit, such as an edited description, ADR-0041), as
+# "<status>\t<conclusion>\t<name>" lines. Tested by scripts/tests/test_checks_state.sh.
+CHECK_RUNS_JQ='[.check_runs[]] | group_by(.name) | map(max_by(.id)) | .[] | "\(.status)\t\(.conclusion // "none")\t\(.name)"'
+
 # Summarise check runs of one commit: prints "none", "pending", "failure <names>" or "success".
 checks_state() {
   local sha="$1" lines failed="" pending=0 total=0 status conclusion name
-  lines="$(gh api "repos/$repo/commits/$sha/check-runs?per_page=100" \
-    --jq '.check_runs[] | "\(.status)\t\(.conclusion // "none")\t\(.name)"')"
+  lines="$(gh api "repos/$repo/commits/$sha/check-runs?per_page=100" --jq "$CHECK_RUNS_JQ")"
   while IFS=$'\t' read -r status conclusion name; do
     [ -n "${status:-}" ] || continue
     total=$((total + 1))
