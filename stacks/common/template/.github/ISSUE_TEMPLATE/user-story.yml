@@ -6,7 +6,7 @@ body:
     id: item
     attributes:
       label: Roadmap item
-      description: The ID in docs/roadmap.md (US-<nn>); in core, "none". The issue's title starts with it.
+      description: The ID in docs/roadmap.md (`US-<nn>`); in core, "none". The issue's title starts with it.
       placeholder: US-07
     validations:
       required: true

@@ -6,7 +6,7 @@ body:
     id: item
     attributes:
       label: Roadmap item
-      description: The ID in docs/roadmap.md when this is a roadmap task (T-<nn>); otherwise "none".
+      description: The ID in docs/roadmap.md when this is a roadmap task (`T-<nn>`); otherwise "none".
       placeholder: T-03
     validations:
       required: true
