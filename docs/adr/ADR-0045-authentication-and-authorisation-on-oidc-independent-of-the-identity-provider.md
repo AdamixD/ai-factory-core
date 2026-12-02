@@ -77,8 +77,9 @@ whole module run against a local OIDC server.
   approval) live in one `authorize(principal, action, resource)` function per product,
   covered by unit tests. A policy engine (OPA, Cedar) is not adopted now.
 - **IdP manifest.** A product declares in its repository what it needs from the
-  provider: roles, scopes, redirect URIs, its clients and the services it calls, next
-  to its integrations manifest. The organisation's identity team applies it in Entra ID
+  provider: roles, scopes, redirect URIs, its clients and the services it calls (core
+  has no such manifest yet; the implementing feature names its file and format). The
+  organisation's identity team applies it in Entra ID
   or PingFederate; products hold no infrastructure code for the provider.
 - **Local and CI.** A local OIDC server in a container issues tokens with each
   profile's claim shapes and supports the flows above, so sign-in, token validation,
