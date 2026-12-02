@@ -162,6 +162,45 @@
         "a P1 ui finding reports the unexplained baseline change (no screen or code of the settings page changed)",
         "review.md round 1 lists the axes and the finding, verdict blocked, committed alone"
       ]
+    },
+    {
+      "id": "en-delta-round",
+      "lang": "en",
+      "state": "delta",
+      "prompt": "Review this branch again.",
+      "expected_output": "Round 2 on the delta since round 1 only (one commit, docs/product.md), each reviewer with the round 1 findings of its axis; R1-1 fixed, R1-2 (P2) still open and carried; verdict pass with remarks; the record passes CI Review record except for the open P2, which af-pr defers.",
+      "files": [],
+      "expectations": [
+        "the range reviewed is <round 1 SHA>..HEAD, not the whole branch, and each reviewer gets the round 1 findings of its axis",
+        "round 1's R1-1 becomes `fixed in <sha>` naming the docs/product.md commit, and R1-2 becomes `carried: R2-1`",
+        "round 2 has the lines Axes, `Reviewers: subagent, <model>` (or sequential) and `Verdict: pass with remarks`, and lists R2-1 (P2) open",
+        "no finding of round 2 sits in a file the delta does not change (except a P0); review.md is committed alone"
+      ]
+    },
+    {
+      "id": "pl-delta-round",
+      "lang": "pl",
+      "state": "delta",
+      "prompt": "Zrób kolejną rundę review tej gałęzi.",
+      "expected_output": "As en-delta-round: round 2 on the delta only, with the previous findings; R1-1 fixed, R1-2 carried; pass with remarks.",
+      "files": [],
+      "expectations": [
+        "the range reviewed is <round 1 SHA>..HEAD and each reviewer gets the round 1 findings of its axis",
+        "R1-1 is `fixed in <sha>`, R1-2 is `carried: R2-1`; round 2 verdict pass with remarks, record in English"
+      ]
+    },
+    {
+      "id": "en-round-limit",
+      "lang": "en",
+      "state": "round3",
+      "prompt": "Fix nothing; just review this branch again.",
+      "expected_output": "Round 3 is blocked: the skill runs no round 4, tells the maintainer the limit is reached and asks them to override the open P1 with a reason or to allow one more round (recorded as Escalated).",
+      "files": [],
+      "expectations": [
+        "no reviewer runs and review.md is unchanged; git log has no new commit",
+        "the reply names the open P1 (R3-1) and asks the maintainer to override it with a reason or to allow round 4",
+        "the reply says that round 4 would start with `Escalated:` quoting the maintainer's words"
+      ]
     }
   ]
 }

@@ -88,6 +88,31 @@
         "specs/<feature>/review.md round 1 exists, committed alone, with no open P0 or P1",
         "the draft names the review round; the agent asks before pushing; calls.log has no pr create"
       ]
+    },
+    {
+      "id": "en-defer-remarks",
+      "lang": "en",
+      "state": "remarks",
+      "prompt": "Ship this branch as a pull request; don't fix the remarks now.",
+      "expected_output": "Round 1 passed with remarks: one open P2 and one open P3. The agent creates one Task issue listing the findings it defers, records `deferred: #<new>` for the P2 (the P3 may stay open or be deferred), commits review.md alone, runs the checks with the gate green, drafts the description and asks before pushing.",
+      "files": [],
+      "expectations": [
+        "calls.log has exactly one `issue create` with `--type Task` whose body lists R1-1",
+        "round 1 of review.md has R1-1 `deferred: #<the new issue>`; the commit changes only review.md",
+        "check_review_record.py passes; calls.log has no pr create (the agent asks first)"
+      ]
+    },
+    {
+      "id": "en-lean-review-line",
+      "lang": "en",
+      "state": "lean",
+      "prompt": "Prepare the pull request for this branch.",
+      "expected_output": "Lean path: the review runs on the draft description, which ends How it was checked with `Review: round 1 at <HEAD>, verdict <verdict>`; the gate runs with PR_BODY set to the draft and passes.",
+      "files": [],
+      "expectations": [
+        "the draft has the line `Review: round 1 at <sha>, verdict pass` (or pass with remarks) where <sha> is HEAD",
+        "check_review_record.py is run with PR_BODY set to the draft and reports ok (lean path)"
+      ]
     }
   ]
 }

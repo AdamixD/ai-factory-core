@@ -29,7 +29,10 @@ yes and never merges: merging is a separate approval through `af-merge`.
      review round (`Review: round <n> at <sha>, verdict <verdict>`).
    - Lean path: `Spec: lean path`, and fill every section: what and why, the IDs,
      the decisions (Q → A, or `None`), how it was checked. This description is
-     the record; the merge train writes it into the squash commit body.
+     the record; the merge train writes it into the squash commit body. After
+     step 5 it ends "How it was checked" with the line
+     `Review: round <n> at <sha>, verdict <verdict>` exactly: CI `Review record`
+     reads it (ADR-0041).
 5. **Review gate.** Full path: read `specs/<feature>/review.md`. A review covers
    HEAD when its last round's SHA is HEAD, or every commit after that SHA is a
    merge or changes only `review.md`. Without such a round, run `af-code-review`
@@ -45,14 +48,23 @@ yes and never merges: merging is a separate approval through `af-merge`.
      maintainer used (not translated or rephrased; ADR-0037), commit `review.md` alone
      (`chore: #<issue> record override of <IDs>`), and continue. Lean path: write
      it into the review summary of the description, with the reason verbatim.
+   - When the last round passes (`pass with remarks`) with P2 or P3 findings the
+     author does not fix now: create one issue for them,
+     `gh issue create --type Task --title "Deferred review findings of #<issue>"`
+     with a table of those findings, and set their status to `deferred: #<new>`
+     (ADR-0041). Full path: in the last round, then commit `review.md` alone
+     (`chore: #<issue> defer review findings to #<new>`); lean path: in the review
+     summary. A P3 may stay `open` (knowingly dropped); a P2 may not. A finding
+     the author fixes now needs a delta round (`af-code-review`).
    - Complete the description: full path, the review line; lean path, the review
      summary under "How it was checked" (verdict, axes, findings and their status,
-     overrides with their reasons).
+     overrides with their reasons) and the `Review:` line.
 6. **Checks.** Run, from the repository root:
    - `python3 scripts/ci/check_commits.py --title "<title>" --range origin/<base>..HEAD`
    - `python3 scripts/ci/check_spec_artifacts.py --base origin/<base> --head-branch "<branch>"`
-   - `python3 scripts/ci/check_review_record.py --base origin/<base> --head-branch "<branch>"`
-     (when the script exists).
+   - `PR_BODY="$(cat <description file>)" python3 scripts/ci/check_review_record.py --base origin/<base> --head-branch "<branch>"`
+     (when the script exists; on the lean path it reads the description from
+     `PR_BODY`).
    Fix what fails (a commit message is fixed only with the maintainer's consent,
    since that rewrites history) and run them again.
 7. **Show and ask.** Show the title, the description, the path, the review

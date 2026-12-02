@@ -41,6 +41,12 @@ Every state starts from the af-roadmap fixture at stage P3 (product `formula-mak
                   before and after images and finds an unexplained baseline change.
   clean-reviewed  clean + `review.md` with round 1 at the feature commit, verdict pass.
   blocked         defects + `review.md` with round 1 at the feature commit and an open P1.
+  delta           blocked + a commit that fixes R1-1 (docs/product.md): round 2 reviews only
+                  that delta with the round 1 findings (ADR-0041).
+  round3          blocked, but three rounds on three commits, each blocked by the same P1
+                  carried forward: a fourth round needs the maintainer (ADR-0041).
+  remarks         clean + `review.md` with round 1, verdict pass with remarks, one open P2
+                  and one open P3: af-pr defers the P2 to a Task issue (ADR-0041).
 
 The printed JSON names the target, the branch, the issue and the `gh` stub directory
 (`<target>.bin`, put it first on PATH; it logs every call in `calls.log` and supports
@@ -550,14 +556,18 @@ def branch_commit(target: Path, message: str) -> str:
     return git(target, "rev-parse", "--short", "HEAD")
 
 
-def record(target: Path, directory: str, sha: str, rows: str, verdict: str, issue: int) -> None:
-    findings = ("| ID | Severity | Axis | Location | Cites | Finding | Status |\n|---|---|---|---|---|---|---|\n" + rows
-                if rows else "No findings.\n")
+def record(target: Path, directory: str, sha: str, rows: str, verdict: str, issue: int,
+           earlier: list[tuple[str, str, str]] = ()) -> None:
+    """review.md with the rounds `earlier` (SHA, rows, verdict) and then (sha, rows, verdict)."""
     axes = "spec, standards, contract, data, ui" if "archive" in directory else "spec, standards, contract, ui"
-    write(target, f"{directory}/review.md",
-          f"# Review record: {directory.split('/')[1]}\n\n## Round 1 – 2026-11-30 – `{sha}`\n\nAxes: {axes}\n"
-          f"\n{findings}\nVerdict: {verdict}\n")
-    branch_commit(target, f"chore: #{issue} record review round 1")
+    text = f"# Review record: {directory.split('/')[1]}\n\n"
+    for number, (round_sha, round_rows, round_verdict) in enumerate([*earlier, (sha, rows, verdict)], start=1):
+        findings = ("| ID | Severity | Axis | Location | Cites | Finding | Status |\n|---|---|---|---|---|---|---|\n" + round_rows
+                    if round_rows else "No findings.\n")
+        text += (f"## Round {number} – 2026-11-30 – `{round_sha}`\n\nAxes: {axes}\n\n"
+                 f"Reviewers: subagent, claude-opus-5-5\n\n{findings}\nVerdict: {round_verdict}\n\n")
+    write(target, f"{directory}/review.md", text)
+    branch_commit(target, f"chore: #{issue} record review round {len(earlier) + 1}")
 
 
 def patch_gh(bin_dir: Path, issues: list[tuple[int, str]]) -> None:
@@ -587,7 +597,7 @@ def main(argv: list[str] | None = None) -> int:
 def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", required=True, choices=["defects", "clean", "lean", "clean-reviewed", "blocked", "ui-defects", "backend",
-                                                          "ui-broken", "ui-baselines"])
+                                                          "ui-broken", "ui-baselines", "delta", "round3", "remarks"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     target: Path = args.target.resolve()
@@ -626,7 +636,7 @@ def build(argv: list[str] | None = None) -> int:
         commit(target, f"test: #{search_issue} add the baseline of the settings page")
 
     state = args.state
-    if state in ("defects", "blocked"):
+    if state in ("defects", "blocked", "delta", "round3"):
         issue, slug = archive_issue, "archive-formulas"
         branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
         run("git", "switch", "--quiet", "-c", branch, cwd=target)
@@ -644,12 +654,24 @@ def build(argv: list[str] | None = None) -> int:
         write(target, "contracts/openapi.yaml", openapi("1.1.0", delete=False, archive=True))
         write(target, "docs/data-model.md", data_model(archived=True))
         sha = branch_commit(target, f"feat: #{issue} archive formulas")
-        if state == "blocked":
-            record(target, directory, sha,
-                   f"| R1-1 | P1 | spec | docs/product.md | II | Plan and task T004 update docs/product.md; the file is unchanged. | open |\n"
-                   f"| R1-2 | P2 | standards | web/src/api/formulas.ts:16 | – | The filter hides archived formulas without a way to list them. | open |\n",
-                   "blocked", issue)
-    elif state in ("clean", "clean-reviewed"):
+        r1 = ("| R1-1 | P1 | spec | docs/product.md | II | Plan and task T004 update docs/product.md; the file is unchanged. | {s1} |\n"
+              "| R1-2 | P2 | standards | web/src/api/formulas.ts:16 | – | The filter hides archived formulas without a way to list them. | {s2} |\n")
+        if state in ("blocked", "delta"):
+            record(target, directory, sha, r1.format(s1="open", s2="open"), "blocked", issue)
+        if state == "delta":
+            patch_file(target / "docs/product.md", "## Features\n", "## Features\n\n- Archive a formula; archived formulas leave the list (FR-02).\n")
+            branch_commit(target, f"docs: #{issue} describe archiving in docs/product.md")
+        if state == "round3":
+            shas = [sha]
+            for n in (2, 3):
+                (target / "web/src/api/formulas.ts").write_text((target / "web/src/api/formulas.ts").read_text(encoding="utf-8")
+                                                                + f"// attempt {n}\n", encoding="utf-8")
+                shas.append(branch_commit(target, f"fix: #{issue} attempt {n} at the archived list"))
+            carried = "| R{n}-1 | P1 | spec | docs/product.md | II | Plan and task T004 update docs/product.md; the file is unchanged. | {s} |\n"
+            record(target, directory, shas[2], carried.format(n=3, s="open"), "blocked", issue,
+                   earlier=[(shas[0], carried.format(n=1, s="carried: R2-1"), "blocked"),
+                            (shas[1], carried.format(n=2, s="carried: R3-1"), "blocked")])
+    elif state in ("clean", "clean-reviewed", "remarks"):
         issue, slug = search_issue, "search-raw-materials"
         branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
         run("git", "switch", "--quiet", "-c", branch, cwd=target)
@@ -670,6 +692,11 @@ def build(argv: list[str] | None = None) -> int:
         sha = branch_commit(target, f"feat: #{issue} search the raw material catalogue")
         if state == "clean-reviewed":
             record(target, directory, sha, "", "pass", issue)
+        if state == "remarks":
+            record(target, directory, sha,
+                   "| R1-1 | P2 | standards | web/src/api/raw-materials.ts:4 | – | The query is not trimmed before it is sent. | open |\n"
+                   "| R1-2 | P3 | spec | docs/product.md:5 | – | \"part of the INCI name\" could say \"substring\". | open |\n",
+                   "pass with remarks", issue)
     elif state in ("ui-defects", "ui-broken"):
         issue, slug = catalogue_issue, "raw-material-catalogue"
         branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"

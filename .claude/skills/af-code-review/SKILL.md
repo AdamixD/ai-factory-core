@@ -37,14 +37,40 @@ One table row per finding, the same for every reviewer and for the record:
   (`GR-GIT-001`, `FR-03`, `ADR-0019`, `II` for a constitution principle, `AC US1/2`
   for acceptance scenario 2 of User Story 1). A finding with nothing to cite is
   at most P2.
-- **Status**: `open`, `fixed in <sha>`, or `overridden: <reason>`.
+- **Status**: `open`, `fixed in <sha>`, `overridden: <reason>`, `carried: R<n>-<m>`
+  (the next round still finds it, as that row) or `deferred: #<issue>` (P2 and P3
+  only, set by `af-pr`). A finding is `open` only in the last round.
+
+## Rounds (ADR-0041)
+
+- **Round 1** reviews the whole range. **Round n > 1** reviews only the delta
+  `<previous round's SHA>..HEAD`; each reviewer also gets the previous round's
+  findings of its axis (all severities), says for each whether it is fixed or
+  still open, and reports new findings only in lines the delta changes (a P0
+  anywhere).
+- **Stop.** A round with the verdict `pass` or `pass with remarks` ends the
+  review. Do not run a round only to confirm fixes of P2 or P3 findings; a
+  commit after the last round that changes more than the record still needs a
+  delta round.
+- **Limit.** At most three rounds. When round 3 is `blocked`, stop and ask the
+  maintainer to override each open P0 and P1 with a reason, or to allow one
+  more round. Round 4 and later start with `Escalated: <the maintainer's words,
+  verbatim>`.
 
 ## Steps
 
 1. **Range.** The base is the pull request's base when one exists, else `develop`
-   (`main` for a `hotfix/` branch). Run `git fetch origin <base>` and take the
-   range `$(git merge-base origin/<base> HEAD)..HEAD`. With no commits in the
-   range, report "nothing to review" and stop.
+   (`main` for a `hotfix/` branch). Run `git fetch origin <base>`. Find the
+   previous round: full path, the last round of `specs/<feature>/review.md`; lean
+   path, the line `Review: round <n> at <sha>, verdict <verdict>` of the pull
+   request description (or its draft). Without one this is round 1 on the range
+   `$(git merge-base origin/<base> HEAD)..HEAD`. With one:
+   - its verdict is `pass` or `pass with remarks` and no commit after its SHA
+     changes more than the record: report "the review is complete" and stop;
+   - it is round 3 or later, `blocked`, and the maintainer has not allowed
+     another round in this conversation: stop and ask (see "Rounds");
+   - otherwise this is round n + 1 on the delta `<its SHA>..HEAD`.
+   With no commits in the range, report "nothing to review" and stop.
 2. **Path and inputs.** Full path: the range adds a spec directory
    `specs/<feature>/`; the inputs are the range and that directory's `spec.md`,
    `plan.md` and `tasks.md`. Lean path (only `docs/` changed, ADR-0019): the
@@ -87,26 +113,36 @@ One table row per finding, the same for every reviewer and for the record:
    review the axes yourself, one after another, each time reading only the same
    inputs and that axis's checklist (for `ui`, look at the images). A tool that
    cannot read images reviews `ui` from the code only and says so in the record's
-   findings (P2, `Cites` ADR-0037). Done when every axis has returned a table of
-   findings or `No findings.`
-6. **Merge.** Drop duplicates (same location and cause: keep the higher
+   findings (P2, `Cites` ADR-0037). In round n > 1 give each reviewer also the
+   previous round's findings of its axis (ID, severity, location, finding). Done
+   when every axis has returned the status of each previous finding and a table of
+   new findings or `No findings.`
+6. **Merge.** This round's findings are the previous findings still open and
+   the new ones. Drop duplicates (same location and cause: keep the higher
    severity), number the findings `R<round>-<n>` in severity order, and set the
-   verdict: `blocked` (any open P0 or P1), `pass with remarks` (only P2 or P3),
-   `pass` (no findings).
+   verdict: `blocked` (any P0 or P1), `pass with remarks` (only P2 or P3), `pass`
+   (no findings). CI checks that the verdict matches the findings.
 7. **Record.**
    - Full path: append a round to `specs/<feature>/review.md` in the format of
      [references/review-record.md](references/review-record.md), with the
-     reviewed HEAD SHA (`git rev-parse --short HEAD` before the record commit).
-     For each finding still `open` in the previous round, set its status there:
-     `fixed in <sha>` when this round no longer finds it, otherwise it appears
-     again in this round. Commit the record alone:
+     reviewed HEAD SHA (`git rev-parse --short HEAD` before the record commit),
+     the `Reviewers:` line (`subagent` or `sequential`, and the model your tool
+     reports) and, from round 4, the `Escalated:` line. For each finding `open`
+     in the previous round, set its status there: `fixed in <sha>` when the
+     reviewer reports it fixed (the last commit of the delta that changes its
+     file, `git log -1 --format=%h <previous SHA>..HEAD -- <file>`, else the
+     last commit of the delta that changes more than the record), or
+     `carried: R<n>-<m>` naming its row in this round. Commit the record alone:
      `chore: #<issue> record review round <n>` (NFR-07, the issue from the branch
      name). A commit that changes only `review.md` does not need a new round.
-   - Lean path: return the summary (verdict, axes, findings) for the pull
-     request description; `af-pr` puts it under "How it was checked".
+   - Lean path: return the summary (verdict, axes, findings, the `Reviewers:`
+     line) for the pull request description and the line
+     `Review: round <n> at <sha>, verdict <verdict>`, which CI `Review record`
+     reads; `af-pr` puts both under "How it was checked".
 8. **Report** to the maintainer: verdict, axes run, the findings table, and
-   what comes next: fix the open P0 and P1 findings as new commits, then a new
-   round.
+   what comes next: when `blocked`, fix the open P0 and P1 findings as new
+   commits, then a delta round; when it passes, the review is complete and
+   `af-pr` defers or fixes the P2 and P3 findings.
 
 ## Overrides
 
@@ -122,4 +158,5 @@ judgement, and never edit a finding's severity to unblock a pull request.
 - A new commit after a round (other than the record itself or a merge of the
   base) needs a new round; CI `Review record` fails otherwise.
 - A finding about something CI already checks is noise; leave it out.
-- The review reads the diff of the whole range, not only the last commit.
+- Round 1 reads the diff of the whole range, not only the last commit; a later
+  round reads only its delta.

@@ -30,13 +30,18 @@ Rules:
   `git merge-base`, `git ls-files`, and checks that only read.
 - Do not run the orchestration steps of `af-code-review` (axis selection,
   starting reviewers, the review record); the skill that started you does that.
+- In a later round (ADR-0041) the task also gives the previous round's findings
+  of your axis, and the range is only the delta since that round. Judge each
+  previous finding against HEAD: fixed, or still open. Report new findings only
+  in lines the delta changes, except a P0, which you report anywhere.
 - Use the severity scale P0–P3 of `af-code-review` and cite a rule,
   requirement, ADR, principle or acceptance scenario for every finding of P0 or
   P1.
 
 Return only:
 
-1. A line `Axis: <axis>`.
+1. A line `Axis: <axis>`; in a later round, then one line per previous finding:
+   `<ID>: fixed` or `<ID>: still open`.
 2. Either the line `No findings.` or a table in the finding format of
    `af-code-review`, without the ID column (the orchestrator numbers findings),
    every status `open`:
