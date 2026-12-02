@@ -80,6 +80,12 @@ through `af-triage` (ADR-0034).
   verbatim in the maintainer's language (constitution VIII, ADR-0037).
 - Update `docs/` in the same pull request as the change; cite requirement and ADR IDs.
 - New ADRs are `proposed`; never change an ADR's status yourself.
+- Every issue has a type (ADR-0040, ADR-0043): User Story for a new capability,
+  Bug for a defect, Task for any other work (`gh issue create --type …`, or a form
+  in `.github/ISSUE_TEMPLATE/`); an epic (type Epic, the parent of its items'
+  issues) is optional for work that spans several pull requests. When the owner
+  lacks a type, the issue has none and keeps its usual title. Setting the types
+  up on a new owner: `docs/runbooks/issue-types.md`.
 - Commits and pull request titles: Conventional Commits with the issue number
   (`feat: #12 add router`; CI `Commit messages`, NFR-07) and `Co-Authored-By` when
   an agent contributed (not checked by CI).

@@ -141,6 +141,7 @@ jobs:
           test -f .claude/skills/af-code-review/references/axis-data.md
           test -f .claude/skills/af-pr/SKILL.md
           test -f .github/pull_request_template.md
+          for form in user-story bug task config; do test -f ".github/ISSUE_TEMPLATE/$form.yml"; done
           # no UI stack: no catalogue, lock or organisation tokens (ADR-0031)
           test ! -e .factory/ui.lock.json && test ! -e .factory/design && test ! -e web
           grep -q '"docs/data-model.md"' .factory/file-classes.json

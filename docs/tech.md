@@ -469,7 +469,10 @@ commits change (lean when only `docs/` changes: `classify` of
 `check_spec_artifacts.py`, ADR-0019 – never the branch type or uncommitted
 files), the task checkboxes and the review record (the covering rule of
 `check_review_record.py`), and with `gh` the branch's pull request and its
-checks. In products it needs those three checks beside it in `scripts/ci/`
+checks, the count of open issues of type Bug, and the branch issue's type and
+parent, which the gates `issue-type-mismatch` and `issue-parent-mismatch` compare
+with the branch type and the current epic (`ALLOWED_TYPES`, ADR-0040, ADR-0043).
+In products it needs those three checks beside it in `scripts/ci/`
 (all managed). From these it computes `step`, `next`
 and `gates` by fixed rules. It never writes; exit 0 when the state was read,
 2 outside a repository with a profile; `gh` missing, unauthenticated or failing

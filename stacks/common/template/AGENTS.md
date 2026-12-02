@@ -60,6 +60,12 @@ first) and a requirements change.
   ADRs are `proposed`; never change an ADR's status yourself). `docs/roadmap.md`
   changes only through `af-roadmap`; a new requirement needs a roadmap item in the
   same pull request (CI `Roadmap`).
+- Every issue has a type (core ADR-0040, core ADR-0043): Epic for the current
+  epic, User Story for `US-<nn>`, Task for `T-<nn>` and any other work, Bug for a
+  defect (`af-triage`; no roadmap row). `af-roadmap` creates the epic's and its
+  items' issues as sub-issues; when the owner lacks a type, the issue has none
+  and keeps its usual title. The forms in `.github/ISSUE_TEMPLATE/` set the type
+  for people in the browser.
 - `contracts/openapi.yaml` is the only API canon: a pull request that changes an
   OpenAPI draft under `specs/<feature>/contracts/` updates it too (CI `Contract`).
 - Commits and pull request titles: `<type>: #<issue> <description>`, with
