@@ -36,8 +36,9 @@ feature grilling when it starts, not from the roadmap.
    holds accepted Must requirements. With no accepted FR rows, stop and name the
    step that is missing (`af-grilling` at product level, then `af-requirements`).
    When moving the stage, confirm the gate's "Done when" holds (for P2 → P3 an
-   acceptance record from `af-prototype`; for P3 → P4 a valid
-   `contracts/openapi.yaml` from `af-derive-model`). Done when the stage you will
+   acceptance record from `af-prototype`; for P3 → P4 the logical model
+   `docs/data-model.md` with `python3 scripts/data_model_ddl.py --check` passing and a
+   valid `contracts/openapi.yaml`, both from `af-derive-model`). Done when the stage you will
    write is justified by evidence in the repository.
 3. **Write or refresh** `docs/roadmap.md` in the format of the reference:
    - **States from evidence**: an item whose pull request merged into `develop`

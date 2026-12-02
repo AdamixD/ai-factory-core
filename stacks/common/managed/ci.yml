@@ -108,3 +108,11 @@ jobs:
           else
             python3 scripts/ci/check_contract.py
           fi
+
+  data-model:
+    name: Data model
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: docs/data-model.md follows the af-derive-model format and docs/generated/schema.sql is its output (ai-factory-core ADR-0038)
+        run: python3 scripts/data_model_ddl.py --check

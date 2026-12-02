@@ -41,10 +41,10 @@
 | Stage | Meaning | Evidence that passes it |
 |---|---|---|
 | P0a | intake of source materials | sources archived (`af-intake`) |
-| P0b | product grilling | accepted FR rows, glossary, domain model |
+| P0b | product grilling | accepted FR rows, glossary, the conceptual `docs/domain-model.md` (`af-grilling`) |
 | P1 | prototype on mocks (`web/`) | every Now user story `done` |
 | P2 | acceptance of the prototype | `docs/ux/acceptance/prototype-vN.md` (`af-prototype`) |
-| P3 | data model and contract | `docs/data-model.md`, valid `contracts/openapi.yaml` 0.x (`af-derive-model`) |
+| P3 | data model and contract | `docs/data-model.md` with `docs/generated/schema.sql` passing CI `Data model`, valid `contracts/openapi.yaml` 0.x (`af-derive-model`) |
 | P4 | backend against the contract | per the backend stack |
 | P5 | delivery | per the product |
 

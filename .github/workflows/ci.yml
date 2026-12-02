@@ -107,6 +107,46 @@ jobs:
       - name: Tests of the Python checks (Sources, Roadmap, Contract, Review record, Review summary), the squash body, the af-intake scripts and the af-code-review eval fixture
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
+  data-model:
+    name: Data model
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The logical format's example generates DDL that PostgreSQL 16 executes (FR-28, ADR-0038)
+        run: |
+          python3 - "$RUNNER_TEMP/data-model.md" <<'PY'
+          import re, sys
+          text = open("skills/af-derive-model/references/data-model-format.md", encoding="utf-8").read()
+          block = next(b for b in re.findall(r"~~~markdown\n(.*?)\n~~~", text, re.S) if "## Relationships" in b)
+          open(sys.argv[1], "w", encoding="utf-8").write(block + "\n")
+          PY
+          python3 scripts/data_model_ddl.py --model "$RUNNER_TEMP/data-model.md" --out "$RUNNER_TEMP/schema.sql"
+          psql -v ON_ERROR_STOP=1 -q -f "$RUNNER_TEMP/schema.sql"
+      - name: The tables, comments, foreign keys and checks are in the database
+        run: |
+          q() { psql -v ON_ERROR_STOP=1 -tAc "$1"; }
+          test "$(q "select count(*) from pg_tables where schemaname = 'public'")" = 4
+          test "$(q "select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and obj_description(c.oid, 'pg_class') is null")" = 0
+          test "$(q "select count(*) from information_schema.columns where table_schema = 'public' and col_description(format('%I.%I', table_schema, table_name)::regclass, ordinal_position) is null")" = 0
+          test "$(q "select count(*) from pg_constraint where contype = 'f' and obj_description(oid, 'pg_constraint') like '%Cardinality%'")" = 3
+          q "insert into customer (id, display_name, email, created_at) values ('00000000-0000-0000-0000-000000000001', 'Ada', 'ada@example.invalid', now())"
+          q "insert into rental (id, customer_id, status, starts_on, ends_on, deposit, created_at) values (gen_random_uuid(), '00000000-0000-0000-0000-000000000001', 'draft', '2026-12-01', '2026-12-03', 0, now())"
+          if q "insert into rental (id, customer_id, status, starts_on, ends_on, deposit, created_at) values (gen_random_uuid(), '00000000-0000-0000-0000-000000000001', 'lost', '2026-12-01', '2026-12-03', 0, now())"; then echo "a status outside the enumeration was accepted"; exit 1; fi
+          if q "insert into rental (id, customer_id, status, starts_on, ends_on, deposit, created_at) values (gen_random_uuid(), '00000000-0000-0000-0000-000000000001', 'draft', '2026-12-03', '2026-12-01', 0, now())"; then echo "ends_on before starts_on was accepted"; exit 1; fi
+
   init-smoke:
     name: Init smoke
     runs-on: ubuntu-latest
@@ -145,6 +185,9 @@ jobs:
           # no UI stack: no catalogue, lock or organisation tokens (ADR-0031)
           test ! -e .factory/ui.lock.json && test ! -e .factory/design && test ! -e web
           grep -q '"docs/data-model.md"' .factory/file-classes.json
+          grep -q '"docs/generated/schema.sql"' .factory/file-classes.json
+          grep -q 'name: Data model' .github/workflows/ci.yml
+          python3 scripts/data_model_ddl.py --check   # no data model before P3
           python3 scripts/ci/check_doc_ids.py
           python3 scripts/ci/check_sources.py
           python3 scripts/ci/check_roadmap.py

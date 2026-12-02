@@ -50,12 +50,28 @@ first term is resolved if it does not exist. Format of `docs/GLOSSARY.md`:
   the trace from a Polish source to an English requirement; the meaning stays
   English.
 
-`docs/domain-model.md` holds the relationships the glossary cannot: the main
-concepts, their relationships and lifecycles (states and transitions), in prose
-or a Mermaid diagram that uses glossary terms only. Update it when a session
-changes a relationship or a lifecycle. After a change request, `af-requirements`
-writes the GLOSSARY and domain model change in the same pull request as the
-change request's row.
+## Writing the domain model
+
+`docs/domain-model.md` is the conceptual model: what the glossary cannot hold – the
+concepts' relationships, systems of record, business rules and lifecycles – in the
+format of [domain-model-format.md](domain-model-format.md) (core ADR-0038). Product
+grilling (stage P0b) writes it; collect for each concept:
+
+- its definition (the GLOSSARY row), its **system of record** (this product, another
+  product, an external system) and whether this product stores it or only references
+  it, and by which key;
+- each relationship with a **verb phrase in both directions** and the **cardinality on
+  each side** (`1`, `0..1`, `0..n`, `1..n`): probe it with a scenario ("can a rental
+  have no items?");
+- the **business rules** as `BR-NN`, each with its origin;
+- the lifecycles: states and the events that move between them.
+
+A cardinality, an owner or a rule nobody has settled is a question in the round, never a
+default. Write the file when the first relationship is settled, and update it when a
+session changes a concept, a relationship, a rule or a lifecycle. After a change request,
+`af-requirements` writes the GLOSSARY and domain model change in the same pull request as
+the change request's row. At P3 `af-derive-model` completes the model from the accepted
+prototype and the sources before it derives `docs/data-model.md`.
 
 ## After the product session
 

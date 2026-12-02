@@ -17,6 +17,7 @@ path is a chain of skills; the router names the first link that is not done.
 | decision | "decide", "record", choosing between options | `af-grilling` → `af-adr` | `docs/` (lean) |
 | acceptance | stage P2: the prototype is shown to the product owner; the roadmap task `T-<nn>` of the P2 epic | `af-prototype` (acceptance) | `docs/` (lean) |
 | derivation | stage P3: data model and contract; the roadmap task `T-<nn>` of the P3 epic | `af-derive-model` | `feat/` (full) |
+| model change | after P3: a column, type, precision, length, enumeration, key or relationship changes, or a new source version changes a type (core ADR-0039); before P3 it is a prototype change (`af-prototype`) | `af-grilling` (kind of change, compatibility, data in production) → `af-requirements` only when an FR or NFR changes its wording → `af-derive-model` (change) → `speckit-specify` … `speckit-implement` → `af-code-review` → `af-pr` → `af-merge` | `feat/` (full) |
 | release | "release", `develop → main` (maintainer only) | `af-merge --release`; sync to products comes from the tag (core ADR-0021) | – |
 
 Core has no product stages, no source materials and no roadmap gate: in core the
