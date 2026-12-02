@@ -83,7 +83,8 @@ test.describe("in Polish", () => {
     await page.goto("/tasks");
     await expect(page.getByRole("alert")).toContainText("Nie udało się wczytać danych. Wyszukiwanie i filtry zostały zachowane.");
     await expect(page.getByRole("button", { name: "Spróbuj ponownie" })).toBeVisible();
-    await checkState(page, "Polish tasks error");
+    // Only the error block follows the locale; the reference application's own texts stay English.
+    await checkState(page, "Polish tasks error", { region: page.getByRole("alert") });
   });
 
   test("settings when loading fails, in Polish", async ({ page }) => {
@@ -91,6 +92,6 @@ test.describe("in Polish", () => {
     await page.goto("/settings");
     await expect(page.getByRole("alert")).toContainText("Nie udało się wczytać danych.");
     await expect(page.getByRole("alert")).not.toContainText("filtr");
-    await checkState(page, "Polish settings error");
+    await checkState(page, "Polish settings error", { region: page.getByRole("alert") });
   });
 });

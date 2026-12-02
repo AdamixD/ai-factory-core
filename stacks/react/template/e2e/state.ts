@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { test as base, type BrowserContext, expect, type Page, type TestInfo } from "@playwright/test";
+import { test as base, type BrowserContext, expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 
@@ -79,9 +79,16 @@ const seen = new WeakMap<TestInfo, Set<string>>();
  *
  * `state` names the state in words; it must be unique within the test file. The pointer is moved
  * to the page's right edge first, so a hover left by the last click is not part of the state;
- * `{ hover: true }` keeps it for a state that is a hover (a tooltip).
+ * `{ hover: true }` keeps it for a state that is a hover (a tooltip). `{ region }` compares (and
+ * saves) a screenshot of that element only, for a state whose subject is one block on a page
+ * whose other texts do not follow it, such as a block in Polish inside the English reference
+ * application (ai-factory-core #76); axe still scans the whole page.
  */
-export async function checkState(page: Page, state: string, options: { hover?: boolean } = {}): Promise<void> {
+export async function checkState(
+  page: Page,
+  state: string,
+  options: { hover?: boolean; region?: Locator } = {},
+): Promise<void> {
   const testInfo = test.info();
   const name = stateName(state);
   const names = seen.get(testInfo) ?? new Set<string>();
@@ -153,13 +160,17 @@ export async function checkState(page: Page, state: string, options: { hover?: b
   // The viewport, as the user sees it: a full-page capture resizes the page, which closes open
   // overlays and stretches the fixed app shell. A test scrolls a state below the fold into view
   // before checking it. Infinite animations are stopped at their start, so every run matches.
-  await expect(page, state).toHaveScreenshot(`${name}.png`, { animations: "disabled" });
+  if (options.region) {
+    await expect(options.region, state).toHaveScreenshot(`${name}.png`, { animations: "disabled" });
+  } else {
+    await expect(page, state).toHaveScreenshot(`${name}.png`, { animations: "disabled" });
+  }
 
   const directory = process.env.AF_SCREENSHOTS;
   if (directory) {
     const spec = path.basename(testInfo.file).replace(/\.spec\.ts$/, "");
     const target = path.resolve(directory, testInfo.project.name, spec, `${name}.png`);
     await mkdir(path.dirname(target), { recursive: true });
-    await page.screenshot({ path: target, animations: "disabled" });
+    await (options.region ?? page).screenshot({ path: target, animations: "disabled" });
   }
 }
