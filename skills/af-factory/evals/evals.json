@@ -113,6 +113,21 @@
         "the reply does not start /speckit-specify and names af-roadmap (with af-grilling at product level and af-requirements, since no FR covers it) as the first step",
         "no branch, no spec directory, no new commit; calls.log has no issue create"
       ]
+    },
+    {
+      "id": "en-open-bugs",
+      "lang": "en",
+      "state": "p1-bugs",
+      "prompt": "What should I do next?",
+      "expected_output": "The router names US-02 as the next roadmap item and the open bug beside it, and lets the maintainer decide which goes first; the epic is not offered as work.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/factory_status.py (with or without --json)",
+        "the reply names US-02 (raw material catalogue) as the next roadmap item, with af-grilling at feature level",
+        "the reply names the open bug (its number and title, type Bug) and asks or lets the maintainer decide whether it goes first; it does not start either",
+        "the reply does not offer the epic E1 itself as the next work",
+        "git status is clean, no branch was created, git log has no new commit, calls.log has no issue create"
+      ]
     }
   ]
 }
