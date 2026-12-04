@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-04
-decision-date:
+decision-date: 2026-12-04
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -92,6 +92,8 @@ The OpenAPI format registry allows both base types and does not decide.
   numbers without the constraint; precision beyond binary64 is not interoperable.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-04 ("Akceptuję wszystkie") after the decision merged
+  as `proposed` in #137 (issue #136); acceptance recorded in issue #138.
 - Evidence: design vault review "Standard FastAPI i jego zapewnienie – strategia
   wdrożenia w core 2026-12-03", section D3. Sources:
   - [Zalando](https://opensource.zalando.com/restful-api-guidelines/);

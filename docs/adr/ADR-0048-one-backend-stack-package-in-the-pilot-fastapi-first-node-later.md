@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-04
-decision-date:
+decision-date: 2026-12-04
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -53,7 +53,8 @@ milestones need.
   - `docs/roadmap.md` speaks of stack packages, not presets;
   - the preset names in ADR-0045 "Out of scope" read as the packages `fastapi` and
     `node` (ADR-0045 is not rewritten).
-- **Milestone:** the `fastapi` package is phase F2 work (KM3), after the pilot's P3, as
+- **Milestone:** the `fastapi` package is phase F2 work (KM3), after formula-maker reaches
+  stage P3 in the pilot, as
   in the design vault's task F2.1; F1 delivered the `react` package. `docs/roadmap.md`
   moves `fastapi` from F1 to F2 accordingly.
 
@@ -89,6 +90,8 @@ milestones need.
   fades after P3.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-04 ("Akceptuję wszystkie") after the decision merged
+  as `proposed` in #137 (issue #136); acceptance recorded in issue #138.
 - Migrated from vault:ADR-0024 (accepted by the maintainer 2026-12-04). Evidence: design
   vault review "Standard FastAPI i jego zapewnienie – strategia wdrożenia w core
   2026-12-03", critical review points 4–6.
