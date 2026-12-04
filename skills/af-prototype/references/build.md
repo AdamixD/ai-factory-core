@@ -24,7 +24,7 @@ catalogue and the design tokens.
 | Feature | `src/features/<feature>/` | components and hooks composed from the UI catalogue (skill `af-ui`); no import from another feature |
 | Composition | `src/app/` | routing and the shell; the only place that combines features |
 | Unit test | next to the code | computations (a total and its status), hooks and components; a business rule's cases go into its vector, never here |
-| End-to-end | `e2e/<feature>.spec.ts` | the story's flow as the product owner will click it; ends with `checkState` from `e2e/state.ts` (axe scan and screenshot) |
+| End-to-end | `e2e/<feature>.spec.ts` | the story's flow as the product owner will click it; ends with `checkState` from `e2e/state.ts` (axe scan and screenshot); once the sample data carry dates, `e2e/clock.ts` holds a time after their last event, so an action in a test is dated after the records it acts on |
 | Walkthrough | pull request description | one line: how to show the story ("open Formulas, add a phase, set 70 %…") |
 
 ## Invariant vectors (core FR-29, core ADR-0016)
