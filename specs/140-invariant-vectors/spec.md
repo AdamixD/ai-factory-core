@@ -194,7 +194,10 @@ pattern, and `check_vectors.py` passes.
 - The input of a case may be any JSON value (a string, an object, an array); the format
   constrains only the envelope.
 - A file under `tests/vectors/` that is not `*.json` (the README) is ignored by both checks.
-- An `x-invariants` value that is not a list of kebab-case names fails the check.
+- An `x-invariants` value that is not a flow list of kebab-case names on one line
+  (`x-invariants: [share]`) fails the check, a block-style YAML list included: the check
+  reads the contract by line without a YAML parser, and the contract rules require the flow
+  form.
 - A vector file whose JSON does not parse fails both checks with the file name.
 - `rules` citing an FR that is `deprecated` in the register fails the check.
 - Two contract places naming the same invariant are allowed (request and response schema);
@@ -240,7 +243,9 @@ pattern, and `check_vectors.py` passes.
   a change alters a rule's limits, precision or enumeration.
 - **FR-010**: The evals of `af-prototype` and `af-derive-model` MUST cover the behaviour of
   FR-007 and FR-008 as listed in the Clarifications, and the new and changed cases MUST be
-  run and recorded in `specs/140-invariant-vectors/evals-results.md`.
+  run and recorded in `specs/140-invariant-vectors/evals-results.md`. The P3 case of
+  `af-derive-model` is the existing `en-derive-ui`, extended: its prompt is the derivation
+  itself and does not mention vectors, so a separate case would repeat the same run.
 - **FR-011**: The register MUST gain FR-29 (`proposed`) through `af-requirements`, and
   `docs/tech.md`, `docs/structure.md` and the product docs sections that describe the
   common layer and the `react` package MUST name the vectors, the schema, the registry,
@@ -281,8 +286,10 @@ pattern, and `check_vectors.py` passes.
   F2.1b); the backend stack contract of ADR-0047 already requires a vector runner.
 - `docs/domain-model.md` defines business rules as `BR-NN` rows in the conceptual format of
   `af-grilling`; a product without it can cite only FR IDs.
-- The check reads `contracts/openapi.yaml` with a pinned YAML parser run through `uv`, as
-  `check_contract.py` runs its validator; products already install `uv` in the `Contract` job.
+- The check reads `x-invariants` from `contracts/openapi.yaml` line by line with the standard
+  library (the flow form above), and validates the vector files with a pinned JSON Schema
+  validator run through `uv`, as `check_contract.py` runs its validator; products already
+  install `uv` in the `Contract` job.
 - A contract lint that rejects `type: number` for decimals (ADR-0051 candidate API policy) is
   a later feature.
 

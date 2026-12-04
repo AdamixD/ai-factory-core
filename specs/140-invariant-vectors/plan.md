@@ -113,7 +113,9 @@ the fixtures and evals, CI and the documents. New FR-29 (`proposed`).
      concentration, its registry entry, the decimal as a string, `check_vectors.py`.
      New `pl-rule-without-vector` (state p2: "add the rule that a raw material's maximum
      concentration is greater than 0" → vector, registry entry, cases moved out of tests).
-   - `af-derive-model` new `en-derive-vectors` (state p3): vectors for BR-01 and BR-02 and the
+   - `af-derive-model` `en-derive-ui` extended (state p3; the Clarification's P3 case: its
+     prompt is the derivation itself and never mentions vectors, so a new case would repeat
+     the same run): vectors for BR-01 and BR-02 and the
      share range, registry entries, `x-invariants` on the contract, share as a string with a
      pattern, `errors[].code`, `check_vectors.py` passes, BR-03/BR-04 reported as not input
      rules or given vectors with a reason.

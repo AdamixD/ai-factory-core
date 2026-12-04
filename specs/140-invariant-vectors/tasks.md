@@ -9,7 +9,7 @@
 - [x] T005 [US2] `stacks/react/sections/structure.md`, `stacks/react/sections/tech.md` (FR-011)
 - [x] T006 [US1] `af-prototype` `SKILL.md` and `references/build.md` (FR-007)
 - [x] T007 [US4] `af-derive-model` `SKILL.md` (derive, change) and `references/contract-rules.md` (FR-008, FR-009)
-- [x] T008 [US1, US4] Fixture docstring (`skills/af-roadmap/evals/fixture/fixture.py`); evals: `af-prototype` `en-build-story`, new `pl-rule-without-vector`; `af-derive-model` new `en-derive-vectors` (FR-010)
+- [x] T008 [US1, US4] Fixture docstring (`skills/af-roadmap/evals/fixture/fixture.py`); evals: `af-prototype` `en-build-story`, new `pl-rule-without-vector`; `af-derive-model` `en-derive-ui` extended as the P3 case (FR-010)
 - [x] T009 [US3] Core `ci.yml` Init smoke: schema, README, check, `Contract` step, run of the check (FR-004)
 - [x] T010 `docs/tech.md`, `docs/structure.md`, the common template's `docs/structure.md`, `docs/tech.md`, `AGENTS.md`, GLOSSARY (FR-011)
 - [x] T011 `uv run generator/factory_sync.py --check`; template smoke locally (`factory_init` + `stack_smoke.py --stack react`) (SC-002, SC-003)

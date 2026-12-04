@@ -51,9 +51,9 @@ def vector_paths(root: Path) -> list[str]:
     return [path.relative_to(root).as_posix() for path in sorted((root / VECTORS).glob("*.json"))]
 
 
-def load(root: Path, rels: list[str]) -> tuple[dict[str, dict], list[str]]:
-    """Parsed vector files by relative path, and parse errors."""
-    files: dict[str, dict] = {}
+def load(root: Path, rels: list[str]) -> tuple[dict[str, object], list[str]]:
+    """Parsed vector files by relative path (any JSON value; the schema checks the shape), and parse errors."""
+    files: dict[str, object] = {}
     errors: list[str] = []
     for rel in rels:
         path = root / rel
@@ -84,7 +84,7 @@ def check_schema(root: Path, rels: list[str]) -> list[str]:
     return [line.replace("::", ": ", 1) + f" ({SCHEMA})" for line in lines]
 
 
-def check_files(files: dict[str, dict]) -> list[str]:
+def check_files(files: dict[str, object]) -> list[str]:
     errors = []
     for rel, data in files.items():
         if not isinstance(data, dict):
@@ -115,7 +115,7 @@ def defined_rules(root: Path) -> set[str]:
     return ids
 
 
-def check_rules(root: Path, files: dict[str, dict]) -> list[str]:
+def check_rules(root: Path, files: dict[str, object]) -> list[str]:
     defined = defined_rules(root)
     errors = []
     for rel, data in files.items():

@@ -53,8 +53,9 @@ describe("the vector runner", () => {
 
   it("fails on an error code on a valid case and on a message instead of a code", () => {
     const result = failures(at(share([{ ...valid, errorCode: "share-format" }, { ...zero, errorCode: "Enter a share greater than 0" }])));
-    expect(result.length).toBeGreaterThan(0);
-    expect(result.every((line) => line.startsWith("tests/vectors/share.json: /cases/"))).toBe(true);
+    expect(result.some((line) => line.startsWith("tests/vectors/share.json: /cases/0 "))).toBe(true);
+    expect(result.some((line) => line.startsWith("tests/vectors/share.json: /cases/1/errorCode "))).toBe(true);
+    expect(result.some((line) => line.includes("expected"))).toBe(false);
   });
 
   it("fails on a file name that differs from the invariant and on a duplicate case name", () => {
