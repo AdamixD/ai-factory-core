@@ -28,9 +28,19 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | spec | specs/133-deferred-findings-due/spec.md:158 | – | SC-002 still says "the three evals" while FR-008, the plan and T013 name four. | open |
-| R2-2 | P3 | standards | docs/tech.md:521 | – | The edited router paragraph was not re-wrapped (a 134-character line against 60–85). | open |
-| R2-3 | P3 | standards | specs/133-deferred-findings-due/evals-results.md:3 | – | The inserted parenthesis makes the opening sentence hard to read, it still names only `b831274`, and the line is not wrapped. | open |
-| R2-4 | P3 | standards | scripts/factory_status.py:388 | – | The `available` guards in `compute_gates` and `deferred_step` duplicate the resets in `read_github`. | open |
+| R2-1 | P3 | spec | specs/133-deferred-findings-due/spec.md:158 | – | SC-002 still says "the three evals" while FR-008, the plan and T013 name four. | fixed in `c251ec4` |
+| R2-2 | P3 | standards | docs/tech.md:521 | – | The edited router paragraph was not re-wrapped (a 134-character line against 60–85). | fixed in `c251ec4` |
+| R2-3 | P3 | standards | specs/133-deferred-findings-due/evals-results.md:3 | – | The inserted parenthesis makes the opening sentence hard to read, it still names only `b831274`, and the line is not wrapped. | fixed in `c251ec4` |
+| R2-4 | P3 | standards | scripts/factory_status.py:388 | – | The `available` guards in `compute_gates` and `deferred_step` duplicate the resets in `read_github`. | fixed in `c251ec4` |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-04 – `c251ec4`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
