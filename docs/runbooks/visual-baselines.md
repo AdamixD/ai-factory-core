@@ -59,10 +59,11 @@ points to `e2e:accept`. The output is identical to CI's.
   positions to whole pixels, ai-factory-core #70). Never raise them to make a run pass;
   a difference with a cause in the page or the test is fixed there.
 - A flaky state is a test defect: fix the data (deterministic mocks), the clock (fixed by the
-  helper) or the wait, never the comparison. In the container a test that passes only on its
-  retry fails the run (`failOnFlakyTests`), so the pull request that made a state unstable sees
-  it. A cause that affects many states belongs in `checkState` (core), not in one test; a state
-  that cannot be made stable yet waits as `test.fixme` with a link to the ai-factory-core issue.
+  helper at the time of `e2e/clock.ts`) or the wait, never the comparison. In the container a
+  test that passes only on its retry fails the run (`failOnFlakyTests`), so the pull request
+  that made a state unstable sees it. A cause that affects many states belongs in `checkState`
+  (core), not in one test; a state that cannot be made stable yet waits as `test.fixme` with a
+  link to the ai-factory-core issue.
 - The image digest and `@playwright/test` move together (`docs/tech.md`,
   `scripts/tests/test_playwright_pins.py`).
 

@@ -2,14 +2,45 @@ import AxeBuilder from "@axe-core/playwright";
 import { test as base, type BrowserContext, expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
+import * as clock from "./clock";
 
 // The end-to-end state helper of ai-factory-core (spec 061, ADR-0037). Every test imports `test`
 // and `expect` from here and ends each state it reaches with `checkState`. This file is protected:
 // a product never edits it (the `Catalogue` job fails), and lint forbids scanning, skipping or
-// taking screenshots anywhere else in `e2e/`.
+// taking screenshots anywhere else in `e2e/`. The fixed time comes from `e2e/clock.ts`, which the
+// product owns (ai-factory-core #146).
 
-/** The fixed time of every test, so dates on a screen are the same in every run. */
-export const FIXED_TIME = "2026-01-15T09:00:00Z";
+const INSTANT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?(?:Z|[+-](\d{2}):(\d{2}))$/;
+
+/**
+ * The fixed time from `e2e/clock.ts`, checked: an ISO 8601 date and time with `Z` or an offset
+ * that names a real moment (`Date` would roll 2026-02-30 over into March). Anything else stops
+ * the run, since a time without a zone would depend on the machine.
+ */
+function fixedTime(value: string): string {
+  const match = INSTANT.exec(value);
+  if (match && isRealMoment(match)) return value;
+  throw new Error(`e2e/clock.ts: FIXED_TIME must be an ISO 8601 date and time with Z or an offset, got "${value}"`);
+}
+
+/** Whether the written fields read back unchanged from the date they make (no roll-over). */
+function isRealMoment(match: RegExpExecArray): boolean {
+  const [year, month, day, hour, minute, second, offsetHours, offsetMinutes] = match.slice(1).map((part) => Number(part ?? 0));
+  const date = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day &&
+    date.getUTCHours() === hour &&
+    date.getUTCMinutes() === minute &&
+    date.getUTCSeconds() === second &&
+    offsetHours <= 23 &&
+    offsetMinutes <= 59
+  );
+}
+
+/** The fixed time of every test (from `e2e/clock.ts`), so dates on a screen are the same in every run. */
+export const FIXED_TIME = fixedTime(clock.FIXED_TIME);
 
 /** Collect the uncaught errors of every page of a context, including pages a test opens itself. */
 export function collectUncaughtErrors(context: BrowserContext): readonly string[] {

@@ -266,6 +266,8 @@ jobs:
           # file class `ui` selects axis `ui` of af-code-review (spec 061 FR-001)
           python3 -c 'import json; c = json.load(open(".factory/file-classes.json"))["classes"]; assert c["ui"] == ["web/src/**", "web/e2e/**", "web/index.html", "web/playwright.config.ts"], c'
           test -f web/e2e/state.ts && test ! -e web/e2e/axe.ts && grep -q '"e2e:accept"' web/package.json
+          # the product owns the fixed time of its end-to-end tests (#146)
+          test -f web/e2e/clock.ts && grep -q 'from "./clock"' web/e2e/state.ts
           grep -qF 'web/src/components/ui/** text eol=lf' .gitattributes
           grep -qF 'web/src/components/blocks/** text eol=lf' .gitattributes
           # no product tokens: the only DESIGN.md is the managed one

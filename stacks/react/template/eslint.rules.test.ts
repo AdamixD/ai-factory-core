@@ -420,6 +420,13 @@ describe("end-to-end gates (spec 061 FR-008)", () => {
     expect(await rulesFor(SPEC, code)).toEqual([]);
   });
 
+  it("lets a test or a helper move its page clock (ai-factory-core #146)", async () => {
+    const spec = `${header}test("x", async ({ page }) => {\n  await page.clock.setFixedTime("2027-01-01T09:00:00Z");\n  await page.clock.fastForward("01:00");\n  await page.goto("/");\n  await expect(page).toHaveTitle("x");\n  await checkState(page, "later");\n});\n`;
+    expect(await rulesFor(SPEC, spec)).toEqual([]);
+    const helper = 'import type { Page } from "@playwright/test";\nexport const later = (page: Page) => page.clock.setFixedTime("2027-01-01T09:00:00Z");\n';
+    expect(await rulesFor("e2e/helpers.ts", helper)).toEqual([]);
+  });
+
   it("accepts type imports from Playwright in helpers", async () => {
     const code = 'import type { Page } from "@playwright/test";\nexport const open = (page: Page) => page.goto("/");\n';
     expect(await rulesFor("e2e/helpers.ts", code)).toEqual([]);

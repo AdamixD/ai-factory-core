@@ -88,7 +88,8 @@ ai-factory-core/
 │       │                    ui/, blocks/, styles/, patches/ (motion), postprocess.py,
 │       │                    README.md (authoring procedure)
 │       └── template/        web app copied to `web/` (npm project with its lockfile);
-│                            `e2e/state.ts` (axe and screenshots) and `e2e/__screenshots__/`
+│                            `e2e/state.ts` (axe and screenshots), `e2e/clock.ts` (the
+│                            product's fixed time, #146) and `e2e/__screenshots__/`
 │                            (Linux baselines from CI, ADR-0037)
 ├── design/                  organisation design (managed into UI products as
 │   ├── DESIGN.md            `.factory/design/`, ADR-0031, ADR-0032, ADR-0036): light colours,

@@ -120,6 +120,11 @@ class CatalogueChanges(unittest.TestCase):
         self.change("web/e2e/tasks.spec.ts", "web/e2e/__screenshots__/tasks.spec.ts/no-results-light.png")
         self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 0)
 
+    def test_product_fixed_time_passes(self) -> None:
+        # The product owns the fixed time of its end-to-end tests (#146); state.ts stays protected.
+        self.change("web/e2e/clock.ts")
+        self.assertEqual(self.run_check("--head-branch", "feat/2-x").returncode, 0)
+
     def test_removed_baseline_script_fails(self) -> None:
         scripts = {"e2e:update": None}
         template = json.loads((CHECK.parents[2] / "stacks/react/template/package.json").read_text(encoding="utf-8"))

@@ -1,7 +1,8 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { checkState, collectUncaughtErrors, expect, expectNoUncaughtErrors, FIXED_TIME, test } from "./state";
+import { FIXED_TIME } from "./clock";
+import { checkState, collectUncaughtErrors, expect, expectNoUncaughtErrors, test } from "./state";
 
 // The helper of every end-to-end test (ai-factory-core spec 061 FR-006): the fixed clock, the
 // failure on uncaught page errors, the screenshot copy for the ui review, and the guards of

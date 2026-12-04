@@ -29,6 +29,7 @@
     "tokens.rules.test.ts",
     "licenses.rules.test.ts",
     "playwright.rules.test.ts",
+    "clock.rules.test.ts",
     "e2e",
     "scripts"
   ]
