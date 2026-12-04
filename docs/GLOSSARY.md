@@ -26,7 +26,7 @@
 | file class | A named set of paths (`source`, `contract`, `data`) declared in `stack.yaml`; selects path-scoped rules and review axes (ADR-0017, ADR-0030). | – |
 | router | The skill `af-factory`: reads the repository state, classifies a request, names the path and the next step, and holds the gates; the named skills do the work (FR-04, ADR-0033). | – |
 | repository state | The JSON document of `scripts/factory_status.py` (schema 1): profile, stage, branch, feature artefacts, review, step, next, gates, GitHub; read by the router and the dashboard (FR-22). | – |
-| gate | A condition that blocks a step (new work, specify, pull request, merge) with a reason, for example unprocessed sources or a missing review round. | – |
+| gate | A condition that blocks a step (new work, specify, pull request, merge, a product's stage move) with a reason, for example unprocessed sources, a missing review round or open deferred review findings (ADR-0054). | – |
 | triage | The first handling of a bug report (`af-triage`): reproduce it, then classify it as a defect or a requirements change (FR-27, ADR-0034). | – |
 | defect | A bug that violates a requirement, an FR or an NFR, that is not deprecated; fixed on the full path with a regression test that fails first; its issue has type Bug (ADR-0034, ADR-0040). | – |
 | work item | A unit of planned or reported work: an epic, a user story, a task or a bug; one issue each when it is worked on, typed with the issue type of the same name (ADR-0040, ADR-0043). | – |

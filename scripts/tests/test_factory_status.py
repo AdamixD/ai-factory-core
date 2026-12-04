@@ -20,6 +20,7 @@ ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.inva
 TABLE = "| ID | Item | FR | After | State | Issue | Notes |\n|---|---|---|---|---|---|---|\n"
 FINDINGS = "| ID | Severity | Axis | Location | Cites | Finding | Status |\n|---|---|---|---|---|---|---|\n"
 
+DEFERRED_LIST = 'gh issue list --search "Deferred review findings of in:title" --state open'
 PROFILE = """# profile
 schema: 1
 product: demo
@@ -155,10 +156,16 @@ class Base(unittest.TestCase):
             self.write(f"{directory}/{name}", texts.get(name, f"# {name}\n"))
 
     def gh_stub(self, pr: dict | None = None, prs: int = 0, issues: int = 0, fail: str | None = None,
-                head_error: str | None = None, raw: str | None = None, bugs: int = 0,
+                head_error: str | None = None, raw: str | None = None, bugs: int = 0, deferred: int = 0,
                 view: dict | None = None, untyped: bool = False, view_error: str | None = None) -> str:
-        """A `gh` on PATH that answers the calls of the script; returns PATH."""
-        listed = [{"number": n, "issueType": {"name": "Bug" if n <= bugs else "Task"}} for n in range(1, issues + 1)]
+        """A `gh` on PATH that answers the calls of the script; returns PATH.
+
+        Of `issues`, the first `bugs` are Bugs and the next `deferred` are Tasks titled
+        "Deferred review findings of #…" (core ADR-0054); the rest are Tasks with other titles."""
+        listed = [{"number": n, "issueType": {"name": "Bug" if n <= bugs else "Task"},
+                   "title": (f"Deferred review findings of #{100 + n}" if bugs < n <= bugs + deferred
+                             else f"Deferred work on issue {n}")}
+                  for n in range(1, issues + 1)]
         data = {"pr": pr, "prs": [{"number": n} for n in range(1, prs + 1)],
                 "issues": listed, "fail": fail, "head_error": head_error, "raw": raw, "view": view,
                 "untyped": untyped, "view_error": view_error}
@@ -268,6 +275,36 @@ class ProductWithoutFeature(Base):
         self.assertEqual(state["github"]["open_bugs"], 2)
         self.assertEqual(self.runs(state), ["af-grilling", 'gh issue list --search "type:Bug" --state open'])
         self.assertIn("2 open bug(s)", state["next"][1]["why"])
+        self.assertEqual(state["github"]["open_deferred"], 0)
+        self.assertEqual(self.gates(state), {})
+
+    def test_open_deferred_findings_are_named_and_gate_the_stage(self) -> None:
+        # core ADR-0054: counted by the title prefix, named after the bugs, due at the stage move
+        self.p1()
+        state = self.state(offline=False, path=self.gh_stub(issues=5, bugs=1, deferred=2))
+        self.assertEqual(state["github"]["open_deferred"], 2)
+        self.assertEqual(self.runs(state), ["af-grilling", 'gh issue list --search "type:Bug" --state open',
+                                            DEFERRED_LIST])
+        self.assertIn("2 open deferred-findings issue(s)", state["next"][2]["why"])
+        self.assertIn("next stage move", state["next"][2]["why"])
+        self.assertEqual(self.gates(state), {"deferred-findings": "stage"})
+        self.assertIn("2 open deferred-findings issue(s)", state["gates"][0]["reason"])
+
+    def test_deferred_findings_are_unknown_after_a_later_gh_error(self) -> None:
+        # the issue list was read, then gh answered garbage: no count, no entry, no gate (FR-001)
+        self.p1()
+        self.feature_branch()
+        state = self.state(offline=False, path=self.gh_stub(issues=2, deferred=1, raw="{"))
+        self.assertFalse(state["github"]["available"])
+        self.assertIsNone(state["github"]["open_deferred"])
+        self.assertNotIn("deferred-findings", self.gates(state))
+
+    def test_deferred_findings_without_issue_types_are_still_counted(self) -> None:
+        self.p1()
+        state = self.state(offline=False, path=self.gh_stub(issues=3, deferred=1, untyped=True))
+        self.assertIsNone(state["github"]["open_bugs"])
+        self.assertEqual(state["github"]["open_deferred"], 1)
+        self.assertEqual(self.gates(state), {"deferred-findings": "stage"})
 
     def test_no_ready_item_names_roadmap(self) -> None:
         self.product()
@@ -412,7 +449,7 @@ class FeatureSteps(Base):
     def test_pr_offline(self) -> None:
         self.review()
         state = self.assertStep("pr", ["af-pr"])
-        self.assertEqual(state["github"], {"available": False, "issue": None, "open_bugs": None, "open_issues": None,
+        self.assertEqual(state["github"], {"available": False, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None,
                                            "open_pull_requests": None, "pull_request": None, "reason": "offline"})
 
     def test_pr_without_pull_request(self) -> None:
@@ -570,7 +607,7 @@ class FeatureSteps(Base):
 
     def test_pr_list_error_makes_github_unavailable(self) -> None:
         state = self.state(offline=False, path=self.gh_stub(head_error="HTTP 502: Bad Gateway", prs=1, issues=1))
-        self.assertEqual(state["github"], {"available": False, "issue": None, "open_bugs": None, "open_issues": None,
+        self.assertEqual(state["github"], {"available": False, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None,
                                            "open_pull_requests": None, "pull_request": None,
                                            "reason": "HTTP 502: Bad Gateway"})
         self.assertEqual(state["step"], "specify")
@@ -756,6 +793,15 @@ class OtherBranches(Base):
                                           "reason": "core has no product stages"})
         self.assertIsNone(state["sources"])
         self.assertEqual(self.runs(state), ["af-grilling"])
+
+    def test_core_names_deferred_findings_without_a_gate(self) -> None:
+        # core has no stages: visibility only (core ADR-0054)
+        self.core()
+        self.commit("seed")
+        state = self.state(offline=False, path=self.gh_stub(issues=2, deferred=1))
+        self.assertEqual(self.runs(state), ["af-grilling", DEFERRED_LIST])
+        self.assertNotIn("stage", state["next"][1]["why"])
+        self.assertEqual(self.gates(state), {})
 
     def test_core_feature_has_no_roadmap_gate(self) -> None:
         self.core()

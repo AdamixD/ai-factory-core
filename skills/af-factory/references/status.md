@@ -23,7 +23,7 @@ its definition, and a change of meaning bumps `schema`.
 | `step` | see Steps |
 | `next` | ordered list of `{"run", "why"}`: a skill (`af-*`), a Spec Kit command (`speckit-*`), a shell command, or for step `bootstrap` the runbook the maintainer follows, and one sentence |
 | `gates` | list of `{"id", "blocks", "reason"}`, sorted by `id`; see Gates |
-| `github` | `available`; `reason` when not (`offline`, `gh` missing, not authenticated, an error, a timeout), or, with `available` true, when `gh issue view` of the branch issue failed (`issue` is then `null` and the issue gates do not run); `pull_request` of the current branch (`number`, `state` `open` \| `closed` \| `merged`, `checks` `success` \| `failure` \| `pending` \| `none`) or `null`; `open_pull_requests`, `open_issues` (counts, `null` when unavailable); `open_bugs` (open issues of type Bug, `null` when unavailable or `gh` lists no types); `issue` of the branch (`number`, `type` name or `null`, `parent` number or `null`; `null` without a branch issue, when unavailable, or when `gh` lists no issue types – then `open_bugs` is `null` too and the issue gates do not run) |
+| `github` | `available`; `reason` when not (`offline`, `gh` missing, not authenticated, an error, a timeout), or, with `available` true, when `gh issue view` of the branch issue failed (`issue` is then `null` and the issue gates do not run); `pull_request` of the current branch (`number`, `state` `open` \| `closed` \| `merged`, `checks` `success` \| `failure` \| `pending` \| `none`) or `null`; `open_pull_requests`, `open_issues` (counts, `null` when unavailable); `open_bugs` (open issues of type Bug, `null` when unavailable or `gh` lists no types); `open_deferred` (open issues whose title starts with `Deferred review findings of`, whatever their type, core ADR-0054; `null` when unavailable, never read as zero); `issue` of the branch (`number`, `type` name or `null`, `parent` number or `null`; `null` without a branch issue, when unavailable, or when `gh` lists no issue types – then `open_bugs` is `null` too and the issue gates do not run) |
 
 A review round **covers HEAD** when its SHA is an ancestor of HEAD and every
 non-merge commit after it that is not on the base changes only `review.md` (the
@@ -60,9 +60,12 @@ Product → files in `incoming/`: `af-intake`; no roadmap: no registered source
 `af-roadmap`; roadmap errors: `af-roadmap`; due items: `af-grilling` (product
 level) + `af-roadmap`; a ready item: `af-grilling` for the first one (`af-prototype`
 for a task at P2, the acceptance); else `af-roadmap` (refresh, or pass the gate
-named in Stage). With `github.open_bugs` above zero, a last entry names them
-(`gh issue list --search "type:Bug" --state open`): the maintainer decides whether
-one goes first.
+named in Stage). With `github.open_bugs` above zero, an entry names them
+(`gh issue list --search "type:Bug" --state open`), and with `github.open_deferred`
+above zero, a last entry names the deferred review findings
+(`gh issue list --search "Deferred review findings of in:title" --state open`; in a
+product due at the next stage move); in both cases the maintainer decides whether one
+goes first. Core names both entries too.
 
 Clarify and analyze leave no file: `next` names them, the state cannot prove they
 ran (core ADR-0019 leaves that to review).
@@ -83,3 +86,4 @@ ran (core ADR-0019 leaves that to review).
 | `issue-type-mismatch` | `pr` | the branch issue has a type its branch type does not take (`feat` → User Story or Task; `fix`, `hotfix` → Bug; `docs`, `chore`, `refactor`, `spike`, `sync` → Task; `ALLOWED_TYPES`, core ADR-0040); an issue without a type passes (core ADR-0043); needs `gh` |
 | `issue-parent-mismatch` | `pr` | a product branch issue that is a Now item, while Now's epic has an issue, has another parent or none; needs `gh` |
 | `checks-failing` | `merge` | the open pull request's checks report `failure` |
+| `deferred-findings` | `stage` | a product with `github.open_deferred` above zero: `af-roadmap` does not move the stage until each finding is fixed, closed with a reason, or moved to a named item of the next stage (core ADR-0054); never in core |

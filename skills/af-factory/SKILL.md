@@ -25,8 +25,9 @@ it names do the work; the router hands over to them.
    branch). Done when the request has exactly one kind, or you asked the one
    question that decides it.
 3. **Hold the gates.** A gate in `gates` whose `blocks` matches what the request
-   needs (`new-work`, `specify`, `pr`, `merge`) is closed: refuse that step, give
-   the gate's reason and name the step that opens it. Judge these yourself:
+   needs (`new-work`, `specify`, `pr`, `merge`, `stage` – moving a product's
+   stage) is closed: refuse that step, give the gate's reason and name the step
+   that opens it. Judge these yourself:
    - `speckit-specify` while feature or product decisions are still open (no
      grounded input from `af-grilling` in this session or the issue) → grilling
      first (core ADR-0012);
@@ -44,9 +45,12 @@ it names do the work; the router hands over to them.
    - closed gates and what opens them;
    - core on `develop` with GitHub available: list the open issues
      (`gh issue list --state open`) and recommend one to grill;
-   - open bugs (`github.open_bugs`): name them beside the next work and let the
-     maintainer decide which goes first; never offer the current epic itself as
-     work (core ADR-0040: an epic is worked on through its items);
+   - open bugs (`github.open_bugs`) and open deferred review findings
+     (`github.open_deferred`, issues titled "Deferred review findings of #…"): name
+     them beside the next work and let the maintainer decide which goes first; in a
+     product the findings are due at the next stage move (gate `deferred-findings`,
+     core ADR-0054); never offer the current epic itself as work (core ADR-0040: an
+     epic is worked on through its items);
    - GitHub unavailable: say so and what was not checked (pull request, CI).
    Done when the user has one next step to take.
 5. **Hand over.** Offer to start the named skill. On a yes, load that skill and

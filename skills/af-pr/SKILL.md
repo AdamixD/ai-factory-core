@@ -53,7 +53,10 @@ yes and never merges: merging is a separate approval through `af-merge`.
      author does not fix now: create one issue for them,
      `gh issue create --type Task --title "Deferred review findings of #<issue>"`
      with a table of those findings, and set their status to `deferred: #<new>`
-     (core ADR-0041). Full path: in the last round, then commit `review.md` alone
+     (core ADR-0041). When the story's issue has a parent epic
+     (`gh issue view <issue> --json parent`), add `--parent <epic>`: the findings
+     show in the epic's progress and fall due at the product's next stage move
+     (core ADR-0054). Full path: in the last round, then commit `review.md` alone
      (`chore: #<issue> defer review findings to #<new>`); lean path: in the review
      summary. A P3 may stay `open` (knowingly dropped); a P2 may not. A finding
      the author fixes now needs a delta round (`af-code-review`).
