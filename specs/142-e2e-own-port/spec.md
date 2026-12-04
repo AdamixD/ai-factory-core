@@ -59,10 +59,12 @@ current configuration; the template smoke runs the end-to-end tests with port 51
 
 - **FR-001**: The template's `playwright.config.ts` MUST start its own server for every run
   (`reuseExistingServer: false`) with `npm run dev -- --port <port>`, where `<port>` is
-  `AF_E2E_PORT` when set and 5180 otherwise, and use the same port in `baseURL` and the
-  server URL.
+  `AF_E2E_PORT` when set and not empty and 5180 otherwise, and use the same port in `baseURL`
+  and the server URL; an `AF_E2E_PORT` that is not an integer from 1 to 65535 MUST stop the
+  run with an error naming the variable and its value.
 - **FR-002**: A rule test in the template MUST fail on a configuration that reuses an
-  existing server, serves on another port than its `baseURL`, or uses the dev port 5173.
+  existing server, serves on another port than its `baseURL`, uses the dev port 5173,
+  accepts an invalid `AF_E2E_PORT`, or drops Vite's `strictPort`.
 - **FR-003**: `stacks/react/sections/tech.md` MUST name the end-to-end port and
   `AF_E2E_PORT`.
 

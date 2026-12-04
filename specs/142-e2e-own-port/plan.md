@@ -32,7 +32,9 @@ from `AF_E2E_PORT` (default 5180), always starts its own dev server on it and us
    its URL and `use.baseURL` use the same port; the port is not 5173; with
    `AF_E2E_PORT=5190` all three use 5190. Listed in `tsconfig.node.json`.
 2. `stacks/react/template/playwright.config.ts`: `const port = Number(process.env.AF_E2E_PORT
-   ?? 5180)` with a comment; `webServer.command` and `reuseExistingServer: false`.
+   || 5180)` (an empty value falls back), an error when the port is not an integer from 1 to
+   65535, a comment; `webServer.command` and `reuseExistingServer: false`. The rule test also
+   pins Vite's `strictPort` and the error (round 1 of the review).
 3. `stacks/react/sections/tech.md`: the end-to-end row and the commands name port 5180 and
    `AF_E2E_PORT`.
 4. Template smoke locally with 5173 held by another server.

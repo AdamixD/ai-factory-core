@@ -2,7 +2,8 @@
 // The end-to-end server (ai-factory-core #142, FR-13, FR-24): every run starts the product's own
 // dev server on the end-to-end port, never reuses whatever answers there, and never uses the
 // developer's preview port 5173 – otherwise e2e and e2e:shots can test another application.
-// A taken end-to-end port fails loudly because Vite keeps strictPort (vite.config.ts).
+// A taken end-to-end port fails loudly: Playwright refuses a server already on it, and Vite's
+// strictPort (vite.config.ts) keeps the dev server from moving to another port.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import viteConfig from "./vite.config.ts";
 
