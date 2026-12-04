@@ -3,7 +3,8 @@ web/
 ├── package.json, package-lock.json, .npmrc, .nvmrc
 ├── components.json          shadcn/ui settings of the catalogue (style base-rhea, aliases)
 ├── eslint.config.js         import boundaries, catalogue, token, anti-slop and end-to-end rules
-├── *.rules.test.ts          prove that each lint rule, the lock check, the tokens and the motion budget work
+├── *.rules.test.ts          prove that each lint rule, the lock check, the tokens, the motion budget and
+│                            the end-to-end server (own server on its own port) work
 ├── vite.config.ts           names the motion chunk and lists each chunk's modules for the budget
 ├── playwright.config.ts     light and dark projects, baselines compared only in the container (protected)
 ├── scripts/                 tokens.mjs, check-catalogue.mjs, check-licenses.mjs, check-bundle.mjs,

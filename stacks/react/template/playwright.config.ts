@@ -1,6 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = 5173;
+// End-to-end runs use their own port (ai-factory-core #142), never the dev preview's 5173, and
+// always start their own server: a server already answering there (another product's preview)
+// would otherwise be tested instead. AF_E2E_PORT lets two products run their tests at once;
+// a taken port fails: Playwright refuses a server already there, and Vite's strictPort keeps the
+// dev server from moving to another port.
+const port = Number(process.env.AF_E2E_PORT || 5180);
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error(`AF_E2E_PORT must be a port number from 1 to 65535, got "${process.env.AF_E2E_PORT}"`);
+}
 const viewport = { width: 1280, height: 1080 };
 
 // This file is protected (ai-factory-core spec 061, ADR-0037): a product never edits it.
@@ -35,8 +43,8 @@ export default defineConfig({
     { name: "dark", use: { ...devices["Desktop Chrome"], viewport, colorScheme: "dark" } },
   ],
   webServer: {
-    command: "npm run dev",
+    command: `npm run dev -- --port ${port}`,
     url: `http://localhost:${port}`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
   },
 });

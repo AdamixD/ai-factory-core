@@ -28,6 +28,7 @@
     "catalogue.rules.test.ts",
     "tokens.rules.test.ts",
     "licenses.rules.test.ts",
+    "playwright.rules.test.ts",
     "e2e",
     "scripts"
   ]
