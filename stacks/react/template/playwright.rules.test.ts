@@ -2,7 +2,9 @@
 // The end-to-end server (ai-factory-core #142, FR-13, FR-24): every run starts the product's own
 // dev server on the end-to-end port, never reuses whatever answers there, and never uses the
 // developer's preview port 5173 – otherwise e2e and e2e:shots can test another application.
+// A taken end-to-end port fails loudly because Vite keeps strictPort (vite.config.ts).
 import { afterEach, describe, expect, it, vi } from "vitest";
+import viteConfig from "./vite.config.ts";
 
 const DEV_PORT = 5173;
 
@@ -31,6 +33,16 @@ describe("playwright.config.ts end-to-end server", () => {
     expect(port).not.toBe(DEV_PORT);
     expect(server?.url).toBe(`http://localhost:${port}`);
     expect(server?.command).toBe(`npm run dev -- --port ${port}`);
+  });
+
+  it("fails on a taken port instead of moving to another one (Vite strictPort)", () => {
+    expect(viteConfig.server?.strictPort).toBe(true);
+  });
+
+  it("refuses an AF_E2E_PORT that is not a port number", async () => {
+    for (const value of ["abc", "0", "70000", "51.5"]) {
+      await expect(load(value), value).rejects.toThrow(`AF_E2E_PORT must be a port number from 1 to 65535, got "${value}"`);
+    }
   });
 
   it("takes the port from AF_E2E_PORT", async () => {

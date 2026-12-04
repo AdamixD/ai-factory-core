@@ -42,7 +42,8 @@ current configuration; the template smoke runs the end-to-end tests with port 51
 1. **Given** a server on port 5173, **When** `npm run e2e` runs, **Then** Playwright starts
    the product's own dev server on the end-to-end port and the tests run against it.
 2. **Given** the end-to-end port itself is taken, **When** `npm run e2e` runs, **Then** the
-   run fails with Vite's "port is already in use" error instead of testing that server.
+   run fails with an error that the port is already used (Playwright refuses to reuse the
+   server; Vite's `strictPort` would refuse to move) instead of testing that server.
 3. **Given** `AF_E2E_PORT=5190`, **When** `npm run e2e` runs, **Then** the server and
    `baseURL` use port 5190 (two products can run their end-to-end tests at once).
 
@@ -84,6 +85,6 @@ current configuration; the template smoke runs the end-to-end tests with port 51
 | Source | Reference | Used for |
 |---|---|---|
 | #142 | issue, 2026-12-04 | the defect and its evidence |
-| FR-13, FR-24 | register, `accepted` | the behaviour the template must keep |
+| FR-13 (`proposed`), FR-24 (`accepted`) | register | the behaviour the template must keep |
 | ADR-0037 | end-to-end gates | the protected configuration changes only in core |
 | https://playwright.dev/docs/test-webserver | `reuseExistingServer`, 2026-12-04 | the reuse behaviour |
