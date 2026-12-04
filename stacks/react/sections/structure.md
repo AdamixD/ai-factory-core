@@ -18,7 +18,9 @@ web/
     ├── app/                 App.tsx (AppProviders, locale), routes.tsx (the only file that
     │                        imports the router), CatalogueShowcase.tsx (at /catalogue)
     ├── features/<feature>/  one directory per feature: components, hooks, its own api calls
-    ├── domain/              Zod schemas and types shared by api, mocks and tests
+    ├── domain/              Zod schemas and types shared by api, mocks and tests;
+    │                        invariants.ts (the registry of the invariant vectors) and
+    │                        invariants.test.ts (runs ../tests/vectors/*.json against it)
     ├── api/                 shared API client (parses with domain schemas)
     ├── mocks/               MSW: handlers/<feature>.ts, handlers.ts, browser.ts, node.ts,
     │                        scenario.ts (e2e: an endpoint hangs, fails or answers empty)
@@ -26,7 +28,8 @@ web/
     ├── components/ui/       catalogue components, managed by ai-factory-core: never edited here;
     │                        README.md lists every block and component (read it first)
     ├── styles/              globals.css, tokens.css and motion.ts, managed by ai-factory-core
-    └── test/                setup.ts (jest-dom, MSW server), render.tsx (the app at a path)
+    └── test/                setup.ts (jest-dom, MSW server), render.tsx (the app at a path),
+                             vectors.ts (the vector runner) and vectors.test.ts (its proof)
 ```
 
 ### Import boundaries (enforced by lint)
@@ -80,6 +83,19 @@ its entry in `mocks/handlers.ts` and reset in `test/setup.ts`), its e2e spec, it
 `e2e/states.spec.ts` and its routes
 in `app/routes.tsx`; keep `e2e/shell.spec.ts`, `catalogue.spec.ts` and `motion.spec.ts` working
 against your own pages.
+
+### Invariant vectors (ai-factory-core FR-29)
+- Every business rule implemented in `src/domain/` has a vector file
+  `../tests/vectors/<invariant>.json` (format: `../tests/vectors/README.md`) and an entry in
+  `src/domain/invariants.ts`. The entry only wraps the export the app uses: a schema through
+  `zodCheck(schema, codes)` (a `refine` names its code with `params: { code }`) or a function;
+  the rule never lives in the registry.
+- The rule's cases live only in the vector file, never in a unit test. `npm test` validates
+  every file with `../.factory/schemas/invariant-vectors.schema.json`, fails on a file
+  without an entry or an entry without a file, and runs every case on its error code.
+- Fixed-precision decimals are strings with a pattern in the domain schema
+  (`z.string().regex(...)`, ai-factory-core ADR-0051); conversion to a number, and
+  arithmetic in integer units, happen at the edge of the user interface.
 
 ### API contract
 The prototype has no OpenAPI. From the data-model step, `contracts/openapi.yaml`

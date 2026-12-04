@@ -38,7 +38,9 @@ Prototype code: in p2, p2-new-source and p3 the first commit (and so the tag
 clients of US-02..US-04. Deliberate gaps: `domain/formula.ts` allows two decimal
 places for a share where FR-03 requires three; `domain/raw-material.ts` allows a
 maximum concentration of 0, an empty function and `inciName` up to 100 characters,
-which no FR or source fixes.
+which no FR or source fixes. The prototype has no invariant vectors (`tests/vectors/`
+holds only its README, the registry `web/src/domain/invariants.ts` is empty) and holds
+shares and concentrations as numbers: the gaps `af-derive-model` closes at P3 (spec 140).
 
 `gh` stub: `<target>.bin/gh` (from `gh_stub.py`) with `state.json` (issues and
 merged pull requests of the state; each roadmap issue typed by its ID, Epic, User

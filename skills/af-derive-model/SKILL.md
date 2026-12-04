@@ -17,13 +17,15 @@ a source.
 docs/domain-model.md ─┐
 web/src/domain/*.ts ──┼─> docs/data-model.md ─┬─> docs/generated/schema.sql (generated)
 docs/sources/ (ui: none)                       └─> contracts/openapi.yaml (0.x) ─> validator
+tests/vectors/*.json ─────────────────────────────> x-invariants in the contract (core FR-29)
 ```
 
 `docs/data-model.md` stays the source of truth at every stage; `schema.sql` is generated
 from it and never edited; migrations of the backend stack (P4) apply it, they never define
 it. Formats: the conceptual model in `af-grilling`'s `references/domain-model-format.md`,
 the logical model in [references/data-model-format.md](references/data-model-format.md),
-the contract in [references/contract-rules.md](references/contract-rules.md).
+the contract in [references/contract-rules.md](references/contract-rules.md), the invariant
+vectors in `tests/vectors/README.md` (the backend passes them at P4, core ADR-0016).
 
 ## Pick the mode
 
@@ -47,7 +49,9 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
    register; with `ui: web` the Zod schemas in `web/src/domain/` and the mock handlers at
    the accepted commit, with the record's changes requested; with `ui: none` the archived
    sources that describe the API (API collections, sample payloads, partner contracts;
-   their `content.md` or originals). Done when you know every concept the product stores.
+   their `content.md` or originals); the invariant vectors `tests/vectors/*.json` and, with
+   `ui: web`, their registry `web/src/domain/invariants.ts`. Done when you know every concept
+   the product stores and every rule that already has a vector.
 2. **Complete the domain model** in its format: every concept with its system of record
    and whether it is stored, every relationship with both phrases and both cardinalities,
    the business rules `BR-NN`, the lifecycles. A gap (a concept with no attributes, a
@@ -70,24 +74,50 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
    stores nothing has no `schema.sql`).
 6. **Write `contracts/openapi.yaml`** by the contract rules; a draft the feature's plan
    puts in `specs/<feature>/contracts/` changes in the same pull request as the canon.
-   Done when every resource of the data model the product exposes has its paths and
-   schemas.
-7. **Validate**:
+   Fixed-precision decimals are `type: string` with a `pattern` (core ADR-0051), also when
+   the prototype held a number. Done when every resource of the data model the product
+   exposes has its paths and schemas.
+7. **Complete and map the invariant vectors** (core FR-29):
+   - every business rule `BR-NN` that maps an input to valid or invalid (a limit, a
+     precision, a sum, a uniqueness within an object) has `tests/vectors/<invariant>.json`
+     citing it in `rules`; write the missing ones in the format of `tests/vectors/README.md`
+     (at least one valid and one invalid case, one condition per invalid case, decimals as
+     strings, kebab-case error codes) and, with `ui: web`, the registry entry in
+     `web/src/domain/invariants.ts` that wraps the prototype's export (`af-prototype`'s
+     `references/build.md`);
+   - with `ui: web`, a fixed-precision decimal the prototype still holds as a number moves
+     to a string with the contract's pattern in its domain schema, with its edges (the
+     form's conversion, sums in integer units), so that the vectors' string inputs and the
+     contract agree (core ADR-0051);
+   - a rule that is not of that kind (a lifecycle, an approval, a computed value without a
+     verdict) gets no vector: name it with the reason in the report;
+   - the schema or property of the contract that enforces each invariant names it:
+     `x-invariants: [<invariant>]`, in that flow form on one line;
+   - the field validation errors of the operations that accept it carry the vector's
+     `errorCode` as `code` (the contract rules, "Errors").
+
+   Done when every rule of that kind has a vector, every vector is named by an
+   `x-invariants`, and, with `ui: web`, `npm test` passes in `web/`.
+8. **Validate**:
    ```bash
    python3 scripts/data_model_ddl.py --check
    uvx --from 'openapi-spec-validator==0.9.0' openapi-spec-validator contracts/openapi.yaml
    python3 scripts/ci/check_contract.py --base origin/develop
+   python3 scripts/ci/check_vectors.py
    ```
-   Done when all three pass.
-8. **Compare with the prototype** (`ui: web`): for each Zod schema and its contract
-   schema, compare field names, types, formats, required-ness, limits and enumerations.
+   Done when all four pass.
+9. **Compare with the prototype** (`ui: web`): for each Zod schema and its contract
+   schema, compare field names, types, formats, required-ness, limits, enumerations and
+   error codes. A decimal moved from a number to a string in step 7 is decided
+   (core ADR-0051): list it, but do not ask about it.
    List every difference with your recommendation (usually the contract follows the
    accepted prototype, unless an FR or a source says otherwise) and ask the maintainer
    which is right. Fix the model and the contract, or record the prototype change as a
    follow-up. Done when no difference is undecided.
-9. **Report**: the tables and the endpoints in a few lines, the decisions taken, that data
-   architects can review the model from `docs/generated/schema.sql` (in erwin: Reverse
-   Engineer from the script), and the next step: run `af-roadmap` to pass the P3 gate.
+10. **Report**: the tables and the endpoints in a few lines, the vectors added and the rules
+    without a vector (with the reason), the decisions taken, that data
+    architects can review the model from `docs/generated/schema.sql` (in erwin: Reverse
+    Engineer from the script), and the next step: run `af-roadmap` to pass the P3 gate.
 
 ## Change (P3–P5)
 
@@ -115,13 +145,19 @@ The router sends a "model change" here after grilling settled it (`af-factory`'s
 4. **Change the contract** and its version: until the backend is accepted the `0.x`
    rule of the contract rules (a breaking change, such as a narrower type or a new
    enumeration, bumps `x`); from `1.0.0` the backend stack's rule (core ADR-0039).
-   Validate as in Derive step 7. Done when the validator and `check_contract.py` pass.
-5. **Name what the plan needs** from P4, when a database already holds the data: the
+   Validate as in Derive step 8. Done when the validator and `check_contract.py` pass.
+5. **Keep the vectors in step** (core FR-29): when the change alters a rule's limit,
+   precision or enumeration, change the cases of its vector file (a new boundary, a new
+   error code), the registry entry when the wrapped export changes (`ui: web`), and its
+   `x-invariants`; a new rule of the input kind gets its vector as in Derive step 7. Done
+   when `python3 scripts/ci/check_vectors.py` passes and, from P4, the backend's runner
+   and, with `ui: web`, `npm test` pass.
+6. **Name what the plan needs** from P4, when a database already holds the data: the
    migration that applies the change, and for a narrowing change (a shorter length, a
    lower precision, a smaller range, `text` to `enum`) the one-off check that counts the
    rows that would not fit, with the conversion for them; for data in production the
    expand/contract steps (add the new column, write both and backfill, switch reads, drop
    the old column in a later release). The backend stack implements them. Done when the
    plan or the reply names each.
-6. **Report**: the kind, the files changed, the contract version, the migration and data
+7. **Report**: the kind, the files changed, the vectors changed, the contract version, the migration and data
    check the plan needs, and the next step of the full path (`af-code-review`).

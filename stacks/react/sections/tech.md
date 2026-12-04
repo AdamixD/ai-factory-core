@@ -12,7 +12,8 @@ committed `package-lock.json`); change one only in a pull request that runs
 | Routing | TanStack Router, routes in code in `src/app/routes.tsx` (the only file that imports it): page titles in `staticData.title`, URL state of lists with `routeSearch(tableSearch(...))`, not-found, pending and error views from the states block (ADR-0035) | features use `Link`, `ButtonLink`, `useUrlState`, `useRouteParams` from `@/components/blocks/navigation` |
 | Motion | `motion` inside the catalogue only: dialogs, sheets, rows, the bulk action bar and page changes on the organisation springs; toast and sidebar on CSS springs; the motion chunk ≤ 55 kB gzip (`scripts/check-bundle.mjs` in `npm run build`) | product code uses no motion library; reduced motion moves nothing |
 | Language | block texts from the `en` and `pl` dictionaries of the i18n block; `AppProviders locale` in `src/app/App.tsx`; numbers and dates with `Intl` (`useFormat`) | product texts are written by the product |
-| Domain and validation | Zod 4 schemas in `src/domain/` | the API client, mocks and tests parse with them |
+| Domain and validation | Zod 4 schemas in `src/domain/`; fixed-precision decimals as strings with a pattern (ai-factory-core ADR-0051) | the API client, mocks and tests parse with them |
+| Invariant vectors | `../tests/vectors/*.json` run by `src/domain/invariants.test.ts` against the registry `src/domain/invariants.ts`; files validated with ajv 8 against the managed `../.factory/schemas/invariant-vectors.schema.json` (ai-factory-core FR-29) | `src/test/vectors.test.ts` proves the runner fails on a wrong case, a malformed file and a missing entry or file |
 | Mocks | MSW 3 (`setupWorker` in the browser, `setupServer` in tests; option `onUnhandledFrame`, not MSW 2's `onUnhandledRequest`) | `VITE_API_MOCKING=disabled` calls a real API |
 | Unit tests | Vitest 5, Testing Library, jsdom | `*.test.ts(x)` next to the code |
 | End-to-end | Playwright 1.65 (Chromium) with `@axe-core/playwright`; WCAG 2.1 A/AA, any violation fails; projects `light` and `dark` | every state of a page test ends with `checkState` from `e2e/state.ts`: the axe scan and the comparison with its Linux baseline (`e2e/__screenshots__/`, compared in CI in the pinned container); viewport 1280 × 1080, both modes |
@@ -26,7 +27,7 @@ npm ci                                   # install from the lockfile
 npm run dev                              # http://localhost:5173 on mocks
 npm run lint                             # ESLint, tokens check, catalogue lock, licence gate
 npm run typecheck
-npm test                                 # unit tests and the lint-rule test
+npm test                                 # unit tests, the invariant vectors and the lint-rule test
 npm run build                            # also checks the motion budget
 npx playwright install --with-deps chromium   # once per machine
 npm run e2e                              # end-to-end: axe on every checked state (screenshots compared only in CI)

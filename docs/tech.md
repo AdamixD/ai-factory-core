@@ -17,11 +17,11 @@
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-10; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
 | Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`; axis `ui` on screenshots), `af-pr` (draft, gate, open on a yes) | FR-25, FR-24; ADR-0030, ADR-0029, ADR-0037 |
 | Router and triage | `af-factory` (state from `scripts/factory_status.py`, paths, gates), `af-triage` (defect or requirements change, defect grounded input) | FR-04, FR-22, FR-27; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
-| Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage), `af-prototype` (P1 build, P2 acceptance; stack `react`), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; stack `react`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5) | FR-12, FR-15, FR-20, FR-23, FR-26, FR-28; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
+| Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage), `af-prototype` (P1 build, P2 acceptance; stack `react`), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; stack `react`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5) | FR-12, FR-15, FR-20, FR-23, FR-26, FR-28, FR-29; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-11; ADR-0022, ADR-0024 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins | FR-13, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
 | Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format, light colours in OKLCH, linted by `@google/design.md` 0.4.0) and the DTCG sidecars `design/tokens/dark.tokens.json` and `motion.tokens.json`; the stack's `scripts/tokens.mjs` generates `src/styles/tokens.css`, `src/styles/motion.ts` and the DTCG export; the UX standard `design/UX.md` | managed into UI products as `.factory/design/`; core CI uploads the DTCG export (artefact `design-tokens-dtcg`); FR-23; ADR-0031, ADR-0032, ADR-0036 |
-| Product checks | `check_roadmap.py` (CI `Roadmap`), `check_contract.py` (CI `Contract`), `data_model_ddl.py` (CI `Data model`: the logical model's format and the generated `docs/generated/schema.sql`, ADR-0038), `check_catalogue_changes.py` (CI `Catalogue` of `react` products, FR-20, ADR-0031), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx` | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
+| Product checks | `check_roadmap.py` (CI `Roadmap`), `check_contract.py` and `check_vectors.py` (CI `Contract`; the invariant vectors, FR-29), `data_model_ddl.py` (CI `Data model`: the logical model's format and the generated `docs/generated/schema.sql`, ADR-0038), `check_catalogue_changes.py` (CI `Catalogue` of `react` products, FR-20, ADR-0031), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx`; vector validation with `check-jsonschema` 0.39.0 (Apache-2.0, PyPI 2026-10-26) through `uvx`, only when vector files exist | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
 | Document conversion (in products) | MarkItDown 0.1.9 (MIT) through `uvx`, called by `af-intake`; EML with a standard-library script | ADR-0023; no OCR |
 | Products' target platform | Azure | relevant to stack packages, not to core itself |
 
@@ -243,12 +243,31 @@ an error.
 Not in v0: Spec Kit drift and `Generated files` in products and tracking of managed files
 (product sync, F2.3); only the UI catalogue is tracked, by its lock. CI `Init smoke`
 creates a product (with network) and runs its
-`Document IDs`, `Sources`, `Roadmap`, `Contract`, `Data model`, `Commit messages` and
-`Spec artefacts` checks, checks the constitution, the Sources section in the resolved
+`Document IDs`, `Sources`, `Roadmap`, `Contract` (with `Vectors`), `Data model`, `Commit messages` and
+`Spec artefacts` checks, checks the managed vector schema and `tests/vectors/README.md`, the constitution, the Sources section in the resolved
 spec template, the bundle record and the absence of a catalogue, then creates a
 `react` product and checks its plan and tasks sections, both bundles, the catalogue,
 its index (with the blocks table) and lock (every hash), the blocks, the organisation
 tokens and UX standard, and that no product `DESIGN.md` exists.
+
+## Invariant vectors (FR-29, ADR-0016, ADR-0047, ADR-0051)
+A product's business rules travel from the prototype to the backend as data: one file per
+invariant, `tests/vectors/<invariant>.json` (`invariant`, `rules` citing `BR-NN` or
+`FR-NN`, `cases` of `{name, input, valid, errorCode}`; at least one valid and one invalid
+case, one condition per invalid case, decimals as strings, error codes in kebab-case, never
+messages). The format is the JSON Schema `stacks/common/managed/invariant-vectors.schema.json`,
+managed into products as `.factory/schemas/invariant-vectors.schema.json`; the common
+template adds `tests/vectors/README.md`. `af-prototype` writes a vector with every business
+rule at P1, `af-derive-model` completes them at P3 and names each in the contract's
+`x-invariants` (Problem Details `errors[].code` carries the vector's `errorCode`), and a
+backend's runner passes them at P4 (ADR-0047's backend stack contract). Two checks with
+different roles: the managed `scripts/ci/check_vectors.py` (standard library, a step of
+product CI `Contract`) validates the files with the schema through `uvx check-jsonschema`,
+the file names, unique case names, that every cited rule exists and, once the contract
+exists, that its `x-invariants` (a flow list on one line) and the files match; each stack's
+runner validates the same files and runs every case against the stack's implementation
+(`react`: ajv 8 and vitest over the registry `web/src/domain/invariants.ts`). Tests:
+`scripts/tests/test_check_vectors.py`, the template's `src/test/vectors.test.ts`.
 
 ## Source materials and CI `Sources` (FR-12, ADR-0023)
 Products keep source materials in `docs/sources/SRC-NN-<slug>/vN/` (`original.<ext>`,

@@ -108,6 +108,8 @@ jobs:
           else
             python3 scripts/ci/check_contract.py
           fi
+      - name: tests/vectors/ follow the invariant vector format and match the contract's x-invariants (ai-factory-core FR-29)
+        run: python3 scripts/ci/check_vectors.py
 
   data-model:
     name: Data model

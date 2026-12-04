@@ -192,6 +192,10 @@ jobs:
           python3 scripts/ci/check_sources.py
           python3 scripts/ci/check_roadmap.py
           python3 scripts/ci/check_contract.py --base develop
+          # invariant vectors (FR-29): the managed schema, the README and the check in the Contract job
+          test -f .factory/schemas/invariant-vectors.schema.json && test -f tests/vectors/README.md
+          grep -q 'scripts/ci/check_vectors.py' .github/workflows/ci.yml
+          python3 scripts/ci/check_vectors.py | grep -qF '[ok] Vectors (no vectors)'
           python3 scripts/ci/check_commits.py --title "docs: #2 add the first requirement" --range develop..HEAD
           python3 scripts/ci/check_spec_artifacts.py --base develop --head-branch docs/2-first-requirement
           test -f .github/workflows/review.yml && grep -q 'name: Review summary' .github/workflows/review.yml

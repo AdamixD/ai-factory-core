@@ -39,3 +39,4 @@
 | system of record | The product or external system that owns a concept's data; another product only references it by a key. | – |
 | data class | The sensitivity of a column in the logical model: `personal`, `special` (GDPR art. 9), `confidential` or none. | – |
 | model change | A change of a column, type, key or relationship after P3 (or a new source version that changes a type); `af-derive-model` makes it, on the full path (ADR-0039). | – |
+| invariant vector | A product's `tests/vectors/<invariant>.json`: one business rule's cases as data (`input`, `valid`, an `errorCode` when invalid) that every implementation of the rule must pass – the prototype from P1, the backend from P4 (FR-29, ADR-0016). | – |

@@ -68,6 +68,11 @@ first) and a requirements change.
   for people in the browser.
 - `contracts/openapi.yaml` is the only API canon: a pull request that changes an
   OpenAPI draft under `specs/<feature>/contracts/` updates it too (CI `Contract`).
+- Business rules travel to the backend as invariant vectors `tests/vectors/<invariant>.json`
+  (core FR-29; format in `tests/vectors/README.md`): `af-prototype` writes one with each
+  rule, `af-derive-model` completes them and names them in the contract's `x-invariants`,
+  and the backend passes the same files. A rule's cases live only in its vector; assert
+  error codes, never messages; decimals are strings (core ADR-0051).
 - The data model has three levels (core ADR-0038): the conceptual
   `docs/domain-model.md` (`af-grilling`), the logical `docs/data-model.md` and the
   generated `docs/generated/schema.sql` (`af-derive-model`). Never edit
@@ -98,6 +103,7 @@ python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_sources.py
 python3 scripts/ci/check_roadmap.py
 python3 scripts/ci/check_contract.py --base origin/develop   # needs uv (uvx) when contracts/openapi.yaml exists
+python3 scripts/ci/check_vectors.py   # needs uv (uvx) when tests/vectors/ has files
 python3 scripts/data_model_ddl.py --check   # without --check it regenerates docs/generated/schema.sql
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
