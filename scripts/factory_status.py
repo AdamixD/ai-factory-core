@@ -385,7 +385,7 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
         elif branch["issue"] not in {item.issue for item in items}:
             gates.append(gate("not-in-roadmap", "specify", f"issue #{branch['issue']} is in no roadmap item; plan it with af-roadmap first"))
     gates += issue_gates(state, items)
-    deferred = state["github"]["open_deferred"] if state["github"]["available"] else None
+    deferred = state["github"]["open_deferred"]
     if state["profile"]["kind"] == "product" and deferred:
         gates.append(gate("deferred-findings", "stage", f"{deferred} open deferred-findings issue(s): resolve each "
                           "finding (fixed, closed with a reason, or moved to a named item of the next stage) before "
@@ -511,7 +511,7 @@ def beside_next(state: dict) -> list[dict]:
 
 def deferred_step(state: dict) -> list[dict]:
     """Open deferred review findings (core ADR-0054): named beside the next work, due at a product's stage move."""
-    count = state["github"]["open_deferred"] if state["github"]["available"] else None
+    count = state["github"]["open_deferred"]
     if not count:
         return []
     due = "" if state["profile"]["kind"] == "core" else "; due at the next stage move (core ADR-0054)"

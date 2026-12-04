@@ -518,8 +518,9 @@ files), the task checkboxes and the review record (the covering rule of
 checks, the count of open issues of type Bug, the count of open issues titled
 `Deferred review findings of …` (`open_deferred`, named beside the next work; in a
 product the gate `deferred-findings` blocks a stage move until each finding is
-resolved, ADR-0054), and the branch issue's type and parent, which the gates `issue-type-mismatch` and `issue-parent-mismatch` compare
-with the branch type and the current epic (`ALLOWED_TYPES`, ADR-0040, ADR-0043).
+resolved, ADR-0054), and the branch issue's type and parent, which the gates
+`issue-type-mismatch` and `issue-parent-mismatch` compare with the branch type and
+the current epic (`ALLOWED_TYPES`, ADR-0040, ADR-0043).
 In products it needs those three checks beside it in `scripts/ci/`
 (all managed). From these it computes `step`, `next`
 and `gates` by fixed rules. It never writes; exit 0 when the state was read,

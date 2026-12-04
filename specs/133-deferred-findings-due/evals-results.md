@@ -1,8 +1,9 @@
 # Eval results: spec 133 (2026-12-04)
 
-The new and changed evals of `af-factory`, `af-roadmap` and `af-pr`, each run once (the two cases that review round 1 changed or added again at `3d78882`) in a fresh
-product from the fixture named in the skill's `evals.json` (core at commit `b831274` of this
-branch, skills synced by `factory init`). One general-purpose agent per case (Claude Opus 5.5,
+The new and changed evals of `af-factory`, `af-roadmap` and `af-pr`, each run in a fresh
+product from the fixture named in the skill's `evals.json` (skills synced by `factory init`):
+at commit `b831274` of this branch, and again at `3d78882` for the two cases that review
+round 1 changed or added. One general-purpose agent per case (Claude Opus 5.5,
 Claude Code) saw only the product directory and its `gh` stub, followed the product's
 `AGENTS.md` and `.claude/skills/`, and could not ask back. Graded by the orchestrating session
 against `expectations`, with the reply, `git status`, `git log`, `docs/roadmap.md`, the stub's

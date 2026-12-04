@@ -155,7 +155,7 @@ where they come from; it is cheap.
 - **SC-001**: The tests of `factory_status.py` fail on `develop` and pass after the change for:
   the count by title prefix, `null` without GitHub, the `next` entry, the gate in a product and
   no gate in core.
-- **SC-002**: The three evals pass every expectation.
+- **SC-002**: The four evals of FR-008 pass every expectation.
 - **SC-003**: In the pilot's state (eight open deferred-findings issues), the router would show
   eight and the stage would not move until they are resolved (shown by the fixture states).
 
