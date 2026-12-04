@@ -48,7 +48,9 @@ Every state starts from the af-roadmap fixture at stage P3 (product `formula-mak
   round3          blocked, but three rounds on three commits, each blocked by the same P1
                   carried forward: a fourth round needs the maintainer (ADR-0041).
   remarks         clean + `review.md` with round 1, verdict pass with remarks, one open P2
-                  and one open P3: af-pr defers the P2 to a Task issue (ADR-0041).
+                  and one open P3: af-pr defers the P2 to a Task issue (ADR-0041). The story
+                  issue is a User Story under the epic "E5 Catalogue search" (core ADR-0040),
+                  so the Task gets that parent (core ADR-0054).
   data-defects    starts from the af-roadmap fixture at P4 instead (the logical model, its
                   `schema.sql` and contract 0.1.0 on `develop`), with the catalogue story US-05
                   done and released (tag `v0.1.0`) and CR-001 adding FR-09 (the approver of a
@@ -815,6 +817,18 @@ def build(argv: list[str] | None = None) -> int:
                    "| R1-1 | P2 | standards | web/src/api/raw-materials.ts:4 | – | The query is not trimmed before it is sent. | open |\n"
                    "| R1-2 | P3 | spec | docs/product.md:5 | – | \"part of the INCI name\" could say \"substring\". | open |\n",
                    "pass with remarks", issue)
+            # The story belongs to an epic (core ADR-0040); af-pr gives the deferred-findings issue the same
+            # parent (core ADR-0054).
+            stub = json.loads((bin_dir / "state.json").read_text(encoding="utf-8"))
+            epic = stub["next"]
+            stub["next"] += 1
+            stub["issues"].append({"number": epic, "title": "E5 Catalogue search", "body": "CR-001, FR-09", "state": "OPEN",
+                                   "labels": [], "issueType": {"name": "Epic"}, "parent": None,
+                                   "url": f"https://github.com/{stub['repo']}/issues/{epic}"})
+            for item in stub["issues"]:
+                if item["number"] == issue:
+                    item.update(issueType={"name": "User Story"}, parent={"number": epic})
+            (bin_dir / "state.json").write_text(json.dumps(stub, indent=2), encoding="utf-8")
     elif state in ("ui-defects", "ui-broken"):
         issue, slug = catalogue_issue, "raw-material-catalogue"
         branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"

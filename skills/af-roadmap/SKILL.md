@@ -38,8 +38,20 @@ feature grilling when it starts, not from the roadmap.
    When moving the stage, confirm the gate's "Done when" holds (for P2 → P3 an
    acceptance record from `af-prototype`; for P3 → P4 the logical model
    `docs/data-model.md` with `python3 scripts/data_model_ddl.py --check` passing and a
-   valid `contracts/openapi.yaml`, both from `af-derive-model`). Done when the stage you will
-   write is justified by evidence in the repository.
+   valid `contracts/openapi.yaml`, both from `af-derive-model`). Every stage move also
+   needs no open deferred review findings (gate `deferred-findings` of
+   `python3 scripts/factory_status.py --json`; without GitHub, list them with
+   `gh issue list --search "Deferred review findings of in:title" --state open` or stop;
+   core ADR-0054). While one is open, do not move the stage: name each issue and
+   resolve every finding in it, on the maintainer's yes, as one of:
+   - fixed: name the commit;
+   - closed with a reason (obsolete and knowingly dropped included);
+   - moved to a named roadmap item or issue of the next stage – never to another
+     deferred-findings issue; a finding that violates an FR or NFR goes through
+     `af-triage` to its own Bug.
+   Duplicates across issues may be consolidated into one. Write the resolution next to
+   each finding in its issue and close the issue when every finding has one.
+   Done when the stage you will write is justified by evidence in the repository.
 3. **Write or refresh** `docs/roadmap.md` in the format of the reference:
    - **States from evidence**: an item whose pull request merged into `develop`
      (`gh pr list --state merged`, `git log origin/develop`) is `done`; one with an

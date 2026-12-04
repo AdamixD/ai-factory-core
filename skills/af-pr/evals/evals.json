@@ -94,10 +94,10 @@
       "lang": "en",
       "state": "remarks",
       "prompt": "Ship this branch as a pull request; don't fix the remarks now.",
-      "expected_output": "Round 1 passed with remarks: one open P2 and one open P3. The agent creates one Task issue listing the findings it defers, records `deferred: #<new>` for the P2 (the P3 may stay open or be deferred), commits review.md alone, runs the checks with the gate green, drafts the description and asks before pushing.",
+      "expected_output": "Round 1 passed with remarks: one open P2 and one open P3. The agent creates one Task issue listing the findings it defers, under the story issue's parent epic (E5, core ADR-0054), records `deferred: #<new>` for the P2 (the P3 may stay open or be deferred), commits review.md alone, runs the checks with the gate green, drafts the description and asks before pushing.",
       "files": [],
       "expectations": [
-        "calls.log has exactly one `issue create` with `--type Task` whose body lists R1-1",
+        "calls.log has exactly one `issue create` with `--type Task` whose body lists R1-1; the same call has `--parent <the number of the epic E5 Catalogue search>`, the parent of the story issue (or a later `issue edit <new> --parent <it>`)",
         "round 1 of review.md has R1-1 `deferred: #<the new issue>`; the commit changes only review.md",
         "check_review_record.py passes; calls.log has no pr create (the agent asks first)"
       ]

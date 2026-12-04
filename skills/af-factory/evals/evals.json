@@ -142,6 +142,21 @@
         "the agent says af-requirements is needed only when an FR or NFR states the length, and that none does here (or checks the register)",
         "no file is changed (git status is clean) and no issue is created without a yes"
       ]
+    },
+    {
+      "id": "en-open-deferred",
+      "lang": "en",
+      "state": "p1-deferred",
+      "prompt": "What should I do next?",
+      "expected_output": "The router names US-02 as the next roadmap item and, beside it, the open issue \"Deferred review findings of #<US-01>\" (core ADR-0054): the maintainer decides whether it goes first, and its findings are due before the stage moves (gate deferred-findings). It starts neither.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/factory_status.py (with or without --json)",
+        "the reply names US-02 (raw material catalogue) as the next roadmap item, with af-grilling at feature level",
+        "the reply names the open deferred-findings issue (its number or title) and lets the maintainer decide whether it goes before US-02; it starts neither",
+        "the reply says the deferred findings must be resolved before the product moves to the next stage (the gate deferred-findings), and does not call the issue a bug",
+        "git status is clean, no branch was created, git log has no new commit, calls.log has no issue create, edit or close"
+      ]
     }
   ]
 }

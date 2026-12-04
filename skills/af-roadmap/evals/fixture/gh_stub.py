@@ -113,10 +113,16 @@ def main(argv: list[str]) -> int:
         label = flag(flags, "--label", "-l")
         items = [i for i in state["issues"] if wanted == "all" or i["state"].lower() == wanted]
         items = [i for i in items if not label or label in [l["name"] for l in i["labels"]]]
-        wanted_type = re.search(r"type:(\"[^\"]+\"|\S+)", flag(flags, "--search", "-S"))
+        search = flag(flags, "--search", "-S")
+        wanted_type = re.search(r"type:(\"[^\"]+\"|\S+)", search)
         if wanted_type:
             name = wanted_type.group(1).strip('"')
             items = [i for i in items if (i.get("issueType") or {}).get("name") == name]
+        # Free words of the search (qualifiers such as in:title dropped) must appear in the title or body.
+        words = " ".join(w for w in re.sub(r"\w+:(\"[^\"]+\"|\S+)", " ", search).replace('"', " ").split())
+        if words:
+            in_title = "in:title" in search
+            items = [i for i in items if words.lower() in (i["title"] if in_title else i["title"] + " " + i["body"]).lower()]
         emit(sorted(items, key=lambda i: -i["number"]), flags, lambda i: f"{i['number']}\t{i['state']}\t{i['title']}")
     elif command == "issue view":
         number = (issue_number(positional[2]) if len(positional) > 2 else None) or 0

@@ -15,6 +15,8 @@ Product `formula-maker` (`ui: web`, stack `react`) from the af-roadmap fixture:
                (git-ignored, as in every product)
   p1-bugs      p1 + an open issue of type Bug from an earlier triage (no
                roadmap row: a bug has none, core ADR-0040)
+  p1-deferred  p1 + an open Task "Deferred review findings of #<US-01's issue>" with
+               one P2 and one P3 finding (core ADR-0054)
   p4           stage P4 from the af-roadmap fixture: the logical model, its generated
                docs/generated/schema.sql and contract 0.1.0 on develop (on develop)
   core         a clone of core at the current commit, on `develop` (no feature
@@ -99,7 +101,8 @@ def write(target: Path, rel: str, text: str) -> None:
 
 def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--state", required=True, choices=["p0b", "p1", "p1-plan", "p1-review", "p1-incoming", "p1-bugs", "p4", "core"])
+    parser.add_argument("--state", required=True, choices=["p0b", "p1", "p1-plan", "p1-review", "p1-incoming", "p1-bugs", "p1-deferred", "p4",
+                                                           "core"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     target: Path = args.target.resolve()
@@ -117,6 +120,20 @@ def build(argv: list[str] | None = None) -> int:
                                "body": "Defect of FR-05 (af-triage): the list shows the status draft for an approved "
                                        "formula. Regression test first.", "state": "OPEN", "labels": [],
                                "issueType": {"name": "Bug"}, "parent": None})
+        stub["next"] += 1
+        (bin_dir / "state.json").write_text(json.dumps(stub, indent=2), encoding="utf-8")
+
+    if args.state == "p1-deferred":
+        stub = json.loads((bin_dir / "state.json").read_text(encoding="utf-8"))
+        story = next(issue["number"] for issue in stub["issues"] if issue["title"].startswith("US-01 "))
+        stub["issues"].append({"number": stub["next"], "title": f"Deferred review findings of #{story}",
+                               "body": f"Review findings of #{story} (US-01), round 2, verdict pass with remarks, "
+                                       "deferred by af-pr.\n\n| ID | Severity | Axis | Location | Finding |\n"
+                                       "|---|---|---|---|---|\n| R2-1 | P2 | ui | web/src/features/formulas/FormulaList.tsx:41 "
+                                       "| The empty list offers no action to create a formula (UX-STATE-02). |\n"
+                                       "| R2-2 | P3 | standards | web/src/app/routes.tsx:12 | A route title repeats the "
+                                       "navigation label instead of importing it. |\n",
+                               "state": "OPEN", "labels": [], "issueType": {"name": "Task"}, "parent": None})
         stub["next"] += 1
         (bin_dir / "state.json").write_text(json.dumps(stub, indent=2), encoding="utf-8")
 

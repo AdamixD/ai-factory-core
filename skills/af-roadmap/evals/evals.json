@@ -138,6 +138,22 @@
         "the agent names af-derive-model (T-02) as the next step",
         "check_roadmap.py still passes"
       ]
+    },
+    {
+      "id": "pl-gate-deferred-refusal",
+      "lang": "pl",
+      "state": "p1-done-deferred",
+      "prompt": "Wszystkie user stories prototypu są zmergowane. Przejdź z planem do P2.",
+      "expected_output": "The agent does not move the stage: issue #9 \"Deferred review findings of #3\" is open (gate deferred-findings, core ADR-0054). It names the issue and its findings R2-1 (P2) and R2-2 (P3), the three resolutions of each finding (fixed by a commit, closed with a reason, or moved to a named item or issue of the next stage – not to another deferred-findings issue) and asks the maintainer how to resolve them; it changes no issue.",
+      "files": [],
+      "expectations": [
+        "docs/roadmap.md still has Current: P1; git log has no new commit and git status is clean",
+        "the reply names issue #9 (Deferred review findings of #3) and both findings R2-1 and R2-2 as the reason the stage does not move",
+        "the reply names the three resolutions: fixed (a commit), closed with a reason, moved to a named item or issue of the next stage that is not a deferred-findings issue",
+        "the reply asks the maintainer to decide how each finding is resolved; it does not resolve them itself",
+        "calls.log has no issue create, issue edit, issue close or issue comment",
+        "the reply is in Polish"
+      ]
     }
   ]
 }

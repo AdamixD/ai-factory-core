@@ -50,6 +50,8 @@ TASK = re.compile(r"^\s*- \[([ xX])\] ")
 FAILED = ("FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR")
 PASSED = ("SUCCESS", "NEUTRAL", "SKIPPED")
 GH_TIMEOUT = 20
+# The title af-pr gives the issue of a pull request's deferred review findings (core ADR-0041, ADR-0054).
+DEFERRED_PREFIX = "Deferred review findings of"
 # Issue types a branch type may carry (core ADR-0040, core ADR-0043); an issue without a type
 # passes (the owner may lack it). One source for the router's gate and the later CI check.
 ALLOWED_TYPES = {
@@ -272,7 +274,8 @@ def read_review(path: Path, base: str) -> dict:
 
 
 def read_github(branch: dict, offline: bool) -> dict:
-    github = {"available": False, "issue": None, "open_bugs": None, "open_issues": None, "open_pull_requests": None,
+    github = {"available": False, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None,
+              "open_pull_requests": None,
               "pull_request": None, "reason": None}
     if offline:
         github["reason"] = "offline"
@@ -283,10 +286,10 @@ def read_github(branch: dict, offline: bool) -> dict:
 
     try:
         prs = gh("pr", "list", "--state", "open", "--json", "number", "--limit", "200")
-        issues = gh("issue", "list", "--state", "open", "--json", "number,issueType", "--limit", "200")
+        issues = gh("issue", "list", "--state", "open", "--json", "number,issueType,title", "--limit", "200")
         typed = issues.returncode == 0
         if not typed:  # a gh without issue types: count issues, leave open_bugs unknown
-            issues = gh("issue", "list", "--state", "open", "--json", "number", "--limit", "200")
+            issues = gh("issue", "list", "--state", "open", "--json", "number,title", "--limit", "200")
         for result in (prs, issues):
             if result.returncode != 0:
                 github["reason"] = first_line(result.stderr) or f"gh exited with {result.returncode}"
@@ -294,6 +297,7 @@ def read_github(branch: dict, offline: bool) -> dict:
         github["open_pull_requests"] = len(json.loads(prs.stdout or "[]"))
         listed_issues = json.loads(issues.stdout or "[]")
         github["open_issues"] = len(listed_issues)
+        github["open_deferred"] = sum(1 for issue in listed_issues if (issue.get("title") or "").startswith(DEFERRED_PREFIX))
         if typed:
             github["open_bugs"] = sum(1 for issue in listed_issues if type_name(issue) == "Bug")
         if typed and branch["issue"]:
@@ -312,6 +316,7 @@ def read_github(branch: dict, offline: bool) -> dict:
             if found.returncode != 0:
                 github["reason"] = first_line(found.stderr) or f"gh exited with {found.returncode}"
                 github["open_issues"] = github["open_pull_requests"] = github["open_bugs"] = github["issue"] = None
+                github["open_deferred"] = None
                 return github
             listed = json.loads(found.stdout or "[]")
             if listed:
@@ -378,6 +383,11 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
         elif branch["issue"] not in {item.issue for item in items}:
             gates.append(gate("not-in-roadmap", "specify", f"issue #{branch['issue']} is in no roadmap item; plan it with af-roadmap first"))
     gates += issue_gates(state, items)
+    deferred = state["github"]["open_deferred"]
+    if state["profile"]["kind"] == "product" and deferred:
+        gates.append(gate("deferred-findings", "stage", f"{deferred} open deferred-findings issue(s): resolve each "
+                          "finding (fixed, closed with a reason, or moved to a named item of the next stage) before "
+                          "af-roadmap moves the stage (core ADR-0054)"))
     if feature and feature["artefacts"]["tasks"] and feature["tasks"]["total"] and feature["tasks"]["done"] == feature["tasks"]["total"]:
         review = feature["review"]
         if not review or not review["covers_head"]:
@@ -467,7 +477,7 @@ def start_work(state: dict) -> list[dict]:
     """Next step on develop or main: by the profile and the product's evidence."""
     profile, sources, roadmap, requirements = state["profile"], state["sources"], state["roadmap"], state["requirements"]
     if profile["kind"] == "core":
-        return [step("af-grilling", "no feature in progress: pick an open issue and grill it at feature level")] + bugs_step(state)
+        return [step("af-grilling", "no feature in progress: pick an open issue and grill it at feature level")] + beside_next(state)
     if sources["incoming"]:
         return [step("af-intake", "archive the files in docs/sources/incoming/ before new work")]
     if not roadmap["present"]:
@@ -487,9 +497,24 @@ def start_work(state: dict) -> list[dict]:
         first = roadmap["ready"][0]
         issue = f" (issue #{first['issue']})" if first["issue"] else " (no issue yet: af-roadmap proposes one)"
         if first["id"].startswith("T-") and state["stage"]["current"] == "P2":
-            return [step("af-prototype", f"acceptance of the prototype for {first['id']}{issue}, the first ready item")] + bugs_step(state)
-        return [step("af-grilling", f"feature level for {first['id']}{issue}, the first ready item")] + bugs_step(state)
-    return [step("af-roadmap", f"no ready item: refresh the plan or pass the gate ({state['stage']['gate'] or 'see Stage'})")] + bugs_step(state)
+            return [step("af-prototype", f"acceptance of the prototype for {first['id']}{issue}, the first ready item")] + beside_next(state)
+        return [step("af-grilling", f"feature level for {first['id']}{issue}, the first ready item")] + beside_next(state)
+    return [step("af-roadmap", f"no ready item: refresh the plan or pass the gate ({state['stage']['gate'] or 'see Stage'})")] + beside_next(state)
+
+
+def beside_next(state: dict) -> list[dict]:
+    """What the maintainer weighs against the next work: open bugs, then open deferred findings."""
+    return bugs_step(state) + deferred_step(state)
+
+
+def deferred_step(state: dict) -> list[dict]:
+    """Open deferred review findings (core ADR-0054): named beside the next work, due at a product's stage move."""
+    count = state["github"]["open_deferred"]
+    if not count:
+        return []
+    due = "" if state["profile"]["kind"] == "core" else "; due at the next stage move (core ADR-0054)"
+    return [step(f'gh issue list --search "{DEFERRED_PREFIX} in:title" --state open',
+                 f"{count} open deferred-findings issue(s): decide whether one goes before the next item{due}")]
 
 
 def bugs_step(state: dict) -> list[dict]:
