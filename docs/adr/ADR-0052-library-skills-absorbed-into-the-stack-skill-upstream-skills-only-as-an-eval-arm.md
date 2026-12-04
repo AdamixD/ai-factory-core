@@ -1,7 +1,7 @@
 ---
-status: accepted
+status: proposed
 date: 2026-12-04
-decision-date: 2026-12-04
+decision-date:
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -111,4 +111,7 @@ whether upstream skills help is measured, not assumed.
 ## More Information
 - Evidence: design vault review "Standard FastAPI i jego zapewnienie – strategia
   wdrożenia w core 2026-12-03", section D4 and its independent review (2026-12-04).
-- Related: ADR-0016, ADR-0026, ADR-0048.
+- Amends ADR-0016: its "library knowledge" row (the skill shipped with the library,
+  not written by core) is replaced by the outcome above for libraries whose skills
+  conflict with core's choices or are unmeasured (ADR-0016 is not rewritten).
+- Related: ADR-0026, ADR-0048.

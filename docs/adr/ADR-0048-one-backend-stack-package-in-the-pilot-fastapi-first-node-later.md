@@ -1,7 +1,7 @@
 ---
-status: accepted
+status: proposed
 date: 2026-12-04
-decision-date: 2026-12-04
+decision-date:
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -53,6 +53,9 @@ milestones need.
   - `docs/roadmap.md` speaks of stack packages, not presets;
   - the preset names in ADR-0045 "Out of scope" read as the packages `fastapi` and
     `node` (ADR-0045 is not rewritten).
+- **Milestone:** the `fastapi` package is phase F2 work (KM3), after the pilot's P3, as
+  in the design vault's task F2.1; F1 delivered the `react` package. `docs/roadmap.md`
+  moves `fastapi` from F1 to F2 accordingly.
 
 ### Consequences
 - Good: one session backend module and one stack skill to maintain; a smaller CI

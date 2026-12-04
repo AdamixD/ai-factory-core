@@ -1,10 +1,10 @@
 ---
-status: superseded
+status: accepted
 date: 2026-11-28
 decision-date: 2026-11-28
 deciders: Adam Dąbkowski
 supersedes:
-superseded-by: ADR-0047
+superseded-by:
 ---
 # ADR-0011 Product profile – UI and contract-first for services
 

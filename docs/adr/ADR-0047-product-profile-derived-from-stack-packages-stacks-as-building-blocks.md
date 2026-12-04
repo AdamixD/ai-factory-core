@@ -1,7 +1,7 @@
 ---
-status: accepted
+status: proposed
 date: 2026-12-04
-decision-date: 2026-12-04
+decision-date:
 deciders: Adam Dąbkowski
 supersedes: ADR-0011
 superseded-by:
@@ -123,6 +123,8 @@ building block is, without which every new stack needs changes in the others.
 - Migrated from vault:ADR-0026 (accepted by the maintainer 2026-12-04). Evidence: design
   vault review "Standard FastAPI i jego zapewnienie – strategia wdrożenia w core
   2026-12-03", sections U1 and U2.
-- Related: ADR-0011 (superseded), ADR-0016, ADR-0024, ADR-0037, ADR-0038, ADR-0039,
+- Amends ADR-0024: its stack package contract loses the `ui` key and init's `--ui web` /
+  `--ui none` refusals; `provides:` replaces them (ADR-0024 is not rewritten).
+- Related: ADR-0011 (superseded on acceptance), ADR-0016, ADR-0024, ADR-0037, ADR-0038, ADR-0039,
   ADR-0045, ADR-0048, ADR-0049, ADR-0050. FR-11 and FR-13 (both `proposed`) change with
   the implementing feature; it also lists every consumer of the old `ui` field.
