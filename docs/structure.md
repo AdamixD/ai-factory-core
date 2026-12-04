@@ -55,7 +55,7 @@ ai-factory-core/
 │   ├── speckit-python       Python with PyYAML for Spec Kit template resolution (ADR-0027)
 │   ├── tests/               tests of scripts, hooks and the local update
 │   └── ci/                  CI checks (`check_sources.py`, `check_roadmap.py`, `check_contract.py`,
-│                            `check_review_record.py` and others also run in products)
+│                            `check_vectors.py`, `check_review_record.py` and others also run in products)
 ├── skills/                  source of skills (now: af-factory, af-triage, af-merge, af-grilling, af-requirements,
 │                            af-adr, af-handoff, af-code-review, af-pr; for products af-intake, af-roadmap,
 │                            af-prototype, af-ui, af-derive-model); `metadata.scope`
@@ -74,8 +74,11 @@ ai-factory-core/
 │   ├── common/              always applied to products, never listed in `stacks:`:
 │   │   ├── stack.yaml       file classes (`contract`, `data` with `docs/generated/schema.sql`; `ui` only in a UI stack) and the `managed:` list
 │   │   │                    (core path -> product path)
-│   │   ├── template/        copied once to the product root (registers, profile, AGENTS.md, …)
+│   │   ├── template/        copied once to the product root (registers, profile, AGENTS.md,
+│   │   │                    tests/vectors/README.md, …)
 │   │   ├── managed/ci.yml   product CI workflow
+│   │   ├── managed/invariant-vectors.schema.json  format of the invariant vectors (FR-29),
+│   │   │                    `.factory/schemas/` in products
 │   │   └── managed/review.yml product review workflow (review record, review comment)
 │   └── react/               stack `react` (ADR-0024): stack.yaml (`directory: web`, `ui`,
 │       ├── sections/        `file-classes`, `managed`, `smoke`); tech.md and structure.md

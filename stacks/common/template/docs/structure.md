@@ -17,11 +17,14 @@
 │   ├── data-model.md    logical relational model (af-derive-model)
 │   └── generated/       schema.sql – PostgreSQL DDL generated from data-model.md (never edited; CI Data model)
 ├── contracts/           openapi.yaml – the only canon of the API (from the data-model step)
+├── tests/vectors/       invariant vectors <invariant>.json, shared by every stack (README.md;
+│                        CI Contract)
 ├── specs/               feature history, one directory per feature (never changed after merge)
 ├── .specify/            Spec Kit at the pin with core's extension, presets and bundles
 │                        (never edited by hand), except memory/constitution.md: the
 │                        product's constitution (amend with /speckit-constitution)
-├── .factory/            profile (factory.yaml), Spec Kit pin; in UI products the
+├── .factory/            profile (factory.yaml), Spec Kit pin, schemas/ (the invariant
+│                        vector format, managed); in UI products the
 │                        organisation tokens design/DESIGN.md and design/tokens/ and the
 │                        UI catalogue lock ui.lock.json (managed by ai-factory-core)
 ├── .claude/             generated rules and skills, settings (managed)
@@ -32,7 +35,7 @@
 ```
 
 ## Rules
-- Shared files stay at the root: `docs/`, `contracts/`, `specs/`. A stack never
+- Shared files stay at the root: `docs/`, `contracts/`, `tests/vectors/`, `specs/`. A stack never
   writes outside its directory except its managed workflow.
 - `specs/<feature>/contracts/` is the feature's draft of an API change; the same
   pull request updates `contracts/openapi.yaml`, which stays the only canon
@@ -43,6 +46,6 @@
   template. `docs/generated/` holds only generated files: change their source and
   regenerate them.
 - Managed files (`.github/workflows/`, `scripts/`, `.claude/settings.json`,
-  `.factory/design/`) change only in ai-factory-core.
+  `.factory/design/`, `.factory/schemas/`) change only in ai-factory-core.
 - Binaries live in plain git; source materials are limited to 25 MB per file
   (CI `Sources`); no Git LFS.

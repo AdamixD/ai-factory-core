@@ -28,12 +28,15 @@ the Spec Kit steps); this skill shapes its plan and its implementation.
    `af-roadmap` step that makes it ready. Done when the story's ID, FR and
    `after:` are known.
 2. **Plan by layers** with the checklist in
-   [references/build.md](references/build.md): domain schema, mock handler, API
-   client, feature, app composition, tests, walkthrough line. Done when the plan
-   names a file for every layer the story touches.
+   [references/build.md](references/build.md): domain schema, invariant vectors
+   and their registry entries, mock handler, API client, feature, app
+   composition, tests, walkthrough line. Done when the plan names a file for every
+   layer the story touches and a vector file for every business rule it
+   implements (core FR-29).
 3. **Implement and check** in `web/`: `npm run lint`, `npm run typecheck`,
-   `npm test`, `npm run e2e`. Done when all four pass and the story's e2e test
-   ends each state with `checkState` (the axe scan and the screenshot).
+   `npm test` (it runs the vectors), `npm run e2e`; at the product root
+   `python3 scripts/ci/check_vectors.py`. Done when all five pass and the story's
+   e2e test ends each state with `checkState` (the axe scan and the screenshot).
 4. **Close the loop.** After the story's pull request merges, run `af-roadmap`:
    it marks the story `done` and makes the next ones `ready`. Done when the
    roadmap shows the story `done`.

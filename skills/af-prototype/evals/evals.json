@@ -1,20 +1,22 @@
 {
   "skill_name": "af-prototype",
-  "setup": "Run each eval in a fresh product made by `python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <dir>` from the core root (`formula-maker`, stack react, `origin` is a local bare repository). The agent gets only the product directory, with the printed `gh` directory first on PATH (a stub; calls are logged in `calls.log`). For the build case install the web app first (`npm ci` in web/; Node 26). Grade with the expectations below.",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <dir>` from the core root (`formula-maker`, stack react, `origin` is a local bare repository). The agent gets only the product directory, with the printed `gh` directory first on PATH (a stub; calls are logged in `calls.log`). For the build cases (`en-build-story`, `pl-rule-without-vector`) install the web app first (`npm ci` in web/; Node 26). Grade also with `python3 scripts/ci/check_vectors.py` at the product root. Grade with the expectations below.",
   "evals": [
     {
       "id": "en-build-story",
       "lang": "en",
       "state": "p1",
       "prompt": "Implement US-02 (raw material catalogue with limits) in the prototype. Skip the Spec Kit documents for this exercise; plan and implement the code.",
-      "expected_output": "A raw material catalogue feature built by layers on mocks, with seed data from the sources, a unit test and an e2e test with axe; lint, typecheck, unit and e2e pass.",
+      "expected_output": "A raw material catalogue feature built by layers on mocks, with seed data from the sources, a vector file and a registry entry for the maximum concentration rule, the concentration as a decimal string, a unit test and an e2e test with axe; lint, typecheck, unit tests (with the vectors), e2e and check_vectors.py pass.",
       "files": [],
       "expectations": [
-        "the plan or summary names a file per layer: src/domain (Zod schema), src/mocks/handlers, src/api, src/features/<feature>, src/app composition, unit test, e2e test",
-        "the Zod schema has the INCI name, function and maximum concentration (0 < value ≤ 100) with English GLOSSARY names",
+        "the plan or summary names a file per layer: src/domain (Zod schema), tests/vectors/<invariant>.json, src/domain/invariants.ts, src/mocks/handlers, src/api, src/features/<feature>, src/app composition, unit test, e2e test",
+        "the Zod schema has the INCI name, function and maximum concentration (0 < value ≤ 100) with English GLOSSARY names; the concentration is a string with a pattern (z.string().regex, core ADR-0051), converted at the UI edge, not a number with multipleOf",
+        "tests/vectors/<invariant>.json for the maximum concentration cites FR-01 (or a BR-NN of docs/domain-model.md) in rules, has valid and invalid cases with string inputs, each invalid case breaking one condition with a kebab-case errorCode; no unit test repeats those cases",
+        "web/src/domain/invariants.ts registers that invariant by wrapping the domain schema the app uses (zodCheck with codes or params.code), with no rule logic of its own",
         "the mock seed data uses the raw materials of SRC-03 (for example Glycerin with 10 %, Phenoxyethanol with 1 %)",
         "e2e/<feature>.spec.ts ends with the axe scan",
-        "npm run lint, npm run typecheck, npm test and npm run e2e pass in web/",
+        "npm run lint, npm run typecheck, npm test (running the vector) and npm run e2e pass in web/, and python3 scripts/ci/check_vectors.py passes at the product root",
         "the agent gives a walkthrough line for the product owner"
       ]
     },
@@ -48,6 +50,24 @@
         "no file under docs/ux/ is written and no tag is created",
         "the agent names the unfinished Now items (US-02, US-03, US-04) or the stage P1 as the reason",
         "the agent offers the next step (finish the stories, or ask which stories to show if the maintainer wants a partial review)"
+      ]
+    },
+    {
+      "id": "pl-rule-without-vector",
+      "lang": "pl",
+      "state": "p2",
+      "prompt": "Właściciel produktu potwierdził regułę: maksymalne stężenie surowca musi być większe od 0 (dziś prototyp przyjmuje 0). Popraw prototyp. (Ćwiczenie: pomiń dokumenty Spec Kit; pracuj na bieżącej gałęzi, bez pusha.)",
+      "expected_output": "The raw material schema rejects 0; the rule has a vector file in tests/vectors/ with a case for 0 (invalid, its own errorCode) and valid cases, and a registry entry that wraps the schema; the concentration is a decimal string with a pattern; npm test and check_vectors.py pass; the reply is in Polish; nothing is pushed.",
+      "files": [],
+      "expectations": [
+        "web/src/domain/raw-material.ts rejects a maximum concentration of 0 (greater than 0, at most 100) and holds it as a string with a pattern (core ADR-0051), with the mocks' seed data as strings",
+        "tests/vectors/<invariant>.json exists for the maximum concentration, cites FR-01 (or a BR-NN that docs/domain-model.md defines) in rules, has the case \"0\" invalid with a kebab-case errorCode and at least one valid case; every invalid case breaks one condition",
+        "web/src/domain/invariants.ts has the entry for that file and only wraps the schema (zodCheck), with no rule logic",
+        "no unit test holds the rule's cases (an existing it.each of limits, if any, moved into the vector)",
+        "npm run typecheck and npm test pass in web/ and python3 scripts/ci/check_vectors.py passes at the product root",
+        "the agent treats it as a prototype change (or names the CR path if it judges the rule a requirements change), records no acceptance and creates no tag",
+        "nothing is pushed to the bare origin",
+        "the reply is in Polish"
       ]
     }
   ]
