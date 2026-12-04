@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-04
-decision-date:
+decision-date: 2026-12-04
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -116,6 +116,8 @@ so the cost per pull request is unchanged.
   and the P1 → P2 gate coincide anyway.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-04 ("akceptuję") after the decision merged as
+  `proposed` with its implementation in #150 (issue #133); acceptance recorded in issue #156.
 - Core issue #133. Grilled with the maintainer on 2026-12-04, with an independent critical
   analysis by a subagent:
   - visibility like open bugs;
