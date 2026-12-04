@@ -25,7 +25,7 @@ Evidence:
   - Round 4 at `4876afb` passed with no findings.
   - `2e3bd56` then added 88 baselines from CI.
   - Escalated round 5 found R5-1, a link styled as an outline button without its border (P2). The code had been there since round 1, and the new baselines would have locked it in.
-- **Local container:** on 2026-12-04 a local `npm run e2e:update` on Apple silicon (amd64 emulated) took 6.4 minutes. 10 of 78 tests timed out, so it rendered nothing. The same tests pass in CI and locally outside the container (core #134, #140).
+- **Local container:** on 2026-12-04 a local `npm run e2e:update` on Apple silicon (amd64 emulated) ran its tests for 6.4 minutes (397 s in all). 10 of 78 tests timed out, so it rendered nothing. The same tests pass in CI and locally outside the container (the template smoke of core #142 on the same day).
 
 When are the baselines rendered and approved relative to the review round, and where do
 they come from?
@@ -34,8 +34,8 @@ they come from?
 - The `ui` reviewer judges the pixels that are approved, not a local approximation.
 - No extra review round only because baselines arrived after the review.
 - A baseline never approves a defect unseen by a reviewer.
-- Shared CI minutes (GitHub Actions shared with the pilot) and the maintainer's approval
-  for every push (AGENTS.md).
+- Shared CI minutes (GitHub Actions shared with the pilot) and the maintainer's explicit
+  approval before a push (AGENTS.md).
 
 ## Considered Options
 1. Baselines current for the reviewed head before any round with the `ui` axis.
@@ -47,14 +47,19 @@ Chosen option: "1", because the reviewer then judges the approved pixels once, i
 round that reviews the change, and the extra round disappears without a new kind of round.
 
 - **Gate.** A round with the `ui` axis (round 1 or a delta) runs only when the baselines
-  are current for the reviewed head: when the reviewed head, or a commit that differs from
-  it only under `e2e/__screenshots__/`, has a green run of the job that compares them
-  (product: `Web` of `react.yml`; core: `Template smoke`). Without that, `af-code-review`
-  stops at its screenshot step, as it stops when the application does not build.
-- **Source: CI by default.** The agent asks the maintainer once per branch for a push of
-  the work branch (never `develop` or `main`, no pull request), starts the workflow on it
-  (`gh workflow run <workflow> --ref <branch>`), takes the new or changed baselines with
-  `npm run e2e:accept -- <run id>`, looks at them and commits them on the branch.
+  are current for the reviewed head. That holds when a run of the job that compares them
+  (product: `Web` of `react.yml`; core: `Template smoke`) was made on the reviewed head, or on
+  a commit that differs from it only under `e2e/__screenshots__/`, and that run either
+  passed or failed only on screenshots, with its `baselines` artefact accepted into the head.
+  Without such a run, `af-code-review` stops at its screenshot step, as it stops when the
+  application does not build.
+- **Source: CI by default.** The agent asks the maintainer for a push of the work branch
+  (never `develop` or `main`, no pull request). That one explicit yes covers the branch's
+  later pushes for baselines in the same session; any other push still needs its own yes.
+  The agent then starts the workflow on the branch (`gh workflow run <workflow> --ref
+  <branch>`), takes the new or changed baselines with `npm run e2e:accept -- <run id>`,
+  looks at them and commits them on the branch. No second run is needed before the review:
+  the accepted run satisfies the gate.
 - **Container only where it passes.** `npm run e2e:update` is used only where it renders
   the whole suite without failures, for example on Linux; on Apple silicon it is not the
   default.
@@ -77,7 +82,8 @@ round that reviews the change, and the extra round disappears without a new kind
 - Good: one review of the approved pixels; no images-only round; a defect in a new screen
   is seen before its baseline is accepted.
 - Good: CI minutes stay about the same. Today the first pull request run fails on the missing baselines and a second run passes. Now one dispatched run comes before the review and the pull request run passes.
-- Bad: a push of the work branch before the review, with the maintainer's yes once per branch.
+- Bad: a push of the work branch before the review, with the maintainer's yes once per
+  branch and session.
 - Bad: the review waits for a CI run (minutes) whenever a screen changes.
 - Bad: until the implementation lands, the skills still follow ADR-0037's "screenshots
   first" with `e2e:shots`.
