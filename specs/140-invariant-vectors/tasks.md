@@ -12,8 +12,8 @@
 - [x] T008 [US1, US4] Fixture docstring (`skills/af-roadmap/evals/fixture/fixture.py`); evals: `af-prototype` `en-build-story`, new `pl-rule-without-vector`; `af-derive-model` new `en-derive-vectors` (FR-010)
 - [x] T009 [US3] Core `ci.yml` Init smoke: schema, README, check, `Contract` step, run of the check (FR-004)
 - [x] T010 `docs/tech.md`, `docs/structure.md`, the common template's `docs/structure.md`, `docs/tech.md`, `AGENTS.md`, GLOSSARY (FR-011)
-- [ ] T011 `uv run generator/factory_sync.py --check`; template smoke locally (`factory_init` + `stack_smoke.py --stack react`) (SC-002, SC-003)
-- [ ] T012 Run the new and changed evals; results in `evals-results.md` (FR-010, SC-001, SC-004)
+- [x] T011 `uv run generator/factory_sync.py --check`; template smoke locally (`factory_init` + `stack_smoke.py --stack react`) (SC-002, SC-003)
+- [x] T012 Run the new and changed evals; results in `evals-results.md` (FR-010, SC-001, SC-004)
 - [ ] T013 Every check in `AGENTS.md`; SC-005 grep; review with `af-code-review`; `af-pr`
 
 ## Dependencies
