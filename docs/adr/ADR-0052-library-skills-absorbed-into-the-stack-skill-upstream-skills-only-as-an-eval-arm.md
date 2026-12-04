@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-04
-decision-date:
+decision-date: 2026-12-04
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -109,6 +109,8 @@ whether upstream skills help is measured, not assumed.
 - Bad: manual review at each bump.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-04 ("Akceptuję wszystkie") after the decision merged
+  as `proposed` in #137 (issue #136); acceptance recorded in issue #138.
 - Evidence: design vault review "Standard FastAPI i jego zapewnienie – strategia
   wdrożenia w core 2026-12-03", section D4 and its independent review (2026-12-04).
 - Amends ADR-0016: its "library knowledge" row (the skill shipped with the library,

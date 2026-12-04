@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-04
-decision-date:
+decision-date: 2026-12-04
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -133,6 +133,8 @@ systems without OIDC stay possible in a narrow, checkable scope.
   the simplest mechanism.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-04 ("Akceptuję wszystkie") after the decision merged
+  as `proposed` in #137 (issue #136); acceptance recorded in issue #138.
 - Migrated from vault:ADR-0025 (accepted by the maintainer 2026-12-04). Evidence: design
   vault review "Standard FastAPI i jego zapewnienie – strategia wdrożenia w core
   2026-12-03", section U3.
