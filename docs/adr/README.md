@@ -27,6 +27,9 @@ migrated later (F1.7); a migrated ADR names its `vault:ADR-NNNN` in "More Inform
 | vault:ADR-0021 | ADR-0002 |
 | vault:ADR-0022 | ADR-0016 |
 | vault:ADR-0023 | ADR-0017 |
+| vault:ADR-0024 | ADR-0048 |
+| vault:ADR-0025 | ADR-0049 |
+| vault:ADR-0026 | ADR-0047 |
 
 Product-scoped vault:ADR-0015 and vault:ADR-0020 stay summarised in ADR-0001 and
 move to product repositories.
@@ -45,7 +48,7 @@ move to product repositories.
 | [ADR-0008](ADR-0008-one-skill-set-for-claude-code-and-copilot.md) | One set of skills and instructions for Claude Code and GitHub Copilot | accepted |
 | [ADR-0009](ADR-0009-ai-attribution-in-commits-and-pull-requests.md) | AI attribution in commits and pull requests | superseded |
 | [ADR-0010](ADR-0010-layered-guardrail-enforcement.md) | Layered guardrail enforcement | accepted |
-| [ADR-0011](ADR-0011-product-profile-ui-and-contract-first.md) | Product profile – UI and contract-first for services | accepted |
+| [ADR-0011](ADR-0011-product-profile-ui-and-contract-first.md) | Product profile – UI and contract-first for services | superseded |
 | [ADR-0012](ADR-0012-two-level-grilling-before-specify.md) | Grilling on two levels before specify | accepted |
 | [ADR-0013](ADR-0013-managed-and-local-customisation-layers.md) | Product customisation layers – managed and local | accepted |
 | [ADR-0014](ADR-0014-core-installs-its-own-process-from-head.md) | Core installs its own process from the current HEAD | accepted |
@@ -81,3 +84,9 @@ move to product repositories.
 | [ADR-0044](ADR-0044-core-roadmap-in-the-repository-with-a-one-way-sync-to-the-design-vault.md) | Core roadmap in the repository, synced one way to the design vault, implemented after the pilot passes P2 | accepted |
 | [ADR-0045](ADR-0045-authentication-and-authorisation-on-oidc-independent-of-the-identity-provider.md) | Authentication and authorisation on OIDC, independent of the identity provider | accepted |
 | [ADR-0046](ADR-0046-public-core-and-pilot-repositories-with-fictitious-data.md) | Public core and pilot repositories, with fictitious data only in the pilots | accepted |
+| [ADR-0047](ADR-0047-product-profile-derived-from-stack-packages-stacks-as-building-blocks.md) | Product profile derived from stack packages – stacks as building blocks | accepted |
+| [ADR-0048](ADR-0048-one-backend-stack-package-in-the-pilot-fastapi-first-node-later.md) | One backend stack package in the pilot – `fastapi` first, `node` later as a package | accepted |
+| [ADR-0049](ADR-0049-outbound-authentication-to-upstreams-outside-the-identity-provider.md) | Outbound authentication to upstreams – OIDC, and Basic and API key only outbound to systems outside the identity provider | accepted |
+| [ADR-0050](ADR-0050-contract-bridge-for-code-first-backends-hand-written-code-checked-from-the-canon.md) | Contract bridge for code-first backends – hand-written code, gates measured from the canon | accepted |
+| [ADR-0051](ADR-0051-decimal-values-in-the-api-contract-as-strings-with-a-pattern.md) | Decimal values in the API contract as strings with a pattern | accepted |
+| [ADR-0052](ADR-0052-library-skills-absorbed-into-the-stack-skill-upstream-skills-only-as-an-eval-arm.md) | Library skills absorbed into the stack skill – upstream skills only as an eval arm | accepted |

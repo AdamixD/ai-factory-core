@@ -9,8 +9,8 @@ Task, with an optional epic (ADR-0040, ADR-0043).
 | Phase | Goal | Milestone |
 |---|---|---|
 | F0 Decisions | foundational decisions recorded | KM1: repository created |
-| F1 Core MVP | core bootstrapped and building itself: pin and drift test, constitution, `docs/`, Claude + Copilot PoC, branch template PoC, core skills, `factory sync` v0, base and `fastapi` presets, `ai-factory` extension, bundle | KM2: core runs its own process |
-| F2 Stacks and distribution | `fastapi-react` and `node-react` presets, UI skill set, sync pull requests to products, dashboard v0 and graph | KM3: products receive core by sync PR |
+| F1 Core MVP | core bootstrapped and building itself: pin and drift test, constitution, `docs/`, Claude + Copilot PoC, branch template PoC, core skills, `factory sync` v0, base preset and the `react` stack package, `ai-factory` extension, bundle | KM2: core runs its own process |
+| F2 Stacks and distribution | the `fastapi` stack package (`node` later as its own package, ADR-0048), stacks composed as building blocks (ADR-0047), UI skill set, sync pull requests to products, dashboard v0 and graph | KM3: products receive core by sync PR |
 | F3 Pilot | three product repositories initialised and changed through the process | KM4: pilot complete |
 
 ## Done
