@@ -23,7 +23,17 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | stacks/react/template/playwright.config.ts:7 | I | The validation of `AF_E2E_PORT` (an empty value falls back to 5180, a value outside 1–65535 throws) is not in FR-001 or plan step 2, which still shows `??`. | open |
-| R2-2 | P3 | standards | stacks/react/template/playwright.rules.test.ts:5 | – | The comment names Vite's `strictPort` as what makes a taken port fail, while the recorded check shows Playwright refusing to reuse the server first; `playwright.config.ts:6` says the same. | open |
+| R2-1 | P2 | spec | stacks/react/template/playwright.config.ts:7 | I | The validation of `AF_E2E_PORT` (an empty value falls back to 5180, a value outside 1–65535 throws) is not in FR-001 or plan step 2, which still shows `??`. | fixed in `ff81c84` |
+| R2-2 | P3 | standards | stacks/react/template/playwright.rules.test.ts:5 | – | The comment names Vite's `strictPort` as what makes a taken port fail, while the recorded check shows Playwright refusing to reuse the server first; `playwright.config.ts:6` says the same. | fixed in `ff81c84` |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-04 – `ff81c84`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
