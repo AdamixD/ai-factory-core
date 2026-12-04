@@ -41,7 +41,7 @@ check, the Init smoke and the docs cover it; `af-prototype` reminds the agent to
    ISO 8601 with `Z` or an offset; a test that needs another moment moves the page clock
    itself (ai-factory-core #146).
 2. **`stacks/react/template/e2e/state.ts`** (protected, core): imports the value from
-   `./clock`, exports `fixedTime(value)` – the check of spec FR-003: the pattern
+   `./clock` and checks it with a private `fixedTime(value)` (review R1-2) – the check of spec FR-003: the pattern
    `YYYY-MM-DDThh:mm[:ss[.sss]](Z|±hh:mm)` and fields that round-trip (year, month, day, hour,
    minute, second read back from `Date.UTC` of the written fields), otherwise
    `Error('e2e/clock.ts: FIXED_TIME must be an ISO 8601 date and time with Z or an offset, got "<value>"')` –
