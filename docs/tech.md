@@ -460,7 +460,8 @@ maintainability; P3 nit.
   template) before the review, so a lean review checks it against the diff; review
   gate (runs `af-code-review` when HEAD has no round; stops on open P0/P1 unless
   the maintainer overrides with a reason; defers P2/P3 it does not fix to one Task
-  issue), `check_commits.py`, `check_spec_artifacts.py`,
+  issue, `Deferred review findings of #<issue>`, under the story issue's parent epic
+  when it has one, ADR-0054), `check_commits.py`, `check_spec_artifacts.py`,
   `check_review_record.py`; pushes and runs `gh pr create` only on the
   maintainer's explicit yes, never merges and names `af-merge`.
 
@@ -514,8 +515,10 @@ commits change (lean when only `docs/` changes: `classify` of
 `check_spec_artifacts.py`, ADR-0019 – never the branch type or uncommitted
 files), the task checkboxes and the review record (the covering rule of
 `check_review_record.py`), and with `gh` the branch's pull request and its
-checks, the count of open issues of type Bug, and the branch issue's type and
-parent, which the gates `issue-type-mismatch` and `issue-parent-mismatch` compare
+checks, the count of open issues of type Bug, the count of open issues titled
+`Deferred review findings of …` (`open_deferred`, named beside the next work; in a
+product the gate `deferred-findings` blocks a stage move until each finding is
+resolved, ADR-0054), and the branch issue's type and parent, which the gates `issue-type-mismatch` and `issue-parent-mismatch` compare
 with the branch type and the current epic (`ALLOWED_TYPES`, ADR-0040, ADR-0043).
 In products it needs those three checks beside it in `scripts/ci/`
 (all managed). From these it computes `step`, `next`

@@ -126,8 +126,9 @@ where they come from; it is cheap.
   whose title starts with `Deferred review findings of`, whatever their type, and `null` when
   GitHub is unavailable.
 - **FR-002**: With `open_deferred` above zero, `next` MUST end with an entry that lists them
-  (`gh issue list --search "in:title \"Deferred review findings of\"" --state open`) and says
-  the maintainer decides whether one goes first; in products and in core.
+  (`gh issue list --search "Deferred review findings of in:title" --state open`; the count
+  itself matches the title prefix exactly) and says the maintainer decides whether one goes
+  first; in products and in core.
 - **FR-003**: In a product with `open_deferred` above zero, `factory_status.py` MUST report the
   gate `deferred-findings` with `blocks: stage` and a reason naming the count.
 - **FR-004**: `af-factory` MUST treat `stage` as a block kind: a request to move the stage while
@@ -143,7 +144,9 @@ where they come from; it is cheap.
   router and roadmap references (`skills/af-factory/references/status.md`), `docs/tech.md`
   where the router is described, and the ADR index MUST be updated.
 - **FR-008**: The evals of FR-002–FR-006 MUST exist and pass: `af-factory` `en-open-deferred`,
-  `af-roadmap` `pl-gate-deferred-refusal`, `af-pr` `en-defer-remarks` (extended).
+  `af-roadmap` `pl-gate-deferred-refusal` (with a finding moved to another deferred-findings
+  issue, AC US2/3), `af-pr` `en-defer-remarks` (extended, AC US3/1) and
+  `en-defer-remarks-no-epic` (AC US3/2).
 
 ## Success Criteria *(mandatory)*
 

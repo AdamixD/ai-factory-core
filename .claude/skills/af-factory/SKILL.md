@@ -25,8 +25,9 @@ it names do the work; the router hands over to them.
    branch). Done when the request has exactly one kind, or you asked the one
    question that decides it.
 3. **Hold the gates.** A gate in `gates` whose `blocks` matches what the request
-   needs (`new-work`, `specify`, `pr`, `merge`, `stage` – moving a product's stage) is closed: refuse that step, give
-   the gate's reason and name the step that opens it. Judge these yourself:
+   needs (`new-work`, `specify`, `pr`, `merge`, `stage` – moving a product's
+   stage) is closed: refuse that step, give the gate's reason and name the step
+   that opens it. Judge these yourself:
    - `speckit-specify` while feature or product decisions are still open (no
      grounded input from `af-grilling` in this session or the issue) → grilling
      first (core ADR-0012);

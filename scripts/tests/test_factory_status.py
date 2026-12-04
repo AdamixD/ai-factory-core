@@ -290,6 +290,15 @@ class ProductWithoutFeature(Base):
         self.assertEqual(self.gates(state), {"deferred-findings": "stage"})
         self.assertIn("2 open deferred-findings issue(s)", state["gates"][0]["reason"])
 
+    def test_deferred_findings_are_unknown_after_a_later_gh_error(self) -> None:
+        # the issue list was read, then gh answered garbage: no count, no entry, no gate (FR-001)
+        self.p1()
+        self.feature_branch()
+        state = self.state(offline=False, path=self.gh_stub(issues=2, deferred=1, raw="{"))
+        self.assertFalse(state["github"]["available"])
+        self.assertIsNone(state["github"]["open_deferred"])
+        self.assertNotIn("deferred-findings", self.gates(state))
+
     def test_deferred_findings_without_issue_types_are_still_counted(self) -> None:
         self.p1()
         state = self.state(offline=False, path=self.gh_stub(issues=3, deferred=1, untyped=True))

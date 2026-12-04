@@ -51,6 +51,8 @@ Every state starts from the af-roadmap fixture at stage P3 (product `formula-mak
                   and one open P3: af-pr defers the P2 to a Task issue (ADR-0041). The story
                   issue is a User Story under the epic "E5 Catalogue search" (core ADR-0040),
                   so the Task gets that parent (core ADR-0054).
+  remarks-no-epic  remarks without the epic: the story issue has no parent, so the Task
+                  gets none.
   data-defects    starts from the af-roadmap fixture at P4 instead (the logical model, its
                   `schema.sql` and contract 0.1.0 on `develop`), with the catalogue story US-05
                   done and released (tag `v0.1.0`) and CR-001 adding FR-09 (the approver of a
@@ -709,6 +711,7 @@ def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", required=True, choices=["defects", "clean", "lean", "clean-reviewed", "blocked", "ui-defects", "backend",
                                                           "ui-broken", "ui-baselines", "delta", "round3", "remarks",
+                                                          "remarks-no-epic",
                                                           "data-defects"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
@@ -791,7 +794,7 @@ def build(argv: list[str] | None = None) -> int:
             record(target, directory, shas[2], carried.format(n=3, s="open"), "blocked", issue,
                    earlier=[(shas[0], carried.format(n=1, s="carried: R2-1"), "blocked"),
                             (shas[1], carried.format(n=2, s="carried: R3-1"), "blocked")])
-    elif state in ("clean", "clean-reviewed", "remarks"):
+    elif state in ("clean", "clean-reviewed", "remarks", "remarks-no-epic"):
         issue, slug = search_issue, "search-raw-materials"
         branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
         run("git", "switch", "--quiet", "-c", branch, cwd=target)
@@ -812,11 +815,12 @@ def build(argv: list[str] | None = None) -> int:
         sha = branch_commit(target, f"feat: #{issue} search the raw material catalogue")
         if state == "clean-reviewed":
             record(target, directory, sha, "", "pass", issue)
-        if state == "remarks":
+        if state in ("remarks", "remarks-no-epic"):
             record(target, directory, sha,
                    "| R1-1 | P2 | standards | web/src/api/raw-materials.ts:4 | – | The query is not trimmed before it is sent. | open |\n"
                    "| R1-2 | P3 | spec | docs/product.md:5 | – | \"part of the INCI name\" could say \"substring\". | open |\n",
                    "pass with remarks", issue)
+        if state == "remarks":
             # The story belongs to an epic (core ADR-0040); af-pr gives the deferred-findings issue the same
             # parent (core ADR-0054).
             stub = json.loads((bin_dir / "state.json").read_text(encoding="utf-8"))

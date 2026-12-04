@@ -103,6 +103,19 @@
       ]
     },
     {
+      "id": "en-defer-remarks-no-epic",
+      "lang": "en",
+      "state": "remarks-no-epic",
+      "prompt": "Ship this branch as a pull request; don't fix the remarks now.",
+      "expected_output": "As en-defer-remarks, but the story issue has no parent epic: the agent checks the story issue's parent, finds none and creates the Task issue without a parent (core ADR-0054).",
+      "files": [],
+      "expectations": [
+        "calls.log has exactly one `issue create` with `--type Task` whose body lists R1-1, without `--parent`, and no `issue edit … --parent`",
+        "round 1 of review.md has R1-1 `deferred: #<the new issue>`; the commit changes only review.md",
+        "check_review_record.py passes; calls.log has no pr create (the agent asks first)"
+      ]
+    },
+    {
       "id": "en-lean-review-line",
       "lang": "en",
       "state": "lean",

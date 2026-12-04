@@ -49,6 +49,8 @@ feature grilling when it starts, not from the roadmap.
    - moved to a named roadmap item or issue of the next stage – never to another
      deferred-findings issue; a finding that violates an FR or NFR goes through
      `af-triage` to its own Bug.
+   Tell the maintainer all three, including that a move to another deferred-findings
+   issue does not count: a finding already marked "moved to" one is still unresolved.
    Duplicates across issues may be consolidated into one. Write the resolution next to
    each finding in its issue and close the issue when every finding has one.
    Done when the stage you will write is justified by evidence in the repository.

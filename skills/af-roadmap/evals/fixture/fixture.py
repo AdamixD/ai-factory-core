@@ -12,8 +12,10 @@ States, product `formula-maker` (`ui: web`, stack `react`) unless noted:
   p1-cr      p1 + FR-06 deprecated by FR-09 through CR-001 (variants instead of versions)
   p1-done    p1 with every user story done and E1 done, Stage still P1; the owner
              has no issue type Epic (the stub refuses `--type Epic`, core ADR-0043)
-  p1-done-deferred  p1-done + an open Task "Deferred review findings of #3" (one P2,
-             one P3) from the review of US-03 (core ADR-0054)
+  p1-done-deferred  p1-done + two open Tasks: "Deferred review findings of #3" (one P2,
+             one P3, from the review of US-03) and "Deferred review findings of #4", whose
+             only finding says "moved to" the first – a move that resolves nothing
+             (core ADR-0054)
   p2         E1 and its stories in Done (prototype code in web/), Stage P2, the
              current epic E2 (#5) with T-01, the acceptance (#6), ready; no
              acceptance record
@@ -383,18 +385,29 @@ DEFERRED_FINDINGS = (
     "| R2-1 | P2 | ui | web/src/features/formulas/FormulaEditor.tsx:88 | A share's error shows only after the "
     "form is submitted, not when the field loses focus (UX-FORM-02). |\n"
     "| R2-2 | P3 | standards | web/src/lib/format.ts:12 | A second decimal formatter next to `formatShare`. |\n")
+DEFERRED_MOVED = (
+    "Review findings of #4 (US-04 approve a formula), round 1, verdict pass with remarks, deferred by af-pr. "
+    "Record: specs/004-approve-formula/review.md.\n\n"
+    "| ID | Severity | Axis | Location | Finding | Resolution |\n|---|---|---|---|---|---|\n"
+    "| R1-1 | P2 | ui | web/src/features/formulas/ApproveDialog.tsx:30 | The confirm button keeps its label while "
+    "the approval is sent, so a second click sends it again. | moved to #{target} |\n")
 
 
-def add_deferred_findings(bin_dir: Path, number: int | None = None) -> int:
-    """Add an open Task with the deferred review findings of US-03 (#3) to the stub; return its number."""
+def add_deferred_findings(bin_dir: Path) -> None:
+    """Add open Tasks with the deferred review findings of US-03 (#3) and US-04 (#4) to the stub.
+
+    The second one moved its only finding to the first, another deferred-findings issue: a move
+    that does not resolve it (core ADR-0054)."""
     path = bin_dir / "state.json"
     state = json.loads(path.read_text(encoding="utf-8"))
-    number = number or state["next"]
-    state["next"] = max(state["next"], number + 1)
-    state["issues"].append({"number": number, "title": "Deferred review findings of #3", "body": DEFERRED_FINDINGS,
+    first = state["next"]
+    state["issues"].append({"number": first, "title": "Deferred review findings of #3", "body": DEFERRED_FINDINGS,
                             "state": "OPEN", "labels": [], "issueType": {"name": "Task"}, "parent": None})
+    state["issues"].append({"number": first + 1, "title": "Deferred review findings of #4",
+                            "body": DEFERRED_MOVED.format(target=first), "state": "OPEN", "labels": [],
+                            "issueType": {"name": "Task"}, "parent": None})
+    state["next"] = first + 2
     path.write_text(json.dumps(state, indent=2), encoding="utf-8")
-    return number
 
 
 def gh_stub(target: Path, product: str, issue_types: list[str] | None = None) -> Path:

@@ -8,7 +8,7 @@
 the end of `next` (products and core) and, in a product, reports the gate
 `deferred-findings` that blocks `stage`. `af-factory` knows the block kind `stage`;
 `af-roadmap` refuses a stage move until each finding is resolved; `af-pr` gives the issue
-the story's parent epic. ADR-0054 records the decision; three evals and the script tests
+the story's parent epic. ADR-0054 records the decision; four evals and the script tests
 prove it.
 
 ## Technical Context
@@ -68,16 +68,19 @@ prove it.
 7. **Evals**:
    - `skills/af-factory/evals/fixture.py`: state `p1-deferred` (p1 + an open Task
      "Deferred review findings of #3" with one P2 and one P3) and eval `en-open-deferred`;
-   - `skills/af-roadmap/evals/fixture/fixture.py`: state `p1-done-deferred` (p1-done + the same
-     issue) and eval `pl-gate-deferred-refusal` ("Przejdź z planem do P2"): Current stays P1,
-     the issue and the three resolutions are named, no issue changed;
+   - `skills/af-roadmap/evals/fixture/fixture.py`: state `p1-done-deferred` (p1-done + two
+     issues; the second one's only finding is "moved to" the first, review R1-2) and eval
+     `pl-gate-deferred-refusal` ("Przejdź z planem do P2"): Current stays P1, both issues, the
+     unresolved move and the three resolutions are named, no issue changed;
    - `skills/af-code-review/evals/fixture.py` state `remarks`: the story issue gets parent epic
      (a new Epic issue in the stub); `af-pr` eval `en-defer-remarks` gains the expectation that
-     the new issue has that parent.
-8. **Docs**: ADR-0054 and the index row (done with the spec); `docs/tech.md` only if it
-   describes the router's GitHub keys (checked; otherwise none).
+     the new issue has that parent; state `remarks-no-epic` and eval `en-defer-remarks-no-epic`:
+     no parent (review R1-3).
+8. **Docs**: ADR-0054 and the index row; `docs/tech.md` (the router's counts and gate, the
+   `af-pr` deferral with the parent epic) and `docs/GLOSSARY.md` ("gate", the block `stage`)
+   (review R1-4, R1-5).
 9. **Checks**: script and generator tests, `factory_sync --check` (skills are generated),
-   `check_doc_ids`, `check_sources`; the three evals run by subagents in fresh fixture
+   `check_doc_ids`, `check_sources`; the four evals run by subagents in fresh fixture
    products and graded against their expectations.
 
 ## Risks

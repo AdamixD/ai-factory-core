@@ -37,7 +37,8 @@
 ## Phase 6: Polish
 
 - [x] T012 `uv run generator/factory_sync.py` (generated skills), then the checks: script and generator tests, `factory_sync --check`, `check_doc_ids`, `check_sources` (plan decision 9)
-- [x] T013 Run the three evals in fresh fixture products by subagents and grade them; record the results in `specs/133-deferred-findings-due/evals-results.md` (spec FR-008, SC-002, SC-003)
+- [x] T013 Run the four evals in fresh fixture products by subagents and grade them; record the results in `specs/133-deferred-findings-due/evals-results.md` (spec FR-008, SC-002, SC-003)
+- [x] T014 Review round 1 fixes: R1-7 null count after a later `gh` error (test), R1-4/R1-5 `docs/tech.md` and `docs/GLOSSARY.md`, R1-6 FR-002 wording, R1-2 a moved finding in `p1-done-deferred` and `af-roadmap` step 2, R1-3 state `remarks-no-epic` and eval `en-defer-remarks-no-epic`, R1-8/R1-9 fixture and wrap; re-run the changed and new evals
 
 ## Dependencies
 
