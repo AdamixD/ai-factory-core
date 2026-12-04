@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-04
-decision-date:
+decision-date: 2026-12-04
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -109,6 +109,8 @@ round that reviews the change, and the extra round disappears without a new kind
 - Bad: a baseline approves how a screen looks without a reviewer. The `ui` checklist rates an unexplained baseline change P1, and the pilot's R5-1 shows a real defect locked in this way.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-04 ("Tak, akceptuję") after the decision merged
+  as `proposed` in #145 (issue #134); acceptance recorded in issue #154.
 - Core issue #134. Grilled with the maintainer on 2026-12-04:
   - option 1 alone;
   - baselines from CI by default, the container only where it passes;

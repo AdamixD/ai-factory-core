@@ -90,5 +90,5 @@ move to product repositories.
 | [ADR-0050](ADR-0050-contract-bridge-for-code-first-backends-hand-written-code-checked-from-the-canon.md) | Contract bridge for code-first backends – hand-written code, gates measured from the canon | accepted |
 | [ADR-0051](ADR-0051-decimal-values-in-the-api-contract-as-strings-with-a-pattern.md) | Decimal values in the API contract as strings with a pattern | accepted |
 | [ADR-0052](ADR-0052-library-skills-absorbed-into-the-stack-skill-upstream-skills-only-as-an-eval-arm.md) | Library skills absorbed into the stack skill – upstream skills only as an eval arm | accepted |
-| [ADR-0053](ADR-0053-visual-baselines-before-the-review-round-rendered-in-ci-for-the-reviewed-head.md) | Visual baselines before the review round, rendered in CI for the reviewed head | proposed |
+| [ADR-0053](ADR-0053-visual-baselines-before-the-review-round-rendered-in-ci-for-the-reviewed-head.md) | Visual baselines before the review round, rendered in CI for the reviewed head | accepted |
 | [ADR-0054](ADR-0054-deferred-review-findings-shown-by-the-router-and-due-at-the-stage-gate.md) | Deferred review findings shown by the router and due at the stage gate | proposed |
