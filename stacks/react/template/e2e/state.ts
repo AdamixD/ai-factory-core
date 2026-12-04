@@ -17,7 +17,7 @@ const INSTANT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3}
  * that names a real moment (`Date` would roll 2026-02-30 over into March). Anything else stops
  * the run, since a time without a zone would depend on the machine.
  */
-export function fixedTime(value: string): string {
+function fixedTime(value: string): string {
   const match = INSTANT.exec(value);
   if (match && isRealMoment(match)) return value;
   throw new Error(`e2e/clock.ts: FIXED_TIME must be an ISO 8601 date and time with Z or an offset, got "${value}"`);

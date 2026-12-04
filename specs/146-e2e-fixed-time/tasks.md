@@ -52,6 +52,6 @@
 ## Results (2026-12-04)
 
 - T002: `clock.rules.test.ts` failed without `e2e/clock.ts` (import error) and with `clock.ts` and the old `state.ts` (3 of 4); it passes 4 of 4 after T004 and T008.
-- T012: lint, typecheck and unit tests pass in a product made by `factory init`.
+- T012: lint, typecheck and unit tests pass in a product made by `factory init`. Review R1-1: `eslint.rules.test.ts` proves that lint lets a test and a helper move the page clock (`page.clock.setFixedTime`, `fastForward`); it passes.
 - T013: `check_doc_ids`, `factory_sync --check`, `check_sources`, script tests (342) and generator tests (154) pass.
 - T014: template smoke passes (306 unit tests, 78 end-to-end tests); baselines are compared only in the container, so CI `Template smoke` confirms that none changed. With `clock.ts` at `2026-12-15T10:00:00+01:00` the clock test passes; with `2026-12-15T09:00:00` the run stops: `e2e/clock.ts: FIXED_TIME must be an ISO 8601 date and time with Z or an offset, got "2026-12-15T09:00:00"`.
