@@ -98,11 +98,30 @@ class ReviewSummary(Repo):
                                 verdict="pass with remarks", axes="standards, spec"))
         self.commit("chore: #2 record review round 2")
         text = self.summary()
-        self.assertIn("#### Overridden or deferred in earlier rounds", text)
+        self.assertIn("#### Overridden, deferred or moved to a bug in earlier rounds", text)
+        self.assertNotIn("Moved to bugs", text)
         self.assertIn("overridden: świadomie", text)
         self.assertIn("deferred: #12", text)
         self.assertIn("| spec | subagent | claude-opus-5-5 | pass with remarks | P3 1 |", text)
         self.assertIn("| standards | subagent | claude-opus-5-5 | pass | no findings |", text)
+
+    def test_narrow_scope_and_bugs(self) -> None:
+        shas = []
+        self.write("specs/002-x/spec.md", "spec\n")
+        for n in range(1, 5):
+            self.write("scripts/x.py", f"print({n})\n")
+            shas.append(self.commit(f"fix: #2 round {n}"))
+        text = (round_text(1, shas[0], TABLE + row("R1-1", "P1", "bug: #31: naprawimy osobno"))
+                + round_text(2, shas[1]) + round_text(3, shas[2])
+                + round_text(4, shas[3], TABLE + row("R4-1", "P2", "deferred: #12"),
+                             extra="Escalated: zgoda na rundy 4–5\n\nScope: narrow\n\n"))
+        self.write("specs/002-x/review.md", "# Review record: 002-x\n\n" + text)
+        self.commit("chore: #2 record review round 4")
+        out = self.summary()
+        self.assertIn(f"round 4 at `{shas[3]}` · scope **narrow** · verdict **pass with remarks**", out)
+        self.assertIn("#### Overridden, deferred or moved to a bug in earlier rounds", out)
+        self.assertIn("bug: #31: naprawimy osobno", out)
+        self.assertIn("Moved to bugs: #31 (R1-1)", out)
 
     def test_post_creates_then_edits_its_own_comment(self) -> None:
         self.full()
@@ -132,6 +151,11 @@ class ReviewSummary(Repo):
         text = self.summary(body=f"Review: round 1 at {sha}, verdict pass\n")
         self.assertIn(f"lean path, ADR-0019) · round 1 at `{sha}` · verdict **pass**", text)
         self.assertIn("has no review line yet", self.summary(body="Closes #2\n"))
+        narrow = self.summary(body=f"Escalated: tak\n\nScope: narrow\n\nReview: round 4 at {sha}, verdict pass\n")
+        self.assertIn(f"round 4 at `{sha}` · scope **narrow** · verdict **pass**", narrow)
+        self.assertNotIn("Moved to bugs", narrow)
+        blocked = self.summary(body=TABLE + row("R1-1", "P1", "bug: #31: osobno") + f"\nReview: round 1 at {sha}, verdict blocked\n")
+        self.assertIn("Moved to bugs: #31 (R1-1)", blocked)
         self.assertNotIn("approved", text.lower())
 
 

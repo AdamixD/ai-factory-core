@@ -72,8 +72,10 @@ through `af-triage` (ADR-0034).
   lean path: the line `Review: round <n> at <sha>, verdict <verdict>` in the
   description; CI `Review record` and the `Review summary` comment, FR-25, ADR-0030,
   ADR-0041) and prepare the pull request with `af-pr`. Round 1 reviews the whole
-  branch, later rounds only the delta; a passing round ends the review, and after
-  round 3 the maintainer decides.
+  branch, later rounds only the delta; a passing round ends the review. After
+  round 3 only P0 and P1 fixes are committed, the maintainer allows rounds 4–5
+  at once, and rounds after the third are narrow (ADR-0056). A user-visible
+  defect is at least P1; a P1 not fixed now is overridden or moved to a Bug.
   A change to the catalogue, the template's UI files or `design/` gets axis `ui` on
   screenshots, and a visual change needs new baselines from CI or the pinned container
   (`docs/runbooks/visual-baselines.md`, FR-24, ADR-0037). Override reasons are quoted

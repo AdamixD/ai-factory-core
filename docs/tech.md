@@ -431,16 +431,24 @@ feature's `spec.md`, `plan.md` and `tasks.md` (or the description) and the axis
 checklist; a tool without subagents runs the axes in sequence. Severity: P0 MUST
 rule, constitution, accepted ADR, acceptance criterion or contract broken; P1
 spec deviation, missing test or `docs/` update; P2 SHOULD rule or
-maintainability; P3 nit.
+maintainability; P3 nit. A user-visible defect (delivered behaviour that breaks an
+FR, NFR, acceptance criterion or UX MUST rule in a way its user can observe) is at
+least P1 whatever reference found it, the `ui` patterns and guidelines included; a
+gap a later roadmap item plans is not one (ADR-0056).
 
-- **Rounds** (ADR-0041): round 1 reviews the whole range; a later round only the
-  delta since the previous round, each reviewer with the previous findings of its
-  axis. `pass` or `pass with remarks` ends the review; after round 3 the
-  maintainer decides (`Escalated:`).
+- **Rounds** (ADR-0041, ADR-0056): round 1 reviews the whole range; a later round
+  only the delta since the previous round, each reviewer with the previous findings
+  of its axis. `pass` or `pass with remarks` ends the review. After round 3 only P0
+  and P1 fixes are committed; a round 4 needs the maintainer (`Escalated:`), whose
+  yes covers rounds 4 and 5; each round after the fifth needs its own. Rounds after
+  the third are narrow (`Scope: narrow`): only a P0 or P1 in the delta blocks (a new
+  P0 anywhere), new P2 and P3 findings are deferred, not fixed.
 - **Record**: full path `specs/<feature>/review.md`, one round per reviewed HEAD
   (``## Round <n> – <date> – `<sha>` ``, `Axes:`, `Reviewers: <subagent|sequential>,
   <model>`, findings with status `open`, `fixed in <sha>`, `overridden: <reason>`,
-  `carried: R<n>-<m>` or `deferred: #<issue>`, `Verdict:`), committed alone
+  `carried: R<n>-<m>`, `deferred: #<issue>` or, for a P1 the maintainer moves to a
+  Bug through `af-triage`, `bug: #<issue>: <their words>`; `Verdict:`; from round 4
+  `Scope: narrow`), committed alone
   (`chore: #<issue> record review round <n>`); format in
   `skills/af-code-review/references/review-record.md`. Lean path: the summary and
   the line `Review: round <n> at <sha>, verdict <verdict>` go into the pull request
@@ -452,26 +460,33 @@ maintainability; P3 nit.
   (ADR-0041): rounds 1..n on distinct SHAs, each `Verdict:` matching its findings,
   every `fixed in` a commit on the branch after its round that changes more than
   the record, no open P0/P1 before the last round, no open P0, P1 or P2 and no
-  `fixed in` in the last round, a blocked last round only with every P0/P1
-  overridden, the axes the changed files' classes require, and only merges, base
+  `fixed in` in the last round, a blocked last round only with every P0 overridden
+  and every P1 overridden or `bug:`, `bug:` only on a P1 with an issue and words,
+  `Scope: narrow` after round 3, `Escalated:` on round 4 and after round 5, no P2
+  other than deferred and no P3 other than deferred or open after round 3
+  (ADR-0056), the axes the changed files' classes require, and only merges, base
   commits and record commits after the last round's SHA. A pull request without a
   new spec directory needs the description's `Review:` line (environment variable
-  `PR_BODY`), its SHA followed only by merges and base commits. Like `Spec
+  `PR_BODY`), its SHA followed only by merges and base commits, with the same
+  `Scope: narrow` and `Escalated:` rules by round number. Like `Spec
   artefacts`, it skips `main` targets (not `sync/` heads, ADR-0042). It proves that a review was
   recorded consistently, not its quality (ADR-0010 L4).
 - **CI `Review summary`** (same workflow, `scripts/ci/review_summary.py`): one
   comment marked `<!-- af-review -->`, created or edited in place, rendered
-  deterministically from the record: verdict and findings per axis, mode and
-  declared model, open, deferred and overridden findings, the gate result, earlier
-  rounds folded, a link to `review.md` at the head SHA; "AI review (advisory)",
-  never "approved". Only this job has `pull-requests: write`; it skips forks.
+  deterministically from the record: verdict, scope and findings per axis, mode and
+  declared model, open, deferred, overridden and moved-to-a-Bug findings, the gate
+  result, earlier rounds folded, a link to `review.md` at the head SHA; "AI review
+  (advisory)", never "approved". Only this job has `pull-requests: write`; it skips
+  forks.
 - **`af-pr`**: path, title (NFR-07), description drafted from
   `.github/pull_request_template.md` (products get their copy from the common
   template) before the review, so a lean review checks it against the diff; review
   gate (runs `af-code-review` when HEAD has no round; stops on open P0/P1 unless
-  the maintainer overrides with a reason; defers P2/P3 it does not fix to one Task
-  issue, `Deferred review findings of #<issue>`, under the story issue's parent epic
-  when it has one, ADR-0054), `check_commits.py`, `check_spec_artifacts.py`,
+  the maintainer overrides with a reason or moves a P1 to a Bug; stops on a `bug:`
+  issue that does not exist or is not of type Bug, ADR-0056; defers P2/P3 it does
+  not fix to one Task issue, `Deferred review findings of #<issue>`, under the
+  story issue's parent epic when it has one, ADR-0054), `check_commits.py`,
+  `check_spec_artifacts.py`,
   `check_review_record.py`; pushes and runs `gh pr create` only on the
   maintainer's explicit yes, never merges and names `af-merge`.
 

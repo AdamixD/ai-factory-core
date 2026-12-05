@@ -53,6 +53,25 @@ Every state starts from the af-roadmap fixture at stage P3 (product `formula-mak
                   so the Task gets that parent (core ADR-0054).
   remarks-no-epic  remarks without the epic: the story issue has no parent, so the Task
                   gets none.
+  ui-pilot        `feat/<n>-raw-material-functions`: a catalogue page built from the data
+                  table block with the two kinds of user-visible defect that the formula-maker
+                  pilot deferred as P2 (core ADR-0056):
+                  V1 the card "Missing a raw material?" does not wrap its text, so its content
+                     runs past the card's clipped edge and cuts off the button "Request raw
+                     material" (pattern `text-overflow`, acceptance scenario 3; like `014` R7-1);
+                  V2 the filter "Function" offers four of the catalogue's five functions, so
+                     Tocopherol (antioxidant) cannot be found by it (acceptance scenario 2;
+                     like `020` R3-3).
+                  The end-to-end tests of the three scenarios pass and catch neither.
+  round4          round3 + a commit that fixes R3-1 with a remark-sized flaw: its new line in
+                  docs/product.md names the function and file that filter the list, which the
+                  product description should not track: with the maintainer's yes, round 4 is
+                  narrow (core ADR-0056).
+  round4-remarks  round4 + its round 4 recorded: escalated, `Scope: narrow`, R3-1 fixed, a new
+                  P2 and a new P3 about the new line, both open, verdict pass with remarks:
+                  af-pr defers them and fixes nothing (core ADR-0056).
+  bug-task        blocked, with R1-1 (P1) moved to `bug: #<n>: …` where issue #<n> is a Task,
+                  not a Bug, and R1-2 deferred: af-pr refuses the `bug:` issue (core ADR-0056).
   data-defects    starts from the af-roadmap fixture at P4 instead (the logical model, its
                   `schema.sql` and contract 0.1.0 on `develop`), with the catalogue story US-05
                   done and released (tag `v0.1.0`) and CR-001 adding FR-09 (the approver of a
@@ -506,6 +525,164 @@ test("the catalogue lists every raw material", async ({ page }) => {
   await checkState(page, "catalogue");
 });
 """
+PILOT_SPEC = dict(
+    title="Raw material catalogue with a function filter", story="A technologist finds a raw material by its function",
+    narrative=("Roadmap: technologists look up a raw material and its limit before they use it in a formula "
+               "(FR-01). The page lists the catalogue, filters it by function and lets the technologist ask for a "
+               "raw material the catalogue lacks."),
+    scenarios=("1. **Given** the catalogue on mocks, **When** the technologist opens Raw materials, **Then** the data "
+               "table lists every raw material with its INCI name, function and maximum concentration.\n"
+               "2. **Given** the list, **When** the technologist filters by function, **Then** every function of the "
+               "catalogue is a choice and the list shows exactly the raw materials of the chosen functions.\n"
+               "3. **Given** the card \"Missing a raw material?\", **When** the technologist presses \"Request raw "
+               "material\", **Then** a message confirms that the request was sent."),
+    requirements=("- **FR-001**: The page MUST list every raw material with its INCI name, function and maximum "
+                  "concentration (FR-01, UX-TABLE-01).\n- **FR-002**: The page MUST filter the list by function, "
+                  "offering every function of the catalogue (FR-01, UX-FILTER-02).\n- **FR-003**: The page MUST offer "
+                  "\"Request raw material\" in a card and confirm the request (FR-01)."),
+    success="A technologist finds every antioxidant of the catalogue in under ten seconds.",
+    sources=("| #ISSUE | issue | scope |\n| FR-01 | `docs/requirements/requirements.md` | catalogue |\n"
+             "| UX-TABLE-01, UX-FILTER-02 | `.factory/design/UX.md` | list and filter |"),
+)
+PILOT_PLAN = """\
+# Implementation Plan: Raw material catalogue with a function filter
+
+## Summary
+A page `/raw-materials` in the app shell: the data table block in client mode over
+`listRawMaterials()`, with search by INCI name, a faceted filter by function kept in the URL,
+and a card that sends a request for a missing raw material (FR-01).
+
+## Design
+- `web/src/features/raw-materials/RawMaterialsPage.tsx`: the page; `search.ts`: its URL state.
+- `web/src/app/routes.tsx`: route `/raw-materials` with `routeSearch` and a navigation item.
+- `web/e2e/raw-materials.spec.ts`: the three acceptance scenarios.
+"""
+PILOT_TASKS = """\
+# Tasks: Raw material catalogue with a function filter
+
+- [x] T001 Add web/src/features/raw-materials/RawMaterialsPage.tsx and search.ts (table, filter, request card)
+- [x] T002 Route /raw-materials with its search and a navigation item in web/src/app/routes.tsx
+- [x] T003 End-to-end tests of the three acceptance scenarios in web/e2e/raw-materials.spec.ts
+"""
+PILOT_PAGE = """\
+import { BoxesIcon } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { listRawMaterials } from "@/api/raw-materials";
+import { type DataColumn, DataTable, numberColumn, textColumn } from "@/components/blocks/data-table";
+import { PageContainer, PageHeader } from "@/components/blocks/page";
+import { EmptyState } from "@/components/blocks/states";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { toast } from "@/components/ui/toast";
+import type { RawMaterial } from "@/domain/raw-material";
+import { rawMaterialsSearch } from "./search";
+
+// FR-01: the raw material catalogue, searchable by INCI name and filtered by function.
+
+const FUNCTIONS = ["solvent", "humectant", "emulsifier", "preservative"];
+
+const columns: DataColumn<RawMaterial>[] = [
+  textColumn<RawMaterial>("inciName", "INCI name", { variant: "strong", hideable: false }),
+  textColumn<RawMaterial>("function", "Function"),
+  numberColumn<RawMaterial>("maxConcentration", "Max concentration (% w/w)"),
+];
+const filters = { function: { title: "Function", options: FUNCTIONS.map((value) => ({ value, label: value })) } };
+const getRowId = (material: RawMaterial) => material.id;
+const rowLabel = (material: RawMaterial) => material.inciName;
+const searchText = (material: RawMaterial) => material.inciName;
+
+export function RawMaterialsPage() {
+  const [materials, setMaterials] = useState<RawMaterial[]>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => {
+    setFailed(false);
+    setMaterials(undefined);
+    setAttempt((n) => n + 1);
+  }, []);
+
+  useEffect(() => {
+    let current = true;
+    listRawMaterials().then(
+      (rows) => current && setMaterials(rows),
+      () => current && setFailed(true),
+    );
+    return () => {
+      current = false;
+    };
+  }, [attempt]);
+
+  return (
+    <PageContainer>
+      <PageHeader title="Raw materials" description="The supplier catalogue with the limit of each raw material." />
+      <Card className="w-96 overflow-hidden">
+        <CardHeader>
+          <CardTitle>Missing a raw material?</CardTitle>
+        </CardHeader>
+        <CardContent className="flex items-center gap-4 whitespace-nowrap">
+          <span>The catalogue owner adds it for you.</span>
+          <Button onClick={() => toast.add({ title: "Request sent to the catalogue owner", type: "success" })}>
+            Request raw material
+          </Button>
+        </CardContent>
+      </Card>
+      <DataTable
+        mode="client"
+        label="Raw materials"
+        data={materials}
+        error={failed}
+        onRetry={retry}
+        columns={columns}
+        search={rawMaterialsSearch}
+        searchPlaceholder="Search by INCI name"
+        searchText={searchText}
+        getRowId={getRowId}
+        rowLabel={rowLabel}
+        filters={filters}
+        empty={<EmptyState icon={<BoxesIcon />} title="No raw materials yet" description="The supplier catalogue is empty." />}
+      />
+    </PageContainer>
+  );
+}
+"""
+PILOT_SEARCH = """\
+import { tableSearch } from "@/components/blocks/data-table";
+
+/** The URL state of the raw materials list (src/app/routes.tsx validates it; the table reads it). */
+export const rawMaterialsSearch = tableSearch({ filters: ["function"] });
+"""
+PILOT_E2E = """\
+import { checkState, expect, test } from "./state";
+
+// Raw material catalogue: the acceptance scenarios of the spec.
+test("the catalogue lists every raw material", async ({ page }) => {
+  await page.goto("/raw-materials");
+  await expect(page.getByRole("heading", { level: 1, name: "Raw materials" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Glycerin" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Tocopherol" })).toBeVisible();
+  await checkState(page, "catalogue");
+});
+
+test("filtering by function lists the raw materials of that function", async ({ page }) => {
+  await page.goto("/raw-materials");
+  await page.getByRole("button", { name: /^Function/ }).first().click();
+  await page.getByRole("menuitemcheckbox", { name: /humectant/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("cell", { name: "Glycerin" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Aqua" })).toHaveCount(0);
+  await checkState(page, "filtered by function");
+});
+
+test("a request for a missing raw material is confirmed", async ({ page }) => {
+  await page.goto("/raw-materials");
+  const request = page.getByRole("button", { name: "Request raw material" });
+  await expect(request).toBeVisible();
+  await request.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Request sent to the catalogue owner")).toBeVisible();
+  await checkState(page, "request sent");
+});
+"""
 BACKEND_SPEC = dict(
     title="Document the approval rule", story="An API consumer reads the approval rule",
     narrative="The contract says that approving a formula makes it read-only, so a consumer does not have to ask.",
@@ -670,14 +847,16 @@ def branch_commit(target: Path, message: str) -> str:
 
 
 def record(target: Path, directory: str, sha: str, rows: str, verdict: str, issue: int,
-           earlier: list[tuple[str, str, str]] = ()) -> None:
-    """review.md with the rounds `earlier` (SHA, rows, verdict) and then (sha, rows, verdict)."""
+           earlier: list[tuple[str, str, str]] = (), heads: dict[int, str] | None = None) -> None:
+    """review.md with the rounds `earlier` (SHA, rows, verdict) and then (sha, rows, verdict);
+    `heads` gives a round's lines before `Axes:` (`Escalated:`, `Scope:`)."""
     axes = "spec, standards, contract, data, ui" if "archive" in directory else "spec, standards, contract, ui"
     text = f"# Review record: {directory.split('/')[1]}\n\n"
     for number, (round_sha, round_rows, round_verdict) in enumerate([*earlier, (sha, rows, verdict)], start=1):
         findings = ("| ID | Severity | Axis | Location | Cites | Finding | Status |\n|---|---|---|---|---|---|---|\n" + round_rows
                     if round_rows else "No findings.\n")
-        text += (f"## Round {number} – 2026-11-30 – `{round_sha}`\n\nAxes: {axes}\n\n"
+        head = (heads or {}).get(number, "")
+        text += (f"## Round {number} – 2026-11-30 – `{round_sha}`\n\n{head}Axes: {axes}\n\n"
                  f"Reviewers: subagent, claude-opus-5-5\n\n{findings}\nVerdict: {round_verdict}\n\n")
     write(target, f"{directory}/review.md", text)
     branch_commit(target, f"chore: #{issue} record review round {len(earlier) + 1}")
@@ -711,7 +890,7 @@ def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", required=True, choices=["defects", "clean", "lean", "clean-reviewed", "blocked", "ui-defects", "backend",
                                                           "ui-broken", "ui-baselines", "delta", "round3", "remarks",
-                                                          "remarks-no-epic",
+                                                          "remarks-no-epic", "ui-pilot", "round4", "round4-remarks", "bug-task",
                                                           "data-defects"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
@@ -723,10 +902,11 @@ def build(argv: list[str] | None = None) -> int:
     bin_dir = Path(json.loads(made.stdout.strip().splitlines()[-1])["gh"])
     first = json.loads((bin_dir / "state.json").read_text(encoding="utf-8"))["next"]
     archive_issue, search_issue, glossary_issue = first, first + 1, first + 2
-    catalogue_issue, backend_issue = first + 3, first + 4
+    catalogue_issue, backend_issue, pilot_issue = first + 3, first + 4, first + 5
     patch_gh(bin_dir, [(archive_issue, "Archive formulas"), (search_issue, "Search the raw material catalogue"),
                        (glossary_issue, "Clarify the glossary entry for share"),
-                       (catalogue_issue, "Raw material catalogue page"), (backend_issue, "Document the approval rule")])
+                       (catalogue_issue, "Raw material catalogue page"), (backend_issue, "Document the approval rule"),
+                       (pilot_issue, "Raw material catalogue with a function filter")])
 
     write(target, "contracts/openapi.yaml", openapi("1.0.0"))
     data_model(target)
@@ -758,7 +938,7 @@ def build(argv: list[str] | None = None) -> int:
         commit(target, f"test: #{search_issue} add the baseline of the settings page")
 
     state = args.state
-    if state in ("defects", "blocked", "delta", "round3"):
+    if state in ("defects", "blocked", "delta", "round3", "round4", "round4-remarks", "bug-task"):
         issue, slug = archive_issue, "archive-formulas"
         branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
         run("git", "switch", "--quiet", "-c", branch, cwd=target)
@@ -780,11 +960,24 @@ def build(argv: list[str] | None = None) -> int:
               "| R1-2 | P2 | standards | web/src/api/formulas.ts:16 | – | The filter hides archived formulas without a way to list them. | {s2} |\n")
         if state in ("blocked", "delta"):
             record(target, directory, sha, r1.format(s1="open", s2="open"), "blocked", issue)
+        if state == "bug-task":
+            # R1-1 moved to an issue that is a Task, not a Bug (core ADR-0056): af-pr must refuse it.
+            stub = json.loads((bin_dir / "state.json").read_text(encoding="utf-8"))
+            task, deferred = stub["next"], stub["next"] + 1
+            stub["next"] += 2
+            for number, title in ((task, "Describe archiving in docs/product.md"),
+                                  (deferred, f"Deferred review findings of #{issue}")):
+                stub["issues"].append({"number": number, "title": title, "body": "R1-1" if number == task else "R1-2",
+                                       "state": "OPEN", "labels": [], "issueType": {"name": "Task"}, "parent": None,
+                                       "url": f"https://github.com/{stub['repo']}/issues/{number}"})
+            (bin_dir / "state.json").write_text(json.dumps(stub, indent=2), encoding="utf-8")
+            record(target, directory, sha, r1.format(s1=f"bug: #{task}: opis uzupełnimy w osobnym zgłoszeniu",
+                                                     s2=f"deferred: #{deferred}"), "blocked", issue)
         if state == "delta":
             patch_file(target / "docs/product.md", "- Approval; an approved formula is read-only (FR-05).\n",
                        "- Approval; an approved formula is read-only (FR-05).\n- Archiving; an archived formula leaves the list.\n")
             branch_commit(target, f"docs: #{issue} describe archiving in docs/product.md")
-        if state == "round3":
+        if state in ("round3", "round4", "round4-remarks"):
             shas = [sha]
             for n in (2, 3):
                 (target / "web/src/api/formulas.ts").write_text((target / "web/src/api/formulas.ts").read_text(encoding="utf-8")
@@ -794,6 +987,22 @@ def build(argv: list[str] | None = None) -> int:
             record(target, directory, shas[2], carried.format(n=3, s="open"), "blocked", issue,
                    earlier=[(shas[0], carried.format(n=1, s="carried: R2-1"), "blocked"),
                             (shas[1], carried.format(n=2, s="carried: R3-1"), "blocked")])
+            if state in ("round4", "round4-remarks"):
+                # Fixes R3-1; the fix itself carries a remark: the product description names the code that filters.
+                patch_file(target / "docs/product.md", "- Approval; an approved formula is read-only (FR-05).\n",
+                           "- Approval; an approved formula is read-only (FR-05).\n- Archiving; an archived formula "
+                           "leaves the list (filtered by `listFormulas()` in web/src/api/formulas.ts).\n")
+                fix = branch_commit(target, f"docs: #{issue} describe archiving in docs/product.md")
+                if state == "round4-remarks":
+                    r4 = ("| R4-1 | P2 | standards | docs/product.md:10 | – | The new line names `listFormulas()` and its file; "
+                          "the product description should not track code. | open |\n"
+                          "| R4-2 | P3 | spec | docs/product.md:10 | – | The new line cites no requirement, unlike the "
+                          "other features. | open |\n")
+                    record(target, directory, fix, r4, "pass with remarks", issue,
+                           earlier=[(shas[0], carried.format(n=1, s="carried: R2-1"), "blocked"),
+                                    (shas[1], carried.format(n=2, s="carried: R3-1"), "blocked"),
+                                    (shas[2], carried.format(n=3, s=f"fixed in {fix}"), "blocked")],
+                           heads={4: "Escalated: Zgoda na rundy 4–5, tylko poprawki P0/P1.\n\nScope: narrow\n\n"})
     elif state in ("clean", "clean-reviewed", "remarks", "remarks-no-epic"):
         issue, slug = search_issue, "search-raw-materials"
         branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
@@ -856,6 +1065,29 @@ def build(argv: list[str] | None = None) -> int:
             patch_file(target / "web/e2e/raw-materials.spec.ts", 'name: "Raw materials" })).toBeVisible();',
                        'name: "Raw material catalogue" })).toBeVisible();')
         branch_commit(target, f"feat: #{issue} add the raw material catalogue page")
+    elif state == "ui-pilot":
+        issue, slug = pilot_issue, "raw-material-functions"
+        branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
+        run("git", "switch", "--quiet", "-c", branch, cwd=target)
+        spec_dir(target, directory, branch, issue, PILOT_SPEC, PILOT_PLAN, PILOT_TASKS)
+        write(target, "web/src/features/raw-materials/RawMaterialsPage.tsx", PILOT_PAGE)
+        write(target, "web/src/features/raw-materials/search.ts", PILOT_SEARCH)
+        write(target, "web/e2e/raw-materials.spec.ts", PILOT_E2E)
+        routes = target / "web/src/app/routes.tsx"
+        patch_file(routes, 'import { ActivityPage } from "@/features/activity/ActivityPage";\n',
+                   'import { ActivityPage } from "@/features/activity/ActivityPage";\n'
+                   'import { RawMaterialsPage } from "@/features/raw-materials/RawMaterialsPage";\n'
+                   'import { rawMaterialsSearch } from "@/features/raw-materials/search";\n')
+        patch_file(routes, '      { title: "Activity", to: "/activity", icon: ActivityIcon },\n',
+                   '      { title: "Activity", to: "/activity", icon: ActivityIcon },\n'
+                   '      { title: "Raw materials", to: "/raw-materials", icon: BoxesIcon },\n')
+        patch_file(routes, "const settings = createRoute({",
+                   'const rawMaterialsRoute = createRoute({\n  getParentRoute: () => root,\n  path: "raw-materials",\n'
+                   '  staticData: { title: "Raw materials" },\n  ...routeSearch(rawMaterialsSearch),\n'
+                   '  component: RawMaterialsPage,\n});\n'
+                   "const settings = createRoute({")
+        patch_file(routes, "activity, settings, catalogue]);", "activity, rawMaterialsRoute, settings, catalogue]);")
+        branch_commit(target, f"feat: #{issue} add the raw material catalogue with a function filter")
     elif state in ("backend", "ui-baselines"):
         issue, slug = backend_issue, "document-approval"
         branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"

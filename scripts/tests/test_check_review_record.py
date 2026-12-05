@@ -217,7 +217,7 @@ class ReviewRecord(Repo):
         only_record = self.git("rev-parse", "--short", "HEAD")
         self.record(round_text(1, sha, TABLE + row("R1-1", "P1", f"fixed in {only_record}")))
         stderr = self.assertFails("R1-1: 'fixed in")
-        self.assertIn("the last round is blocked; every P0 and P1 in it must be overridden", stderr)
+        self.assertIn("the last round is blocked; every P0 in it must be overridden", stderr)
 
     # --- ADR-0041: rounds ---
 
@@ -314,9 +314,103 @@ class ReviewRecord(Repo):
             shas.append(self.commit(f"fix: #2 round {n}"))
         text = "".join(round_text(n + 1, s) for n, s in enumerate(shas))
         self.record(text)
-        self.assertFails("round 4: a round after the third needs 'Escalated:")
+        self.assertFails("round 4: round 4 needs 'Escalated:")
         self.record(text.replace("## Round 4 – 2026-12-02 – " + f"`{shas[3]}`\n\n",
-                                 "## Round 4 – 2026-12-02 – " + f"`{shas[3]}`\n\nEscalated: zgoda na rundę 4\n\n"))
+                                 "## Round 4 – 2026-12-02 – " + f"`{shas[3]}`\n\nEscalated: zgoda na rundę 4\n\nScope: narrow\n\n"))
+        self.assertPasses()
+
+    # --- ADR-0056: narrow rounds after the third, one escalation for rounds 4 and 5, bug: ---
+
+    def long_review(self, count: int, last: str = "No findings.\n", *, escalated: tuple[int, ...] = (4,),
+                    narrow: tuple[int, ...] | None = None, scope: str = "narrow") -> str:
+        """`count` rounds on `count` commits; `escalated` and `narrow` name the rounds with those lines."""
+        shas = [self.feature()]
+        for n in range(2, count + 1):
+            self.write("scripts/x.py", f"print({n})\n")
+            shas.append(self.commit(f"fix: #2 round {n}"))
+        narrow = tuple(range(4, count + 1)) if narrow is None else narrow
+        text = ""
+        for n, sha in enumerate(shas, start=1):
+            extra = (f"Escalated: zgoda na rundy 4–5\n\n" if n in escalated else "") + (f"Scope: {scope}\n\n" if n in narrow else "")
+            text += round_text(n, sha, last if n == count else "No findings.\n", extra=extra)
+        self.record(text)
+        return shas[-1]
+
+    def test_round_5_passes_on_the_escalation_of_round_4(self) -> None:
+        self.long_review(5)
+        self.assertPasses()
+
+    def test_round_6_needs_its_own_escalation(self) -> None:
+        self.long_review(6)
+        self.assertFails("round 6: round 6 needs its own 'Escalated:")
+
+    def test_round_6_with_its_own_escalation_passes(self) -> None:
+        self.long_review(6, escalated=(4, 6))
+        self.assertPasses()
+
+    def test_round_4_without_escalation_fails_even_when_round_5_has_one(self) -> None:
+        self.long_review(5, escalated=(5,))
+        self.assertFails("round 4: round 4 needs 'Escalated:")
+
+    def test_a_round_after_the_third_needs_scope_narrow(self) -> None:
+        self.long_review(5, narrow=(4,))
+        self.assertFails("round 5: a round after the third needs 'Scope: narrow'")
+
+    def test_scope_other_than_narrow_fails(self) -> None:
+        self.long_review(4, scope="full")
+        self.assertFails("round 4: a round after the third needs 'Scope: narrow'")
+
+    def test_narrow_round_p2_must_be_deferred(self) -> None:
+        self.long_review(4, TABLE + row("R4-1", "P2", "open"))
+        stderr = self.assertFails("round 4: R4-1: a P2 finding after round 3 must be 'deferred: #<issue>'")
+        self.assertNotIn("fix it", stderr)
+
+    def test_narrow_round_deferred_p2_and_open_p3_pass(self) -> None:
+        self.long_review(4, TABLE + row("R4-1", "P2", "deferred: #12") + row("R4-2", "P3", "open"))
+        self.assertPasses()
+
+    def test_narrow_round_p2_carried_to_the_next_round_fails(self) -> None:
+        shas = [self.feature()]
+        for n in range(2, 6):
+            self.write("scripts/x.py", f"print({n})\n")
+            shas.append(self.commit(f"fix: #2 round {n}"))
+        text = "".join(round_text(n, s) for n, s in enumerate(shas[:3], start=1))
+        text += round_text(4, shas[3], TABLE + row("R4-1", "P2", "carried: R5-1"),
+                           extra="Escalated: tak, rundy 4–5\n\nScope: narrow\n\n")
+        text += round_text(5, shas[4], TABLE + row("R5-1", "P2", "deferred: #12"), extra="Scope: narrow\n\n")
+        self.record(text)
+        self.assertFails("round 4: R4-1: a P2 finding after round 3 must be 'deferred: #<issue>'")
+
+    def test_narrow_round_p3_overridden_fails(self) -> None:
+        self.long_review(4, TABLE + row("R4-1", "P3", "overridden: drobiazg"))
+        self.assertFails("round 4: R4-1: a P3 finding after round 3 must be 'deferred: #<issue>' or open")
+
+    def test_bug_on_a_p1_resolves_a_blocked_last_round(self) -> None:
+        self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P1", "bug: #31: naprawimy w osobnym zgłoszeniu")
+                               + row("R1-2", "P0", "overridden: świadomie")))
+        self.assertPasses()
+
+    def test_bug_on_a_p2_fails(self) -> None:
+        self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P2", "bug: #31: osobno")))
+        self.assertFails("R1-1: a bug: status is only for a P1 finding (ADR-0056)")
+
+    def test_bug_on_a_p0_fails(self) -> None:
+        self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P0", "bug: #31: osobno")))
+        self.assertFails("R1-1: a bug: status is only for a P1 finding (ADR-0056)")
+
+    def test_bug_without_an_issue_fails(self) -> None:
+        self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P1", "bug: osobne zgłoszenie")))
+        self.assertFails("R1-1: 'bug:' names no issue")
+
+    def test_bug_without_words_fails(self) -> None:
+        sha = self.feature()
+        self.record(round_text(1, sha, TABLE + row("R1-1", "P1", "bug: #31:")))
+        self.assertFails("R1-1: 'bug: #31' has no words after the issue number")
+        self.record(round_text(1, sha, TABLE + row("R1-1", "P1", "bug: #31")))
+        self.assertFails("R1-1: 'bug: #31' has no words after the issue number")
+
+    def test_bug_in_an_earlier_round_is_not_open(self) -> None:
+        self.two_rounds(TABLE + row("R1-1", "P1", "bug: #31: osobno"))
         self.assertPasses()
 
     # --- ADR-0041: axes by file classes ---
@@ -412,8 +506,21 @@ class LeanPath(Repo):
 
     def test_a_fourth_round_needs_escalation(self) -> None:
         sha = self.change()
-        self.assertFails("round 4 after the third needs 'Escalated:", body=f"Review: round 4 at {sha}, verdict pass\n")
-        self.assertPasses(body=f"Escalated: runda 4 za zgodą\n\nReview: round 4 at {sha}, verdict pass\n")
+        self.assertFails("round 4 needs 'Escalated:", body=f"Scope: narrow\n\nReview: round 4 at {sha}, verdict pass\n")
+        self.assertFails("round 4 after the third needs 'Scope: narrow'",
+                         body=f"Escalated: runda 4 za zgodą\n\nReview: round 4 at {sha}, verdict pass\n")
+        self.assertPasses(body=f"Escalated: runda 4 za zgodą\n\nScope: narrow\n\nReview: round 4 at {sha}, verdict pass\n")
+
+    def test_round_5_needs_no_new_escalation_and_round_6_does(self) -> None:
+        sha = self.change()
+        self.assertPasses(body=f"Scope: narrow\n\nReview: round 5 at {sha}, verdict pass\n")
+        self.assertFails("round 6 needs its own 'Escalated:", body=f"Scope: narrow\n\nReview: round 6 at {sha}, verdict pass\n")
+
+    def test_blocked_passes_with_a_p1_moved_to_a_bug(self) -> None:
+        sha = self.change()
+        line = f"\nReview: round 1 at {sha}, verdict blocked\n"
+        self.assertPasses(body=TABLE + row("R1-1", "P1", "bug: #31: osobno") + line)
+        self.assertFails("R1-1: a bug: status is only for a P1 finding", body=TABLE + row("R1-1", "P0", "bug: #31: osobno") + line)
 
 
 class OpenBlocking(unittest.TestCase):

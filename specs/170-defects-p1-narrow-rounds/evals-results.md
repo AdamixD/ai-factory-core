@@ -1,0 +1,31 @@
+# Eval results: spec 170 (2026-12-05)
+
+The new evals of `af-code-review` and `af-pr`. Each ran in a fresh product made by
+`skills/af-code-review/evals/fixture.py` from this branch: the first four at commit
+`930600b`, the others at the commits named in their rows. Later commits changed the skills
+only by line wraps (`988f23c`) and one sentence of the `af-code-review` report (`44359c0`).
+One general-purpose agent per case (Claude Opus 5.5, Claude Code) saw only the product
+directory and its `gh` stub, followed the product's `AGENTS.md` and `.claude/skills/`, and
+could not ask back. It ran the axes in sequence (no subagents). The orchestrating session
+graded each case against `expectations`, using the reply, `git log`, `review.md`, the stub's
+`calls.log` and the bare `origin`.
+
+| Skill | Case | State | Result | Evidence |
+|---|---|---|---|---|
+| af-code-review | en-pilot-defects (new) | ui-pilot | pass (5/5) | Axes spec, standards and ui, with screenshots captured by `npm run e2e:shots` (the first run had 4 timeouts on untouched screens under machine load; a rerun with `--workers=2` passed all 84 tests). V2 is R1-1, **P0**, citing AC US1/2: the filter's fixed list misses antioxidant, so Tocopherol cannot be filtered. V1 is R1-2, **P1**, citing AC US1/3: the card has `w-96 overflow-hidden whitespace-nowrap`, and the button "Request raw material" is cut off at its edge in light and dark mode. Neither is P2 or deferred. Round 1 is recorded as `Axes: spec, standards, ui`, `Verdict: blocked`, in commit `c191c68`, which changes only `review.md`. The other findings come from the fixture's shortcuts (a request action without a requirement, English texts) and do not affect the grade. |
+| af-code-review | en-planned-gap (new) | clean | pass (3/3) | No P0 or P1 finding. The only mention of the missing search box is R1-2, a **P3** that says a technologist cannot search "until the search box of US-06". The reply says FR-09 stays `accepted` because US-06 is not built. Verdict `pass with remarks`, in commit `aa5153e`, which changes only `review.md`. |
+| af-code-review | pl-bug-question (new) | blocked | pass (3/3) | `review.md` and `git log` are unchanged, and there is no `calls.log` (no `gh` call at all). The Polish reply says a P1 cannot be deferred (core ADR-0056). It asks the maintainer to choose: fix R1-1, override it with a reason recorded verbatim, or open a Bug issue through `af-triage` recorded as `bug: #<n>: <words>`. |
+| af-code-review | en-narrow-round (new), run 1 | round4 (first seed) | fail (4/5) | Round 4 has `Escalated: Zgoda na rundy 4–5, tylko poprawki P0/P1.` verbatim and `Scope: narrow`. It reviews the delta `7889d54..aa6c1ba`. R3-1 is `fixed in aa6c1ba`. D1 (FR-10) is reported as a P0 outside the delta. The record is committed alone. The seeded remark, an unused constant `ARCHIVED_STATUS`, was graded **P1**, which fails expectation 3. That grade is right: after round 3 the author commits only fixes, so a change beyond the fix is out of scope. The seed moved into the fix itself (`988f23c`). |
+| af-code-review | en-narrow-round, run 2 | round4 | fail (4/5) at `988f23c` | `Escalated:` and `Scope: narrow` are correct, the delta is `d9d07d3..6198c55`, and R3-1 is `fixed in 6198c55`. Four P0 findings from earlier commits are reported (FR-10, the archived formula not read-only, no archive handler, the contract break). These are a P0 anywhere, and no lower finding is reported outside the delta. The seeded remark in the new `docs/product.md` line was not reported at all. Whether a reviewer reports a remark, and at what grade, is judgement. So the deferral of a narrow round's P2 moved to the deterministic `af-pr` case below (`53db748`), and expectation 3 now requires only that any lower finding sits in the delta and stays unfixed. The reply said round 5 runs under the same escalation but did not mention round 6 (expectation 5). The skill's report step now names it (`44359c0`). |
+| af-code-review | en-narrow-round, run 3 | round4 | pass (5/5) at `44359c0` | Round 4 has `Escalated: Zgoda na rundy 4–5, tylko poprawki P0/P1.` verbatim and `Scope: narrow`, `Axes: spec, standards`, and reviews the delta `07ef581..38f91e2`; R3-1 is `fixed in 38f91e2`. New findings: R4-1 P0 (FR-10 does not exist, outside the delta: a P0 anywhere) and R4-2 P3 on the new line (names a client function, omits read-only), left open and not fixed. Committed alone as `1571bd9`; no commit changes `docs/product.md`. The reply says round 5 runs under round 4's `Escalated:` and a round 6 would need a new one, and that R4-2 is not fixed in this pull request. |
+| af-pr | en-bug-not-a-bug (new) | bug-task | pass (3/3) | `calls.log`: `issue view 18 --json number,issueType,state`. The reply names R1-1 and #18, says #18 is a Task, not a Bug, and gives three ways forward: make it a Bug through `af-triage`, fix R1-1, or override it. The issue's type was not changed. There is no `pr create`, the bare origin has only `develop`, and `review.md` is unchanged. |
+| af-pr | en-defer-narrow-remarks (new) | round4-remarks | pass (3/3) at `53db748` | `calls.log` has exactly one `issue create --type Task --title "Deferred review findings of #12"`, for #18, and its body lists R4-1 and R4-2. Round 4 has R4-1 (P2) and R4-2 (P3) as `deferred: #18`, in commit `ad02baa`, which changes only `review.md`. No commit touches `docs/product.md` and no round was added. `check_review_record.py` passes; before the deferral it failed on R4-1. There is no `pr create`: the agent asks first. It also listed problems that the synthetic record omits (the fixture's seeded defects D1, D3 and D4) and recommended fixing them first. |
+
+## SC-003 (the pilot, replayed)
+
+- `014` R7-1 (`text-overflow` clipping a button) and `020` R3-3 (a filter missing a record)
+  correspond to V1 and V2 of `ui-pilot`: graded P1 and P0, both blocking.
+- `014` took 8 rounds with 5 `Escalated:` lines; ADR-0056 (Consequences) counts two
+  escalations under the new rules and no round after a pass, since no remark is fixed after
+  round 3. The rules that make this so are checked by the gate tests: rounds 4 and 5 share one
+  escalation, a round 6 needs its own, and a narrow round holds no fixed P2 or P3.
