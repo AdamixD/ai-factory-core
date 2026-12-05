@@ -43,7 +43,7 @@
 
 - [x] T014 `uv run generator/factory_sync.py` (generated skills and agent), then the checks: script and generator tests, `factory_sync --check`, `check_doc_ids`, `check_sources` (plan decision 9)
 - [x] T015 Build each new fixture state; capture the `ui-pilot` screenshots once and see the clipped button (plan risks)
-- [ ] T016 Run the six evals in fresh fixture products by subagents and grade them; record the results in `specs/170-defects-p1-narrow-rounds/evals-results.md` (spec FR-009, SC-002, SC-003)
+- [x] T016 Run the six evals in fresh fixture products by subagents and grade them; record the results in `specs/170-defects-p1-narrow-rounds/evals-results.md` (spec FR-009, SC-002, SC-003)
 
 ## Dependencies
 
