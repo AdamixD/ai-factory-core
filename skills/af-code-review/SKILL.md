@@ -50,7 +50,8 @@ One table row per finding, the same for every reviewer and for the record:
   (the next round still finds it, as that row), `deferred: #<issue>` (P2 and P3
   only, set by `af-pr`) or `bug: #<issue>: <the maintainer's words>` (P1 only, see
   "Overrides and bugs"). A finding is `open` only in the last round, or as a
-  P2 or P3 of a round after the third until `af-pr` defers it.
+  P2 or P3 of a round after the third, for `af-pr` (a P2 is deferred, a P3
+  deferred or left open).
 
 ## Rounds (core ADR-0041, core ADR-0056)
 
@@ -146,12 +147,13 @@ One table row per finding, the same for every reviewer and for the record:
    `No findings.`
 6. **Merge.** This round's findings are the previous findings still open and
    the new ones; a P2 or P3 of a round after the third is not carried into the
-   next round (it stays in its own round for `af-pr` to defer). Drop duplicates
-   (same location and cause: keep the higher severity), number the findings
+   next round: it stays in its own round for `af-pr`. Drop duplicates (same
+   location and cause: keep the higher severity), number the findings
    `R<round>-<n>` in severity order, and set the verdict: `blocked` (any P0 or
-   P1), `pass with remarks` (only P2 or P3), `pass` (no findings). CI checks that the verdict matches the findings. In a narrow
-   round, a new P1 outside the delta's lines is not reported (a new P0 is,
-   anywhere), and every new P2 or P3 stays `open` for `af-pr` to defer.
+   P1), `pass with remarks` (only P2 or P3), `pass` (no findings). CI checks
+   that the verdict matches the findings. In a narrow round, a new P1 outside
+   the delta's lines is not reported (a new P0 is, anywhere), and every new P2
+   or P3 stays `open` for `af-pr` (a P2 is deferred, a P3 deferred or left open).
 7. **Record.**
    - Full path: append a round to `specs/<feature>/review.md` in the format of
      [references/review-record.md](references/review-record.md), with the
@@ -160,7 +162,7 @@ One table row per finding, the same for every reviewer and for the record:
      reports), from round 4 the line `Scope: narrow`, and on round 4 and every
      round after the fifth the `Escalated:` line. For each finding `open`
      in the previous round, except a P2 or P3 of a round after the third
-     (it stays `open` there until `af-pr` defers it), set its status there:
+     (it stays `open` there for `af-pr`, as in step 6), set its status there:
      `fixed in <sha>` when the reviewer reports it fixed (the last commit of the
      delta that changes its file, `git log -1 --no-merges --format=%h <previous SHA>..HEAD --not origin/<base> -- <file>`, else the
      last commit of the delta that changes more than the record), or

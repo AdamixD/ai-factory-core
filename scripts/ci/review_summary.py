@@ -110,8 +110,7 @@ def render_full(path: str, text: str, gate: str, link: str) -> str:
     if bugs:
         out += [f"Moved to bugs: {', '.join(bugs)}", ""]
     settled: list[tuple[list[str], list[list[str]]]] = []  # one table per header shape, in round order
-    for r in rounds[:-1]:
-        h, rows = rows_of(r.body)
+    for h, rows in tables[:-1]:
         stat = h.index("status") if h else 0
         keep = [cells for cells in rows if cells[stat].startswith(("overridden:", "deferred:", "bug:"))]
         if keep and settled and settled[-1][0] == h:
@@ -124,8 +123,7 @@ def render_full(path: str, text: str, gate: str, link: str) -> str:
             out += [*table(h, rows), ""]
     if len(rounds) > 1:
         out += [f"<details><summary>Earlier rounds ({len(rounds) - 1})</summary>", ""]
-        for r in rounds[:-1]:
-            h, rows = rows_of(r.body)
+        for r, (h, rows) in zip(rounds[:-1], tables):
             earlier = as_findings(h, rows) if h else []
             v = r.lines.get("Verdict", "Verdict: –").removeprefix("Verdict:").strip()
             out.append(f"- Round {r.number} at `{r.sha}`: {v} ({severities(earlier)})")
