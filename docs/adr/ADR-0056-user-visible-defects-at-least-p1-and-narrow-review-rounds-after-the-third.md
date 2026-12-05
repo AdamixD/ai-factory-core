@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-05
-decision-date:
+decision-date: 2026-12-05
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -201,3 +201,5 @@ network). `af-pr` checks that every `bug:` issue exists and has the type Bug.
   (vault task F1.11, 2026-12-05). In a grilling session on 2026-12-05 the
   maintainer chose option 1 and answered each of its questions as the pull
   request records them.
+- Accepted by the maintainer on 2026-12-05 after the decision merged as
+  `proposed` in #166 (issue #165); acceptance recorded in issue #169.
