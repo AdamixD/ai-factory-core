@@ -93,4 +93,4 @@ move to product repositories.
 | [ADR-0052](ADR-0052-library-skills-absorbed-into-the-stack-skill-upstream-skills-only-as-an-eval-arm.md) | Library skills absorbed into the stack skill – upstream skills only as an eval arm | accepted |
 | [ADR-0053](ADR-0053-visual-baselines-before-the-review-round-rendered-in-ci-for-the-reviewed-head.md) | Visual baselines before the review round, rendered in CI for the reviewed head | accepted |
 | [ADR-0054](ADR-0054-deferred-review-findings-shown-by-the-router-and-due-at-the-stage-gate.md) | Deferred review findings shown by the router and due at the stage gate | accepted |
-| [ADR-0055](ADR-0055-postgresql-as-the-default-product-database.md) | PostgreSQL as the default product database | proposed |
+| [ADR-0055](ADR-0055-postgresql-as-the-default-product-database.md) | PostgreSQL as the default product database | accepted |

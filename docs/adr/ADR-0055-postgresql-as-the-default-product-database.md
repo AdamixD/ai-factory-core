@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-05
-decision-date:
+decision-date: 2026-12-05
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -14,8 +14,9 @@ PostgreSQL is already assumed in core, but no ADR decides it:
   model, and core CI `Data model` applies it to `postgres:16.16` pinned by digest
   (`docs/tech.md`, FR-28);
 - ADR-0039 compares the schema after migrations with `schema.sql` on an empty PostgreSQL;
-- the `fastapi` stack package (ADR-0048) plans SQLAlchemy and Alembic, a migration linter
-  for PostgreSQL and a `compose` file with PostgreSQL in the common glue (ADR-0047).
+- ADR-0047 puts a `compose` file in the common glue of a product with a backend stack;
+  the ORM, the migration tool and their checks are chosen when the `fastapi` stack
+  package (ADR-0048) is built.
 
 No product runs a database yet. The pilot product formula-maker is a prototype on mocks,
 and its CI `Data model` runs only `--check` on the logical model. Its backend (P4) will be
@@ -67,7 +68,7 @@ PostgreSQL in tests can show how data is written, deleted and locked.
 5. **Schema**: `schema.sql` from the logical model stays the truth about the database
    (ADR-0038, ADR-0039); migrations must produce the same schema.
 
-Out of scope: the ORM (the `fastapi` package's plan records it), production hosting and
+Out of scope: the ORM (chosen when the `fastapi` stack package is built), production hosting and
 backups, and the job queue of report-service (a table in PostgreSQL or a broker, decided
 in that product).
 
@@ -119,3 +120,6 @@ in that product).
 - Migrated from vault:ADR-0027 (accepted in the vault on 2026-12-05). Grilling answers:
   scope all products; version 16 with a separate upgrade; always a real PostgreSQL in
   tests; the database enforces data rules too.
+- Accepted by the maintainer on 2026-12-05 ("Akceptuję core ADR-0055") after the decision
+  merged as `proposed` in #160 (issue #158); the acceptance also fixes the deferred review
+  finding R1-1 of #158 (#159).
