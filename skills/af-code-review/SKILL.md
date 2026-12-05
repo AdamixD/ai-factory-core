@@ -190,8 +190,8 @@ one, ask them to choose: fix it, override it with a reason, or move it to a Bug.
 Never assume the answer. On a yes to the Bug:
 
 1. Run `af-triage` with the finding as the report: it proposes the issue and
-   creates it with `gh issue create --type Bug` on the maintainer's yes (core
-   ADR-0034, core ADR-0040).
+   creates it with `gh issue create --type Bug` on the maintainer's yes
+   (core ADR-0034, core ADR-0040).
 2. Set the finding's status to `bug: #<issue>: <the maintainer's or product
    owner's words, verbatim>`, in the round where it is open (the language
    exception covers the words).

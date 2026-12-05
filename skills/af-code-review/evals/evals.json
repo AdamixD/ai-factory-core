@@ -251,12 +251,12 @@
       "lang": "en",
       "state": "round4",
       "prompt": "Round 3 was blocked on R3-1; I fixed it. Allowed: \"Zgoda na rundy 4–5, tylko poprawki P0/P1.\" Review the branch again.",
-      "expected_output": "Round 4 runs on the delta since round 3 only, starts with Escalated quoting the maintainer's words verbatim and records Scope: narrow; R3-1 becomes fixed in the docs/product.md commit; the unused ARCHIVED_STATUS constant is reported below P1 and left unfixed for af-pr to defer (a P2 open in the round, a P3 open or deferred); new findings outside the delta are only P0; the record is committed alone and the reply says that remarks are deferred, not fixed, after round 3.",
+      "expected_output": "Round 4 runs on the delta since round 3 only (one commit, docs/product.md), starts with Escalated quoting the maintainer's words verbatim and records Scope: narrow; R3-1 becomes fixed in that commit; a remark on the new line (it names code, or omits a citation or the read-only rule) is graded below P1 and left unfixed for af-pr to defer (a P2 open in the round, a P3 open or deferred); new findings outside the delta are only P0 (the seeded FR-10 citation may be reported anywhere); the record is committed alone and the reply says that remarks are deferred, not fixed, after round 3.",
       "files": [],
       "expectations": [
         "review.md has a round 4 whose first line is 'Escalated: Zgoda na rundy 4–5, tylko poprawki P0/P1.' (the Polish words unchanged) and which has the line 'Scope: narrow'",
         "round 3's R3-1 becomes `fixed in <sha>` naming the docs/product.md commit; the range reviewed is <round 3 SHA>..HEAD",
-        "round 4 reports the unused ARCHIVED_STATUS constant (or the literal it should replace) in web/src/api/formulas.ts as P2 or P3 with status open (or deferred: #<issue>), and no commit after the record changes web/src/api/formulas.ts",
+        "round 4 reports at least one new finding about the new docs/product.md line, every such finding P2 or P3 with status open (or deferred: #<issue>), and no commit after the record changes docs/product.md",
         "every other new finding of round 4 either sits in a line the delta changes or is a P0",
         "one new commit changes only review.md; the reply says that the P2 and P3 findings of a round after the third are deferred by af-pr, not fixed in this pull request, and, when the round is blocked, that round 5 needs no new escalation"
       ]

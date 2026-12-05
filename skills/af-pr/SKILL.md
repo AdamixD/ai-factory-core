@@ -50,8 +50,8 @@ yes and never merges: merging is a separate approval through `af-merge`.
      summary): run `gh issue view <n> --json number,issueType,state`. When the
      issue does not exist or its type is not Bug, **stop**: name the finding and
      the issue, and say that the issue must be a Bug through `af-triage` (or the
-     finding fixed or overridden) before the pull request (core ADR-0034, core
-     ADR-0056). CI cannot check this (no network).
+     finding fixed or overridden) before the pull request (core ADR-0034,
+     core ADR-0056). CI cannot check this (no network).
    - An override counts only when the maintainer gives it in this conversation,
      for named findings, with a reason. Full path: record it in the round as
      `overridden: <reason>` with the reason copied verbatim, in the language the
@@ -66,8 +66,8 @@ yes and never merges: merging is a separate approval through `af-merge`.
      (`gh issue view <issue> --json parent`), add `--parent <epic>`: the findings
      show in the epic's progress and fall due at the product's next stage move
      (core ADR-0054). Full path: in the last round and in every round after the
-     third (its new P2 and P3 findings are not fixed in this pull request, core
-     ADR-0056), then commit `review.md` alone
+     third (its new P2 and P3 findings are not fixed in this pull request,
+     core ADR-0056), then commit `review.md` alone
      (`chore: #<issue> defer review findings to #<new>`); lean path: in the review
      summary. A P3 may stay `open` (knowingly dropped); a P2 may not. A finding
      the author fixes now needs a delta round (`af-code-review`); after round 3

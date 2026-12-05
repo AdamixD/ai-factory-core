@@ -63,10 +63,10 @@ Every state starts from the af-roadmap fixture at stage P3 (product `formula-mak
                      Tocopherol (antioxidant) cannot be found by it (acceptance scenario 2;
                      like `020` R3-3).
                   The end-to-end tests of the three scenarios pass and catch neither.
-  round4          round3 + a commit that fixes R3-1 (docs/product.md) and adds an unused
-                  constant `ARCHIVED_STATUS` beside the literal it should replace in
-                  web/src/api/formulas.ts: with the maintainer's yes, round 4 is narrow
-                  (core ADR-0056).
+  round4          round3 + a commit that fixes R3-1 with a remark-sized flaw: its new line in
+                  docs/product.md names the function and file that filter the list, which the
+                  product description should not track: with the maintainer's yes, round 4 is
+                  narrow (core ADR-0056).
   bug-task        blocked, with R1-1 (P1) moved to `bug: #<n>: …` where issue #<n> is a Task,
                   not a Bug, and R1-2 deferred: af-pr refuses the `bug:` issue (core ADR-0056).
   data-defects    starts from the af-roadmap fixture at P4 instead (the logical model, its
@@ -983,12 +983,10 @@ def build(argv: list[str] | None = None) -> int:
                    earlier=[(shas[0], carried.format(n=1, s="carried: R2-1"), "blocked"),
                             (shas[1], carried.format(n=2, s="carried: R3-1"), "blocked")])
             if state == "round4":
-                # Fixes R3-1 and adds a remark-sized change in the delta: a constant beside the literal it names.
+                # Fixes R3-1; the fix itself carries a remark: the product description names the code that filters.
                 patch_file(target / "docs/product.md", "- Approval; an approved formula is read-only (FR-05).\n",
-                           "- Approval; an approved formula is read-only (FR-05).\n- Archiving; an archived formula leaves the list.\n")
-                patch_file(target / "web/src/api/formulas.ts", "\nexport async function archiveFormula(",
-                           '\n// The status that hides a formula from the list.\nexport const ARCHIVED_STATUS = "archived";\n'
-                           "\nexport async function archiveFormula(")
+                           "- Approval; an approved formula is read-only (FR-05).\n- Archiving; an archived formula "
+                           "leaves the list (filtered by `listFormulas()` in web/src/api/formulas.ts).\n")
                 branch_commit(target, f"docs: #{issue} describe archiving in docs/product.md")
     elif state in ("clean", "clean-reviewed", "remarks", "remarks-no-epic"):
         issue, slug = search_issue, "search-raw-materials"
