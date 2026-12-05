@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the roadmap `docs/roadmap.md` of a product or of core (CI `Roadmap`, FR-26, FR-31, ADR-0025, ADR-0040, ADR-0044).
+"""Check the roadmap `docs/roadmap.md` of a product or of core (CI `Roadmap`, FR-31, ADR-0025, ADR-0040, ADR-0044).
 
 The format is owned by the `af-roadmap` skill (`references/roadmap-format.md`):
 a `## Stage` list (`- Current: <stage>`, `- Stages: <stage>, …`, `- Gate: …`,

@@ -19,7 +19,8 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | US-01 | Core roadmap in the repository with core's stages (ADR-0044) | FR-31 | – | done | #184 | vault: F1.21 |
 | T-02 | Decide the deferred-findings gate at core's stage moves (ADR amending ADR-0054) | – | US-01 | ready | #190 | – |
 | T-01 | Release `v0.1.0`: `develop` into `main` through the merge train and an annotated tag | – | US-01, T-02 | planned | #192 | vault: F1.13 |
-| T-13 | Refresh core's roadmap after US-01: issues of the migrated items and US-16 | – | US-01 | in-progress | #206 | – |
+| T-13 | Refresh core's roadmap after US-01: issues of the migrated items and US-16 | – | US-01 | done | #206 | – |
+| T-14 | Accept CR-005 and FR-31, deprecate FR-26 | FR-31 | US-01 | in-progress | #208 | – |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
@@ -61,4 +62,4 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 ## Done
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E1 | Core MVP: the process bootstrapped and building itself (Spec Kit pin, constitution, merge train, skills, generator, base preset, stack `react`, review, router) | FR-02, FR-03, FR-04, FR-05, FR-06, FR-10, FR-11, FR-12, FR-13, FR-15, FR-17, FR-18, FR-20, FR-22, FR-23, FR-24, FR-26, FR-27, FR-28, FR-29, FR-30 | – | done | – | vault: F1.1–F1.12, F1.14–F1.19, F1.22–F1.24 |
+| E1 | Core MVP: the process bootstrapped and building itself (Spec Kit pin, constitution, merge train, skills, generator, base preset, stack `react`, review, router) | FR-02, FR-03, FR-04, FR-05, FR-06, FR-10, FR-11, FR-12, FR-13, FR-15, FR-17, FR-18, FR-20, FR-22, FR-23, FR-24, FR-27, FR-28, FR-29, FR-30, FR-31 | – | done | – | vault: F1.1–F1.12, F1.14–F1.19, F1.22–F1.24 |
