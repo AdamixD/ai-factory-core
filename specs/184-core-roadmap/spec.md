@@ -141,8 +141,9 @@ After a core user story merges, the maintainer asks for the plan to be refreshed
 - **FR-008**: The evals of ADR-0044's confirmation MUST exist and pass: `af-roadmap`
   `en-core-refresh` and `af-factory` `en-core-develop` (updated for the roadmap), on fixtures
   built from core.
-- **FR-009**: `AGENTS.md`, `docs/tech.md`, `docs/structure.md`, `docs/product.md`,
-  `docs/GLOSSARY.md` and the CI test of the product's status MUST describe the new state.
+- **FR-009**: `AGENTS.md`, `docs/tech.md`, `docs/structure.md`, `docs/product.md`
+  and `docs/GLOSSARY.md` MUST describe the new state (the init smoke's assertions on a
+  product's status stay valid: a product's roadmap is unchanged).
 
 ## Success Criteria *(mandatory)*
 
