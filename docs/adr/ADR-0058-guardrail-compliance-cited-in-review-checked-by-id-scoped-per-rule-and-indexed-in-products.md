@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-05
-decision-date:
+decision-date: 2026-12-05
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -156,3 +156,5 @@ outgrows it.
   ADR-0010, ADR-0017, ADR-0021, ADR-0057; issues #167 and #178; constitution VI.
 - Evidence and the review of the options: design vault, review "Guardrails w core –
   egzekwowanie i układ policies 2026-12-05" (Polish).
+- Accepted by the maintainer on 2026-12-05 ("Akceptuję ADR-0058") after the decision merged as
+  `proposed` in #179 (issue #178); acceptance recorded in issue #180.
