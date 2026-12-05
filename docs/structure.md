@@ -58,7 +58,7 @@ ai-factory-core/
 │                            `check_vectors.py`, `check_review_record.py`, `check_env_files.py`,
 │                            `scan_secrets.sh` and others also run in products)
 ├── skills/                  source of skills (now: af-factory, af-triage, af-merge, af-grilling, af-requirements,
-│                            af-adr, af-handoff, af-code-review, af-pr; for products af-intake, af-roadmap,
+│                            af-adr, af-handoff, af-code-review, af-pr, af-roadmap; for products af-intake,
 │                            af-prototype, af-ui, af-derive-model); `metadata.scope`
 │                            selects the repositories that get a skill (ADR-0026);
 │                            `evals/` of a skill stays in core (not generated)

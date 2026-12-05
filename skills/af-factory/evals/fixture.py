@@ -20,7 +20,9 @@ Product `formula-maker` (`ui: web`, stack `react`) from the af-roadmap fixture:
   p4           stage P4 from the af-roadmap fixture: the logical model, its generated
                docs/generated/schema.sql and contract 0.1.0 on develop (on develop)
   core         a clone of core at the current commit, on `develop` (no feature
-               branch); the `gh` stub lists three open issues
+               branch), from the af-roadmap fixture: the stub holds the roadmap's
+               issues and US-01's pull request (#184) merged, while the roadmap still
+               says US-01 is in progress
 
 The printed JSON names the target, the state, the branch and the `gh` stub
 directory (`<target>.bin`, put it first on PATH). The stub answers issue and pull
@@ -171,40 +173,13 @@ def build(argv: list[str] | None = None) -> int:
     return 0
 
 
-CORE_ISSUES = [
-    (61, "feat: UI quality – trimmed Impeccable, DESIGN.md check and af-reviewer-ui"),
-    (63, "feat: design system catalogue v1 and UX standard"),
-    (66, "fix: check_doc_ids accepts an ADR index row without a link"),
-]
-
-
 def build_core(target: Path) -> int:
-    """Core at the current commit on `develop`, a bare origin and a `gh` stub with open issues."""
+    """Core at the current commit on `develop` with its roadmap: the af-roadmap fixture's state `core`."""
     if target.exists():
         raise FixtureError(f"{target} exists")
-    run("git", "clone", "--quiet", "--no-hardlinks", CORE, target)
-    run("git", "switch", "--quiet", "-C", "develop", cwd=target)
-    for name in subprocess.run(["git", "for-each-ref", "--format=%(refname:short)", "refs/heads/"], cwd=target,
-                               check=True, capture_output=True, text=True).stdout.split():
-        if name != "develop":
-            run("git", "branch", "--quiet", "-D", name, cwd=target)
-    run("git", "remote", "remove", "origin", cwd=target)
-    origin = target.with_name(target.name + ".git")
-    run("git", "init", "--quiet", "--bare", origin)
-    run("git", "remote", "add", "origin", origin, cwd=target)
-    run("git", "push", "--quiet", "origin", "develop", cwd=target)
-    run("git", "fetch", "--quiet", "origin", cwd=target)
-    bin_dir = target.with_name(target.name + ".bin")
-    bin_dir.mkdir()
-    stub = bin_dir / "gh"
-    stub.write_text((ROADMAP_FIXTURE.parent / "gh_stub.py").read_text(encoding="utf-8"), encoding="utf-8")
-    stub.chmod(0o755)
-    issues = [{"number": n, "title": title, "body": "", "state": "OPEN", "labels": [], "parent": None,
-               "issueType": {"name": "Bug" if title.startswith("fix") else "User Story"}} for n, title in CORE_ISSUES]
-    state = {"repo": "AdamixD/ai-factory-core", "next": 67, "issues": issues, "pulls": [], "labels": []}
-    (bin_dir / "state.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
-    (bin_dir / "calls.log").write_text("", encoding="utf-8")
-    print(json.dumps({"ok": True, "target": str(target), "state": "core", "branch": "develop", "gh": str(bin_dir)}))
+    made = subprocess.run([sys.executable, ROADMAP_FIXTURE, "--state", "core", target], cwd=CORE, check=True,
+                          capture_output=True, text=True, env=ENV)
+    print(made.stdout.strip().splitlines()[-1])
     return 0
 
 

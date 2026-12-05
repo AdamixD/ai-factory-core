@@ -28,7 +28,7 @@ Core is built with its own process (dogfooding): it has its own
 
 ## Scope
 - Requirements: `docs/requirements/requirements.md`.
-- Phases and milestones: `docs/roadmap.md`.
+- Plan, stages and work items: `docs/roadmap.md` (FR-31, ADR-0044).
 
 ## Out of scope (for now)
 - A Spec Kit fork or a private Spec Kit catalog.

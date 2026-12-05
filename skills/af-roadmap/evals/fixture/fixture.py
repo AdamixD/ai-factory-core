@@ -31,6 +31,11 @@ States, product `formula-maker` (`ui: web`, stack `react`) unless noted:
   service-p0b  product `pricing-service` (`ui: none`), Postman source, no roadmap
   service-p3   service-p0b + roadmap at P3: epic E1 (#2) with T-01, the
                derivation (#3), in progress
+  core         core itself (`kind: core`, stages KM2–KM5, core ADR-0044): a clone of
+               this repository at its current commit on `develop`; the stub holds the
+               roadmap's issues (typed, sub-issues of their epics) and US-01's pull
+               request (#184, `feat/184-core-roadmap`) merged and its issue closed, while
+               the roadmap still says US-01 is in progress (the refresh is due)
 
 The target becomes a git repository on `develop` with a bare `origin` next to it
 (`<target>.git`), so `origin/develop` exists. Every state passes CI `Sources`,
@@ -459,6 +464,38 @@ def gh_stub(target: Path, product: str, issue_types: list[str] | None = None) ->
     return bin_dir
 
 
+CORE_STORY = 184  # US-01 of core's roadmap, the issue of spec 184
+
+
+def build_core(target: Path) -> Path:
+    """Core at its current commit on `develop`, a bare origin and the stub; returns the stub directory."""
+    if target.exists():
+        raise SystemExit(f"{target} exists")
+    run("git", "clone", "--quiet", "--no-hardlinks", CORE, target)
+    run("git", "switch", "--quiet", "-C", "develop", cwd=target)
+    for name in subprocess.run(["git", "for-each-ref", "--format=%(refname:short)", "refs/heads/"], cwd=target,
+                               check=True, capture_output=True, text=True).stdout.split():
+        if name != "develop":
+            run("git", "branch", "--quiet", "-D", name, cwd=target)
+    run("git", "remote", "remove", "origin", cwd=target)
+    origin = target.with_name(target.name + ".git")
+    run("git", "init", "--quiet", "--bare", origin)
+    run("git", "remote", "add", "origin", origin, cwd=target)
+    run("git", "push", "--quiet", "origin", "develop", cwd=target)
+    run("git", "fetch", "--quiet", "origin", cwd=target)
+    bin_dir = gh_stub(target, "core")
+    state = json.loads((bin_dir / "state.json").read_text(encoding="utf-8"))
+    story = next(i for i in state["issues"] if i["number"] == CORE_STORY)
+    story["state"] = "CLOSED"
+    number = state["next"]
+    state["pulls"].append({"number": number, "title": f"feat: #{CORE_STORY} core roadmap with core's stages",
+                           "state": "MERGED", "baseRefName": "develop", "headRefName": f"feat/{CORE_STORY}-core-roadmap",
+                           "url": f"https://github.com/{state['repo']}/pull/{number}"})
+    state["next"] = number + 1
+    (bin_dir / "state.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
+    return bin_dir
+
+
 def run(*args: str | Path, cwd: Path | None = None) -> None:
     subprocess.run([str(a) for a in args], cwd=cwd, check=True, env=ENV, stdout=subprocess.DEVNULL)
 
@@ -588,13 +625,18 @@ def archive(target: Path, file: Path, title: str, lang: str, slug: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", required=True, choices=["p0b-open", "p0b", "p1", "p1-cr", "p1-done", "p1-done-deferred", "p2",
-                                                           "p2-new-source", "p3", "p3-contract", "p4", "service-p0b", "service-p3"])
+                                                           "p2-new-source", "p3", "p3-contract", "p4", "service-p0b", "service-p3",
+                                                           "core"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     named = args.state
     if args.state == "p1-done-deferred":  # p1-done, then the open deferred-findings issue in the stub
         args.state = "p1-done"
     target: Path = args.target.resolve()
+    if args.state == "core":
+        gh = build_core(target)
+        print(json.dumps({"ok": True, "target": str(target), "state": "core", "branch": "develop", "gh": str(gh)}))
+        return 0
     service = args.state.startswith("service")
     init = ["uv", "run", CORE / "generator/factory_init.py", "--skip-speckit"]
     if service:
