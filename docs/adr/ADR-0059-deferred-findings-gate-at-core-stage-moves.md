@@ -59,14 +59,18 @@ stage move.
   exempting them); `af-factory` and `references/status.md` drop "never in core".
 - **When.** Implemented before the release `v0.1.0`, so core's first stage move passes the
   gate.
-- **Requirements.** FR-31 and FR-04 are unchanged: the gate is a router rule of ADR-0054,
-  not a requirement row.
+- **Requirements.** No requirement changes. ADR-0054 added its condition to the stage gates
+  of FR-26, which FR-31 replaced; FR-31 gives core the same stage mechanics with core's
+  stages, so the condition reaches core's stage gates with them. The gates FR-31 names for
+  core (`not-in-roadmap`, `issue-parent-mismatch`) are branch gates, and FR-31 names no stage
+  gate for products either. FR-04 is unchanged.
 - **Implementation:** a core issue of type Task under epic E2 (#182), opened when this ADR is
   accepted:
   - `scripts/factory_status.py` and `scripts/tests/test_factory_status.py`;
   - `af-roadmap` (core section and step 2), `af-factory` and
     `skills/af-factory/references/status.md`;
-  - evals of `af-roadmap` and `af-factory` for the gate in core.
+  - evals of `af-roadmap` and `af-factory` for the gate in core;
+  - `docs/tech.md` (the router's description of the gate, today "in a product").
 
 ### Consequences
 - Good: one rule for products and core; the first release of core shows that the gate and
@@ -76,8 +80,8 @@ stage move.
 - Bad: "closed with a reason" can become a rubber stamp in core as in a product (ADR-0054).
 
 ### Confirmation
-- `scripts/tests/test_factory_status.py`: the gate `deferred-findings` in core with open
-  deferred-findings issues, none with zero, none with `null`.
+- `scripts/tests/test_factory_status.py`: in core, `gates` holds `deferred-findings` when
+  `github.open_deferred` is above zero, and does not when it is zero or `null`.
 - Evals: `af-roadmap` refuses a core stage move with an open deferred-findings issue;
   `af-factory` names the gate in core.
 - The release `v0.1.0` (T-01, #192): KM2 → KM3 happens only after #162 is resolved.
