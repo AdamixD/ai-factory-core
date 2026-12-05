@@ -41,7 +41,7 @@ being fixed in their pull requests.
 requests: `014` took 8 rounds with 5 `Escalated:` lines, `006` and `011` took
 5, `020` took 4. In `014`, rounds 7 and 8 ran after a round that passed,
 because commits fixing P2 findings and baselines needed a delta round
-(ADR-0030). In the escalations the product owner wrote the same rule by hand
+(ADR-0030, ADR-0041). In the escalations the product owner wrote the same rule by hand
 each time: the next round reviews only the fixes, only an error in those
 changes blocks, new P2 and P3 findings go to the deferred issue (`014` rounds 4,
 5 and 8; `020` round 4).
@@ -101,10 +101,11 @@ This ADR refines ADR-0041 (statuses, rounds, gate) and the severities of
 
 ### Narrow rounds after the third
 - **After round 3.** Whatever round 3's verdict, the author commits only fixes
-  of open P0 and P1 findings. Remaining P2 and P3 findings are deferred, not
-  fixed, so a passing round 3 ends the review.
+  of open P0 and P1 findings. Remaining P2 and P3 findings are not fixed (P2
+  deferred, P3 deferred or left open), so a passing round 3 ends the review.
 - **Escalation.** A round 4 runs only when round 3 is `blocked`, or when a
-  commit after a passing round 3 still changes more than the record (ADR-0030).
+  commit after a passing round 3 still changes more than the record (ADR-0030,
+  ADR-0041).
   In both cases `af-code-review` stops and asks the maintainer, as in ADR-0041.
   A yes allows narrow rounds up to round 5: round 4 carries `Escalated:`, round 5
   needs no new one. Every round after the fifth needs its own `Escalated:`.
