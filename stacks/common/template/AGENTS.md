@@ -101,6 +101,7 @@ git config core.hooksPath scripts/hooks   # pre-push rejects pushes to main and 
 ```bash
 python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_sources.py
+python3 scripts/ci/check_env_files.py   # CI Secrets also scans the commits with gitleaks (GR-SEC-001)
 python3 scripts/ci/check_roadmap.py
 python3 scripts/ci/check_contract.py --base origin/develop   # needs uv (uvx) when contracts/openapi.yaml exists
 python3 scripts/ci/check_vectors.py   # needs uv (uvx) when tests/vectors/ has files
