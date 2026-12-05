@@ -17,10 +17,10 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 |---|---|---|---|---|---|---|
 | E2 | Core v0.1.0: core runs its own process | FR-31 | E1 | in-progress | #182 | vault: KM2 |
 | US-01 | Core roadmap in the repository with core's stages (ADR-0044) | FR-31 | – | done | #184 | vault: F1.21 |
-| T-02 | Decide the deferred-findings gate at core's stage moves (ADR amending ADR-0054) | – | US-01 | ready | #190 | – |
+| T-02 | Decide the deferred-findings gate at core's stage moves (ADR amending ADR-0054) | – | US-01 | in-progress | #190 | ADR-0059 |
 | T-01 | Release `v0.1.0`: `develop` into `main` through the merge train and an annotated tag | – | US-01, T-02 | planned | #192 | vault: F1.13 |
 | T-13 | Refresh core's roadmap after US-01: issues of the migrated items and US-16 | – | US-01 | done | #206 | – |
-| T-14 | Accept CR-005 and FR-31, deprecate FR-26 | FR-31 | US-01 | in-progress | #208 | – |
+| T-14 | Accept CR-005 and FR-31, deprecate FR-26 | FR-31 | US-01 | done | #208 | – |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
