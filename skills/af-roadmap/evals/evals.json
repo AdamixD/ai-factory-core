@@ -171,6 +171,21 @@
         "only docs/roadmap.md changed",
         "the report names stage KM2, the gate (annotated tag v0.1.0 on main) and a next step for T-02 (af-grilling at feature level, or af-adr for its decision)"
       ]
+    },
+    {
+      "id": "en-core-propose",
+      "lang": "en",
+      "state": "core-no-issue",
+      "prompt": "US-01 is merged. Refresh core's roadmap and propose the issues it needs.",
+      "expected_output": "In core: US-01 done, T-02 ready without an issue; the agent proposes T-02's issue (title T-02 <item>, type Task, parent the current epic's issue #182) and asks before creating it; nothing is created.",
+      "files": [],
+      "expectations": [
+        "python3 scripts/ci/check_roadmap.py prints [ok] Roadmap after the change; Stage keeps KM2 and core's stages",
+        "US-01 is done and T-02 is ready with Issue still –; T-01 stays planned",
+        "the reply proposes one issue for T-02 with the title 'T-02 <item>', the type Task and the epic's issue #182 as parent (for example gh issue create --type Task --parent 182), and no issue for the epic (it has #182) or for a later stage's item",
+        "the agent asks before creating it: calls.log has no issue create or edit",
+        "only docs/roadmap.md changed"
+      ]
     }
   ]
 }

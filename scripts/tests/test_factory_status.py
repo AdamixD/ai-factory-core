@@ -825,6 +825,23 @@ class OtherBranches(Base):
         self.assertEqual(self.runs(state), ["af-grilling"])
         self.assertIn("T-01 (issue #191)", state["next"][0]["why"])
 
+    def test_core_due_clarification_is_a_gate_and_names_epic_grilling(self) -> None:
+        self.core()
+        path = self.root / "docs/roadmap.md"
+        path.write_text(path.read_text(encoding="utf-8").replace(
+            "| E3 | Core v0.2.0 | FR-02 | E2 | planned | #183 | – |",
+            "| E3 | Core v0.2.0 | FR-02 | E2 | needs-clarification | #183 | which gate? decide-at: KM2 |"), encoding="utf-8")
+        self.commit("seed")
+        state = self.state()
+        self.assertEqual(state["roadmap"]["errors"], [])
+        self.assertEqual(state["roadmap"]["due"], [{"decide_at": "KM2", "id": "E3"}])
+        self.assertEqual(self.gates(state), {"clarification-due": "specify"})
+        self.assertEqual(self.runs(state), ["af-grilling", "af-roadmap"])
+        self.assertIn("epic level: settle E3, due at stage KM2", state["next"][0]["why"])
+        path.write_text(path.read_text(encoding="utf-8").replace("decide-at: KM2", "decide-at: KM3"), encoding="utf-8")
+        self.commit("later")
+        self.assertEqual(self.state()["roadmap"]["due"], [])
+
     def test_core_without_a_ready_item_refreshes_the_plan(self) -> None:
         self.core(now="| US-01 | Core roadmap | FR-01 | – | in-progress | #184 | – |\n")
         self.commit("seed")

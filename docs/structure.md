@@ -20,9 +20,10 @@ ai-factory-core/
 │   │                        + af-* generated from skills/
 │   └── agents/af-*.md       generated from agents/ (ADR-0029)
 ├── .github/
-│   ├── workflows/ci.yml     CI: document IDs, Spec Kit drift, base is current,
-│   │                        commit messages, spec artefacts, generated
-│   │                        files, sources, init smoke, template smoke, shell scripts
+│   ├── workflows/ci.yml     CI: document IDs, roadmap, secrets, Spec Kit drift, base
+│   │                        is current, commit messages, spec artefacts, generated
+│   │                        files, sources, data model, init smoke, template smoke,
+│   │                        shell scripts
 │   ├── workflows/review.yml review record and the review comment (ADR-0041)
 │   ├── pull_request_template.md  record sections of a lean change (ADR-0019)
 │   ├── ISSUE_TEMPLATE/      issue forms User Story, Bug, Task; no blank issues

@@ -55,7 +55,8 @@ the changed paths do (core ADR-0019).
 | `ci` | open, checks `failure` (`af-code-review` after the fix), `pending` or `none` (`gh pr checks <n> --watch`) | |
 
 `no-feature` on `develop` or `main`: core → no roadmap: `af-roadmap`; otherwise as a
-product from "roadmap errors" on (core ADR-0044). Product → files in `incoming/`:
+product from "roadmap errors" on, with due items settled by `af-grilling` at epic
+level (core ADR-0044). Product → files in `incoming/`:
 `af-intake`; no roadmap: no registered source
 `af-intake`, no accepted FR `af-grilling` + `af-requirements`, else
 `af-roadmap`; roadmap errors: `af-roadmap`; due items: `af-grilling` (product

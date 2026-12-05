@@ -87,7 +87,7 @@ def profile_ui(root: Path) -> str:
     path = root / PROFILE
     if path.is_file():
         match = re.search(r"^ui:\s*([a-z]+)", path.read_text(encoding="utf-8"), re.MULTILINE)
-        if match and match.group(1) in STAGES:
+        if match and match.group(1) in ("web", "none"):
             return match.group(1)
     return "web"
 
@@ -97,12 +97,17 @@ def is_core(root: Path) -> bool:
     return path.is_file() and bool(re.search(r"^kind:\s*core\b", path.read_text(encoding="utf-8"), re.MULTILINE))
 
 
-def stage_list(root: Path) -> tuple[str, tuple[str, ...]]:
-    """(what decides the list, the stages): `kind: core` for core, else `ui: <web|none>`."""
-    if is_core(root):
+def stages_for(kind: str, ui: str) -> tuple[str, tuple[str, ...]]:
+    """(what decides the list, the stages): `kind: core` for core, else `ui: <web|none>` (`web` when unknown)."""
+    if kind == "core":
         return "kind: core", STAGES["core"]
-    ui = profile_ui(root)
+    ui = ui if ui in ("web", "none") else "web"
     return f"ui: {ui}", STAGES[ui]
+
+
+def stage_list(root: Path) -> tuple[str, tuple[str, ...]]:
+    """The stage list of the repository at `root`, from its profile."""
+    return stages_for("core" if is_core(root) else "product", profile_ui(root))
 
 
 def sections(lines: list[str]) -> dict[str, list[tuple[int, str]]]:

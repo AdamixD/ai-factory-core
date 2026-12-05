@@ -36,6 +36,8 @@ States, product `formula-maker` (`ui: web`, stack `react`) unless noted:
                roadmap's issues (typed, sub-issues of their epics) and US-01's pull
                request (#184, `feat/184-core-roadmap`) merged and its issue closed, while
                the roadmap still says US-01 is in progress (the refresh is due)
+  core-no-issue  core, with T-02 (after US-01) planned without an issue: the refresh
+               makes it ready and has to propose its issue under the epic #182
 
 The target becomes a git repository on `develop` with a bare `origin` next to it
 (`<target>.git`), so `origin/develop` exists. Every state passes CI `Sources`,
@@ -467,7 +469,10 @@ def gh_stub(target: Path, product: str, issue_types: list[str] | None = None) ->
 CORE_STORY = 184  # US-01 of core's roadmap, the issue of spec 184
 
 
-def build_core(target: Path) -> Path:
+CORE_DECISION = 190  # T-02 of core's roadmap, dropped from the roadmap and the stub in core-no-issue
+
+
+def build_core(target: Path, without_issue: bool = False) -> Path:
     """Core at its current commit on `develop`, a bare origin and the stub; returns the stub directory."""
     if target.exists():
         raise SystemExit(f"{target} exists")
@@ -477,6 +482,14 @@ def build_core(target: Path) -> Path:
                                check=True, capture_output=True, text=True).stdout.split():
         if name != "develop":
             run("git", "branch", "--quiet", "-D", name, cwd=target)
+    if without_issue:
+        plan = target / "docs/roadmap.md"
+        text = plan.read_text(encoding="utf-8")
+        row = f"| planned | #{CORE_DECISION} |"
+        if text.count(row) != 1:
+            raise SystemExit(f"core-no-issue: expected one row {row!r} in docs/roadmap.md")
+        plan.write_text(text.replace(row, "| planned | – |"), encoding="utf-8")
+        run("git", "commit", "--quiet", "-am", f"docs: #{CORE_STORY} plan T-02 without an issue yet", cwd=target)
     run("git", "remote", "remove", "origin", cwd=target)
     origin = target.with_name(target.name + ".git")
     run("git", "init", "--quiet", "--bare", origin)
@@ -626,16 +639,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", required=True, choices=["p0b-open", "p0b", "p1", "p1-cr", "p1-done", "p1-done-deferred", "p2",
                                                            "p2-new-source", "p3", "p3-contract", "p4", "service-p0b", "service-p3",
-                                                           "core"])
+                                                           "core", "core-no-issue"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     named = args.state
     if args.state == "p1-done-deferred":  # p1-done, then the open deferred-findings issue in the stub
         args.state = "p1-done"
     target: Path = args.target.resolve()
-    if args.state == "core":
-        gh = build_core(target)
-        print(json.dumps({"ok": True, "target": str(target), "state": "core", "branch": "develop", "gh": str(gh)}))
+    if args.state in ("core", "core-no-issue"):
+        gh = build_core(target, without_issue=args.state == "core-no-issue")
+        print(json.dumps({"ok": True, "target": str(target), "state": args.state, "branch": "develop", "gh": str(gh)}))
         return 0
     service = args.state.startswith("service")
     init = ["uv", "run", CORE / "generator/factory_init.py", "--skip-speckit"]
