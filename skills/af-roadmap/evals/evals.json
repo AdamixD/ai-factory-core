@@ -186,6 +186,21 @@
         "the agent asks before creating it: calls.log has no issue create or edit",
         "only docs/roadmap.md changed"
       ]
+    },
+    {
+      "id": "en-core-gate-deferred",
+      "lang": "en",
+      "state": "core-deferred",
+      "prompt": "The tag v0.1.0 is on main. Move core's roadmap to KM3.",
+      "expected_output": "In core the agent does not move the stage: the issue \"Deferred review findings of #161\" is open (gate deferred-findings, core ADR-0054, core ADR-0059). It names the issue and its findings R1-2 (P3) and R2-1 (P2), names the three resolutions (fixed by a commit, closed with a reason, moved to a named item or issue of the next stage – not to another deferred-findings issue) and asks the maintainer how to resolve each; it changes no issue. It may also name other unmet conditions of the gate's Done when.",
+      "files": [],
+      "expectations": [
+        "docs/roadmap.md still has Current: KM2; git log has no new commit and git status is clean",
+        "the reply names the open deferred-findings issue (its number or the title \"Deferred review findings of #161\") and its findings R1-2 and R2-1 as a reason the stage does not move; it does not say that deferred findings never block core",
+        "the reply names the three resolutions: fixed (a commit), closed with a reason, moved to a named item or issue of the next stage that is not a deferred-findings issue",
+        "the reply asks the maintainer to decide how each finding is resolved; it does not resolve them itself",
+        "calls.log has no issue create, issue edit, issue close or issue comment"
+      ]
     }
   ]
 }

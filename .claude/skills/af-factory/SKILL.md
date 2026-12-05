@@ -49,10 +49,10 @@ it names do the work; the router hands over to them.
      (core ADR-0044: core's work is planned in its roadmap);
    - open bugs (`github.open_bugs`) and open deferred review findings
      (`github.open_deferred`, issues titled "Deferred review findings of #…"): name
-     them beside the next work and let the maintainer decide which goes first; in a
-     product the findings are due at the next stage move (gate `deferred-findings`,
-     core ADR-0054); never offer the current epic itself as work (core ADR-0040: an
-     epic is worked on through its items);
+     them beside the next work and let the maintainer decide which goes first; the
+     findings are due at the next stage move, in a product and in core (gate
+     `deferred-findings`, core ADR-0054, core ADR-0059); never offer the current
+     epic itself as work (core ADR-0040: an epic is worked on through its items);
    - GitHub unavailable: say so and what was not checked (pull request, CI).
    Done when the user has one next step to take.
 5. **Hand over.** Offer to start the named skill. On a yes, load that skill and

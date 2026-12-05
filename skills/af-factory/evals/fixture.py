@@ -23,6 +23,9 @@ Product `formula-maker` (`ui: web`, stack `react`) from the af-roadmap fixture:
                branch), from the af-roadmap fixture: the stub holds the roadmap's
                issues and US-01's pull request (#184) merged, while the roadmap still
                says US-01 is in progress
+  core-deferred  core + the tag v0.1.0 on a local `main` and an open Task "Deferred
+               review findings of #161" (af-roadmap fixture state `core-deferred`,
+               core ADR-0059)
 
 The printed JSON names the target, the state, the branch and the `gh` stub
 directory (`<target>.bin`, put it first on PATH). The stub answers issue and pull
@@ -104,12 +107,12 @@ def write(target: Path, rel: str, text: str) -> None:
 def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", required=True, choices=["p0b", "p1", "p1-plan", "p1-review", "p1-incoming", "p1-bugs", "p1-deferred", "p4",
-                                                           "core"])
+                                                           "core", "core-deferred"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     target: Path = args.target.resolve()
-    if args.state == "core":
-        return build_core(target)
+    if args.state in ("core", "core-deferred"):
+        return build_core(target, args.state)
     base = args.state if args.state in ("p0b", "p4") else "p1"
     made = subprocess.run([sys.executable, ROADMAP_FIXTURE, "--state", base, target], cwd=CORE, check=True,
                           capture_output=True, text=True, env=ENV)
@@ -173,11 +176,11 @@ def build(argv: list[str] | None = None) -> int:
     return 0
 
 
-def build_core(target: Path) -> int:
-    """Core at the current commit on `develop` with its roadmap: the af-roadmap fixture's state `core`."""
+def build_core(target: Path, state: str = "core") -> int:
+    """Core at the current commit on `develop` with its roadmap: the af-roadmap fixture's state of that name."""
     if target.exists():
         raise FixtureError(f"{target} exists")
-    made = subprocess.run([sys.executable, ROADMAP_FIXTURE, "--state", "core", target], cwd=CORE, check=True,
+    made = subprocess.run([sys.executable, ROADMAP_FIXTURE, "--state", state, target], cwd=CORE, check=True,
                           capture_output=True, text=True, env=ENV)
     print(made.stdout.strip().splitlines()[-1])
     return 0

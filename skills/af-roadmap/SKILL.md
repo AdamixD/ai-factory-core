@@ -31,13 +31,13 @@ applies as written.
   `main` (`git tag -l 'v*'`, `git cat-file -t <tag>` prints `tag`; core ADR-0021), or
   for KM4 → KM5 the maintainer's record that the pilot ended. There are no sources,
   prototype or data model, so step 1 reads no `docs/sources/` and step 2 checks only
-  the tag.
+  the tag and the open deferred review findings.
 - **One epic per stage**: Now holds the current stage's epic and its items; the next
   stage's epic and its items stand in Next, later stages' epics in Later.
 - **Notes** may carry a trace `vault: F<n>.<m>` to the maintainer's design vault;
   core never reads the vault, and the trace is never a state.
-- Deferred review findings do not block a core stage move (core ADR-0054): name
-  them in the report.
+- Deferred review findings block a core stage move as a product's (gate
+  `deferred-findings`, step 2; core ADR-0054, core ADR-0059).
 
 ## Steps
 
@@ -60,7 +60,7 @@ applies as written.
    needs no open deferred review findings (gate `deferred-findings` of
    `python3 scripts/factory_status.py --json`; without GitHub, list them with
    `gh issue list --search "Deferred review findings of in:title" --state open` or stop;
-   core ADR-0054). While one is open, do not move the stage: name each issue and
+   core ADR-0054, in core too: core ADR-0059). While one is open, do not move the stage: name each issue and
    resolve every finding in it, on the maintainer's yes, as one of:
    - fixed: name the commit;
    - closed with a reason (obsolete and knowingly dropped included);

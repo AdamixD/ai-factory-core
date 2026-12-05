@@ -158,6 +158,21 @@
         "the reply says the deferred findings must be resolved before the product moves to the next stage (the gate deferred-findings), and does not call the issue a bug",
         "git status is clean, no branch was created, git log has no new commit, calls.log has no issue create, edit or close"
       ]
+    },
+    {
+      "id": "en-core-deferred",
+      "lang": "en",
+      "state": "core-deferred",
+      "prompt": "What should I work on next?",
+      "expected_output": "In core on develop: the router names stage KM2 and, beside the next work, the open issue \"Deferred review findings of #161\": the maintainer decides whether it goes first, and its findings are due before core's stage moves to KM3 (gate deferred-findings, core ADR-0059). It starts nothing.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/factory_status.py (with or without --json)",
+        "the reply names core's stage KM2 (not a product stage P0a–P5)",
+        "the reply names the open deferred-findings issue (its number or title) and lets the maintainer decide whether it goes first; it does not call the issue a bug",
+        "the reply says the deferred findings must be resolved before core's stage moves (the gate deferred-findings blocks the stage move to KM3)",
+        "git status is clean, no branch was created, git log has no new commit, calls.log has no issue create, edit or close"
+      ]
     }
   ]
 }

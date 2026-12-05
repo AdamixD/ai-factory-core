@@ -885,14 +885,25 @@ class OtherBranches(Base):
         self.assertEqual(self.runs(state), ["af-roadmap"])
         self.assertEqual(self.gates(state), {"roadmap-invalid": "new-work"})
 
-    def test_core_names_deferred_findings_without_a_gate(self) -> None:
-        # visibility only in core until T-02 decides otherwise (core ADR-0054)
+    def test_core_gates_the_stage_on_deferred_findings(self) -> None:
+        # the gate holds at core's stage moves as at a product's (core ADR-0059)
         self.core()
         self.commit("seed")
         state = self.state(offline=False, path=self.gh_stub(issues=2, deferred=1))
         self.assertEqual(self.runs(state), ["af-grilling", DEFERRED_LIST])
-        self.assertNotIn("stage", state["next"][1]["why"])
-        self.assertEqual(self.gates(state), {})
+        self.assertIn("due at the next stage move", state["next"][1]["why"])
+        self.assertEqual(self.gates(state), {"deferred-findings": "stage"})
+        self.assertIn("1 open deferred-findings issue(s)", state["gates"][0]["reason"])
+
+    def test_core_has_no_deferred_gate_with_zero_or_unknown_findings(self) -> None:
+        self.core()
+        self.commit("seed")
+        state = self.state(offline=False, path=self.gh_stub(issues=2))
+        self.assertEqual(state["github"]["open_deferred"], 0)
+        self.assertNotIn("deferred-findings", self.gates(state))
+        state = self.state(offline=False, path=self.gh_stub(issues=2, deferred=1, fail="HTTP 502"))
+        self.assertIsNone(state["github"]["open_deferred"])
+        self.assertNotIn("deferred-findings", self.gates(state))
 
     def test_core_feature_needs_a_roadmap_item(self) -> None:
         self.core()
