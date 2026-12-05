@@ -41,8 +41,17 @@ yes and never merges: merging is a separate approval through `af-merge`.
    as its input, unless it already reviewed this HEAD and this draft in this
    session. Then:
    - Open P0 or P1 findings in the last round: **stop**. List them and say that
-     they need fixes (then a new round) or the maintainer's explicit override. A
-     finding about the lean description is fixed in the draft, then reviewed again.
+     they need fixes (then a new round) or the maintainer's explicit override; an
+     open P1 may also move to a Bug, on the maintainer's yes, through
+     `af-code-review` ("Overrides and bugs", core ADR-0056). A P1 cannot be
+     deferred. A finding about the lean description is fixed in the draft, then
+     reviewed again.
+   - Every `bug: #<n>: …` status (full path: any round; lean path: the review
+     summary): run `gh issue view <n> --json number,issueType,state`. When the
+     issue does not exist or its type is not Bug, **stop**: name the finding and
+     the issue, and say that the issue must be a Bug through `af-triage` (or the
+     finding fixed or overridden) before the pull request (core ADR-0034, core
+     ADR-0056). CI cannot check this (no network).
    - An override counts only when the maintainer gives it in this conversation,
      for named findings, with a reason. Full path: record it in the round as
      `overridden: <reason>` with the reason copied verbatim, in the language the
@@ -56,10 +65,13 @@ yes and never merges: merging is a separate approval through `af-merge`.
      (core ADR-0041). When the story's issue has a parent epic
      (`gh issue view <issue> --json parent`), add `--parent <epic>`: the findings
      show in the epic's progress and fall due at the product's next stage move
-     (core ADR-0054). Full path: in the last round, then commit `review.md` alone
+     (core ADR-0054). Full path: in the last round and in every round after the
+     third (its new P2 and P3 findings are not fixed in this pull request, core
+     ADR-0056), then commit `review.md` alone
      (`chore: #<issue> defer review findings to #<new>`); lean path: in the review
      summary. A P3 may stay `open` (knowingly dropped); a P2 may not. A finding
-     the author fixes now needs a delta round (`af-code-review`).
+     the author fixes now needs a delta round (`af-code-review`); after round 3
+     only P0 and P1 findings are fixed.
    - Complete the description: full path, the review line; lean path, the review
      summary under "How it was checked" (verdict, axes, findings and their status,
      overrides with their reasons) and the `Review:` line.

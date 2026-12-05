@@ -21,6 +21,15 @@ artefacts, generated files, tests passing).
 
 Open P0 and P1 findings block the pull request (`af-pr`, CI `Review record`).
 
+**User-visible defect** (core ADR-0056): delivered behaviour of this story or an
+earlier one that breaks an FR, an NFR, an acceptance criterion or a UX MUST rule
+in a way its user can observe (in a product, the person using the screen or the
+API; in core, the product team using a script, a skill or a check). It is at
+least P1, whatever reference found it (a pattern, a heuristic or a guideline
+included), and P0 when it breaks a MUST rule or an acceptance criterion. A gap
+that a later roadmap item plans (a user story or a task of `docs/roadmap.md`) is
+not a defect: cite that item, and the finding keeps its severity.
+
 ## Finding format
 
 One table row per finding, the same for every reviewer and for the record:
@@ -38,10 +47,11 @@ One table row per finding, the same for every reviewer and for the record:
   for acceptance scenario 2 of User Story 1). A finding with nothing to cite is
   at most P2.
 - **Status**: `open`, `fixed in <sha>`, `overridden: <reason>`, `carried: R<n>-<m>`
-  (the next round still finds it, as that row) or `deferred: #<issue>` (P2 and P3
-  only, set by `af-pr`). A finding is `open` only in the last round.
+  (the next round still finds it, as that row), `deferred: #<issue>` (P2 and P3
+  only, set by `af-pr`) or `bug: #<issue>: <the maintainer's words>` (P1 only, see
+  "Overrides and bugs"). A finding is `open` only in the last round.
 
-## Rounds (core ADR-0041)
+## Rounds (core ADR-0041, core ADR-0056)
 
 - **Round 1** reviews the whole range. **Round n > 1** reviews only the delta
   `<previous round's SHA>..HEAD`; each reviewer also gets the previous round's
@@ -52,10 +62,20 @@ One table row per finding, the same for every reviewer and for the record:
   review. Do not run a round only to confirm fixes of P2 or P3 findings; a
   commit after the last round that changes more than the record still needs a
   delta round.
-- **Limit.** At most three rounds. When round 3 is `blocked`, stop and ask the
-  maintainer to override each open P0 and P1 with a reason, or to allow one
-  more round. Round 4 and later start with `Escalated: <the maintainer's words,
-  verbatim>`.
+- **After round 3**, whatever its verdict, the author commits only fixes of open
+  P0 and P1 findings; the remaining P2 are deferred and P3 deferred or left open
+  (`af-pr`), so a passing round 3 ends the review.
+- **Escalation.** A round 4 runs only when round 3 is `blocked`, or when a commit
+  after a passing round 3 changes more than the record. Then stop and ask the
+  maintainer to override each open P0 and P1 with a reason, to move an open P1
+  to a Bug, or to allow more rounds. Their yes covers rounds 4 and 5: round 4
+  starts with `Escalated: <the maintainer's words, verbatim>`, round 5 needs no
+  new one. Every round after the fifth needs its own `Escalated:`.
+- **Narrow rounds.** Every round after the third records `Scope: narrow` and
+  reviews the delta as above. Only a P0 or P1 in lines the delta changes blocks,
+  plus a new P0 anywhere. A new P2 or P3 is not fixed in this pull request: it
+  stays `open` in the round for `af-pr` to defer (a P3 may stay open). A
+  passing narrow round ends the review without a confirming round.
 
 ## Steps
 
@@ -67,9 +87,12 @@ One table row per finding, the same for every reviewer and for the record:
    `$(git merge-base origin/<base> HEAD)..HEAD`. With one:
    - its verdict is `pass` or `pass with remarks` and no commit after its SHA
      changes more than the record: report "the review is complete" and stop;
-   - it is round 3 or later, `blocked`, and the maintainer has not allowed
-     another round in this conversation: stop and ask (see "Rounds");
-   - otherwise this is round n + 1 on the delta `<its SHA>..HEAD`.
+   - it is round 3 (`blocked`, or passed with a later commit that changes more
+     than the record) or round 5 or later, and the maintainer has not allowed
+     another round in this conversation: stop and ask (see "Rounds"; after an
+     escalated round 4, round 5 needs no new question);
+   - otherwise this is round n + 1 on the delta `<its SHA>..HEAD`, narrow when
+     n + 1 > 3.
    With no commits in the range, report "nothing to review" and stop.
 2. **Path and inputs.** Full path: the range adds a spec directory
    `specs/<feature>/`; the inputs are the range and that directory's `spec.md`,
@@ -115,20 +138,25 @@ One table row per finding, the same for every reviewer and for the record:
    inputs and that axis's checklist (for `ui`, look at the images). A tool that
    cannot read images reviews `ui` from the code only and says so in the record's
    findings (P2, `Cites` core ADR-0037). In round n > 1 give each reviewer also the
-   previous round's findings of its axis (ID, severity, location, finding). Done
+   previous round's findings of its axis (ID, severity, location, finding), and in a round after the
+third the line `Scope: narrow` (new P2 and P3 findings are reported but not fixed
+in this pull request). Done
    when every axis has returned the status of each previous finding and a table of
    new findings or `No findings.`
 6. **Merge.** This round's findings are the previous findings still open and
    the new ones. Drop duplicates (same location and cause: keep the higher
    severity), number the findings `R<round>-<n>` in severity order, and set the
    verdict: `blocked` (any P0 or P1), `pass with remarks` (only P2 or P3), `pass`
-   (no findings). CI checks that the verdict matches the findings.
+   (no findings). CI checks that the verdict matches the findings. In a narrow
+   round, a new P1 outside the delta's lines is not reported (a new P0 is,
+   anywhere), and every new P2 or P3 stays `open` for `af-pr` to defer.
 7. **Record.**
    - Full path: append a round to `specs/<feature>/review.md` in the format of
      [references/review-record.md](references/review-record.md), with the
      reviewed HEAD SHA (`git rev-parse --short HEAD` before the record commit),
      the `Reviewers:` line (`subagent` or `sequential`, and the model your tool
-     reports) and, from round 4, the `Escalated:` line. For each finding `open`
+     reports), from round 4 the line `Scope: narrow`, and on round 4 and every
+     round after the fifth the `Escalated:` line. For each finding `open`
      in the previous round, set its status there: `fixed in <sha>` when the
      reviewer reports it fixed (the last commit of the delta that changes its
      file, `git log -1 --no-merges --format=%h <previous SHA>..HEAD --not origin/<base> -- <file>`, else the
@@ -137,15 +165,17 @@ One table row per finding, the same for every reviewer and for the record:
      `chore: #<issue> record review round <n>` (core NFR-07, the issue from the branch
      name). A commit that changes only `review.md` does not need a new round.
    - Lean path: return the summary (verdict, axes, findings, the `Reviewers:`
-     line) for the pull request description and the line
+     line, and from round 4 `Scope: narrow` and the `Escalated:` line as above)
+     for the pull request description and the line
      `Review: round <n> at <sha>, verdict <verdict>`, which CI `Review record`
      reads; `af-pr` puts both under "How it was checked".
 8. **Report** to the maintainer: verdict, axes run, the findings table, and
    what comes next: when `blocked`, fix the open P0 and P1 findings as new
-   commits, then a delta round; when it passes, the review is complete and
-   `af-pr` defers or fixes the P2 and P3 findings.
+   commits, then a delta round (or override them, or move a P1 to a Bug, see
+   below); when it passes, the review is complete and `af-pr` defers or fixes
+   the P2 and P3 findings (after round 3 it only defers them).
 
-## Overrides
+## Overrides and bugs
 
 A finding the maintainer rejects becomes `overridden: <reason>` in the round
 where it is open. Copy the maintainer's reason verbatim, in the language they
@@ -153,6 +183,22 @@ wrote it in: do not translate, shorten or rephrase it (the language exception of
 core ADR-0037; the `standards` axis does not flag it). Only the
 maintainer overrides; never mark a finding overridden or fixed on your own
 judgement, and never edit a finding's severity to unblock a pull request.
+
+A P1 the maintainer does not want fixed in this pull request may move to a Bug
+(core ADR-0056). A P1 cannot be deferred, so when the maintainer says not to fix
+one, ask them to choose: fix it, override it with a reason, or move it to a Bug.
+Never assume the answer. On a yes to the Bug:
+
+1. Run `af-triage` with the finding as the report: it proposes the issue and
+   creates it with `gh issue create --type Bug` on the maintainer's yes (core
+   ADR-0034, core ADR-0040).
+2. Set the finding's status to `bug: #<issue>: <the maintainer's or product
+   owner's words, verbatim>`, in the round where it is open (the language
+   exception covers the words).
+3. Commit `review.md` alone: `chore: #<issue> record bug of <IDs>`.
+
+A P0 cannot move to a Bug: it is fixed or overridden. P2 and P3 findings keep
+`deferred: #<issue>`.
 
 ## Gotchas
 

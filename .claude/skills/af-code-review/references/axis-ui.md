@@ -47,13 +47,22 @@ Check, in this order, citing the rule ID, the user story or the pattern:
    issue that names the catalogue defect: otherwise P1.
 5. **Patterns.** The anti-patterns, the cognitive-load questions and the heuristics of
    [ui-patterns.md](ui-patterns.md). At most P2 (P3 for polish), unless the finding is also a
-   `UX-…` or E rule (then as in 1–2).
+   `UX-…` or E rule (then as in 1–2) or a user-visible defect (below).
 6. **Vercel guidelines.** [web-interface-guidelines.md](web-interface-guidelines.md), only
    where the catalogue does not already decide (the catalogue and `UX.md` win when they
-   differ). At most P2, unless it is also a `UX-…` or E rule.
+   differ). At most P2, unless it is also a `UX-…` or E rule or a user-visible defect.
 
-Severities: 1–2 block (P0 for a MUST rule, P1 otherwise); 3–4 are P1; 5–6 are at most P2.
-Every finding of P0 or P1 cites a rule ID, a user story or an acceptance scenario.
+**User-visible defect** (core ADR-0056): whatever step found it, a screen whose delivered
+behaviour breaks an FR, an NFR, an acceptance scenario or a UX MUST rule in a way the user
+sees is at least P1, and P0 when it breaks a MUST rule or an acceptance scenario. For example
+content running past its card that clips a control the story needs (`text-overflow`), or a
+filter that misses a record its scenario requires. Cite the rule or scenario it breaks next to
+the pattern or heuristic. A gap that a later roadmap item plans is not a defect: cite the item
+and keep the step's severity.
+
+Severities: 1–2 block (P0 for a MUST rule, P1 otherwise); 3–4 are P1; 5–6 are at most P2,
+except a user-visible defect (at least P1). Every finding of P0 or P1 cites a rule ID, a user
+story or an acceptance scenario.
 
 Not this axis, because CI checks it: lint (catalogue imports, tokens, raw elements, anti-slop,
 end-to-end gates), the axe scan, the screenshot comparison, the protected catalogue and test
