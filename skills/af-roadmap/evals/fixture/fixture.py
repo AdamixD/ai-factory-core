@@ -38,6 +38,9 @@ States, product `formula-maker` (`ui: web`, stack `react`) unless noted:
                the roadmap still says US-01 is in progress (the refresh is due)
   core-no-issue  core, with T-02 (after US-01) planned without an issue: the refresh
                makes it ready and has to propose its issue under the epic #182
+  core-deferred  core + an annotated tag v0.1.0 on a local `main` and an open Task
+               "Deferred review findings of #161" with one P2 and one P3 finding: the
+               gate deferred-findings holds the move to KM3 (core ADR-0059)
 
 The target becomes a git repository on `develop` with a bare `origin` next to it
 (`<target>.git`), so `origin/develop` exists. Every state passes CI `Sources`,
@@ -472,6 +475,28 @@ CORE_STORY = 184  # US-01 of core's roadmap, the issue of spec 184
 CORE_DECISION = 190  # T-02 of core's roadmap, dropped from the roadmap and the stub in core-no-issue
 
 
+CORE_DEFERRED = """Review of #161 (lean path).
+
+| ID | Severity | Axis | Location | Cites | Finding |
+|---|---|---|---|---|---|
+| R1-2 | P3 | spec | docs/adr/ADR-0055-postgresql-as-the-default-product-database.md:87 | ADR-0047 | Confirmation lists `compose` under the `fastapi` stack package, while the common glue owns it. |
+| R2-1 | P2 | spec | docs/adr/ADR-0055-postgresql-as-the-default-product-database.md:53 | ADR-0047 | A `[fastapi]`-only product gets no `compose`; where its local PostgreSQL comes from is undecided. |
+"""
+
+
+def add_core_deferred(target: Path, bin_dir: Path) -> None:
+    """Tag v0.1.0 on a local `main` and add an open deferred-findings Task to the stub (core ADR-0059)."""
+    run("git", "branch", "--quiet", "main", "develop", cwd=target)
+    run("git", "tag", "--annotate", "v0.1.0", "--message", "ai-factory-core v0.1.0", "main", cwd=target)
+    path = bin_dir / "state.json"
+    state = json.loads(path.read_text(encoding="utf-8"))
+    state["issues"].append({"number": state["next"], "title": "Deferred review findings of #161", "body": CORE_DEFERRED,
+                            "state": "OPEN", "labels": [], "issueType": {"name": "Task"}, "parent": None,
+                            "url": f"https://github.com/{state['repo']}/issues/{state['next']}"})
+    state["next"] += 1
+    path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+
+
 def build_core(target: Path, without_issue: bool = False) -> Path:
     """Core at its current commit on `develop`, a bare origin and the stub; returns the stub directory."""
     if target.exists():
@@ -639,15 +664,17 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", required=True, choices=["p0b-open", "p0b", "p1", "p1-cr", "p1-done", "p1-done-deferred", "p2",
                                                            "p2-new-source", "p3", "p3-contract", "p4", "service-p0b", "service-p3",
-                                                           "core", "core-no-issue"])
+                                                           "core", "core-no-issue", "core-deferred"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     named = args.state
     if args.state == "p1-done-deferred":  # p1-done, then the open deferred-findings issue in the stub
         args.state = "p1-done"
     target: Path = args.target.resolve()
-    if args.state in ("core", "core-no-issue"):
+    if args.state in ("core", "core-no-issue", "core-deferred"):
         gh = build_core(target, without_issue=args.state == "core-no-issue")
+        if args.state == "core-deferred":
+            add_core_deferred(target, gh)
         print(json.dumps({"ok": True, "target": str(target), "state": args.state, "branch": "develop", "gh": str(gh)}))
         return 0
     service = args.state.startswith("service")

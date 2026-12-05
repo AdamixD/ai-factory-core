@@ -383,7 +383,7 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
             gates.append(gate("not-in-roadmap", "specify", f"issue #{branch['issue']} is in no roadmap item; plan it with af-roadmap first"))
     gates += issue_gates(state, items)
     deferred = state["github"]["open_deferred"]
-    if state["profile"]["kind"] == "product" and deferred:
+    if deferred:  # products and core (core ADR-0054, ADR-0059)
         gates.append(gate("deferred-findings", "stage", f"{deferred} open deferred-findings issue(s): resolve each "
                           "finding (fixed, closed with a reason, or moved to a named item of the next stage) before "
                           "af-roadmap moves the stage (core ADR-0054)"))
@@ -508,13 +508,13 @@ def beside_next(state: dict) -> list[dict]:
 
 
 def deferred_step(state: dict) -> list[dict]:
-    """Open deferred review findings (core ADR-0054): named beside the next work, due at a product's stage move."""
+    """Open deferred review findings (core ADR-0054, ADR-0059): named beside the next work, due at the next stage move."""
     count = state["github"]["open_deferred"]
     if not count:
         return []
-    due = "" if state["profile"]["kind"] == "core" else "; due at the next stage move (core ADR-0054)"
     return [step(f'gh issue list --search "{DEFERRED_PREFIX} in:title" --state open',
-                 f"{count} open deferred-findings issue(s): decide whether one goes before the next item{due}")]
+                 f"{count} open deferred-findings issue(s): decide whether one goes before the next item; "
+                 "due at the next stage move (core ADR-0054)")]
 
 
 def bugs_step(state: dict) -> list[dict]:

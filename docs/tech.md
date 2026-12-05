@@ -541,9 +541,9 @@ commits change (lean when only `docs/` changes: `classify` of
 files), the task checkboxes and the review record (the covering rule of
 `check_review_record.py`), and with `gh` the branch's pull request and its
 checks, the count of open issues of type Bug, the count of open issues titled
-`Deferred review findings of …` (`open_deferred`, named beside the next work; in a
-product the gate `deferred-findings` blocks a stage move until each finding is
-resolved, ADR-0054), and the branch issue's type and parent, which the gates
+`Deferred review findings of …` (`open_deferred`, named beside the next work; the
+gate `deferred-findings` blocks a stage move, in a product and in core, until each
+finding is resolved, ADR-0054, ADR-0059), and the branch issue's type and parent, which the gates
 `issue-type-mismatch` and `issue-parent-mismatch` compare with the branch type and
 the current epic (`ALLOWED_TYPES`, ADR-0040, ADR-0043).
 In products it needs those three checks beside it in `scripts/ci/`

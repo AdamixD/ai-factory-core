@@ -65,8 +65,8 @@ for a task at P2, the acceptance); else `af-roadmap` (refresh, or pass the gate
 named in Stage). With `github.open_bugs` above zero, an entry names them
 (`gh issue list --search "type:Bug" --state open`), and with `github.open_deferred`
 above zero, a last entry names the deferred review findings
-(`gh issue list --search "Deferred review findings of in:title" --state open`; in a
-product due at the next stage move); in both cases the maintainer decides whether one
+(`gh issue list --search "Deferred review findings of in:title" --state open`; due
+at the next stage move, core ADR-0059); in both cases the maintainer decides whether one
 goes first. Core names both entries too.
 
 Clarify and analyze leave no file: `next` names them, the state cannot prove they
@@ -88,4 +88,4 @@ ran (core ADR-0019 leaves that to review).
 | `issue-type-mismatch` | `pr` | the branch issue has a type its branch type does not take (`feat` → User Story or Task; `fix`, `hotfix` → Bug; `docs`, `chore`, `refactor`, `spike`, `sync` → Task; `ALLOWED_TYPES`, core ADR-0040); an issue without a type passes (core ADR-0043); needs `gh` |
 | `issue-parent-mismatch` | `pr` | a branch issue that is a Now item, while Now's epic has an issue, has another parent or none (products and core); needs `gh` |
 | `checks-failing` | `merge` | the open pull request's checks report `failure` |
-| `deferred-findings` | `stage` | a product with `github.open_deferred` above zero: `af-roadmap` does not move the stage until each finding is fixed, closed with a reason, or moved to a named item of the next stage (core ADR-0054); never in core |
+| `deferred-findings` | `stage` | `github.open_deferred` above zero (products and core): `af-roadmap` does not move the stage until each finding is fixed, closed with a reason, or moved to a named item of the next stage (core ADR-0054, core ADR-0059) |
