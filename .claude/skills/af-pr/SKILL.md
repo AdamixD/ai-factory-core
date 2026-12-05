@@ -7,7 +7,7 @@ description: "Prepare and, on the maintainer's yes, open a pull request: review 
 
 Every change reaches `develop` (or `main` for a hotfix) through a pull request
 (core ADR-0002). This skill prepares it so CI passes and the record is complete
-(core NFR-07, core NFR-08, core ADR-0019, core FR-25). It opens the pull request only on an explicit
+(core NFR-07, core NFR-08, core ADR-0019, core FR-30). It opens the pull request only on an explicit
 yes and never merges: merging is a separate approval through `af-merge`.
 
 ## Steps
