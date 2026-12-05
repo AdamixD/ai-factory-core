@@ -75,6 +75,9 @@ product bootstrap runbook turns on push protection for a public repository; ADR-
    - "Only .env.example is committed (GR-SEC-002)": `python3 scripts/ci/check_env_files.py`.
 4. **`stacks/common/managed/ci.yml`**: the same job without the self-test step;
    **`stacks/common/stack.yaml`**: `scripts/ci/check_env_files.py` in `managed`.
+   **`scripts/tests/test_secrets_job.py`** (standard library) keeps the two copies equal: the
+   product's job is core's job without the self-test step, the pin is a version and a SHA-256,
+   and both rule IDs are cited.
 5. **`.gitignore`** (core) and **`stacks/common/template/.gitignore`**: a block
    `# Secrets (GR-SEC-002): only .env.example is committed` with `.env`, `.env.*`,
    `!.env.example`.
