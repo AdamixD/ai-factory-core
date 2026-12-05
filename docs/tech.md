@@ -12,6 +12,7 @@
 | Scripts and CI checks | Python 3.11+ standard library | `scripts/ci/` |
 | Generator `factory sync` | Python 3.11+, PyYAML 6.0.4, skills-ref 0.1.1, declared inline (PEP 723), run with `uv run` | `generator/`; ADR-0020 |
 | CI | GitHub Actions | actions pinned by commit SHA |
+| Secret scanning | gitleaks 8.30.1 (MIT) release binary in CI `Secrets` (core and products), `scripts/ci/check_env_files.py` (standard library); GitHub secret scanning with push protection on public repositories | GR-SEC-001, GR-SEC-002; ADR-0057; pin below |
 | Tracker | GitHub Issues | branch names use issue numbers |
 | Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-10; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
@@ -30,6 +31,15 @@
   `scripts/ci/check_speckit_drift.py`. An upgrade is a pull request that reinstalls
   Spec Kit at the new commit, updates the lock, and passes the drift test.
 - GitHub Actions: pinned by commit SHA with the version in a comment.
+- gitleaks (CI `Secrets`, ADR-0057): `GITLEAKS_VERSION` and `GITLEAKS_SHA256` of
+  `gitleaks_<version>_linux_x64.tar.gz` in the job's `env`, the same in `.github/workflows/ci.yml`
+  and `stacks/common/managed/ci.yml`; now 8.30.1, SHA-256
+  `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb`, from the release's
+  `gitleaks_8.30.1_checksums.txt` (https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1,
+  checked 2026-12-05). An upgrade changes both files and runs a full scan of core's history
+  (`gitleaks git .`); the job's self-test proves the new version still finds a key. Default
+  rules, no allowlist in core; a false positive gets a `.gitleaksignore` fingerprint in its
+  repository.
 
 ## Stack packages and the template smoke (ADR-0024)
 A stack package is `stacks/<name>/` with `stack.yaml` (`schema`, `directory`, `ui`,
