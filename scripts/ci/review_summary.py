@@ -105,7 +105,8 @@ def render_full(path: str, text: str, gate: str, link: str) -> str:
     out.append("")
     if data:
         out += [f"#### Findings of round {last.number}", "", *table(header, data), ""]
-    bugs = [b for r in rounds for b in bugs_of(as_findings(*rows_of(r.body)) if rows_of(r.body)[0] else [])]
+    tables = [rows_of(r.body) for r in rounds]
+    bugs = [b for h, rows in tables if h for b in bugs_of(as_findings(h, rows))]
     if bugs:
         out += [f"Moved to bugs: {', '.join(bugs)}", ""]
     settled: list[tuple[list[str], list[list[str]]]] = []  # one table per header shape, in round order

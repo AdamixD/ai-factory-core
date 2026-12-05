@@ -147,9 +147,9 @@ One table row per finding, the same for every reviewer and for the record:
 6. **Merge.** This round's findings are the previous findings still open and
    the new ones; a P2 or P3 of a round after the third is not carried into the
    next round (it stays in its own round for `af-pr` to defer). Drop duplicates
-   (same location and cause: keep the higher severity), number the findings `R<round>-<n>` in severity order, and set the
-   verdict: `blocked` (any P0 or P1), `pass with remarks` (only P2 or P3), `pass`
-   (no findings). CI checks that the verdict matches the findings. In a narrow
+   (same location and cause: keep the higher severity), number the findings
+   `R<round>-<n>` in severity order, and set the verdict: `blocked` (any P0 or
+   P1), `pass with remarks` (only P2 or P3), `pass` (no findings). CI checks that the verdict matches the findings. In a narrow
    round, a new P1 outside the delta's lines is not reported (a new P0 is,
    anywhere), and every new P2 or P3 stays `open` for `af-pr` to defer.
 7. **Record.**
@@ -161,8 +161,8 @@ One table row per finding, the same for every reviewer and for the record:
      round after the fifth the `Escalated:` line. For each finding `open`
      in the previous round, except a P2 or P3 of a round after the third
      (it stays `open` there until `af-pr` defers it), set its status there:
-     `fixed in <sha>` when the reviewer reports it fixed (the last commit of the delta that changes its
-     file, `git log -1 --no-merges --format=%h <previous SHA>..HEAD --not origin/<base> -- <file>`, else the
+     `fixed in <sha>` when the reviewer reports it fixed (the last commit of the
+     delta that changes its file, `git log -1 --no-merges --format=%h <previous SHA>..HEAD --not origin/<base> -- <file>`, else the
      last commit of the delta that changes more than the record), or
      `carried: R<n>-<m>` naming its row in this round. Commit the record alone:
      `chore: #<issue> record review round <n>` (core NFR-07, the issue from the branch
