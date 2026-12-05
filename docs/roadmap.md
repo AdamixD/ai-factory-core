@@ -15,7 +15,7 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 ## Now
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E3 | Core v0.2.0: stacks as building blocks, products receive core by sync pull request | FR-02, FR-03, FR-07, FR-08, FR-09, FR-11, FR-13, FR-20, FR-23, FR-24, FR-29, FR-30, FR-31 | E2 | ready | #183 | vault: KM3 |
+| E3 | Core v0.2.0: stacks as building blocks, products receive core by sync pull request | FR-02, FR-03, FR-07, FR-08, FR-09, FR-11, FR-13, FR-20, FR-23, FR-24, FR-29, FR-30, FR-31, FR-32 | E2 | in-progress | #183 | vault: KM3 |
 | US-02 | Stacks as building blocks in the generator: the profile derived from `stacks:`, `provides:`, the common glue (ADR-0047) | FR-11, FR-13 | – | ready | #193 | vault: F2.9 |
 | US-03 | Add a stack to an existing product: `stacks:`, its directory, workflow and common glue, `factory.lock` | FR-11 | US-02, US-04 | planned | #194 | vault: F2.12 |
 | T-04 | MUST coverage evidence per stack and the amendment of constitution principle VI (ADR-0058) | – | – | ready | #167 | vault: F2.1a |
@@ -31,7 +31,8 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | US-10 | Rest of the UI skill set on stack `react`, motion included | FR-20, FR-23 | – | ready | #197 | vault: F2.2 |
 | T-06 | Neutral example in the catalogue showcase popover | FR-20 | – | ready | #147 | – |
 | US-11 | Data table: short-table selection with a maximum number of rows | FR-20 | – | ready | #151 | – |
-| US-12 | Release versioning: the annotated tag `vX.Y.Z` made in the merge train's release | FR-07 | – | ready | #198 | vault: F2.6 |
+| T-17 | Decide release versioning: ADR-0060 and CR-006 (FR-32, NFR-08 → NFR-10) | FR-32 | – | in-progress | #218 | grilling of #198 2026-12-05 |
+| US-12 | Release versioning: the version from the commits (git-cliff), `CHANGELOG.md` from a release-prep pull request, the annotated tag with the notes and the GitHub Release (ADR-0060) | FR-32 | T-17 | planned | #198 | vault: F2.6 |
 | US-13 | Sync pull requests from core tags to products (ADR-0021) | FR-07 | US-12 | planned | #199 | vault: F2.3 |
 | US-14 | Dashboard v0 and a Mermaid graph with IDs | FR-08, FR-09 | – | needs-clarification | #200 | scope of v0 (Pages for a private repository, graph tool) open; decide-at: KM3; vault: F2.4 |
 | US-15 | Authentication and authorisation on OIDC, split into parts at its start (ADR-0045, ADR-0049) | – | US-04 | planned | #201 | vault: F2.7 |

@@ -1,0 +1,183 @@
+---
+status: proposed
+date: 2026-12-05
+decision-date:
+deciders: Adam Dąbkowski
+supersedes:
+superseded-by:
+---
+# ADR-0060 Release versioning with git-cliff, a release-prep pull request, and the notes in the tag and the GitHub Release
+
+## Context and Problem Statement
+Core's first release (`v0.1.0`, 2026-12-05) went through the merge train
+(`scripts/merge-pr.sh 215 --release`, merge commit `d46bfda` on `main`). The
+annotated tag was then made by hand with a three-line message. The GitHub Release
+was created later from the "Release notes" section of the description of #215.
+Nothing computed the version, and nothing records what changed in a file of the
+repository. The maintainer judged the result unprofessional.
+
+What is already decided:
+- ADR-0002: `main` and `develop` take no direct pushes, and every merge goes
+  through the train. A bot that pushes to `main` is ruled out.
+- ADR-0021: products sync only from an annotated tag `vX.Y.Z` on `main`, and
+  `factory.lock` records the tag and the SHA.
+- ADR-0018 deferred semantic-release "until core has releases". Core now has one.
+- ADR-0019 and NFR-08: a pull request into `develop` that changes anything
+  outside `docs/` and `specs/` needs a new spec directory.
+- NFR-07: commit subjects follow Conventional Commits with the issue number
+  (`feat: #12 …`), so the history on `develop` can be parsed.
+
+The release pull request's head is `develop` itself. A file written for the
+release therefore has to reach `develop` before that pull request opens.
+
+How is a core release versioned, which artefacts carry its notes, and who
+approves each step?
+
+## Decision Drivers
+- No direct pushes and no bot on `main` (ADR-0002); the maintainer says yes to
+  every outward step (tag, Release).
+- One source for the notes: `CHANGELOG.md`, the tag, the GitHub Release and the
+  release pull request say the same thing.
+- The version says something to products: a sync pull request (ADR-0021, US-13)
+  can tell a patch from a minor release.
+- Deterministic and runnable locally, with a pinned tool, like the other tools
+  in `docs/tech.md`.
+- The fewest new exceptions to the process (NFR-07, NFR-08).
+
+## Considered Options
+1. git-cliff run by the release script, with a release-prep pull request into
+   `develop` for `CHANGELOG.md`
+2. release-please (bot release pull request, tag by the action)
+3. semantic-release in CI on `main`
+4. Our own script built on the Conventional Commits parser of `check_commits.py`
+
+The maintainer considered these placements for the `CHANGELOG.md` section:
+- a release-prep pull request that changes only the root `CHANGELOG.md` (chosen);
+- `docs/CHANGELOG.md`, which fits the current lean path;
+- a `release/vX.Y.Z` branch with a back-merge (gitflow);
+- no file, with the notes only in the tag and the Release.
+
+## Decision Outcome
+Chosen option: "1", because git-cliff computes the version and the notes
+deterministically and pushes nothing, so the tag and the Release stay steps of
+the merge train behind the maintainer's yes. This matches ADR-0002 and ADR-0021.
+The maintainer chose it on 2026-12-05 in the feature grilling of #198 (US-12).
+
+- **Tool**: git-cliff 2.14.2 (https://github.com/orhun/git-cliff,
+  MIT OR Apache-2.0, released 2026-09-18). It is pinned in `docs/tech.md` and run
+  through `uv` from its PyPI package. Its configuration is `cliff.toml` in the
+  root of the repository. The `docs/tech.md` pin carries the PyPI wheel and the
+  tag commit.
+- **Version** (SemVer 2.0.0; in `0.y.z` the rule is ours, SemVer §4): it is
+  computed from the Conventional Commits since the last tag `v*` on `main`.
+  Before 1.0.0, a feature or a breaking change raises the minor version and
+  anything else raises the patch version
+  (`[bump] features_always_bump_minor = true`,
+  `breaking_always_bump_major = false`). The maintainer confirms the computed
+  version or raises it, and never lowers it. `1.0.0` comes only through an ADR.
+  When a stage gate in `docs/roadmap.md` names a number that the computed version
+  does not reach, the gate means the release that closes the stage.
+- **Release issue**: every release has a Task issue in the roadmap (for example
+  T-12 for `v0.2.0`). The release-prep and release pull requests both carry it in
+  the title `chore(release): #<issue> vX.Y.Z` (NFR-07 unchanged).
+- **Release prep**: a pull request into `develop` through the train on
+  `chore/<issue>-release-vX.Y.Z`. It changes only the root `CHANGELOG.md`
+  (Keep a Changelog 1.1.0): the section `[X.Y.Z] - <date>` that git-cliff
+  generates and that is edited by hand where needed, plus the compare links. It
+  takes the lean path: NFR-08 is extended to the root `CHANGELOG.md`
+  (CR-006, NFR-10), and the review line in the description reviews the notes.
+- **Release**: the pull request `develop → main` from a fixed template. Its
+  description is the version's `CHANGELOG.md` section plus a checklist. It is
+  merged with `merge-pr.sh --release` as today (a merge commit).
+- **Tag and Release**: after the merge, the train asks once. On the
+  maintainer's yes it does three things:
+  - creates the annotated tag `vX.Y.Z` on the merge commit of `main`, with the
+    title and the version's full `CHANGELOG.md` section as its message;
+  - pushes the tag;
+  - creates the GitHub Release `vX.Y.Z` with the same notes
+    (`gh release create --verify-tag --notes-file`).
+
+  It refuses an existing tag and never makes a lightweight tag. Without the yes,
+  nothing is created.
+- **v0.1.0**: `CHANGELOG.md` gets `[0.1.0] - 2026-12-05`, generated up to
+  `v0.1.0`. With the maintainer's yes at the release step, the GitHub Release
+  `v0.1.0` gets these notes (`gh release edit`). The published tag `v0.1.0` is
+  not re-created.
+- **Replaces**: in ADR-0018, the consequence that semantic-release on `main` is
+  deferred until core has releases. In ADR-0019, the boundary of the lean path,
+  which also covers a pull request that changes only the root `CHANGELOG.md`.
+  The rest of both ADRs stands.
+
+### Consequences
+- Good: the version follows the commits, and products read patch versus minor
+  from it (ADR-0021).
+- Good: one text for the notes in `CHANGELOG.md`, the tag, the Release and the
+  release pull request. The maintainer reviews it in the release-prep pull
+  request before anything is published.
+- Good: no bot and no token with `contents: write` in CI; every outward step
+  is the maintainer's yes.
+- Bad: two pull requests per release (prep and release).
+- Bad: a new pinned tool (a Rust binary from PyPI) in the release path.
+- Bad: one more lean-path case in `check_spec_artifacts.py` (NFR-10).
+
+### Confirmation
+- Tests in `scripts/tests/` (US-12):
+  - the computed version follows the 0.x rules;
+  - no tag is created without the yes;
+  - an existing tag is refused;
+  - the tag is annotated (`git cat-file -t` prints `tag`);
+  - the notes of the tag, the Release and the section are identical.
+- CI `Spec artefacts` accepts a pull request that changes only `CHANGELOG.md` as
+  lean and rejects one that changes `CHANGELOG.md` and code without a spec
+  (NFR-10).
+- The release `v0.2.0` (T-12) runs end to end through `docs/runbooks/release.md`.
+
+## Pros and Cons of the Options
+
+### 1. git-cliff, release prep into `develop`
+- Good: deterministic, local, pushes nothing; 0.x bump rules and a Keep a
+  Changelog template built in; one binary, pinned.
+- Good: the tag lands on the merge commit of `main`, as ADR-0021 requires.
+- Bad: a release-prep pull request and a lean-path exception.
+
+### 2. release-please (v17.12.0, action v5.0.0)
+- Good: widely used; it maintains the release pull request and the version.
+- Bad: with `target-branch: develop`, it tags a commit on `develop`, not the
+  merge commit on `main` (ADR-0021). With `main`, its `CHANGELOG.md` commit
+  reaches `main` without `develop` and needs a back-merge (ADR-0002).
+- Bad: a bot with `contents: write` and its own pull requests outside the
+  train.
+
+### 3. semantic-release (v26.0.1)
+- Good: fully automatic.
+- Bad: it tags and publishes on every push to `main`, without the
+  maintainer's yes.
+- Bad: `@semantic-release/git` pushes the `CHANGELOG.md` commit to `main`
+  (ADR-0002), which is why ADR-0018 deferred it.
+- Bad: it brings a Node toolchain into core's scripts.
+
+### 4. Our own script
+- Good: no dependency; it reuses the NFR-07 parser.
+- Bad: we would write and maintain the bump rules, the Keep a Changelog
+  template and their tests.
+
+### Placement: `docs/CHANGELOG.md`
+- Good: it fits the current lean path, with no change to NFR-08.
+- Bad: it is not where readers, GitHub and dependency bots look for a
+  changelog.
+
+### Placement: `release/vX.Y.Z` branch
+- Good: the release commit is made on the release branch.
+- Bad: it changes ADR-0002 and `merge-pr.sh` (`--release` takes only
+  `develop`), and it needs a back-merge.
+
+### Placement: no file
+- Good: it needs no extra pull request.
+- Bad: the repository keeps no history of its releases.
+
+## More Information
+- Related: FR-07, FR-32 and NFR-10 (CR-006), NFR-07, NFR-08; ADR-0002, ADR-0018,
+  ADR-0019, ADR-0021; US-12 (#198), T-12 (#204), T-17 (#218); Bug #217 (the
+  review comment of a release pull request).
+- Keep a Changelog 1.1.0: https://keepachangelog.com/en/1.1.0/
+- SemVer 2.0.0: https://semver.org/spec/v2.0.0.html
