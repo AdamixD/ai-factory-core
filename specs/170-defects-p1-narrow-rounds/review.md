@@ -24,8 +24,18 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | spec | skills/af-code-review/SKILL.md:52 | FR-004 | "stays `open` until `af-pr` defers it" reads as if every P3 of a narrow round is deferred; a P3 may stay open (also line 163). | open |
-| R2-2 | P3 | standards | skills/af-code-review/SKILL.md:152 | – | Step 6 still has one 127-character line after the rewrap. | open |
-| R2-3 | P3 | standards | scripts/ci/review_summary.py:108 | – | `tables` parses each round's table only for `bugs`; the loops below parse the same rounds again. | open |
+| R2-1 | P3 | spec | skills/af-code-review/SKILL.md:52 | FR-004 | "stays `open` until `af-pr` defers it" reads as if every P3 of a narrow round is deferred; a P3 may stay open (also line 163). | fixed in `0f10d98` |
+| R2-2 | P3 | standards | skills/af-code-review/SKILL.md:152 | – | Step 6 still has one 127-character line after the rewrap. | fixed in `0f10d98` |
+| R2-3 | P3 | standards | scripts/ci/review_summary.py:108 | – | `tables` parses each round's table only for `bugs`; the loops below parse the same rounds again. | fixed in `0f10d98` |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-05 – `0f10d98`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
