@@ -35,7 +35,8 @@ Reviewers: subagent, claude-opus-5-5
 Verdict: pass with remarks
 ```
 
-A round after the third (core ADR-0056) carries two more lines before `Axes:`:
+A round after the third (core ADR-0056) carries `Scope: narrow` before `Axes:`, and round 4
+and every round after the fifth `Escalated:` before it:
 
 ```markdown
 ## Round 4 – 2026-12-01 – `0a1b2c3`
@@ -81,7 +82,8 @@ Rules (CI `Review record`, `scripts/ci/check_review_record.py`, core ADR-0030, c
   - The last round has no `fixed in` or `carried:` and no `open` P0, P1 or P2; an `open`
     P3 is knowingly dropped. `deferred:` is for P2 and P3 only.
   - A round after the third holds no P2 other than `deferred: #<issue>` and no P3 other
-    than `deferred: #<issue>` or `open` (core ADR-0056).
+    than `deferred: #<issue>` or `open` (core ADR-0056): its remarks are neither fixed,
+    carried nor overridden, and `af-pr` defers them in their own round.
 - `Verdict:` `pass` (no findings), `pass with remarks` (only P2 or P3) or `blocked` (any
   P0 or P1), as set when the round ran; it is not rewritten when statuses change
   later. The last round may be `blocked` only when each of its P0 findings is overridden

@@ -67,6 +67,16 @@ def scope_of(line: str | None) -> str:
     return f" · scope **{scope}**" if scope else ""
 
 
+def bugs_of(findings: list[record.Finding]) -> list[str]:
+    """`#<issue> (<ID>)` of each P1 moved to a Bug (ADR-0056), in table order."""
+    found = []
+    for f in findings:
+        bug = record.BUG_FORM.match(f.status)
+        if bug and f.severity == "P1":
+            found.append(f"#{bug.group(1)} ({f.ident})" if f.ident else f"#{bug.group(1)}")
+    return found
+
+
 def table(header: list[str], rows: list[list[str]]) -> list[str]:
     return (["| " + " | ".join(h.capitalize() for h in header) + " |", "|" + "---|" * len(header)]
             + ["| " + " | ".join(cells) + " |" for cells in rows])
@@ -95,13 +105,7 @@ def render_full(path: str, text: str, gate: str, link: str) -> str:
     out.append("")
     if data:
         out += [f"#### Findings of round {last.number}", "", *table(header, data), ""]
-    bugs: list[str] = []  # "#<issue> (<ID>)" of every finding moved to a Bug, in round order (ADR-0056)
-    for r in rounds:
-        h, rows = rows_of(r.body)
-        for f in as_findings(h, rows) if h else []:
-            bug = record.BUG_FORM.match(f.status)
-            if bug and f.severity == "P1":
-                bugs.append(f"#{bug.group(1)} ({f.ident})" if f.ident else f"#{bug.group(1)}")
+    bugs = [b for r in rounds for b in bugs_of(as_findings(*rows_of(r.body)) if rows_of(r.body)[0] else [])]
     if bugs:
         out += [f"Moved to bugs: {', '.join(bugs)}", ""]
     settled: list[tuple[list[str], list[list[str]]]] = []  # one table per header shape, in round order
@@ -137,6 +141,10 @@ def render_lean(body: str | None, gate: str) -> str:
         scope = re.search(r"^(Scope: narrow)\s*$", body or "", re.M)
         out += [f"Record: the pull request description (lean path, ADR-0019) · round {number} at `{sha}`"
                 f"{scope_of(scope.group(1) if scope else None)} · verdict **{verdict}**", ""]
+        header, rows = rows_of((body or "").splitlines())
+        bugs = bugs_of(as_findings(header, rows) if header else [])
+        if bugs:
+            out += [f"Moved to bugs: {', '.join(bugs)}", ""]
     else:
         out += ["Record: the pull request description has no review line yet (lean path, ADR-0019).", ""]
     out += [FOOTER, ""]

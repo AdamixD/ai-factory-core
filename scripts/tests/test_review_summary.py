@@ -153,6 +153,9 @@ class ReviewSummary(Repo):
         self.assertIn("has no review line yet", self.summary(body="Closes #2\n"))
         narrow = self.summary(body=f"Escalated: tak\n\nScope: narrow\n\nReview: round 4 at {sha}, verdict pass\n")
         self.assertIn(f"round 4 at `{sha}` · scope **narrow** · verdict **pass**", narrow)
+        self.assertNotIn("Moved to bugs", narrow)
+        blocked = self.summary(body=TABLE + row("R1-1", "P1", "bug: #31: osobno") + f"\nReview: round 1 at {sha}, verdict blocked\n")
+        self.assertIn("Moved to bugs: #31 (R1-1)", blocked)
         self.assertNotIn("approved", text.lower())
 
 
