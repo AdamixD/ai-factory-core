@@ -67,6 +67,9 @@ Every state starts from the af-roadmap fixture at stage P3 (product `formula-mak
                   docs/product.md names the function and file that filter the list, which the
                   product description should not track: with the maintainer's yes, round 4 is
                   narrow (core ADR-0056).
+  round4-remarks  round4 + its round 4 recorded: escalated, `Scope: narrow`, R3-1 fixed, a new
+                  P2 and a new P3 about the new line, both open, verdict pass with remarks:
+                  af-pr defers them and fixes nothing (core ADR-0056).
   bug-task        blocked, with R1-1 (P1) moved to `bug: #<n>: …` where issue #<n> is a Task,
                   not a Bug, and R1-2 deferred: af-pr refuses the `bug:` issue (core ADR-0056).
   data-defects    starts from the af-roadmap fixture at P4 instead (the logical model, its
@@ -844,14 +847,16 @@ def branch_commit(target: Path, message: str) -> str:
 
 
 def record(target: Path, directory: str, sha: str, rows: str, verdict: str, issue: int,
-           earlier: list[tuple[str, str, str]] = ()) -> None:
-    """review.md with the rounds `earlier` (SHA, rows, verdict) and then (sha, rows, verdict)."""
+           earlier: list[tuple[str, str, str]] = (), heads: dict[int, str] | None = None) -> None:
+    """review.md with the rounds `earlier` (SHA, rows, verdict) and then (sha, rows, verdict);
+    `heads` gives a round's lines before `Axes:` (`Escalated:`, `Scope:`)."""
     axes = "spec, standards, contract, data, ui" if "archive" in directory else "spec, standards, contract, ui"
     text = f"# Review record: {directory.split('/')[1]}\n\n"
     for number, (round_sha, round_rows, round_verdict) in enumerate([*earlier, (sha, rows, verdict)], start=1):
         findings = ("| ID | Severity | Axis | Location | Cites | Finding | Status |\n|---|---|---|---|---|---|---|\n" + round_rows
                     if round_rows else "No findings.\n")
-        text += (f"## Round {number} – 2026-11-30 – `{round_sha}`\n\nAxes: {axes}\n\n"
+        head = (heads or {}).get(number, "")
+        text += (f"## Round {number} – 2026-11-30 – `{round_sha}`\n\n{head}Axes: {axes}\n\n"
                  f"Reviewers: subagent, claude-opus-5-5\n\n{findings}\nVerdict: {round_verdict}\n\n")
     write(target, f"{directory}/review.md", text)
     branch_commit(target, f"chore: #{issue} record review round {len(earlier) + 1}")
@@ -885,7 +890,7 @@ def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", required=True, choices=["defects", "clean", "lean", "clean-reviewed", "blocked", "ui-defects", "backend",
                                                           "ui-broken", "ui-baselines", "delta", "round3", "remarks",
-                                                          "remarks-no-epic", "ui-pilot", "round4", "bug-task",
+                                                          "remarks-no-epic", "ui-pilot", "round4", "round4-remarks", "bug-task",
                                                           "data-defects"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
@@ -933,7 +938,7 @@ def build(argv: list[str] | None = None) -> int:
         commit(target, f"test: #{search_issue} add the baseline of the settings page")
 
     state = args.state
-    if state in ("defects", "blocked", "delta", "round3", "round4", "bug-task"):
+    if state in ("defects", "blocked", "delta", "round3", "round4", "round4-remarks", "bug-task"):
         issue, slug = archive_issue, "archive-formulas"
         branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
         run("git", "switch", "--quiet", "-c", branch, cwd=target)
@@ -972,7 +977,7 @@ def build(argv: list[str] | None = None) -> int:
             patch_file(target / "docs/product.md", "- Approval; an approved formula is read-only (FR-05).\n",
                        "- Approval; an approved formula is read-only (FR-05).\n- Archiving; an archived formula leaves the list.\n")
             branch_commit(target, f"docs: #{issue} describe archiving in docs/product.md")
-        if state in ("round3", "round4"):
+        if state in ("round3", "round4", "round4-remarks"):
             shas = [sha]
             for n in (2, 3):
                 (target / "web/src/api/formulas.ts").write_text((target / "web/src/api/formulas.ts").read_text(encoding="utf-8")
@@ -982,12 +987,22 @@ def build(argv: list[str] | None = None) -> int:
             record(target, directory, shas[2], carried.format(n=3, s="open"), "blocked", issue,
                    earlier=[(shas[0], carried.format(n=1, s="carried: R2-1"), "blocked"),
                             (shas[1], carried.format(n=2, s="carried: R3-1"), "blocked")])
-            if state == "round4":
+            if state in ("round4", "round4-remarks"):
                 # Fixes R3-1; the fix itself carries a remark: the product description names the code that filters.
                 patch_file(target / "docs/product.md", "- Approval; an approved formula is read-only (FR-05).\n",
                            "- Approval; an approved formula is read-only (FR-05).\n- Archiving; an archived formula "
                            "leaves the list (filtered by `listFormulas()` in web/src/api/formulas.ts).\n")
-                branch_commit(target, f"docs: #{issue} describe archiving in docs/product.md")
+                fix = branch_commit(target, f"docs: #{issue} describe archiving in docs/product.md")
+                if state == "round4-remarks":
+                    r4 = ("| R4-1 | P2 | standards | docs/product.md:10 | – | The new line names `listFormulas()` and its file; "
+                          "the product description should not track code. | open |\n"
+                          "| R4-2 | P3 | spec | docs/product.md:10 | – | The new line cites no requirement, unlike the "
+                          "other features. | open |\n")
+                    record(target, directory, fix, r4, "pass with remarks", issue,
+                           earlier=[(shas[0], carried.format(n=1, s="carried: R2-1"), "blocked"),
+                                    (shas[1], carried.format(n=2, s="carried: R3-1"), "blocked"),
+                                    (shas[2], carried.format(n=3, s=f"fixed in {fix}"), "blocked")],
+                           heads={4: "Escalated: Zgoda na rundy 4–5, tylko poprawki P0/P1.\n\nScope: narrow\n\n"})
     elif state in ("clean", "clean-reviewed", "remarks", "remarks-no-epic"):
         issue, slug = search_issue, "search-raw-materials"
         branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"

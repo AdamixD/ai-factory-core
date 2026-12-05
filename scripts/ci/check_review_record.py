@@ -376,7 +376,7 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
             else:
                 if fixed or carried:
                     problems.append(f"{where}: {f.ident}: '{f.status}' in the last round; a fix after the last round needs a new round")
-                elif f.status == "open" and f.severity in ("P0", "P1", "P2"):
+                elif f.status == "open" and f.severity in ("P0", "P1", "P2") and not (f.severity == "P2" and r.number > NARROW_AFTER):
                     hint = ("fix it and review again, or record the maintainer's override" if f.severity in BLOCKING
                             else "fix it, defer it to an issue (deferred: #<issue>) or record an override")
                     problems.append(f"{where}: {f.ident}: open {f.severity} finding ({hint})")

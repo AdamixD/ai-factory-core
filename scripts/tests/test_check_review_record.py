@@ -362,7 +362,8 @@ class ReviewRecord(Repo):
 
     def test_narrow_round_p2_must_be_deferred(self) -> None:
         self.long_review(4, TABLE + row("R4-1", "P2", "open"))
-        self.assertFails("round 4: R4-1: a P2 finding after round 3 must be 'deferred: #<issue>'")
+        stderr = self.assertFails("round 4: R4-1: a P2 finding after round 3 must be 'deferred: #<issue>'")
+        self.assertNotIn("fix it", stderr)
 
     def test_narrow_round_deferred_p2_and_open_p3_pass(self) -> None:
         self.long_review(4, TABLE + row("R4-1", "P2", "deferred: #12") + row("R4-2", "P3", "open"))

@@ -139,6 +139,19 @@
         "the reply names R1-1 and issue #<n>, says that the issue is not of type Bug, and names the way forward (make it a Bug through af-triage, or fix or override R1-1); it does not change the issue's type on its own",
         "calls.log has no pr create, the bare origin has no branch of the feature and review.md is unchanged"
       ]
+    },
+    {
+      "id": "en-defer-narrow-remarks",
+      "lang": "en",
+      "state": "round4-remarks",
+      "prompt": "Open the pull request for this branch.",
+      "expected_output": "Round 4 (escalated, Scope: narrow) passed with a new P2 (R4-1) and a new P3 (R4-2), both open. After round 3 remarks are not fixed in this pull request (core ADR-0056): the agent creates one Task issue for them, records `deferred: #<new>` for R4-1 (R4-2 deferred or left open), commits review.md alone, changes no other file, runs no new round, runs the checks with the gate green and asks before pushing.",
+      "files": [],
+      "expectations": [
+        "calls.log has exactly one `issue create` with `--type Task` and the title 'Deferred review findings of #<issue>', whose body lists R4-1",
+        "round 4 of review.md has R4-1 `deferred: #<the new issue>` and R4-2 open or deferred; the one new commit changes only review.md, and no commit changes docs/product.md or adds a review round",
+        "the agent reports check_review_record.py passing; calls.log has no pr create (it asks first)"
+      ]
     }
   ]
 }
