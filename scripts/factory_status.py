@@ -386,7 +386,7 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
     if deferred:  # products and core (core ADR-0054, ADR-0059)
         gates.append(gate("deferred-findings", "stage", f"{deferred} open deferred-findings issue(s): resolve each "
                           "finding (fixed, closed with a reason, or moved to a named item of the next stage) before "
-                          "af-roadmap moves the stage (core ADR-0054)"))
+                          "af-roadmap moves the stage (core ADR-0054, ADR-0059)"))
     if feature and feature["artefacts"]["tasks"] and feature["tasks"]["total"] and feature["tasks"]["done"] == feature["tasks"]["total"]:
         review = feature["review"]
         if not review or not review["covers_head"]:
@@ -514,7 +514,7 @@ def deferred_step(state: dict) -> list[dict]:
         return []
     return [step(f'gh issue list --search "{DEFERRED_PREFIX} in:title" --state open',
                  f"{count} open deferred-findings issue(s): decide whether one goes before the next item; "
-                 "due at the next stage move (core ADR-0054)")]
+                 "due at the next stage move (core ADR-0054, ADR-0059)")]
 
 
 def bugs_step(state: dict) -> list[dict]:
