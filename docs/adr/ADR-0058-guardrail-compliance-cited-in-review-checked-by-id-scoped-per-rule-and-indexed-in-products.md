@@ -78,7 +78,8 @@ outgrows it.
 - **Coverage evidence (#167).** A check covers a `MUST` when a CI step or test named
   with the ID verifies the effective tool configuration or the behaviour (for
   example `eslint --print-config`, the ruff settings, a logger test); a comment with
-  the ID is not evidence. The rule sentence states what the check catches; the rest
+  the ID is not evidence, which narrows ADR-0016's example of a check citing a rule
+  (``# GR-LOG-001``). The rule sentence states what the check catches; the rest
   of the intent stays in the rationale for review. #167 also decides between a
   logger in the React template and a narrower scope for GR-LOG-001..003.
 - **Per-rule scope.** The note uses the selector grammar of `generator/factory/scope.py`
