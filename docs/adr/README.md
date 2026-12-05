@@ -30,6 +30,7 @@ migrated later (F1.7); a migrated ADR names its `vault:ADR-NNNN` in "More Inform
 | vault:ADR-0024 | ADR-0048 |
 | vault:ADR-0025 | ADR-0049 |
 | vault:ADR-0026 | ADR-0047 |
+| vault:ADR-0027 | ADR-0055 |
 
 Product-scoped vault:ADR-0015 and vault:ADR-0020 stay summarised in ADR-0001 and
 move to product repositories.
@@ -92,3 +93,4 @@ move to product repositories.
 | [ADR-0052](ADR-0052-library-skills-absorbed-into-the-stack-skill-upstream-skills-only-as-an-eval-arm.md) | Library skills absorbed into the stack skill – upstream skills only as an eval arm | accepted |
 | [ADR-0053](ADR-0053-visual-baselines-before-the-review-round-rendered-in-ci-for-the-reviewed-head.md) | Visual baselines before the review round, rendered in CI for the reviewed head | accepted |
 | [ADR-0054](ADR-0054-deferred-review-findings-shown-by-the-router-and-due-at-the-stage-gate.md) | Deferred review findings shown by the router and due at the stage gate | accepted |
+| [ADR-0055](ADR-0055-postgresql-as-the-default-product-database.md) | PostgreSQL as the default product database | proposed |
