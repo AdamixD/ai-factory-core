@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the product roadmap `docs/roadmap.md` (CI `Roadmap`, FR-26, ADR-0025, ADR-0040).
+"""Check the roadmap `docs/roadmap.md` of a product or of core (CI `Roadmap`, FR-26, FR-31, ADR-0025, ADR-0040, ADR-0044).
 
 The format is owned by the `af-roadmap` skill (`references/roadmap-format.md`):
 a `## Stage` list (`- Current: <stage>`, `- Stages: <stage>, …`, `- Gate: …`,
@@ -8,9 +8,10 @@ a `## Stage` list (`- Current: <stage>`, `- Stages: <stage>, …`, `- Gate: …`
 and, once an epic is finished, an optional `## Done` with the same table.
 
 Errors:
-1. the Stage list is missing an item, `Stages` differs from the list for the
-   profile's `ui` (`web`: P0a, P0b, P1, P2, P3, P4, P5; `none`: P0a, P0b, P3, P4,
-   P5) or `Current` is not one of them;
+1. the Stage list is missing an item, `Stages` differs from the repository's list
+   (a product by its `ui` – `web`: P0a, P0b, P1, P2, P3, P4, P5; `none`: P0a, P0b,
+   P3, P4, P5; core, `kind: core`: KM2, KM3, KM3b, KM4, KM5, ADR-0044) or `Current`
+   is not one of them;
 2. a horizon section or its table header is missing, or a row is malformed (ID
    `E<n>`, `US-<nn>` or `T-<nn>`, unique; a known state; Issue `#<n>` or `–`);
 3. `After` names an unknown ID or the `after` links form a cycle;
@@ -26,8 +27,8 @@ Errors:
    not all are done; `dropped` and `deferred` items do not count;
 10. a row of `## Done` is neither `done` nor `dropped`.
 
-Without `docs/roadmap.md` the check passes (the plan is made at the P0 → P1 gate);
-in core (`kind: core`) it passes too: core's roadmap is a summary, not this format.
+Without `docs/roadmap.md` the check passes (a product makes its plan at the P0 → P1
+gate). Core's roadmap follows the same format and rules with core's stages.
 Exit code 0 = ok, 1 = errors. Standard library only; products run it with plain
 python3.
 """
@@ -49,6 +50,7 @@ COLUMNS = ("ID", "Item", "FR", "After", "State", "Issue", "Notes")
 STAGES = {
     "web": ("P0a", "P0b", "P1", "P2", "P3", "P4", "P5"),
     "none": ("P0a", "P0b", "P3", "P4", "P5"),
+    "core": ("KM2", "KM3", "KM3b", "KM4", "KM5"),  # core's milestones (ADR-0044)
 }
 STAGE_KEYS = ("Current", "Stages", "Gate", "Done when")
 STATES = ("planned", "ready", "in-progress", "done", "needs-clarification", "deferred", "dropped")
@@ -56,7 +58,7 @@ ITEM_ID = re.compile(r"E[1-9]\d*|US-\d{2,}|T-\d{2,}")
 EPIC_ID = re.compile(r"E[1-9]\d*")
 FR_ID = re.compile(r"FR-\d{2,}")
 ISSUE = re.compile(r"#[1-9]\d*")
-DECIDE_AT = re.compile(r"decide-at:\s*(P[0-9][a-z]?)")
+DECIDE_AT = re.compile(r"decide-at:\s*([A-Za-z0-9]+)")
 NONE = ("–", "-", "")
 
 
@@ -90,6 +92,19 @@ def profile_ui(root: Path) -> str:
     return "web"
 
 
+def is_core(root: Path) -> bool:
+    path = root / PROFILE
+    return path.is_file() and bool(re.search(r"^kind:\s*core\b", path.read_text(encoding="utf-8"), re.MULTILINE))
+
+
+def stage_list(root: Path) -> tuple[str, tuple[str, ...]]:
+    """(what decides the list, the stages): `kind: core` for core, else `ui: <web|none>`."""
+    if is_core(root):
+        return "kind: core", STAGES["core"]
+    ui = profile_ui(root)
+    return f"ui: {ui}", STAGES[ui]
+
+
 def sections(lines: list[str]) -> dict[str, list[tuple[int, str]]]:
     """Lines of each `## ` section by heading, with 1-based line numbers."""
     found: dict[str, list[tuple[int, str]]] = {}
@@ -103,7 +118,7 @@ def sections(lines: list[str]) -> dict[str, list[tuple[int, str]]]:
     return found
 
 
-def check_stage(body: list[tuple[int, str]] | None, expected: tuple[str, ...], ui: str) -> tuple[list[str], tuple[str, ...]]:
+def check_stage(body: list[tuple[int, str]] | None, expected: tuple[str, ...], basis: str) -> tuple[list[str], tuple[str, ...]]:
     if body is None:
         return [f"{ROADMAP}: missing section '## Stage'"], expected
     values: dict[str, tuple[int, str]] = {}
@@ -116,7 +131,7 @@ def check_stage(body: list[tuple[int, str]] | None, expected: tuple[str, ...], u
         number, text = values["Stages"]
         stages = tuple(part.strip() for part in text.split(","))
         if stages != expected:
-            errors.append(f"{ROADMAP}:{number}: Stages must be {', '.join(expected)} for ui: {ui}")
+            errors.append(f"{ROADMAP}:{number}: Stages must be {', '.join(expected)} for {basis}")
     if "Current" in values:
         number, text = values["Current"]
         if text not in expected:
@@ -280,14 +295,13 @@ def check_requirements(items: list[Item], rows: dict[str, str]) -> list[str]:
 
 
 def check(root: Path) -> list[str] | None:
-    """Errors, or None when the repository has no roadmap in this format yet."""
+    """Errors, or None when the repository has no roadmap yet."""
     path = root / ROADMAP
-    profile = root / PROFILE
-    if not path.is_file() or (profile.is_file() and re.search(r"^kind:\s*core\b", profile.read_text(encoding="utf-8"), re.MULTILINE)):
+    if not path.is_file():
         return None
-    ui = profile_ui(root)
+    basis, expected = stage_list(root)
     found = sections(path.read_text(encoding="utf-8").splitlines())
-    errors, stages = check_stage(found.get("Stage"), STAGES[ui], ui)
+    errors, stages = check_stage(found.get("Stage"), expected, basis)
     items, found_errors = parse_items(found)
     errors += found_errors
     errors += check_items(items, stages)
@@ -302,7 +316,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     errors = check(args.root)
     if errors is None:
-        print("[ok] Roadmap: no product roadmap")
+        print("[ok] Roadmap: no roadmap")
         return 0
     print(f"[{'FAIL' if errors else 'ok'}] Roadmap")
     for error in errors:

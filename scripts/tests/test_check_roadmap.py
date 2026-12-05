@@ -82,12 +82,48 @@ class Roadmap(RoadmapCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("[ok] Roadmap", result.stdout)
 
-    def test_absent_roadmap_and_core_pass(self) -> None:
-        self.assertIn("no product roadmap", self.run_check().stdout)
-        self.write("docs/roadmap.md", "# Roadmap – ai-factory-core\n\nA summary in another format.\n")
+    def test_absent_roadmap_passes(self) -> None:
+        self.assertIn("no roadmap", self.run_check().stdout)
         self.write(".factory/factory.yaml", "schema: 1\nkind: core\nui: none\n")
+        self.assertEqual(self.run_check().returncode, 0)
+
+    def core(self) -> None:
+        """Core's profile and stages (ADR-0044): KM2 … KM5 instead of P0a … P5."""
+        self.write(".factory/factory.yaml", "schema: 1\nproduct: ai-factory-core\nkind: core\nui: none\nstacks: []\n")
+        self.stages = "KM2, KM3, KM3b, KM4, KM5"
+        self.current = "KM2"
+
+    def test_core_roadmap_is_checked_with_core_stages(self) -> None:
+        self.core()
+        self.next[0] = "| E2 | Core v0.2.0 | FR-01, FR-02 | E1 | planned | – | vault: F2.11 |"
+        self.next.append("| US-03 | Later story of E2 | FR-02 | US-02 | planned | #9 | vault: F2.9 |")
+        self.roadmap()
         result = self.run_check()
         self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("[ok] Roadmap", result.stdout)
+
+    def test_core_with_product_stages_fails(self) -> None:
+        self.core()
+        self.stages, self.current = "P0a, P0b, P1, P2, P3, P4, P5", "P1"
+        self.assertFails("Stages must be KM2, KM3, KM3b, KM4, KM5 for kind: core", "Current 'P1' is not one of")
+
+    def test_core_summary_roadmap_fails(self) -> None:
+        self.core()
+        self.write("docs/roadmap.md", "# Roadmap – ai-factory-core\n\nA summary in another format.\n")
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("missing section '## Stage'", result.stdout)
+
+    def test_decide_at_takes_the_stages_of_the_repository(self) -> None:
+        self.next[0] = "| E3 | Gate in core | FR-02 | – | needs-clarification | – | which gate? decide-at: KM3 |"
+        self.next.append("| E2 | Acceptance | FR-01 | – | planned | – | – |")
+        self.assertFails("needs-clarification needs 'decide-at: <stage>' (P0a, P0b, P1")
+        self.core()
+        self.roadmap()
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.next[0] = self.next[0].replace("KM3", "P3")
+        self.assertFails("needs-clarification needs 'decide-at: <stage>' (KM2, KM3")
 
     def test_ready_with_unfinished_dependency(self) -> None:
         self.now[1] = self.now[1].replace("| done |", "| in-progress |")
