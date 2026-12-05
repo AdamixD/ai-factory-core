@@ -98,3 +98,4 @@ move to product repositories.
 | [ADR-0057](ADR-0057-secret-leaks-push-protection-before-the-ci-check.md) | Secret leaks – push protection on public repositories ahead of a CI check that cites GR-SEC-001 and GR-SEC-002 | accepted |
 | [ADR-0058](ADR-0058-guardrail-compliance-cited-in-review-checked-by-id-scoped-per-rule-and-indexed-in-products.md) | Guardrail compliance – cited in review, checked by ID, scoped per rule and indexed in products | accepted |
 | [ADR-0059](ADR-0059-deferred-findings-gate-at-core-stage-moves.md) | Deferred-findings gate at core's stage moves | accepted |
+| [ADR-0060](ADR-0060-release-versioning-with-git-cliff-a-release-prep-pull-request-and-notes-in-the-tag-and-the-github-release.md) | Release versioning with git-cliff, a release-prep pull request, and the notes in the tag and the GitHub Release | proposed |
