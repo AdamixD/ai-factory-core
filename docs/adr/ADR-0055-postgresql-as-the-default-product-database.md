@@ -14,9 +14,9 @@ PostgreSQL is already assumed in core, but no ADR decides it:
   model, and core CI `Data model` applies it to `postgres:16.16` pinned by digest
   (`docs/tech.md`, FR-28);
 - ADR-0039 compares the schema after migrations with `schema.sql` on an empty PostgreSQL;
-- ADR-0047 puts a `compose` file in the common glue of a product with a backend stack;
-  the ORM, the migration tool and their checks are chosen when the `fastapi` stack
-  package (ADR-0048) is built.
+- ADR-0047 switches on a `compose` file in the common glue when a product has both `ui`
+  and `api`; the ORM, the migration tool and their checks are chosen when the `fastapi`
+  stack package (ADR-0048) is built.
 
 No product runs a database yet. The pilot product formula-maker is a prototype on mocks,
 and its CI `Data model` runs only `--check` on the logical model. Its backend (P4) will be
