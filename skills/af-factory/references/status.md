@@ -13,7 +13,7 @@ its definition, and a change of meaning bumps `schema`.
 | Key | Value |
 |---|---|
 | `schema` | `1` |
-| `profile` | `kind` (`core` \| `product`), `product`, `ui` (`none` \| `web`), `stacks` (list) from `.factory/factory.yaml` |
+| `profile` | `kind` (`core` \| `product`), `product`, `ui` (`none` \| `web`; `web` when the line is missing or unknown, as CI `Roadmap` reads it), `stacks` (list) from `.factory/factory.yaml` |
 | `stage` | `current` (`P0a` … `P5` in a product, `KM2` … `KM5` in core, or `null`), `gate`, `done_when` from Stage of `docs/roadmap.md`; `reason` when `current` is `null` (`no docs/roadmap.md`, an invalid Current) |
 | `roadmap` | `present`; `errors` (the messages of `check_roadmap.py`); `ready` (Now's user stories and tasks in state `ready`, never the epic: `id`, `issue` number or `null`); `epic` (Now's epic row, the current epic: `id`, `issue` number or `null`, `state`; `null` when Now has none or several); `due` (`needs-clarification` items whose `decide-at` stage is at or before Current: `id`, `decide_at`) |
 | `sources` | `registered` (rows of `docs/sources/README.md`), `incoming` (paths under `docs/sources/incoming/`); `null` in core |

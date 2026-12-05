@@ -114,6 +114,15 @@ class Roadmap(RoadmapCase):
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn("missing section '## Stage'", result.stdout)
 
+    def test_unknown_or_missing_ui_takes_the_web_stages(self) -> None:
+        for profile in ("schema: 1\nkind: product\nui: core\n", "schema: 1\nkind: product\n"):
+            self.write(".factory/factory.yaml", profile)
+            self.roadmap()
+            result = self.run_check()
+            self.assertEqual(result.returncode, 0, result.stdout)
+        self.stages = "KM2, KM3, KM3b, KM4, KM5"
+        self.assertFails("Stages must be P0a, P0b, P1, P2, P3, P4, P5 for ui: web")
+
     def test_decide_at_takes_the_stages_of_the_repository(self) -> None:
         self.next[0] = "| E3 | Gate in core | FR-02 | – | needs-clarification | – | which gate? decide-at: KM3 |"
         self.next.append("| E2 | Acceptance | FR-01 | – | planned | – | – |")

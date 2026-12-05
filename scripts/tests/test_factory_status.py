@@ -379,6 +379,33 @@ class ProductWithoutFeature(Base):
         self.assertEqual(state["branch"]["uncommitted"], 1)
 
 
+class ProfileUi(Base):
+    """`ui` is read as CI Roadmap reads it: `web` when the line is missing or unknown (spec 184, R2-1)."""
+
+    def check_ui(self, line: str) -> None:
+        self.p1()
+        self.write(".factory/factory.yaml", f"schema: 1\nproduct: demo\nkind: product\n{line}stacks: [react]\n")
+        self.commit("profile")
+        state = self.state()
+        self.assertEqual(state["profile"]["ui"], "web")
+        self.assertEqual((state["stage"]["current"], state["stage"]["reason"]), ("P1", None))
+        self.assertEqual(state["roadmap"]["errors"], [])
+
+    def test_missing_ui_is_web(self) -> None:
+        self.check_ui("")
+
+    def test_unknown_ui_is_web(self) -> None:
+        self.check_ui("ui: core\n")
+
+    def test_ui_none_keeps_its_stages(self) -> None:
+        self.p1()
+        self.write(".factory/factory.yaml", PROFILE.format(kind="product", ui="none", stacks="[]"))
+        self.commit("profile")
+        state = self.state()
+        self.assertEqual(state["profile"]["ui"], "none")
+        self.assertEqual(state["stage"]["reason"], "Current 'P1' is not a stage of ui: none")
+
+
 class CoreIssueGates(Base):
     """In core both issue gates run: the type, and the parent of a Now item (core ADR-0044)."""
 
