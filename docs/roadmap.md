@@ -16,38 +16,40 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
 | E2 | Core v0.1.0: core runs its own process | FR-31 | E1 | in-progress | #182 | vault: KM2 |
-| US-01 | Core roadmap in the repository with core's stages (ADR-0044) | FR-31 | – | in-progress | #184 | vault: F1.21 |
-| T-02 | Decide the deferred-findings gate at core's stage moves (ADR amending ADR-0054) | – | US-01 | planned | #190 | – |
-| T-01 | Release `v0.1.0`: `develop` into `main` through the merge train and an annotated tag | – | US-01, T-02 | planned | – | vault: F1.13 |
+| US-01 | Core roadmap in the repository with core's stages (ADR-0044) | FR-31 | – | done | #184 | vault: F1.21 |
+| T-02 | Decide the deferred-findings gate at core's stage moves (ADR amending ADR-0054) | – | US-01 | ready | #190 | – |
+| T-01 | Release `v0.1.0`: `develop` into `main` through the merge train and an annotated tag | – | US-01, T-02 | planned | #192 | vault: F1.13 |
+| T-13 | Refresh core's roadmap after US-01: issues of the migrated items and US-16 | – | US-01 | in-progress | #206 | – |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E3 | Core v0.2.0: stacks as building blocks, products receive core by sync pull request | FR-02, FR-03, FR-07, FR-08, FR-09, FR-11, FR-13, FR-20, FR-23, FR-24, FR-29, FR-30 | E2 | planned | #183 | vault: KM3 |
-| US-02 | Stacks as building blocks in the generator: the profile derived from `stacks:`, `provides:`, the common glue (ADR-0047) | FR-11, FR-13 | – | planned | – | vault: F2.9 |
-| US-03 | Add a stack to an existing product: `stacks:`, its directory, workflow and common glue, `factory.lock` | FR-11 | US-02, US-04 | planned | – | vault: F2.12 |
+| E3 | Core v0.2.0: stacks as building blocks, products receive core by sync pull request | FR-02, FR-03, FR-07, FR-08, FR-09, FR-11, FR-13, FR-20, FR-23, FR-24, FR-29, FR-30, FR-31 | E2 | planned | #183 | vault: KM3 |
+| US-02 | Stacks as building blocks in the generator: the profile derived from `stacks:`, `provides:`, the common glue (ADR-0047) | FR-11, FR-13 | – | planned | #193 | vault: F2.9 |
+| US-03 | Add a stack to an existing product: `stacks:`, its directory, workflow and common glue, `factory.lock` | FR-11 | US-02, US-04 | planned | #194 | vault: F2.12 |
 | T-04 | MUST coverage evidence per stack and the amendment of constitution principle VI (ADR-0058) | – | – | planned | #167 | vault: F2.1a |
-| US-04 | Stack package `fastapi` without domain: template, sections, managed workflow, data layer, contract gates (ADR-0048, ADR-0050, ADR-0055) | FR-02 | US-02, T-04 | planned | – | vault: F2.1a |
-| US-05 | Stack `fastapi` after P3: invariant vectors in pytest, decimal type, generated web client, common glue for `[react, fastapi]` | FR-29 | US-04 | planned | – | vault: F2.1b |
+| US-04 | Stack package `fastapi` without domain: template, sections, managed workflow, data layer, contract gates (ADR-0048, ADR-0050, ADR-0055) | FR-02 | US-02, T-04 | planned | #195 | vault: F2.1a |
+| US-05 | Stack `fastapi` after P3: invariant vectors in pytest, decimal type, generated web client, common glue for `[react, fastapi]` | FR-29 | US-04 | planned | #196 | vault: F2.1b |
 | US-06 | Review cites and weighs `GR-` guardrail rules (ADR-0058) | FR-30 | – | planned | #185 | vault: F1.21 |
 | US-08 | Per-rule scope of guardrail rules in the generator (ADR-0058) | FR-03 | – | planned | #186 | vault: F1.21 |
 | US-09 | Generated policies index `.factory/policies.md` in products (ADR-0058) | FR-03 | US-08 | planned | #187 | vault: F1.21 |
 | US-07 | CI `Review record` rejects unknown `GR-` IDs in Cites (ADR-0058) | FR-30 | US-09 | planned | #188 | vault: F1.21 |
 | T-03 | `policies/README.md`: guardrails explained for people and agents (ADR-0058) | – | – | planned | #189 | vault: F1.21 |
+| US-16 | `af-roadmap` makes an item ready only when its context is in the repository | FR-31 | – | planned | #205 | – |
 | T-05 | Visual baselines current before a review round with the `ui` axis (ADR-0053) | FR-24 | – | planned | #144 | vault: F2.10 |
-| US-10 | Rest of the UI skill set on stack `react`, motion included | FR-20, FR-23 | – | planned | – | vault: F2.2 |
+| US-10 | Rest of the UI skill set on stack `react`, motion included | FR-20, FR-23 | – | planned | #197 | vault: F2.2 |
 | T-06 | Neutral example in the catalogue showcase popover | FR-20 | – | planned | #147 | – |
 | US-11 | Data table: short-table selection with a maximum number of rows | FR-20 | – | planned | #151 | – |
-| US-12 | Release versioning: the annotated tag `vX.Y.Z` made in the merge train's release | FR-07 | – | planned | – | vault: F2.6 |
-| US-13 | Sync pull requests from core tags to products (ADR-0021) | FR-07 | US-12 | planned | – | vault: F2.3 |
-| US-14 | Dashboard v0 and a Mermaid graph with IDs | FR-08, FR-09 | – | needs-clarification | – | scope of v0 (Pages for a private repository, graph tool) open; decide-at: KM3; vault: F2.4 |
-| US-15 | Authentication and authorisation on OIDC, split into parts at its start (ADR-0045, ADR-0049) | – | US-04 | planned | – | vault: F2.7 |
+| US-12 | Release versioning: the annotated tag `vX.Y.Z` made in the merge train's release | FR-07 | – | planned | #198 | vault: F2.6 |
+| US-13 | Sync pull requests from core tags to products (ADR-0021) | FR-07 | US-12 | planned | #199 | vault: F2.3 |
+| US-14 | Dashboard v0 and a Mermaid graph with IDs | FR-08, FR-09 | – | needs-clarification | #200 | scope of v0 (Pages for a private repository, graph tool) open; decide-at: KM3; vault: F2.4 |
+| US-15 | Authentication and authorisation on OIDC, split into parts at its start (ADR-0045, ADR-0049) | – | US-04 | planned | #201 | vault: F2.7 |
 | T-07 | Decide CI hosting and cost for private repositories | – | – | planned | #135 | vault: F2.8 |
-| T-08 | Implement the CI hosting decision: runner, slimmer CI, visibility of the pilot repositories | – | T-07 | planned | – | vault: F2.13 |
+| T-08 | Implement the CI hosting decision: runner, slimmer CI, visibility of the pilot repositories | – | T-07 | planned | #202 | vault: F2.13 |
 | T-09 | Skip the end-to-end work of the `react` Web job for documentation-only changes | – | – | planned | #164 | vault: F2.13 |
 | T-10 | Bootstrap runbook: repository visibility per ADR-0046 | – | – | planned | #127 | – |
-| T-11 | Process fixes from the PoC-readiness review: one module of process rules, `hotfix/` in the train, sync branch name, ADR and FR hygiene | – | – | planned | – | vault: F1.20 |
-| T-12 | Release `v0.2.0` | – | US-02, US-03, T-04, US-04, US-05, US-06, US-07, US-08, US-09, T-03, T-05, US-10, US-12, US-13, US-14, US-15, T-07, T-08, T-11 | planned | – | vault: F2.11 |
+| T-11 | Process fixes from the PoC-readiness review: one module of process rules, `hotfix/` in the train, sync branch name, ADR and FR hygiene | – | – | planned | #203 | vault: F1.20 |
+| T-12 | Release `v0.2.0` | – | US-02, US-03, T-04, US-04, US-05, US-06, US-07, US-08, US-09, T-03, T-05, US-10, US-12, US-13, US-14, US-15, US-16, T-07, T-08, T-11 | planned | #204 | vault: F2.11 |
 
 ## Later
 | ID | Item | FR | After | State | Issue | Notes |
