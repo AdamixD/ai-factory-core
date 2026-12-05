@@ -26,11 +26,16 @@ the prototype acceptance and were fixed in the product's T-03 (its #46):
   list filter "W toku".
 
 Both are delivered behaviour that a user sees as broken. Neither was graded as
-such: `skills/af-code-review/references/axis-ui.md` caps findings from the
-patterns and heuristics (step 5) and from the Vercel guidelines (step 6) at P2,
-and the severity table of `af-code-review` names a MUST rule or an acceptance
-criterion, not the behaviour. A P2 may be deferred (ADR-0041), so both reached
-the stage gate (ADR-0054) instead of being fixed in their pull requests.
+such, for two reasons:
+- R7-1 came from a pattern. `skills/af-code-review/references/axis-ui.md` caps
+  findings from the patterns and heuristics (step 5) and from the Vercel
+  guidelines (step 6) at P2.
+- R3-3 also cited UX-FILTER-02, so steps 1–2 already allowed P1. It was
+  misgraded rather than capped.
+
+The rules grade a finding by the rule it cites, not by what the user sees. A P2
+may be deferred (ADR-0041), so both reached the stage gate (ADR-0054) instead of
+being fixed in their pull requests.
 
 **More than three rounds.** The limit was passed in 4 of 13 reviewed pull
 requests: `014` took 8 rounds with 5 `Escalated:` lines, `006` and `011` took
@@ -95,10 +100,14 @@ This ADR refines ADR-0041 (statuses, rounds, gate) and the severities of
   at the stage gate stays as ADR-0054 describes it ("moved to #N").
 
 ### Narrow rounds after the third
-- **Escalation.** When round 3 is `blocked`, `af-code-review` stops and asks the
-  maintainer as in ADR-0041. A yes to another round allows narrow rounds up to
-  round 5: round 4 carries `Escalated:`, round 5 needs no new one. Every round
-  after the fifth needs its own `Escalated:`.
+- **After round 3.** Whatever round 3's verdict, the author commits only fixes
+  of open P0 and P1 findings. Remaining P2 and P3 findings are deferred, not
+  fixed, so a passing round 3 ends the review.
+- **Escalation.** A round 4 runs only when round 3 is `blocked`, or when a
+  commit after a passing round 3 still changes more than the record (ADR-0030).
+  In both cases `af-code-review` stops and asks the maintainer, as in ADR-0041.
+  A yes allows narrow rounds up to round 5: round 4 carries `Escalated:`, round 5
+  needs no new one. Every round after the fifth needs its own `Escalated:`.
 - **Scope.** Every round after the third is narrow and records `Scope: narrow`.
   It reviews the delta from the previous round's SHA, with the previous
   findings, as ADR-0041 states. In addition:
@@ -106,8 +115,8 @@ This ADR refines ADR-0041 (statuses, rounds, gate) and the severities of
     (ADR-0041);
   - a new P2 or P3 finding is not fixed in this pull request: it ends as
     `deferred: #<issue>` (or, for a P3, `open`);
-  - from round 4 on, the author commits only fixes of P0 and P1 findings, so a
-    passing narrow round ends the review without a confirming round.
+  - a passing narrow round ends the review without a confirming round, since
+    no remark is fixed after round 3.
 - **Axes.** As for any round after the first (ADR-0041): `spec`, `standards`
   and the axes the delta's file classes require.
 
@@ -154,7 +163,7 @@ network). `af-pr` checks that every `bug:` issue exists and has the type Bug.
 - The implementing feature updates `af-code-review` (the severity table and
   `references/axis-ui.md` steps 5 and 6, rounds, statuses),
   `references/review-record.md`, `af-pr`, `check_review_record.py` and
-  `review_summary.py`. It checks FR-19 through `af-requirements`.
+  `review_summary.py`. It updates FR-25 through `af-requirements`.
 - The next product pilot (vault task F3.2) counts rounds per pull request,
   escalations, and deferred findings that come back as defects.
 
@@ -186,7 +195,8 @@ network). `af-pr` checks that every `bug:` issue exists and has the type Bug.
 - Refines ADR-0041 (statuses, rounds, gate) and the severities of
   `af-code-review` (ADR-0030, ADR-0037). Supersedes neither. Consistent with
   ADR-0054 (the stage gate stays).
-- Cites ADR-0010, ADR-0034, ADR-0040, FR-19.
+- Cites ADR-0010, ADR-0034, ADR-0040, FR-25.
 - Issue #165 (this decision). Evidence from the formula-maker pilot metrics
-  (vault task F1.11, 2026-12-05). The maintainer chose every option above in a
-  grilling session on 2026-12-05.
+  (vault task F1.11, 2026-12-05). In a grilling session on 2026-12-05 the
+  maintainer chose option 1 and answered each of its questions as the pull
+  request records them.
