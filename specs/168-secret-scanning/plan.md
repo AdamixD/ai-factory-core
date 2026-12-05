@@ -66,10 +66,13 @@ product bootstrap runbook turns on push protection for a public repository; ADR-
    - checkout with `fetch-depth: 0`;
    - install: `curl -fsSL` the release tarball to `$RUNNER_TEMP`, `sha256sum -c`, extract the
      binary;
-   - "No secret in the commits of this event (GR-SEC-001, ADR-0057)": range from
-     `github.event_name` through `env:` (`BASE_SHA`, `HEAD_SHA`, `BEFORE`); scan; on a finding
-     print `::error::GR-SEC-001 – a secret value is committed: revoke and rotate it first
-     (GR-SEC-003), then remove it from the branch` and fail;
+   - "No secret in the commits of this event (GR-SEC-001)": `bash scripts/ci/scan_secrets.sh`
+     (managed into products) with `GITLEAKS`, `EVENT`, `BASE_SHA`, `HEAD_SHA` and `BEFORE` in
+     `env:`; the script chooses the range, scans, and on a finding prints
+     `::error::GR-SEC-001 – a secret value is committed: revoke and rotate it first
+     (GR-SEC-003), then remove it from the branch` and fails. `scripts/tests/test_scan_secrets.sh`
+     tests the range of every event with a stub in place of gitleaks (review R1-1); the job
+     `Shell scripts` runs it and ShellCheck covers the script;
    - "The scan catches a committed key (self-test)": the temporary repository of the
      Technical Context; fail when the scan passes or when the key appears in its output;
    - "Only .env.example is committed (GR-SEC-002)": `python3 scripts/ci/check_env_files.py`.

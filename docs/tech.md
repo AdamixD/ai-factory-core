@@ -12,7 +12,7 @@
 | Scripts and CI checks | Python 3.11+ standard library | `scripts/ci/` |
 | Generator `factory sync` | Python 3.11+, PyYAML 6.0.4, skills-ref 0.1.1, declared inline (PEP 723), run with `uv run` | `generator/`; ADR-0020 |
 | CI | GitHub Actions | actions pinned by commit SHA |
-| Secret scanning | gitleaks 8.30.1 (MIT) release binary in CI `Secrets` (core and products), `scripts/ci/check_env_files.py` (standard library); GitHub secret scanning with push protection on public repositories | GR-SEC-001, GR-SEC-002; ADR-0057; pin below |
+| Secret scanning | gitleaks 8.30.1 (MIT) release binary in CI `Secrets` (core and products) through `scripts/ci/scan_secrets.sh` (the scanned range per event), `scripts/ci/check_env_files.py` (standard library); GitHub secret scanning with push protection on public repositories | GR-SEC-001, GR-SEC-002; ADR-0057; pin below |
 | Tracker | GitHub Issues | branch names use issue numbers |
 | Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-10; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |

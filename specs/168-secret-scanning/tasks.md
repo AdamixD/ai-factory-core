@@ -21,7 +21,7 @@
 
 **Independent test**: the job's bash run locally finds nothing on the branch and finds the assembled key in the self-test repository without printing it.
 
-- [x] T005 [US1] `.github/workflows/ci.yml`: job `Secrets` – install with checksum, scan of the event's range, self-test, the `.env` check (spec FR-001, FR-002, FR-003, FR-006; plan decision 3)
+- [x] T005 [US1] `.github/workflows/ci.yml`: job `Secrets` – install with checksum, scan of the event's range through `scripts/ci/scan_secrets.sh` (tested by `scripts/tests/test_scan_secrets.sh`, review R1-1), self-test, the `.env` check (spec FR-001, FR-002, FR-003, FR-006; plan decision 3)
 
 ## Phase 5: User Story 3 – A new product is protected from its first commit (P2)
 

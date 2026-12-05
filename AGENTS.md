@@ -123,4 +123,5 @@ bash scripts/tests/test_create_feature_branch.sh
 bash scripts/tests/test_check_commits.sh
 bash scripts/tests/test_check_spec_artifacts.sh
 bash scripts/tests/test_merge_pr_body.sh
+bash scripts/tests/test_scan_secrets.sh
 ```

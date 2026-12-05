@@ -38,25 +38,12 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
       - name: No secret in the commits of this event (GR-SEC-001)
         env:
+          GITLEAKS: ${{ runner.temp }}/gitleaks
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BEFORE: ${{ github.event.before }}
-        run: |
-          # pull request: its commits; push: the pushed commits; a new branch or a manual run: the whole history
-          range=""
-          if [ "$EVENT" = pull_request ]; then
-            range="$BASE_SHA..$HEAD_SHA"
-          elif [ "$EVENT" = push ] && [[ ! "$BEFORE" =~ ^0*$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            range="$BEFORE..$GITHUB_SHA"
-          fi
-          args=()
-          if [ -n "$range" ]; then args=(--log-opts="$range"); fi
-          echo "Scanning ${range:-the whole history}."
-          if ! "$RUNNER_TEMP/gitleaks" git --no-banner --no-color --redact --verbose "${args[@]}" .; then
-            echo "::error::GR-SEC-001 – a secret value is committed: revoke and rotate it first (GR-SEC-003), then remove it from the branch"
-            exit 1
-          fi
+        run: bash scripts/ci/scan_secrets.sh
       - name: The scan catches a committed key and does not print it (self-test, spec 168)
         run: |
           repo="$RUNNER_TEMP/leak"
@@ -253,6 +240,7 @@ jobs:
           python3 scripts/ci/check_roadmap.py
           # secrets (GR-SEC-001/002, ADR-0057): the job, and .env ignored from the first commit
           grep -q 'name: Secrets' .github/workflows/ci.yml && grep -q 'GITLEAKS_SHA256' .github/workflows/ci.yml
+          test -x scripts/ci/scan_secrets.sh
           python3 scripts/ci/check_env_files.py
           python3 scripts/ci/check_contract.py --base develop
           # invariant vectors (FR-29): the managed schema, the README and the check in the Contract job
@@ -447,7 +435,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: ShellCheck
-        run: shellcheck scripts/merge-pr.sh scripts/update-pr-branch.sh scripts/speckit-python scripts/hooks/pre-push scripts/tests/*.sh speckit/extensions/*/scripts/bash/*.sh
+        run: shellcheck scripts/merge-pr.sh scripts/update-pr-branch.sh scripts/ci/scan_secrets.sh scripts/speckit-python scripts/hooks/pre-push scripts/tests/*.sh speckit/extensions/*/scripts/bash/*.sh
       - name: Pre-push hook rejects pushes to main and develop
         run: bash scripts/tests/test_pre_push.sh
       - name: Local branch update keeps parallel register appends (ADR-0003)
@@ -462,3 +450,5 @@ jobs:
         run: bash scripts/tests/test_merge_pr_body.sh
       - name: Merge train counts the latest run of each check (ADR-0041)
         run: bash scripts/tests/test_checks_state.sh
+      - name: Secret scan range for each event (GR-SEC-001, ADR-0057)
+        run: bash scripts/tests/test_scan_secrets.sh

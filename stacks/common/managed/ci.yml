@@ -40,25 +40,12 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
       - name: No secret in the commits of this event (GR-SEC-001)
         env:
+          GITLEAKS: ${{ runner.temp }}/gitleaks
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BEFORE: ${{ github.event.before }}
-        run: |
-          # pull request: its commits; push: the pushed commits; a new branch or a manual run: the whole history
-          range=""
-          if [ "$EVENT" = pull_request ]; then
-            range="$BASE_SHA..$HEAD_SHA"
-          elif [ "$EVENT" = push ] && [[ ! "$BEFORE" =~ ^0*$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            range="$BEFORE..$GITHUB_SHA"
-          fi
-          args=()
-          if [ -n "$range" ]; then args=(--log-opts="$range"); fi
-          echo "Scanning ${range:-the whole history}."
-          if ! "$RUNNER_TEMP/gitleaks" git --no-banner --no-color --redact --verbose "${args[@]}" .; then
-            echo "::error::GR-SEC-001 – a secret value is committed: revoke and rotate it first (GR-SEC-003), then remove it from the branch"
-            exit 1
-          fi
+        run: bash scripts/ci/scan_secrets.sh
       - name: Only .env.example is committed (GR-SEC-002)
         run: python3 scripts/ci/check_env_files.py
 

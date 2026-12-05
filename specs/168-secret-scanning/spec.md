@@ -39,8 +39,8 @@ constitution VI, `policies/secrets/POLICY.md`.
   core's own ignore `.env*` except `.env.example`.
 - Q: Which variable names look like a secret? → A: Names that contain, case-insensitively,
   `password`, `passwd`, `secret`, `token`, `api_key`, `apikey`, `authorization`, `cookie`,
-  `credential` or `dsn`, or have `key` as a whole part between underscores (`STRIPE_KEY`, not
-  `MONKEY`): the list of GR-LOG-003 plus the usual key, credential and connection-string names.
+  `credential` or `dsn`, or have `key` as a whole part between `_`, `-` or `.` (`STRIPE_KEY`,
+  not `MONKEY`): the list of GR-LOG-003 plus the usual key, credential and connection-string names.
   Other variables (`PORT=8000`) may keep a default value.
 - Q: Does this need an ADR? → A: Yes, a short new one (ADR-0057, `proposed`): push protection
   on public repositories as a layer before the CI check, and gitleaks as the CI check of
@@ -158,7 +158,7 @@ its own secrets check.
   ignored, or (c) a tracked `.env.example` assigns a non-empty value that is not a
   `<placeholder>` to a variable whose name looks like a secret (Clarifications: the listed
   words anywhere in the name, case-insensitively, or `key` as a whole part between
-  underscores). Messages name the file, the line and the variable, never the value.
+  `_`, `-` or `.`). Messages name the file, the line and the variable, never the value.
 - **FR-005**: `scripts/tests/` MUST test every condition of FR-004, the allowed cases of
   User Story 2 scenario 4 and the edge cases, on temporary repositories.
 - **FR-006**: The job `Secrets` MUST run the `.env` script after the scan, and core MUST pass
@@ -174,7 +174,8 @@ its own secrets check.
   script, and that the script passes in it.
 - **FR-010**: The product bootstrap runbook (`stacks/common/template/docs/runbooks/bootstrap.md`)
   MUST enable secret scanning and push protection for
-  a public product repository; a private repository records its choice (ADR-0046).
+  a public product repository and MUST state that a private repository on GitHub Free has
+  neither, so the CI job `Secrets` is its only check (ADR-0046).
 - **FR-011**: A new ADR-0057 (`proposed`) MUST record push protection as a layer before the CI
   check on public repositories and the CI check of GR-SEC-001/002; `docs/tech.md` MUST pin
   gitleaks (version, checksum, source); `docs/structure.md` and `AGENTS.md` (Checks) MUST name

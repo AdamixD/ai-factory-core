@@ -42,7 +42,8 @@ push protection stops a known key before it becomes public.
 
 - **Layer before CI.** Every public repository of the factory has secret scanning and push
   protection enabled: core since 2026-12-05, a new public product in its bootstrap runbook. A
-  private repository records its visibility choice; on GitHub Free it has only the CI check.
+  private repository on GitHub Free has neither, so the CI check is its only layer; the
+  bootstrap runbook says so.
   This adds a platform layer in front of L5 of ADR-0010; the six layers stay as they are.
 - **CI check (L5).** The job `Secrets`, in core CI and in the managed product CI, scans the
   commits of the event with gitleaks (release binary pinned by version and SHA-256 in
