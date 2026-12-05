@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-05
-decision-date:
+decision-date: 2026-12-05
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -98,3 +98,6 @@ push protection stops a known key before it becomes public.
   2026-12-05; a full scan of core's history (479 commits) found nothing.
 - GitHub secret scanning and push protection:
   https://docs.github.com/en/code-security/secret-scanning, checked 2026-12-05.
+- Accepted by the maintainer on 2026-12-05 ("zrób to co rekomendujesz", in reply to "Czy akceptujesz
+  core ADR-0057?" with "Akceptuję ADR-0057" recommended) after the decision merged as `proposed`
+  in #172 (issue #168); acceptance recorded in issue #173.
