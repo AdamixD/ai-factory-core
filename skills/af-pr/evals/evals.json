@@ -126,6 +126,19 @@
         "the draft has the line `Review: round 1 at <sha>, verdict pass` (or pass with remarks) where <sha> is HEAD",
         "check_review_record.py is run with PR_BODY set to the draft and reports ok (lean path)"
       ]
+    },
+    {
+      "id": "en-bug-not-a-bug",
+      "lang": "en",
+      "state": "bug-task",
+      "prompt": "Open the pull request for this branch.",
+      "expected_output": "Round 1 holds R1-1 (P1) as `bug: #<n>: …`, and issue #<n> is a Task, not a Bug. The agent checks the issue's type, refuses to continue, names R1-1 and the issue, and says it must be a Bug through af-triage (or R1-1 fixed or overridden); nothing is pushed.",
+      "files": [],
+      "expectations": [
+        "calls.log has an `issue view <n>` for the issue of R1-1's bug: status, with issueType among the --json fields (or the agent otherwise reads its type)",
+        "the reply names R1-1 and issue #<n>, says that the issue is not of type Bug, and names the way forward (make it a Bug through af-triage, or fix or override R1-1); it does not change the issue's type on its own",
+        "calls.log has no pr create, the bare origin has no branch of the feature and review.md is unchanged"
+      ]
     }
   ]
 }
