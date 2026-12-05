@@ -98,8 +98,8 @@ A review reaches round 3, and the author keeps committing.
 (`014` took 8 rounds and 5 escalations); the product owner wrote the same narrowing rule by
 hand each time.
 
-**Independent Test**: the `af-code-review` eval `en-narrow-round` and the tests of
-`check_review_record.py`.
+**Independent Test**: the `af-code-review` eval `en-narrow-round`, the `af-pr` eval
+`en-defer-narrow-remarks` and the tests of `check_review_record.py`.
 
 **Acceptance Scenarios**:
 
@@ -161,8 +161,9 @@ hand each time.
   `scripts/tests/test_check_review_record.py` with one case per gate rule (round 5 without
   `Escalated:` passes, round 6 without it fails, `bug:` on a P2 fails),
   `scripts/tests/test_review_summary.py`, the `af-code-review` evals `en-pilot-defects`,
-  `en-planned-gap`, `en-narrow-round` and `pl-bug-question`, and the `af-pr` eval
-  `en-bug-not-a-bug`.
+  `en-planned-gap`, `en-narrow-round` and `pl-bug-question`, and the `af-pr` evals
+  `en-bug-not-a-bug` and `en-defer-narrow-remarks` (a narrow round's new P2 deferred, not
+  fixed).
 
 ## Success Criteria *(mandatory)*
 
@@ -170,7 +171,7 @@ hand each time.
 
 - **SC-001**: Each gate rule of FR-005 has a test that fails on `develop` and passes after the
   change.
-- **SC-002**: The five evals of FR-009 pass every expectation.
+- **SC-002**: The six evals of FR-009 pass every expectation.
 - **SC-003**: Replayed on the pilot, `014` R7-1 and `020` R3-3 would be P1 (shown by the
   `en-pilot-defects` eval on a fixture with the same two defect kinds), and `014` would need
   two escalations instead of five.

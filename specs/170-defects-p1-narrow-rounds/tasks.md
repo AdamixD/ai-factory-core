@@ -32,7 +32,7 @@
 **Independent test**: the round tests pass; eval `en-narrow-round` passes.
 
 - [x] T010 [US3] `skills/af-code-review/SKILL.md` "Rounds", steps 1 and 5–8; `references/review-record.md`; `af-pr` step 5 deferral after round 3 (spec FR-004, FR-007; plan decisions 4–5)
-- [x] T011 [P] [US3] fixture state `round4`; eval `en-narrow-round` (spec FR-009; plan decision 8)
+- [x] T011 [P] [US3] fixture states `round4` and `round4-remarks`; evals `en-narrow-round` (`af-code-review`) and `en-defer-narrow-remarks` (`af-pr`) (spec FR-009; plan decision 8)
 
 ## Phase 6: Requirements and docs
 
@@ -43,7 +43,7 @@
 
 - [x] T014 `uv run generator/factory_sync.py` (generated skills and agent), then the checks: script and generator tests, `factory_sync --check`, `check_doc_ids`, `check_sources` (plan decision 9)
 - [x] T015 Build each new fixture state; capture the `ui-pilot` screenshots once and see the clipped button (plan risks)
-- [ ] T016 Run the five evals in fresh fixture products by subagents and grade them; record the results in `specs/170-defects-p1-narrow-rounds/evals-results.md` (spec FR-009, SC-002, SC-003)
+- [ ] T016 Run the six evals in fresh fixture products by subagents and grade them; record the results in `specs/170-defects-p1-narrow-rounds/evals-results.md` (spec FR-009, SC-002, SC-003)
 
 ## Dependencies
 

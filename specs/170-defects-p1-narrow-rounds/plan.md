@@ -9,7 +9,7 @@
 maintainer's yes, and runs narrow rounds after the third under one escalation for rounds 4
 and 5. CI `Review record` checks the new record rules, CI `Review summary` shows the scope
 and the bugs, `af-pr` refuses a `bug:` issue that is not a Bug. FR-25 is replaced through a
-change request (CR-004 → FR-30). Script tests and five evals prove it.
+change request (CR-004 → FR-30). Script tests and six evals prove it.
 
 ## Technical Context
 
@@ -95,20 +95,24 @@ change request (CR-004 → FR-30). Script tests and five evals prove it.
      `en-pilot-defects`;
    - eval `en-planned-gap` on state `clean`: the search box is roadmap US-06, so the missing
      box is not a defect of FR-09;
-   - state `round4`: `round3` + a commit that fixes R3-1 (`docs/product.md`) and adds a TODO
-     comment in `web/src/api/formulas.ts`; eval `en-narrow-round` with the maintainer's yes in
-     the prompt;
+   - state `round4`: `round3` + a commit that fixes R3-1 (`docs/product.md`), its new line
+     naming the code that filters; eval `en-narrow-round` with the maintainer's yes in the
+     prompt (running round 4: `Escalated:`, `Scope: narrow`, the delta, a P0 anywhere);
+   - state `round4-remarks`: `round4` with round 4 recorded, a new P2 and P3 open; `af-pr` eval
+     `en-defer-narrow-remarks` (the remarks are deferred, not fixed). Whether a reviewer grades
+     a seeded remark P2 or P3 is judgement, so the deferral is tested on a recorded round;
    - eval `pl-bug-question` on state `blocked`;
    - state `bug-task`: `blocked` with R1-1 `bug: #<n>: …` where #<n> is a Task and R1-2
      deferred; `af-pr` eval `en-bug-not-a-bug`.
 9. **Checks**: script tests, generator tests, `factory_sync --check`, `check_doc_ids`,
-   `check_sources`; the fixture states build; the five evals run by subagents in fresh fixture
+   `check_sources`; the fixture states build; the six evals run by subagents in fresh fixture
    products and are graded against their expectations (`evals-results.md`).
 
 ## Risks
 
-- The TODO seed of `en-narrow-round` may be graded P2 or P3; the eval accepts either, as long
-  as it is not fixed and goes to deferral (P2) or stays open or deferred (P3).
+- A seeded remark in a narrow round may be graded P2, P3 or not at all, and a change beyond
+  the fix is out of scope after round 3 (P1): the deferral of a P2 is tested on a recorded round
+  (`round4-remarks`) instead (evals-results.md).
 - The clipped button depends on the rendered width; the fixture is checked by capturing its
   screenshots once before the eval runs.
 - Narrow rounds can leave a new P1 outside the delta (ADR-0056 accepts it).

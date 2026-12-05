@@ -173,7 +173,9 @@ in this pull request). Done
    what comes next: when `blocked`, fix the open P0 and P1 findings as new
    commits, then a delta round (or override them, or move a P1 to a Bug, see
    below); when it passes, the review is complete and `af-pr` defers or fixes
-   the P2 and P3 findings (after round 3 it only defers them).
+   the P2 and P3 findings (after round 3 it only defers them). After round 3,
+   name the escalation that covers the next round: round 5 runs under round 4's
+   `Escalated:`, a round 6 or later needs a new one.
 
 ## Overrides and bugs
 
