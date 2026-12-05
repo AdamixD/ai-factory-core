@@ -96,3 +96,4 @@ move to product repositories.
 | [ADR-0055](ADR-0055-postgresql-as-the-default-product-database.md) | PostgreSQL as the default product database | accepted |
 | [ADR-0056](ADR-0056-user-visible-defects-at-least-p1-and-narrow-review-rounds-after-the-third.md) | User-visible defects at least P1, and narrow review rounds after the third | accepted |
 | [ADR-0057](ADR-0057-secret-leaks-push-protection-before-the-ci-check.md) | Secret leaks – push protection on public repositories ahead of a CI check that cites GR-SEC-001 and GR-SEC-002 | accepted |
+| [ADR-0058](ADR-0058-guardrail-compliance-cited-in-review-checked-by-id-scoped-per-rule-and-indexed-in-products.md) | Guardrail compliance – cited in review, checked by ID, scoped per rule and indexed in products | proposed |
