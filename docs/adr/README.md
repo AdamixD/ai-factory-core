@@ -94,4 +94,4 @@ move to product repositories.
 | [ADR-0053](ADR-0053-visual-baselines-before-the-review-round-rendered-in-ci-for-the-reviewed-head.md) | Visual baselines before the review round, rendered in CI for the reviewed head | accepted |
 | [ADR-0054](ADR-0054-deferred-review-findings-shown-by-the-router-and-due-at-the-stage-gate.md) | Deferred review findings shown by the router and due at the stage gate | accepted |
 | [ADR-0055](ADR-0055-postgresql-as-the-default-product-database.md) | PostgreSQL as the default product database | accepted |
-| [ADR-0056](ADR-0056-user-visible-defects-at-least-p1-and-narrow-review-rounds-after-the-third.md) | User-visible defects at least P1, and narrow review rounds after the third | proposed |
+| [ADR-0056](ADR-0056-user-visible-defects-at-least-p1-and-narrow-review-rounds-after-the-third.md) | User-visible defects at least P1, and narrow review rounds after the third | accepted |
