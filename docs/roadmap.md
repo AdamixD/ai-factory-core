@@ -1,28 +1,62 @@
 # Roadmap – ai-factory-core
 
-The detailed task list is maintained in the design vault; this file is a
-summary of phases and milestones, not a product roadmap: it has no Stage, no
-epic rows and no `E<n>`, `US-<nn>` or `T-<nn>` IDs, and CI `Roadmap` skips it in
-core. Core's work items are its GitHub issues, each typed User Story, Bug or
-Task, with an optional epic (ADR-0040, ADR-0043).
+Core's plan and the record of its stage (FR-31, ADR-0044), in the format of `af-roadmap`
+(`skills/af-roadmap/references/roadmap-format.md`), its only writer; CI `Roadmap` checks it.
+Core's stages are its milestones; each stage has one epic, the parent of its items' issues.
+This file, the issues and `python3 scripts/factory_status.py --json` are the source of truth;
+`vault: F<n>.<m>` in Notes only traces an item to the maintainer's design vault.
 
-| Phase | Goal | Milestone |
-|---|---|---|
-| F0 Decisions | foundational decisions recorded | KM1: repository created |
-| F1 Core MVP | core bootstrapped and building itself: pin and drift test, constitution, `docs/`, Claude + Copilot PoC, branch template PoC, core skills, `factory sync` v0, base preset and the `react` stack package, `ai-factory` extension, bundle | KM2: core runs its own process |
-| F2 Stacks and distribution | the `fastapi` stack package (`node` later as its own package, ADR-0048), stacks composed as building blocks (ADR-0047), UI skill set, sync pull requests to products, dashboard v0 and graph | KM3: products receive core by sync PR |
-| F3 Pilot | three product repositories initialised and changed through the process | KM4: pilot complete |
+## Stage
+- Current: KM2
+- Stages: KM2, KM3, KM3b, KM4, KM5
+- Gate: KM3 – annotated tag `v0.1.0` on `main`, released through the merge train (`af-merge --release`, ADR-0021)
+- Done when: every Now item is done and the tag `v0.1.0` exists on `main`
+
+## Now
+| ID | Item | FR | After | State | Issue | Notes |
+|---|---|---|---|---|---|---|
+| E2 | Core v0.1.0: core runs its own process | FR-31 | E1 | in-progress | #182 | vault: KM2 |
+| US-01 | Core roadmap in the repository with core's stages (ADR-0044) | FR-31 | – | in-progress | #184 | vault: F1.21 |
+| T-02 | Decide the deferred-findings gate at core's stage moves (ADR amending ADR-0054) | – | US-01 | planned | #190 | – |
+| T-01 | Release `v0.1.0`: `develop` into `main` through the merge train and an annotated tag | – | US-01, T-02 | planned | – | vault: F1.13 |
+
+## Next
+| ID | Item | FR | After | State | Issue | Notes |
+|---|---|---|---|---|---|---|
+| E3 | Core v0.2.0: stacks as building blocks, products receive core by sync pull request | FR-02, FR-03, FR-07, FR-08, FR-09, FR-11, FR-13, FR-20, FR-23, FR-24, FR-29, FR-30 | E2 | planned | #183 | vault: KM3 |
+| US-02 | Stacks as building blocks in the generator: the profile derived from `stacks:`, `provides:`, the common glue (ADR-0047) | FR-11, FR-13 | – | planned | – | vault: F2.9 |
+| US-03 | Add a stack to an existing product: `stacks:`, its directory, workflow and common glue, `factory.lock` | FR-11 | US-02, US-04 | planned | – | vault: F2.12 |
+| T-04 | MUST coverage evidence per stack and the amendment of constitution principle VI (ADR-0058) | – | – | planned | #167 | vault: F2.1a |
+| US-04 | Stack package `fastapi` without domain: template, sections, managed workflow, data layer, contract gates (ADR-0048, ADR-0050, ADR-0055) | FR-02 | US-02, T-04 | planned | – | vault: F2.1a |
+| US-05 | Stack `fastapi` after P3: invariant vectors in pytest, decimal type, generated web client, common glue for `[react, fastapi]` | FR-29 | US-04 | planned | – | vault: F2.1b |
+| US-06 | Review cites and weighs `GR-` guardrail rules (ADR-0058) | FR-30 | – | planned | #185 | vault: F1.21 |
+| US-08 | Per-rule scope of guardrail rules in the generator (ADR-0058) | FR-03 | – | planned | #186 | vault: F1.21 |
+| US-09 | Generated policies index `.factory/policies.md` in products (ADR-0058) | FR-03 | US-08 | planned | #187 | vault: F1.21 |
+| US-07 | CI `Review record` rejects unknown `GR-` IDs in Cites (ADR-0058) | FR-30 | US-09 | planned | #188 | vault: F1.21 |
+| T-03 | `policies/README.md`: guardrails explained for people and agents (ADR-0058) | – | – | planned | #189 | vault: F1.21 |
+| T-05 | Visual baselines current before a review round with the `ui` axis (ADR-0053) | FR-24 | – | planned | #144 | vault: F2.10 |
+| US-10 | Rest of the UI skill set on stack `react`, motion included | FR-20, FR-23 | – | planned | – | vault: F2.2 |
+| T-06 | Neutral example in the catalogue showcase popover | FR-20 | – | planned | #147 | – |
+| US-11 | Data table: short-table selection with a maximum number of rows | FR-20 | – | planned | #151 | – |
+| US-12 | Release versioning: the annotated tag `vX.Y.Z` made in the merge train's release | FR-07 | – | planned | – | vault: F2.6 |
+| US-13 | Sync pull requests from core tags to products (ADR-0021) | FR-07 | US-12 | planned | – | vault: F2.3 |
+| US-14 | Dashboard v0 and a Mermaid graph with IDs | FR-08, FR-09 | – | needs-clarification | – | scope of v0 (Pages for a private repository, graph tool) open; decide-at: KM3; vault: F2.4 |
+| US-15 | Authentication and authorisation on OIDC, split into parts at its start (ADR-0045, ADR-0049) | – | US-04 | planned | – | vault: F2.7 |
+| T-07 | Decide CI hosting and cost for private repositories | – | – | planned | #135 | vault: F2.8 |
+| T-08 | Implement the CI hosting decision: runner, slimmer CI, visibility of the pilot repositories | – | T-07 | planned | – | vault: F2.13 |
+| T-09 | Skip the end-to-end work of the `react` Web job for documentation-only changes | – | – | planned | #164 | vault: F2.13 |
+| T-10 | Bootstrap runbook: repository visibility per ADR-0046 | – | – | planned | #127 | – |
+| T-11 | Process fixes from the PoC-readiness review: one module of process rules, `hotfix/` in the train, sync branch name, ADR and FR hygiene | – | – | planned | – | vault: F1.20 |
+| T-12 | Release `v0.2.0` | – | US-02, US-03, T-04, US-04, US-05, US-06, US-07, US-08, US-09, T-03, T-05, US-10, US-12, US-13, US-14, US-15, T-07, T-08, T-11 | planned | – | vault: F2.11 |
+
+## Later
+| ID | Item | FR | After | State | Issue | Notes |
+|---|---|---|---|---|---|---|
+| E4 | Core v0.3.0 frozen for the closing pilot: lessons of the first pilot products fixed or deferred, then the release | – | E3 | planned | – | vault: KM3b, F3.11, F3.12 |
+| E5 | Core v1.0.0: fixes from the pilot, routing evals, onboarding, application patterns | – | E4 | planned | – | vault: KM5, F4.1 |
+| E6 | GitHub Copilot target in `factory sync` | FR-03 | – | deferred | – | returns when the maintainer has Copilot access; without it by the end of the pilot, ADR-0008 returns to decision; vault: F2.5 |
 
 ## Done
-- F1.1 bootstrap: Spec Kit v1.4.5 pinned with a drift test, constitution 1.0.0,
-  `docs/` spine, document ID checks, CI.
-- F1.9 merge train and branch protection by convention (ADR-0002, PR #2).
-- F1.10 union merge for the shared registers and a local branch update in the
-  merge train (ADR-0003, PR #11).
-- F1.3 work branches `<type>/<issue>-<slug>` and spec directories from the issue
-  number through the core extension `ai-factory` (ADR-0004, issue #12).
-- F1.7 accepted design-vault ADRs scoped to core migrated in English as
-  ADR-0005 to ADR-0017 (issue #15).
-- F1.8 commit message check: pull request titles and commits follow Conventional
-  Commits with the issue number (NFR-07, ADR-0018, issue #16). `Co-Authored-By` is not
-  checked; semantic-release is deferred until core has releases.
+| ID | Item | FR | After | State | Issue | Notes |
+|---|---|---|---|---|---|---|
+| E1 | Core MVP: the process bootstrapped and building itself (Spec Kit pin, constitution, merge train, skills, generator, base preset, stack `react`, review, router) | FR-02, FR-03, FR-04, FR-05, FR-06, FR-10, FR-11, FR-12, FR-13, FR-15, FR-17, FR-18, FR-20, FR-22, FR-23, FR-24, FR-26, FR-27, FR-28, FR-29, FR-30 | – | done | – | vault: F1.1–F1.12, F1.14–F1.19, F1.22–F1.24 |
