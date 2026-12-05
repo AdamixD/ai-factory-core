@@ -7,8 +7,94 @@ Format: MADR 4.0, one file per decision, `ADR-NNNN-kebab-title.md`.
 - Numbers are the next free number and are never reused. Decisions are not rewritten – a new ADR supersedes the old one.
 - CI (`scripts/ci/check_doc_ids.py`) checks that numbers are unique and that this index lists every ADR with its current status.
 
+## Decisions from the design vault
+ADR-0001 adopted the accepted vault decisions as a baseline. Their full records were
+migrated later (F1.7); a migrated ADR names its `vault:ADR-NNNN` in "More Information".
+
+| Vault ID | Repository ADR |
+|---|---|
+| vault:ADR-0002 | ADR-0005 |
+| vault:ADR-0005 | ADR-0006 |
+| vault:ADR-0006 | ADR-0007 |
+| vault:ADR-0008 | ADR-0008 |
+| vault:ADR-0012 | ADR-0009 |
+| vault:ADR-0013 | ADR-0010 |
+| vault:ADR-0014 | ADR-0011 |
+| vault:ADR-0016 | ADR-0012 |
+| vault:ADR-0017 | ADR-0013 |
+| vault:ADR-0018 | ADR-0014 |
+| vault:ADR-0019 | ADR-0015 |
+| vault:ADR-0021 | ADR-0002 |
+| vault:ADR-0022 | ADR-0016 |
+| vault:ADR-0023 | ADR-0017 |
+| vault:ADR-0024 | ADR-0048 |
+| vault:ADR-0025 | ADR-0049 |
+| vault:ADR-0026 | ADR-0047 |
+| vault:ADR-0027 | ADR-0055 |
+
+Product-scoped vault:ADR-0015 and vault:ADR-0020 stay summarised in ADR-0001 and
+move to product repositories.
+
 ## Index
 
 | ADR | Title | Status |
 |---|---|---|
 | [ADR-0001](ADR-0001-baseline-decisions-from-vault.md) | Baseline decisions from the design vault | accepted |
+| [ADR-0002](ADR-0002-branch-protection-by-convention-and-merge-train.md) | Branch protection by convention and a merge train | accepted |
+| [ADR-0003](ADR-0003-union-merge-for-shared-registers.md) | Union merge for shared registers and a local branch update in the merge train | accepted |
+| [ADR-0004](ADR-0004-issue-numbered-branches-via-core-extension.md) | Issue-numbered work branches and spec directories through a core Spec Kit extension | accepted |
+| [ADR-0005](ADR-0005-spec-kit-foundation-preset-extension-bundle.md) | Spec Kit as the foundation – core as preset, extension and bundle | accepted |
+| [ADR-0006](ADR-0006-branching-and-feature-numbering.md) | Branching strategy and feature numbering | accepted |
+| [ADR-0007](ADR-0007-control-plane-documentation-format.md) | Documentation format – ADRs and requirements as in control-plane | accepted |
+| [ADR-0008](ADR-0008-one-skill-set-for-claude-code-and-copilot.md) | One set of skills and instructions for Claude Code and GitHub Copilot | accepted |
+| [ADR-0009](ADR-0009-ai-attribution-in-commits-and-pull-requests.md) | AI attribution in commits and pull requests | superseded |
+| [ADR-0010](ADR-0010-layered-guardrail-enforcement.md) | Layered guardrail enforcement | accepted |
+| [ADR-0011](ADR-0011-product-profile-ui-and-contract-first.md) | Product profile – UI and contract-first for services | superseded |
+| [ADR-0012](ADR-0012-two-level-grilling-before-specify.md) | Grilling on two levels before specify | accepted |
+| [ADR-0013](ADR-0013-managed-and-local-customisation-layers.md) | Product customisation layers – managed and local | accepted |
+| [ADR-0014](ADR-0014-core-installs-its-own-process-from-head.md) | Core installs its own process from the current HEAD | accepted |
+| [ADR-0015](ADR-0015-ui-skill-set-impeccable-core.md) | UI skill set – Impeccable as the core, ui-ux-pro-max as an option | superseded |
+| [ADR-0016](ADR-0016-implementation-standards-know-how-and-small-policies.md) | Implementation standards – know-how, small policies and their verification | accepted |
+| [ADR-0017](ADR-0017-claude-generator-target-domain-rules-and-narrow-always-on.md) | Claude target of the generator – one rules file per domain with `paths` and a narrow always-on set | accepted |
+| [ADR-0018](ADR-0018-commit-message-check-without-attribution-check.md) | Commit message check in CI without an attribution check | accepted |
+| [ADR-0019](ADR-0019-lean-path-for-documentation-only-changes.md) | Lean path for documentation-only changes, full Spec Kit path for everything else | accepted |
+| [ADR-0021](ADR-0021-core-to-product-sync-pushed-from-core-tags.md) | Core-to-product sync – one channel, pushed from core tags | accepted |
+| [ADR-0020](ADR-0020-factory-sync-v0-scope-and-dependencies.md) | `factory sync` v0 – scope, dependencies and deferred parts | accepted |
+| [ADR-0022](ADR-0022-product-file-kinds-and-docs-format-owned-by-skills.md) | Product file kinds – template, managed, authored – and `docs/` formats owned by the writing skill | accepted |
+| [ADR-0023](ADR-0023-source-materials-as-versioned-evidence-with-a-language-exception.md) | Source materials as versioned evidence in the repository, with a language exception | accepted |
+| [ADR-0024](ADR-0024-product-repository-structure-conventions.md) | Product repository structure conventions – one directory per stack, one API canon, enforced boundaries | accepted |
+| [ADR-0025](ADR-0025-product-stages-roadmap-prototype-acceptance-and-derivation.md) | Product stages P0–P3 – rolling-wave roadmap, prototype acceptance, derived data model and contract | accepted |
+| [ADR-0026](ADR-0026-skills-selected-per-repository-profile.md) | Skills selected per repository profile | accepted |
+| [ADR-0028](ADR-0028-change-requests-recorded-with-their-own-ids.md) | Change requests recorded in the repository with their own IDs | accepted |
+| [ADR-0027](ADR-0027-base-preset-product-constitution-and-bundles-installed-from-core.md) | Base preset, product constitution and bundles installed from core | accepted |
+| [ADR-0029](ADR-0029-tool-neutral-agent-sources-and-the-claude-agents-target.md) | Tool-neutral agent sources and the Claude agents target | accepted |
+| [ADR-0033](ADR-0033-router-as-a-thin-dispatcher-with-state-from-factory-status.md) | Router as a thin dispatcher with state from `factory status` | accepted |
+| [ADR-0034](ADR-0034-bug-triage-and-the-defect-path.md) | Bug triage and the defect path | accepted |
+| [ADR-0030](ADR-0030-review-axes-with-a-generic-reviewer-and-a-review-record.md) | Review axes with a generic reviewer and a review record | accepted |
+| [ADR-0031](ADR-0031-design-system-catalogue-owned-by-core.md) | Design system – a UI catalogue owned by core, distributed through one channel with a lock | accepted |
+| [ADR-0032](ADR-0032-visual-foundation-base-ui-rhea-geist-dark-mode-and-motion.md) | Visual foundation – Base UI, shadcn style rhea at 13 px, Geist, dark mode and motion tokens | accepted |
+| [ADR-0035](ADR-0035-ui-routing-with-tanstack-router-behind-catalogue-adapters.md) | UI routing with TanStack Router behind catalogue adapters | accepted |
+| [ADR-0036](ADR-0036-catalogue-v1-operate-blocks-and-the-ux-standard.md) | Catalogue v1 – Operate blocks and the UX standard | accepted |
+| [ADR-0037](ADR-0037-ui-review-and-quality-gates.md) | UI review and quality gates – the `ui` axis, visual baselines and community patterns in core's standard | accepted |
+| [ADR-0038](ADR-0038-data-model-levels-formats-and-generated-ddl.md) | Data model levels – a conceptual domain model, a logical data model and generated DDL | accepted |
+| [ADR-0039](ADR-0039-data-model-changes-at-any-stage-including-after-production.md) | Data model changes at any stage – announced changes, the logical model as the source of truth and expand/contract after production | accepted |
+| [ADR-0040](ADR-0040-work-item-types-epic-user-story-bug-and-task.md) | Work item types – epic, user story, bug and task as native GitHub issue types, the current epic as the parent | accepted |
+| [ADR-0041](ADR-0041-review-rounds-on-the-delta-with-a-stop-rule-a-strict-gate-and-a-review-comment.md) | Review rounds on the delta with a stop rule, a strict gate and a review comment | accepted |
+| [ADR-0042](ADR-0042-no-sync-exemption-before-product-sync-and-a-bootstrap-push.md) | No `sync/` exemption before product sync, and one bootstrap push | accepted |
+| [ADR-0043](ADR-0043-issue-types-set-up-per-owner-feature-renamed-to-user-story-and-epic-added.md) | Issue types set up per owner – GitHub's Feature renamed to User Story, Epic added, one fallback | accepted |
+| [ADR-0044](ADR-0044-core-roadmap-in-the-repository-with-a-one-way-sync-to-the-design-vault.md) | Core roadmap in the repository, synced one way to the design vault, implemented after the pilot passes P2 | accepted |
+| [ADR-0045](ADR-0045-authentication-and-authorisation-on-oidc-independent-of-the-identity-provider.md) | Authentication and authorisation on OIDC, independent of the identity provider | accepted |
+| [ADR-0046](ADR-0046-public-core-and-pilot-repositories-with-fictitious-data.md) | Public core and pilot repositories, with fictitious data only in the pilots | accepted |
+| [ADR-0047](ADR-0047-product-profile-derived-from-stack-packages-stacks-as-building-blocks.md) | Product profile derived from stack packages – stacks as building blocks | accepted |
+| [ADR-0048](ADR-0048-one-backend-stack-package-in-the-pilot-fastapi-first-node-later.md) | One backend stack package in the pilot – `fastapi` first, `node` later as a package | accepted |
+| [ADR-0049](ADR-0049-outbound-authentication-to-upstreams-outside-the-identity-provider.md) | Outbound authentication to upstreams – OIDC, and Basic and API key only outbound to systems outside the identity provider | accepted |
+| [ADR-0050](ADR-0050-contract-bridge-for-code-first-backends-hand-written-code-checked-from-the-canon.md) | Contract bridge for code-first backends – hand-written code, gates measured from the canon | accepted |
+| [ADR-0051](ADR-0051-decimal-values-in-the-api-contract-as-strings-with-a-pattern.md) | Decimal values in the API contract as strings with a pattern | accepted |
+| [ADR-0052](ADR-0052-library-skills-absorbed-into-the-stack-skill-upstream-skills-only-as-an-eval-arm.md) | Library skills absorbed into the stack skill – upstream skills only as an eval arm | accepted |
+| [ADR-0053](ADR-0053-visual-baselines-before-the-review-round-rendered-in-ci-for-the-reviewed-head.md) | Visual baselines before the review round, rendered in CI for the reviewed head | accepted |
+| [ADR-0054](ADR-0054-deferred-review-findings-shown-by-the-router-and-due-at-the-stage-gate.md) | Deferred review findings shown by the router and due at the stage gate | accepted |
+| [ADR-0055](ADR-0055-postgresql-as-the-default-product-database.md) | PostgreSQL as the default product database | accepted |
+| [ADR-0056](ADR-0056-user-visible-defects-at-least-p1-and-narrow-review-rounds-after-the-third.md) | User-visible defects at least P1, and narrow review rounds after the third | accepted |
+| [ADR-0057](ADR-0057-secret-leaks-push-protection-before-the-ci-check.md) | Secret leaks – push protection on public repositories ahead of a CI check that cites GR-SEC-001 and GR-SEC-002 | accepted |
+| [ADR-0058](ADR-0058-guardrail-compliance-cited-in-review-checked-by-id-scoped-per-rule-and-indexed-in-products.md) | Guardrail compliance – cited in review, checked by ID, scoped per rule and indexed in products | accepted |
+| [ADR-0059](ADR-0059-deferred-findings-gate-at-core-stage-moves.md) | Deferred-findings gate at core's stage moves | accepted |

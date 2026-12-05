@@ -1,0 +1,134 @@
+# Product CI of the stack `react` (managed by ai-factory-core; copied by factory init
+# until product sync, F2.3). Do not edit here: change stacks/react/managed/ci.yml in core.
+# The steps are the `smoke:` commands of stacks/react/stack.yaml.
+name: react
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  catalogue:
+    name: Catalogue
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      # The check runs as it is at the merge base, so a pull request cannot weaken it
+      # (a product made before the check exists runs the pull request's copy).
+      - name: The UI catalogue, the organisation tokens and the lock are unchanged (FR-20, ADR-0031)
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          check=scripts/ci/check_catalogue_changes.py
+          base="$(git merge-base "origin/$BASE_REF" HEAD)"
+          if git cat-file -e "$base:$check" 2>/dev/null; then
+            git show "$base:$check" > "$RUNNER_TEMP/check_catalogue_changes.py"
+            check="$RUNNER_TEMP/check_catalogue_changes.py"
+          fi
+          python3 "$check" --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
+
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    # The end-to-end tests compare screenshots with Linux baselines, so the job runs in the
+    # Playwright container pinned by digest (spec 061, ADR-0037); the same digest is in
+    # web/scripts/baselines.mjs (npm run e2e:update).
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      options: --ipc=host --init
+    env:
+      AF_BASELINES: "1"
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install from the lockfile
+        run: npm ci --no-audit --no-fund
+      - name: Lint (import boundaries, catalogue and tokens, anti-slop, end-to-end gates, licences)
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests with axe and the visual baselines
+        id: e2e
+        run: npm run e2e
+      # On a difference or a missing baseline: the expected, actual and difference images, then
+      # the new baselines, which npm run e2e:accept -- <run id> copies into e2e/__screenshots__/.
+      # CI never commits them (docs/runbooks/visual-baselines.md in ai-factory-core).
+      - name: Upload the differences
+        if: failure() && steps.e2e.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-results
+          path: web/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Render the new baselines
+        id: render
+        if: failure() && steps.e2e.outcome == 'failure'
+        # The job has already failed; this step only renders and explains. Its own failure shows
+        # (continue-on-error keeps the upload), and the job summary says whether there is a
+        # `baselines` artefact to accept and, if not, why. Without CI, Playwright reuses a dev
+        # server still serving on its port; `--init` reaps a dead one, whose zombie would
+        # otherwise hold Vite's lock.
+        continue-on-error: true
+        run: |
+          marker="$RUNNER_TEMP/render-start"
+          touch "$marker"
+          if [ ! -d test-results ]; then
+            reason="No new baselines: the tests stopped before a screenshot comparison (no test-results); see the failed step's log."
+            echo "::error title=Render the new baselines::$reason"
+            { echo "### Visual baselines"; echo "$reason"; } >> "$GITHUB_STEP_SUMMARY"
+            echo "images=0" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          set +e
+          env -u CI npx playwright test --update-snapshots=changed --reporter=list
+          status=$?
+          set -e
+          images=0  # no directory: no comparison ever wrote one, and find would fail the step
+          if [ -d e2e/__screenshots__ ]; then
+            images=$(find e2e/__screenshots__ -name '*.png' -newer "$marker" | wc -l | tr -d ' ')
+          fi
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+          if [ "$status" -ne 0 ]; then
+            reason="The re-render failed (exit $status): tests fail for another reason than a screenshot (axe, an assertion, a flaky state); see this step's log. $images new or changed images were rendered before it stopped."
+            echo "::error title=Render the new baselines::$reason"
+          elif [ "$images" -eq 0 ]; then
+            reason="No new baselines: the re-render passed without changing an image, so the end-to-end failure was not a screenshot difference; see the end-to-end step's log."
+          else
+            reason="New baselines: $images images in the artefact \`baselines\`; review them and run \`npm run e2e:accept -- $GITHUB_RUN_ID\` (docs/runbooks/visual-baselines.md)."
+          fi
+          echo "### Visual baselines" >> "$GITHUB_STEP_SUMMARY"
+          echo "$reason" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Upload the new baselines
+        if: failure() && fromJSON(steps.render.outputs.images || '0') > 0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baselines
+          path: web/e2e/__screenshots__
+          retention-days: 7
+          if-no-files-found: error

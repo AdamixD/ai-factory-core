@@ -1,0 +1,30 @@
+schema_version: "1.0"
+
+bundle:
+  id: ai-factory-react
+  name: "AI Factory stack react"
+  version: "0.1.2"
+  role: "product team"
+  description: "AI Factory process for products with the react stack: core extension, base preset and react preset"
+  author: ai-factory-core
+  license: "UNLICENSED"
+
+requires:
+  speckit_version: ">=1.4.5"
+  tools: ["git", "node", "npm"]
+
+provides:
+  extensions:
+    - id: ai-factory
+      version: "0.1.1"
+  presets:
+    - id: ai-factory-base
+      version: "0.1.2"
+      priority: 10
+      strategy: replace
+    - id: ai-factory-react
+      version: "0.1.1"
+      priority: 5
+      strategy: replace
+
+tags: ["ai-factory", "react"]

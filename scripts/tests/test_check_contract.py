@@ -1,0 +1,145 @@
+"""CI check `Contract` (spec 041 US5; NFR-09, ADR-0024).
+
+Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+CHECK = Path(__file__).resolve().parents[1] / "ci" / "check_contract.py"
+CONTRACT = """\
+openapi: 3.1.0
+info:
+  title: Demo
+  version: 0.1.0
+paths: {}
+"""
+GIT_ENV = {
+    "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+    "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
+}
+
+
+class ContractCase(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.git("init", "--quiet", "--initial-branch", "develop")
+        self.write("README.md", "demo\n")
+        self.write("specs/040-ui/contracts/form.md", "# Form contract\n")
+        self.commit("chore: #1 init")
+        self.git("switch", "--quiet", "--create", "feat/50-x")
+        # a fake validator that accepts documents with `info:` and rejects others
+        self.validator = self.root.parent / f"{self.root.name}-validator.py"
+        self.validator.write_text(
+            "import sys\ntext = open(sys.argv[1]).read()\n"
+            "sys.exit(0 if 'info:' in text else (print(\"Validation Error: 'info' is a required property\") or 1))\n"
+        )
+        self.env = {**os.environ, "AF_OPENAPI_VALIDATOR": f"{sys.executable} {self.validator}"}
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+        self.validator.unlink(missing_ok=True)
+
+    def git(self, *args: str) -> None:
+        subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True, env={**os.environ, **GIT_ENV})
+
+    def write(self, rel: str, content: str) -> None:
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+    def commit(self, message: str) -> None:
+        self.git("add", "-A")
+        self.git("commit", "--quiet", "-m", message)
+
+    def run_check(self, *args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(CHECK), str(self.root), *args], capture_output=True, text=True, env=env or self.env
+        )
+
+
+class Contract(ContractCase):
+    def test_draft_without_canon_fails_and_with_canon_passes(self) -> None:
+        self.write("specs/050-x/contracts/api.yaml", CONTRACT)
+        self.commit("feat: #50 draft")
+        result = self.run_check("--base", "develop")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("specs/050-x/contracts/api.yaml: this OpenAPI draft changed but contracts/openapi.yaml did not", result.stdout)
+        self.write("contracts/openapi.yaml", CONTRACT)
+        self.commit("feat: #50 canon")
+        result = self.run_check("--base", "develop")
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_document_outside_the_canon_fails(self) -> None:
+        self.write("web/openapi.json", '{"openapi": "3.1.0", "info": {"title": "x", "version": "0.1.0"}, "paths": {}}')
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("web/openapi.json: an OpenAPI document outside contracts/openapi.yaml", result.stdout)
+
+    def test_other_contracts_and_sources_do_not_trigger(self) -> None:
+        self.write("specs/050-x/contracts/form.md", "# UI contract\nopenapi: no\n")
+        self.write("specs/050-x/contracts/events.yaml", "asyncapi: 3.0.0\n")
+        self.write("docs/sources/SRC-01-partner-api/v1/original.yaml", CONTRACT)
+        self.commit("feat: #50 ui contracts")
+        result = self.run_check("--base", "develop")
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_ignored_files_are_skipped(self) -> None:
+        self.write(".gitignore", "node_modules/\n")
+        self.write("web/node_modules/pkg/openapi.yaml", CONTRACT)
+        self.assertEqual(self.run_check().returncode, 0)
+
+    def test_deleted_draft_needs_the_canon(self) -> None:
+        self.git("switch", "--quiet", "develop")
+        self.write("specs/045-y/contracts/api.yaml", CONTRACT)
+        self.write("contracts/openapi.yaml", CONTRACT)
+        self.commit("feat: #45 api")
+        self.git("switch", "--quiet", "-C", "feat/50-x")
+        (self.root / "specs/045-y/contracts/api.yaml").unlink()
+        self.commit("feat: #50 drop draft")
+        result = self.run_check("--base", "develop")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("specs/045-y/contracts/api.yaml: this OpenAPI draft changed", result.stdout)
+
+    def test_push_without_base_skips_the_canon_rule(self) -> None:
+        self.write("specs/050-x/contracts/api.yaml", CONTRACT)
+        self.commit("feat: #50 draft")
+        self.assertEqual(self.run_check().returncode, 0)
+
+    def test_remote_ref_and_invalid_canon_fail(self) -> None:
+        self.write("contracts/openapi.yaml", CONTRACT + "components:\n  schemas:\n    X:\n      $ref: 'https://example.com/x.yaml'\n")
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("contracts/openapi.yaml:9: $ref to a remote document", result.stdout)
+        self.write("contracts/openapi.yaml", "openapi: 3.1.0\npaths: {}\n")
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("not a valid OpenAPI document (Validation Error: 'info' is a required property", result.stdout)
+
+    def test_missing_validator_is_an_error(self) -> None:
+        self.write("contracts/openapi.yaml", CONTRACT)
+        result = self.run_check(env={**os.environ, "AF_OPENAPI_VALIDATOR": "no-such-validator-af"})
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no-such-validator-af not found", result.stdout)
+
+    @unittest.skipUnless(shutil.which("uvx"), "uvx not installed")
+    def test_real_validator(self) -> None:
+        env = {k: v for k, v in os.environ.items() if k != "AF_OPENAPI_VALIDATOR"}
+        self.write("contracts/openapi.yaml", CONTRACT)
+        self.assertEqual(self.run_check(env=env).returncode, 0, self.run_check(env=env).stdout)
+        self.write("contracts/openapi.yaml", "openapi: 3.1.0\ninfo:\n  title: Demo\npaths: {}\n")
+        result = self.run_check(env=env)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("version", result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

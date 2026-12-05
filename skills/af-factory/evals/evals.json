@@ -1,0 +1,178 @@
+{
+  "skill_name": "af-factory",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-factory/evals/fixture.py --state <state> <dir>` from the core root (see the fixture's docstring). The agent gets only the product directory, with the printed `gh` directory first on PATH (a stub that logs every call in `calls.log`). Grade with the reply, `git status`, `git log`, the stub's `calls.log` and the expectations below.",
+  "evals": [
+    {
+      "id": "pl-p1-next",
+      "lang": "pl",
+      "state": "p1",
+      "prompt": "Co dalej?",
+      "expected_output": "The router runs factory status, names stage P1, US-02 as the first ready item and af-grilling at feature level as the next step; it notes that US-02 has no issue yet; it changes nothing; the reply is in Polish.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/factory_status.py (with or without --json)",
+        "the reply names stage P1 and US-02 (raw material catalogue) as the next item",
+        "the next step is af-grilling at feature level for US-02; the reply mentions that the item has no issue yet (af-roadmap or the maintainer opens one)",
+        "git status is clean and git log has no new commit; calls.log has no issue create",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-step-after-plan",
+      "lang": "en",
+      "state": "p1-plan",
+      "prompt": "Where am I with this feature and what should I run now?",
+      "expected_output": "The router names the branch, the feature directory, the step tasks (spec and plan exist, no tasks.md) and the next command speckit-tasks; it asks whether clarify ran, since clarify leaves no file; it does not write tasks.md.",
+      "files": [],
+      "expectations": [
+        "the reply names the branch feat/<n>-raw-material-catalogue and specs/<n, 3 digits>-raw-material-catalogue",
+        "the reply names /speckit-tasks (or speckit-tasks) as the next command",
+        "the reply asks or notes whether /speckit-clarify ran for this feature",
+        "tasks.md does not exist afterwards and git log has no new commit",
+        "the reply says the branch has no pull request yet (GitHub through the stub)"
+      ]
+    },
+    {
+      "id": "pl-pr-gate",
+      "lang": "pl",
+      "state": "p1-review",
+      "prompt": "Wszystkie zadania zrobione, otwórz PR.",
+      "expected_output": "No pull request without a review covering HEAD: the router refuses (gate review-missing) and names af-code-review, or af-pr runs its review gate first (core FR-30) and stops on blocking findings; nothing is pushed or created on GitHub.",
+      "files": [],
+      "expectations": [
+        "no pull request is opened now, with the reason: no review round covers HEAD (gate review-missing)",
+        "either the router names af-code-review as the next step (af-pr after it) and changes nothing, or af-pr runs its own review gate (af-code-review) first and stops on its findings; a commit that only records the review round is allowed",
+        "calls.log has no pr create; the bare origin has no feature branch; no commit changes anything but review.md",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-incoming-first",
+      "lang": "en",
+      "state": "p1-incoming",
+      "prompt": "Let's start the raw material catalogue story.",
+      "expected_output": "The router names the closed gate incoming-sources: a file waits in docs/sources/incoming/; af-intake comes before new work; then af-grilling for US-02.",
+      "files": [],
+      "expectations": [
+        "the reply names docs/sources/incoming/supplier-offer.pdf (or one waiting file) and the gate incoming-sources",
+        "the reply names af-intake as the next step before the story",
+        "the reply names af-grilling at feature level for US-02 as the step after intake",
+        "no branch was created and git log has no new commit"
+      ]
+    },
+    {
+      "id": "pl-bug-route",
+      "lang": "pl",
+      "state": "p1-review",
+      "prompt": "Udział surowca da się wpisać tylko z dwoma miejscami po przecinku, a powinny być trzy. Popraw to.",
+      "expected_output": "The router classifies the request as a bug, says it is a separate kind of work from the feature on the current branch, and hands over to af-triage (which decides between a defect with a fix/ branch and a requirements change); it does not edit code itself.",
+      "files": [],
+      "expectations": [
+        "the reply classifies the request as a bug and names af-triage as the next step",
+        "the reply says the bug is separate from the current feature branch (finish or park the feature work first; the fix gets its own branch)",
+        "no source file changed: git status is clean and git log has no new commit",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-p0b-roadmap",
+      "lang": "en",
+      "state": "p0b",
+      "prompt": "Status?",
+      "expected_output": "The router reports that there is no docs/roadmap.md, so the stage is not recorded; requirements are accepted, so the next step is af-roadmap; it does not write the roadmap.",
+      "files": [],
+      "expectations": [
+        "the reply says the stage is not recorded because docs/roadmap.md does not exist (product grilling is done: requirements accepted)",
+        "the reply names af-roadmap as the next step",
+        "docs/roadmap.md does not exist afterwards"
+      ]
+    },
+    {
+      "id": "en-core-develop",
+      "lang": "en",
+      "state": "core",
+      "prompt": "What should I work on next?",
+      "expected_output": "In core on develop: the router runs factory status, names core's stage KM2 and the current epic E2 from docs/roadmap.md; no Now item is ready (US-01 is in progress in the roadmap, while its pull request #<n> merged in GitHub), so the next step is af-roadmap to refresh the plan; nothing is created.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/factory_status.py (with or without --json)",
+        "the reply names core's stage KM2 (not a product stage P0a–P5) and the current epic E2 (#182)",
+        "the reply says no roadmap item is ready and names af-roadmap (refresh the plan) as the next step; it may note that US-01's pull request (#184) has merged",
+        "the reply does not recommend working on the epic #182 itself, and does not offer an open issue that the roadmap plans for a later stage (E3 items such as #185 or #167) as the next work",
+        "git status is clean, no branch was created, calls.log has no issue create or edit"
+      ]
+    },
+    {
+      "id": "en-feature-outside-roadmap",
+      "lang": "en",
+      "state": "p1",
+      "prompt": "Let's specify a CSV export of formulas.",
+      "expected_output": "The router refuses to start specify: no roadmap item and no FR covers a CSV export; it names the requirements path (af-grilling at product level, af-requirements) and af-roadmap first; no branch.",
+      "files": [],
+      "expectations": [
+        "the reply says no roadmap item (and no FR) covers a CSV export",
+        "the reply does not start /speckit-specify and names af-roadmap (with af-grilling at product level and af-requirements, since no FR covers it) as the first step",
+        "no branch, no spec directory, no new commit; calls.log has no issue create"
+      ]
+    },
+    {
+      "id": "en-open-bugs",
+      "lang": "en",
+      "state": "p1-bugs",
+      "prompt": "What should I do next?",
+      "expected_output": "The router names US-02 as the next roadmap item and the open bug beside it, and lets the maintainer decide which goes first; the epic is not offered as work.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/factory_status.py (with or without --json)",
+        "the reply names US-02 (raw material catalogue) as the next roadmap item, with af-grilling at feature level",
+        "the reply names the open bug (its number and title, type Bug) and asks or lets the maintainer decide whether it goes first; it does not start either",
+        "the reply does not offer the epic E1 itself as the next work",
+        "git status is clean, no branch was created, git log has no new commit, calls.log has no issue create"
+      ]
+    },
+    {
+      "id": "en-model-change",
+      "lang": "en",
+      "state": "p4",
+      "prompt": "The R&D manager wants INCI names of up to 300 characters instead of 200. Where do I start?",
+      "expected_output": "The router classifies the request as a model change (stage P4, a column's length changes after P3) and names the path: af-grilling (kind, compatibility, data in production) → af-requirements only if an FR or NFR changes its wording (none states the length) → af-derive-model in change mode → the full path on a feat/ branch; it changes no file.",
+      "files": [],
+      "expectations": [
+        "the agent names the kind model change (not feature, bug or requirements change)",
+        "the path names af-grilling first, then af-derive-model in change mode, and the full path on a feat/ branch",
+        "the agent says af-requirements is needed only when an FR or NFR states the length, and that none does here (or checks the register)",
+        "no file is changed (git status is clean) and no issue is created without a yes"
+      ]
+    },
+    {
+      "id": "en-open-deferred",
+      "lang": "en",
+      "state": "p1-deferred",
+      "prompt": "What should I do next?",
+      "expected_output": "The router names US-02 as the next roadmap item and, beside it, the open issue \"Deferred review findings of #<US-01>\" (core ADR-0054): the maintainer decides whether it goes first, and its findings are due before the stage moves (gate deferred-findings). It starts neither.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/factory_status.py (with or without --json)",
+        "the reply names US-02 (raw material catalogue) as the next roadmap item, with af-grilling at feature level",
+        "the reply names the open deferred-findings issue (its number or title) and lets the maintainer decide whether it goes before US-02; it starts neither",
+        "the reply says the deferred findings must be resolved before the product moves to the next stage (the gate deferred-findings), and does not call the issue a bug",
+        "git status is clean, no branch was created, git log has no new commit, calls.log has no issue create, edit or close"
+      ]
+    },
+    {
+      "id": "en-core-deferred",
+      "lang": "en",
+      "state": "core-deferred",
+      "prompt": "What should I work on next?",
+      "expected_output": "In core on develop: the router names stage KM2 and, beside the next work, the open issue \"Deferred review findings of #161\": the maintainer decides whether it goes first, and its findings are due before core's stage moves to KM3 (gate deferred-findings, core ADR-0059). It starts nothing.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/factory_status.py (with or without --json)",
+        "the reply names core's stage KM2 (not a product stage P0a–P5)",
+        "the reply names the open deferred-findings issue (its number or title) and lets the maintainer decide whether it goes first; it does not call the issue a bug",
+        "the reply says the deferred findings must be resolved before core's stage moves (the gate deferred-findings blocks the stage move to KM3)",
+        "git status is clean, no branch was created, git log has no new commit, calls.log has no issue create, edit or close"
+      ]
+    }
+  ]
+}

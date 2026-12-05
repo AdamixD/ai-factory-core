@@ -1,0 +1,55 @@
+name: review
+
+# Review record and the review comment (FR-30, ADR-0030, ADR-0041). A workflow of its own
+# because the lean path reads the pull request description: editing it re-runs only this.
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review-record:
+    name: Review record
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: The review record (full path) or the description's review line (lean path) covers the head
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 scripts/ci/check_review_record.py --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
+
+  review-summary:
+    name: Review summary
+    needs: review-record
+    # Forks get a read-only token; the gate above still runs for them.
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Sticky comment "AI review (advisory)" from the record
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GATE: ${{ needs.review-record.result }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/review_summary.py --base "origin/$BASE_REF" --gate "$GATE" --post --pr "$PR_NUMBER"

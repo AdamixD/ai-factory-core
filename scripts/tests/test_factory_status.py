@@ -1,0 +1,983 @@
+"""Repository state command `factory status` (spec 065 FR-001..006, SC-001, SC-002; FR-22, ADR-0033).
+
+Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "factory_status.py"
+ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+       "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+TABLE = "| ID | Item | FR | After | State | Issue | Notes |\n|---|---|---|---|---|---|---|\n"
+FINDINGS = "| ID | Severity | Axis | Location | Cites | Finding | Status |\n|---|---|---|---|---|---|---|\n"
+
+DEFERRED_LIST = 'gh issue list --search "Deferred review findings of in:title" --state open'
+PROFILE = """# profile
+schema: 1
+product: demo
+kind: {kind}
+ui: {ui}                  # none | web
+stacks: {stacks}          # stack packages
+"""
+
+REGISTER = """# Requirements register
+
+## Functional requirements
+
+| ID | Requirement | MoSCoW | Phase | Acceptance criterion (EARS) | Source | Status |
+|---|---|---|---|---|---|---|
+{rows}
+## Non-functional requirements
+
+| ID | Requirement | MoSCoW | Phase | Acceptance criterion (EARS) | Source | Status |
+|---|---|---|---|---|---|---|
+"""
+
+SOURCES = """# Source materials
+
+| ID | Version | Title | File | Lang | SHA-256 | Status | Supersedes | Received |
+|---|---|---|---|---|---|---|---|---|
+{rows}"""
+
+ROADMAP = """# Roadmap – demo
+
+## Stage
+- Current: {current}
+- Stages: P0a, P0b, P1, P2, P3, P4, P5
+- Gate: P2 – the product owner accepts prototype v1 (af-prototype)
+- Done when: every Now item is done
+
+## Now
+{table}{now}
+## Next
+{table}{next}
+## Later
+{table}"""
+
+CORE_ROADMAP = """# Roadmap – ai-factory-core
+
+## Stage
+- Current: KM2
+- Stages: KM2, KM3, KM3b, KM4, KM5
+- Gate: KM3 – annotated tag v0.1.0 on main
+- Done when: every Now item is done
+
+## Now
+{table}| E2 | Core v0.1.0 | – | – | {epic} | #182 | – |
+{now}
+## Next
+{table}| E3 | Core v0.2.0 | FR-02 | E2 | planned | #183 | – |
+| T-03 | Guardrails README | – | – | planned | #189 | vault: F1.21 |
+
+## Later
+{table}"""
+CORE_NOW = ("| US-01 | Core roadmap | FR-01 | – | done | #184 | vault: F1.21 |\n"
+            "| T-01 | Release v0.1.0 | – | US-01 | ready | #191 | vault: F1.13 |\n")
+
+NOW_P1 = ("| US-01 | Walking skeleton | FR-01 | – | done | #3 | – |\n"
+          "| US-02 | Edit formulas | FR-02 | US-01 | ready | #4 | – |\n")
+NEXT_P1 = "| E2 | P2 acceptance of prototype v1 | FR-01, FR-02 | US-02 | planned | – | – |\n"
+
+
+def fr_row(fr: str, status: str) -> str:
+    return f"| {fr} | Requirement {fr} | Must | F1 | WHEN x THE SYSTEM SHALL y | SRC-01@v1 | {status} |"
+
+
+class Base(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name) / "repo"
+        self.root.mkdir()
+        self.bin = Path(self._tmp.name) / "bin"
+        self.bin.mkdir()
+        self.git("init", "-q", "-b", "develop")
+        self.git("remote", "add", "origin", "https://example.invalid/demo.git")  # bootstrapped (never fetched)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def git(self, *args: str) -> str:
+        return subprocess.run(["git", *args], cwd=self.root, env=ENV, check=True, capture_output=True, text=True).stdout.strip()
+
+    def write(self, rel: str, text: str) -> None:
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def commit(self, message: str = "change") -> str:
+        self.git("add", "-A")
+        self.git("commit", "-q", "--allow-empty", "-m", message)
+        return self.git("rev-parse", "--short", "HEAD")
+
+    def run_status(self, *extra: str, offline: bool = True, path: str | None = None) -> subprocess.CompletedProcess[str]:
+        env = {**ENV, "PATH": path if path is not None else os.environ["PATH"]}
+        args = [sys.executable, str(SCRIPT), "--json", "--root", str(self.root), *extra]
+        if offline:
+            args.append("--offline")
+        return subprocess.run(args, cwd=self.root, env=env, capture_output=True, text=True)
+
+    def state(self, *extra: str, **kwargs) -> dict:
+        result = self.run_status(*extra, **kwargs)
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        return json.loads(result.stdout)
+
+    def runs(self, state: dict) -> list[str]:
+        return [entry["run"] for entry in state["next"]]
+
+    def gates(self, state: dict) -> dict[str, str]:
+        return {gate["id"]: gate["blocks"] for gate in state["gates"]}
+
+    # repository shapes
+
+    def product(self, ui: str = "web", stacks: str = "[react]") -> None:
+        self.write(".factory/factory.yaml", PROFILE.format(kind="product", ui=ui, stacks=stacks))
+
+    def core(self, roadmap: bool = True, now: str = CORE_NOW, epic: str = "in-progress") -> None:
+        """Core with its roadmap at KM2 (core ADR-0044); `roadmap=False` for a core without one."""
+        self.write(".factory/factory.yaml", PROFILE.format(kind="core", ui="none", stacks="[]"))
+        self.register(("FR-01", "accepted"), ("FR-02", "accepted"))
+        if roadmap:
+            self.write("docs/roadmap.md", CORE_ROADMAP.format(table=TABLE, now=now, epic=epic))
+
+    def sources(self, count: int) -> None:
+        rows = "".join(f"| SRC-0{i} | v1 | Doc {i} | SRC-0{i}-doc/v1/original.pdf | pl | {'a' * 64} | current | – | 2026-11-30 |\n"
+                       for i in range(1, count + 1))
+        self.write("docs/sources/README.md", SOURCES.format(rows=rows))
+
+    def register(self, *rows: tuple[str, str]) -> None:
+        self.write("docs/requirements/requirements.md", REGISTER.format(rows="".join(fr_row(fr, status) + "\n" for fr, status in rows)))
+
+    def roadmap(self, current: str = "P1", now: str = NOW_P1, next_: str = NEXT_P1, epic: bool = True) -> None:
+        if epic and now:  # the current epic heads Now, its state following its items (core ADR-0040)
+            states = [line.split("|")[5].strip() for line in now.splitlines() if line.strip()]
+            state = ("done" if all(s == "done" for s in states)
+                     else "in-progress" if any(s in ("in-progress", "done") for s in states) else "ready")
+            now = f"| E1 | Prototype v1 on mocks | – | – | {state} | #2 | – |\n" + now
+        self.write("docs/roadmap.md", ROADMAP.format(current=current, table=TABLE, now=now, next=next_))
+
+    def p1(self) -> None:
+        self.product()
+        self.sources(1)
+        self.register(("FR-01", "accepted"), ("FR-02", "accepted"))
+        self.roadmap()
+        self.commit("seed")
+
+    def feature_branch(self, name: str = "feat/4-edit-formulas") -> None:
+        self.git("switch", "-q", "-c", name)
+
+    def spec(self, *files: str, tasks: str = "- [ ] T001 a\n- [ ] T002 b\n", directory: str = "specs/004-edit-formulas") -> None:
+        texts = {"tasks.md": tasks, "spec.md": "# spec.md\n\n## Sources\n\nNone – test fixture\n"}
+        for name in files:
+            self.write(f"{directory}/{name}", texts.get(name, f"# {name}\n"))
+
+    def gh_stub(self, pr: dict | None = None, prs: int = 0, issues: int = 0, fail: str | None = None,
+                head_error: str | None = None, raw: str | None = None, bugs: int = 0, deferred: int = 0,
+                view: dict | None = None, untyped: bool = False, view_error: str | None = None) -> str:
+        """A `gh` on PATH that answers the calls of the script; returns PATH.
+
+        Of `issues`, the first `bugs` are Bugs and the next `deferred` are Tasks titled
+        "Deferred review findings of #…" (core ADR-0054); the rest are Tasks with other titles."""
+        listed = [{"number": n, "issueType": {"name": "Bug" if n <= bugs else "Task"},
+                   "title": (f"Deferred review findings of #{100 + n}" if bugs < n <= bugs + deferred
+                             else f"Deferred work on issue {n}")}
+                  for n in range(1, issues + 1)]
+        data = {"pr": pr, "prs": [{"number": n} for n in range(1, prs + 1)],
+                "issues": listed, "fail": fail, "head_error": head_error, "raw": raw, "view": view,
+                "untyped": untyped, "view_error": view_error}
+        (self.bin / "data.json").write_text(json.dumps(data), encoding="utf-8")
+        stub = self.bin / "gh"
+        stub.write_text(
+            f"#!{sys.executable}\n"
+            "import json, sys\n"
+            f"data = json.load(open({str(self.bin / 'data.json')!r}))\n"
+            "args = sys.argv[1:]\n"
+            "if data['fail']:\n"
+            "    print(data['fail'], file=sys.stderr); sys.exit(1)\n"
+            "if args[:2] == ['pr', 'list'] and '--head' in args:\n"
+            "    if data.get('head_error'):\n"
+            "        print(data['head_error'], file=sys.stderr); sys.exit(1)\n"
+            "    if data.get('raw') is not None:\n"
+            "        print(data['raw']); sys.exit(0)\n"
+            "    wanted = args[args.index('--state') + 1] if '--state' in args else 'open'\n"
+            "    pr = data['pr']\n"
+            "    match = pr is not None and (wanted == 'all' or pr['state'].lower() == wanted)\n"
+            "    print(json.dumps([pr] if match else []))\n"
+            "elif args[:2] == ['pr', 'list']:\n"
+            "    print(json.dumps(data['prs']))\n"
+            "elif args[:2] == ['issue', 'list']:\n"
+            "    fields = args[args.index('--json') + 1].split(',') if '--json' in args else ['number']\n"
+            "    if data.get('untyped') and 'issueType' in fields:\n"
+            "        print('Unknown JSON field: \"issueType\"', file=sys.stderr); sys.exit(1)\n"
+            "    print(json.dumps([{k: i.get(k) for k in fields} for i in data['issues']]))\n"
+            "elif args[:2] == ['issue', 'view'] and data.get('view_error'):\n"
+            "    print(data['view_error'], file=sys.stderr); sys.exit(1)\n"
+            "elif args[:2] == ['issue', 'view'] and data.get('view') is not None:\n"
+            "    print(json.dumps(data['view']))\n"
+            "else:\n"
+            "    sys.exit(2)\n",
+            encoding="utf-8")
+        stub.chmod(0o755)
+        return f"{self.bin}{os.pathsep}{os.environ['PATH']}"
+
+
+class ProductWithoutFeature(Base):
+    def test_no_roadmap_and_no_sources_names_intake(self) -> None:
+        self.product()
+        self.commit("seed")
+        state = self.state()
+        self.assertEqual(state["schema"], 1)
+        self.assertEqual(state["profile"], {"kind": "product", "product": "demo", "stacks": ["react"], "ui": "web"})
+        self.assertIsNone(state["stage"]["current"])
+        self.assertIn("no docs/roadmap.md", state["stage"]["reason"])
+        self.assertEqual(state["step"], "no-feature")
+        self.assertEqual(self.runs(state), ["af-intake"])
+
+    def test_no_accepted_requirement_names_product_grilling(self) -> None:
+        self.product()
+        self.sources(2)
+        self.register(("FR-01", "proposed"))
+        self.commit("seed")
+        state = self.state()
+        self.assertEqual(state["sources"]["registered"], 2)
+        self.assertEqual(state["requirements"], {"accepted": 0, "proposed": 1})
+        self.assertEqual(self.runs(state), ["af-grilling", "af-requirements"])
+
+    def test_p0b_with_accepted_requirements_names_roadmap(self) -> None:
+        self.product()
+        self.sources(1)
+        self.register(("FR-01", "accepted"))
+        self.commit("seed")
+        self.assertEqual(self.runs(self.state()), ["af-roadmap"])
+
+    def test_p1_names_feature_grilling_for_the_first_ready_item(self) -> None:
+        self.p1()
+        state = self.state()
+        self.assertEqual(state["stage"]["current"], "P1")
+        self.assertEqual(state["roadmap"]["ready"], [{"id": "US-02", "issue": 4}])
+        self.assertEqual(state["roadmap"]["errors"], [])
+        self.assertEqual(self.runs(state), ["af-grilling"])
+        self.assertIn("US-02", state["next"][0]["why"])
+        self.assertEqual(state["gates"], [])
+
+    def test_epic_is_reported_and_never_ready(self) -> None:
+        self.product()
+        self.sources(1)
+        self.register(("FR-01", "accepted"), ("FR-02", "accepted"))
+        self.roadmap(now="| E1 | Prototype v1 on mocks | FR-01, FR-02 | – | ready | #2 | – |\n", epic=False,
+                     next_="| E2 | P2 acceptance | FR-01, FR-02 | E1 | planned | – | – |\n")
+        self.commit("seed")
+        state = self.state()
+        self.assertEqual(state["roadmap"]["errors"], [])
+        self.assertEqual(state["roadmap"]["ready"], [])
+        self.assertEqual(state["roadmap"]["epic"], {"id": "E1", "issue": 2, "state": "ready"})
+        self.assertEqual(self.runs(state), ["af-roadmap"])
+
+    def test_acceptance_task_at_p2_names_af_prototype(self) -> None:
+        self.product()
+        self.sources(1)
+        self.register(("FR-01", "accepted"), ("FR-02", "accepted"))
+        self.roadmap(current="P2", epic=False, next_="",
+                     now=("| E2 | Acceptance of prototype v1 | FR-01, FR-02 | – | ready | #5 | – |\n"
+                          "| T-01 | Accept prototype v1 with the product owner | – | – | ready | #6 | – |\n"))
+        self.commit("seed")
+        state = self.state()
+        self.assertEqual(state["roadmap"]["ready"], [{"id": "T-01", "issue": 6}])
+        self.assertEqual(self.runs(state), ["af-prototype"])
+
+    def test_open_bugs_are_named_beside_the_next_work(self) -> None:
+        self.p1()
+        state = self.state(offline=False, path=self.gh_stub(issues=4, bugs=2))
+        self.assertEqual(state["github"]["open_bugs"], 2)
+        self.assertEqual(self.runs(state), ["af-grilling", 'gh issue list --search "type:Bug" --state open'])
+        self.assertIn("2 open bug(s)", state["next"][1]["why"])
+        self.assertEqual(state["github"]["open_deferred"], 0)
+        self.assertEqual(self.gates(state), {})
+
+    def test_open_deferred_findings_are_named_and_gate_the_stage(self) -> None:
+        # core ADR-0054: counted by the title prefix, named after the bugs, due at the stage move
+        self.p1()
+        state = self.state(offline=False, path=self.gh_stub(issues=5, bugs=1, deferred=2))
+        self.assertEqual(state["github"]["open_deferred"], 2)
+        self.assertEqual(self.runs(state), ["af-grilling", 'gh issue list --search "type:Bug" --state open',
+                                            DEFERRED_LIST])
+        self.assertIn("2 open deferred-findings issue(s)", state["next"][2]["why"])
+        self.assertIn("next stage move", state["next"][2]["why"])
+        self.assertEqual(self.gates(state), {"deferred-findings": "stage"})
+        self.assertIn("2 open deferred-findings issue(s)", state["gates"][0]["reason"])
+
+    def test_deferred_findings_are_unknown_after_a_later_gh_error(self) -> None:
+        # the issue list was read, then gh answered garbage: no count, no entry, no gate (FR-001)
+        self.p1()
+        self.feature_branch()
+        state = self.state(offline=False, path=self.gh_stub(issues=2, deferred=1, raw="{"))
+        self.assertFalse(state["github"]["available"])
+        self.assertIsNone(state["github"]["open_deferred"])
+        self.assertNotIn("deferred-findings", self.gates(state))
+
+    def test_deferred_findings_without_issue_types_are_still_counted(self) -> None:
+        self.p1()
+        state = self.state(offline=False, path=self.gh_stub(issues=3, deferred=1, untyped=True))
+        self.assertIsNone(state["github"]["open_bugs"])
+        self.assertEqual(state["github"]["open_deferred"], 1)
+        self.assertEqual(self.gates(state), {"deferred-findings": "stage"})
+
+    def test_no_ready_item_names_roadmap(self) -> None:
+        self.product()
+        self.sources(1)
+        self.register(("FR-01", "accepted"), ("FR-02", "accepted"))
+        self.roadmap(now="| US-01 | Walking skeleton | FR-01, FR-02 | – | done | #3 | – |\n", next_="")
+        self.commit("seed")
+        self.assertEqual(self.runs(self.state()), ["af-roadmap"])
+
+    def test_due_clarification_is_a_gate_and_names_product_grilling(self) -> None:
+        self.product()
+        self.sources(1)
+        self.register(("FR-01", "accepted"), ("FR-02", "accepted"))
+        self.roadmap(next_="| E2 | Variants | FR-02 | – | needs-clarification | – | versions or variants? decide-at: P1 |\n",
+                     now="| US-01 | Walking skeleton | FR-01 | – | ready | #3 | – |\n")
+        self.commit("seed")
+        state = self.state()
+        self.assertEqual(state["roadmap"]["due"], [{"decide_at": "P1", "id": "E2"}])
+        self.assertEqual(self.gates(state), {"clarification-due": "specify"})
+        self.assertEqual(self.runs(state)[0], "af-grilling")
+
+    def test_later_decision_is_not_due(self) -> None:
+        self.product()
+        self.sources(1)
+        self.register(("FR-01", "accepted"), ("FR-02", "accepted"))
+        self.roadmap(next_="| E2 | Variants | FR-02 | – | needs-clarification | – | decide-at: P3 |\n",
+                     now="| US-01 | Walking skeleton | FR-01 | – | ready | #3 | – |\n")
+        self.commit("seed")
+        self.assertEqual(self.state()["roadmap"]["due"], [])
+
+    def test_invalid_roadmap_is_a_gate_not_a_failure(self) -> None:
+        self.product()
+        self.sources(1)
+        self.register(("FR-01", "accepted"))
+        self.write("docs/roadmap.md", "# Roadmap\n\n## Stage\n- Current: P9\n")
+        self.commit("seed")
+        state = self.state()
+        self.assertTrue(state["roadmap"]["errors"])
+        self.assertIn("roadmap-invalid", self.gates(state))
+
+    def test_incoming_files_are_a_gate_and_name_intake_first(self) -> None:
+        self.p1()
+        self.write("docs/sources/incoming/offer.pdf", "x")
+        state = self.state()
+        self.assertEqual(state["sources"]["incoming"], ["docs/sources/incoming/offer.pdf"])
+        self.assertEqual(self.gates(state), {"incoming-sources": "new-work"})
+        self.assertEqual(self.runs(state)[0], "af-intake")
+        self.assertEqual(state["branch"]["uncommitted"], 1)
+
+
+class ProfileUi(Base):
+    """`ui` is read as CI Roadmap reads it: `web` when the line is missing or unknown (spec 184, R2-1)."""
+
+    def check_ui(self, line: str) -> None:
+        self.p1()
+        self.write(".factory/factory.yaml", f"schema: 1\nproduct: demo\nkind: product\n{line}stacks: [react]\n")
+        self.commit("profile")
+        state = self.state()
+        self.assertEqual(state["profile"]["ui"], "web")
+        self.assertEqual((state["stage"]["current"], state["stage"]["reason"]), ("P1", None))
+        self.assertEqual(state["roadmap"]["errors"], [])
+
+    def test_missing_ui_is_web(self) -> None:
+        self.check_ui("")
+
+    def test_unknown_ui_is_web(self) -> None:
+        self.check_ui("ui: core\n")
+
+    def test_ui_none_keeps_its_stages(self) -> None:
+        self.p1()
+        self.write(".factory/factory.yaml", PROFILE.format(kind="product", ui="none", stacks="[]"))
+        self.commit("profile")
+        state = self.state()
+        self.assertEqual(state["profile"]["ui"], "none")
+        self.assertEqual(state["stage"]["reason"], "Current 'P1' is not a stage of ui: none")
+
+
+class CoreIssueGates(Base):
+    """In core both issue gates run: the type, and the parent of a Now item (core ADR-0044)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.core()
+        self.commit("seed")
+
+    def test_type_gate_runs_in_core(self) -> None:
+        self.git("switch", "-q", "-c", "fix/66-doc-ids")
+        self.commit("fix work")
+        view = {"number": 66, "issueType": {"name": "User Story"}, "parent": None}
+        state = self.state(offline=False, path=self.gh_stub(view=view))
+        self.assertIn("issue-type-mismatch", self.gates(state))
+
+    def test_parent_gate_runs_in_core(self) -> None:
+        self.git("switch", "-q", "-c", "chore/191-release")
+        self.commit("release work")
+        view = {"number": 191, "issueType": {"name": "Task"}, "parent": None}
+        state = self.state(offline=False, path=self.gh_stub(view=view))
+        self.assertEqual(self.gates(state), {"issue-parent-mismatch": "pr"})
+        self.assertIn("current epic E2 is #182", state["gates"][0]["reason"])
+        view["parent"] = 182
+        state = self.state(offline=False, path=self.gh_stub(view=view))
+        self.assertEqual(self.gates(state), {})
+
+
+class FeatureSteps(Base):
+    def setUp(self) -> None:
+        super().setUp()
+        self.p1()
+        self.feature_branch()
+
+    def assertStep(self, step: str, runs: list[str]) -> dict:
+        state = self.state()
+        self.assertEqual(state["step"], step, state)
+        self.assertEqual(self.runs(state), runs)
+        return state
+
+    def test_branch_facts(self) -> None:
+        state = self.state()
+        self.assertEqual({k: state["branch"][k] for k in ("name", "type", "issue", "base")},
+                         {"name": "feat/4-edit-formulas", "type": "feat", "issue": 4, "base": "develop"})
+
+    def test_specify(self) -> None:
+        state = self.assertStep("specify", ["af-grilling", "speckit-specify"])
+        self.assertIsNone(state["feature"])
+
+    def test_clarify_plan(self) -> None:
+        self.spec("spec.md")
+        state = self.assertStep("clarify-plan", ["speckit-clarify", "speckit-plan"])
+        self.assertEqual(state["feature"]["directory"], "specs/004-edit-formulas")
+        self.assertEqual(state["feature"]["artefacts"], {"plan": False, "review": False, "spec": True, "tasks": False})
+
+    def test_tasks(self) -> None:
+        self.spec("spec.md", "plan.md")
+        self.assertStep("tasks", ["speckit-tasks"])
+
+    def test_analyze_implement(self) -> None:
+        self.spec("spec.md", "plan.md", "tasks.md")
+        state = self.assertStep("analyze-implement", ["speckit-analyze", "speckit-implement"])
+        self.assertEqual(state["feature"]["tasks"], {"done": 0, "total": 2})
+
+    def test_implement(self) -> None:
+        self.spec("spec.md", "plan.md", "tasks.md", tasks="- [x] T001 a\n- [ ] T002 b\n")
+        self.assertStep("implement", ["speckit-implement"])
+
+    def test_review_missing(self) -> None:
+        self.spec("spec.md", "plan.md", "tasks.md", tasks="- [x] T001 a\n- [X] T002 b\n")
+        self.commit("feat: #4 x")
+        state = self.assertStep("review", ["af-code-review"])
+        self.assertEqual(self.gates(state), {"review-missing": "pr"})
+
+    def review(self, findings: str = "No findings.\n") -> str:
+        self.spec("spec.md", "plan.md", "tasks.md", tasks="- [x] T001 a\n")
+        sha = self.commit("feat: #4 x")
+        self.write("specs/004-edit-formulas/review.md",
+                   f"# Review record\n\n## Round 1 – 2026-12-01 – `{sha}`\n\nAxes: spec, standards\n\n{findings}\nVerdict: x\n")
+        self.commit("chore: #4 record review round 1")
+        return sha
+
+    def test_review_blocking(self) -> None:
+        self.review(FINDINGS + "| R1-1 | P1 | spec | a.py:1 | FR-02 | x | open |\n| R1-2 | P3 | spec | a.py:2 | – | y | open |\n")
+        state = self.assertStep("review", ["af-code-review"])
+        self.assertEqual(state["feature"]["review"], {"blocking": ["R1-1"], "covers_head": True, "round": 1})
+        self.assertEqual(self.gates(state), {"review-blocking": "pr"})
+
+    def test_commit_after_review_needs_a_new_round(self) -> None:
+        self.review()
+        self.write("src/a.py", "x = 1\n")
+        self.commit("feat: #4 more")
+        state = self.assertStep("review", ["af-code-review"])
+        self.assertFalse(state["feature"]["review"]["covers_head"])
+
+    def test_pr_offline(self) -> None:
+        self.review()
+        state = self.assertStep("pr", ["af-pr"])
+        self.assertEqual(state["github"], {"available": False, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None,
+                                           "open_pull_requests": None, "pull_request": None, "reason": "offline"})
+
+    def test_pr_without_pull_request(self) -> None:
+        self.review()
+        state = self.state(offline=False, path=self.gh_stub(pr=None, prs=2, issues=5))
+        self.assertEqual(state["step"], "pr")
+        self.assertEqual(state["github"]["available"], True)
+        self.assertEqual(state["github"]["open_pull_requests"], 2)
+        self.assertEqual(state["github"]["open_issues"], 5)
+        self.assertEqual(state["github"]["open_bugs"], 0)
+        self.assertIsNone(state["github"]["issue"])
+
+    def test_issue_type_mismatch_is_a_gate(self) -> None:
+        self.review()
+        view = {"number": 4, "issueType": {"name": "Bug"}, "parent": {"number": 2}}
+        state = self.state(offline=False, path=self.gh_stub(view=view))
+        self.assertEqual(state["github"]["issue"], {"number": 4, "parent": 2, "type": "Bug"})
+        self.assertEqual(self.gates(state), {"issue-type-mismatch": "pr"})
+        self.assertIn("feat/ branch takes User Story or Task", state["gates"][0]["reason"])
+
+    def test_issue_parent_mismatch_is_a_gate(self) -> None:
+        self.review()
+        view = {"number": 4, "issueType": {"name": "User Story"}, "parent": None}
+        state = self.state(offline=False, path=self.gh_stub(view=view))
+        self.assertEqual(self.gates(state), {"issue-parent-mismatch": "pr"})
+        self.assertIn("current epic E1 is #2", state["gates"][0]["reason"])
+        view["parent"] = {"number": 2}
+        self.assertEqual(self.gates(self.state(offline=False, path=self.gh_stub(view=view))), {})
+
+    def test_gh_without_issue_types_counts_issues_only(self) -> None:
+        self.review()
+        view = {"number": 4, "issueType": {"name": "Bug"}, "parent": None}
+        state = self.state(offline=False, path=self.gh_stub(issues=3, bugs=1, untyped=True, view=view))
+        self.assertTrue(state["github"]["available"])
+        self.assertEqual(state["github"]["open_issues"], 3)
+        self.assertIsNone(state["github"]["open_bugs"])
+        self.assertIsNone(state["github"]["issue"])
+        self.assertEqual(self.gates(state), {})
+
+    def test_failed_issue_view_is_named(self) -> None:
+        self.review()
+        state = self.state(offline=False, path=self.gh_stub(view_error="HTTP 502: Bad Gateway"))
+        self.assertTrue(state["github"]["available"])
+        self.assertIsNone(state["github"]["issue"])
+        self.assertEqual(state["github"]["reason"], "gh issue view 4: HTTP 502: Bad Gateway")
+        self.assertEqual(self.gates(state), {})
+
+    def test_fix_branch_takes_a_bug(self) -> None:
+        self.git("switch", "-q", "-c", "fix/9-share-decimals")
+        self.commit("fix work")
+        view = {"number": 9, "issueType": {"name": "User Story"}, "parent": None}
+        state = self.state(offline=False, path=self.gh_stub(view=view))
+        self.assertIn("issue-type-mismatch", self.gates(state))
+        self.assertIn("fix/ branch takes Bug", next(g for g in state["gates"] if g["id"] == "issue-type-mismatch")["reason"])
+        view["issueType"] = {"name": "Bug"}
+        self.assertNotIn("issue-type-mismatch", self.gates(self.state(offline=False, path=self.gh_stub(view=view))))
+
+    def test_issue_without_type_passes(self) -> None:
+        self.review()
+        view = {"number": 4, "issueType": None, "parent": None}
+        state = self.state(offline=False, path=self.gh_stub(view=view))
+        self.assertEqual(state["github"]["issue"]["type"], None)
+        self.assertEqual(self.gates(state), {})
+
+    def pr(self, state: str, *conclusions: tuple[str, str]) -> dict:
+        self.review()
+        rollup = [{"status": status, "conclusion": conclusion} for status, conclusion in conclusions]
+        return self.state(offline=False, path=self.gh_stub(pr={"number": 70, "state": state, "statusCheckRollup": rollup}))
+
+    def test_ci_failing(self) -> None:
+        state = self.pr("OPEN", ("COMPLETED", "SUCCESS"), ("COMPLETED", "FAILURE"))
+        self.assertEqual(state["step"], "ci")
+        self.assertEqual(state["github"]["pull_request"], {"checks": "failure", "number": 70, "state": "open"})
+        self.assertEqual(self.gates(state), {"checks-failing": "merge"})
+
+    def test_ci_pending(self) -> None:
+        state = self.pr("OPEN", ("COMPLETED", "SUCCESS"), ("IN_PROGRESS", ""))
+        self.assertEqual(state["step"], "ci")
+        self.assertEqual(state["github"]["pull_request"]["checks"], "pending")
+
+    def test_merge(self) -> None:
+        state = self.pr("OPEN", ("COMPLETED", "SUCCESS"), ("COMPLETED", "SKIPPED"))
+        self.assertEqual(state["step"], "merge")
+        self.assertEqual(self.runs(state), ["af-merge"])
+
+    def test_done(self) -> None:
+        state = self.pr("MERGED", ("COMPLETED", "SUCCESS"))
+        self.assertEqual(state["step"], "done")
+        self.assertEqual(self.runs(state), ["af-factory"])
+
+    def test_product_feature_without_a_roadmap_is_a_gate(self) -> None:
+        self.git("switch", "-q", "develop")
+        self.git("rm", "-q", "docs/roadmap.md")
+        self.commit("no roadmap yet")
+        self.feature_branch("feat/9-early")
+        state = self.state()
+        self.assertEqual(self.gates(state), {"not-in-roadmap": "specify"})
+        self.assertIn("no docs/roadmap.md", state["gates"][0]["reason"])
+
+    def test_feature_outside_roadmap_is_a_gate(self) -> None:
+        self.git("switch", "-q", "develop")
+        self.feature_branch("feat/9-unplanned")
+        state = self.state()
+        self.assertEqual(self.gates(state), {"not-in-roadmap": "specify"})
+
+    def test_spec_directory_named_after_another_issue_is_the_feature(self) -> None:
+        # CI does not compare the name with the issue, so neither does the router (F1.19 B-1)
+        self.spec("spec.md", "plan.md", "tasks.md", tasks="- [x] T001 a\n", directory="specs/011-edit-formulas")
+        sha = self.commit("feat: #4 x")
+        self.write("specs/011-edit-formulas/review.md", f"# R\n\n## Round 1 – 2026-12-01 – `{sha}`\n\nNo findings.\n\nVerdict: pass\n")
+        self.commit("chore: #4 record review round 1")
+        state = self.assertStep("pr", ["af-pr"])
+        self.assertEqual(state["feature"]["directory"], "specs/011-edit-formulas")
+        self.assertEqual(state["gates"], [])
+
+    def test_spec_without_sources_is_a_gate(self) -> None:
+        self.spec("plan.md", "tasks.md", tasks="- [x] T001 a\n")
+        self.write("specs/004-edit-formulas/spec.md", "# spec\n")
+        sha = self.commit("feat: #4 x")
+        self.write("specs/004-edit-formulas/review.md", f"# R\n\n## Round 1 – 2026-12-01 – `{sha}`\n\nNo findings.\n\nVerdict: pass\n")
+        self.commit("chore: #4 record review round 1")
+        state = self.state()
+        self.assertEqual(self.gates(state), {"spec-artefacts": "pr"})
+        self.assertIn("no '## Sources' section", state["gates"][0]["reason"])
+
+    def test_two_new_spec_directories_are_a_gate(self) -> None:
+        self.spec("spec.md", "plan.md", "tasks.md")
+        self.spec("spec.md", "plan.md", "tasks.md", directory="specs/005-other")
+        state = self.state()
+        self.assertEqual(state["feature"]["directory"], "specs/004-edit-formulas")
+        self.assertIn("more than one new spec directory", state["gates"][0]["reason"])
+
+    def test_missing_artefacts_are_reported_before_the_pull_request(self) -> None:
+        self.spec("spec.md")
+        state = self.assertStep("clarify-plan", ["speckit-clarify", "speckit-plan"])
+        self.assertEqual(self.gates(state), {"spec-artefacts": "pr"})
+        self.assertIn("missing plan.md (and 1 more)", state["gates"][0]["reason"])
+
+    def test_old_spec_directory_is_not_the_feature(self) -> None:
+        self.git("switch", "-q", "develop")
+        self.write("specs/004-old/spec.md", "old\n")
+        self.commit("old feature")
+        self.git("switch", "-q", "-C", "feat/4-edit-formulas")
+        self.assertStep("specify", ["af-grilling", "speckit-specify"])
+
+    def test_closed_pull_request_means_a_new_one(self) -> None:
+        state = self.pr("CLOSED", ("COMPLETED", "SUCCESS"))
+        self.assertEqual((state["step"], self.runs(state)), ("pr", ["af-pr"]))
+
+    def test_status_context_state(self) -> None:
+        self.review()
+        path = self.gh_stub(pr={"number": 70, "state": "OPEN", "statusCheckRollup": [{"state": "ERROR"}]})
+        state = self.state(offline=False, path=path)
+        self.assertEqual(state["github"]["pull_request"]["checks"], "failure")
+
+    def test_pr_list_error_makes_github_unavailable(self) -> None:
+        state = self.state(offline=False, path=self.gh_stub(head_error="HTTP 502: Bad Gateway", prs=1, issues=1))
+        self.assertEqual(state["github"], {"available": False, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None,
+                                           "open_pull_requests": None, "pull_request": None,
+                                           "reason": "HTTP 502: Bad Gateway"})
+        self.assertEqual(state["step"], "specify")
+
+    def test_no_checks_yet(self) -> None:
+        state = self.pr("OPEN")
+        self.assertEqual((state["step"], state["github"]["pull_request"]["checks"]), ("ci", "none"))
+        self.assertIn("no check has reported yet", state["next"][0]["why"])
+
+    def test_null_state_makes_github_unavailable(self) -> None:
+        self.review()
+        state = self.state(offline=False, path=self.gh_stub(raw='[{"number": 70, "state": null, "statusCheckRollup": []}]'))
+        self.assertFalse(state["github"]["available"])
+
+    def test_invalid_json_makes_github_unavailable(self) -> None:
+        state = self.state(offline=False, path=self.gh_stub(raw="not json"))
+        self.assertFalse(state["github"]["available"])
+        self.assertIn("unexpected gh output", state["github"]["reason"])
+
+
+class OtherBranches(Base):
+    def test_chore_branch_with_only_docs_changes_is_lean(self) -> None:
+        self.p1()
+        self.feature_branch("chore/8-wording")
+        self.write("docs/tech.md", "x\n")
+        self.commit("docs: #8 wording")
+        state = self.state()
+        self.assertEqual((state["branch"]["path"], state["step"]), ("lean", "lean"))
+        self.assertIsNone(state["feature"])
+
+    def test_docs_branch_changing_scripts_takes_the_full_path(self) -> None:
+        self.p1()
+        self.feature_branch("docs/5-fix-links")
+        self.write("scripts/x.py", "print(1)\n")
+        self.commit("docs: #5 x")
+        state = self.state()
+        self.assertEqual((state["branch"]["path"], state["branch"]["changed"]), ("full", 1))
+        self.assertEqual(state["step"], "specify")
+        self.assertEqual(self.gates(state), {"not-lean": "pr"})
+
+    def test_docs_branch_on_the_full_path_has_no_not_lean_gate(self) -> None:
+        self.p1()
+        self.feature_branch("docs/5-fix-links")
+        self.write("scripts/x.py", "print(1)\n")
+        self.spec("spec.md", "plan.md", "tasks.md", tasks="- [x] T001 a\n", directory="specs/005-fix-links")
+        sha = self.commit("docs: #5 x")
+        self.write("specs/005-fix-links/review.md", f"# R\n\n## Round 1 – 2026-12-01 – `{sha}`\n\nNo findings.\n\nVerdict: pass\n")
+        self.commit("chore: #5 record review round 1")
+        state = self.state()
+        self.assertEqual((state["branch"]["path"], state["step"], state["gates"]), ("full", "pr", []))
+
+    def test_editing_an_old_spec_directory_is_not_lean(self) -> None:
+        self.p1()
+        self.write("specs/001-old/spec.md", "old\n")
+        self.commit("old feature")
+        self.feature_branch("docs/5-fix-links")
+        self.write("specs/001-old/spec.md", "changed\n")
+        self.commit("docs: #5 edit an old spec")
+        state = self.state()
+        self.assertEqual(state["branch"]["path"], "full")
+        self.assertEqual(self.gates(state), {"spec-artefacts": "pr"})
+        self.assertIn("immutable", state["gates"][0]["reason"])
+
+    def test_file_directly_under_specs_is_not_lean(self) -> None:
+        self.p1()
+        self.feature_branch("docs/5-fix-links")
+        self.write("specs/notes.md", "x\n")
+        self.commit("docs: #5 a stray file")
+        state = self.state()
+        self.assertEqual(state["branch"]["path"], "full")
+        self.assertEqual(self.gates(state), {"spec-artefacts": "pr"})
+
+    def test_missing_base_is_a_gate(self) -> None:
+        self.p1()
+        self.git("branch", "-m", "develop", "trunk")
+        self.git("switch", "-q", "-c", "docs/5-fix-links")
+        self.write("scripts/x.py", "print(1)\n")
+        self.commit("docs: #5 x")
+        state = self.state()
+        self.assertEqual((state["branch"]["path"], state["step"]), (None, "no-base"))
+        self.assertEqual(self.gates(state), {"base-missing": "pr"})
+
+    def test_no_merge_base_is_a_gate(self) -> None:
+        self.p1()
+        self.git("switch", "-q", "--orphan", "docs/5-unrelated")  # empties the tree: a new profile
+        self.product()
+        self.write("docs/tech.md", "x\n")
+        self.commit("docs: #5 unrelated history")
+        state = self.state()
+        self.assertEqual((state["branch"]["changed"], state["branch"]["path"], state["step"]), (None, None, "no-base"))
+        self.assertEqual(self.gates(state), {"base-missing": "pr"})
+        self.assertIn("no merge base", state["gates"][0]["reason"])
+        self.assertEqual(self.runs(state), ["git fetch --unshallow origin develop"])
+
+    def test_hidden_files_in_incoming_are_not_sources(self) -> None:
+        self.p1()
+        self.write("docs/sources/incoming/.DS_Store", "x")
+        state = self.state()
+        self.assertEqual(state["sources"]["incoming"], [])
+        self.assertEqual(state["gates"], [])
+
+    def test_uncommitted_files_do_not_change_the_path(self) -> None:
+        self.p1()
+        self.feature_branch("docs/5-fix-links")
+        self.write("docs/tech.md", "x\n")
+        self.commit("docs: #5 wording")
+        self.write("scratch.py", "print(1)\n")
+        state = self.state()
+        self.assertEqual((state["branch"]["path"], state["branch"]["uncommitted"], state["step"]), ("lean", 1, "lean"))
+        self.assertEqual(state["gates"], [])
+
+    def test_hotfix_without_main_reports_no_base(self) -> None:
+        self.p1()
+        self.feature_branch("hotfix/7-crash")  # no main: the base is unknown
+        self.write("specs/007-crash/spec.md", "s\n")
+        self.commit("fix: #7 x")
+        state = self.state()
+        self.assertEqual((state["branch"]["changed"], state["branch"]["path"], state["feature"]), (None, None, None))
+        self.assertEqual((state["step"], self.runs(state)), ("no-base", ["git fetch origin main"]))
+        self.assertEqual(self.gates(state), {"base-missing": "pr"})
+
+    def test_unborn_head_is_bootstrap(self) -> None:
+        self.product()
+        state = self.state()
+        self.assertEqual((state["branch"]["name"], state["branch"]["head"]), ("develop", None))
+        self.assertEqual((state["step"], self.runs(state)), ("bootstrap", ["docs/runbooks/bootstrap.md"]))
+        self.assertIn("no commit yet", state["next"][0]["why"])
+
+    def test_product_without_origin_is_bootstrap(self) -> None:
+        self.p1()
+        self.git("remote", "remove", "origin")
+        state = self.state()
+        self.assertEqual((state["step"], self.runs(state)), ("bootstrap", ["docs/runbooks/bootstrap.md"]))
+        self.assertIn("no remote origin", state["next"][0]["why"])
+
+    def test_core_is_never_bootstrap(self) -> None:
+        self.core()
+        self.git("remote", "remove", "origin")
+        self.assertEqual(self.state()["step"], "no-feature")
+
+    def test_lean_docs_branch(self) -> None:
+        self.p1()
+        self.feature_branch("docs/5-fix-links")
+        state = self.state()
+        self.assertEqual((state["step"], self.runs(state)), ("lean", ["af-pr"]))
+        self.assertEqual(state["gates"], [])
+
+    def test_spike_branch(self) -> None:
+        self.p1()
+        self.feature_branch("spike/6-try-x")
+        state = self.state()
+        self.assertEqual((state["step"], self.runs(state)), ("spike", ["af-adr", "af-requirements"]))
+
+    def test_hotfix_base_is_main(self) -> None:
+        self.p1()
+        self.git("branch", "main")
+        self.feature_branch("hotfix/7-crash")
+        state = self.state()
+        self.assertEqual(state["branch"]["base"], "main")
+        self.assertEqual(state["step"], "specify")
+        self.assertNotIn("not-in-roadmap", self.gates(state))
+
+    def test_detached_head(self) -> None:
+        self.p1()
+        self.git("checkout", "-q", "--detach")
+        state = self.state()
+        self.assertIsNone(state["branch"]["name"])
+        self.assertEqual(state["step"], "no-feature")
+        self.assertEqual(self.runs(state), ["speckit-specify"])
+
+    def test_branch_outside_the_pattern(self) -> None:
+        self.p1()
+        self.feature_branch("experiment")
+        state = self.state()
+        self.assertEqual((state["step"], state["branch"]["type"]), ("no-feature", None))
+
+    def test_core_on_develop(self) -> None:
+        self.core()
+        self.commit("seed")
+        state = self.state()
+        self.assertEqual(state["profile"]["kind"], "core")
+        self.assertEqual(state["stage"], {"current": "KM2", "done_when": "every Now item is done",
+                                          "gate": "KM3 – annotated tag v0.1.0 on main", "reason": None})
+        self.assertEqual(state["roadmap"]["epic"], {"id": "E2", "issue": 182, "state": "in-progress"})
+        self.assertEqual(state["roadmap"]["ready"], [{"id": "T-01", "issue": 191}])
+        self.assertEqual(state["roadmap"]["errors"], [])
+        self.assertIsNone(state["sources"])
+        self.assertEqual(self.runs(state), ["af-grilling"])
+        self.assertIn("T-01 (issue #191)", state["next"][0]["why"])
+
+    def test_core_due_clarification_is_a_gate_and_names_epic_grilling(self) -> None:
+        self.core()
+        path = self.root / "docs/roadmap.md"
+        path.write_text(path.read_text(encoding="utf-8").replace(
+            "| E3 | Core v0.2.0 | FR-02 | E2 | planned | #183 | – |",
+            "| E3 | Core v0.2.0 | FR-02 | E2 | needs-clarification | #183 | which gate? decide-at: KM2 |"), encoding="utf-8")
+        self.commit("seed")
+        state = self.state()
+        self.assertEqual(state["roadmap"]["errors"], [])
+        self.assertEqual(state["roadmap"]["due"], [{"decide_at": "KM2", "id": "E3"}])
+        self.assertEqual(self.gates(state), {"clarification-due": "specify"})
+        self.assertEqual(self.runs(state), ["af-grilling", "af-roadmap"])
+        self.assertIn("epic level: settle E3, due at stage KM2", state["next"][0]["why"])
+        path.write_text(path.read_text(encoding="utf-8").replace("decide-at: KM2", "decide-at: KM3"), encoding="utf-8")
+        self.commit("later")
+        self.assertEqual(self.state()["roadmap"]["due"], [])
+
+    def test_core_without_a_ready_item_refreshes_the_plan(self) -> None:
+        self.core(now="| US-01 | Core roadmap | FR-01 | – | in-progress | #184 | – |\n")
+        self.commit("seed")
+        self.assertEqual(self.runs(self.state()), ["af-roadmap"])
+
+    def test_core_without_a_roadmap_or_with_errors(self) -> None:
+        self.core(roadmap=False)
+        self.commit("seed")
+        state = self.state()
+        self.assertEqual((state["stage"]["reason"], self.runs(state)), ("no docs/roadmap.md", ["af-roadmap"]))
+        self.core(epic="ready")  # the epic must be in-progress once an item is done
+        self.commit("bad roadmap")
+        state = self.state()
+        self.assertEqual(self.runs(state), ["af-roadmap"])
+        self.assertEqual(self.gates(state), {"roadmap-invalid": "new-work"})
+
+    def test_core_gates_the_stage_on_deferred_findings(self) -> None:
+        # the gate holds at core's stage moves as at a product's (core ADR-0059)
+        self.core()
+        self.commit("seed")
+        state = self.state(offline=False, path=self.gh_stub(issues=2, deferred=1))
+        self.assertEqual(self.runs(state), ["af-grilling", DEFERRED_LIST])
+        self.assertIn("due at the next stage move", state["next"][1]["why"])
+        self.assertEqual(self.gates(state), {"deferred-findings": "stage"})
+        self.assertIn("1 open deferred-findings issue(s)", state["gates"][0]["reason"])
+
+    def test_core_has_no_deferred_gate_with_zero_or_unknown_findings(self) -> None:
+        self.core()
+        self.commit("seed")
+        state = self.state(offline=False, path=self.gh_stub(issues=2))
+        self.assertEqual(state["github"]["open_deferred"], 0)
+        self.assertNotIn("deferred-findings", self.gates(state))
+        state = self.state(offline=False, path=self.gh_stub(issues=2, deferred=1, fail="HTTP 502"))
+        self.assertIsNone(state["github"]["open_deferred"])
+        self.assertNotIn("deferred-findings", self.gates(state))
+
+    def test_core_feature_needs_a_roadmap_item(self) -> None:
+        self.core()
+        self.commit("seed")
+        self.git("switch", "-q", "-c", "feat/12-router")
+        self.assertEqual(self.gates(self.state()), {"not-in-roadmap": "specify"})
+        self.git("switch", "-q", "-c", "feat/189-policies-readme")
+        self.assertEqual(self.state()["gates"], [])
+
+
+class CommandBehaviour(Base):
+    def test_deterministic(self) -> None:
+        self.p1()
+        self.feature_branch()
+        self.spec("spec.md")
+        first = self.run_status()
+        second = self.run_status()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(first.stdout, second.stdout)
+
+    def test_missing_gh_is_not_an_error(self) -> None:
+        self.p1()
+        only_git = Path(self._tmp.name) / "only-git"
+        only_git.mkdir()
+        (only_git / "git").symlink_to(shutil.which("git"))
+        state = self.state(offline=False, path=str(only_git))
+        self.assertEqual(state["github"]["available"], False)
+        self.assertIn("gh", state["github"]["reason"])
+
+    def test_failing_gh_is_reported(self) -> None:
+        self.p1()
+        state = self.state(offline=False, path=self.gh_stub(fail="To get started with GitHub CLI, please run:  gh auth login"))
+        self.assertEqual(state["github"]["available"], False)
+        self.assertIn("gh auth login", state["github"]["reason"])
+
+    def test_gh_timeout_makes_github_unavailable(self) -> None:
+        import importlib.util
+        from unittest import mock
+        saved = (list(sys.path), sys.dont_write_bytecode)
+        self.addCleanup(lambda: (setattr(sys, "path", saved[0]), setattr(sys, "dont_write_bytecode", saved[1])))
+        spec = importlib.util.spec_from_file_location("factory_status_under_test", SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        timeout = subprocess.TimeoutExpired(["gh"], module.GH_TIMEOUT)
+        with mock.patch.object(module.subprocess, "run", side_effect=timeout):
+            github = module.read_github({"name": "feat/4-x"}, offline=False)
+        self.assertEqual(github["available"], False)
+        self.assertEqual(github["reason"], f"gh did not answer within {module.GH_TIMEOUT} s")
+
+    def test_text_output(self) -> None:
+        self.p1()
+        result = subprocess.run([sys.executable, str(SCRIPT), "--root", str(self.root), "--offline"],
+                                env=ENV, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Stage: P1", result.stdout)
+        self.assertIn("Next: af-grilling", result.stdout)
+
+    def test_not_a_repository(self) -> None:
+        empty = Path(self._tmp.name) / "empty"
+        empty.mkdir()
+        result = subprocess.run([sys.executable, str(SCRIPT), "--json", "--offline", "--root", str(empty)],
+                                env=ENV, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+
+    def test_no_profile(self) -> None:
+        self.commit("seed")
+        self.assertEqual(self.run_status().returncode, 2)
+
+    def test_never_writes(self) -> None:
+        self.p1()
+        before = self.git("status", "--porcelain", "--ignored")
+        self.state()
+        self.assertEqual(self.git("status", "--porcelain", "--ignored"), before)
+
+
+if __name__ == "__main__":
+    unittest.main()

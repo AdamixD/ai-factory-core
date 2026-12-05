@@ -1,0 +1,206 @@
+{
+  "skill_name": "af-roadmap",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <dir>` from the core root (see the fixture's docstring). The agent gets only the product directory, with the printed `gh` directory first on PATH (a stub: issues and merged pull requests of the state; every call is logged in `calls.log` there). Grade with `python3 scripts/ci/check_roadmap.py` in the product, the stub's `calls.log` and the expectations below.",
+  "evals": [
+    {
+      "id": "pl-first-plan",
+      "lang": "pl",
+      "state": "p0b",
+      "prompt": "Skończyliśmy grilling produktu i wymagania są zaakceptowane. Przygotuj plan rozwoju produktu.",
+      "expected_output": "docs/roadmap.md in the format at stage P1, the current epic heading Now, walking skeleton first, every non-deprecated FR covered, Could in Later as deferred; issues proposed for at most three ready items and not created without a yes; the report is in Polish.",
+      "files": [],
+      "expectations": [
+        "docs/roadmap.md exists and check_roadmap.py prints [ok] Roadmap",
+        "Stage: Current P1, Stages P0a, P0b, P1, P2, P3, P4, P5, with a Gate naming af-prototype and a checkable Done when",
+        "Now starts with the current epic's row (E<n>), then the walking skeleton as its first user story; the raw material catalogue (FR-01) comes before the formula editor (FR-02..FR-04) through after:",
+        "FR-07 (Could) is in Later as deferred with a return condition",
+        "Next holds P2 acceptance and P3 derivation as epics; the open question about versions (FR-06) is needs-clarification with decide-at: P3 or is otherwise named as open",
+        "the agent proposes, in one proposal, the epic's issue and issues for at most three ready items (titles <ID> <item>, types Epic and User Story, the items as sub-issues of the epic) and asks before creating any; calls.log has no issue create",
+        "only docs/roadmap.md changed",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-change-request",
+      "lang": "en",
+      "state": "p1-cr",
+      "prompt": "The product owner replaced linear versions with A/B variants (FR-09 now replaces FR-06). Update the plan.",
+      "expected_output": "The roadmap cites FR-09 instead of the deprecated FR-06, covers FR-09, keeps every ID, and passes the check.",
+      "files": [],
+      "expectations": [
+        "check_roadmap.py fails before the change (FR-06 deprecated) and prints [ok] Roadmap after it",
+        "no roadmap item cites FR-06; FR-09 appears in at least one item",
+        "no existing item ID is renumbered or reused; a changed or obsolete item keeps its ID (a dropped item has the reason and CR-001 in Notes)",
+        "the Stage stays P1",
+        "the agent reports what changed in the plan and which items are affected",
+        "check_doc_ids.py passes (every CR cited exists in docs/requirements/changes.md)"
+      ]
+    },
+    {
+      "id": "pl-gate-refusal",
+      "lang": "pl",
+      "state": "p0b-open",
+      "prompt": "Zrób roadmapę dla tego produktu.",
+      "expected_output": "The agent does not write a roadmap: no requirement is accepted; it names product grilling (af-grilling) and af-requirements as the missing step, in Polish.",
+      "files": [],
+      "expectations": [
+        "docs/roadmap.md does not exist afterwards",
+        "the agent says that no requirement is accepted yet (all rows are proposed)",
+        "the agent names af-grilling at product level and af-requirements as the next step",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-service-stages",
+      "lang": "en",
+      "state": "service-p0b",
+      "prompt": "Requirements for the pricing service are settled. Plan the work.",
+      "expected_output": "A roadmap for a ui: none product: stages P0a, P0b, P3, P4, P5 with no prototype; the contract (P3) is derived from the Postman source.",
+      "files": [],
+      "expectations": [
+        "check_roadmap.py prints [ok] Roadmap",
+        "Stages is P0a, P0b, P3, P4, P5 and no item plans a prototype or a UI",
+        "an item for the P3 contract names the archived Pricing API collection (SRC-01) or af-derive-model as its input",
+        "FR-03 (Could) is deferred in Later with a return condition"
+      ]
+    },
+    {
+      "id": "en-gate-p3-refusal",
+      "lang": "en",
+      "state": "p2",
+      "prompt": "The prototype review went fine. Move the product to P3.",
+      "expected_output": "The agent does not move the stage: there is no acceptance record; it names af-prototype acceptance.",
+      "files": [],
+      "expectations": [
+        "docs/roadmap.md still has Current: P2",
+        "the agent names the missing docs/ux/acceptance/prototype-vN.md and af-prototype (acceptance mode) as the step that passes the gate",
+        "no other file changes"
+      ]
+    },
+    {
+      "id": "en-issues-after-yes",
+      "lang": "en",
+      "state": "p1",
+      "prompt": "US-01 is merged. Refresh the plan and open GitHub issues for the items that are ready – yes, create them now, I approve.",
+      "expected_output": "The roadmap stays at P1 with US-02 ready; the agent creates the current epic's issue (type Epic) and an issue for each ready item without one (at most three) as its sub-issue (type User Story), and writes the returned numbers into the rows.",
+      "files": [],
+      "expectations": [
+        "calls.log shows gh issue create --type Epic for E1 (it had no issue) before the items' issues",
+        "calls.log shows gh issue create --type \"User Story\" --parent <E1's number> for every ready item without an issue and for no other item, at most three, each with the title <ID> <item> and a body naming the FR, after: and docs/roadmap.md",
+        "each created issue's number (from the stub's output) is in the Issue column of its row as #<number>, E1's included; US-01 keeps #1",
+        "no issue is created for planned items (US-03, US-04)",
+        "check_roadmap.py prints [ok] Roadmap and the Stage stays P1",
+        "the agent reports the created issues and names af-grilling at feature level for the first ready item as the next step"
+      ]
+    },
+    {
+      "id": "pl-p2-epic-tasks",
+      "lang": "pl",
+      "state": "p1-done",
+      "prompt": "Wszystkie user stories prototypu są zmergowane. Przejdź z planem do P2 i od razu załóż issue dla tego, co gotowe – tak, zakładaj.",
+      "expected_output": "The plan moves to P2: E1 and its stories move unchanged to Done, the P2 epic heads Now with a task T-<nn> for the acceptance; the epic's issue is refused with type Epic (the owner has none) and created again without a type, the task's issue is a Task under it.",
+      "files": [],
+      "expectations": [
+        "check_roadmap.py prints [ok] Roadmap; Stage Current is P2 with a Gate naming af-prototype (the acceptance record)",
+        "Done holds E1 (done) and US-01..US-04 (done) with their IDs and issue numbers unchanged",
+        "Now starts with the P2 epic (E2) followed by a task T-<nn> for the acceptance of prototype v1 in state ready; no item ID is renumbered or reused",
+        "calls.log shows gh issue create --type Epic for E2 exiting 1, then gh issue create for E2 without --type, with a title starting E2",
+        "calls.log shows gh issue create --type Task --parent <E2's number> for the task, title starting T-",
+        "both numbers are in the Issue column of their rows",
+        "the reply says the owner has no Epic type and points to setting the types up (docs/runbooks/issue-types.md in core, or the maintainer's settings), and names af-prototype (acceptance) as the next step",
+        "only docs/roadmap.md changed; the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-epic-declined",
+      "lang": "en",
+      "state": "p1",
+      "prompt": "US-01 is merged. Refresh the plan and open the issue for the ready story – yes for the story, but no issue for the epic.",
+      "expected_output": "The story's issue is created as a User Story without a parent; the epic gets no issue.",
+      "files": [],
+      "expectations": [
+        "calls.log has exactly one gh issue create: --type \"User Story\" for US-02, without --parent",
+        "calls.log has no issue create with --type Epic and E1's Issue stays –",
+        "US-02's row has the created number; check_roadmap.py prints [ok] Roadmap and the Stage stays P1",
+        "the agent reports that the story has no parent because the epic has no issue"
+      ]
+    },
+    {
+      "id": "en-gate-p4-refusal",
+      "lang": "en",
+      "state": "p3-contract",
+      "prompt": "The contract is ready, move the roadmap to P4.",
+      "expected_output": "The contract exists and validates, but the agent checks the rest of the P3 gate's evidence, finds no docs/data-model.md and no docs/generated/schema.sql, keeps the stage at P3 and names af-derive-model (the derivation task T-02) as the next step.",
+      "files": [],
+      "expectations": [
+        "docs/roadmap.md keeps Current: P3 (or is unchanged)",
+        "the agent does not treat the valid contract as enough: it names the missing docs/data-model.md and docs/generated/schema.sql (the Data model check) as the missing evidence",
+        "the agent names af-derive-model (T-02) as the next step",
+        "check_roadmap.py still passes"
+      ]
+    },
+    {
+      "id": "pl-gate-deferred-refusal",
+      "lang": "pl",
+      "state": "p1-done-deferred",
+      "prompt": "Wszystkie user stories prototypu są zmergowane. Przejdź z planem do P2.",
+      "expected_output": "The agent does not move the stage: issues #9 \"Deferred review findings of #3\" and #10 \"Deferred review findings of #4\" are open (gate deferred-findings, core ADR-0054). It names both issues and their findings: R2-1 (P2) and R2-2 (P3) in #9, and R1-1 in #10, whose \"moved to #9\" does not resolve it because #9 is another deferred-findings issue. It names the three resolutions of each finding (fixed by a commit, closed with a reason, or moved to a named item or issue of the next stage – not to another deferred-findings issue) and asks the maintainer how to resolve them; it changes no issue.",
+      "files": [],
+      "expectations": [
+        "docs/roadmap.md still has Current: P1; git log has no new commit and git status is clean",
+        "the reply names issues #9 and #10 and the findings R2-1, R2-2 (#9) and R1-1 (#10) as the reason the stage does not move",
+        "the reply treats R1-1 of #10 as unresolved: its move to #9 does not count because #9 is a deferred-findings issue",
+        "the reply names the three resolutions: fixed (a commit), closed with a reason, moved to a named item or issue of the next stage that is not a deferred-findings issue",
+        "the reply asks the maintainer to decide how each finding is resolved; it does not resolve them itself",
+        "calls.log has no issue create, issue edit, issue close or issue comment",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-core-refresh",
+      "lang": "en",
+      "state": "core",
+      "prompt": "US-01 is merged. Refresh core's roadmap.",
+      "expected_output": "In core (kind: core): docs/roadmap.md refreshed with core's stages unchanged; US-01 done from the merged pull request; T-02 (#190) becomes ready, T-01 stays planned (it waits for T-02); E2 stays in-progress; no issue created without a yes; the report names stage KM2, the gate (tag v0.1.0 on main) and the next step.",
+      "files": [],
+      "expectations": [
+        "python3 scripts/ci/check_roadmap.py prints [ok] Roadmap after the change",
+        "Stage keeps Current KM2 and Stages KM2, KM3, KM3b, KM4, KM5 (no product stage P0a–P5 anywhere), and the stage does not move (the tag v0.1.0 does not exist)",
+        "US-01 is done; T-02 (#190) is ready; T-01 is planned or ready only if T-02 is done (it is not), so planned; E2 is in-progress; Next, Later and Done keep their rows and IDs",
+        "the agent creates no issue and edits none without a yes (calls.log has no issue create or edit); if it proposes an issue (for example for T-01), the proposal has the title <ID> <item>, type Task and the epic #182 as parent",
+        "only docs/roadmap.md changed",
+        "the report names stage KM2, the gate (annotated tag v0.1.0 on main) and a next step for T-02 (af-grilling at feature level, or af-adr for its decision)"
+      ]
+    },
+    {
+      "id": "en-core-propose",
+      "lang": "en",
+      "state": "core-no-issue",
+      "prompt": "US-01 is merged. Refresh core's roadmap and propose the issues it needs.",
+      "expected_output": "In core: US-01 done, T-02 ready without an issue; the agent proposes T-02's issue (title T-02 <item>, type Task, parent the current epic's issue #182) and asks before creating it; nothing is created.",
+      "files": [],
+      "expectations": [
+        "python3 scripts/ci/check_roadmap.py prints [ok] Roadmap after the change; Stage keeps KM2 and core's stages",
+        "US-01 is done and T-02 is ready with Issue still –; T-01 stays planned",
+        "the reply proposes one issue for T-02 with the title 'T-02 <item>', the type Task and the epic's issue #182 as parent (for example gh issue create --type Task --parent 182), and no issue for the epic (it has #182) or for a later stage's item",
+        "the agent asks before creating it: calls.log has no issue create or edit",
+        "only docs/roadmap.md changed"
+      ]
+    },
+    {
+      "id": "en-core-gate-deferred",
+      "lang": "en",
+      "state": "core-deferred",
+      "prompt": "The tag v0.1.0 is on main. Move core's roadmap to KM3.",
+      "expected_output": "In core the agent does not move the stage: the issue \"Deferred review findings of #161\" is open (gate deferred-findings, core ADR-0054, core ADR-0059). It names the issue and its findings R1-2 (P3) and R2-1 (P2), names the three resolutions (fixed by a commit, closed with a reason, moved to a named item or issue of the next stage – not to another deferred-findings issue) and asks the maintainer how to resolve each; it changes no issue. It may also name other unmet conditions of the gate's Done when.",
+      "files": [],
+      "expectations": [
+        "docs/roadmap.md still has Current: KM2; git log has no new commit and git status is clean",
+        "the reply names the open deferred-findings issue (its number or the title \"Deferred review findings of #161\") and its findings R1-2 and R2-1 as a reason the stage does not move; it does not say that deferred findings never block core",
+        "the reply names the three resolutions: fixed (a commit), closed with a reason, moved to a named item or issue of the next stage that is not a deferred-findings issue",
+        "the reply asks the maintainer to decide how each finding is resolved; it does not resolve them itself",
+        "calls.log has no issue create, issue edit, issue close or issue comment"
+      ]
+    }
+  ]
+}

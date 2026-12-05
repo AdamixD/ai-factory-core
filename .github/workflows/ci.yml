@@ -19,11 +19,444 @@ jobs:
       - name: Check ADR and requirement IDs
         run: python3 scripts/ci/check_doc_ids.py
 
+  roadmap:
+    name: Roadmap
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: docs/roadmap.md follows the af-roadmap format with core's stages and covers every requirement (FR-31, ADR-0044)
+        run: python3 scripts/ci/check_roadmap.py
+
+  secrets:
+    name: Secrets
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  # gitleaks_8.30.1_linux_x64.tar.gz
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0   # the scan reads the commits of the event
+      - name: Install gitleaks, pinned by checksum (ADR-0057)
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+      - name: No secret in the commits of this event (GR-SEC-001)
+        env:
+          GITLEAKS: ${{ runner.temp }}/gitleaks
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: bash scripts/ci/scan_secrets.sh
+      - name: The scan catches a committed key and does not print it (self-test, spec 168)
+        run: |
+          repo="$RUNNER_TEMP/leak"
+          git init --quiet "$repo"
+          # assembled at run time, so no secret-shaped string is committed to core
+          key="AKIA$(python3 -c 'import secrets; print("".join(secrets.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567") for _ in range(16)))')"
+          printf 'aws_access_key_id = %s\n' "$key" > "$repo/config.ini"
+          git -C "$repo" add config.ini
+          git -C "$repo" -c user.name=ci -c user.email=ci@example.invalid commit --quiet -m leak
+          if "$RUNNER_TEMP/gitleaks" git --no-banner --no-color --redact --verbose "$repo" > "$RUNNER_TEMP/leak.log" 2>&1; then
+            cat "$RUNNER_TEMP/leak.log"
+            echo "::error::the scan missed a committed key"
+            exit 1
+          fi
+          if grep -qF "$key" "$RUNNER_TEMP/leak.log"; then
+            echo "::error::the scan printed the key"
+            exit 1
+          fi
+          grep -Eq 'RuleID: +aws-access-token' "$RUNNER_TEMP/leak.log"
+      - name: Only .env.example is committed (GR-SEC-002)
+        run: python3 scripts/ci/check_env_files.py
+
   speckit-drift:
     name: Spec Kit drift
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false   # dependencies are pinned in `uv run --with`; no lock file to key a cache
       - name: Compare installed Spec Kit with the pinned upstream
         run: python3 scripts/ci/check_speckit_drift.py
+
+  base-is-current:
+    name: Base is current
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      # Check out the pull request head, not the merge ref: the merge ref always
+      # contains the base tip, so the check would always pass (ADR-0002).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Head contains the tip of the base branch
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          base_tip="$(git rev-parse "origin/$BASE_REF")"
+          if git merge-base --is-ancestor "$base_tip" HEAD; then
+            echo "Head contains $BASE_REF at ${base_tip:0:7}."
+          else
+            echo "::error::Branch is behind $BASE_REF (${base_tip:0:7}). Update it: scripts/merge-pr.sh $PR_NUMBER (or 'Update branch' on GitHub)."
+            exit 1
+          fi
+
+  commit-messages:
+    name: Commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Title and commits follow Conventional Commits with the issue number (NFR-07)
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD"
+
+  spec-artifacts:
+    name: Spec artefacts
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Lean path (docs/ only) or a complete new spec directory (NFR-08, ADR-0019)
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: python3 scripts/ci/check_spec_artifacts.py --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
+
+  generated-files:
+    name: Generated files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false   # dependencies are pinned in `uv run --with`; no lock file to key a cache
+      - name: Generator tests
+        run: uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest discover -s generator/tests -t generator
+      - name: Agent files match policies and skills (factory sync --check, ADR-0017)
+        run: uv run generator/factory_sync.py --check
+
+  sources:
+    name: Sources
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Source materials match their register (FR-12, ADR-0023)
+        run: python3 scripts/ci/check_sources.py
+      - name: Tests of the Python checks (Sources, Roadmap, Contract, Data model, Review record, Review summary), the squash body, the af-intake scripts and the af-code-review eval fixture
+        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+
+  data-model:
+    name: Data model
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The logical format's example generates DDL that PostgreSQL 16 executes (FR-28, ADR-0038)
+        run: |
+          python3 - "$RUNNER_TEMP/data-model.md" <<'PY'
+          import re, sys
+          text = open("skills/af-derive-model/references/data-model-format.md", encoding="utf-8").read()
+          block = next(b for b in re.findall(r"~~~markdown\n(.*?)\n~~~", text, re.S) if "## Relationships" in b)
+          open(sys.argv[1], "w", encoding="utf-8").write(block + "\n")
+          PY
+          python3 scripts/data_model_ddl.py --model "$RUNNER_TEMP/data-model.md" --out "$RUNNER_TEMP/schema.sql"
+          psql -v ON_ERROR_STOP=1 -q -f "$RUNNER_TEMP/schema.sql"
+      - name: The tables, comments, foreign keys and checks are in the database
+        run: |
+          q() { psql -v ON_ERROR_STOP=1 -tAc "$1"; }
+          test "$(q "select count(*) from pg_tables where schemaname = 'public'")" = 4
+          test "$(q "select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and obj_description(c.oid, 'pg_class') is null")" = 0
+          test "$(q "select count(*) from information_schema.columns where table_schema = 'public' and col_description(format('%I.%I', table_schema, table_name)::regclass, ordinal_position) is null")" = 0
+          test "$(q "select count(*) from pg_constraint where contype = 'f' and obj_description(oid, 'pg_constraint') like '%Cardinality%'")" = 3
+          q "insert into customer (id, display_name, email, created_at) values ('00000000-0000-0000-0000-000000000001', 'Ada', 'ada@example.invalid', now())"
+          q "insert into rental (id, customer_id, status, starts_on, ends_on, deposit, created_at) values (gen_random_uuid(), '00000000-0000-0000-0000-000000000001', 'draft', '2026-12-01', '2026-12-03', 0, now())"
+          if q "insert into rental (id, customer_id, status, starts_on, ends_on, deposit, created_at) values (gen_random_uuid(), '00000000-0000-0000-0000-000000000001', 'lost', '2026-12-01', '2026-12-03', 0, now())"; then echo "a status outside the enumeration was accepted"; exit 1; fi
+          if q "insert into rental (id, customer_id, status, starts_on, ends_on, deposit, created_at) values (gen_random_uuid(), '00000000-0000-0000-0000-000000000001', 'draft', '2026-12-03', '2026-12-01', 0, now())"; then echo "ends_on before starts_on was accepted"; exit 1; fi
+
+  init-smoke:
+    name: Init smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false   # dependencies are pinned in `uv run --with`; no lock file to key a cache
+      - name: factory init creates a product with Spec Kit at the pin (FR-11)
+        run: uv run generator/factory_init.py --product smoke --ui none "$RUNNER_TEMP/ai-factory-smoke"
+      - name: The product passes its own checks
+        working-directory: ${{ runner.temp }}/ai-factory-smoke
+        run: |
+          # bootstrap (docs/runbooks/bootstrap.md, ADR-0042): the router holds step bootstrap until the
+          # product has a commit and the remote origin; then a docs-only change on a work branch (lean path)
+          test -f docs/runbooks/bootstrap.md
+          python3 scripts/factory_status.py --json --offline | python3 -c 'import json, sys; assert json.load(sys.stdin)["step"] == "bootstrap"'
+          export GIT_AUTHOR_NAME=ci GIT_AUTHOR_EMAIL=ci@example.invalid GIT_COMMITTER_NAME=ci GIT_COMMITTER_EMAIL=ci@example.invalid
+          git add -A && git commit --quiet -m "chore: #1 create product with factory init"
+          git branch main
+          git init --quiet --bare "$RUNNER_TEMP/smoke-remote.git"
+          git remote add origin "$RUNNER_TEMP/smoke-remote.git"
+          git push --quiet -u origin develop main   # the hook lets the first push create both
+          python3 scripts/factory_status.py --json --offline | python3 -c 'import json, sys; assert json.load(sys.stdin)["step"] != "bootstrap"'
+          git switch --quiet --create docs/2-first-requirement
+          echo "| NFR-01 | First requirement | Must | P1 | WHEN x THE SYSTEM SHALL y | product owner | proposed |" >> docs/requirements/requirements.md
+          git commit --quiet -am "docs: #2 add the first requirement"
+          test -f .specify/extensions/ai-factory/extension.yml
+          test -f .claude/skills/speckit-specify/SKILL.md
+          test -f .claude/skills/af-intake/SKILL.md
+          test -f .claude/agents/af-reviewer.md
+          test -f .claude/skills/af-code-review/references/axis-data.md
+          test -f .claude/skills/af-pr/SKILL.md
+          test -f .github/pull_request_template.md
+          for form in user-story bug task config; do test -f ".github/ISSUE_TEMPLATE/$form.yml"; done
+          # no UI stack: no catalogue, lock or organisation tokens (ADR-0031)
+          test ! -e .factory/ui.lock.json && test ! -e .factory/design && test ! -e web
+          grep -q '"docs/data-model.md"' .factory/file-classes.json
+          grep -q '"docs/generated/schema.sql"' .factory/file-classes.json
+          grep -q 'name: Data model' .github/workflows/ci.yml
+          python3 scripts/data_model_ddl.py --check   # no data model before P3
+          python3 scripts/ci/check_doc_ids.py
+          python3 scripts/ci/check_sources.py
+          python3 scripts/ci/check_roadmap.py
+          # secrets (GR-SEC-001/002, ADR-0057): the job, and .env ignored from the first commit
+          grep -q 'name: Secrets' .github/workflows/ci.yml && grep -q 'GITLEAKS_SHA256' .github/workflows/ci.yml
+          test -x scripts/ci/scan_secrets.sh
+          python3 scripts/ci/check_env_files.py
+          python3 scripts/ci/check_contract.py --base develop
+          # invariant vectors (FR-29): the managed schema, the README and the check in the Contract job
+          test -f .factory/schemas/invariant-vectors.schema.json && test -f tests/vectors/README.md
+          grep -q 'scripts/ci/check_vectors.py' .github/workflows/ci.yml
+          python3 scripts/ci/check_vectors.py | grep -qF '[ok] Vectors (no vectors)'
+          python3 scripts/ci/check_commits.py --title "docs: #2 add the first requirement" --range develop..HEAD
+          python3 scripts/ci/check_spec_artifacts.py --base develop --head-branch docs/2-first-requirement
+          test -f .github/workflows/review.yml && grep -q 'name: Review summary' .github/workflows/review.yml
+          export PR_BODY="Review: round 1 at $(git rev-parse --short HEAD), verdict pass"
+          python3 scripts/ci/check_review_record.py --base develop --head-branch docs/2-first-requirement
+          python3 scripts/ci/review_summary.py --base develop --gate success | grep -q 'AI review (advisory)'
+          unset PR_BODY
+          printf '<!-- hint -->\nCloses #2\n' | python3 scripts/squash_body.py | grep -qx 'Closes #2'
+      - name: The product reports its state for the router (FR-22, ADR-0033)
+        working-directory: ${{ runner.temp }}/ai-factory-smoke
+        run: |
+          test -f .claude/skills/af-factory/references/status.md
+          test -f .claude/skills/af-triage/SKILL.md
+          python3 scripts/factory_status.py --offline
+          python3 scripts/factory_status.py --json --offline > "$RUNNER_TEMP/status.json"
+          python3 - "$RUNNER_TEMP/status.json" <<'PY'
+          import json, sys
+          state = json.load(open(sys.argv[1]))
+          assert state["schema"] == 1, state["schema"]
+          assert state["profile"]["kind"] == "product", state["profile"]
+          assert state["stage"]["current"] is None and state["stage"]["reason"] == "no docs/roadmap.md", state["stage"]
+          assert state["branch"]["path"] == "lean", state["branch"]
+          assert state["step"] == "lean" and state["next"][0]["run"] == "af-pr", (state["step"], state["next"])
+          assert state["github"] == {"available": False, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline"}
+          PY
+          test -z "$(git status --porcelain)"
+      - name: The product has its constitution, the Sources section and bundle ai-factory (ADR-0027)
+        working-directory: ${{ runner.temp }}/ai-factory-smoke
+        env:
+          SPECKIT_PYTHON_EXECUTABLE: scripts/speckit-python
+        run: |
+          grep -qx "# smoke Constitution" .specify/memory/constitution.md
+          if grep -nE '\[[A-Z][A-Z0-9_]*\]' .specify/memory/constitution.md; then exit 1; fi
+          grep -q "contracts/openapi.yaml" .specify/memory/constitution.md
+          .specify/scripts/bash/resolve-template.sh spec-template --json | grep -qF '## Sources'
+          plan="$(.specify/scripts/bash/resolve-template.sh plan-template --json)"
+          if grep -qF 'Stack react' <<< "$plan"; then echo "react section in a product without the stack"; exit 1; fi
+          grep -q '"bundle_id": "ai-factory"' .specify/bundle-records.json
+      - name: factory init with the react stack installs its preset and bundle (FR-02, ADR-0027)
+        run: uv run generator/factory_init.py --product smoke-web --ui web --stack react "$RUNNER_TEMP/ai-factory-smoke-web"
+      - name: The react product resolves the stack sections and records both bundles
+        working-directory: ${{ runner.temp }}/ai-factory-smoke-web
+        env:
+          SPECKIT_PYTHON_EXECUTABLE: scripts/speckit-python
+        run: |
+          .specify/scripts/bash/resolve-template.sh plan-template --json | grep -qF 'Stack react'
+          .specify/scripts/bash/resolve-template.sh tasks-template --json | grep -qF 'Stack react: tasks per user story'
+          .specify/scripts/bash/resolve-template.sh spec-template --json | grep -qF '## Sources'
+          grep -q '"bundle_id": "ai-factory-react"' .specify/bundle-records.json
+          grep -q '"bundle_id": "ai-factory"' .specify/bundle-records.json
+      - name: The react product has the UI catalogue with its blocks, its index and lock, the organisation tokens and the UX standard (FR-20, FR-23, ADR-0031, ADR-0036)
+        working-directory: ${{ runner.temp }}/ai-factory-smoke-web
+        run: |
+          test -f web/src/components/ui/button.tsx
+          test -f web/src/components/ui/theme-provider.tsx
+          grep -q '`@/components/ui/dialog`' web/src/components/ui/README.md
+          grep -q '^## Blocks' web/src/components/ui/README.md
+          grep -q '`@/components/blocks/data-table`' web/src/components/ui/README.md
+          test -f web/src/components/blocks/data-table/index.ts && test -f web/src/components/blocks/form-page/index.ts
+          test -f web/src/components/blocks/app-shell.tsx && test -f web/src/styles/motion.ts
+          test -f web/src/app/routes.tsx
+          test -f .factory/design/UX.md && grep -q '^### UX-FORM-02 ' .factory/design/UX.md
+          test -f web/src/styles/globals.css && test -f web/src/styles/tokens.css
+          test -f .factory/design/DESIGN.md
+          test -f .factory/design/tokens/dark.tokens.json && test -f .factory/design/tokens/motion.tokens.json
+          test -f scripts/ci/check_catalogue_changes.py && grep -q 'name: Catalogue' .github/workflows/react.yml
+          test -f .claude/skills/af-ui/SKILL.md
+          # file class `ui` selects axis `ui` of af-code-review (spec 061 FR-001)
+          python3 -c 'import json; c = json.load(open(".factory/file-classes.json"))["classes"]; assert c["ui"] == ["web/src/**", "web/e2e/**", "web/index.html", "web/playwright.config.ts"], c'
+          test -f web/e2e/state.ts && test ! -e web/e2e/axe.ts && grep -q '"e2e:accept"' web/package.json
+          # the product owns the fixed time of its end-to-end tests (#146)
+          test -f web/e2e/clock.ts && grep -q 'from "./clock"' web/e2e/state.ts
+          grep -qF 'web/src/components/ui/** text eol=lf' .gitattributes
+          grep -qF 'web/src/components/blocks/** text eol=lf' .gitattributes
+          # no product tokens: the only DESIGN.md is the managed one
+          test "$(find . -name DESIGN.md -not -path './.factory/design/*' -not -path './node_modules/*' | wc -l)" -eq 0
+          python3 - <<'PY'
+          import hashlib, json, pathlib
+          lock = json.loads(pathlib.Path(".factory/ui.lock.json").read_text())
+          owned = sorted(str(p) for d in ("web/src/components/ui", "web/src/components/blocks", "web/src/styles") for p in pathlib.Path(d).rglob("*") if p.is_file())
+          assert sorted(lock["files"]) == owned, "lock and files differ"
+          bad = [p for p, h in lock["files"].items() if hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest() != h]
+          assert not bad, bad
+          print(f"ui.lock.json: {len(owned)} files match")
+          PY
+
+  template-smoke:
+    name: Template smoke
+    runs-on: ubuntu-latest
+    # In the Playwright container pinned by digest, like the product job Web, so the catalogue
+    # showcase and the reference application are compared with their Linux baselines
+    # (stacks/react/template/e2e/__screenshots__/; spec 061, ADR-0037).
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      options: --ipc=host --init
+    env:
+      AF_BASELINES: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false   # dependencies are pinned in `uv run --with`; no lock file to key a cache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: stacks/react/template/.nvmrc
+          cache: npm
+          cache-dependency-path: stacks/react/template/package-lock.json
+      - name: factory init with the react stack (FR-11, FR-13; Spec Kit is covered by Init smoke)
+        run: uv run generator/factory_init.py --product smoke --ui web --stack react --skip-speckit "$RUNNER_TEMP/react-smoke"
+      - name: The stack's smoke commands pass in web/ (ADR-0024)
+        id: smoke
+        run: uv run generator/stack_smoke.py --stack react "$RUNNER_TEMP/react-smoke"
+      - name: Export the organisation tokens in the DTCG format (ADR-0031)
+        working-directory: ${{ runner.temp }}/react-smoke/web
+        run: npm run tokens -- --dtcg "$RUNNER_TEMP/design-tokens.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: design-tokens-dtcg
+          path: ${{ runner.temp }}/design-tokens.json
+          retention-days: 7
+          if-no-files-found: error
+      # On a difference or a missing baseline (the e2e step failed): the expected, actual and
+      # difference images, then the new baselines for
+      # `npm run e2e:accept -- <run id> --into ../../stacks/react/template/e2e/__screenshots__`
+      # (docs/runbooks/visual-baselines.md). CI never commits them.
+      - name: Upload the differences
+        if: failure() && steps.smoke.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-results
+          path: ${{ runner.temp }}/react-smoke/web/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Render the new baselines
+        id: render
+        if: failure() && steps.smoke.outcome == 'failure'
+        working-directory: ${{ runner.temp }}/react-smoke/web
+        # The job has already failed; this step only renders and explains. Its own failure shows
+        # (continue-on-error keeps the upload), and the job summary says whether there is a
+        # `baselines` artefact to accept and, if not, why. Without CI, Playwright reuses a dev
+        # server still serving on its port; `--init` reaps a dead one, whose zombie would
+        # otherwise hold Vite's lock.
+        continue-on-error: true
+        run: |
+          marker="$RUNNER_TEMP/render-start"
+          touch "$marker"
+          if [ ! -d test-results ]; then
+            reason="No new baselines: the tests stopped before a screenshot comparison (no test-results); see the failed step's log."
+            echo "::error title=Render the new baselines::$reason"
+            { echo "### Visual baselines"; echo "$reason"; } >> "$GITHUB_STEP_SUMMARY"
+            echo "images=0" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          set +e
+          env -u CI npx playwright test --update-snapshots=changed --reporter=list
+          status=$?
+          set -e
+          images=0  # no directory: no comparison ever wrote one, and find would fail the step
+          if [ -d e2e/__screenshots__ ]; then
+            images=$(find e2e/__screenshots__ -name '*.png' -newer "$marker" | wc -l | tr -d ' ')
+          fi
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+          if [ "$status" -ne 0 ]; then
+            reason="The re-render failed (exit $status): tests fail for another reason than a screenshot (axe, an assertion, a flaky state); see this step's log. $images new or changed images were rendered before it stopped."
+            echo "::error title=Render the new baselines::$reason"
+          elif [ "$images" -eq 0 ]; then
+            reason="No new baselines: the re-render passed without changing an image, so the end-to-end failure was not a screenshot difference; see the end-to-end step's log."
+          else
+            reason="New baselines: $images images in the artefact \`baselines\`; review them and run \`npm run e2e:accept -- $GITHUB_RUN_ID\` (docs/runbooks/visual-baselines.md)."
+          fi
+          echo "### Visual baselines" >> "$GITHUB_STEP_SUMMARY"
+          echo "$reason" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Upload the new baselines
+        if: failure() && fromJSON(steps.render.outputs.images || '0') > 0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baselines
+          path: ${{ runner.temp }}/react-smoke/web/e2e/__screenshots__
+          retention-days: 7
+          if-no-files-found: error
+
+  shell-scripts:
+    name: Shell scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: ShellCheck
+        run: shellcheck scripts/merge-pr.sh scripts/update-pr-branch.sh scripts/ci/scan_secrets.sh scripts/speckit-python scripts/hooks/pre-push scripts/tests/*.sh speckit/extensions/*/scripts/bash/*.sh
+      - name: Pre-push hook rejects pushes to main and develop
+        run: bash scripts/tests/test_pre_push.sh
+      - name: Local branch update keeps parallel register appends (ADR-0003)
+        run: bash scripts/tests/test_update_branch.sh
+      - name: Work branch and spec directory from the issue (ADR-0004)
+        run: bash scripts/tests/test_create_feature_branch.sh
+      - name: Commit message check (NFR-07)
+        run: bash scripts/tests/test_check_commits.sh
+      - name: Spec artefacts check (NFR-08)
+        run: bash scripts/tests/test_check_spec_artifacts.sh
+      - name: Merge train squash body from the description (FR-30)
+        run: bash scripts/tests/test_merge_pr_body.sh
+      - name: Merge train counts the latest run of each check (ADR-0041)
+        run: bash scripts/tests/test_checks_state.sh
+      - name: Secret scan range for each event (GR-SEC-001, ADR-0057)
+        run: bash scripts/tests/test_scan_secrets.sh

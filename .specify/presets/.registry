@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "presets": {
+    "ai-factory-base": {
+      "version": "0.1.2",
+      "source": "local",
+      "manifest_hash": "sha256:d794e4a77c067c8c61246846b74127a230f2fa0aac9a96efb9d12d99a124cb7a",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {},
+      "registered_skills": {},
+      "installed_at": "2026-12-02T10:00:32.265158+00:00"
+    }
+  }
+}

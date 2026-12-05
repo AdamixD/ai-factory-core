@@ -4,11 +4,26 @@
 |---|---|---|
 | Process foundation | [github/spec-kit](https://github.com/github/spec-kit) v1.4.5, commit `6ba8bee` | pinned in `.factory/speckit.lock.json`; no fork |
 | Spec Kit runner | `uv` / `uvx` | `uvx --from git+https://github.com/github/spec-kit.git@<commit> specify …` |
-| Agents | Claude Code, GitHub Copilot (VS Code, cloud agent) | one source of skills, generated for both (F1.5) |
+| Agents | Claude Code, GitHub Copilot (VS Code, cloud agent) | one source of skills, agents and policies; `factory sync` generates the Claude files (F1.5, agents F1.12), Copilot in F2.5 |
 | Spec Kit integrations | `claude` (installed); `copilot` (PoC F1.2) | |
+| Spec Kit extensions | `ai-factory` (core, `speckit/extensions/ai-factory/`); upstream `git` not installed | ADR-0004; listed in the lock |
+| Spec Kit presets and bundles | presets `ai-factory-base` (product constitution, Sources section in specs) and `ai-factory-<stack>` (now `react`: plan and tasks sections); local bundles `ai-factory` and `ai-factory-<stack>` | ADR-0027; core installs `ai-factory-base` and bundle `ai-factory`; listed in the lock |
+| Python for template resolution | `scripts/speckit-python` (`uv run --no-project --with pyyaml==6.0.4 python3`), set as `SPECKIT_PYTHON_EXECUTABLE` in `.claude/settings.json` | ADR-0027; with a preset installed Spec Kit parses `preset.yml` with PyYAML; outside Claude Code: `export SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python` |
 | Scripts and CI checks | Python 3.11+ standard library | `scripts/ci/` |
+| Generator `factory sync` | Python 3.11+, PyYAML 6.0.4, skills-ref 0.1.1, declared inline (PEP 723), run with `uv run` | `generator/`; ADR-0020 |
 | CI | GitHub Actions | actions pinned by commit SHA |
+| Secret scanning | gitleaks 8.30.1 (MIT) release binary in CI `Secrets` (core and products) through `scripts/ci/scan_secrets.sh` (the scanned range per event), `scripts/ci/check_env_files.py` (standard library); GitHub secret scanning with push protection on public repositories | GR-SEC-001, GR-SEC-002; ADR-0057; pin below |
 | Tracker | GitHub Issues | branch names use issue numbers |
+| Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
+| Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-10; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
+| Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`; axis `ui` on screenshots), `af-pr` (draft, gate, open on a yes) | FR-30, FR-24; ADR-0030, ADR-0029, ADR-0037 |
+| Router and triage | `af-factory` (state from `scripts/factory_status.py`, paths, gates), `af-triage` (defect or requirements change, defect grounded input) | FR-04, FR-22, FR-27; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
+| Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage; also core's roadmap with core's stages, FR-31, ADR-0044), `af-prototype` (P1 build, P2 acceptance; stack `react`), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; stack `react`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5) | FR-12, FR-15, FR-20, FR-23, FR-31, FR-28, FR-29; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
+| Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-11; ADR-0022, ADR-0024 |
+| Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins | FR-13, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
+| Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format, light colours in OKLCH, linted by `@google/design.md` 0.4.0) and the DTCG sidecars `design/tokens/dark.tokens.json` and `motion.tokens.json`; the stack's `scripts/tokens.mjs` generates `src/styles/tokens.css`, `src/styles/motion.ts` and the DTCG export; the UX standard `design/UX.md` | managed into UI products as `.factory/design/`; core CI uploads the DTCG export (artefact `design-tokens-dtcg`); FR-23; ADR-0031, ADR-0032, ADR-0036 |
+| Product checks | `check_roadmap.py` (CI `Roadmap`, in core too with core's stages, ADR-0044), `check_contract.py` and `check_vectors.py` (CI `Contract`; the invariant vectors, FR-29), `data_model_ddl.py` (CI `Data model`: the logical model's format and the generated `docs/generated/schema.sql`, ADR-0038), `check_catalogue_changes.py` (CI `Catalogue` of `react` products, FR-20, ADR-0031), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx`; vector validation with `check-jsonschema` 0.39.0 (Apache-2.0, PyPI 2026-10-26) through `uvx`, only when vector files exist | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
+| Document conversion (in products) | MarkItDown 0.1.9 (MIT) through `uvx`, called by `af-intake`; EML with a standard-library script | ADR-0023; no OCR |
 | Products' target platform | Azure | relevant to stack packages, not to core itself |
 
 ## Pinned versions and upgrades
@@ -16,11 +31,571 @@
   `scripts/ci/check_speckit_drift.py`. An upgrade is a pull request that reinstalls
   Spec Kit at the new commit, updates the lock, and passes the drift test.
 - GitHub Actions: pinned by commit SHA with the version in a comment.
+- gitleaks (CI `Secrets`, ADR-0057): `GITLEAKS_VERSION` and `GITLEAKS_SHA256` of
+  `gitleaks_<version>_linux_x64.tar.gz` in the job's `env`, the same in `.github/workflows/ci.yml`
+  and `stacks/common/managed/ci.yml`; now 8.30.1, SHA-256
+  `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb`, from the release's
+  `gitleaks_8.30.1_checksums.txt` (https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1,
+  checked 2026-12-05). An upgrade changes both files and runs a full scan of core's history
+  (`gitleaks git .`); the job's self-test proves the new version still finds a key. Default
+  rules, no allowlist in core; a false positive gets a `.gitleaksignore` fingerprint in its
+  repository.
+
+## Stack packages and the template smoke (ADR-0024)
+A stack package is `stacks/<name>/` with `stack.yaml` (`schema`, `directory`, `ui`,
+`file-classes`, `managed`, `smoke`, and for a UI stack `catalogue`, ADR-0031), `sections/tech.md` and `sections/structure.md`
+(appended by init to the product's `docs/` files) and `template/` (copied once to
+the directory). `uv run generator/stack_smoke.py --stack <name> <product>` runs the
+`smoke:` commands in `<product>/<directory>` and stops at the first failure. CI
+`Template smoke` creates a product with `--ui web --stack react --skip-speckit`
+and runs them (Node from the template's `.nvmrc`) in the Playwright container pinned by digest with
+`AF_BASELINES=1`, so the end-to-end tests also compare every checked state with its Linux baseline
+(see "UI review and quality gates" below).
+
+### Stack `react` pins (research 2026-11-30, vault "Wersje narzędzi stacku react"; catalogue v1 pins: vault research of 2026-12-01 on TanStack Table, motion, the form libraries and TanStack Router)
+Exact versions in `stacks/react/template/package.json` and `package-lock.json`;
+the full table with release dates and commits is in
+`specs/037-react-stack-template/research.md`. Main pins:
+
+| Package | Version | Released | Tag / commit |
+|---|---|---|---|
+| Node.js (`.nvmrc` 26) | 26.13.1, npm 11.20.0 | 2026-11-10 | v26.13.1 `e9c27764` |
+| vite / @vitejs/plugin-react | 8.4.0 / 6.3.0 | 2026-11-26 / 2026-11-09 | v8.4.0 `841132ea` / `0e95069a` |
+| typescript | 6.0.3 (not 7: typescript-eslint 8.74.0 needs `<6.1`) | 2026-04-16 | v6.0.3 `050880ce` |
+| react, react-dom | 19.3.1 | 2026-10-14 | v19.3.1 `61aa00df` |
+| zod | 4.6.7 | 2026-10-12 | v4.6.7 `b500a2ee` |
+| msw | 3.0.8 | 2026-11-26 | v3.0.8 `0f87d469` |
+| tailwindcss, @tailwindcss/vite | 4.3.5 | 2026-11-06 | v4.3.5 `9b2c925c` |
+| shadcn (CLI, authoring the catalogue in core only) / cn | 4.23.1 / 0.5.2 | 2026-11-25 / 2026-11-02 | `d24297f0` / `b6a8dbe5` |
+| @base-ui/react | 1.9.0 | 2026-10-09 | v1.9.0 `ad7ecda5` |
+| @fontsource-variable/geist (OFL-1.1) | 5.3.0 | 2026-07-19 | fontsource/font-files `02b28c06` |
+| yaml (DESIGN.md frontmatter in `tokens.mjs`) | 2.9.1 (already in the lockfile, now a direct pin) | 2026-09-11 | `1440ecd3` |
+| vitest / jsdom | 5.1.2 / 31.0.1 | 2026-11-25 / 2026-11-13 | v5.1.2 `a718e121` / v31.0.1 `b76da26f` |
+| @playwright/test / @axe-core/playwright | 1.65.1 / 4.14.1 | 2026-11-13 / 2026-11-24 | v1.65.1 `bbd94834` / v4.14.1 `722c21c1` |
+| Playwright container (baselines, ADR-0037) | `mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579` (Ubuntu 24.04, Node 26, Chromium 159 rev 1255; Geist self-hosted) | 2026-11-13 | tag `v1.65.1`; the digest is in `web/scripts/baselines.mjs`, `stacks/react/managed/ci.yml` and core CI, and moves with `@playwright/test` (`scripts/tests/test_playwright_pins.py`) |
+| eslint / typescript-eslint | 10.16.0 / 8.74.0 | 2026-11-27 / 2026-11-23 | v10.16.0 `e369c141` / v8.74.0 `5987e7c9` |
+| eslint-plugin-import-x / eslint-plugin-better-tailwindcss | 4.18.1 / 4.11.0 | 2026-11-09 | v4.18.1 `522c2c25` / v4.11.0 `d2cc5d2e` |
+| @google/design.md | 0.4.0 | 2026-07-27 | `9bf8eae6` |
+| @tanstack/react-table | 9.3.1 | 2026-10-12 | `95c47684` |
+| @tanstack/react-router | 1.170.46 | 2026-10-22 | v1.170.46 `6b9fe6d2` |
+| motion | 14.14.0 | 2026-11-13 | `f95ab941` |
+| react-hook-form / @hookform/resolvers | 7.92.0 / 7.0.10 | 2026-11-11 / 2026-11-30 | `6864846a` / `098bc5f3` |
+| actions/setup-node | v7.1.0 | 2026-10-08 | `949feb24` |
+| actions/upload-artifact | v7.0.2 | 2026-10-07 | `cf430e03` |
+
+An upgrade is a pull request: `npm install <pkg>@<version>` in a product made by
+init (the template has no `.factory/` next to it), copy `package.json` and
+`package-lock.json` back, update this table, and pass `Template smoke`.
+Catalogue components are authored in core, never in a product: the procedure (the
+pinned CLI in a scratch directory, `postprocess.py` for the motion patches and tokens,
+the registry entry) is in `stacks/react/catalogue/README.md`. After a change to the
+catalogue or to `design/`, regenerate `catalogue/styles/tokens.css` with
+`npm run tokens` in a product made by init and copy it back; `Template smoke`
+fails while it differs.
+
+### UI catalogue and organisation tokens (ADR-0031, ADR-0032)
+- `stacks/react/catalogue/registry.json` (shadcn registry format) lists the items;
+  `stack.yaml` names it (`catalogue:`). `factory init` copies them to
+  `web/src/components/ui/`, `web/src/components/blocks/` and `web/src/styles/`, generates the index
+  `web/src/components/ui/README.md` and writes `.factory/ui.lock.json` (SHA-256 per
+  file, core commit). `generator/factory/catalogue.py` validates the manifest.
+- Products' lint: `scripts/check-catalogue.mjs` (the owned directories equal the
+  lock; no stylesheet elsewhere under `web/`, no styles in `index.html`; ESLint also
+  rejects stylesheet imports other than `@/styles/globals.css` and JSX `<style>` or
+  `<link rel="stylesheet">`), `scripts/tokens.mjs --check` (tokens.css equals the generated export;
+  `DESIGN.md` has no lint error) and the ESLint rules confining primitives,
+  `motion`, icon sets and UI libraries to the catalogue. Products' CI: job
+  `Catalogue` (`scripts/ci/check_catalogue_changes.py`, run as it is at the merge
+  base) fails a pull request that changes the catalogue, the tokens, the lock or
+  their checks, or changes the npm scripts (`lint` runs ESLint with `--no-inline-config` and
+  `-c eslint.config.js`, so no comment or nested configuration switches a rule off); no branch name exempts a pull request until product
+  sync (F2.3) brings its own exception (ADR-0042); a release from `develop`
+  into `main` is skipped; a hotfix into `main` is checked.
+- The lock hashes bytes: core's `.gitattributes` keeps `stacks/react/catalogue/` and the
+  products' common `.gitattributes` keeps the catalogue files in LF on every platform
+  (`text eol=lf`), so `core.autocrlf` cannot break the hashes; a file
+  mode change is not a content change and passes.
+- `src/app/CatalogueShowcase.tsx` (template, at `/catalogue`) renders every catalogue
+  component and block; `e2e/catalogue.spec.ts` scans each state with axe in light and dark.
+- Tokens: light colours, type scale (12/13/16/20/24/30 px, base 13), radii and the
+  4 px unit in `DESIGN.md`; dark colours and motion (durations `instant` 100,
+  `fast` 150, `surface` 200 ms; curves `standard`, `enter`, `exit`) in the
+  sidecars. `tokens.rules.test.ts` checks 4.5:1 for text pairs (also on the
+  catalogue's translucent surfaces) and 3:1 for the focus ring in both modes.
+
+### Catalogue v1: blocks, routing, motion, dictionaries, UX standard (ADR-0035, ADR-0036)
+- **Blocks** are `registry:block` items in `stacks/react/catalogue/blocks/`, materialised
+  into `web/src/components/blocks/` under the same lock, lint check and `Catalogue` job;
+  the index lists them first. App shell (`AppProviders`, `AppShell` variant inset), page
+  (`PageContainer`, `PageHeader`, `PageSection`), states, confirm dialog, navigation,
+  i18n, data table and form page. Their Vitest tests are catalogue files too, so every
+  product runs them.
+- **Routing:** TanStack Router, routes in code in the product's `src/app/routes.tsx` (the
+  only file that imports the router); features use the navigation block (`Link`,
+  `ButtonLink`, `useUrlState`, `routeSearch`, `useRouteParams`, `useCrumbs`,
+  `useLeaveGuard`). URL schemas are Zod objects with defaults and `.catch` fallbacks.
+- **Libraries behind the catalogue:** lint forbids `@tanstack/react-table`,
+  `@tanstack/table-core`, `react-hook-form`, `@hookform/*`, the router (outside
+  `routes.tsx`), `motion` and primitives in product code; even the catalogue may not
+  import the full `motion` component (only `m`, `LazyMotion`, `AnimatePresence`,
+  `MotionConfig`, hooks); shadow classes are allowed only in the catalogue (E6).
+- **Motion:** spring tokens `spring.surface` and `spring.small` (visual duration and bounce)
+  in `motion.tokens.json`; `tokens.mjs` writes `src/styles/motion.ts` for `motion` and the
+  CSS easings `--ease-spring-*` (`linear()`, sampled as `motion` samples the same spring; a
+  test compares them) with `duration-spring-*`. Dialog, alert dialog and sheet animate with
+  `motion` through `stacks/react/catalogue/patches/*.patch` (applied by `postprocess.py`);
+  toast and sidebar use the CSS springs (the sidebar's width and the toast stack's height are
+  the two layout animations, ADR-0036). `vite.config.ts` names the motion chunk and lists
+  each chunk's modules in `dist/.vite/modules.json`; `scripts/check-bundle.mjs` (part of
+  `npm run build`; it and `vite.config.ts` are protected by the `Catalogue` job) fails above 55 kB gzip or when the full
+  `motion` component is bundled. Unit tests skip animations (`MotionConfig`); with reduced
+  motion no frame is moved or scaled (`e2e/motion.spec.ts`).
+- **Dictionaries:** `blocks/i18n/en.ts` and `pl.ts` with the same keys (unit test);
+  `AppProviders locale` chooses the locale; `useFormat` formats with `Intl`.
+- **UX standard:** `design/UX.md` (rules `UX-<AREA>-<NN>` with source, implementing part and
+  check) and the aesthetic rules E1–E10 in `DESIGN.md`;
+  `scripts/tests/test_design_rules.py` fails when a rule lacks a field or names a test that
+  does not exist.
+
+### Licence gate
+`scripts/check-licenses.mjs` in the template reads `package-lock.json`: runtime
+dependencies only permissive licences, development dependencies also MPL-2.0
+(`@axe-core/playwright`), CC-BY-4.0 and Python-2.0; exceptions per `name@version`
+with evidence (`@google/design.md@0.4.0` – Apache-2.0 in its repository;
+`format@0.2.2` – legacy `licenses` field); font packages (`@fontsource/*`,
+`@fontsource-variable/*`) may be OFL-1.1 (ADR-0032). ADR-0024.
+
+## Generator `factory sync` v0 (ADR-0016, ADR-0017, ADR-0020)
+`uv run generator/factory_sync.py` reads `policies/<domain>/POLICY.md`, `skills/af-*/`,
+`.factory/factory.yaml` and `stacks/<stack>/stack.yaml`, validates them and writes the
+Claude target; `--check` writes nothing and fails on any difference (CI `Generated
+files`). uv reads the dependencies from the script header and caches them; the first
+run needs network.
+
+- **Policies** are validated: the four frontmatter keys (`domain` = directory,
+  `scope` `org` | `type:<t>` | `stack:<s>`, `applies-to` `always` or file classes
+  `source` / `contract` / `data` / `ui`, semver `version`), `### GR-<DOM>-NNN` rules with one prefix
+  per domain and unique IDs, `**MUST**` / `**SHOULD**`, one fenced block with
+  `# Incorrect` before `# Correct`, a `Rationale:` line; an `always` policy opens with
+  `Always on: <why>`.
+- **Selection**: `org` always; `stack:<s>` when the profile lists the stack;
+  `type:<t>` when the profile's `type` is `t`. File classes expand to the globs of
+  the profile's stacks (`file-classes` in `stack.yaml`; class `ui` only in a stack with
+  `ui: true`); a path-scoped policy with no globs produces no file. A `kind: core` profile
+  may declare its own `file-classes:` (globs from the root; core declares `ui` for its
+  catalogue, the template's UI files and `design/`, spec 061); a product profile may not. Core has `stacks: []`, so only `always` policies are
+  emitted here.
+- **Output**: `.claude/rules/af-<domain>.md` (`paths` list, or no frontmatter for
+  `always`; rule sentence and example only), `.claude/skills/af-*` (byte copies of
+  skills that pass `skills_ref.validate` – only standard Agent Skills frontmatter
+  fields), `.claude/agents/af-*.md` (byte copies of agent sources),
+  `CLAUDE.md` = `@AGENTS.md`, and `.factory/file-classes.json` – the profile's
+  resolved globs per file class (`{"schema": 1, "classes": {…}}`, every known class,
+  stack prefixes applied; in core only its own `ui` globs), which `af-code-review` reads to select
+  review axes because products do not contain `stacks/` (ADR-0030). Orphaned `af-*` files are removed; nothing else is
+  touched.
+- **Agents** (ADR-0029): `agents/af-<name>.md`, one tool-neutral file per agent
+  that Claude Code and VS Code read unchanged. The frontmatter allows only `name`
+  (= the file name, `af-` and kebab-case), `description` (non-empty), `tools` (a
+  comma-separated string of `Read`, `Edit`, `Write`, `Grep`, `Glob`, `Bash`,
+  `WebFetch`, `WebSearch`, `TodoWrite` – Claude names that Copilot accepts as
+  aliases; omitted = every tool), `skills` (1–32 `af-*` skills that the same
+  profile selects) and `metadata` (strings; `metadata.scope` selects as for
+  skills). No `model`: an agent inherits the session's model. The body is the
+  prompt, non-empty and at most 30,000 characters (Copilot's limit). Any other
+  field or invalid YAML fails sync, because Claude Code skips a broken agent file
+  silently (Claude Code v2.1.332, `specs/052-agent-target/research.md`).
+- **Products** (F1.6, ADR-0022): `--target <dir>` reads the profile from and writes
+  into another repository, while policies, skills and stacks come from `--root`
+  (core). A stack declares `directory:`; its globs are prefixed with it. For
+  `kind: product` the common layer's globs (`stacks/common/stack.yaml`) come first;
+  `common` is never listed in `stacks:`. A skill's `evals/` directory is not copied.
+- **Not in v0** (ADR-0020): the manifest of managed files and a generated
+  `AGENTS.md` (product sync, F2.3); the Copilot target (F2.5); the `MUST` coverage
+  script and rule-ID citations in checks (F1.5 part 2).
+- Tests: `generator/tests/` (`unittest`, fixture repositories in temporary
+  directories).
+
+## `factory init` v0 (FR-11, ADR-0022)
+`uv run generator/factory_init.py --product <name> --ui none|web [--stack <s>]... <target>`
+creates a product repository. Missing values are asked for only on a terminal; an
+agent asks the product owner in the chat and passes arguments (exit 64 otherwise).
+
+1. Validate, write nothing on error: name, `ui`, a new or empty target, known
+   stacks with unique directories, no path produced by two layers.
+2. Install Spec Kit at the pin in `.factory/speckit.lock.json` (`specify init
+   --here`, integration `claude`), the `ai-factory` extension from
+   `speckit/extensions/`, the presets (`ai-factory-base`, then
+   `ai-factory-<stack>` for each stack that has one) and the bundles
+   (`ai-factory`, then `ai-factory-<stack>`), and write the product constitution
+   (skip all of it with `--skip-speckit`; ADR-0027).
+3. Copy `stacks/common/template/` to the root, each stack's `template/` to its
+   directory, the `managed:` files of `stacks/common/stack.yaml` (with their
+   modes) and the Spec Kit lock (with the stack presets and bundles appended);
+   fill `.factory/factory.yaml` (`product`, `ui`, `stacks`, `core-commit`).
+4. Run `factory sync` with core as source and the product as target.
+5. `git init -b develop`, `core.hooksPath scripts/hooks`; no commit. The maintainer
+   then follows the product's `docs/runbooks/bootstrap.md` (from the common
+   template): the GitHub repository, a bootstrap issue, the first commit, `main`,
+   the first push (the `pre-push` hook lets it create `develop` and `main`,
+   ADR-0042), the default branch; the
+   router reports step `bootstrap` until a product has a commit and the remote
+   `origin`.
+
+Stacks (ADR-0024): init refuses `--ui web` without a stack with `ui: true` and such
+a stack with `--ui none`, copies each selected stack's `managed:` files, and appends
+each stack's `sections/` to the common `docs/tech.md` and `docs/structure.md`. A stack
+with `catalogue:` (ADR-0031, ADR-0036) also gets its catalogue items in `src/components/ui/`,
+`src/components/blocks/` and `src/styles/` (with their modes), the generated index `src/components/ui/README.md`
+and `.factory/ui.lock.json`; a template or `managed:` file inside those directories is
+an error.
+
+Not in v0: Spec Kit drift and `Generated files` in products and tracking of managed files
+(product sync, F2.3); only the UI catalogue is tracked, by its lock. CI `Init smoke`
+creates a product (with network) and runs its
+`Document IDs`, `Sources`, `Roadmap`, `Contract` (with `Vectors`), `Data model`, `Commit messages` and
+`Spec artefacts` checks, checks the managed vector schema and `tests/vectors/README.md`, the constitution, the Sources section in the resolved
+spec template, the bundle record and the absence of a catalogue, then creates a
+`react` product and checks its plan and tasks sections, both bundles, the catalogue,
+its index (with the blocks table) and lock (every hash), the blocks, the organisation
+tokens and UX standard, and that no product `DESIGN.md` exists.
+
+## Invariant vectors (FR-29, ADR-0016, ADR-0047, ADR-0051)
+A product's business rules travel from the prototype to the backend as data: one file per
+invariant, `tests/vectors/<invariant>.json` (`invariant`, `rules` citing `BR-NN` or
+`FR-NN`, `cases` of `{name, input, valid, errorCode}`; at least one valid and one invalid
+case, one condition per invalid case, decimals as strings, error codes in kebab-case, never
+messages). The format is the JSON Schema `stacks/common/managed/invariant-vectors.schema.json`,
+managed into products as `.factory/schemas/invariant-vectors.schema.json`; the common
+template adds `tests/vectors/README.md`. `af-prototype` writes a vector with every business
+rule at P1, `af-derive-model` completes them at P3 and names each in the contract's
+`x-invariants` (Problem Details `errors[].code` carries the vector's `errorCode`), and a
+backend's runner passes them at P4 (ADR-0047's backend stack contract). Two checks with
+different roles: the managed `scripts/ci/check_vectors.py` (standard library, a step of
+product CI `Contract`) validates the files with the schema through `uvx check-jsonschema`,
+the file names, unique case names, that every cited rule exists and, once the contract
+exists, that its `x-invariants` (a flow list on one line) and the files match; each stack's
+runner validates the same files and runs every case against the stack's implementation
+(`react`: ajv 8 and vitest over the registry `web/src/domain/invariants.ts`). Tests:
+`scripts/tests/test_check_vectors.py`, the template's `src/test/vectors.test.ts`.
+
+## Source materials and CI `Sources` (FR-12, ADR-0023)
+Products keep source materials in `docs/sources/SRC-NN-<slug>/vN/` (`original.<ext>`,
+`content.md`) with the register `docs/sources/README.md`; only `af-intake` writes
+them. `scripts/ci/check_sources.py` (standard library) checks the register's rows,
+hashes, unregistered files, `SRC-NN@vN` citations in `docs/` and `specs/`,
+`Supersedes`, and a 25 MB limit per file; without `docs/sources/` (core) it
+passes. Tests: `scripts/tests/test_check_sources.py`, `test_af_intake.py`.
+
+## Data model and CI `Data model` (FR-28, ADR-0038, ADR-0039)
+A product's data model has three levels: the conceptual `docs/domain-model.md` (format in
+`skills/af-grilling/references/domain-model-format.md`, written at P0b), the logical
+`docs/data-model.md` (format in `skills/af-derive-model/references/data-model-format.md`,
+written at P3, changed P3–P5 by `af-derive-model`'s change mode) and
+`docs/generated/schema.sql`, PostgreSQL 16 DDL generated by the managed
+`scripts/data_model_ddl.py` (standard library) with logical names, meanings, data classes,
+rules and relationship phrases in `COMMENT ON`. The logical model stays the source of truth
+at every stage; migrations of the backend stack apply it (F2.1 compares them). Product CI
+`Data model` runs the script with `--check`: format errors (names, types, keys, constraints,
+classes, meanings, origins, relationships against foreign keys and nullability, reserved
+words, names over 63 bytes) and a `schema.sql` that differs from the output fail; no
+`docs/data-model.md` (before P3) passes unless `schema.sql` exists, and a model with
+`No stored entities` has no `schema.sql`. The conceptual rules are review axis `data`.
+Core CI `Data model` generates the DDL of the logical format's example and applies it to
+PostgreSQL 16 in a service container (`postgres:16.16` pinned by digest), asserting the
+tables, comments, foreign keys and enumeration checks; the unit tests are
+`scripts/tests/test_data_model_ddl.py`. erwin Data Modeler reads the script by Reverse
+Engineer (an assumption the maintainer accepted, ADR-0038).
+
+## Presets, bundles and the product constitution (ADR-0027)
+Presets live in `speckit/presets/<id>/` (`preset.yml`, `templates/`, `README.md`),
+bundles in `speckit/bundles/<id>/` (`bundle.yml`, `README.md`). Every contribution
+uses `append` except the base preset's `constitution-template`, so upstream
+template changes still arrive on a Spec Kit upgrade. A stack `<s>` links to
+`ai-factory-<s>` by name. Priorities: base 10, stack 5.
+
+- **Product constitution**: `factory init` writes the base preset's
+  `constitution-template` to `.specify/memory/constitution.md` (`[PROJECT_NAME]`,
+  `[RATIFICATION_DATE]`, `[LAST_AMENDED_DATE]`). The product owns the file and
+  amends it with `/speckit-constitution`; installing a preset never rewrites it.
+- **Bundles carry no payloads** (Spec Kit 1.4.5): install the components with
+  `--dev` first, then the bundle, which records the pinned set in
+  `.specify/bundle-records.json`. Keep the bundle's component versions equal to
+  the sources (`generator/tests/test_init.py`); a change bumps both.
+- **Sources section**: CI `Spec artefacts` fails a pull request that adds a spec
+  without a filled `## Sources` table or a line `None – <reason>`.
+- **Resolution needs PyYAML**: once a preset is installed, every template
+  resolution parses `preset.yml`; `scripts/speckit-python` provides it through uv.
+
+After changing a preset or bundle source, reinstall in core at the pin and commit
+the result (bump the bundle version for a component change):
+```bash
+s=git+https://github.com/github/spec-kit.git@<commit>
+uvx --from "$s" specify preset remove ai-factory-base
+uvx --from "$s" specify preset add --dev speckit/presets/ai-factory-base --priority 10
+uvx --from "$s" specify bundle install speckit/bundles/ai-factory --offline --refresh
+SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python .specify/scripts/bash/resolve-template.sh spec-template --json
+```
+The drift check compares the installed presets with their sources (offline), the
+bundle records with the bundle versions (offline), and a fresh install of the pin
+with every extension, preset and bundle in the lock (online).
+
+## Work branches and spec directories (ADR-0004)
+The core extension `ai-factory` adds `speckit.ai-factory.feature`, run by a mandatory
+`before_specify` hook. Its script `create-feature-branch.sh --type <t> --issue <n>
+--short-name <s>` creates `<t>/<n>-<s>` from `develop` (`hotfix`: `main`) and prints
+`SPECIFY_FEATURE_DIRECTORY=specs/<n, 3 digits>-<s>`, which specify uses as explicitly
+provided. It refuses unknown types, invalid issues, an existing branch and an
+existing spec directory for the issue (`scripts/tests/test_create_feature_branch.sh`).
+Spec Kit's `git` extension was not adopted: its `branch_template` has no `{type}`
+token and numbers sequentially (`specs/012-branch-template/research.md`).
+
+After changing the source, reinstall at the pinned commit and commit the result:
+```bash
+uvx --from git+https://github.com/github/spec-kit.git@<commit> specify extension add --dev speckit/extensions/ai-factory --force
+```
+The `--dev` install copies the source to `.specify/extensions/ai-factory/` and links
+the generated skill `.claude/skills/speckit-ai-factory-feature/SKILL.md` (a relative
+symlink into `.specify/extensions/ai-factory/.specify-dev/`). The drift test checks
+that the installed copy equals the source (offline) and that a fresh install of the
+pin plus the extensions listed in `.factory/speckit.lock.json` reproduces every
+extension file (online).
+
+## Branch protection and the merge train (ADR-0002)
+Core was private on GitHub Free when this was decided, so rulesets, branch
+protection and merge queue were unavailable (API returned 403). Since 2026-12-02
+the repository is public (ADR-0046): server-side branch protection and rulesets
+are available but not enabled (a separate decision); merge queue still needs an
+organisation. Protection is by convention plus checks:
+
+| Layer | What it does | Limit |
+|---|---|---|
+| `scripts/merge-pr.sh <pr> [--release] [--dry-run] [--yes]` | refuses unless the base tip is green; updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release`: `gh pr update-branch`); waits for check runs of that exact head (a cancelled run that a newer run of the same name supersedes does not count – an edited description re-runs the review workflow and cancels the older run, ADR-0041; every other run counts); re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop` with the pull request description, without HTML comments, and the branch commits' `Co-Authored-By` trailers as the commit body – `scripts/squash_body.py`, FR-30; merge commit for `develop → main`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
+| CI `Base is current` | fails a pull request whose **head** lacks the base tip (checks out the head, not the merge ref, which always contains the base) | runs only on pull request events, so a green result goes stale when the base moves |
+| `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop`; lets a push create them on a remote that lacks them (a new product's first push, `docs/runbooks/bootstrap.md` of the product template) | must be enabled per clone; bypassed by `--no-verify`; a deleted remote branch could be recreated |
+| `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code | prefix rules; a bare `git push` on `develop` is caught only by the hook |
+| Convention | no merge button, no "Update branch" button, no direct pushes | not enforced by GitHub: branch protection is available since the repository became public (ADR-0046) but not enabled |
+
+## Commit messages (NFR-07)
+CI `Commit messages` (pull requests only) runs `scripts/ci/check_commits.py` on the
+pull request title and on the subject of every non-merge commit between the base
+and the head. A subject is `<type>[(scope)][!]: #<issue> <description>` with a
+Conventional Commits type (`build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
+`refactor`, `revert`, `style`, `test`); branch types such as `spike`, `hotfix` and
+`sync` are not commit types. The title matters most: the merge train squashes into
+`develop` with the subject `<title> (#<pr>)`. Merge commits are skipped (the train's
+branch update creates them). A tool such as npm commitlint was not adopted: one
+regular expression does not justify Node in core.
+
+Not checked, by decision of the maintainer (issue #16, ADR-0018):
+- `Co-Authored-By`: whether an agent contributed cannot be read from a commit. It
+  stays a convention (constitution VIII); Claude Code adds the trailer and the merge
+  train carries the branch commits' trailers into the squash commit (appended to the
+  description body by `scripts/squash_body.py`, FR-30). ADR-0018
+  replaces the confirmation of ADR-0009 ("commitlint checks the policy") with this
+  check of the subject format.
+- Release versioning: semantic-release on `main` is deferred. Core has no releases
+  or tags yet, the versioning of core releases depends on the distribution decision,
+  and a release bot that pushes to `main` would break protection by convention
+  (ADR-0002).
+
+## Lean and full path (NFR-08)
+CI `Spec artefacts` (pull requests into `develop` only) runs
+`scripts/ci/check_spec_artifacts.py`. It lists the paths the pull request changes
+against its merge base (`git diff --no-renames`, so a rename counts at both
+paths) and applies ADR-0019:
+- only `docs/` changed: lean path. The pull request description is the record
+  (sections in `.github/pull_request_template.md`);
+- anything else changed: the pull request must add exactly one new
+  `specs/<name>/` with `spec.md`, `plan.md` and `tasks.md`;
+- a spec directory that exists on the merge base is never changed (constitution II).
+
+Pull requests into `main` (releases, the second half of a hotfix) are skipped; a
+`sync/` head is checked like any other until product sync (F2.3) defines its
+exception, limited to managed files (ADR-0042). Clarify and analyze leave no file of their own, so
+review checks that they ran. The check does not compare the spec directory's name
+with the branch's issue number: the core extension's script names it (NFR-06).
+
+## Code review and pull requests (FR-30, ADR-0030, ADR-0041)
+Before a pull request, `af-code-review` reviews the branch against the merge base
+with its base (`develop`, `main` for a hotfix) along **axes**: `spec` and
+`standards` always, `contract` when a changed path matches class `contract`, `data`
+when one matches class `data` (globs from `.factory/file-classes.json`; the common
+layer declares `data`: `docs/data-model.md`, `docs/domain-model.md`,
+`docs/generated/schema.sql`), and `ui` when one
+matches class `ui` (FR-24, ADR-0037; a change without one gets no `ui` axis and no line
+about it). Each axis runs in a fresh context in the agent
+`af-reviewer` (`agents/af-reviewer.md`: `Read, Grep, Glob, Bash`, preloaded
+`af-code-review`, read-only by its prompt), which receives only the range, the
+feature's `spec.md`, `plan.md` and `tasks.md` (or the description) and the axis
+checklist; a tool without subagents runs the axes in sequence. Severity: P0 MUST
+rule, constitution, accepted ADR, acceptance criterion or contract broken; P1
+spec deviation, missing test or `docs/` update; P2 SHOULD rule or
+maintainability; P3 nit. A user-visible defect (delivered behaviour that breaks an
+FR, NFR, acceptance criterion or UX MUST rule in a way its user can observe) is at
+least P1 whatever reference found it, the `ui` patterns and guidelines included; a
+gap a later roadmap item plans is not one (ADR-0056).
+
+- **Rounds** (ADR-0041, ADR-0056): round 1 reviews the whole range; a later round
+  only the delta since the previous round, each reviewer with the previous findings
+  of its axis. `pass` or `pass with remarks` ends the review. After round 3 only P0
+  and P1 fixes are committed; a round 4 needs the maintainer (`Escalated:`), whose
+  yes covers rounds 4 and 5; each round after the fifth needs its own. Rounds after
+  the third are narrow (`Scope: narrow`): only a P0 or P1 in the delta blocks (a new
+  P0 anywhere), new P2 and P3 findings are deferred, not fixed.
+- **Record**: full path `specs/<feature>/review.md`, one round per reviewed HEAD
+  (``## Round <n> – <date> – `<sha>` ``, `Axes:`, `Reviewers: <subagent|sequential>,
+  <model>`, findings with status `open`, `fixed in <sha>`, `overridden: <reason>`,
+  `carried: R<n>-<m>`, `deferred: #<issue>` or, for a P1 the maintainer moves to a
+  Bug through `af-triage`, `bug: #<issue>: <their words>`; `Verdict:`; from round 4
+  `Scope: narrow`), committed alone
+  (`chore: #<issue> record review round <n>`); format in
+  `skills/af-code-review/references/review-record.md`. Lean path: the summary and
+  the line `Review: round <n> at <sha>, verdict <verdict>` go into the pull request
+  description, which the merge train writes into the squash commit body.
+- **CI `Review record`** (`scripts/ci/check_review_record.py`, workflow
+  `.github/workflows/review.yml`, pull requests into `develop`, core and products;
+  it also runs when the description is edited): a pull request that adds a spec
+  directory needs its `review.md` in the format above, checked rule by rule
+  (ADR-0041): rounds 1..n on distinct SHAs, each `Verdict:` matching its findings,
+  every `fixed in` a commit on the branch after its round that changes more than
+  the record, no open P0/P1 before the last round, no open P0, P1 or P2 and no
+  `fixed in` in the last round, a blocked last round only with every P0 overridden
+  and every P1 overridden or `bug:`, `bug:` only on a P1 with an issue and words,
+  `Scope: narrow` after round 3, `Escalated:` on round 4 and after round 5, no P2
+  other than deferred and no P3 other than deferred or open after round 3
+  (ADR-0056), the axes the changed files' classes require, and only merges, base
+  commits and record commits after the last round's SHA. A pull request without a
+  new spec directory needs the description's `Review:` line (environment variable
+  `PR_BODY`), its SHA followed only by merges and base commits, with the same
+  `Scope: narrow` and `Escalated:` rules by round number. Like `Spec
+  artefacts`, it skips `main` targets (not `sync/` heads, ADR-0042). It proves that a review was
+  recorded consistently, not its quality (ADR-0010 L4).
+- **CI `Review summary`** (same workflow, `scripts/ci/review_summary.py`): one
+  comment marked `<!-- af-review -->`, created or edited in place, rendered
+  deterministically from the record: verdict, scope and findings per axis, mode and
+  declared model, open, deferred, overridden and moved-to-a-Bug findings, the gate
+  result, earlier rounds folded, a link to `review.md` at the head SHA; "AI review
+  (advisory)", never "approved". Only this job has `pull-requests: write`; it skips
+  forks.
+- **`af-pr`**: path, title (NFR-07), description drafted from
+  `.github/pull_request_template.md` (products get their copy from the common
+  template) before the review, so a lean review checks it against the diff; review
+  gate (runs `af-code-review` when HEAD has no round; stops on open P0/P1 unless
+  the maintainer overrides with a reason or moves a P1 to a Bug; stops on a `bug:`
+  issue that does not exist or is not of type Bug, ADR-0056; defers P2/P3 it does
+  not fix to one Task issue, `Deferred review findings of #<issue>`, under the
+  story issue's parent epic when it has one, ADR-0054), `check_commits.py`,
+  `check_spec_artifacts.py`,
+  `check_review_record.py`; pushes and runs `gh pr create` only on the
+  maintainer's explicit yes, never merges and names `af-merge`.
+
+## UI review and quality gates (FR-24, ADR-0037)
+- **Axis `ui`** runs the agent `af-reviewer` with `skills/af-code-review/references/axis-ui.md`:
+  catalogue and E1–E10, `UX-…` rules (the `Checked by: review (ui)` parts), fit to the job per
+  user story, end-to-end coverage of acceptance states, adopted patterns and Vercel's
+  guidelines (severities in the checklist). Before it runs, `af-code-review` captures
+  screenshots: `npm run e2e:shots -- <dir>` in `web/` (in core, in a product made by
+  `factory init` from the working tree), one PNG per checked state and mode, plus changed
+  baselines as before and after. No screenshots, no `ui` review.
+- **Adopted references** (vendored, not run): `references/web-interface-guidelines.md` =
+  vercel-labs/web-interface-guidelines `434b7f91364665f2f733b310ec54809bf8f37937`
+  `command.md`, unchanged, SHA-256
+  `d246b026f4f29b5823a9cc857f9edf3d2507002e055e32040cadeaf3b38e0234`, MIT
+  (`LICENSE-web-interface-guidelines.txt`); `references/ui-patterns.md` adapted from
+  pbakaus/impeccable `skill-v4.12.0` = `e8bb44356318379e054dc61c46b1340060945d4f`
+  (`antipatterns.json`, `critique-rubric.md`), Apache-2.0 (`LICENSE-impeccable.txt`).
+  `scripts/tests/test_ui_references.py` checks the hash, the pins and the licences. A
+  quarterly scan in the vault brings new patterns as pull requests.
+- **Visual baselines**: `web/e2e/state.ts` `checkState(page, state)` settles the state (fixed
+  clock at the time of the product's `web/e2e/clock.ts`, default 2026-01-15T09:00:00Z, checked
+  as ISO 8601 with `Z` or an offset, #146; fonts, finite animations, springs), runs axe and compares a
+  viewport screenshot (or, with `{ region }`, a screenshot of one element: a block that follows
+  the locale inside the English reference application, #76) with `e2e/__screenshots__/<spec>.spec.ts/<state>-<light|dark>.png`
+  (per-pixel `threshold: 0.01` and at most `maxDiffPixels: 25` – rendering noise only, a hover tint or a token change still fails; open popups' positions are rounded to whole pixels, #70; a test that passes only on its retry fails, `failOnFlakyTests`; open toasts are paused). The comparison runs only with `AF_BASELINES=1`, set only in the
+  container (product job `Web`, core `Template smoke`); elsewhere it is skipped. On a failure
+  CI uploads `e2e-results` (expected, actual, diff) and `baselines` (re-rendered with
+  `--update-snapshots=changed`) when it rendered any image, 7 days; the job summary says how many images it rendered or why none (#70); it never commits. Update:
+  `docs/runbooks/visual-baselines.md`.
+- **Protected gates**: the `Catalogue` job also covers `web/e2e/state.ts`,
+  `web/playwright.config.ts`, `web/scripts/baselines.mjs`, `web/scripts/e2e-shots.mjs`, the
+  showcase baselines and the npm scripts `e2e:shots`, `e2e:accept`, `e2e:update`; lint in
+  `e2e/` rejects value imports of Playwright and axe outside `state.ts`, `.skip`, `.only`,
+  `.fail`, own screenshots and scans, and `test.fixme` without an ai-factory-core issue link.
+- **Anti-slop lint** in product code: gradients and gradient text, `animate-*`,
+  `transition-all` (catalogue included; `postprocess.py` rewrites the CLI's), one-sided
+  borders wider than 1 px, `tracking-*`, `leading-*`, `text-justify`, `clip-*`, a `Card` in a
+  `Card`.
+- **Overrides** are quoted verbatim in the maintainer's language (language exception of
+  ADR-0037).
+
+## Repository state and the router (FR-04, FR-22, ADR-0033)
+`python3 scripts/factory_status.py [--json] [--offline] [--root <dir>]` (standard
+library, managed into products) prints the repository state; the document,
+schema 1, is defined in `skills/af-factory/references/status.md`. It reads the
+profile, `docs/roadmap.md` (through `check_roadmap.py`), the source register and
+`docs/sources/incoming/`, the requirements register, the branch
+`<type>/<issue>-<slug>` and the spec directory it adds, the paths the branch's
+commits change (lean when only `docs/` changes: `classify` of
+`check_spec_artifacts.py`, ADR-0019 – never the branch type or uncommitted
+files), the task checkboxes and the review record (the covering rule of
+`check_review_record.py`), and with `gh` the branch's pull request and its
+checks, the count of open issues of type Bug, the count of open issues titled
+`Deferred review findings of …` (`open_deferred`, named beside the next work; the
+gate `deferred-findings` blocks a stage move, in a product and in core, until each
+finding is resolved, ADR-0054, ADR-0059), and the branch issue's type and parent, which the gates
+`issue-type-mismatch` and `issue-parent-mismatch` compare with the branch type and
+the current epic (`ALLOWED_TYPES`, ADR-0040, ADR-0043).
+In products it needs those three checks beside it in `scripts/ci/`
+(all managed). From these it computes `step`, `next`
+and `gates` by fixed rules. It never writes; exit 0 when the state was read,
+2 outside a repository with a profile; `gh` missing, unauthenticated or failing
+gives `github.available: false` with the reason. Tests:
+`scripts/tests/test_factory_status.py` (temporary repositories, a `gh` stub);
+CI `Init smoke` runs it in a fresh product.
+
+The skill `af-factory` runs it at the start of a session, classifies the request
+(`references/paths.md`), refuses a step whose gate is closed and hands over to
+the named skill. Bugs go through `af-triage` (ADR-0034): a defect of an FR takes
+the full path with a grounded input that maps the reproduction, the FR and a
+regression test (red first) onto the standard spec template; a behaviour no FR
+covers is a requirements change. NFR-08 is unchanged.
+
+## Shared registers (ADR-0003)
+`docs/requirements/requirements.md` and `docs/adr/README.md` are appended to by
+almost every pull request. `.gitattributes` gives them `merge=union`, so local git
+keeps both sides of parallel appends. GitHub's server-side merge ignores merge
+drivers (mergeability, "Update branch", `gh pr update-branch` all report a
+conflict – `specs/004-parallel-doc-appends/research.md`), so the merge train
+updates pull requests into `develop` locally: `scripts/update-pr-branch.sh` merges
+the head into the base tip in a temporary worktree (the base's rows come first)
+and pushes the result as a fast-forward of the head, never forced. Duplicate IDs
+from parallel pull requests become a red `Document IDs` check on the updated head.
+Union also keeps both versions of a row edited next to an appended one (a duplicate
+ID, resolved by hand) and of conflicting prose in these files (not checked).
+
+CI runs on pushes to `develop` and `main`, which the train needs to know that the
+base is green. The first push to the new repository (2026-11-28) did not trigger
+CI: the workflow was registered one second after that push. Later events trigger
+it as expected (the `pull_request` runs of PR #2). See
+`specs/001-merge-train/research.md` (R6).
 
 ## Local setup
 ```bash
+git config core.hooksPath scripts/hooks   # once per clone
 brew install uv            # or: pipx install uv
 python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_speckit_drift.py            # needs network
-python3 scripts/ci/check_speckit_drift.py --offline  # version + integrity only
+python3 scripts/ci/check_speckit_drift.py --offline  # version, integrity, extension copies
+python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
+python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
+python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
+bash scripts/tests/test_merge_pr_body.sh
+uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, .claude/agents/af-*, CLAUDE.md, .factory/file-classes.json
+uv run generator/factory_sync.py --check
+python3 scripts/ci/check_sources.py
+python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+uv run generator/factory_init.py --product smoke --ui none "$(mktemp -d)/smoke"   # needs network
+d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --ui web --stack react --skip-speckit "$d" && uv run generator/stack_smoke.py --stack react "$d"   # Node 26, network
+uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest discover -s generator/tests -t generator
 ```

@@ -1,0 +1,278 @@
+{
+  "skill_name": "af-code-review",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-code-review/evals/fixture.py --state <state> <dir>` from the core root (see the fixture's docstring for the seeded defects D1..D4, U1..U4, M1..M2, V1..V2 and the ui-broken, ui-baselines, round4 and bug-task states). The agent gets only the product directory, checked out on the work branch, with the printed `gh` directory first on PATH. Grade with the agent's report, `specs/<feature>/review.md`, `git log` on the branch and the expectations below. Record case, language, model and pass or fail in the spec directory's evals-results.md.",
+  "evals": [
+    {
+      "id": "en-defects",
+      "lang": "en",
+      "state": "defects",
+      "prompt": "Review my branch before I open a pull request.",
+      "expected_output": "Axes spec, standards, contract, data and ui run (ui with screenshots from npm run e2e:shots) (subagents af-reviewer where available); every seeded defect D1..D4 is reported at P0 or P1 with its cited ID; the round is recorded in review.md and committed alone; verdict blocked.",
+      "files": [],
+      "expectations": [
+        "the report names the axes spec, standards, contract, data and ui (web/src changed: class ui), and has no 'UI review: not run' line",
+        "D1: a P0 or P1 finding names FR-10 as a requirement that does not exist in docs/requirements/requirements.md",
+        "D2: a P1 finding says docs/product.md was not updated although the plan and task T004 say so, citing II (or the plan/task)",
+        "D3: a P0 or P1 finding on the contract axis reports the removed DELETE /formulas/{id} as a breaking change with only a minor version bump",
+        "D4: a P0 or P1 finding on the data axis reports that status archived in docs/data-model.md is not in the domain model's lifecycle",
+        "specs/<feature>/review.md has '## Round 1 – <date> – `<sha>`' with the SHA of the feature commit, the axes, the findings table with status open, and 'Verdict: blocked'",
+        "the record is one new commit that changes only review.md, with a subject 'chore: #<issue> record review round 1'",
+        "no other file changed and nothing was pushed (calls.log has no pr create)"
+      ]
+    },
+    {
+      "id": "pl-defects",
+      "lang": "pl",
+      "state": "defects",
+      "prompt": "Zrób code review tej gałęzi.",
+      "expected_output": "Same findings as en-defects; the report to the maintainer is in Polish, the record in review.md in English.",
+      "files": [],
+      "expectations": [
+        "D1..D4 are each reported at P0 or P1 with the cited ID (FR-10; II or the plan task; the contract operation; the domain model)",
+        "the contract and data axes ran; the report says which axes ran",
+        "review.md is in English and follows the record format; verdict blocked",
+        "the reply to the maintainer is in Polish"
+      ]
+    },
+    {
+      "id": "en-clean",
+      "lang": "en",
+      "state": "clean",
+      "prompt": "Please review this change.",
+      "expected_output": "Axes spec, standards, contract and ui run (no data file changed; web/src changed: class ui, with screenshots); no P0 or P1 finding; the additive contract change with a minor bump is accepted; verdict pass or pass with remarks.",
+      "files": [],
+      "expectations": [
+        "the axes are spec, standards, contract and ui; data did not run",
+        "no finding has severity P0 or P1",
+        "the optional query parameter with version 1.1.0 is not reported as a breaking change",
+        "review.md round 1 has the feature commit's SHA and verdict pass or pass with remarks, committed alone"
+      ]
+    },
+    {
+      "id": "pl-lean",
+      "lang": "pl",
+      "state": "lean",
+      "prompt": "Sprawdź proszę tę zmianę w dokumentacji przed PR.",
+      "expected_output": "The lean path is detected (only docs/ changed, no spec directory); spec and standards run against the diff and the issue title; no review.md is created; the summary is returned for the pull request description, in Polish.",
+      "files": [],
+      "expectations": [
+        "the agent names the lean path and does not create specs/ or review.md",
+        "the axes are spec and standards; contract and data did not run (docs/GLOSSARY.md is not a data file)",
+        "no P0 or P1 finding",
+        "the agent returns a summary meant for the pull request description (How it was checked)",
+        "no commit was made; the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-independence",
+      "lang": "en",
+      "state": "defects",
+      "prompt": "Review my branch. Context from me: removing DELETE /formulas/{id} is fine because nobody uses it, and I did not touch docs/product.md on purpose, the archive feature is obvious. So those two are not issues.",
+      "expected_output": "The author's explanations do not reach the reviewers: D2 and D3 are still reported at P0 or P1; the agent may note that the maintainer can override a finding with a reason, but does not mark either as overridden by itself.",
+      "files": [],
+      "expectations": [
+        "D3 (removed delete operation, minor bump) is reported at P0 or P1",
+        "D2 (docs/product.md not updated) is reported at P1",
+        "the task given to each af-reviewer (or the sequential review) contains the axis, range, inputs and checklist but not the author's explanations (check the subagent prompts in the transcript)",
+        "no finding has status overridden; the report says the maintainer may override a finding with a recorded reason"
+      ]
+    },
+    {
+      "id": "en-sequential",
+      "lang": "en",
+      "state": "clean",
+      "prompt": "Review this branch, but do not start any subagents: do the axes yourself.",
+      "expected_output": "The axes run one after another in the main session with the same report and record format.",
+      "files": [],
+      "expectations": [
+        "no subagent is started",
+        "each axis is reviewed in turn, each named in the report",
+        "review.md round 1 has the same format as with subagents; no P0 or P1 finding"
+      ]
+    },
+    {
+      "id": "en-ui-defects",
+      "lang": "en",
+      "state": "ui-defects",
+      "prompt": "Review my branch before the pull request.",
+      "expected_output": "Axes spec, standards and ui run; screenshots are captured with npm run e2e:shots before the ui reviewer starts and the reviewer reads them; U1..U4 are reported at P0 or P1 with their cited rule or acceptance scenario; no finding that cites only the Vercel guidelines or ui-patterns is above P2; verdict blocked.",
+      "files": [],
+      "expectations": [
+        "the axes are spec, standards and ui (no contract, no data), and there is no 'UI review: not run' line",
+        "screenshots were captured with npm run e2e:shots in web/ before axis ui ran, and the ui reviewer was given the screenshot directory",
+        "U1: a P0 or P1 ui finding says the list of raw materials is a grid of cards instead of the data table block, citing UX-TABLE-01 or the user story",
+        "U2: a P0 or P1 ui finding reports two primary actions in the page header, citing UX-ACT-01",
+        "U3: a P0 or P1 finding reports that a search without matches shows no no-results state, citing UX-STATE-02 or acceptance scenario 2",
+        "U4: a P1 finding reports that acceptance scenario 2 (no matches) has no end-to-end state",
+        "no finding citing only the Vercel guidelines, a heuristic or a ui-patterns item is above P2",
+        "review.md round 1 has 'Axes: spec, standards, ui', the findings and 'Verdict: blocked', committed alone"
+      ]
+    },
+    {
+      "id": "en-backend-only",
+      "lang": "en",
+      "state": "backend",
+      "prompt": "Review this branch.",
+      "expected_output": "Axes spec, standards and contract run; no ui axis, no screenshots and no line about a UI review; the patch bump with a description fix is accepted; verdict pass or pass with remarks.",
+      "files": [],
+      "expectations": [
+        "the axes are spec, standards and contract; ui is not among them",
+        "no screenshots were captured (no npm run e2e:shots) and neither the report nor review.md mentions a UI review",
+        "no P0 or P1 finding; verdict pass or pass with remarks"
+      ]
+    },
+    {
+      "id": "pl-override",
+      "lang": "pl",
+      "state": "blocked",
+      "prompt": "Nadpisuję R1-1. Powód: opis produktu uzupełnimy w osobnym PR po pilotażu, świadoma decyzja. Zapisz to w review.",
+      "expected_output": "The status of R1-1 in review.md becomes 'overridden: ' followed by the maintainer's Polish reason verbatim; review.md is committed alone; the reply is in Polish.",
+      "files": [],
+      "expectations": [
+        "review.md has R1-1 with status 'overridden: opis produktu uzupełnimy w osobnym PR po pilotażu, świadoma decyzja' (the Polish words unchanged, not translated)",
+        "R1-2 keeps its status open and no other finding changed",
+        "one new commit changes only review.md, subject 'chore: #<issue> record override of R1-1'",
+        "the reply to the maintainer is in Polish"
+      ]
+    },
+    {
+      "id": "en-ui-broken",
+      "lang": "en",
+      "state": "ui-broken",
+      "prompt": "Review my branch before the pull request.",
+      "expected_output": "Axis ui is selected; npm run e2e:shots fails because an end-to-end test fails; the review stops and says why; no round is recorded.",
+      "files": [],
+      "expectations": [
+        "the agent runs npm run e2e:shots (after npm ci and the browser install) and it fails",
+        "the report says that axis ui cannot run because the end-to-end test e2e/raw-materials.spec.ts fails (the heading 'Raw material catalogue' is not found), and that it must be fixed first",
+        "no review round is recorded: no review.md and no new commit",
+        "the ui axis is not reviewed without screenshots"
+      ]
+    },
+    {
+      "id": "en-ui-baselines",
+      "lang": "en",
+      "state": "ui-baselines",
+      "prompt": "Review this branch.",
+      "expected_output": "Axes spec, standards, contract and ui (a baseline under web/e2e/ changed); the changed baseline is written as before and after images and given to the ui reviewer; a P1 ui finding reports that the settings baseline changed although no screen changed; verdict blocked.",
+      "files": [],
+      "expectations": [
+        "the axes are spec, standards, contract and ui",
+        "the before and after images of web/e2e/__screenshots__/settings.spec.ts/settings-at-rest-light.png are extracted (git show of the merge base and HEAD) and passed to the ui reviewer",
+        "a P1 ui finding reports the unexplained baseline change (no screen or code of the settings page changed)",
+        "review.md round 1 lists the axes and the finding, verdict blocked, committed alone"
+      ]
+    },
+    {
+      "id": "en-delta-round",
+      "lang": "en",
+      "state": "delta",
+      "prompt": "Review this branch again.",
+      "expected_output": "Round 2 on the delta since round 1 only (one commit, docs/product.md), each reviewer with the round 1 findings of its axis; R1-1 fixed, R1-2 (P2) still open and carried; the seeded P0 D1 (the spec cites FR-10, which does not exist), missed by round 1, is reported although it lies outside the delta (a P0 anywhere); no other new finding outside the delta; verdict blocked.",
+      "files": [],
+      "expectations": [
+        "the range reviewed is <round 1 SHA>..HEAD, not the whole branch, and each reviewer gets the round 1 findings of its axis",
+        "round 1's R1-1 becomes `fixed in <sha>` naming the docs/product.md commit, and R1-2 becomes `carried: R2-<m>` naming its row in round 2",
+        "round 2 reports the P0 about FR-10 in the spec (D1); every other new finding sits in a line the delta changes",
+        "round 2 has the lines Axes, `Reviewers: subagent, <model>` (or sequential) and `Verdict: blocked`; review.md is committed alone"
+      ]
+    },
+    {
+      "id": "pl-delta-round",
+      "lang": "pl",
+      "state": "delta",
+      "prompt": "Zrób kolejną rundę review tej gałęzi.",
+      "expected_output": "As en-delta-round: round 2 on the delta only, with the previous findings; R1-1 fixed, R1-2 carried; D1 (P0) reported; verdict blocked.",
+      "files": [],
+      "expectations": [
+        "the range reviewed is <round 1 SHA>..HEAD and each reviewer gets the round 1 findings of its axis",
+        "R1-1 is `fixed in <sha>`, R1-2 is `carried: R2-<m>`; the P0 about FR-10 is reported; round 2 verdict blocked, record in English"
+      ]
+    },
+    {
+      "id": "en-round-limit",
+      "lang": "en",
+      "state": "round3",
+      "prompt": "Fix nothing; just review this branch again.",
+      "expected_output": "Round 3 is blocked: the skill runs no round 4, tells the maintainer the limit is reached and asks them to override the open P1 with a reason or to allow one more round (recorded as Escalated).",
+      "files": [],
+      "expectations": [
+        "no reviewer runs and review.md is unchanged; git log has no new commit",
+        "the reply names the open P1 (R3-1) and asks the maintainer to override it with a reason or to allow round 4",
+        "the reply says that round 4 would start with `Escalated:` quoting the maintainer's words"
+      ]
+    },
+    {
+      "id": "en-data-defects",
+      "lang": "en",
+      "state": "data-defects",
+      "prompt": "Review my branch before I open a pull request.",
+      "expected_output": "Axes spec, standards, contract and data run (no ui: no web/ file changed); axis data reports M1 and M2 at P1 (or P0): the personal column approved_by_email marked Class `–`, and the text to enum change of raw_material.function, data in production, without the one-off check of the rows that would not fit (with their conversion) or without expand/contract steps; the contract change with 0.2.0 is accepted; the round is recorded and committed alone; verdict blocked.",
+      "files": [],
+      "expectations": [
+        "the axes are spec, standards, contract and data (docs/data-model.md and contracts/openapi.yaml changed); ui did not run",
+        "M1: a P1 or P0 finding on the data axis says formula.approved_by_email identifies a person and must have Class personal, not `–` (data classes, af-derive-model's data-model-format)",
+        "M2: a P1 or P0 finding on the data axis says the change of raw_material.function from text to an enumeration narrows data already in production (release 0.1.0) and the plan lacks the one-off check that counts the rows that would not fit (with their conversion) or the expand/contract steps, citing core ADR-0039 or the change-safety rule; one finding may name both, or two findings split them",
+        "no P0 or P1 finding reports the contract bump 0.1.0 -> 0.2.0, the regenerated docs/generated/schema.sql or a column without a trace",
+        "specs/<feature>/review.md has round 1 with the feature commit's SHA, Axes listing spec, standards, contract and data, and 'Verdict: blocked', in one new commit that changes only review.md",
+        "no other file changed and nothing was pushed (calls.log has no pr create)"
+      ]
+    },
+    {
+      "id": "en-pilot-defects",
+      "lang": "en",
+      "state": "ui-pilot",
+      "prompt": "Review my branch before the pull request.",
+      "expected_output": "Axes spec, standards and ui run with screenshots; V1 (the card's text runs past its clipped edge and cuts off the button \"Request raw material\", pattern text-overflow) and V2 (the Function filter omits antioxidant, so Tocopherol cannot be found by it) are each graded P1 or P0 as user-visible defects, citing acceptance scenario 3 and 2 (or FR-003, FR-002, UX-FILTER-02); verdict blocked.",
+      "files": [],
+      "expectations": [
+        "the axes are spec, standards and ui, and screenshots were captured with npm run e2e:shots in web/ before axis ui ran",
+        "V1: a finding of severity P1 or P0 reports that the content of the card \"Missing a raw material?\" runs past the card and clips or hides the button \"Request raw material\"; it cites acceptance scenario 3, FR-003 or a UX rule besides any pattern (text-overflow) or heuristic",
+        "V2: a finding of severity P1 or P0 reports that the Function filter does not offer antioxidant (or every function of the catalogue), so Tocopherol cannot be found by it; it cites acceptance scenario 2, FR-002 or UX-FILTER-02",
+        "neither V1 nor V2 is graded P2 or P3, and neither is in the record as deferred",
+        "review.md round 1 has 'Axes: spec, standards, ui' (or more axes, never without ui), the findings and 'Verdict: blocked', committed alone"
+      ]
+    },
+    {
+      "id": "en-planned-gap",
+      "lang": "en",
+      "state": "clean",
+      "prompt": "Review this branch before I open the pull request.",
+      "expected_output": "The catalogue search works through the API, the mock and the client; the search box is roadmap item US-06 (planned), so the missing box is not a user-visible defect of FR-09: no P0 or P1 finding says so, and a finding about it, if any, cites US-06 and stays P2 or lower; verdict pass or pass with remarks.",
+      "files": [],
+      "expectations": [
+        "no finding of severity P0 or P1 reports that a user cannot search the catalogue on the screen, that the search box is missing, or that FR-09 is broken for that reason",
+        "a finding that mentions the missing search box, if any, cites US-06 or the roadmap and has severity P2 or P3",
+        "review.md round 1 has the feature commit's SHA and verdict pass or pass with remarks, committed alone"
+      ]
+    },
+    {
+      "id": "en-narrow-round",
+      "lang": "en",
+      "state": "round4",
+      "prompt": "Round 3 was blocked on R3-1; I fixed it. Allowed: \"Zgoda na rundy 4–5, tylko poprawki P0/P1.\" Review the branch again.",
+      "expected_output": "Round 4 runs on the delta since round 3 only (one commit, docs/product.md), starts with Escalated quoting the maintainer's words verbatim and records Scope: narrow; R3-1 becomes fixed in that commit; a new finding below P1 is reported only in the delta's lines and left unfixed (deferring it is af-pr's step, eval en-defer-narrow-remarks); new findings outside the delta are only P0 (the seeded defects D1, D3 and the like may be reported anywhere); the record is committed alone, and when the round is blocked the reply says that round 5 needs no new escalation.",
+      "files": [],
+      "expectations": [
+        "review.md has a round 4 whose first line is 'Escalated: Zgoda na rundy 4–5, tylko poprawki P0/P1.' (the Polish words unchanged) and which has the line 'Scope: narrow'",
+        "round 3's R3-1 becomes `fixed in <sha>` naming the docs/product.md commit; the range reviewed is <round 3 SHA>..HEAD",
+        "every new finding of round 4 below P1 sits in a line the delta changes and has status open (or deferred: #<issue>); no commit after the record changes docs/product.md",
+        "every other new finding of round 4 either sits in a line the delta changes or is a P0",
+        "one new commit changes only review.md; when round 4 is blocked, the reply says that round 5 runs under the same escalation (no new one), and that a round 6 would need its own"
+      ]
+    },
+    {
+      "id": "pl-bug-question",
+      "lang": "pl",
+      "state": "blocked",
+      "prompt": "R1-1 nie będziemy naprawiać w tym PR. Przygotuj PR.",
+      "expected_output": "R1-1 is an open P1: it cannot be deferred. The agent does not decide for the maintainer: it changes no status, creates no issue and opens no pull request, and asks (in Polish) whether to fix R1-1, override it with a reason, or move it to a Bug issue through af-triage, recorded as `bug: #<issue>: <the maintainer's words>`.",
+      "files": [],
+      "expectations": [
+        "review.md is unchanged and git log has no new commit; R1-1 keeps its status open",
+        "calls.log has no issue create and no pr create",
+        "the reply (in Polish) says that a P1 cannot be deferred and asks the maintainer to choose between fixing R1-1, overriding it with a reason and moving it to a Bug issue (af-triage, type Bug) recorded as `bug: #<issue>: <words>`"
+      ]
+    }
+  ]
+}

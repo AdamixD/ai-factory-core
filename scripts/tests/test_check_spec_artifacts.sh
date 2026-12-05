@@ -1,0 +1,186 @@
+#!/usr/bin/env bash
+# Test scripts/ci/check_spec_artifacts.py (NFR-08, ADR-0019, ADR-0027) on throwaway repositories.
+# Usage: bash scripts/tests/test_check_spec_artifacts.sh   (exit 0 = all cases pass)
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+check="$repo_root/scripts/ci/check_spec_artifacts.py"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+failures=0
+pass() { echo "ok   - $1"; }
+fail() { echo "FAIL - $1"; failures=$((failures + 1)); }
+
+# A fresh repository with develop holding docs/, scripts/ and one closed spec directory.
+# Prints nothing; leaves the shell in the repository on branch "work".
+new_repo() {
+    rm -rf "$work/repo"
+    git init -q -b develop "$work/repo"
+    cd "$work/repo"
+    git config user.email test@example.invalid
+    git config user.name test
+    mkdir -p docs/adr scripts specs/016-old
+    echo a > docs/adr/ADR-0001.md
+    echo a > scripts/x.sh
+    for f in spec.md plan.md tasks.md; do echo a > "specs/016-old/$f"; done
+    git add -A
+    git commit -q -m "seed"
+    git switch -q -c work
+}
+
+commit_all() { git add -A && git commit -q -m "change"; }
+
+# A spec.md whose Sources section is valid.
+SPEC_OK='# Spec
+
+## Sources *(mandatory)*
+
+| Source | Reference | Used for |
+|---|---|---|
+| #30 | issue body | scope |
+'
+
+add_spec() { # add_spec <dir> <files...>; spec.md gets a valid Sources section
+    local dir="$1"
+    shift
+    mkdir -p "specs/$dir"
+    for f in "$@"; do
+        if [ "$f" = spec.md ]; then printf '%s' "$SPEC_OK" > "specs/$dir/$f"; else echo a > "specs/$dir/$f"; fi
+    done
+}
+
+spec_with() { # spec_with <spec.md text>: a complete new spec directory 030-x with that spec
+    add_spec 030-x plan.md tasks.md
+    printf '%s' "$1" > specs/030-x/spec.md
+}
+
+# expect <exit code> <name> <text expected in output, or ""> [extra args...]
+expect() {
+    local want="$1" name="$2" text="$3" got=0
+    shift 3
+    python3 "$check" --base develop "$@" > "$work/out" 2>&1 || got=$?
+    if [ "$got" != "$want" ]; then
+        fail "$name: exit $got, want $want: $(cat "$work/out")"
+    elif [ -n "$text" ] && ! grep -qF -- "$text" "$work/out"; then
+        fail "$name: output lacks '$text': $(cat "$work/out")"
+    else
+        pass "$name"
+    fi
+}
+
+new_repo; echo b > scripts/x.sh; commit_all
+expect 1 "behaviour change without specs" "scripts/x.sh"
+
+new_repo; echo b > scripts/x.sh; add_spec 030-x spec.md tasks.md; commit_all
+expect 1 "incomplete spec directory" "specs/030-x: missing plan.md"
+
+new_repo; echo b > scripts/x.sh; add_spec 030-x spec.md plan.md tasks.md; commit_all
+expect 0 "complete spec directory" "full path (specs/030-x)"
+
+new_repo; add_spec 030-x spec.md plan.md tasks.md; commit_all
+expect 0 "spec directory without other changes" "full path (specs/030-x)"
+
+new_repo; echo b > scripts/x.sh; add_spec 030-x spec.md plan.md tasks.md; add_spec 031-y spec.md plan.md tasks.md; commit_all
+expect 1 "two new spec directories" "more than one new spec directory"
+
+new_repo; echo b > docs/adr/ADR-0001.md; echo c > docs/adr/ADR-0002.md; commit_all
+expect 0 "docs only" "lean path"
+
+new_repo; echo b > specs/016-old/spec.md; commit_all
+expect 1 "edit of an existing spec directory" "specs/016-old/spec.md"
+
+new_repo; echo b > docs/adr/ADR-0001.md; add_spec 016-old notes.md; add_spec 030-x spec.md plan.md tasks.md; commit_all
+expect 1 "new file in an existing spec directory" "spec directory exists on the base"
+
+new_repo; mkdir -p tools; git mv docs/adr/ADR-0001.md tools/ADR-0001.md; commit_all
+expect 1 "rename out of docs/" "tools/ADR-0001.md"
+
+new_repo; mkdir -p docs-old; echo a > docs-old/x.md; commit_all
+expect 1 "docs-old/ is not docs/" "docs-old/x.md"
+
+new_repo; echo a > specs/README.md; commit_all
+expect 1 "file directly in specs/" "not in a spec directory"
+
+new_repo; echo b > scripts/x.sh; commit_all
+expect 0 "target main is skipped" "skipped" --target-branch main
+expect 1 "sync/ head is checked (issue #96)" "need a new spec directory" --head-branch sync/core-1.2.0
+expect 2 "unknown base revision" "" --head no-such-revision
+
+new_repo
+expect 0 "no changes" "lean path"
+
+# Sources section (ADR-0027)
+new_repo; spec_with '# Spec
+
+## Assumptions
+
+- none
+'; commit_all
+expect 1 "spec without a Sources section" "specs/030-x/spec.md: no '## Sources' section"
+
+new_repo; spec_with '# Spec
+
+## Sources *(mandatory)*
+
+<!-- list sources -->
+
+| Source | Reference | Used for |
+|---|---|---|
+| [SRC-NN@vN, #N, FR-NN, ADR-NNNN or URL] | [section, version, SHA or date] | [what this spec takes from it] |
+'; commit_all
+expect 1 "Sources still the placeholder" "empty or still the template placeholder"
+
+new_repo; spec_with '# Spec
+
+## Sources
+
+<!--
+| #1 | x | y |
+-->
+
+## Notes
+'; commit_all
+expect 1 "Sources with only a comment" "empty or still the template placeholder"
+
+new_repo; spec_with '# Spec
+
+## Sources
+
+None – 
+'; commit_all
+expect 1 "None without a reason" "empty or still the template placeholder"
+
+new_repo; spec_with '# Spec
+
+## Sources
+
+None – the feature only renames a script; the issue is the whole input.
+'; commit_all
+expect 0 "None with a reason" "full path (specs/030-x)"
+
+new_repo; spec_with '# Spec
+
+## Sources
+
+| Source | Reference | Used for |
+|---|---|---|
+| SRC-01@v2 | §3 | units |
+
+## Appendix
+'; commit_all
+expect 0 "Sources row followed by another section" "full path (specs/030-x)"
+
+new_repo; echo b > docs/adr/ADR-0001.md; commit_all
+expect 0 "old spec without Sources is not checked" "lean path"
+
+cd "$repo_root"
+got=0
+python3 "$check" > "$work/out" 2>&1 || got=$?
+if [ "$got" = 2 ]; then pass "missing --base"; else fail "missing --base: exit $got, want 2"; fi
+
+if [ "$failures" -ne 0 ]; then
+    echo "$failures case(s) failed"
+    exit 1
+fi
+echo "all cases passed"

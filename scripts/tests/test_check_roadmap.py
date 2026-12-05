@@ -1,0 +1,238 @@
+"""CI check `Roadmap` (spec 041 US2, spec 106 US1, spec 184; FR-31, ADR-0025, ADR-0040, ADR-0044).
+
+Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+CHECK = Path(__file__).resolve().parents[1] / "ci" / "check_roadmap.py"
+HEADER = "| ID | Item | FR | After | State | Issue | Notes |\n|---|---|---|---|---|---|---|\n"
+REGISTER = """\
+# Requirements register
+
+| ID | Requirement | MoSCoW | Phase | Acceptance criterion (EARS) | Source | Status |
+|---|---|---|---|---|---|---|
+| FR-01 | Raw materials | Must | P1 | WHEN … | SRC-01@v1 §2 | accepted |
+| FR-02 | Formulas | Must | P1 | WHEN … | SRC-01@v1 §3 | accepted |
+| FR-03 | Costs | Could | P4 | WHEN … | SRC-01@v1 §4 | deprecated (→ FR-04) |
+| FR-04 | Allergens | Should | P4 | WHEN … | SRC-02@v1 | proposed |
+"""
+NOW = [
+    "| E1 | Prototype v1 on mocks | – | – | in-progress | #2 | – |",
+    "| US-01 | Walking skeleton | FR-01 | – | done | #3 | – |",
+    "| US-02 | Edit formula phases | FR-02 | US-01 | ready | – | – |",
+]
+NEXT = ["| E2 | Acceptance of prototype v1 | FR-01, FR-02 | US-02 | planned | – | – |"]
+LATER = ["| E5 | Backend: allergens | FR-04 | E2 | deferred | – | after contract 0.x |"]
+
+
+class RoadmapCase(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.write(".factory/factory.yaml", "schema: 1\nproduct: demo\nkind: product\nui: web\nstacks: [react]\n")
+        self.write("docs/requirements/requirements.md", REGISTER)
+        self.stages = "P0a, P0b, P1, P2, P3, P4, P5"
+        self.current = "P1"
+        self.now, self.next, self.later = list(NOW), list(NEXT), list(LATER)
+        self.done: list[str] | None = None
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def write(self, rel: str, content: str) -> None:
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+    def roadmap(self) -> None:
+        text = (
+            "# Roadmap – demo\n\n## Stage\n"
+            f"- Current: {self.current}\n- Stages: {self.stages}\n"
+            "- Gate: P2 – the product owner accepts prototype v1\n- Done when: every Now item is done\n\n"
+        )
+        sections = [("Now", self.now), ("Next", self.next), ("Later", self.later)]
+        if self.done is not None:
+            sections.append(("Done", self.done))
+        for name, rows in sections:
+            text += f"## {name}\n{HEADER}" + "".join(row + "\n" for row in rows) + "\n"
+        self.write("docs/roadmap.md", text)
+
+    def run_check(self) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([sys.executable, str(CHECK), str(self.root)], capture_output=True, text=True)
+
+    def assertFails(self, *fragments: str) -> None:
+        self.roadmap()
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        for fragment in fragments:
+            self.assertIn(fragment, result.stdout)
+
+
+class Roadmap(RoadmapCase):
+    def test_valid_roadmap_passes(self) -> None:
+        self.roadmap()
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("[ok] Roadmap", result.stdout)
+
+    def test_absent_roadmap_passes(self) -> None:
+        self.assertIn("no roadmap", self.run_check().stdout)
+        self.write(".factory/factory.yaml", "schema: 1\nkind: core\nui: none\n")
+        self.assertEqual(self.run_check().returncode, 0)
+
+    def core(self) -> None:
+        """Core's profile and stages (ADR-0044): KM2 … KM5 instead of P0a … P5."""
+        self.write(".factory/factory.yaml", "schema: 1\nproduct: ai-factory-core\nkind: core\nui: none\nstacks: []\n")
+        self.stages = "KM2, KM3, KM3b, KM4, KM5"
+        self.current = "KM2"
+
+    def test_core_roadmap_is_checked_with_core_stages(self) -> None:
+        self.core()
+        self.next[0] = "| E2 | Core v0.2.0 | FR-01, FR-02 | E1 | planned | – | vault: F2.11 |"
+        self.next.append("| US-03 | Later story of E2 | FR-02 | US-02 | planned | #9 | vault: F2.9 |")
+        self.roadmap()
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("[ok] Roadmap", result.stdout)
+
+    def test_core_with_product_stages_fails(self) -> None:
+        self.core()
+        self.stages, self.current = "P0a, P0b, P1, P2, P3, P4, P5", "P1"
+        self.assertFails("Stages must be KM2, KM3, KM3b, KM4, KM5 for kind: core", "Current 'P1' is not one of")
+
+    def test_core_summary_roadmap_fails(self) -> None:
+        self.core()
+        self.write("docs/roadmap.md", "# Roadmap – ai-factory-core\n\nA summary in another format.\n")
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("missing section '## Stage'", result.stdout)
+
+    def test_unknown_or_missing_ui_takes_the_web_stages(self) -> None:
+        for profile in ("schema: 1\nkind: product\nui: core\n", "schema: 1\nkind: product\n"):
+            self.write(".factory/factory.yaml", profile)
+            self.roadmap()
+            result = self.run_check()
+            self.assertEqual(result.returncode, 0, result.stdout)
+        self.stages = "KM2, KM3, KM3b, KM4, KM5"
+        self.assertFails("Stages must be P0a, P0b, P1, P2, P3, P4, P5 for ui: web")
+
+    def test_decide_at_takes_the_stages_of_the_repository(self) -> None:
+        self.next[0] = "| E3 | Gate in core | FR-02 | – | needs-clarification | – | which gate? decide-at: KM3 |"
+        self.next.append("| E2 | Acceptance | FR-01 | – | planned | – | – |")
+        self.assertFails("needs-clarification needs 'decide-at: <stage>' (P0a, P0b, P1")
+        self.core()
+        self.roadmap()
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.next[0] = self.next[0].replace("KM3", "P3")
+        self.assertFails("needs-clarification needs 'decide-at: <stage>' (KM2, KM3")
+
+    def test_ready_with_unfinished_dependency(self) -> None:
+        self.now[1] = self.now[1].replace("| done |", "| in-progress |")
+        self.assertFails("docs/roadmap.md:", "US-02 is ready but US-01 is in-progress, not done")
+
+    def test_unknown_after_and_cycle(self) -> None:
+        self.next[0] = self.next[0].replace("| US-02 |", "| US-09 |")
+        self.assertFails("After names unknown ID 'US-09'")
+        self.next[0] = self.next[0].replace("| US-09 |", "| E5 |")
+        self.assertFails("After links form a cycle")
+
+    def test_needs_clarification_needs_decide_at(self) -> None:
+        self.next[0] = "| E3 | Versioning model | FR-02 | – | needs-clarification | – | linear or variants? |"
+        self.later[0] = self.later[0].replace("| E2 |", "| – |")
+        self.assertFails("needs-clarification needs 'decide-at: <stage>'")
+        self.next[0] = self.next[0].replace("variants? |", "variants? decide-at: P3 |")
+        self.next.append("| E2 | Acceptance | FR-01 | – | planned | – | – |")
+        self.roadmap()
+        self.assertEqual(self.run_check().returncode, 0, self.run_check().stdout)
+
+    def test_deferred_and_dropped_need_notes(self) -> None:
+        self.later[0] = self.later[0].replace("after contract 0.x", "–")
+        self.later.append("| E6 | Costs | – | – | dropped | – | – |")
+        self.assertFails("deferred needs the return condition", "dropped needs the reason")
+
+    def test_unknown_and_deprecated_fr(self) -> None:
+        self.later.append("| E6 | Costs | FR-03, FR-09 | – | dropped | – | CR-003 |")
+        self.assertFails("FR-03 is deprecated (→ FR-04)", "FR-09 is not in docs/requirements/requirements.md")
+
+    def test_uncovered_fr(self) -> None:
+        self.later.clear()
+        self.assertFails("FR-04 is in no roadmap item")
+
+    def test_stage_list_follows_the_profile(self) -> None:
+        self.write(".factory/factory.yaml", "schema: 1\nkind: product\nui: none\nstacks: []\n")
+        self.assertFails("Stages must be P0a, P0b, P3, P4, P5 for ui: none", "Current 'P1' is not one of")
+        self.stages, self.current = "P0a, P0b, P3, P4, P5", "P3"
+        self.roadmap()
+        self.assertEqual(self.run_check().returncode, 0)
+
+    def test_malformed_rows_and_sections(self) -> None:
+        self.now.append("| T-1 | Bad | FR1 | – | started | 12 | – |")
+        self.assertFails("ID 'T-1' must be E<n>, US-<nn> or T-<nn>", "FR 'FR1' must be FR-NN", "state 'started'", "Issue '12'")
+        self.now.pop()
+        self.now += ["| B-01 | A bug row | – | – | planned | – | – |", "| US-1 | Short ID | – | – | planned | – | – |"]
+        self.assertFails("ID 'B-01' must be E<n>, US-<nn> or T-<nn>", "ID 'US-1' must be E<n>, US-<nn> or T-<nn>")
+        del self.now[-2:]
+        self.now.append("| US-01 | Twice | FR-01 | – | done | – | – |")
+        self.assertFails("ID US-01 repeats")
+        self.write("docs/roadmap.md", "# Roadmap\n\n## Stage\n- Current: P1\n")
+        result = self.run_check()
+        self.assertIn("missing section '## Now'", result.stdout)
+        self.assertIn("Stage has no '- Stages: …' item", result.stdout)
+
+    def test_task_ids_pass(self) -> None:
+        self.now.append("| T-01 | Accept prototype v1 with the product owner | – | US-02 | planned | – | – |")
+        self.roadmap()
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_now_needs_exactly_one_epic(self) -> None:
+        epic = self.now.pop(0)
+        self.assertFails("Now holds user stories or tasks, so it needs exactly one epic row", "found none")
+        self.now[:0] = [epic, "| E7 | Another epic | – | – | planned | – | – |"]
+        self.assertFails("found E1, E7")
+
+    def test_epic_alone_or_empty_now_passes(self) -> None:
+        self.next[0] = self.next[0].replace("| US-02 |", "| – |")
+        for now in (["| E1 | Prototype v1 on mocks | FR-01, FR-02 | – | ready | – | – |"], []):
+            self.now = now
+            self.roadmap()
+            result = self.run_check()
+            self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_epic_state_follows_its_items(self) -> None:
+        self.now[0] = self.now[0].replace("| in-progress |", "| done |")
+        self.assertFails("epic E1 is done but US-02 is ready")
+        self.now[0] = self.now[0].replace("| done |", "| planned |")
+        self.assertFails("epic E1 is planned but US-01 is done; make it in-progress")
+        self.now[0] = self.now[0].replace("| planned |", "| in-progress |")
+        self.now[2] = self.now[2].replace("| ready |", "| done |")
+        self.assertFails("epic E1 is in-progress but every item is done; make it done")
+        self.now.append("| T-02 | Spike on exports | – | – | dropped | – | not needed, CR-004 |")
+        self.now[0] = self.now[0].replace("| in-progress |", "| done |")
+        self.roadmap()
+        self.assertEqual(self.run_check().returncode, 0, self.run_check().stdout)
+
+    def test_finished_epic_moves_to_done(self) -> None:
+        epic, us1, us2 = self.now
+        self.done = [epic.replace("| in-progress |", "| done |"), us1, us2.replace("| ready |", "| done |").replace("| – | – |", "| #4 | – |")]
+        self.now = ["| E2 | Acceptance of prototype v1 | FR-01, FR-02 | E1 | in-progress | #5 | – |",
+                    "| T-01 | Accept prototype v1 with the product owner | – | US-02 | ready | – | – |"]
+        self.next = []
+        self.later[0] = self.later[0].replace("| E2 |", "| E1 |")
+        self.roadmap()
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.done.append("| US-07 | Left over | FR-01 | – | planned | – | – |")
+        self.assertFails("Done holds only done or dropped items; US-07 is planned")
+
+
+if __name__ == "__main__":
+    unittest.main()

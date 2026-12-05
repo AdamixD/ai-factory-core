@@ -1,0 +1,95 @@
+{
+  "$description": "Motion tokens of the AI Factory organisation design system (DTCG 2025.10): three durations, three easing curves and two springs. Animate only transform and opacity, except the sidebar's width and the toast stack's height; with reduced motion only opacity changes (ADR-0032, ADR-0036).",
+  "duration": {
+    "instant": {
+      "$type": "duration",
+      "$value": {
+        "value": 100,
+        "unit": "ms"
+      },
+      "$description": "State changes: hover, press, focus, toggle."
+    },
+    "fast": {
+      "$type": "duration",
+      "$value": {
+        "value": 150,
+        "unit": "ms"
+      },
+      "$description": "Small floating layers: menu, select, tooltip, popover; exits."
+    },
+    "surface": {
+      "$type": "duration",
+      "$value": {
+        "value": 200,
+        "unit": "ms"
+      },
+      "$description": "Surfaces: dialog, sheet, toast."
+    }
+  },
+  "easing": {
+    "standard": {
+      "$type": "cubicBezier",
+      "$value": [
+        0.2,
+        0,
+        0,
+        1
+      ],
+      "$description": "Movement within the screen."
+    },
+    "enter": {
+      "$type": "cubicBezier",
+      "$value": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "$description": "Elements entering: decelerate."
+    },
+    "exit": {
+      "$type": "cubicBezier",
+      "$value": [
+        0.3,
+        0,
+        1,
+        1
+      ],
+      "$description": "Elements leaving: accelerate."
+    }
+  },
+  "spring": {
+    "surface": {
+      "$description": "Surfaces entering: dialog, alert dialog, sheet, sidebar width, toast.",
+      "visualDuration": {
+        "$type": "duration",
+        "$value": {
+          "value": 320,
+          "unit": "ms"
+        },
+        "$description": "Time until the spring visually reaches its target (motion's visualDuration)."
+      },
+      "bounce": {
+        "$type": "number",
+        "$value": 0.16,
+        "$description": "Overshoot: 0 none, 1 undamped (motion's bounce)."
+      }
+    },
+    "small": {
+      "$description": "Small elements entering: table rows, bulk action bar, page change, state changes.",
+      "visualDuration": {
+        "$type": "duration",
+        "$value": {
+          "value": 260,
+          "unit": "ms"
+        },
+        "$description": "Time until the spring visually reaches its target (motion's visualDuration)."
+      },
+      "bounce": {
+        "$type": "number",
+        "$value": 0.12,
+        "$description": "Overshoot: 0 none, 1 undamped (motion's bounce)."
+      }
+    }
+  }
+}

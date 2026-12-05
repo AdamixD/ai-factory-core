@@ -1,0 +1,12 @@
+# AI Factory profile of this product repository (written by factory init).
+schema: 1
+product: {{product}}
+kind: product
+ui: {{ui}}                  # none | web (ai-factory-core ADR-0011)
+stacks: {{stacks}}          # stack packages from core; the common layer is always applied
+core-commit: {{core-commit}}  # core revision this repository was created from
+speckit-lock: .factory/speckit.lock.json
+branches:
+  integration: develop
+  production: main
+  template: "{type}/{number}-{slug}"  # number = GitHub issue, not padded

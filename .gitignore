@@ -9,5 +9,14 @@ __pycache__/
 *.pyc
 .venv/
 
+# Secrets (GR-SEC-002): only .env.example is committed
+.env
+.env.*
+!.env.example
+
 # Agent tools: machine-local settings
 .claude/settings.local.json
+
+# Spec Kit: active-feature pointer (machine-local, conflicts between branches)
+.specify/feature.json
+.specify/extensions/.cache/

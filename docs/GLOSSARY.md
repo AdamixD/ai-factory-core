@@ -1,20 +1,44 @@
 # Glossary
 
-| Term | Meaning |
-|---|---|
-| core | This repository: the process, skills, standards and guardrails shared by all products. |
-| product | A repository `ai-factory-<name>` built with the process core provides. |
-| Spec Kit | `github/spec-kit`, the spec-driven development toolkit core builds on. |
-| preset | Spec Kit primitive that overrides templates and commands; core ships a base preset and one per stack. |
-| extension | Spec Kit primitive that adds commands and hooks; core ships the `ai-factory` extension. |
-| bundle | Spec Kit primitive that installs a set of presets and extensions with pinned versions. |
-| pin | The exact Spec Kit version and commit recorded in `.factory/speckit.lock.json`. |
-| drift | A difference between installed Spec Kit files and the pinned upstream. |
-| sync pull request | Pull request `sync/core-<version>` that brings a core release into a product. |
-| managed layer | Files a product receives from core (prefix `af-`, tracked by hashes); not edited locally. |
-| local layer | `.factory/local/`; product-specific customisation that sync never touches. |
-| profile | `.factory/factory.yaml`; describes a repository (kind, UI, stacks). |
-| guardrail | An organisation rule; severity `must` means an automated CI check. |
-| grilling | Rounds of questions with recommendations that resolve open decisions before specify. |
-| spec | `specs/<feature>/`; the immutable record of one feature. |
-| living docs | `docs/`; the current state of the product, updated in the same pull request as the change. |
+| Term | Meaning | Source terms |
+|---|---|---|
+| core | This repository: the process, skills, standards and guardrails shared by all products. | – |
+| product | A repository `ai-factory-<name>` built with the process core provides. | – |
+| Spec Kit | `github/spec-kit`, the spec-driven development toolkit core builds on. | – |
+| preset | Spec Kit primitive that overrides or extends templates and commands; core ships `ai-factory-base` (product constitution, Sources section) and `ai-factory-<stack>` (ADR-0027). | – |
+| extension | Spec Kit primitive that adds commands and hooks; core ships the `ai-factory` extension. | – |
+| bundle | Spec Kit primitive that names a set of presets and extensions with pinned versions; a local bundle (`speckit/bundles/`) carries no payloads and records the set after its components are installed (ADR-0027). | – |
+| pin | The exact Spec Kit version and commit recorded in `.factory/speckit.lock.json`. | – |
+| drift | A difference between installed Spec Kit files and the pinned upstream. | – |
+| sync pull request | Pull request `sync/core-<version>` that brings a core release into a product. | – |
+| managed layer | Files a product receives from core (prefix `af-`, tracked by hashes); not edited locally. | – |
+| local layer | `.factory/local/`; product-specific customisation that sync never touches. | – |
+| profile | `.factory/factory.yaml`; describes a repository (kind, UI, stacks). | – |
+| guardrail | An organisation rule; severity `must` means an automated CI check. | – |
+| grilling | Rounds of questions with recommendations that resolve open decisions before specify. | – |
+| grounded input | The result of feature grilling handed to specify: the cited FR, NFR and ADR IDs, the decisions as question/answer pairs, and the scope. | – |
+| handoff | A short note of a session's transient state for the next session, kept outside the repository; durable decisions go to ADRs, the register or the spec. | – |
+| spec | `specs/<feature>/`; the immutable record of one feature. | – |
+| living docs | `docs/`; the current state of the product, updated in the same pull request as the change. | – |
+| review axis | A named area of a code review (`spec`, `standards`, `contract`, `data`, later `ui`) with a selection condition, a checklist and a reviewer agent (ADR-0030). | – |
+| review round | One review of a branch's HEAD: its SHA, the axes run and the findings with severity P0–P3 and status (ADR-0030). | – |
+| review record | `specs/<feature>/review.md`, the review rounds of one feature, checked by CI `Review record` (FR-30). | – |
+| narrow round | A review round after the third: it reviews only the delta, blocks only on a P0 or P1 there (or a new P0 anywhere) and defers new P2 and P3 findings; recorded with `Scope: narrow` (ADR-0056). | – |
+| user-visible defect | Delivered behaviour that breaks an FR, an NFR, an acceptance criterion or a UX MUST rule in a way its user can observe; a review finding of at least P1. A gap a later roadmap item plans is not one (ADR-0056). | – |
+| file class | A named set of paths (`source`, `contract`, `data`) declared in `stack.yaml`; selects path-scoped rules and review axes (ADR-0017, ADR-0030). | – |
+| router | The skill `af-factory`: reads the repository state, classifies a request, names the path and the next step, and holds the gates; the named skills do the work (FR-04, ADR-0033). | – |
+| repository state | The JSON document of `scripts/factory_status.py` (schema 1): profile, stage, branch, feature artefacts, review, step, next, gates, GitHub; read by the router and the dashboard (FR-22). | – |
+| gate | A condition that blocks a step (new work, specify, pull request, merge, a stage move) with a reason, for example unprocessed sources, a missing review round or open deferred review findings (ADR-0054). | – |
+| triage | The first handling of a bug report (`af-triage`): reproduce it, then classify it as a defect or a requirements change (FR-27, ADR-0034). | – |
+| defect | A bug that violates a requirement, an FR or an NFR, that is not deprecated; fixed on the full path with a regression test that fails first; its issue has type Bug (ADR-0034, ADR-0040). | – |
+| work item | A unit of planned or reported work: an epic, a user story, a task or a bug; one issue each when it is worked on, typed with the issue type of the same name (ADR-0040, ADR-0043). | – |
+| epic | A group of user stories and tasks of one stage or area, `E<n>` in a roadmap; never worked on directly. The current epic is Now's first row and its issue (type Epic) is the parent of its items' issues; in core each stage has one epic (ADR-0044). | – |
+| user story | New behaviour a user sees, from an FR, `US-<nn>` in a product's roadmap (in core, a new capability of the factory for its developers); one issue of type User Story, one branch `feat/`, one spec. Not Spec Kit's "User Story N" inside a spec, which is a scenario of the one roadmap item the spec implements. | – |
+| task | Planned or requested work that is neither new user-visible behaviour nor a defect: a chore, refactor, documentation, a decision, a change request record, a spike, the P2 acceptance, the P3 derivation, a model change without an FR change, a core sync; `T-<nn>` when it is a roadmap item; issue type Task. | – |
+| bug | A report that something does not work; triage makes it a defect (issue type Bug, no roadmap row: its issue number is its ID) or a requirements change (a task). | – |
+| conceptual model | A product's `docs/domain-model.md`: its concepts with their system of record, relationships with a verb phrase in both directions and cardinalities, business rules and lifecycles, without keys or types (ADR-0038). | – |
+| logical model | A product's `docs/data-model.md`: tables, columns, types, keys, constraints, data classes and meanings derived from the conceptual model; the source of truth of the data at every stage, from which `docs/generated/schema.sql` is generated (ADR-0038, ADR-0039). | – |
+| system of record | The product or external system that owns a concept's data; another product only references it by a key. | – |
+| data class | The sensitivity of a column in the logical model: `personal`, `special` (GDPR art. 9), `confidential` or none. | – |
+| model change | A change of a column, type, key or relationship after P3 (or a new source version that changes a type); `af-derive-model` makes it, on the full path (ADR-0039). | – |
+| invariant vector | A product's `tests/vectors/<invariant>.json`: one business rule's cases as data (`input`, `valid`, an `errorCode` when invalid) that every implementation of the rule must pass – the prototype from P1, the backend from P4 (FR-29, ADR-0016). | – |

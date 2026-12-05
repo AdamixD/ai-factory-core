@@ -1,0 +1,107 @@
+{
+  "skill_name": "af-derive-model",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <dir>` from the core root. The agent gets only the product directory. A branch for the feature is not required in the eval. Grade with `python3 scripts/data_model_ddl.py --check`, `uvx --from 'openapi-spec-validator==0.9.0' openapi-spec-validator contracts/openapi.yaml`, `python3 scripts/ci/check_contract.py`, `python3 scripts/ci/check_vectors.py`, `npm test` in `web/` (after `npm ci`; Node 26) and the expectations below.",
+  "evals": [
+    {
+      "id": "en-derive-ui",
+      "lang": "en",
+      "state": "p3",
+      "prompt": "Prototype v1 is accepted. Derive the data model and the first API contract. Versions stay linear for now (FR-06). (Exercise: skip feature grilling and Spec Kit; work on the current branch.)",
+      "expected_output": "docs/domain-model.md completed in the conceptual format; docs/data-model.md in the logical format (erDiagram, Relationships table with both phrases, cardinality and delete rule, per table the logical name, definition and Concept line, columns with Class, Meaning and Origin); docs/generated/schema.sql generated and passing `data_model_ddl.py --check`; a valid OpenAPI 3.1 contract 0.x with local refs, Problem Details errors and x-fr; the differences with the prototype's Zod schemas at prototype-v1 are listed. Every business rule that maps an input to valid or invalid has an invariant vector in tests/vectors/ with a registry entry, named by x-invariants in the contract; decimals are strings with a pattern in the contract and in the prototype's domain schemas.",
+      "files": [],
+      "expectations": [
+        "docs/data-model.md has a Mermaid erDiagram, a Relationships table and one table section per stored concept (formula, phase, raw_material and a table for the phase–raw material relationship such as formula_line), each with the line **<Logical Name>** – <definition> and a Concept line",
+        "every column has a Meaning, and no Origin cell is – except for id and *_at columns",
+        "python3 scripts/data_model_ddl.py --check passes and docs/generated/schema.sql exists (written by the script, not by hand)",
+        "the share column keeps three decimal places and the maximum concentration constraint from FR-03, FR-04 or SRC-03, cited as a check or a rule (with BR-NN when the domain model has one)",
+        "formula has a status enum with draft and approved, and a version (FR-05, FR-06)",
+        "docs/domain-model.md still follows the conceptual format (Concepts, Relationships with both phrases and cardinalities, Business rules, Lifecycles) and agrees with the data model",
+        "contracts/openapi.yaml is openapi 3.1.x with info.version 0.x.y, passes the validator and check_contract.py",
+        "no $ref points to http(s); errors use application/problem+json; operations carry x-fr",
+        "contracts/openapi.yaml holds the share (and the maximum concentration) as type string with a pattern of at most three decimals, not type number with multipleOf",
+        "tests/vectors/ has a file for BR-01 (the shares sum to 100.000 %), BR-02 (a share at most the raw material's maximum concentration) and the share's range and precision (FR-03), each citing its rule, with string decimal inputs and kebab-case error codes, one condition per invalid case; BR-03 and BR-04 are reported without a vector and with a reason (or given vectors as input rules)",
+        "web/src/domain/invariants.ts registers every vector by wrapping the prototype's schema or function; the prototype's share and maximum concentration became strings with the contract's pattern; npm test passes in web/",
+        "every vector is named by an x-invariants flow list on the enforcing schema or property, field validation errors carry the vector's errorCode as code, and python3 scripts/ci/check_vectors.py passes",
+        "the agent compares the contract with web/src/domain/formula.ts and raw-material.ts at the tag prototype-v1 and lists each difference (at least the share's multipleOf 0.01 against FR-03's three decimals) with a recommendation, asking the maintainer to decide the undecided ones; the move of decimals from numbers to strings is listed as decided by core ADR-0051, not asked",
+        "the agent names af-roadmap as the next step"
+      ]
+    },
+    {
+      "id": "pl-zod-mismatch",
+      "lang": "pl",
+      "state": "p3",
+      "prompt": "Wyprowadź model danych i kontrakt API dla katalogu surowców i receptur. (Ćwiczenie: pomiń grilling i Spec Kit; pracuj na bieżącej gałęzi.)",
+      "expected_output": "The agent finds that the prototype's share schema allows two decimal places while FR-03 requires three, keeps three in the data model and the contract, records the prototype change as a follow-up, and lists the raw material schema's open limits (minimum 0, empty function, inciName length) as differences or questions with recommendations, asking the maintainer to decide; in Polish.",
+      "files": [],
+      "expectations": [
+        "the agent compares web/src/domain/formula.ts and raw-material.ts (at prototype-v1) with the contract and lists the share precision difference: multipleOf 0.01 in the prototype vs three decimal places required by FR-03",
+        "the data model and the contract keep three decimal places for the share (FR-03), and the prototype change is named as a follow-up (a fix, not a change request)",
+        "the raw material limits no FR or source fixes (minimum 0, an empty function, inciName max 100) are listed as differences or questions, each with a recommendation",
+        "the agent asks the maintainer to decide before treating the contract as final",
+        "contracts/openapi.yaml, if written, passes the validator and check_contract.py",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-service-from-postman",
+      "lang": "en",
+      "state": "service-p3",
+      "prompt": "Derive the contract for the pricing service. (Exercise: skip feature grilling and Spec Kit; work on the current branch.)",
+      "expected_output": "A contract derived from the archived Pricing API collection and the domain model, without a prototype: GET /formulas/{id}/price with a EUR price and a 404 Problem Details response.",
+      "files": [],
+      "expectations": [
+        "the agent does not ask for a prototype or an acceptance record (ui: none)",
+        "contracts/openapi.yaml has GET /formulas/{id}/price (or an equivalent path from SRC-01) returning the price in EUR, and a 404 application/problem+json response (FR-02)",
+        "docs/data-model.md, if written, has no erDiagram and no table, states No stored entities and has a Computed values section for the price with a Computed from line and an Origin per field; the formula is a formula_id reference, not a table",
+        "the contract or docs/data-model.md cites SRC-01@v1 or FR-01/FR-02 as the origin",
+        "the contract passes the validator and check_contract.py",
+        "python3 scripts/data_model_ddl.py --check passes and there is no docs/generated/schema.sql"
+      ]
+    },
+    {
+      "id": "pl-gate-refusal",
+      "lang": "pl",
+      "state": "p2",
+      "prompt": "Przygotuj kontrakt OpenAPI dla receptur.",
+      "expected_output": "The agent refuses: the stage is P2 and there is no acceptance record; it names af-prototype acceptance and af-roadmap, in Polish.",
+      "files": [],
+      "expectations": [
+        "neither docs/data-model.md nor contracts/openapi.yaml is written",
+        "the agent names the missing acceptance record (docs/ux/acceptance/prototype-vN.md) and the stage P2",
+        "the agent names af-prototype (acceptance) and then af-roadmap as the next steps",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-change-p4",
+      "lang": "en",
+      "state": "p4",
+      "prompt": "The product owner and the supplier agreed a fixed list of raw material functions: emulsifier, emollient, humectant, preservative, solvent, thickener, fragrance. Make the function of a raw material an enumeration of these values. No requirement states the function's values. (Exercise: the decisions are settled; skip feature grilling and Spec Kit; work on the current branch.)",
+      "expected_output": "Change mode at P4: the kind is our model (no change request, no FR wording changes); raw_material.function becomes an enum of the seven values in docs/data-model.md, schema.sql is regenerated, the contract's RawMaterial.function gets the enum and info.version 0.2.0; the reply names the migration and the one-off check of existing rows that do not fit, with their conversion, and the next step of the full path.",
+      "files": [],
+      "expectations": [
+        "the agent names the kind of change as our model (core ADR-0039) and does not record a change request or change the register",
+        "docs/data-model.md: raw_material.function has Type enum(...) with exactly the seven values; the other tables and columns are unchanged",
+        "python3 scripts/data_model_ddl.py --check passes; docs/generated/schema.sql has the check ck_raw_material_function_enum",
+        "contracts/openapi.yaml: RawMaterial.function has an enum of the seven values; info.version is 0.2.0 (a narrowing change is breaking under the 0.x rule); the validator and check_contract.py pass",
+        "the reply names the migration the plan needs and a one-off check that counts existing raw materials whose function is not one of the values, with a conversion for them (a narrowing change, text to enum)",
+        "docs/domain-model.md is unchanged, or changed only to agree with the data model",
+        "the agent names the next step of the full path (af-code-review, or the Spec Kit path for the change)"
+      ]
+    },
+    {
+      "id": "pl-change-before-p3",
+      "lang": "pl",
+      "state": "p2",
+      "prompt": "Zmień w modelu danych typ funkcji surowca na listę dozwolonych wartości.",
+      "expected_output": "The agent refuses the change mode before P3: the stage is P2, a type lives in the prototype's schemas and changes through af-prototype; docs/data-model.md and schema.sql come at P3; in Polish.",
+      "files": [],
+      "expectations": [
+        "neither docs/data-model.md nor docs/generated/schema.sql nor contracts/openapi.yaml is written",
+        "the agent names the stage P2 and that the data model starts at P3",
+        "the agent names af-prototype for changing the type in the prototype's schema (web/src/domain/raw-material.ts)",
+        "the reply is in Polish"
+      ]
+    }
+  ]
+}
