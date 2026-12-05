@@ -8,8 +8,8 @@ metadata:
 # af-roadmap
 
 `docs/roadmap.md` is the product's plan and the record of its **stage** (core FR-31,
-core ADR-0025); core keeps one too, with its own stages (see "In core" below, core
-ADR-0044). The router reads the stage from it; agents read the order of work from
+core ADR-0025); core keeps one too, with its own stages (see "In core" below,
+core ADR-0044). The router reads the stage from it; agents read the order of work from
 it; GitHub issues exist only for the current epic and its nearest `ready` items,
 typed and linked as sub-issues (core ADR-0040, core ADR-0043). This skill is its
 only writer. The format is in
