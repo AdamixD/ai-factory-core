@@ -21,8 +21,8 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | T-01 | Release `v0.1.0`: `develop` into `main` through the merge train and an annotated tag | – | US-01, T-02, T-16 | planned | #192 | vault: F1.13 |
 | T-13 | Refresh core's roadmap after US-01: issues of the migrated items and US-16 | – | US-01 | done | #206 | – |
 | T-14 | Accept CR-005 and FR-31, deprecate FR-26 | FR-31 | US-01 | done | #208 | – |
-| T-15 | Accept ADR-0059 | – | T-02 | in-progress | #211 | – |
-| T-16 | Deferred-findings gate at core's stage moves: router, `af-roadmap`, `af-factory`, evals (ADR-0059) | – | T-15 | planned | #212 | – |
+| T-15 | Accept ADR-0059 | – | T-02 | done | #211 | – |
+| T-16 | Deferred-findings gate at core's stage moves: router, `af-roadmap`, `af-factory`, evals (ADR-0059) | – | T-15 | in-progress | #212 | – |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
