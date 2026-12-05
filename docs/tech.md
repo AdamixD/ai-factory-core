@@ -394,10 +394,10 @@ Not checked, by decision of the maintainer (issue #16, ADR-0018):
   description body by `scripts/squash_body.py`, FR-30). ADR-0018
   replaces the confirmation of ADR-0009 ("commitlint checks the policy") with this
   check of the subject format.
-- Release versioning: semantic-release on `main` is deferred. Core has no releases
-  or tags yet, the versioning of core releases depends on the distribution decision,
-  and a release bot that pushes to `main` would break protection by convention
-  (ADR-0002).
+- Release versioning: semantic-release on `main` is not used: a release bot that
+  pushes to `main` would break protection by convention (ADR-0002). `v0.1.0` was
+  tagged by hand (#215); ADR-0060 (proposed) decides git-cliff, a release-prep pull
+  request and the notes in the tag and the GitHub Release, implemented by US-12 (#198).
 
 ## Lean and full path (NFR-08)
 CI `Spec artefacts` (pull requests into `develop` only) runs

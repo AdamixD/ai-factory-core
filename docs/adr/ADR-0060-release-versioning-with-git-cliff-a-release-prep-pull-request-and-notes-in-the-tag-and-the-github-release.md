@@ -103,10 +103,17 @@ The maintainer chose it on 2026-12-05 in the feature grilling of #198 (US-12).
   `v0.1.0`. With the maintainer's yes at the release step, the GitHub Release
   `v0.1.0` gets these notes (`gh release edit`). The published tag `v0.1.0` is
   not re-created.
-- **Replaces**: in ADR-0018, the consequence that semantic-release on `main` is
-  deferred until core has releases. In ADR-0019, the boundary of the lean path,
-  which also covers a pull request that changes only the root `CHANGELOG.md`.
-  The rest of both ADRs stands.
+- **Amends ADR-0018**: its consequence that semantic-release on `main` is
+  deferred until core has releases; this ADR decides release versioning instead.
+- **Amends ADR-0019**: the lean path also covers a pull request that changes only
+  the root `CHANGELOG.md`, and the release-prep pull request takes the branch
+  `chore/<issue>-release-vX.Y.Z` instead of `docs/<issue>-<slug>`. The rest of
+  ADR-0018 and ADR-0019 stands.
+- **Amends constitution principle I** (MINOR, 1.2.0 → 1.3.0): the lean path covers
+  `docs/` and the root `CHANGELOG.md`. The constitution lies outside `docs/`, so the
+  amendment, with its Sync Impact Report, lands in US-12's full-path pull request
+  together with the NFR-10 check and the `AGENTS.md` wording, not in the pull
+  request of this decision.
 
 ### Consequences
 - Good: the version follows the commits, and products read patch versus minor
@@ -118,7 +125,8 @@ The maintainer chose it on 2026-12-05 in the feature grilling of #198 (US-12).
   is the maintainer's yes.
 - Bad: two pull requests per release (prep and release).
 - Bad: a new pinned tool (a Rust binary from PyPI) in the release path.
-- Bad: one more lean-path case in `check_spec_artifacts.py` (NFR-10).
+- Bad: one more lean-path case in `check_spec_artifacts.py` (NFR-10) and a MINOR
+  amendment of constitution principle I.
 
 ### Confirmation
 - Tests in `scripts/tests/` (US-12):
