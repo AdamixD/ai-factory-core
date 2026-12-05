@@ -84,8 +84,10 @@ through `af-triage` (ADR-0034).
 - New ADRs are `proposed`; never change an ADR's status yourself.
 - Every issue has a type (ADR-0040, ADR-0043): User Story for a new capability,
   Bug for a defect, Task for any other work (`gh issue create --type …`, or a form
-  in `.github/ISSUE_TEMPLATE/`); an epic (type Epic, the parent of its items'
-  issues) is optional for work that spans several pull requests. When the owner
+  in `.github/ISSUE_TEMPLATE/`). Core's plan is `docs/roadmap.md` (ADR-0044):
+  each stage has one epic (type Epic, the parent of its items' issues), and new
+  work gets a roadmap item through `af-roadmap` – the router blocks a `feat/`
+  branch whose issue no item names. When the owner
   lacks a type, the issue has none and keeps its usual title. Setting the types
   up on a new owner: `docs/runbooks/issue-types.md`.
 - Commits and pull request titles: Conventional Commits with the issue number

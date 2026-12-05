@@ -20,9 +20,10 @@ ai-factory-core/
 │   │                        + af-* generated from skills/
 │   └── agents/af-*.md       generated from agents/ (ADR-0029)
 ├── .github/
-│   ├── workflows/ci.yml     CI: document IDs, Spec Kit drift, base is current,
-│   │                        commit messages, spec artefacts, generated
-│   │                        files, sources, init smoke, template smoke, shell scripts
+│   ├── workflows/ci.yml     CI: document IDs, roadmap, secrets, Spec Kit drift, base
+│   │                        is current, commit messages, spec artefacts, generated
+│   │                        files, sources, data model, init smoke, template smoke,
+│   │                        shell scripts
 │   ├── workflows/review.yml review record and the review comment (ADR-0041)
 │   ├── pull_request_template.md  record sections of a lean change (ADR-0019)
 │   ├── ISSUE_TEMPLATE/      issue forms User Story, Bug, Task; no blank issues
@@ -58,7 +59,7 @@ ai-factory-core/
 │                            `check_vectors.py`, `check_review_record.py`, `check_env_files.py`,
 │                            `scan_secrets.sh` and others also run in products)
 ├── skills/                  source of skills (now: af-factory, af-triage, af-merge, af-grilling, af-requirements,
-│                            af-adr, af-handoff, af-code-review, af-pr; for products af-intake, af-roadmap,
+│                            af-adr, af-handoff, af-code-review, af-pr, af-roadmap; for products af-intake,
 │                            af-prototype, af-ui, af-derive-model); `metadata.scope`
 │                            selects the repositories that get a skill (ADR-0026);
 │                            `evals/` of a skill stays in core (not generated)

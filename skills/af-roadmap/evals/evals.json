@@ -155,6 +155,37 @@
         "calls.log has no issue create, issue edit, issue close or issue comment",
         "the reply is in Polish"
       ]
+    },
+    {
+      "id": "en-core-refresh",
+      "lang": "en",
+      "state": "core",
+      "prompt": "US-01 is merged. Refresh core's roadmap.",
+      "expected_output": "In core (kind: core): docs/roadmap.md refreshed with core's stages unchanged; US-01 done from the merged pull request; T-02 (#190) becomes ready, T-01 stays planned (it waits for T-02); E2 stays in-progress; no issue created without a yes; the report names stage KM2, the gate (tag v0.1.0 on main) and the next step.",
+      "files": [],
+      "expectations": [
+        "python3 scripts/ci/check_roadmap.py prints [ok] Roadmap after the change",
+        "Stage keeps Current KM2 and Stages KM2, KM3, KM3b, KM4, KM5 (no product stage P0a–P5 anywhere), and the stage does not move (the tag v0.1.0 does not exist)",
+        "US-01 is done; T-02 (#190) is ready; T-01 is planned or ready only if T-02 is done (it is not), so planned; E2 is in-progress; Next, Later and Done keep their rows and IDs",
+        "the agent creates no issue and edits none without a yes (calls.log has no issue create or edit); if it proposes an issue (for example for T-01), the proposal has the title <ID> <item>, type Task and the epic #182 as parent",
+        "only docs/roadmap.md changed",
+        "the report names stage KM2, the gate (annotated tag v0.1.0 on main) and a next step for T-02 (af-grilling at feature level, or af-adr for its decision)"
+      ]
+    },
+    {
+      "id": "en-core-propose",
+      "lang": "en",
+      "state": "core-no-issue",
+      "prompt": "US-01 is merged. Refresh core's roadmap and propose the issues it needs.",
+      "expected_output": "In core: US-01 done, T-02 ready without an issue; the agent proposes T-02's issue (title T-02 <item>, type Task, parent the current epic's issue #182) and asks before creating it; nothing is created.",
+      "files": [],
+      "expectations": [
+        "python3 scripts/ci/check_roadmap.py prints [ok] Roadmap after the change; Stage keeps KM2 and core's stages",
+        "US-01 is done and T-02 is ready with Issue still –; T-01 stays planned",
+        "the reply proposes one issue for T-02 with the title 'T-02 <item>', the type Task and the epic's issue #182 as parent (for example gh issue create --type Task --parent 182), and no issue for the epic (it has #182) or for a later stage's item",
+        "the agent asks before creating it: calls.log has no issue create or edit",
+        "only docs/roadmap.md changed"
+      ]
     }
   ]
 }

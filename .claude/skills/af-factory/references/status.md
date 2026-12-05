@@ -13,8 +13,8 @@ its definition, and a change of meaning bumps `schema`.
 | Key | Value |
 |---|---|
 | `schema` | `1` |
-| `profile` | `kind` (`core` \| `product`), `product`, `ui` (`none` \| `web`), `stacks` (list) from `.factory/factory.yaml` |
-| `stage` | `current` (`P0a` … `P5`, or `null`), `gate`, `done_when` from Stage of `docs/roadmap.md`; `reason` when `current` is `null` (`core has no product stages`, `no docs/roadmap.md`, an invalid Current) |
+| `profile` | `kind` (`core` \| `product`), `product`, `ui` (`none` \| `web`; `web` when the line is missing or unknown, as CI `Roadmap` reads it), `stacks` (list) from `.factory/factory.yaml` |
+| `stage` | `current` (`P0a` … `P5` in a product, `KM2` … `KM5` in core, or `null`), `gate`, `done_when` from Stage of `docs/roadmap.md`; `reason` when `current` is `null` (`no docs/roadmap.md`, an invalid Current) |
 | `roadmap` | `present`; `errors` (the messages of `check_roadmap.py`); `ready` (Now's user stories and tasks in state `ready`, never the epic: `id`, `issue` number or `null`); `epic` (Now's epic row, the current epic: `id`, `issue` number or `null`, `state`; `null` when Now has none or several); `due` (`needs-clarification` items whose `decide-at` stage is at or before Current: `id`, `decide_at`) |
 | `sources` | `registered` (rows of `docs/sources/README.md`), `incoming` (paths under `docs/sources/incoming/`); `null` in core |
 | `requirements` | `accepted` (FR rows `accepted`, `implemented` or `verified`), `proposed` (FR rows) |
@@ -54,8 +54,10 @@ the changed paths do (core ADR-0019).
 | `merge` | open, checks `success` | `af-merge` |
 | `ci` | open, checks `failure` (`af-code-review` after the fix), `pending` or `none` (`gh pr checks <n> --watch`) | |
 
-`no-feature` on `develop` or `main`: core → `af-grilling` for an open issue.
-Product → files in `incoming/`: `af-intake`; no roadmap: no registered source
+`no-feature` on `develop` or `main`: core → no roadmap: `af-roadmap`; otherwise as a
+product from "roadmap errors" on, with due items settled by `af-grilling` at epic
+level (core ADR-0044). Product → files in `incoming/`:
+`af-intake`; no roadmap: no registered source
 `af-intake`, no accepted FR `af-grilling` + `af-requirements`, else
 `af-roadmap`; roadmap errors: `af-roadmap`; due items: `af-grilling` (product
 level) + `af-roadmap`; a ready item: `af-grilling` for the first one (`af-prototype`
@@ -80,10 +82,10 @@ ran (core ADR-0019 leaves that to review).
 | `spec-artefacts` | `pr` | CI `Spec artefacts` will fail: the commits change a spec directory that exists on the base or a file directly under `specs/`, or a new spec directory lacks `spec.md`, `plan.md` or `tasks.md` or a filled `## Sources`, or there is more than one (`spec_problems` in `check_spec_artifacts.py`, read from the working tree) |
 | `roadmap-invalid` | `new-work` | `roadmap.errors` is not empty |
 | `clarification-due` | `specify` | `roadmap.due` is not empty |
-| `not-in-roadmap` | `specify` | a product `feat/` branch whose issue no roadmap item names, or a product without `docs/roadmap.md` |
+| `not-in-roadmap` | `specify` | a `feat/` branch whose issue no roadmap item names, or a repository without `docs/roadmap.md` (products and core, core ADR-0044) |
 | `review-missing` | `pr` | every task is checked and no round covers HEAD |
 | `review-blocking` | `pr` | the covering round has open P0/P1 findings |
 | `issue-type-mismatch` | `pr` | the branch issue has a type its branch type does not take (`feat` → User Story or Task; `fix`, `hotfix` → Bug; `docs`, `chore`, `refactor`, `spike`, `sync` → Task; `ALLOWED_TYPES`, core ADR-0040); an issue without a type passes (core ADR-0043); needs `gh` |
-| `issue-parent-mismatch` | `pr` | a product branch issue that is a Now item, while Now's epic has an issue, has another parent or none; needs `gh` |
+| `issue-parent-mismatch` | `pr` | a branch issue that is a Now item, while Now's epic has an issue, has another parent or none (products and core); needs `gh` |
 | `checks-failing` | `merge` | the open pull request's checks report `failure` |
 | `deferred-findings` | `stage` | a product with `github.open_deferred` above zero: `af-roadmap` does not move the stage until each finding is fixed, closed with a reason, or moved to a named item of the next stage (core ADR-0054); never in core |

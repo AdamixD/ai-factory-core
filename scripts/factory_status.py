@@ -3,7 +3,7 @@
 
 Usage: python3 scripts/factory_status.py [--json] [--offline] [--root DIR]
 
-Reads the profile (.factory/factory.yaml), the product stage and items
+Reads the profile (.factory/factory.yaml), the stage and items of a product or of core
 (docs/roadmap.md), the source register and incoming/ drop folder, the
 requirements register, the current branch and the spec directory it adds
 (the new specs/<name>/ that CI Spec artefacts sees, plus new ones in the working
@@ -102,7 +102,7 @@ def read_profile() -> dict:
         "kind": values.get("kind", "product"),
         "product": values.get("product"),
         "stacks": [part.strip() for part in stacks.split(",") if part.strip()],
-        "ui": values.get("ui", "none"),
+        "ui": roadmap_rules.profile_ui(Path(".")),  # read as CI Roadmap reads it: `web` when missing
     }
 
 
@@ -110,9 +110,6 @@ def read_roadmap(profile: dict) -> tuple[dict, dict, list]:
     """(stage, roadmap facts, roadmap items); parsing and rules are those of check_roadmap.py."""
     stage = {"current": None, "done_when": None, "gate": None, "reason": None}
     roadmap = {"due": [], "epic": None, "errors": [], "present": False, "ready": []}
-    if profile["kind"] == "core":
-        stage["reason"] = "core has no product stages"
-        return stage, roadmap, []
     path = roadmap_rules.ROADMAP
     if not path.is_file():
         stage["reason"] = f"no {path}"
@@ -124,9 +121,9 @@ def read_roadmap(profile: dict) -> tuple[dict, dict, list]:
         match = re.match(r"^- (Current|Gate|Done when):\s*(.*)$", line)
         if match and match.group(2).strip():
             stage[{"Current": "current", "Gate": "gate", "Done when": "done_when"}[match.group(1)]] = match.group(2).strip()
-    stages = roadmap_rules.STAGES.get(profile["ui"], roadmap_rules.STAGES["web"])
+    basis, stages = roadmap_rules.stages_for(profile["kind"], profile["ui"])  # core's stages in core (core ADR-0044)
     if stage["current"] not in stages:
-        stage["reason"] = f"Current {stage['current']!r} is not a stage of ui: {profile['ui']}"
+        stage["reason"] = f"Current {stage['current']!r} is not a stage of {basis}"
         stage["current"] = None
     items, _ = roadmap_rules.parse_items(found)
     epic = roadmap_rules.current_epic(items)
@@ -379,7 +376,7 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
     if branch["type"] == "docs" and context.outside and not context.new_dirs:
         gates.append(gate("not-lean", "pr", "a docs/ branch changes paths outside docs/ and specs/ without a spec "
                           "directory: take the full path (core ADR-0019, CI Spec artefacts)"))
-    if state["profile"]["kind"] == "product" and branch["type"] == "feat":
+    if branch["type"] == "feat":  # products and core alike (core ADR-0044)
         if not roadmap["present"]:
             gates.append(gate("not-in-roadmap", "specify", "there is no docs/roadmap.md: plan the feature with af-roadmap first"))
         elif branch["issue"] not in {item.issue for item in items}:
@@ -412,7 +409,7 @@ def issue_gates(state: dict, items: list) -> list[dict]:
     if allowed and issue["type"] not in allowed:
         gates.append(gate("issue-type-mismatch", "pr", f"issue #{issue['number']} has type {issue['type']}; a "
                           f"{branch['type']}/ branch takes {' or '.join(allowed)} (gh issue edit {issue['number']} --type …)"))
-    if state["profile"]["kind"] == "product":
+    if items:  # products and core alike (core ADR-0044)
         epic = roadmap_rules.current_epic(items)
         item = next((i for i in items if i.horizon == "Now" and i.issue == issue["number"] and not roadmap_rules.is_epic(i)), None)
         if epic and epic.issue and item and issue["parent"] != epic.issue:
@@ -478,11 +475,12 @@ def compute_step(state: dict, context: BranchContext) -> tuple[str, list[dict]]:
 def start_work(state: dict) -> list[dict]:
     """Next step on develop or main: by the profile and the product's evidence."""
     profile, sources, roadmap, requirements = state["profile"], state["sources"], state["roadmap"], state["requirements"]
-    if profile["kind"] == "core":
-        return [step("af-grilling", "no feature in progress: pick an open issue and grill it at feature level")] + beside_next(state)
-    if sources["incoming"]:
+    core = profile["kind"] == "core"  # core has no sources and no product stages (core ADR-0044)
+    if not core and sources["incoming"]:
         return [step("af-intake", "archive the files in docs/sources/incoming/ before new work")]
     if not roadmap["present"]:
+        if core:
+            return [step("af-roadmap", "core has no docs/roadmap.md: write core's plan (core ADR-0044)")]
         if not sources["registered"]:
             return [step("af-intake", "no source material is archived yet (stage P0a)")]
         if not requirements["accepted"]:
@@ -493,7 +491,7 @@ def start_work(state: dict) -> list[dict]:
         return [step("af-roadmap", "fix docs/roadmap.md first")]
     if roadmap["due"]:
         ids = ", ".join(item["id"] for item in roadmap["due"])
-        return [step("af-grilling", f"product level: settle {ids}, due at stage {state['stage']['current']}"),
+        return [step("af-grilling", f"{'epic' if core else 'product'} level: settle {ids}, due at stage {state['stage']['current']}"),
                 step("af-roadmap", "then update the items")]
     if roadmap["ready"]:
         first = roadmap["ready"][0]

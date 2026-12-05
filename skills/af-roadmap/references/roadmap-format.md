@@ -34,7 +34,7 @@
 | Item | Rule |
 |---|---|
 | Current | one stage of the list |
-| Stages | `ui: web`: `P0a, P0b, P1, P2, P3, P4, P5`; `ui: none`: `P0a, P0b, P3, P4, P5` |
+| Stages | `ui: web`: `P0a, P0b, P1, P2, P3, P4, P5`; `ui: none`: `P0a, P0b, P3, P4, P5`; core (`kind: core`): `KM2, KM3, KM3b, KM4, KM5` |
 | Gate | the next stage and what passes it, naming the skill that produces the evidence |
 | Done when | a checkable condition |
 
@@ -51,6 +51,16 @@
 With `ui: none`, P3 derives the contract from the sources (API collections,
 sample payloads) and the domain model; there is no prototype.
 
+Core's stages (core ADR-0044) are its milestones; each has one epic:
+
+| Stage | Meaning | Evidence that passes it |
+|---|---|---|
+| KM2 | core runs its own process | annotated tag `v0.1.0` on `main` |
+| KM3 | stacks as building blocks; products receive core by sync pull request | annotated tag `v0.2.0` |
+| KM3b | core frozen for the closing pilot, the first pilot products' lessons in | annotated tag `v0.3.0` |
+| KM4 | the closing pilot runs on `v0.3.x`; core takes fixes only | the maintainer records the end of the pilot |
+| KM5 | core `v1.0.0` | annotated tag `v1.0.0` |
+
 ## Items
 
 One table per horizon with exactly the header above. Columns:
@@ -63,7 +73,7 @@ One table per horizon with exactly the header above. Columns:
 | After | IDs that must be `done` first, comma-separated, or `–`; no cycles |
 | State | see below |
 | Issue | `#<number>` or `–` |
-| Notes | `–` or the text the state requires |
+| Notes | `–`, the text the state requires, or a trace (in core `vault: F<n>.<m>`, the item's ID in the maintainer's design vault); `decide-at:` names a stage of the repository's list |
 
 | State | Meaning | Notes |
 |---|---|---|
@@ -77,7 +87,11 @@ One table per horizon with exactly the header above. Columns:
 
 Horizons (and **Done**, see below): **Now** holds the current epic's row first, then its user stories and
 tasks (issues only for the nearest one to three `ready` ones); **Next** the next
-stages as epics; **Later** epics per area without user stories. Every FR that is
+stages as epics; **Later** epics per area without user stories. Next and Later may
+also hold user stories and tasks of their epics when they are already known – in
+core, for example, the items of the next stage that already have issues, so the
+router finds them; their issues are created when they become `ready`, unless they
+exist or the maintainer asks for them earlier. Every FR that is
 not `deprecated` appears in at least one item.
 
 ## Kinds of work (core ADR-0040, core ADR-0043)
@@ -85,8 +99,8 @@ not `deprecated` appears in at least one item.
 | Kind | ID | Issue type | Parent issue | What it is |
 |---|---|---|---|---|
 | Epic | `E<n>` | Epic | – | a group of items of one stage or area; never worked on directly |
-| User story | `US-<nn>` | User Story | the current epic's issue | new behaviour a user sees, from an FR |
-| Task | `T-<nn>` | Task | the current epic's issue | other planned work: the P2 acceptance, the P3 derivation, a model change without an FR change, a spike, a chore, a defect deliberately left for later |
+| User story | `US-<nn>` | User Story | its epic's issue (the current epic's in Now) | new behaviour a user sees, from an FR |
+| Task | `T-<nn>` | Task | its epic's issue (the current epic's in Now) | other planned work: the P2 acceptance, the P3 derivation, a model change without an FR change, a spike, a chore, a defect deliberately left for later |
 | Bug | none | Bug | none | a defect found by `af-triage`; its issue number is its ID, it has no row |
 
 An issue's title is `<ID> <item>`. When the repository's owner has no issue type

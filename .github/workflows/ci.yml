@@ -19,6 +19,14 @@ jobs:
       - name: Check ADR and requirement IDs
         run: python3 scripts/ci/check_doc_ids.py
 
+  roadmap:
+    name: Roadmap
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: docs/roadmap.md follows the af-roadmap format with core's stages and covers every requirement (FR-31, ADR-0044)
+        run: python3 scripts/ci/check_roadmap.py
+
   secrets:
     name: Secrets
     runs-on: ubuntu-latest

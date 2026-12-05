@@ -1,15 +1,15 @@
 ---
 name: af-roadmap
-description: "Write or refresh the product's development plan docs/roadmap.md (stage, gate, the current epic and its user stories and tasks, their states) and open typed issues for the epic and its ready items. Use after product grilling, after a story merges, at a stage gate, after a change request, or when asked what to build next."
+description: "Write or refresh the development plan docs/roadmap.md of a product or of core (stage, gate, the current epic and its user stories and tasks, their states) and open typed issues for the epic and its ready items. Use after product grilling, after a story merges, at a stage gate, after a change request, or when asked what to build next."
 metadata:
   author: ai-factory-core
-  scope: "kind:product"
 ---
 
 # af-roadmap
 
-`docs/roadmap.md` is the product's plan and the record of its **stage** (core FR-26,
-core ADR-0025). The router reads the stage from it; agents read the order of work from
+`docs/roadmap.md` is the product's plan and the record of its **stage** (core FR-31,
+core ADR-0025); core keeps one too, with its own stages (see "In core" below,
+core ADR-0044). The router reads the stage from it; agents read the order of work from
 it; GitHub issues exist only for the current epic and its nearest `ready` items,
 typed and linked as sub-issues (core ADR-0040, core ADR-0043). This skill is its
 only writer. The format is in
@@ -22,9 +22,27 @@ conditions and open questions (Next), the rest as epics per area (Later); finish
 epics with their items in Done. Detail arrives just in time: a user story's specification comes from
 feature grilling when it starts, not from the roadmap.
 
+## In core
+
+`.factory/factory.yaml` with `kind: core` changes these points; everything else
+applies as written.
+- **Stages** are core's milestones `KM2, KM3, KM3b, KM4, KM5` (the table in the
+  reference). A stage moves when its evidence exists: the annotated release tag on
+  `main` (`git tag -l 'v*'`, `git cat-file -t <tag>` prints `tag`; core ADR-0021), or
+  for KM4 → KM5 the maintainer's record that the pilot ended. There are no sources,
+  prototype or data model, so step 1 reads no `docs/sources/` and step 2 checks only
+  the tag.
+- **One epic per stage**: Now holds the current stage's epic and its items; the next
+  stage's epic and its items stand in Next, later stages' epics in Later.
+- **Notes** may carry a trace `vault: F<n>.<m>` to the maintainer's design vault;
+  core never reads the vault, and the trace is never a state.
+- Deferred review findings do not block a core stage move (core ADR-0054): name
+  them in the report.
+
 ## Steps
 
-1. **Ground.** Read `.factory/factory.yaml` (`ui` decides the stage list), the
+1. **Ground.** Read `.factory/factory.yaml` (`kind: core`, or in a product `ui`,
+   decides the stage list), the
    register `docs/requirements/requirements.md` (every FR row and its status),
    `docs/sources/README.md`, `docs/requirements/changes.md`, `docs/GLOSSARY.md`
    and `docs/domain-model.md` if they exist, the existing `docs/roadmap.md`, and

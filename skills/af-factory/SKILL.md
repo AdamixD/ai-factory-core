@@ -31,20 +31,22 @@ it names do the work; the router hands over to them.
    - `speckit-specify` while feature or product decisions are still open (no
      grounded input from `af-grilling` in this session or the issue) → grilling
      first (core ADR-0012);
-   - a product feature that no roadmap item names (before its branch exists, so
+   - a feature that no roadmap item names (before its branch exists, so
      `not-in-roadmap` cannot show it yet) → `af-roadmap` first, and the
      requirements path when no FR covers it;
    - a "bug" that asks for new behaviour → `af-triage` decides, not the branch
      name.
    Done when every closed gate on the request's path is named with its reason.
 4. **Answer** in the user's language:
-   - where things stand: the stage (product) or "core", the branch and the step,
+   - where things stand: the stage (a product's P0a–P5, core's KM2–KM5), the
+     current epic, the branch and the step,
      the task progress or review round when there is one;
    - the next skill or command and why, from `next` (show Spec Kit commands the
      way this agent invokes them, for example `/speckit-plan`);
    - closed gates and what opens them;
-   - core on `develop` with GitHub available: list the open issues
-     (`gh issue list --state open`) and recommend one to grill;
+   - core on `develop` with GitHub available: an open issue that no roadmap item
+     names and that is not a Bug or a deferred-findings issue goes to `af-roadmap`
+     (core ADR-0044: core's work is planned in its roadmap);
    - open bugs (`github.open_bugs`) and open deferred review findings
      (`github.open_deferred`, issues titled "Deferred review findings of #…"): name
      them beside the next work and let the maintainer decide which goes first; in a

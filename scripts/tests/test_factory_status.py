@@ -63,6 +63,26 @@ ROADMAP = """# Roadmap – demo
 ## Later
 {table}"""
 
+CORE_ROADMAP = """# Roadmap – ai-factory-core
+
+## Stage
+- Current: KM2
+- Stages: KM2, KM3, KM3b, KM4, KM5
+- Gate: KM3 – annotated tag v0.1.0 on main
+- Done when: every Now item is done
+
+## Now
+{table}| E2 | Core v0.1.0 | – | – | {epic} | #182 | – |
+{now}
+## Next
+{table}| E3 | Core v0.2.0 | FR-02 | E2 | planned | #183 | – |
+| T-03 | Guardrails README | – | – | planned | #189 | vault: F1.21 |
+
+## Later
+{table}"""
+CORE_NOW = ("| US-01 | Core roadmap | FR-01 | – | done | #184 | vault: F1.21 |\n"
+            "| T-01 | Release v0.1.0 | – | US-01 | ready | #191 | vault: F1.13 |\n")
+
 NOW_P1 = ("| US-01 | Walking skeleton | FR-01 | – | done | #3 | – |\n"
           "| US-02 | Edit formulas | FR-02 | US-01 | ready | #4 | – |\n")
 NEXT_P1 = "| E2 | P2 acceptance of prototype v1 | FR-01, FR-02 | US-02 | planned | – | – |\n"
@@ -121,8 +141,12 @@ class Base(unittest.TestCase):
     def product(self, ui: str = "web", stacks: str = "[react]") -> None:
         self.write(".factory/factory.yaml", PROFILE.format(kind="product", ui=ui, stacks=stacks))
 
-    def core(self) -> None:
+    def core(self, roadmap: bool = True, now: str = CORE_NOW, epic: str = "in-progress") -> None:
+        """Core with its roadmap at KM2 (core ADR-0044); `roadmap=False` for a core without one."""
         self.write(".factory/factory.yaml", PROFILE.format(kind="core", ui="none", stacks="[]"))
+        self.register(("FR-01", "accepted"), ("FR-02", "accepted"))
+        if roadmap:
+            self.write("docs/roadmap.md", CORE_ROADMAP.format(table=TABLE, now=now, epic=epic))
 
     def sources(self, count: int) -> None:
         rows = "".join(f"| SRC-0{i} | v1 | Doc {i} | SRC-0{i}-doc/v1/original.pdf | pl | {'a' * 64} | current | – | 2026-11-30 |\n"
@@ -355,8 +379,35 @@ class ProductWithoutFeature(Base):
         self.assertEqual(state["branch"]["uncommitted"], 1)
 
 
+class ProfileUi(Base):
+    """`ui` is read as CI Roadmap reads it: `web` when the line is missing or unknown (spec 184, R2-1)."""
+
+    def check_ui(self, line: str) -> None:
+        self.p1()
+        self.write(".factory/factory.yaml", f"schema: 1\nproduct: demo\nkind: product\n{line}stacks: [react]\n")
+        self.commit("profile")
+        state = self.state()
+        self.assertEqual(state["profile"]["ui"], "web")
+        self.assertEqual((state["stage"]["current"], state["stage"]["reason"]), ("P1", None))
+        self.assertEqual(state["roadmap"]["errors"], [])
+
+    def test_missing_ui_is_web(self) -> None:
+        self.check_ui("")
+
+    def test_unknown_ui_is_web(self) -> None:
+        self.check_ui("ui: core\n")
+
+    def test_ui_none_keeps_its_stages(self) -> None:
+        self.p1()
+        self.write(".factory/factory.yaml", PROFILE.format(kind="product", ui="none", stacks="[]"))
+        self.commit("profile")
+        state = self.state()
+        self.assertEqual(state["profile"]["ui"], "none")
+        self.assertEqual(state["stage"]["reason"], "Current 'P1' is not a stage of ui: none")
+
+
 class CoreIssueGates(Base):
-    """In core the type gate runs; the parent gate needs a product roadmap and does not."""
+    """In core both issue gates run: the type, and the parent of a Now item (core ADR-0044)."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -370,13 +421,16 @@ class CoreIssueGates(Base):
         state = self.state(offline=False, path=self.gh_stub(view=view))
         self.assertIn("issue-type-mismatch", self.gates(state))
 
-    def test_parent_gate_does_not_run_in_core(self) -> None:
-        self.git("switch", "-q", "-c", "feat/61-ui-quality")
-        self.commit("feature work")
-        view = {"number": 61, "issueType": {"name": "User Story"}, "parent": None}
+    def test_parent_gate_runs_in_core(self) -> None:
+        self.git("switch", "-q", "-c", "chore/191-release")
+        self.commit("release work")
+        view = {"number": 191, "issueType": {"name": "Task"}, "parent": None}
         state = self.state(offline=False, path=self.gh_stub(view=view))
-        self.assertNotIn("issue-parent-mismatch", self.gates(state))
-        self.assertNotIn("issue-type-mismatch", self.gates(state))
+        self.assertEqual(self.gates(state), {"issue-parent-mismatch": "pr"})
+        self.assertIn("current epic E2 is #182", state["gates"][0]["reason"])
+        view["parent"] = 182
+        state = self.state(offline=False, path=self.gh_stub(view=view))
+        self.assertEqual(self.gates(state), {})
 
 
 class FeatureSteps(Base):
@@ -789,13 +843,50 @@ class OtherBranches(Base):
         self.commit("seed")
         state = self.state()
         self.assertEqual(state["profile"]["kind"], "core")
-        self.assertEqual(state["stage"], {"current": None, "done_when": None, "gate": None,
-                                          "reason": "core has no product stages"})
+        self.assertEqual(state["stage"], {"current": "KM2", "done_when": "every Now item is done",
+                                          "gate": "KM3 – annotated tag v0.1.0 on main", "reason": None})
+        self.assertEqual(state["roadmap"]["epic"], {"id": "E2", "issue": 182, "state": "in-progress"})
+        self.assertEqual(state["roadmap"]["ready"], [{"id": "T-01", "issue": 191}])
+        self.assertEqual(state["roadmap"]["errors"], [])
         self.assertIsNone(state["sources"])
         self.assertEqual(self.runs(state), ["af-grilling"])
+        self.assertIn("T-01 (issue #191)", state["next"][0]["why"])
+
+    def test_core_due_clarification_is_a_gate_and_names_epic_grilling(self) -> None:
+        self.core()
+        path = self.root / "docs/roadmap.md"
+        path.write_text(path.read_text(encoding="utf-8").replace(
+            "| E3 | Core v0.2.0 | FR-02 | E2 | planned | #183 | – |",
+            "| E3 | Core v0.2.0 | FR-02 | E2 | needs-clarification | #183 | which gate? decide-at: KM2 |"), encoding="utf-8")
+        self.commit("seed")
+        state = self.state()
+        self.assertEqual(state["roadmap"]["errors"], [])
+        self.assertEqual(state["roadmap"]["due"], [{"decide_at": "KM2", "id": "E3"}])
+        self.assertEqual(self.gates(state), {"clarification-due": "specify"})
+        self.assertEqual(self.runs(state), ["af-grilling", "af-roadmap"])
+        self.assertIn("epic level: settle E3, due at stage KM2", state["next"][0]["why"])
+        path.write_text(path.read_text(encoding="utf-8").replace("decide-at: KM2", "decide-at: KM3"), encoding="utf-8")
+        self.commit("later")
+        self.assertEqual(self.state()["roadmap"]["due"], [])
+
+    def test_core_without_a_ready_item_refreshes_the_plan(self) -> None:
+        self.core(now="| US-01 | Core roadmap | FR-01 | – | in-progress | #184 | – |\n")
+        self.commit("seed")
+        self.assertEqual(self.runs(self.state()), ["af-roadmap"])
+
+    def test_core_without_a_roadmap_or_with_errors(self) -> None:
+        self.core(roadmap=False)
+        self.commit("seed")
+        state = self.state()
+        self.assertEqual((state["stage"]["reason"], self.runs(state)), ("no docs/roadmap.md", ["af-roadmap"]))
+        self.core(epic="ready")  # the epic must be in-progress once an item is done
+        self.commit("bad roadmap")
+        state = self.state()
+        self.assertEqual(self.runs(state), ["af-roadmap"])
+        self.assertEqual(self.gates(state), {"roadmap-invalid": "new-work"})
 
     def test_core_names_deferred_findings_without_a_gate(self) -> None:
-        # core has no stages: visibility only (core ADR-0054)
+        # visibility only in core until T-02 decides otherwise (core ADR-0054)
         self.core()
         self.commit("seed")
         state = self.state(offline=False, path=self.gh_stub(issues=2, deferred=1))
@@ -803,10 +894,12 @@ class OtherBranches(Base):
         self.assertNotIn("stage", state["next"][1]["why"])
         self.assertEqual(self.gates(state), {})
 
-    def test_core_feature_has_no_roadmap_gate(self) -> None:
+    def test_core_feature_needs_a_roadmap_item(self) -> None:
         self.core()
         self.commit("seed")
         self.git("switch", "-q", "-c", "feat/12-router")
+        self.assertEqual(self.gates(self.state()), {"not-in-roadmap": "specify"})
+        self.git("switch", "-q", "-c", "feat/189-policies-readme")
         self.assertEqual(self.state()["gates"], [])
 
 
