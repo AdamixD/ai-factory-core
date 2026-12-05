@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-05
-decision-date:
+decision-date: 2026-12-05
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -108,5 +108,7 @@ stage move.
   - implemented before `v0.1.0`;
   - this ADR, its acceptance and the implementation in separate pull requests;
   - at the gate KM2 → KM3, both findings of #162 move to US-04 (#195) and #162 closes.
+- Accepted by the maintainer on 2026-12-05 ("Akceptuję ADR-0059") after the decision merged
+  as `proposed` in #210 (issue #190); acceptance recorded in issue #211.
 - Amends ADR-0054 (its sentence "Core has no stages and no gate"); ADR-0054 is not rewritten.
 - Related: ADR-0041, ADR-0044, ADR-0054; FR-04, FR-31; roadmap T-02 (#190), T-01 (#192).
