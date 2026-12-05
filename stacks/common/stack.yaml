@@ -17,6 +17,8 @@ managed:
   - {from: scripts/ci/check_roadmap.py, to: scripts/ci/check_roadmap.py}
   - {from: scripts/ci/check_contract.py, to: scripts/ci/check_contract.py}
   - {from: scripts/ci/check_vectors.py, to: scripts/ci/check_vectors.py}
+  - {from: scripts/ci/check_env_files.py, to: scripts/ci/check_env_files.py}
+  - {from: scripts/ci/scan_secrets.sh, to: scripts/ci/scan_secrets.sh}
   - {from: stacks/common/managed/invariant-vectors.schema.json, to: .factory/schemas/invariant-vectors.schema.json}
   - {from: scripts/data_model_ddl.py, to: scripts/data_model_ddl.py}
   - {from: scripts/ci/check_review_record.py, to: scripts/ci/check_review_record.py}

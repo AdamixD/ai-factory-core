@@ -14,6 +14,17 @@ the only direct change to `develop` and `main` (GR-GIT-004, ai-factory-core ADR-
    gh repo create <owner>/<repository> --private
    git remote add origin "$(gh repo view <owner>/<repository> --json sshUrl --jq .sshUrl)"
    ```
+   **Secret scanning** (ai-factory-core ADR-0057): a public repository (pilots,
+   ai-factory-core ADR-0046) turns on secret scanning and push protection before any push,
+   so GitHub refuses a push that carries a known provider key. A private repository on
+   GitHub Free has neither; the CI job `Secrets` (GR-SEC-001, GR-SEC-002) is then its only
+   check.
+   ```bash
+   gh repo edit <owner>/<repository> --visibility public --accept-visibility-change-consequences   # pilots only
+   gh api -X PATCH repos/<owner>/<repository> --input - <<'JSON'
+   {"security_and_analysis": {"secret_scanning": {"status": "enabled"}, "secret_scanning_push_protection": {"status": "enabled"}}}
+   JSON
+   ```
 3. **Bootstrap issue**, so the first commit carries an issue number (GR-GIT-001):
    ```bash
    gh issue create --repo <owner>/<repository> --title "Bootstrap the repository" \
