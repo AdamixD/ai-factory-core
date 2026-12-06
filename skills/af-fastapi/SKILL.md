@@ -10,7 +10,7 @@ metadata:
 
 The backend is hand-written FastAPI measured against the design-first canon
 `contracts/openapi.yaml` (core ADR-0050) and the data model `docs/data-model.md` with its
-generated `docs/generated/schema.sql` (core ADR-0038, ADR-0039, ADR-0055). Checks, not prose,
+generated `docs/generated/schema.sql` (core ADR-0038, core ADR-0039, core ADR-0055). Checks, not prose,
 hold the rules: ruff runs with `--ignore-noqa` (no comment switches a rule off), mypy strict,
 import-linter layers, `tests/rules/` (one test per `MUST` rule, named with its ID), the database
 checks and three contract gates. Read `docs/tech.md` and `docs/structure.md`, section "Stack
@@ -58,7 +58,7 @@ def get_item(item_id: uuid.UUID, service: Service) -> Item:
     return Item.model_validate(service.get(item_id))
 ```
 
-**Schemas apart from models; no SQLModel** (ruff `TID251`, ADR-0052):
+**Schemas apart from models; no SQLModel** (ruff `TID251`, core ADR-0052):
 
 ```python
 # Incorrect
@@ -73,7 +73,7 @@ class Item(BaseModel):
     id: uuid.UUID
 ```
 
-**Decimals are strings with a pattern** (GR-API-001, ADR-0051):
+**Decimals are strings with a pattern** (GR-API-001, core ADR-0051):
 
 ```python
 # Incorrect
@@ -123,7 +123,7 @@ with upstream.client("rates") as client:
 `basic` and `api-key` only for `in-idp: false`; the OIDC modes arrive with core US-15. Never
 add an inbound Basic or API-key scheme (GR-AUTH-003).
 
-**After production, change a type by expand/contract** (ADR-0039): add the new column, write
+**After production, change a type by expand/contract** (core ADR-0039): add the new column, write
 both and backfill, switch reads, drop the old column in a later release. A narrowing change
 starts with `require_fits(connection, "SELECT count(*) FROM item WHERE length(name) > 50")`.
 
@@ -138,7 +138,7 @@ starts with `require_fits(connection, "SELECT count(*) FROM item WHERE length(na
 | schema comparison | the migrations do not produce `schema.sql` | the migration (or the model through `af-derive-model`) |
 | `tests/rules` | a `MUST` rule is broken | the code; never weaken the test or the configuration |
 
-After two failed attempts at the same gate, stop and ask the maintainer (ADR-0050).
+After two failed attempts at the same gate, stop and ask the maintainer (core ADR-0050).
 
 ## From FastAPI's own skill (FastAPI 0.165.2, `fastapi/.agents/skills/fastapi`, MIT)
 
