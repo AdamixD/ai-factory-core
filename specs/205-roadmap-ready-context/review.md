@@ -24,6 +24,16 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | skills/af-roadmap/evals/evals.json:216 | AC US1/3 | The eval `en-core-vault-only` has no expectation for the AC US1/3 fallback: a `ready` item whose issue lacks sections and whose context the repository does not hold is offered a return to `planned`; the thin item #194 has sources in the repository, so the case is not tested (the AC US1/2 half of R1-2 is fixed). | open |
+| R2-1 | P2 | spec | skills/af-roadmap/evals/evals.json:216 | AC US1/3 | The eval `en-core-vault-only` has no expectation for the AC US1/3 fallback: a `ready` item whose issue lacks sections and whose context the repository does not hold is offered a return to `planned`; the thin item #194 has sources in the repository, so the case is not tested (the AC US1/2 half of R1-2 is fixed). | fixed in 2c9e9bd |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-06 – `9cd2f34`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
