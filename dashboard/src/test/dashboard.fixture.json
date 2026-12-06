@@ -76,7 +76,7 @@
   "generated": {
     "at": "2026-01-15T08:50:00Z",
     "branch": "feat/4-edit-formulas",
-    "head": "85c3543",
+    "head": "578f906",
     "mode": "local"
   },
   "github": {
@@ -932,7 +932,7 @@
       ],
       "issue": 5,
       "pull_request": 13,
-      "sha": "dec653f",
+      "sha": "7194a0d",
       "subject": "docs: #5 plan (#13)",
       "type": "docs"
     },
@@ -943,7 +943,7 @@
       ],
       "issue": 5,
       "pull_request": 11,
-      "sha": "7db192b",
+      "sha": "e281fb6",
       "subject": "docs: #5 accept ADR-0001 (#11)",
       "type": "docs"
     },
@@ -960,7 +960,7 @@
       ],
       "issue": 4,
       "pull_request": 10,
-      "sha": "d195317",
+      "sha": "9ab7499",
       "subject": "feat: #4 edit formulas (#10)",
       "type": "feat"
     },
@@ -976,7 +976,7 @@
       ],
       "issue": 1,
       "pull_request": 2,
-      "sha": "1733c22",
+      "sha": "5734dca",
       "subject": "chore: #1 bootstrap (#2)",
       "type": "chore"
     }
@@ -984,7 +984,7 @@
   "release": {
     "latest": {
       "date": "2026-12-06T12:11:28+01:00",
-      "sha": "1733c22",
+      "sha": "5734dca",
       "tag": "v0.1.0"
     },
     "since": [
@@ -992,7 +992,7 @@
         "date": "2026-12-06T12:11:29+01:00",
         "issue": 5,
         "pull_request": 13,
-        "sha": "dec653f",
+        "sha": "7194a0d",
         "subject": "docs: #5 plan (#13)",
         "type": "docs"
       },
@@ -1000,7 +1000,7 @@
         "date": "2026-12-06T12:11:29+01:00",
         "issue": null,
         "pull_request": null,
-        "sha": "6da7ed5",
+        "sha": "c8b2939",
         "subject": "direct commit without a pull request",
         "type": null
       },
@@ -1008,7 +1008,7 @@
         "date": "2026-12-06T12:11:29+01:00",
         "issue": 5,
         "pull_request": 11,
-        "sha": "7db192b",
+        "sha": "e281fb6",
         "subject": "docs: #5 accept ADR-0001 (#11)",
         "type": "docs"
       },
@@ -1016,7 +1016,7 @@
         "date": "2026-12-06T12:11:29+01:00",
         "issue": 4,
         "pull_request": 10,
-        "sha": "d195317",
+        "sha": "9ab7499",
         "subject": "feat: #4 edit formulas (#10)",
         "type": "feat"
       }
@@ -1164,7 +1164,7 @@
     "branch": {
       "base": "develop",
       "changed": 3,
-      "head": "85c3543",
+      "head": "578f906",
       "issue": 4,
       "name": "feat/4-edit-formulas",
       "origin": true,

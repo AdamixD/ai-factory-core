@@ -4,6 +4,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Outlet,
   RouterProvider,
   type RouterHistory,
@@ -17,6 +18,7 @@ import {
   KanbanIcon,
   LayoutDashboardIcon,
   ListChecksIcon,
+  NetworkIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { useDashboard } from "@/api/dashboard";
@@ -24,6 +26,7 @@ import { AppShell, type NavGroup } from "@/components/blocks/app-shell";
 import { routeSearch } from "@/components/blocks/navigation";
 import { NotFound, RouteError, RoutePending } from "@/components/blocks/states";
 import { BranchPage } from "@/features/branch/BranchPage";
+import { graphSearch } from "@/features/graph/search";
 import { OverviewPage } from "@/features/overview/OverviewPage";
 import { PlanPage } from "@/features/plan/PlanPage";
 import { planSearch } from "@/features/plan/search";
@@ -49,6 +52,7 @@ function Shell() {
         { title: t.pages.overview, to: "/", icon: LayoutDashboardIcon },
         { title: t.pages.plan, to: "/plan", icon: KanbanIcon },
         { title: t.pages.work, to: "/work", icon: GitPullRequestIcon },
+        { title: t.pages.graph, to: "/graph", icon: NetworkIcon },
         ...(local ? [{ title: t.pages.branch, to: "/branch" as const, icon: GitBranchIcon }] : []),
       ],
     },
@@ -88,6 +92,12 @@ function routeTree(titles: Text["pages"]) {
     createRoute({ ...page("plan", titles.plan), ...routeSearch(planSearch), component: PlanPage }),
     createRoute({ ...page("work", titles.work), ...routeSearch(workSearch), component: WorkPage }),
     createRoute({ ...page("branch", titles.branch), component: BranchPage }),
+    // Cytoscape.js loads with the graph tab only (spec 236).
+    createRoute({
+      ...page("graph", titles.graph),
+      ...routeSearch(graphSearch),
+      component: lazyRouteComponent(() => import("@/features/graph/GraphPage"), "GraphPage"),
+    }),
     createRoute({ ...page("requirements", titles.requirements), ...routeSearch(requirementsSearch), component: RequirementsPage }),
     createRoute({ ...page("decisions", titles.decisions), ...routeSearch(decisionsSearch), component: DecisionsPage }),
     createRoute({ ...page("changes", titles.changes), ...routeSearch(changesSearch), component: ChangesPage }),
