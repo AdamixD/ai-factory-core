@@ -56,7 +56,8 @@ for (const [path, name, heading] of [
     });
     await page.goto(`/#${path}`);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
-    await expect(page.getByRole("status", { name: /^Loading/ }).first()).toBeVisible();
+    await expect(page.getByRole("status", { name: /^Loading/ })).toHaveCount(1);
+    await expect(page.getByRole("status", { name: /^Loading/ })).toBeVisible();
     await checkState(page, name);
     release();
   });
