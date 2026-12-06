@@ -43,6 +43,7 @@ class InitCase(RepoCase):
         self.write("stacks/common/stack.yaml", COMMON)
         self.write("stacks/common/template/.factory/factory.yaml", PROFILE)
         self.write("stacks/common/template/AGENTS.md", "# product\n")
+        self.write("stacks/common/agents-block.md", "## From ai-factory-core\n\nGenerated rules.\n")
         self.write("stacks/common/template/docs/adr/README.md", "| ADR | Title | Status |\n|---|---|---|\n")
         self.write("stacks/common/template/.gitignore", "docs/sources/incoming/\n")
         self.write("stacks/common/managed/ci.yml", "name: ci\n")
@@ -87,7 +88,16 @@ class CreatesProduct(InitCase):
         profile = self.out(".factory/factory.yaml")
         self.assertIn("product: demo\nkind: product\nstacks: []\ncore-commit: unknown\n", profile)
         self.assertEqual(self.capabilities(), {"schema": 1, "provides": [], "stacks": {}})
-        self.assertEqual(self.out("AGENTS.md"), "# product\n")
+        self.assertEqual(
+            self.out("AGENTS.md"),
+            "# product\n\n<!-- AI-FACTORY:BEGIN -->\n## From ai-factory-core\n\nGenerated rules.\n<!-- AI-FACTORY:END -->\n",
+        )
+        lock = json.loads(self.out(".factory/factory.lock"))
+        self.assertEqual(lock, {"schema": 1, "core": {"repository": "unknown", "tag": None, "commit": "unknown"}})
+        manifest = json.loads(self.out(".factory/manifest.json"))
+        self.assertEqual(manifest["core"], {"tag": None, "commit": "unknown"})
+        self.assertIn(".github/workflows/ci.yml", manifest["files"])
+        self.assertIn("AGENTS.md", manifest["files"])
         self.assertEqual(self.out(".github/workflows/ci.yml"), "name: ci\n")
         self.assertTrue(os.access(self.target / "scripts/hooks/pre-push", os.X_OK))
         self.assertEqual(self.out(".factory/speckit.lock.json"), "{}\n")

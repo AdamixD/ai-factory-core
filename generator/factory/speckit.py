@@ -1,0 +1,133 @@
+"""Spec Kit layers of a product in product sync (spec 199 FR-002, FR-007; constitution IV, ADR-0027).
+
+Sync installs Spec Kit at core's pin, with the extensions, presets and bundles init uses,
+into a temporary directory through init's installer, then replaces the product's Spec Kit
+paths with that install; `--check` compares them instead. Hand-edited Spec Kit files are
+replaced, never reported as conflicts; the product's constitution and its template overrides
+are product-owned and never touched. JSON install timestamps are ignored, as in core's
+`scripts/ci/check_speckit_drift.py`, so a repeated sync changes nothing.
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import hashlib
+import json
+import shutil
+from pathlib import Path
+
+from .init import LOCK, Runner, install_speckit
+
+# One definition of the Spec Kit paths (plan I2); `scripts/ci/sync_exemption.py` holds an
+# equal constant (a generator test keeps them equal). A pattern ending in `/**` matches
+# everything below it; patterns are matched with `fnmatch` like the helper does.
+SPECKIT_PATHS = {
+    "include": (".specify/**", ".claude/skills/speckit-*/**"),
+    "exclude": (".specify/memory/constitution.md", ".specify/templates/overrides/**"),
+}
+IGNORED_PARTS = {".cache"}  # catalog downloads of `specify extension search/add <name>`
+MACHINE_LOCAL = {".specify/feature.json"}  # Spec Kit's active-feature pointer, git-ignored in products
+VOLATILE_JSON_KEYS = {"installed_at", "updated_at"}
+
+
+def _matches(rel: str, pattern: str) -> bool:
+    return fnmatch.fnmatchcase(rel, pattern[:-2] + "*" if pattern.endswith("/**") else pattern)
+
+
+def is_speckit(rel: str) -> bool:
+    """Whether a product path belongs to the Spec Kit install that sync replaces."""
+    if IGNORED_PARTS.intersection(rel.split("/")):
+        return False
+    return (any(_matches(rel, p) for p in SPECKIT_PATHS["include"])
+            and not any(_matches(rel, p) for p in SPECKIT_PATHS["exclude"]))
+
+
+def owned(root: Path) -> dict[str, Path]:
+    """Spec Kit files present under `root`, by POSIX path."""
+    found: dict[str, Path] = {}
+    bases = [root / ".specify", *sorted((root / ".claude/skills").glob("speckit-*"))]
+    for base in bases:
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*")):
+            rel = path.relative_to(root).as_posix()
+            if path.is_file() and is_speckit(rel) and rel not in MACHINE_LOCAL:
+                found[rel] = path
+    return found
+
+
+def _strip_volatile(value):
+    if isinstance(value, dict):
+        return {k: _strip_volatile(v) for k, v in value.items() if k not in VOLATILE_JSON_KEYS}
+    if isinstance(value, list):
+        return [_strip_volatile(v) for v in value]
+    return value
+
+
+def content_hash(path: Path) -> str:
+    """Hash for comparison with a fresh install; JSON install timestamps are ignored."""
+    data = path.read_bytes()
+    if path.suffix == ".json" or path.name == ".registry":  # .registry is JSON
+        try:
+            data = json.dumps(_strip_volatile(json.loads(data)), sort_keys=True).encode()
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            pass
+    return hashlib.sha256(data).hexdigest()
+
+
+def excluded(core: Path) -> set[str]:
+    """Files the pin excludes from drift (`owned_files_excluded_from_drift`): sync writes them
+    only when missing and does not compare them."""
+    lock = json.loads((core / LOCK).read_text(encoding="utf-8"))
+    return set(lock.get("owned_files_excluded_from_drift", []))
+
+
+def fresh(core: Path, into: Path, run: Runner, presets: list[dict], bundles: list[dict]) -> None:
+    """Install Spec Kit at core's pin into the empty directory `into` (init's installer)."""
+    into.mkdir(parents=True, exist_ok=True)
+    install_speckit(core, into, run, presets, bundles)
+
+
+def compare(product: Path, installed: Path, skip: set[str]) -> list[tuple[str, str]]:
+    """(path, differs|missing|not installed by Spec Kit) for every Spec Kit path that does not match."""
+    ours, theirs = owned(product), owned(installed)
+    found: list[tuple[str, str]] = []
+    for rel in sorted(set(ours) | set(theirs)):
+        if rel in skip:
+            continue
+        if rel not in ours:
+            found.append((rel, "missing"))
+        elif rel not in theirs:
+            found.append((rel, "not installed by Spec Kit"))
+        elif content_hash(ours[rel]) != content_hash(theirs[rel]):
+            found.append((rel, "differs"))
+    return found
+
+
+def apply(product: Path, installed: Path, skip: set[str]) -> tuple[list[str], list[str]]:
+    """Replace the product's Spec Kit paths with the install; returns (changed, removed)."""
+    ours, theirs = owned(product), owned(installed)
+    changed: list[str] = []
+    removed: list[str] = []
+    for rel, source in sorted(theirs.items()):
+        if rel in ours and (rel in skip or content_hash(ours[rel]) == content_hash(source)):
+            continue
+        target = product / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+        target.chmod(source.stat().st_mode & 0o777)
+        changed.append(rel)
+    for rel in sorted(set(ours) - set(theirs) - skip):
+        remove(product, rel)
+        removed.append(rel)
+    return changed, removed
+
+
+def remove(root: Path, rel: str) -> None:
+    """Remove a file and the directories it leaves empty, up to `root`."""
+    path = root / rel
+    path.unlink()
+    parent = path.parent
+    while parent != root and root in parent.parents and not any(parent.iterdir()):
+        parent.rmdir()
+        parent = parent.parent
