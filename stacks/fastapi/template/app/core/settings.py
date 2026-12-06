@@ -28,7 +28,8 @@ class Settings(BaseSettings):
     db_user: str = "postgres"
     db_password: SecretStr = SecretStr("")
 
-    upstreams_file: str = "../contracts/upstreams.yaml"
+    # The list of upstreams; empty means `contracts/upstreams.yaml` of the repository.
+    upstreams_file: str = ""
 
 
 @lru_cache

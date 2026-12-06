@@ -23,12 +23,18 @@ def import_models() -> None:
 
 import_models()
 config = context.config
+# Every migration runs with timeouts, so a lock it waits for never blocks the application for
+# long (Squawk's require-lock-timeout and require-statement-timeout); raise them in a
+# migration that needs more, for example a backfill.
+TIMEOUTS = ("SET lock_timeout = '5s'", "SET statement_timeout = '60s'")
 url = config.attributes.get("url") or database_url(get_settings())
 
 
 def run_offline() -> None:
     context.configure(url=url, target_metadata=Base.metadata, literal_binds=True, compare_type=True)
     with context.begin_transaction():
+        for statement in TIMEOUTS:
+            context.execute(statement)
         context.run_migrations()
 
 
@@ -37,6 +43,8 @@ def run_online() -> None:
     with engine.connect() as connection:
         context.configure(connection=connection, target_metadata=Base.metadata, compare_type=True)
         with context.begin_transaction():
+            for statement in TIMEOUTS:
+                context.execute(statement)
             context.run_migrations()
     engine.dispose()
 

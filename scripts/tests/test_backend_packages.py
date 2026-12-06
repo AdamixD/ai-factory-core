@@ -51,3 +51,22 @@ class LogSchemaCopy(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GoldenSlice(unittest.TestCase):
+    """The golden slice's schema.sql is generated from its data model (spec 195, plan decision 8)."""
+
+    def test_schema_sql_is_current(self) -> None:
+        import subprocess
+        import sys
+
+        for package in backend_packages():
+            golden = package / "golden" / "docs"
+            if not golden.is_dir():
+                continue
+            with self.subTest(package=package.name):
+                result = subprocess.run(
+                    [sys.executable, str(ROOT / "scripts/data_model_ddl.py"), "--check"],
+                    cwd=golden.parent, capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

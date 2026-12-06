@@ -60,6 +60,7 @@ dependencies = [
     { name = "pg8000" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
+    { name = "pyyaml" },
     { name = "sqlalchemy" },
     { name = "uvicorn" },
 ]
@@ -71,7 +72,6 @@ dev = [
     { name = "mypy" },
     { name = "pip-audit" },
     { name = "pytest" },
-    { name = "pyyaml" },
     { name = "ruff" },
     { name = "schemathesis" },
     { name = "squawk-cli" },
@@ -88,6 +88,7 @@ requires-dist = [
     { name = "pg8000", specifier = "==1.31.8" },
     { name = "pydantic", specifier = "==2.14.4" },
     { name = "pydantic-settings", specifier = "==2.16.4" },
+    { name = "pyyaml", specifier = "==6.0.4" },
     { name = "sqlalchemy", specifier = "==2.1.10" },
     { name = "uvicorn", specifier = "==0.55.0" },
 ]
@@ -99,7 +100,6 @@ dev = [
     { name = "mypy", specifier = "==2.4.1" },
     { name = "pip-audit", specifier = "==2.10.1" },
     { name = "pytest", specifier = "==9.2.0" },
-    { name = "pyyaml", specifier = "==6.0.4" },
     { name = "ruff", specifier = "==0.17.6" },
     { name = "schemathesis", specifier = "==4.35.0" },
     { name = "squawk-cli", specifier = "==2.74.0" },

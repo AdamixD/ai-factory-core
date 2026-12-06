@@ -8,8 +8,10 @@ open by accident. Inbound Basic authentication and API keys are not allowed (GR-
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Annotated
 
-from fastapi import HTTPException, status
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 
 @dataclass(frozen=True)
@@ -18,7 +20,13 @@ class Principal:
     roles: frozenset[str] = frozenset()
 
 
-def current_principal() -> Principal:
+# Declares the `bearer` security scheme on every `/v1` operation, as the canon does.
+bearer = HTTPBearer(scheme_name="bearer", auto_error=False)
+
+
+def current_principal(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+) -> Principal:
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Authentication is not configured (OIDC arrives with ai-factory-core US-15).",

@@ -74,6 +74,7 @@ class Contract(ContractCase):
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn("specs/050-x/contracts/api.yaml: this OpenAPI draft changed but contracts/openapi.yaml did not", result.stdout)
         self.write("contracts/openapi.yaml", CONTRACT)
+        self.write("specs/050-x/spec.md", "# Spec\n\nChanges `contracts/openapi.yaml`.\n")
         self.commit("feat: #50 canon")
         result = self.run_check("--base", "develop")
         self.assertEqual(result.returncode, 0, result.stdout)
@@ -143,3 +144,74 @@ class Contract(ContractCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+DECIMALS = """\
+openapi: 3.1.0
+info:
+  title: Demo
+  version: 0.1.0
+paths: {}
+components:
+  schemas:
+    Item:
+      type: object
+      properties:
+        share:
+          type: string
+          format: decimal
+          pattern: '^[0-9]{1,2}(\\.[0-9]{1,3})?$'
+        price:
+          format: decimal
+          type: [string, "null"]
+          pattern: '^[0-9]+$'
+        inline: {type: string, format: decimal, pattern: '^[0-9]+$'}
+"""
+
+
+class CanonRules(ContractCase):
+    """Rule 5 (canon check, ADR-0050) and rule 6 (GR-API-001, ADR-0051), spec 195."""
+
+    def test_contract_change_without_its_spec_fails(self) -> None:
+        self.write("contracts/openapi.yaml", CONTRACT)
+        self.commit("feat: #50 canon")
+        result = self.run_check("--base", "develop")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("contracts/openapi.yaml: changed without its feature's spec", result.stdout)
+        self.assertIn("fix the code, not the canon", result.stdout)
+
+    def test_a_spec_that_does_not_name_the_file_fails_and_one_that_does_passes(self) -> None:
+        self.write("contracts/openapi.yaml", CONTRACT)
+        self.write("contracts/upstreams.yaml", "schema: 1\nupstreams: []\n")
+        self.write("specs/050-x/spec.md", "# Spec\n\nChanges `contracts/openapi.yaml`.\n")
+        self.commit("feat: #50 canon")
+        result = self.run_check("--base", "develop")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("contracts/upstreams.yaml: changed without its feature's spec – name it in the spec.md of specs/050-x", result.stdout)
+        self.assertNotIn("contracts/openapi.yaml: changed", result.stdout)
+        self.write("specs/050-x/spec.md", "# Spec\n\n`contracts/openapi.yaml`, `contracts/upstreams.yaml`.\n")
+        self.commit("feat: #50 spec")
+        self.assertEqual(self.run_check("--base", "develop").returncode, 0)
+
+    def test_an_existing_spec_does_not_cover_a_new_change(self) -> None:
+        self.git("switch", "--quiet", "develop")
+        self.write("specs/049-old/spec.md", "Changes `contracts/openapi.yaml`.\n")
+        self.commit("feat: #49 old")
+        self.git("switch", "--quiet", "--create", "feat/51-y")
+        self.write("contracts/openapi.yaml", CONTRACT)
+        self.commit("feat: #51 canon")
+        self.assertEqual(self.run_check("--base", "develop").returncode, 1)
+
+    def test_GR_API_001_decimals_are_strings_with_a_pattern(self) -> None:
+        self.write("contracts/openapi.yaml", DECIMALS)
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_GR_API_001_a_decimal_number_or_a_decimal_without_pattern_fails(self) -> None:
+        bad = (DECIMALS.replace("          type: string\n          format: decimal", "          type: number\n          format: decimal")
+               .replace("type: [string, \"null\"]\n          pattern: '^[0-9]+$'", "type: [string, \"null\"]")
+               .replace("{type: string, format: decimal,", "{type: number, format: decimal,"))
+        self.write("contracts/openapi.yaml", bad)
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(result.stdout.count("GR-API-001"), 3, result.stdout)

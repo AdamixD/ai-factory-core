@@ -13,6 +13,7 @@ dependencies = [
     "pg8000==1.31.8",  # BSD-3-Clause; psycopg is LGPL-3.0, outside ADR-0024's runtime licences
     "httpx2==2.18.0",  # httpx API by the Pydantic team; Starlette's TestClient needs it
     "uvicorn==0.55.0",
+    "pyyaml==6.0.4",  # reads contracts/upstreams.yaml (app/core/upstream.py)
     # FastAPI's native OpenTelemetry is opt-in: FASTAPI_OTEL_AUTO_CONFIGURE=true and
     # OTEL_EXPORTER_OTLP_ENDPOINT turn the exporters on (sections/tech.md).
     "opentelemetry-sdk==1.46.1",
@@ -29,7 +30,6 @@ dev = [
     "schemathesis==4.35.0",
     "squawk-cli==2.74.0",
     "jsonschema==4.26.0",
-    "pyyaml==6.0.4",
     "pip-audit==2.10.1",
 ]
 
@@ -57,6 +57,9 @@ ignore = [
 "tests/**" = ["S105", "S106", "S603", "S607", "ANN"]  # fake secrets, tool runs, untyped fixtures
 "scripts/**" = ["T20", "S603", "S607"]  # command-line tools print and run pinned tools
 "migrations/**" = ["ANN"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "scripts", "tests"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
@@ -135,8 +138,9 @@ unmatched_ignore_imports_alerting = "none"  # db.py names the driver in its URL 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
-addopts = "--strict-markers -p no:cacheprovider"
+addopts = "--strict-markers -p no:cacheprovider -m 'not contract'"
 markers = [
     "db: needs the PostgreSQL of compose.yaml (CI job db)",
+    "contract: gate 3 of scripts/gates.py (Schemathesis from contracts/openapi.yaml); run by the gates only",
 ]
 filterwarnings = ["error"]

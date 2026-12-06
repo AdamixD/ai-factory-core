@@ -140,7 +140,7 @@ jobs:
       - name: Install from the lock file
         if: needs.scope.outputs.api != 'skip'
         run: uv sync --locked
-      - name: GR-ERR-003 GR-ERR-004 GR-LOG-001 GR-LOG-003 GR-SEC-002 tests without the database (rule tests in tests/rules)
+      - name: GR-ERR-003 GR-ERR-004 GR-LOG-001 GR-LOG-003 GR-SEC-002 GR-API-001 tests without the database (rule tests in tests/rules)
         if: needs.scope.outputs.api != 'skip'
         run: uv run pytest -m "not db"
 
@@ -191,6 +191,16 @@ jobs:
       - name: One Alembic head, alembic check, Squawk, migrations equal docs/generated/schema.sql (ADR-0039)
         if: needs.scope.outputs.api != 'skip'
         run: uv run python -m scripts.db_checks
+      - name: Contract gates measured from contracts/openapi.yaml - structure, breaking changes, behaviour (ADR-0050)
+        if: needs.scope.outputs.api != 'skip'
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set --
+          if [ "$EVENT" = pull_request ]; then set -- --base "origin/$BASE_REF"; fi
+          if [ "$EVENT" = schedule ] || [ "$EVENT" = workflow_dispatch ]; then set -- --full; fi
+          uv run python -m scripts.gates all "$@"
 
   audit:
     name: API dependency audit

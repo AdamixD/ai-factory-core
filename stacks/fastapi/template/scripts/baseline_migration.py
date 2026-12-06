@@ -9,6 +9,7 @@ Usage: uv run python -m scripts.baseline_migration   (exit 0 = written, 1 = refu
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -35,7 +36,7 @@ down_revision: str | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-SCHEMA = {schema!r}
+SCHEMA = {schema}
 
 
 def upgrade() -> None:
@@ -73,9 +74,13 @@ def main() -> int:
         )
         return 1
     sql = SCHEMA.read_text(encoding="utf-8")
-    downgrade = "\n".join(f"    op.execute({stmt!r})" for stmt in drop_statements(sql)) or "    pass"
+    downgrade = (
+        "\n".join(f"    op.execute({json.dumps(stmt)})" for stmt in drop_statements(sql)) or "    pass"
+    )
     target = VERSIONS / "0001_baseline.py"
-    target.write_text(TEMPLATE.format(schema=sql, downgrade=downgrade), encoding="utf-8")
+    # A readable triple-quoted copy, unless the SQL holds a backslash or triple quotes.
+    literal = f'"""\\\n{sql}"""' if '"""' not in sql and "\\" not in sql else repr(sql)
+    target.write_text(TEMPLATE.format(schema=literal, downgrade=downgrade), encoding="utf-8")
     print(f"wrote {target.relative_to(API)}")
     return 0
 

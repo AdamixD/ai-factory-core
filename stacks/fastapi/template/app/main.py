@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Awaitable, Callable
+from typing import Any
 
 from fastapi import FastAPI, Request, Response
 from fastapi.routing import APIRoute
@@ -48,6 +49,17 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(v1)
+    build_openapi = app.openapi
+
+    def openapi() -> dict[str, Any]:
+        """The exported schema with the `Problem` components the error responses refer to."""
+        if app.openapi_schema is None:
+            schema = build_openapi()
+            schema.setdefault("components", {}).setdefault("schemas", {}).update(problems.problem_schemas())
+            app.openapi_schema = schema
+        return app.openapi_schema
+
+    app.openapi = openapi  # type: ignore[method-assign]
     return app
 
 

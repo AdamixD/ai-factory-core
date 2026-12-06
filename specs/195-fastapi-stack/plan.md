@@ -60,7 +60,7 @@ gate fails. One pull request, four phases (spec clarification "How is the work s
 |---|---|
 | I. Spec Kit path | Pass – grilling, specify, clarify (in grilling), plan, tasks, analyze, implement |
 | II. `docs/` living state | Pass – `docs/tech.md`, `docs/structure.md`, `stacks/README.md`, register, roadmap row US-04 in this pull request |
-| III. Stable IDs | Pass – FR-37, FR-38, NFR-11, GR-API-001, GR-AUTH-001..003 are new; no ID is reused |
+| III. Stable IDs | Pass – FR-39, FR-40, NFR-11, GR-API-001, GR-AUTH-001..003 are new; no ID is reused |
 | VI. Guardrails are checks | Pass – every `MUST` for the package's file classes has a check named with its ID (decision 5); T-04's coverage script runs after the rebase |
 | VII. Decisions recorded | Pass – ADRs accepted; feature decisions in the spec's Clarifications and below; no new ADR (pg8000 and `compose` stay inside ADR-0024 and ADR-0055) |
 | VIII. English, attributed | Pass |
@@ -177,9 +177,8 @@ gate fails. One pull request, four phases (spec clarification "How is the work s
    `basic` with `in-idp: true`) and asserts that the named step fails and the others pass.
 9. **Gate 1** (`scripts/gates.py structure`): export `create_app().openapi()`, post-process
    (at most about 50 lines, ADR-0050's revisit trigger): `anyOf` of one typed schema and
-   `{type: null}` → `type: [<t>, "null"]`; `operationId` taken from the canon by method and
-   path; the automatic 422 replaced by the canon's `problem+json` 422 response; Pydantic
-   `title`s dropped. Then `oasdiff diff --fail-on-diff --exclude-elements
+   `{type: null}` → `type: [<t>, "null"]`; Pydantic `title`s dropped (see the implementation
+   notes for what changed while building). Then `oasdiff diff --fail-on-diff --exclude-elements
    description,examples,title,summary` of the canon against the export, minus the entries of
    `api/contract-allowlist.yaml` (each with a reason). Pydantic class names equal the canon's
    schema names; `separate_input_output_schemas=False`. The failure message ends with "Fix the
@@ -265,9 +264,41 @@ gate fails. One pull request, four phases (spec clarification "How is the work s
     template changes FastAPI or Pydantic, diff the upstream skill between the two tags and
     open an issue.
 20. **Docs and register.** `docs/tech.md` (stack row, versions, the PostgreSQL pin),
-    `docs/structure.md` (`stacks/fastapi/`), `stacks/README.md` (compose row), FR-37, FR-38 and
+    `docs/structure.md` (`stacks/fastapi/`), `stacks/README.md` (compose row), FR-39, FR-40 and
     NFR-11 appended (`proposed`), roadmap row US-04 `in-progress` then `done` with the new IDs;
     deferred-findings issue #162's R1-2 and R2-1 closed with decision 17's reason.
+
+## Implementation notes (found while building, 2026-12-06)
+
+- **Errors in the export.** Routes declare their error statuses with
+  `app.core.problems.problem_responses(...)` and `create_app()` adds `Problem` and
+  `ProblemError` to the exported components, so gate 1 compares error responses too; FastAPI's
+  automatic 422 then never appears. A body FastAPI cannot decode (its 400) becomes the 422
+  problem (`json_invalid`), found by gate 3.
+- **Gate 1 post-processing** (`scripts/gates.py`: `normalise`, `align_export`, `as_document`) is
+  38 lines of logic, under ADR-0050's "about 50": nullable `anyOf`, `title` and `default: null`
+  normalised, `info` from the canon, reusable `components` (responses, parameters) inlined;
+  descriptions, examples and `x-` extensions excluded by oasdiff. Plan decision 9's rewrite of
+  `operationId` and of the automatic 422 is dropped: an `operationId` is the endpoint's name
+  and every error status is declared with `problem_responses`, so a missing one is a difference
+  to fix in the code. The allowlist stays empty.
+- **Gate 3** binds the canon file to the app with `schemathesis.pytest.from_fixture` and
+  `schema.app` (the `app=` argument of `call_and_validate` breaks the `ignored_auth` check);
+  a test principal accepts only one bearer token, so `ignored_auth` stays meaningful. Pull
+  requests run 25 examples per operation on every operation (not only the changed paths), the
+  nightly run 100.
+- **Layers.** The service is a class dependency taking the session, so the router imports only
+  the service (`Annotated[ItemService, Depends()]`).
+- **Database checks.** Comments in `schema.sql` come from the data model and are not repeated in
+  models: the models-vs-migrations comparison ignores comment operations. Every migration sets
+  `lock_timeout` and `statement_timeout` (Squawk); Squawk's `prefer-text-field` is excluded
+  because it only hits Alembic's own `alembic_version`.
+- **Logs.** httpx2 logs every request with its full URL, which leaks a key sent as a query
+  parameter; its loggers are set to WARNING, and `upstream_called` logs the path only.
+- **Common layer.** `check_contract.py` (rules 5, 6), `check_upstreams.py` and
+  `upstreams.schema.json` are common-layer files, because the canon and the list of upstreams are
+  shared canons (ADR-0047 rule 3); the common `Contract` job runs them.
+- **pyyaml** is a runtime dependency (the factory reads `contracts/upstreams.yaml`).
 
 ## Phases
 

@@ -152,7 +152,7 @@ jobs:
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-      - name: contracts/openapi.yaml is the only API canon and is valid (ADR-0024)
+      - name: contracts/openapi.yaml is the only API canon, is valid, changes only with its spec and holds decimals as strings (ADR-0024, ADR-0050, GR-API-001)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
@@ -163,6 +163,8 @@ jobs:
           fi
       - name: tests/vectors/ follow the invariant vector format and match the contract's x-invariants (ai-factory-core FR-29)
         run: python3 scripts/ci/check_vectors.py
+      - name: GR-AUTH-002 contracts/upstreams.yaml - basic and api-key only outside the identity provider, secrets named not given (ai-factory-core ADR-0049)
+        run: python3 scripts/ci/check_upstreams.py
 
   data-model:
     name: Data model

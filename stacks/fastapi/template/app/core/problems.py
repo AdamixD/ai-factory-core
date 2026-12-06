@@ -14,12 +14,50 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.logging import trace_id_var
 
 MEDIA_TYPE = "application/problem+json"
 logger = logging.getLogger(__name__)
+
+
+class ProblemError(BaseModel):
+    """One invalid field of a 422 problem."""
+
+    model_config = ConfigDict(title="ProblemError")
+    pointer: str
+    code: str
+    detail: str
+
+
+class Problem(BaseModel):
+    """RFC 9457 Problem Details as every error response carries it (the canon's `Problem`)."""
+
+    model_config = ConfigDict(title="Problem")
+    type: str
+    title: str
+    status: int
+    detail: str | None = None
+    code: str | None = None
+    errors: list[ProblemError] | None = None
+    trace_id: str | None = None
+
+
+def problem_responses(*statuses: int) -> dict[int | str, dict[str, Any]]:
+    """`responses=` of a route: each status as `application/problem+json` with `Problem` (ADR-0050).
+
+    Declare every error status the canon lists for the operation, 422 included, so the
+    exported schema matches the canon: `@router.get(..., responses=problem_responses(404, 422))`.
+    """
+    return {
+        status: {
+            "description": HTTPStatus(status).phrase,
+            "content": {MEDIA_TYPE: {"schema": {"$ref": "#/components/schemas/Problem"}}},
+        }
+        for status in statuses
+    }
 
 
 class DomainError(Exception):
@@ -47,8 +85,16 @@ def problem(status: int, *, detail: str | None = None, **extra: object) -> JSONR
     return JSONResponse(body, status_code=status, media_type=MEDIA_TYPE)
 
 
+# FastAPI answers a body it cannot decode (not UTF-8) with this 400; like a JSON syntax error,
+# it is an invalid request, so it becomes the canon's 422 (ADR-0050).
+UNPARSABLE_BODY = "There was an error parsing the body"
+
+
 async def _http_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)
+    if exc.status_code == HTTPStatus.BAD_REQUEST and exc.detail == UNPARSABLE_BODY:
+        errors = [{"pointer": "", "code": "json_invalid", "detail": "The body is not valid JSON."}]
+        return problem(422, detail="The request is not valid.", errors=errors)
     detail = exc.detail if isinstance(exc.detail, str) else None
     response = problem(exc.status_code, detail=detail)
     for name, value in (exc.headers or {}).items():
@@ -77,6 +123,13 @@ async def _domain_error(_: Request, exc: Exception) -> JSONResponse:
 async def _unexpected(_: Request, exc: Exception) -> JSONResponse:
     logger.error("unhandled_error", exc_info=exc)
     return problem(500)
+
+
+def problem_schemas() -> dict[str, Any]:
+    """`Problem` and `ProblemError` as components of the exported schema (`create_app`)."""
+    schema = Problem.model_json_schema(ref_template="#/components/schemas/{model}")
+    nested: dict[str, Any] = schema.pop("$defs", {})
+    return {**nested, "Problem": schema}
 
 
 def install(app: FastAPI) -> None:

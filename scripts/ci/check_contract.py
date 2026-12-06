@@ -15,7 +15,15 @@ Errors:
    self-contained, and the validator would reach the network);
 4. `contracts/openapi.yaml` fails structural validation by the pinned validator
    (`openapi-spec-validator`, run through `uvx`; `AF_OPENAPI_VALIDATOR` overrides
-   the command for tests).
+   the command for tests);
+5. with `--base <ref>`: a file under `contracts/` changed between `<ref>` and HEAD, but no
+   spec directory added by the branch names it in its `spec.md` – the canon changes only with
+   its feature's spec (canon check, ADR-0050);
+6. a schema of `contracts/openapi.yaml` with `format: decimal` is not `type: string` with a
+   `pattern` (GR-API-001, ADR-0051).
+
+OpenAPI documents built at test time in a temporary directory (the golden slice of the stack
+package `fastapi`, gate tests) are not files of the repository and are not checked.
 
 Exit code 0 = ok, 1 = errors. Standard library only; the validator runs through uvx.
 """
@@ -135,11 +143,87 @@ def check_canon(root: Path) -> list[str]:
     return []
 
 
+def check_canon_has_spec(root: Path, base: str) -> list[str]:
+    """Rule 5 (ADR-0050): a change under contracts/ is named by a spec this branch adds."""
+    diff = git(root, "diff", "--name-status", "--no-renames", f"{base}...HEAD")
+    if diff.returncode != 0:
+        return [f"git diff {base}...HEAD failed: {diff.stderr.strip()}"]
+    changed = [line.partition("\t")[2] for line in diff.stdout.splitlines()]
+    contracts = sorted(p for p in changed if p.startswith("contracts/"))
+    if not contracts:
+        return []
+    added = sorted({
+        "/".join(PurePosixPath(p).parts[:2])
+        for line in diff.stdout.splitlines()
+        if line.startswith("A\t") and (p := line.partition("\t")[2]).startswith("specs/") and p.endswith("/spec.md")
+    })
+    texts = "\n".join((root / spec / "spec.md").read_text(encoding="utf-8", errors="replace") for spec in added)
+    missing = [p for p in contracts if p not in texts]
+    if not missing:
+        return []
+    where = f"the spec.md of {', '.join(added)}" if added else "a spec directory added by this pull request"
+    return [
+        f"{path}: changed without its feature's spec – name it in {where}; when a contract gate fails, "
+        "fix the code, not the canon (canon check, ADR-0050)"
+        for path in missing
+    ]
+
+
+DECIMAL = re.compile(r"^(\s*)(?:-\s+)?format:\s*['\"]?decimal['\"]?\s*$")
+FLOW_DECIMAL = re.compile(r"\{[^{}]*\bformat:\s*['\"]?decimal['\"]?[^{}]*\}")
+
+
+def string_type(value: str) -> bool:
+    value = value.strip().strip("'\"")
+    return value == "string" or re.fullmatch(r"\[\s*['\"]?string['\"]?\s*,\s*['\"]?null['\"]?\s*\]", value) is not None
+
+
+def check_decimals(root: Path) -> list[str]:
+    """Rule 6 (GR-API-001, ADR-0051): `format: decimal` only on a string with a pattern."""
+    path = root / CANON
+    if not path.is_file():
+        return []
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    errors = []
+    for number, line in enumerate(lines, 1):
+        for flow in FLOW_DECIMAL.findall(line):
+            fields = dict(
+                (k.strip(), v.strip()) for k, _, v in (part.partition(":") for part in flow.strip("{}").split(","))
+            )
+            if not string_type(fields.get("type", "")) or "pattern" not in fields:
+                errors.append(number)
+        match = DECIMAL.match(line)
+        if not match:
+            continue
+        indent = line.index("format")
+        siblings: dict[str, str] = {}
+        for step in (-1, 1):
+            index = number - 1 + step
+            while 0 <= index < len(lines):
+                other = lines[index]
+                if other.strip() and not other.lstrip().startswith("#"):
+                    level = len(other) - len(other.lstrip(" -"))
+                    if level < indent:
+                        break
+                    if level == indent and ":" in other:
+                        key, _, value = other.strip().lstrip("- ").partition(":")
+                        siblings[key.strip()] = value
+                index += step
+        if not string_type(siblings.get("type", "")) or "pattern" not in siblings:
+            errors.append(number)
+    return [
+        f"{CANON}:{number}: a decimal must be `type: string` with a `pattern` (GR-API-001, ADR-0051)"
+        for number in errors
+    ]
+
+
 def check(root: Path, base: str | None) -> list[str]:
     docs, errors = documents(root)
     errors += check_location(docs)
     if base:
         errors += check_canon_updated(root, base)
+        errors += check_canon_has_spec(root, base)
+    errors += check_decimals(root)
     errors += check_canon(root)
     return errors
 

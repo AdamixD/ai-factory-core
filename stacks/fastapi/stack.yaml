@@ -25,13 +25,14 @@ smoke:
   - docker compose -f compose.yaml up -d --wait db
   - uv run pytest
   - uv run python -m scripts.db_checks
+  - uv run python -m scripts.gates all
   - docker compose -f compose.yaml down --volumes
 backend-contract:
   must-checks: template/tests/rules/README.md
-  contract-gates: {pending: "#195"}   # phase 2 of spec 195
+  contract-gates: template/scripts/gates.py
   vectors: {pending: "#196"}
   schema-comparison: template/scripts/schema_compare.py
   log-format: template/tests/rules/test_logging_rules.py
-  upstream-factory: {pending: "#195"}   # phase 3 of spec 195
+  upstream-factory: template/app/core/upstream.py
   auth-extension-point: template/app/core/auth.py
   compose-db: managed/compose.yaml

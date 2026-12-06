@@ -261,7 +261,7 @@ proof.
 
 - **FR-001**: Core MUST provide `stacks/fastapi/` with `stack.yaml` (`directory: api`,
   `provides: [api]`, `file-classes`, `managed`, `smoke`, `dev-port`, `backend-contract`),
-  `template/`, `sections/tech.md` and `sections/structure.md` (FR-37).
+  `template/`, `sections/tech.md` and `sections/structure.md` (FR-39).
 - **FR-002**: The template MUST have, per domain, `app/<domain>/{router,schemas,service,
   repository,models}.py` as its documented layout, and `app/core/` with settings,
   JSON logs (`trace_id`, redaction), RFC 9457 `problem+json` for every error including 422,
@@ -306,7 +306,7 @@ proof.
 - **FR-016**: `app/core/upstream.py` and `app/integrations/<upstream>/` MUST implement the
   `basic` and `api-key` modes of ADR-0049 from `Settings` (`SecretStr`, mandatory timeouts,
   `traceparent`, HTTPS outside development hosts), read the list `contracts/upstreams.yaml`
-  validated by a core JSON schema, and be tested on `httpx2.MockTransport` (FR-38).
+  validated by a core JSON schema, and be tested on `httpx2.MockTransport` (FR-40).
 - **FR-017**: `policies/auth/POLICY.md` MUST define GR-AUTH-001..003; a core script shared by
   backend stacks MUST fail `basic` or `api-key` on an upstream with `in-idp: true`; a test MUST
   allow only OIDC, OAuth2 or bearer security schemes in `app.openapi()`.
@@ -320,7 +320,7 @@ proof.
   `api` declares every row of the backend contract in `backend-contract:`; a core test MUST
   keep one PostgreSQL digest across the package, its workflow, core's `ci.yml` and
   `docs/tech.md`.
-- **FR-021**: The register MUST get FR-37 (the package), FR-38 (the upstream factory with no
+- **FR-021**: The register MUST get FR-39 (the package), FR-40 (the upstream factory with no
   Basic or API key inbound) and NFR-11 (conformity to the canon), all `proposed`; the roadmap
   row US-04 cites them.
 

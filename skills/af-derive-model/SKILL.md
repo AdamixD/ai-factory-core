@@ -74,9 +74,11 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
    stores nothing has no `schema.sql`).
 6. **Write `contracts/openapi.yaml`** by the contract rules; a draft the feature's plan
    puts in `specs/<feature>/contracts/` changes in the same pull request as the canon.
-   Fixed-precision decimals are `type: string` with a `pattern` (core ADR-0051), also when
-   the prototype held a number. Done when every resource of the data model the product
-   exposes has its paths and schemas.
+   Fixed-precision decimals are `type: string` with a `pattern` (core ADR-0051, GR-API-001),
+   also when the prototype held a number; an optional field is `type: [<type>, "null"]`.
+   The feature's `spec.md` names every file of `contracts/` it changes (CI `Contract`, canon
+   check, core ADR-0050). Done when every resource of the data model the product exposes has
+   its paths and schemas.
 7. **Complete and map the invariant vectors** (core FR-29):
    - every business rule `BR-NN` that maps an input to valid or invalid (a limit, a
      precision, a sum, a uniqueness within an object) has `tests/vectors/<invariant>.json`

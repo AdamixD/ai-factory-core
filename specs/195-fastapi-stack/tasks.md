@@ -16,20 +16,20 @@
 
 ## Phase 2 – contract gates
 
-- [ ] T010 `gates.py`: gate 1 with post-processing and allowlist, gate 2, gate 3 (Schemathesis from the canon), skip rule and stage P4 rule (spec US3, FR-012, FR-014; plan decisions 9, 10)
-- [ ] T011 `check_contract.py` rules 5 (canon check) and 6 (GR-API-001); `policies/api/POLICY.md`; decimal type pattern; `af-derive-model` line (spec US3, FR-013, FR-015; plan decisions 11, 13)
-- [ ] T012 Golden slice (models, baseline migration, canon, data model) through every gate, and its mutations: the four of ADR-0050, a drifted column, a second head (spec US2, SC-002, SC-005; plan decision 8)
+- [x] T010 `gates.py`: gate 1 with post-processing and allowlist, gate 2, gate 3 (Schemathesis from the canon), skip rule and stage P4 rule (spec US3, FR-012, FR-014; plan decisions 9, 10)
+- [x] T011 `check_contract.py` rules 5 (canon check) and 6 (GR-API-001); `policies/api/POLICY.md`; decimal type pattern; `af-derive-model` line (spec US3, FR-013, FR-015; plan decisions 11, 13)
+- [x] T012 Golden slice (models, baseline migration, canon, data model) through every gate, and its mutations: the four of ADR-0050, a drifted column, a second head (spec US2, SC-002, SC-005; plan decision 8)
 
 ## Phase 3 – upstreams
 
-- [ ] T013 `contracts/upstreams.yaml` schema, `check_upstreams.py` in the common `Contract` job; `policies/auth/POLICY.md` (spec US4, FR-017; plan decisions 12, 13)
-- [ ] T014 `app/core/upstream.py`, `app/integrations/`, `MockTransport` tests, inbound `securitySchemes` test, golden upstreams and mutations (spec US4, FR-016, SC-003; plan decisions 8, 12)
+- [x] T013 `contracts/upstreams.yaml` schema, `check_upstreams.py` in the common `Contract` job; `policies/auth/POLICY.md` (spec US4, FR-017; plan decisions 12, 13)
+- [x] T014 `app/core/upstream.py`, `app/integrations/`, `MockTransport` tests, inbound `securitySchemes` test, golden upstreams and mutations (spec US4, FR-016, SC-003; plan decisions 8, 12)
 
 ## Phase 4 – skill, docs, register
 
 - [ ] T015 `skills/af-fastapi/` v0 and its evals; run both arms and record the result (spec US5, FR-018, SC-004; plan decision 19)
 - [ ] T016 Upstream-drift job (spec US5; plan decision 19)
-- [ ] T017 `docs/tech.md`, `docs/structure.md`, `stacks/README.md`, `AGENTS.md` checks; FR-37, FR-38, NFR-11; roadmap row US-04 (spec FR-021; plan decision 20)
+- [ ] T017 `docs/tech.md`, `docs/structure.md`, `stacks/README.md`, `AGENTS.md` checks; FR-39, FR-40, NFR-11; roadmap row US-04 (spec FR-021; plan decision 20)
 - [ ] T018 Rebase on T-04 (#167); the coverage script passes for `fastapi` (spec SC-005)
 - [ ] T019 Run the checks of `AGENTS.md`, the template smoke for the three combinations and the mutations (spec SC-001–SC-006)
 - [ ] T020 Close R1-2 and R2-1 of #162 with plan decision 17's reason (spec Clarifications)
