@@ -26,6 +26,12 @@ What is already decided:
   outside `docs/` and `specs/` needs a new spec directory.
 - NFR-07: commit subjects follow Conventional Commits with the issue number
   (`feat: #12 …`), so the history on `develop` can be parsed.
+- ADR-0061 rule 1: a pull request in core that changes only `docs/**`,
+  `specs/**` or the root `README.md` skips `Init smoke` and `Template smoke`,
+  because the generator never reads those paths.
+- ADR-0062 ("Distribution to products"): at each release core attaches the
+  dashboard's static bundle to the GitHub Release as an asset, and the sync
+  pull request checks its SHA-256 (US-17).
 
 The release pull request's head is `develop` itself. A file written for the
 release therefore has to reach `develop` before that pull request opens.
@@ -86,6 +92,8 @@ The maintainer chose it on 2026-12-05 in the feature grilling of #198 (US-12).
   generates and that is edited by hand where needed, plus the compare links. It
   takes the lean path: NFR-08 is extended to the root `CHANGELOG.md`
   (CR-006, NFR-10), and the review line in the description reviews the notes.
+  The generator never reads `CHANGELOG.md`, so the pull request also skips
+  `Init smoke` and `Template smoke` (ADR-0061 rule 1, amended below).
 - **Release**: the pull request `develop → main` from a fixed template. Its
   description is the version's `CHANGELOG.md` section plus a checklist. It is
   merged with `merge-pr.sh --release` as today (a merge commit).
@@ -99,6 +107,13 @@ The maintainer chose it on 2026-12-05 in the feature grilling of #198 (US-12).
 
   It refuses an existing tag and never makes a lightweight tag. Without the yes,
   nothing is created.
+- **Release assets**: a release may attach files to its GitHub Release. Today
+  it attaches none; from US-17 it attaches the dashboard's static bundle
+  (ADR-0062). The release script takes the list of files to attach from the
+  start, so US-17 only adds the bundle to the list. It computes each file's
+  SHA-256 before the upload, attaches the files in the same step as the Release,
+  and checks that the digest GitHub reports for each asset equals that SHA-256.
+  A missing file stops the step before the tag is created.
 - **v0.1.0**: `CHANGELOG.md` gets `[0.1.0] - 2026-12-05`, generated up to
   `v0.1.0`. With the maintainer's yes at the release step, the GitHub Release
   `v0.1.0` gets these notes (`gh release edit`). The published tag `v0.1.0` is
@@ -109,6 +124,11 @@ The maintainer chose it on 2026-12-05 in the feature grilling of #198 (US-12).
   the root `CHANGELOG.md`, and the release-prep pull request takes the branch
   `chore/<issue>-release-vX.Y.Z` instead of `docs/<issue>-<slug>`. The rest of
   ADR-0018 and ADR-0019 stands.
+- **Amends ADR-0061**: rule 1 also lists the root `CHANGELOG.md`, so a pull
+  request that changes only `docs/**`, `specs/**`, the root `README.md` or the
+  root `CHANGELOG.md` skips `Init smoke` and `Template smoke`. T-08 (#202)
+  implements it in the workflows with the rest of ADR-0061's skip rules. The rest
+  of ADR-0061 stands.
 - **Amends constitution principle I** (MINOR, 1.2.0 → 1.3.0): the lean path covers
   `docs/` and the root `CHANGELOG.md`. The constitution lies outside `docs/`, so the
   amendment, with its Sync Impact Report, lands in US-12's full-path pull request
@@ -123,6 +143,8 @@ The maintainer chose it on 2026-12-05 in the feature grilling of #198 (US-12).
   request before anything is published.
 - Good: no bot and no token with `contents: write` in CI; every outward step
   is the maintainer's yes.
+- Good: the release script already takes assets, so the dashboard bundle
+  (US-17) needs no change to the release step.
 - Bad: two pull requests per release (prep and release).
 - Bad: a new pinned tool (a Rust binary from PyPI) in the release path.
 - Bad: one more lean-path case in `check_spec_artifacts.py` (NFR-10) and a MINOR
@@ -134,10 +156,15 @@ The maintainer chose it on 2026-12-05 in the feature grilling of #198 (US-12).
   - no tag is created without the yes;
   - an existing tag is refused;
   - the tag is annotated (`git cat-file -t` prints `tag`);
-  - the notes of the tag, the Release and the section are identical.
+  - the notes of the tag, the Release and the section are identical;
+  - each listed asset is attached with a digest equal to its local SHA-256, an
+    empty list attaches nothing, and a missing file stops the step before the
+    tag.
 - CI `Spec artefacts` accepts a pull request that changes only `CHANGELOG.md` as
   lean and rejects one that changes `CHANGELOG.md` and code without a spec
   (NFR-10).
+- The path-list test of T-08 puts the root `CHANGELOG.md` in rule 1 of
+  ADR-0061.
 - The release `v0.2.0` (T-12) runs end to end through `docs/runbooks/release.md`.
 
 ## Pros and Cons of the Options
@@ -184,8 +211,11 @@ The maintainer chose it on 2026-12-05 in the feature grilling of #198 (US-12).
 - Bad: the repository keeps no history of its releases.
 
 ## More Information
-- Related: FR-07, FR-32 and NFR-10 (CR-006), NFR-07, NFR-08; ADR-0002, ADR-0018,
-  ADR-0019, ADR-0021; US-12 (#198), T-12 (#204), T-17 (#218); Bug #217 (the
-  review comment of a release pull request).
+- Related: FR-07, FR-32 and NFR-10 (CR-006), FR-33, NFR-07, NFR-08; ADR-0002,
+  ADR-0018, ADR-0019, ADR-0021, ADR-0061, ADR-0062; US-12 (#198), US-17, T-08
+  (#202), T-12 (#204), T-17 (#218), T-19 (#223); Bug #217 (the review comment of
+  a release pull request).
+- Amended on 2026-12-06, before acceptance (#223), after ADR-0061 and ADR-0062
+  were accepted: release assets and the root `CHANGELOG.md` in ADR-0061 rule 1.
 - Keep a Changelog 1.1.0: https://keepachangelog.com/en/1.1.0/
 - SemVer 2.0.0: https://semver.org/spec/v2.0.0.html
