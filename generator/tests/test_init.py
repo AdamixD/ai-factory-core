@@ -1,4 +1,4 @@
-"""`factory init` v0 (spec 033 US1; FR-11, ADR-0022; presets and bundles: spec 045, ADR-0027)."""
+"""`factory init` v0 (spec 033 US1; FR-35, ADR-0022; presets and bundles: spec 045, ADR-0027; capabilities and glue: spec 193, ADR-0047)."""
 
 from __future__ import annotations
 
@@ -24,7 +24,6 @@ PROFILE = """\
 schema: 1
 product: {{product}}
 kind: product
-ui: {{ui}}
 stacks: {{stacks}}
 core-commit: {{core-commit}}
 """
@@ -55,11 +54,15 @@ class InitCase(RepoCase):
         self.write("stacks/common/template/docs/structure.md", "# Structure\n\nRoot layout.\n")
         self.write("stacks/py/sections/tech.md", "Python tools.\n")
         self.write("stacks/py/sections/structure.md", "Python layout.\n")
-        self.write("stacks/ui/stack.yaml", "schema: 1\ndirectory: web\nui: true\nmanaged:\n  - {from: stacks/ui/managed/ci.yml, to: .github/workflows/ui.yml}\n")
+        self.write("stacks/ui/stack.yaml", "schema: 1\ndirectory: web\nprovides: [ui]\ndev-port: 5173\nmanaged:\n  - {from: stacks/ui/managed/ci.yml, to: .github/workflows/ui.yml}\n")
         self.write("stacks/ui/template/package.json", "{}\n")
         self.write("stacks/ui/sections/tech.md", "\nUI tools.\n\n")
         self.write("stacks/ui/sections/structure.md", "UI layout.\n")
         self.write("stacks/ui/managed/ci.yml", "name: ui\n")
+        self.write("stacks/be/stack.yaml", "schema: 1\ndirectory: api\nprovides: [api]\ndev-port: 8000\n")
+        self.write("stacks/be/template/main.py", "app = 1\n")
+        self.write("stacks/be/sections/tech.md", "Backend tools.\n")
+        self.write("stacks/be/sections/structure.md", "Backend layout.\n")
         self.write("policies/errors/POLICY.md", policy("errors", "[source, contract]", [("GR-ERR-001", "MUST", "A.")]))
         self._out = tempfile.TemporaryDirectory()
         self.target = Path(self._out.name) / "ai-factory-demo"
@@ -68,8 +71,11 @@ class InitCase(RepoCase):
         self._out.cleanup()
         super().tearDown()
 
-    def run_init(self, *stacks: str, product: str = "demo", ui: str = "none", target: Path | None = None) -> list[str]:
-        return init(self.root, Request(product, ui, stacks, target or self.target, skip_speckit=True))
+    def run_init(self, *stacks: str, product: str = "demo", target: Path | None = None) -> list[str]:
+        return init(self.root, Request(product, stacks, target or self.target, skip_speckit=True))
+
+    def capabilities(self) -> dict:
+        return json.loads(self.out(".factory/capabilities.json"))
 
     def out(self, rel: str) -> str:
         return (self.target / rel).read_text(encoding="utf-8")
@@ -79,7 +85,8 @@ class CreatesProduct(InitCase):
     def test_no_stack(self) -> None:
         self.assertEqual(self.run_init(), [])
         profile = self.out(".factory/factory.yaml")
-        self.assertIn("product: demo\nkind: product\nui: none\nstacks: []\ncore-commit: unknown\n", profile)
+        self.assertIn("product: demo\nkind: product\nstacks: []\ncore-commit: unknown\n", profile)
+        self.assertEqual(self.capabilities(), {"schema": 1, "provides": [], "stacks": {}})
         self.assertEqual(self.out("AGENTS.md"), "# product\n")
         self.assertEqual(self.out(".github/workflows/ci.yml"), "name: ci\n")
         self.assertTrue(os.access(self.target / "scripts/hooks/pre-push", os.X_OK))
@@ -109,7 +116,7 @@ class CreatesProduct(InitCase):
         self.assertEqual(self.out("docs/structure.md"), "# Structure\n\nRoot layout.\n")
 
     def test_sections_appended_in_profile_order(self) -> None:
-        self.assertEqual(self.run_init("py", "ui", ui="web"), [])
+        self.assertEqual(self.run_init("py", "ui"), [])
         self.assertEqual(
             self.out("docs/tech.md"),
             "# Tech\n\nCommon part.\n\n## Stack py (`py/`)\n\nPython tools.\n\n## Stack ui (`web/`)\n\nUI tools.\n",
@@ -117,10 +124,20 @@ class CreatesProduct(InitCase):
         self.assertTrue(self.out("docs/structure.md").endswith("## Stack ui (`web/`)\n\nUI layout.\n"))
 
     def test_ui_stack_managed_files(self) -> None:
-        self.assertEqual(self.run_init("ui", ui="web"), [])
+        self.assertEqual(self.run_init("ui"), [])
         self.assertEqual(self.out(".github/workflows/ui.yml"), "name: ui\n")
         self.assertEqual(self.out("web/package.json"), "{}\n")
-        self.assertIn("ui: web", self.out(".factory/factory.yaml"))
+        self.assertNotIn("ui:", self.out(".factory/factory.yaml"))
+        self.assertEqual(self.capabilities(), {"schema": 1, "provides": ["ui"], "stacks": {"ui": ["ui"]}})
+
+    def test_backend_only(self) -> None:
+        self.assertEqual(self.run_init("be"), [])
+        self.assertEqual(self.out("api/main.py"), "app = 1\n")
+        self.assertEqual(self.capabilities(), {"schema": 1, "provides": ["api"], "stacks": {"be": ["api"]}})
+
+    def test_ui_and_backend(self) -> None:
+        self.assertEqual(self.run_init("ui", "be"), [])
+        self.assertEqual(self.capabilities(), {"schema": 1, "provides": ["ui", "api"], "stacks": {"ui": ["ui"], "be": ["api"]}})
 
     def test_existing_empty_directory_is_accepted(self) -> None:
         self.target.mkdir()
@@ -157,15 +174,35 @@ class Refuses(InitCase):
         self.write("stacks/common/template/.github/workflows/ci.yml", "template\n")
         self.assertRefused(self.run_init(), "produced by both layer common and managed")
 
-    def test_web_without_ui_stack(self) -> None:
-        self.assertRefused(self.run_init("py", ui="web"), "needs a stack with a user interface")
+    def test_old_ui_key_in_stack(self) -> None:
+        self.write("stacks/ui/stack.yaml", "schema: 1\ndirectory: web\nui: true\n")
+        self.assertRefused(self.run_init("ui"), "stacks/ui/stack.yaml: ui is replaced by provides: [ui] (ADR-0047)")
 
-    def test_ui_stack_with_ui_none(self) -> None:
-        self.assertRefused(self.run_init("ui"), "stack 'ui' is a user interface")
+    def test_unknown_capability(self) -> None:
+        self.write("stacks/ui/stack.yaml", "schema: 1\ndirectory: web\nprovides: [ui, cli]\n")
+        self.assertRefused(self.run_init("ui"), "unknown capability 'cli' in provides (known: ui, api)")
 
-    def test_ui_flag_must_be_boolean(self) -> None:
-        self.write("stacks/ui/stack.yaml", "schema: 1\ndirectory: web\nui: yes please\n")
-        self.assertRefused(self.run_init("ui", ui="web"), "ui must be true or false")
+    def test_provides_must_be_a_list(self) -> None:
+        self.write("stacks/ui/stack.yaml", "schema: 1\ndirectory: web\nprovides: ui\n")
+        self.assertRefused(self.run_init("ui"), "provides must be a list of capabilities")
+
+    def test_capability_listed_twice(self) -> None:
+        self.write("stacks/ui/stack.yaml", "schema: 1\ndirectory: web\nprovides: [ui, ui]\n")
+        self.assertRefused(self.run_init("ui"), "capability 'ui' is listed twice")
+
+    def test_api_needs_directory_api(self) -> None:
+        self.write("stacks/be/stack.yaml", "schema: 1\ndirectory: server\nprovides: [api]\n")
+        self.assertRefused(self.run_init("be"), "a package that provides api uses directory: api (ADR-0047)")
+
+    def test_two_backends(self) -> None:
+        self.write("stacks/be2/stack.yaml", "schema: 1\ndirectory: api\nprovides: [api]\n")
+        errors = self.run_init("be", "be2")
+        self.assertRefused(errors, "two packages provide `api`: 'be' and 'be2' (one backend per product, ADR-0047")
+        self.assertFalse(any("both use directory" in e for e in errors), errors)
+
+    def test_bad_dev_port(self) -> None:
+        self.write("stacks/be/stack.yaml", "schema: 1\ndirectory: api\nprovides: [api]\ndev-port: 80\n")
+        self.assertRefused(self.run_init("be"), "dev-port must be a port number from 1024 to 65535")
 
     def test_missing_section(self) -> None:
         (self.root / "stacks/py/sections/structure.md").unlink()
@@ -176,11 +213,48 @@ class Refuses(InitCase):
         self.assertRefused(self.run_init("py"), "docs/tech.md is missing")
 
     def test_stack_managed_path_collides_with_common(self) -> None:
-        self.write("stacks/ui/stack.yaml", "schema: 1\ndirectory: web\nui: true\nmanaged:\n  - {from: stacks/ui/managed/ci.yml, to: .github/workflows/ci.yml}\n")
-        self.assertRefused(self.run_init("ui", ui="web"), ".github/workflows/ci.yml: produced by both managed stacks/common/managed/ci.yml and managed stacks/ui/managed/ci.yml")
+        self.write("stacks/ui/stack.yaml", "schema: 1\ndirectory: web\nprovides: [ui]\nmanaged:\n  - {from: stacks/ui/managed/ci.yml, to: .github/workflows/ci.yml}\n")
+        self.assertRefused(self.run_init("ui"), ".github/workflows/ci.yml: produced by both managed stacks/common/managed/ci.yml and managed stacks/ui/managed/ci.yml")
 
     def test_bad_product_name(self) -> None:
         self.assertRefused(self.run_init(product="Demo App"), "product name")
+
+
+class Glue(InitCase):
+    """Glue of the common layer, switched on by capabilities (spec 193 US3, ADR-0047 rule 4)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write("stacks/common/stack.yaml", COMMON + "glue:\n  - {needs: [ui, api], template: glue/ui-api}\n")
+        self.write("stacks/common/glue/ui-api/compose.yaml",
+                   "api: {{api.directory}}:{{api.dev-port}}\nweb: {{ui.directory}}:{{ui.dev-port}}\n")
+
+    def test_written_when_every_capability_is_provided(self) -> None:
+        self.assertEqual(self.run_init("ui", "be"), [])
+        self.assertEqual(self.out("compose.yaml"), "api: api:8000\nweb: web:5173\n")
+
+    def test_not_written_when_one_is_missing(self) -> None:
+        for stacks in (("ui",), ("be",), ()):
+            with self.subTest(stacks=stacks):
+                target = self.target.parent / ("p-" + "-".join(stacks or ("none",)))
+                self.assertEqual(self.run_init(*stacks, target=target), [])
+                self.assertFalse((target / "compose.yaml").exists())
+
+    def test_undeclared_value_is_refused(self) -> None:
+        self.write("stacks/be/stack.yaml", "schema: 1\ndirectory: api\nprovides: [api]\n")
+        errors = self.run_init("ui", "be")
+        self.assertTrue(any("{{api.dev-port}} is not declared" in e for e in errors), errors)
+        self.assertFalse(self.target.exists())
+
+    def test_value_of_a_capability_not_needed_is_refused(self) -> None:
+        self.write("stacks/common/stack.yaml", COMMON + "glue:\n  - {needs: [api], template: glue/ui-api}\n")
+        errors = self.run_init("ui", "be")
+        self.assertTrue(any("{{ui.directory}} is not declared" in e for e in errors), errors)
+
+    def test_invalid_entry(self) -> None:
+        self.write("stacks/common/stack.yaml", COMMON + "glue:\n  - {needs: [db], template: glue/ui-api}\n")
+        errors = self.run_init("ui", "be")
+        self.assertTrue(any("glue entry" in e and "non-empty list of capabilities" in e for e in errors), errors)
 
 
 LOCK = {
@@ -215,8 +289,8 @@ class SpecKitLayers(InitCase):
             return
         self.commands.append(cmd[3:])  # drop `uvx --from <source>`
 
-    def init_with_speckit(self, *stacks: str, ui: str = "none") -> list[str]:
-        return init(self.root, Request("demo", ui, stacks, self.target), run=self.runner)
+    def init_with_speckit(self, *stacks: str) -> list[str]:
+        return init(self.root, Request("demo", stacks, self.target), run=self.runner)
 
     def test_install_order_without_stack(self) -> None:
         self.assertEqual(self.init_with_speckit(), [])
@@ -230,7 +304,7 @@ class SpecKitLayers(InitCase):
         self.assertEqual(json.loads(self.out(".factory/speckit.lock.json")), LOCK)
 
     def test_stack_preset_and_bundle(self) -> None:
-        self.assertEqual(self.init_with_speckit("ui", ui="web"), [])
+        self.assertEqual(self.init_with_speckit("ui"), [])
         root = str(self.root)
         self.assertIn(["specify", "preset", "add", "--dev", f"{root}/speckit/presets/ai-factory-ui", "--priority", "5"], self.commands)
         self.assertEqual(self.commands[-1], ["specify", "bundle", "install", f"{root}/speckit/bundles/ai-factory-ui", "--offline"])
@@ -251,7 +325,7 @@ class SpecKitLayers(InitCase):
         )
 
     def test_skip_speckit_writes_no_constitution(self) -> None:
-        self.assertEqual(self.run_init("ui", ui="web"), [])
+        self.assertEqual(self.run_init("ui"), [])
         self.assertFalse((self.target / ".specify").exists())
         self.assertEqual(self.commands, [])
 
@@ -310,16 +384,25 @@ class CoreSpeckitLayers(unittest.TestCase):
 class Cli(InitCase):
     def test_missing_product_without_terminal(self) -> None:
         run = subprocess.run(
-            [sys.executable, str(INIT), "--ui", "none", str(self.target)], capture_output=True, text=True, stdin=subprocess.DEVNULL
+            [sys.executable, str(INIT), str(self.target)], capture_output=True, text=True, stdin=subprocess.DEVNULL
         )
         self.assertEqual(run.returncode, 64, run.stdout + run.stderr)
         self.assertIn("missing --product", run.stdout)
         self.assertFalse(self.target.exists())
 
+    def test_ui_flag_is_gone(self) -> None:
+        run = subprocess.run(
+            [sys.executable, str(INIT), "--product", "demo", "--ui", "web", "--skip-speckit", str(self.target)],
+            capture_output=True, text=True, stdin=subprocess.DEVNULL,
+        )
+        self.assertEqual(run.returncode, 64, run.stdout + run.stderr)
+        self.assertIn("--ui is gone (ADR-0047)", run.stdout)
+        self.assertFalse(self.target.exists())
+
     def test_success_names_the_bootstrap_runbook(self) -> None:
         # spec 096 US2/3: the maintainer is sent to the runbook the product received (core ADR-0042)
         run = subprocess.run(
-            [sys.executable, str(INIT), "--product", "demo", "--ui", "none", "--skip-speckit", str(self.target)],
+            [sys.executable, str(INIT), "--product", "demo", "--skip-speckit", str(self.target)],
             capture_output=True, text=True, stdin=subprocess.DEVNULL,
         )
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)

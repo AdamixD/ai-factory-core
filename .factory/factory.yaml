@@ -3,7 +3,6 @@
 schema: 1
 product: ai-factory-core
 kind: core                # core | product
-ui: none                  # none | web (ADR-0011); core has no UI in F1
 stacks: []                # core ships stack packages, it is not built on one
 file-classes:             # core only: its own paths, from the repository root (spec 061 FR-001)
   ui:                     # selects axis `ui` of af-code-review (ADR-0037)
