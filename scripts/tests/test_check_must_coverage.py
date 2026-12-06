@@ -116,6 +116,34 @@ class MustCoverage(unittest.TestCase):
                    "    steps:\n      # GR-ERR-001\n      - name: Lint\n        run: 'true'\n")
         self.assertFails("GR-ERR-001 applies to layer web")
 
+    def test_a_commented_out_or_quoted_test_title_is_not_evidence(self) -> None:
+        for code in (
+            '// it("GR-ERR-001: an empty catch is an error", () => {});\n',
+            'run(); // it("GR-ERR-001: an empty catch is an error", () => {});\n',
+            '/*\nit("GR-ERR-001: an empty catch is an error", () => {});\n*/\n',
+            '/* it("GR-ERR-001: x", () => {}); */ const a = 1;\n',
+            "const sample = 'it(\"GR-ERR-001: x\", () => {})';\n",
+            'const sample = `\nit("GR-ERR-001: x", () => {});\n`;\n',
+            'runner.it("GR-ERR-001: x", () => {});\n',
+        ):
+            with self.subTest(code=code):
+                self.write("stacks/web/template/eslint.rules.test.ts", code)
+                self.assertFails("GR-ERR-001 applies to layer web")
+
+    def test_a_skipped_or_todo_test_is_not_evidence(self) -> None:
+        for call in ("it.skip", "test.todo", "describe.skip", "it.fails", "it.only.skip"):
+            with self.subTest(call=call):
+                self.write("stacks/web/template/eslint.rules.test.ts", f'{call}("GR-ERR-001: x", () => {{}});\n')
+                self.assertFails("GR-ERR-001 applies to layer web")
+        self.write("stacks/api/template/tests/test_logging.py",
+                   "import unittest\n\n@unittest.skip('later')\ndef test_gr_log_001_entry_is_json():\n    pass\n")
+        self.assertFails("GR-LOG-001 applies to layer api")
+
+    def test_a_title_after_a_comment_with_a_url_is_evidence(self) -> None:
+        self.write("stacks/web/template/eslint.rules.test.ts",
+                   '// see https://eslint.org/docs/rules/no-empty\nit.concurrent("GR-ERR-001: http://x \\"quoted\\"", () => {});\n')
+        self.assertIn("eslint.rules.test.ts:2", self.assertPasses())
+
     def test_a_python_docstring_or_string_is_not_evidence(self) -> None:
         self.write("stacks/api/template/tests/test_logging.py",
                    'def test_entry_is_json():\n    """GR-LOG-001"""\n    assert "GR-LOG-001"\n')

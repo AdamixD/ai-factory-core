@@ -66,7 +66,10 @@ script would fail on core and on every product without them.
    request into that branch, **When** CI runs, **Then** job `Through a pull request` passes.
 3. **Given** a commit pushed directly, **When** CI runs, **Then** the job fails citing GR-GIT-004
    and naming the commit.
-4. **Given** the first push of a new repository (no previous commit), **When** CI runs, **Then**
+4. **Given** a push that rewrites `develop` or `main` (the previous tip is not an ancestor of the
+   pushed one), **When** CI runs, **Then** the job fails citing GR-GIT-004: a rewrite is a change
+   that no pull request merged.
+5. **Given** the first push of a new repository (no previous commit), **When** CI runs, **Then**
    the job passes with a notice naming the bootstrap exception of GR-GIT-004.
 
 ### User Story 3 - Stack `react` proves the error rules by ID (Priority: P1)
@@ -100,14 +103,15 @@ script would fail on core and on every product without them.
   `MUST` rule without a check named with its ID in a layer where it applies (core, common layer,
   each stack package), and on a check that names an unknown ID.
 - **FR-002**: evidence MUST be only a CI step `name:` in the layer's workflows or a test name
-  (Python `def test_…`/`class`, TypeScript `it`/`test`/`describe` title) in the layer's tests;
-  comments MUST NOT count.
+  (Python `def test_…`/`class` without a skip decorator, the title of a TypeScript
+  `it`/`test`/`describe` call in code without `.skip`, `.todo` or `.fails`) in the layer's tests;
+  comments, strings and skipped tests MUST NOT count.
 - **FR-003**: core `ci.yml` MUST run the script and its tests (step `MUST coverage`).
 - **FR-004**: `scripts/ci/check_commits.py` MUST check the pull request branch name
   (`--head-branch`, GR-GIT-003) in core and in products.
 - **FR-005**: a new `scripts/ci/check_pushed_via_pr.py` MUST fail a push to `develop` or `main`
-  whose first-parent commits are not all merge results of pull requests into that branch
-  (GR-GIT-004), skip the first push of a repository, run in core and, managed, in products.
+  whose first-parent commits are not all merge results of pull requests into that branch, or
+  that rewrites the branch (GR-GIT-004), skip the first push of a repository, run in core and, managed, in products.
 - **FR-006**: the CI steps that already enforce GR-GIT-001 and GR-GIT-005 MUST cite the IDs.
 - **FR-007**: stack `react` MUST state `no-empty` and `preserve-caught-error` in
   `eslint.config.js` and prove them with tests named GR-ERR-001 and GR-ERR-002.

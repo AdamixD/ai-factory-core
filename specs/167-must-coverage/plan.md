@@ -25,7 +25,9 @@ IDs, stack `react` proves GR-ERR-001 and GR-ERR-002 by ID, and constitution VI s
    (one parser, unique IDs) and needs PyYAML and skills-ref through `uv run`, like the generator.
    Layers `core`, `common`, one per stack package; applicability per the spec's edge cases.
    Evidence: CI step names of the layer's workflows (for a package, the `managed:` entries copied
-   to `.github/workflows/`) and test names of the layer's tests; never comments. `--list` prints
+   to `.github/workflows/`) and test names of the layer's tests; never comments. TypeScript files
+   pass through a small scanner that blanks comments and marks string literals, so only a call in
+   code counts; `.skip`, `.todo`, `.fails` and Python skip decorators do not. `--list` prints
    the map (US-09 can reuse `coverage()` for "the checks that cite the ID").
 2. `scripts/tests/test_check_must_coverage.py`: fixture repositories (core, common, a UI and an API
    stack) and a run on core itself; skipped by the plain `unittest discover` without PyYAML,
@@ -37,6 +39,8 @@ IDs, stack `react` proves GR-ERR-001 and GR-ERR-002 by ID, and constitution VI s
    It compares the first-parent commits with the `merge_commit_sha` of recently updated merged
    pull requests into the branch, because "List pull requests associated with a commit" returns
    only open pull requests for a commit outside the default branch (a release merge on `main`).
+   A push whose previous tip is not an ancestor of the new one rewrote the branch: no pull
+   request merged that change, so it fails too.
    Managed into products through `stacks/common/stack.yaml`. A skipped job on pull request events
    is accepted by the merge train (`success|skipped|neutral`).
 5. Policies: `logging` gets `scope: provides:api` (0.2.0); GR-ERR-003/004 the note

@@ -395,7 +395,7 @@ organisation. Protection is by convention plus checks:
 | CI `Base is current` | fails a pull request whose **head** lacks the base tip (checks out the head, not the merge ref, which always contains the base) | runs only on pull request events, so a green result goes stale when the base moves |
 | `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop`; lets a push create them on a remote that lacks them (a new product's first push, `docs/runbooks/bootstrap.md` of the product template) | must be enabled per clone; bypassed by `--no-verify`; a deleted remote branch could be recreated |
 | `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code | prefix rules; a bare `git push` on `develop` is caught only by the hook |
-| CI `Through a pull request` | on a push to `develop` or `main`, `scripts/ci/check_pushed_via_pr.py` fails unless every first-parent commit is the `merge_commit_sha` of a pull request merged into that branch (the 300 most recently updated, one retry), and fails a push that rewrites the branch; the first push of a repository passes (GR-GIT-004; core and, managed, products) | detects after the push, it does not prevent it |
+| CI `Through a pull request` | on a push to `develop` or `main`, `scripts/ci/check_pushed_via_pr.py` fails unless every first-parent commit is the `merge_commit_sha` of a pull request merged into that branch (the 300 most recently updated, one retry), and fails a push that rewrites the branch (no pull request merged a rewrite); the first push of a repository passes (GR-GIT-004; core and, managed, products) | detects after the push, it does not prevent it |
 | Convention | no merge button, no "Update branch" button, no direct pushes | not enforced by GitHub: branch protection is available since the repository became public (ADR-0046) but not enabled |
 
 ## CI that skips only what a change cannot affect (ADR-0061)
@@ -497,8 +497,9 @@ reads each rule's scope: the policy's `scope:` and the rule's note
 | `common` | its policy is `always`, or its file classes are all common-layer classes (`contract`, `data`), and the scopes select a product | step names of the workflows the common layer manages into `.github/workflows/`; test names in `stacks/common/template/` |
 | `<stack>` | its policy's file classes meet the stack's or the common layer's classes and the scopes select a product with this stack (`stack:<name>`, its `provides:`; `type:<name>` selects every stack) | step names of the workflows the stack manages; test names in `stacks/<stack>/template/` |
 
-A test name is a Python `def test…` or `class` with `gr_<dom>_<nnn>` in it (any case) or the
-title of a TypeScript `it`, `test` or `describe`. A comment, a docstring or a string is not
+A test name is a Python `def test…` or `class` with `gr_<dom>_<nnn>` in it (any case) and no
+skip decorator, or the title of a TypeScript `it`, `test` or `describe` call in code, without
+`.skip`, `.todo` or `.fails`. A comment, a docstring, a string or a skipped test is not
 evidence, and the check should verify the effective tool configuration (for example
 `ESLint.calculateConfigForFile`, the ruff settings) or the behaviour. A check naming an ID that
 no policy defines fails. `--list` prints each layer, rule and the checks that cover it.
@@ -710,12 +711,13 @@ brew install uv            # or: pipx install uv
 python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_speckit_drift.py            # needs network
 python3 scripts/ci/check_speckit_drift.py --offline  # version, integrity, extension copies
-python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
+python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
 bash scripts/tests/test_merge_pr_body.sh
 uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, .claude/agents/af-*, CLAUDE.md, .factory/file-classes.json, .factory/capabilities.json
 uv run generator/factory_sync.py --check
+uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python scripts/ci/check_must_coverage.py --list   # MUST coverage (ADR-0058)
 python3 scripts/ci/check_sources.py
 python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 uv run generator/factory_init.py --product smoke "$(mktemp -d)/smoke"   # needs network

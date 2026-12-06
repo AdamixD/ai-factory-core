@@ -30,7 +30,8 @@ TYPES = ("build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "rev
 SUBJECT = re.compile(rf"^(?:{'|'.join(TYPES)})(?:\([a-z0-9][a-z0-9-]*\))?!?: #[1-9][0-9]* \S")
 EXAMPLE = "feat: #12 add router"
 BRANCH_TYPES = ("feat", "fix", "chore", "docs", "refactor", "spike", "hotfix", "sync")
-BRANCH = re.compile(rf"^(?:{'|'.join(BRANCH_TYPES)})/[1-9][0-9]*-[a-z0-9]+(?:[-.][a-z0-9]+)*$")
+SEGMENT = r"(?:[a-z0-9]+|v?[0-9]+(?:\.[0-9]+)+)"  # a kebab-case word, or a version that keeps its dots
+BRANCH = re.compile(rf"^(?:{'|'.join(BRANCH_TYPES)})/[1-9][0-9]*-{SEGMENT}(?:-{SEGMENT})*$")
 RELEASE_HEAD = "develop"
 
 

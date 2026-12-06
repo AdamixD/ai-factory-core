@@ -45,6 +45,8 @@ expect 1 "no issue number" -- --head-branch feat/formula-versions
 expect 1 "main is not a head" -- --head-branch main
 if grep -q "GR-GIT-003" "$work/out"; then pass "a branch error cites GR-GIT-003"; else fail "a branch error cites GR-GIT-003: $(cat "$work/out")"; fi
 expect 1 "valid title, bad branch" -- --title "feat: #12 add router" --head-branch Feat/12-x
+expect 1 "a dot outside a version" -- --head-branch feat/42-formula.versions
+expect 0 "a version without v keeps its dots" -- --head-branch chore/9-bump-node-26.13.0
 
 git init -q -b develop "$work/repo"
 cd "$work/repo"

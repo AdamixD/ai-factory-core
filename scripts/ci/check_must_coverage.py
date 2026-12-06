@@ -21,7 +21,8 @@ Evidence (ADR-0058): a check covers a rule when its name contains the ID –
   stack: the `managed:` entries of `stack.yaml` copied to `.github/workflows/`);
 - a test name in the layer's tests (core: `scripts/tests/`, `generator/tests/`; common layer and
   stack: `template/`): a Python `def test…` or `class` whose name holds `gr_<dom>_<nnn>`
-  (any case), or the title of a TypeScript `it`, `test` or `describe`.
+  (any case) and has no decorator with `skip`, or the title of a TypeScript `it`, `test` or
+  `describe` call in code (not in a comment or a string), without `.skip`, `.todo` or `.fails`.
 Comments are never evidence. A check naming an ID no policy defines fails (a stale citation).
 
 Usage: uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python scripts/ci/check_must_coverage.py [--root DIR] [--list]
@@ -48,8 +49,9 @@ PREFIX = "MUST coverage:"
 ID = re.compile(r"GR-[A-Z]{2,5}-\d{3}")
 PY_ID = re.compile(r"gr_([a-z]{2,5})_(\d{3})", re.IGNORECASE)
 PY_NAME = re.compile(r"^\s*(?:async\s+)?(?:def\s+(test\w*)|class\s+(\w+))")
+PY_DECORATOR = re.compile(r"^\s*@")
 TS_TITLE = re.compile(
-    r"\b(?:it|test|describe)(?:\.(?:only|skip|concurrent|sequential|todo|fails))*\s*\(\s*([\"'`])((?:\\.|(?!\1).)*)\1"
+    r"(?<![\w.$])(?:it|test|describe)(?:\.(?:concurrent|sequential))*\s*\(\s*([\"'`])((?:\\.|(?!\1).)*)\1"
 )
 TS_SUFFIXES = (".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx")
 WORKFLOWS = ".github/workflows/"
@@ -111,7 +113,7 @@ def applies(policy: Policy, scope: tuple[str, ...], layer: Layer, common: Layer)
     return not classes <= common.classes and bool(classes & (layer.classes | common.classes))
 
 
-def tracked(root: Path, base: str, suffixes: tuple[str, ...], prefix: str = "") -> list[Path]:
+def files_under(root: Path, base: str, suffixes: tuple[str, ...], prefix: str = "") -> list[Path]:
     start = root / base
     if not start.is_dir():
         return []
@@ -122,7 +124,7 @@ def tracked(root: Path, base: str, suffixes: tuple[str, ...], prefix: str = "") 
 
 
 def test_files(root: Path, base: str) -> list[Path]:
-    return tracked(root, base, (".py",), "test_") + tracked(root, base, TS_SUFFIXES)
+    return files_under(root, base, (".py",), "test_") + files_under(root, base, TS_SUFFIXES)
 
 
 def load_layers(root: Path, errors: list[str]) -> tuple[Layer, Layer, list[Layer]]:
@@ -171,22 +173,55 @@ def step_checks(root: Path, layer: Layer, errors: list[str]) -> list[Check]:
     return checks
 
 
+def ts_code(text: str) -> tuple[str, set[int]]:
+    """The text with comments blanked (newlines kept) and the offsets inside string literals."""
+    out = list(text)
+    strings: set[int] = set()
+    i, n = 0, len(text)
+    while i < n:
+        two = text[i : i + 2]
+        if two in ("//", "/*"):
+            end = text.find("\n" if two == "//" else "*/", i + 2)
+            end = n if end == -1 else (end if two == "//" else end + 2)
+            for j in range(i, end):
+                if out[j] != "\n":
+                    out[j] = " "
+            i = end
+        elif text[i] in "\"'`":
+            quote, j = text[i], i + 1
+            while j < n and text[j] != quote and not (quote != "`" and text[j] == "\n"):
+                j += 2 if text[j] == "\\" else 1
+            strings.update(range(i + 1, j))
+            i = j + 1
+        else:
+            i += 1
+    return "".join(out), strings
+
+
 def test_checks(root: Path, layer: Layer) -> list[Check]:
     checks: list[Check] = []
     for path in layer.tests:
         where = path.relative_to(root)
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            stripped = line.lstrip()
-            if path.suffix == ".py":
+        text = path.read_text(encoding="utf-8")
+        if path.suffix == ".py":
+            decorators: list[str] = []
+            for number, line in enumerate(text.splitlines(), 1):
+                if PY_DECORATOR.match(line):
+                    decorators.append(line)
+                    continue
                 match = PY_NAME.match(line)
                 name = (match.group(1) or match.group(2)) if match else ""
                 ids = [f"GR-{d.upper()}-{n}" for d, n in PY_ID.findall(name)]
-                if ids:
+                if ids and not any("skip" in d.lower() for d in decorators):
                     checks.append(Check(layer.name, f"{where}:{number}", " ".join(ids) + f" ({name})"))
-            elif not stripped.startswith(("//", "*", "/*")):
-                for match in TS_TITLE.finditer(line):
-                    if ID.search(match.group(2)):
-                        checks.append(Check(layer.name, f"{where}:{number}", match.group(2)))
+                if line.strip():
+                    decorators = []
+            continue
+        code, strings = ts_code(text)
+        for match in TS_TITLE.finditer(code):
+            if match.start() not in strings and ID.search(match.group(2)):
+                number = code.count("\n", 0, match.start()) + 1
+                checks.append(Check(layer.name, f"{where}:{number}", match.group(2)))
     return checks
 
 
