@@ -60,7 +60,7 @@ Every package that provides `api` proves in its `smoke` (ADR-0047 rule 6):
 
 | Proof | Source |
 |---|---|
-| a check citing the ID of every `MUST` rule of `policies/` for its file classes | ADR-0016 |
+| a CI step or test named with the ID of every `MUST` rule that applies to it (file classes, `provides:`; CI `MUST coverage` in core, `docs/tech.md`) | ADR-0016, ADR-0058 |
 | the contract gates | ADR-0050 |
 | a runner for the invariant vectors `tests/vectors/*.json` | ADR-0016, FR-29 |
 | the schema comparison after migrations against `docs/generated/schema.sql` | ADR-0039 |

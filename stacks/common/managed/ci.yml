@@ -60,7 +60,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Head contains the tip of the base branch
+      - name: Head contains the tip of the base branch (GR-GIT-005)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -82,11 +82,36 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Title and commits follow Conventional Commits with the issue number
+      - name: Title and commits follow Conventional Commits with the issue number (GR-GIT-001)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD"
+      - name: The branch is named <type>/<issue>-<slug> (GR-GIT-003)
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: python3 scripts/ci/check_commits.py --head-branch "$HEAD_REF"
+
+  # GR-GIT-004: on a push to develop or main, every first-parent commit is the merge result of a
+  # pull request into that branch (ai-factory-core ADR-0002); the first push of a repository is the exception.
+  through-pull-request:
+    name: Through a pull request
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Every commit pushed to develop or main came from a merged pull request (GR-GIT-004)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: python3 scripts/ci/check_pushed_via_pr.py --repo "$GITHUB_REPOSITORY" --branch "$BRANCH" --before "$BEFORE" --after "$AFTER"
 
   spec-artifacts:
     name: Spec artefacts

@@ -1,6 +1,20 @@
 <!--
 Sync Impact Report
-- Version: 1.2.0 → 1.3.0 (MINOR: the lean exception of principle I also covers the
+- Version: 1.3.0 → 1.4.0 (MINOR: principle VI says where the check of a `MUST` rule
+  lives and how it cites the rule, what blocks a merge and what "advisory" means for
+  review; ADR-0016, ADR-0058, issue #167)
+- Modified principles: VI (a `MUST` check lives in each layer where the rule applies and
+  is named with the rule ID; CI `MUST coverage`; a deterministic check blocks the merge;
+  review is never the guarantee, cites the rule and weighs a violated `MUST` as P0)
+- Templates requiring updates: none – the product constitution template
+  (`speckit/presets/ai-factory-base/templates/constitution-template.md`, principle VII)
+  was checked: a product receives its checks from core's managed layer and already
+  states that a `must` rule is enforced by a CI check; the review meaning reaches
+  products through the review skills (US-06, #185); Spec Kit templates unchanged
+- Resolved follow-up: "rules format and contracts directory (decision F0.6) will amend
+  Principle VI" – the rules format is ADR-0016 (this amendment); the contracts part is
+  principle VI "One API Canon" of the product constitution template
+- Earlier: 1.2.0 → 1.3.0 (MINOR: the lean exception of principle I also covers the
   root `CHANGELOG.md`, so the release-prep pull request takes the lean path; ADR-0060,
   NFR-10)
 - Modified principles: I (lean path: only `docs/` or the root `CHANGELOG.md`)
@@ -16,7 +30,6 @@ Sync Impact Report
 - Earlier: 1.0.0 → 1.1.0 (MINOR: lean exception in principle I, ADR-0019)
 - Templates requiring updates: none (Spec Kit templates unchanged)
 - Earlier: 0.0.0 → 1.0.0 initial ratification (principles I–VIII)
-- Follow-up: rules format and contracts directory (decision F0.6) will amend Principle VI
 -->
 # AI Factory Core Constitution
 
@@ -61,8 +74,16 @@ Claude Code and GitHub Copilot. Neither tool's format is edited directly in
 generated locations.
 
 ### VI. Guardrails Are Checks
-A guardrail with severity `must` is enforced by an automated check in CI; a rule
-that cannot be checked is guidance (`should`) and is labelled as such. Products
+A guardrail rule (`GR-<DOM>-NNN` in `policies/`) at level `MUST` is guaranteed by a
+deterministic check that lives in each layer where the rule applies – core, the
+common layer every product receives, or the stack package – and is named with the
+rule ID: a CI step or a test that verifies the effective tool configuration or the
+behaviour. A comment with the ID is not a check. CI `MUST coverage` fails on a
+`MUST` rule without such a check, and a failing check blocks the merge. A rule that
+cannot be checked is guidance (`SHOULD`) and is labelled as such. Review is never
+the guarantee of a `MUST`: a finding that matches a rule cites its ID, a violated
+`MUST` is P0 and blocks until it is fixed or the maintainer overrides it with a
+reason – this is what "advisory" means (ADR-0016, ADR-0041, ADR-0058). Products
 consume core's files as a managed layer (prefix `af-`, tracked by hashes) and
 customise only in their local layer (`.factory/local/`), which core never
 overwrites.
@@ -102,4 +123,4 @@ and bump the version: MAJOR for removed or redefined principles, MINOR for new
 principles or sections, PATCH for wording. Reviewers verify compliance on every
 pull request.
 
-**Version**: 1.3.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-06
+**Version**: 1.4.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-06
