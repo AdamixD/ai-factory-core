@@ -37,7 +37,7 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | US-14 | Dashboard v0 in core: the `dashboard.json` contract with the graph's edges, the React application (overview, plan, work in progress with collisions, registers, typed graph, my branch), the live local mode and the CI snapshot on Pages (ADR-0062) | FR-33, FR-34 | T-07 | ready | #200 | scope settled in the grilling of 2026-12-06; vault: F2.4 |
 | US-15 | Authentication and authorisation on OIDC, split into parts at its start (ADR-0045, ADR-0049) | – | US-04 | planned | #201 | vault: F2.7 |
 | T-07 | Decide CI hosting and cost for private repositories: ADR-0061, ADR-0062 and FR-33, FR-34 replacing FR-08, FR-09 | – | – | done | #135 | grilling of #135 and #200 2026-12-06; vault: F2.8 |
-| T-18 | Accept ADR-0061, ADR-0062 and FR-33, FR-34 | – | T-07 | in-progress | #221 | – |
+| T-18 | Accept ADR-0061, ADR-0062 and FR-33, FR-34 | FR-33, FR-34 | T-07 | in-progress | #221 | – |
 | T-08 | Implement the CI hosting decision: the skip rules and slimmer CI in core and in the managed product workflows (ADR-0061); the runner only when a repository turns private | – | T-07 | ready | #202 | vault: F2.13 |
 | T-09 | Skip the end-to-end work of the `react` Web job for documentation-only changes (ADR-0061 rule 3) | – | – | ready | #164 | vault: F2.13 |
 | T-10 | Bootstrap runbook: repository visibility per ADR-0046 | – | – | ready | #127 | – |
