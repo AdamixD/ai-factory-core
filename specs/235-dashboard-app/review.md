@@ -121,3 +121,20 @@ Reviewers: subagent, claude-opus-5-5
 No findings.
 
 Verdict: pass
+
+## Round 7 – 2026-12-06 – `743e68c`
+
+Escalated: Wyrażam zgodę ale czy nie lepiej kontynuować w nowej sesji bo ta już jest bardzo droga, oczywiście jeśli uważasz że to dobry pomysł
+
+Scope: narrow
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R7-1 | P2 | standards | dashboard/src/test/fixture.ts:4 | plan.md step 8 | The fixture's requirement IDs were renamed after it was built, while its source (the synthetic repository of `scripts/tests/test_factory_dashboard.py`) still uses FR-01, FR-02 and NFR-01; rebuilding it would bring back IDs core deprecates. | deferred: #249 |
+
+Verdict: pass with remarks
+
