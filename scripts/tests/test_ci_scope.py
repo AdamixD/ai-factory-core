@@ -25,7 +25,9 @@ def core(paths: list[str], event: str = PR, target: str = "develop", ref: str = 
 
 
 def product(paths: list[str], event: str = PR, target: str = "develop", ref: str = "") -> str:
-    return scope.decide_product(event, target, ref, paths)["web"]
+    decision = scope.decide_product(event, target, ref, paths)
+    assert decision["web"] == decision["api"], decision
+    return decision["web"]
 
 
 class CoreRules(unittest.TestCase):
@@ -70,7 +72,7 @@ class ProductRule(unittest.TestCase):
 
     def test_what_the_application_may_consume_runs_web(self) -> None:
         for paths in (["contracts/openapi.yaml"], ["docs/data-model.md"], ["docs/generated/schema.sql"],
-                      ["web/README.md"], ["web/src/main.tsx"], [".factory/design/UX.md"], ["docs/x.png", "web/a.ts"],
+                      ["web/README.md"], ["web/src/main.tsx"], ["api/README.md"], ["api/app/main.py"], [".factory/design/UX.md"], ["docs/x.png", "web/a.ts"],
                       ["docs/roadmap.md", "scripts/ci/check_roadmap.py"], [".github/workflows/react.yml"], []):
             with self.subTest(paths=paths):
                 self.assertEqual(product(paths), "run")
@@ -137,8 +139,10 @@ class PathLists(unittest.TestCase):
 
 REVIEWS = (ROOT / ".github/workflows/review.yml", ROOT / "stacks/common/managed/review.yml")
 WORKFLOWS = {
-    "core ci": (ROOT / ".github/workflows/ci.yml", {"init-smoke": "init", "template-smoke": "template"}),
+    "core ci": (ROOT / ".github/workflows/ci.yml", {"init-smoke": "init", "template-smoke": "template",
+                                                               "template-smoke-api": "template"}),
     "product react": (ROOT / "stacks/react/managed/ci.yml", {"web": "web"}),
+    "product fastapi": (ROOT / "stacks/fastapi/managed/fastapi.yml", {"lint": "api", "types": "api", "test": "api", "db": "api"}),
 }
 
 

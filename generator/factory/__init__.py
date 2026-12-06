@@ -21,7 +21,7 @@ from .skills import IGNORED, Skill, load_skills
 from .targets import targets
 
 CAPABILITIES_JSON = ".factory/capabilities.json"
-SKIPPED = IGNORED | {"node_modules", "dist", "test-results", "playwright-report"}  # build output, never distributed
+SKIPPED = IGNORED | {"node_modules", "dist", "test-results", "playwright-report", ".venv", ".mypy_cache", ".ruff_cache", ".pytest_cache", ".hypothesis", ".import_linter_cache"}  # build output, never distributed
 LEGACY_UI = re.compile(r"^ui:.*(?:\n|$)", re.MULTILINE)  # the profile's old `ui:` (ADR-0047 rule 1); nested keys stay
 
 

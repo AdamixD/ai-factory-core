@@ -1,0 +1,37 @@
+# Stack package `fastapi` (ADR-0024, ADR-0047, ADR-0048): a backend in `api/`.
+# `template/` is copied once to `api/`; `sections/` are appended to the product's
+# docs/tech.md and docs/structure.md; `managed:` files are copied by init until product
+# sync owns them (F2.3); `smoke:` runs in `api/` (core CI `Template smoke`; the product
+# workflow `fastapi.yml` runs the same tools). `backend-contract:` names, for each proof of
+# the backend contract (stacks/README.md, ADR-0047 rule 6), the file of this package that
+# gives it; a proof not given yet is {pending: "#<issue>"}.
+schema: 1
+directory: api
+provides: [api]       # capabilities (ADR-0047): api gives the Contract stage and one backend
+dev-port: 8000
+file-classes:
+  source: ["app/**", "migrations/**", "scripts/**", "tests/**"]
+managed:
+  - {from: stacks/fastapi/managed/fastapi.yml, to: .github/workflows/fastapi.yml}
+  - {from: stacks/fastapi/managed/compose.yaml, to: api/compose.yaml}
+smoke:
+  - uv sync --locked
+  - uv run ruff check --ignore-noqa .
+  - uv run ruff format --check .
+  - uv run mypy
+  - uv run lint-imports
+  - uv run python -m scripts.check_licenses
+  - test -f .env || cp .env.example .env
+  - docker compose -f compose.yaml up -d --wait db
+  - uv run pytest
+  - uv run python -m scripts.db_checks
+  - docker compose -f compose.yaml down --volumes
+backend-contract:
+  must-checks: template/tests/rules/README.md
+  contract-gates: {pending: "#195"}   # phase 2 of spec 195
+  vectors: {pending: "#196"}
+  schema-comparison: template/scripts/schema_compare.py
+  log-format: template/tests/rules/test_logging_rules.py
+  upstream-factory: {pending: "#195"}   # phase 3 of spec 195
+  auth-extension-point: template/app/core/auth.py
+  compose-db: managed/compose.yaml

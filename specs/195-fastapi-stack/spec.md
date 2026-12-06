@@ -68,7 +68,15 @@ ADR-0052 and ADR-0055; checks named by rule ID per ADR-0016 and ADR-0058. Pilot 
 - Q: The issue names sync psycopg 3, whose licence (LGPL-3.0-only) is outside ADR-0024's
   runtime allowlist. Which driver? → A: pg8000 (BSD-3-Clause, sync, a SQLAlchemy 2.1 dialect).
   Application code never imports the driver (only `app/core/db.py` builds the URL), so a later
-  switch to psycopg is the URL and the dependency. No change to ADR-0024.
+  switch to psycopg is the URL and the dependency. ADR-0024 would allow psycopg as a
+  per-version exception with evidence; the maintainer kept pg8000 (a runtime without copyleft
+  beyond certifi's unmodified CA bundle, which is such an exception). No change to ADR-0024.
+- Q: Starlette 1.10 (FastAPI 0.165) deprecates `httpx` in its `TestClient` for `httpx2`, the
+  Pydantic team's continuation of httpx (BSD-3-Clause, the same API: `Client`, `BasicAuth`,
+  `Auth`, `MockTransport`, `Timeout`, event hooks; `truststore` instead of `certifi`). ADR-0049
+  names httpx. Which client? → A: `httpx2` everywhere (the upstream factory, tests,
+  `MockTransport`); ADR-0049's httpx is read as the httpx API; plain `httpx` is banned by
+  ruff. No new ADR.
 - Verified (2026-12-06, ruff 0.17.6): `TID251` catches `from os import environ`,
   `os.environ[...]` and `security.HTTPBasic` through a module alias; `--ignore-noqa` also
   ignores a file-level `# ruff: noqa`.
@@ -180,7 +188,7 @@ and get a client from the upstream factory with `basic` or `api-key` authenticat
 
 **Why this priority**: ADR-0049; report-service integrates such systems.
 
-**Independent Test**: template tests on `httpx.MockTransport` and the list script's fixtures.
+**Independent Test**: template tests on `httpx2.MockTransport` and the list script's fixtures.
 
 **Acceptance Scenarios**:
 
@@ -191,7 +199,7 @@ and get a client from the upstream factory with `basic` or `api-key` authenticat
 3. **Given** `HTTPBasic` or `APIKeyHeader` in application code, **When** lint runs, **Then** it
    fails; **Given** a security scheme other than OIDC, OAuth2 or bearer in `app.openapi()`,
    **When** the tests run, **Then** they fail.
-4. **Given** `httpx` imported outside the factory and `app/integrations/**`, **When**
+4. **Given** `httpx2` imported outside the factory and `app/integrations/**`, **When**
    import-linter runs, **Then** it fails.
 
 ---
@@ -264,7 +272,7 @@ proof.
   `asyncer` and the Basic and API-key classes of `fastapi.security`.
 - **FR-004**: mypy strict MUST be the type gate; a pinned `ty` runs as a non-blocking job.
 - **FR-005**: import-linter MUST enforce the layers router → service → repository, no database
-  imports in routers, and `httpx` only in the upstream factory and `app/integrations/**`.
+  imports in routers, and `httpx2` only in the upstream factory and `app/integrations/**`.
 - **FR-006**: A licence check MUST fail on a dependency outside ADR-0024's allowlist.
 - **FR-007**: Each `MUST` rule that applies to the package's file classes MUST have a CI step
   or test named with its ID that verifies the effective configuration or the behaviour
@@ -298,7 +306,7 @@ proof.
 - **FR-016**: `app/core/upstream.py` and `app/integrations/<upstream>/` MUST implement the
   `basic` and `api-key` modes of ADR-0049 from `Settings` (`SecretStr`, mandatory timeouts,
   `traceparent`, HTTPS outside development hosts), read the list `contracts/upstreams.yaml`
-  validated by a core JSON schema, and be tested on `httpx.MockTransport` (FR-38).
+  validated by a core JSON schema, and be tested on `httpx2.MockTransport` (FR-38).
 - **FR-017**: `policies/auth/POLICY.md` MUST define GR-AUTH-001..003; a core script shared by
   backend stacks MUST fail `basic` or `api-key` on an upstream with `in-idp: true`; a test MUST
   allow only OIDC, OAuth2 or bearer security schemes in `app.openapi()`.

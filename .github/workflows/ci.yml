@@ -438,6 +438,22 @@ jobs:
           assert not bad, bad
           print(f"ui.lock.json: {len(owned)} files match")
           PY
+      - name: factory init with the fastapi stack installs its preset and bundle (FR-02, FR-37, ADR-0027)
+        if: needs.scope.outputs.init != 'skip'
+        run: uv run generator/factory_init.py --product smoke-api --stack fastapi "$RUNNER_TEMP/ai-factory-smoke-api"
+      - name: The fastapi product resolves the stack sections, records both bundles and has its managed files
+        if: needs.scope.outputs.init != 'skip'
+        working-directory: ${{ runner.temp }}/ai-factory-smoke-api
+        env:
+          SPECKIT_PYTHON_EXECUTABLE: scripts/speckit-python
+        run: |
+          .specify/scripts/bash/resolve-template.sh plan-template --json | grep -qF 'Stack fastapi'
+          .specify/scripts/bash/resolve-template.sh tasks-template --json | grep -qF 'Stack fastapi: tasks per user story'
+          grep -q '"bundle_id": "ai-factory-fastapi"' .specify/bundle-records.json
+          test -f api/compose.yaml && grep -q 'name: API database' .github/workflows/fastapi.yml
+          python3 scripts/ci/ci_scope.py paths --profile product --event push | grep -qx 'api=run'
+          python3 -c 'import json; c = json.load(open(".factory/capabilities.json")); assert c["provides"] == ["api"], c'
+          test ! -e web && test ! -e .factory/ui.lock.json
 
   template-smoke:
     name: Template smoke
@@ -548,6 +564,39 @@ jobs:
           path: ${{ runner.temp }}/react-smoke/web/e2e/__screenshots__
           retention-days: 7
           if-no-files-found: error
+
+  template-smoke-api:
+    name: Template smoke (fastapi)
+    needs: scope
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The combinations products use (ADR-0047 rule 8): report-service and blade-maker.
+        stacks: ["fastapi", "react fastapi"]
+    steps:
+      - name: Skipped by ADR-0061
+        if: needs.scope.outputs.template == 'skip'
+        env:
+          REASON: ${{ needs.scope.outputs.reason }}
+        run: echo "::notice title=Template smoke (fastapi) skipped::$REASON"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.scope.outputs.template != 'skip'
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: needs.scope.outputs.template != 'skip'
+        with:
+          enable-cache: false   # dependencies are pinned in `uv run --with` and the template's uv.lock
+      - name: factory init with the stacks (FR-35, FR-37; Spec Kit is covered by Init smoke)
+        if: needs.scope.outputs.template != 'skip'
+        env:
+          STACKS: ${{ matrix.stacks }}
+        run: |
+          set --
+          for stack in $STACKS; do set -- "$@" --stack "$stack"; done
+          uv run generator/factory_init.py --product smoke "$@" --skip-speckit "$RUNNER_TEMP/api-smoke"
+      - name: The fastapi stack's smoke commands pass in api/ (lint, types, layers, licences, MUST checks, PostgreSQL 16, database checks; ADR-0047 rule 6)
+        if: needs.scope.outputs.template != 'skip'
+        run: uv run generator/stack_smoke.py --stack fastapi "$RUNNER_TEMP/api-smoke"
 
   shell-scripts:
     name: Shell scripts

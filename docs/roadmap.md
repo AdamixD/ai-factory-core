@@ -19,7 +19,7 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | US-02 | Stacks as building blocks in the generator: the profile derived from `stacks:`, `provides:`, the common glue (ADR-0047) | FR-35, FR-36 | – | done | #193 | vault: F2.9 |
 | US-03 | Add a stack to an existing product: `stacks:`, its directory, workflow and common glue, `factory.lock` | FR-35 | US-02, US-04 | planned | #194 | vault: F2.12 |
 | T-04 | MUST coverage evidence per stack and the amendment of constitution principle VI (ADR-0058) | – | – | done | #167 | vault: F2.1a; logging scoped to `provides:api`, checks for GR-GIT-003 and GR-GIT-004 (maintainer 2026-12-06) |
-| US-04 | Stack package `fastapi` without domain: template, sections, managed workflow, data layer, contract gates (ADR-0048, ADR-0050, ADR-0055) | FR-02 | US-02, T-04 | planned | #195 | vault: F2.1a |
+| US-04 | Stack package `fastapi` without domain: template, sections, managed workflow, data layer, contract gates (ADR-0048, ADR-0050, ADR-0055) | FR-02 | US-02, T-04 | in-progress | #195 | vault: F2.1a |
 | US-05 | Stack `fastapi` after P3: invariant vectors in pytest, decimal type, generated web client, common glue for `[react, fastapi]` | FR-29 | US-04 | planned | #196 | vault: F2.1b |
 | US-06 | Review cites and weighs `GR-` guardrail rules (ADR-0058) | FR-30 | – | ready | #185 | vault: F1.21 |
 | US-08 | Per-rule scope of guardrail rules in the generator (ADR-0058) | FR-03 | – | ready | #186 | vault: F1.21 |

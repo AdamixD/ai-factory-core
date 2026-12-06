@@ -56,17 +56,21 @@ Rules:
 
 ## The backend contract
 
-Every package that provides `api` proves in its `smoke` (ADR-0047 rule 6):
+Every package that provides `api` proves in its `smoke` (ADR-0047 rule 6) and declares in
+`stack.yaml` under `backend-contract:` the file of the package that gives each proof (a path
+relative to the package), or `{pending: "#<issue>"}` while an open item adds it. The generator
+test `test_backend_contract.py` fails a package that lacks a key or names a missing file.
 
-| Proof | Source |
-|---|---|
-| a CI step or test named with the ID of every `MUST` rule that applies to it (file classes, `provides:`; CI `MUST coverage` in core, `docs/tech.md`) | ADR-0016, ADR-0058 |
-| the contract gates | ADR-0050 |
-| a runner for the invariant vectors `tests/vectors/*.json` | ADR-0016, FR-29 |
-| the schema comparison after migrations against `docs/generated/schema.sql` | ADR-0039 |
-| log entries in the format of `policies/logging/log-entry.schema.json` | ADR-0047 |
-| the upstream client factory | ADR-0049 |
-| an authentication extension point | ADR-0045 |
+| Key | Proof | Source |
+|---|---|---|
+| `must-checks` | a CI step or test named with the ID of every `MUST` rule that applies to it (file classes, `provides:`; CI `MUST coverage` in core, `docs/tech.md`) | ADR-0016, ADR-0058 |
+| `contract-gates` | the contract gates | ADR-0050 |
+| `vectors` | a runner for the invariant vectors `tests/vectors/*.json` | ADR-0016, FR-29 |
+| `schema-comparison` | the schema comparison after migrations against `docs/generated/schema.sql` | ADR-0039 |
+| `log-format` | log entries in the format of `policies/logging/log-entry.schema.json` | ADR-0047 |
+| `upstream-factory` | the upstream client factory | ADR-0049 |
+| `auth-extension-point` | an authentication extension point | ADR-0045 |
+| `compose-db` | a managed `<directory>/compose.yaml` with the service `db` (PostgreSQL pinned by digest), which the `[ui, api]` glue includes | ADR-0055, spec 195 |
 
 A new backend joins by meeting this table, without changes to other packages, the process
 or the stage skills. Interchangeability is proven only once a second backend exists.

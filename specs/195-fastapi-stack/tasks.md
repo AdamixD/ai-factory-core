@@ -4,21 +4,21 @@
 
 ## Phase 1 – package, quality gates, data layer
 
-- [ ] T001 Roadmap: US-04 in progress (plan decision 20)
-- [ ] T002 Generator: `backend-contract:` in `stack.yaml` (validated for packages providing `api`), managed files inside the package directory; `test_backend_contract.py` against the table in `stacks/README.md` (spec US6, FR-020; plan decisions 2, 15)
-- [ ] T003 `stacks/fastapi/stack.yaml`, `template/` skeleton: `pyproject.toml`, `uv.lock`, `.python-version`, `app/main.py`, `/health`, `/v1` (spec US1, FR-001, FR-002; plan decisions 1, 2)
-- [ ] T004 `app/core/`: settings, JSON logs with `trace_id` and redaction, problems, telemetry, db, auth extension point, source adapters; tests (spec US1, FR-002, FR-011; plan decision 3)
-- [ ] T005 ruff, mypy, ty, import-linter, licence check; rule tests and fixtures for GR-ERR-001..004, GR-LOG-001..003, GR-SEC-001..002 (spec US1, FR-003–FR-007; plan decisions 4–6)
-- [ ] T006 Data layer: managed `compose.yaml`, test database fixture, no-SQLite test, Alembic, `baseline_migration.py`, `schema_compare.py`, narrowing check (spec US2, FR-009–FR-011; plan decision 7)
-- [ ] T007 Managed `fastapi.yml` and the package's smoke (spec FR-008; plan decision 14)
-- [ ] T008 Golden slice, data part, and its mutations; core `Template smoke` matrix `[react]`, `[fastapi]`, `[react, fastapi]`; PostgreSQL digest test (spec US2, FR-020; plan decisions 8, 14, 16)
-- [ ] T009 `sections/`, Spec Kit preset and bundle `ai-factory-fastapi` (spec US5, FR-019; plan decision 18)
+- [x] T001 Roadmap: US-04 in progress (plan decision 20)
+- [x] T002 Generator: `backend-contract:` in `stack.yaml` (validated for packages providing `api`), managed files inside the package directory; `test_backend_contract.py` against the table in `stacks/README.md` (spec US6, FR-020; plan decisions 2, 15)
+- [x] T003 `stacks/fastapi/stack.yaml`, `template/` skeleton: `pyproject.toml`, `uv.lock`, `.python-version`, `app/main.py`, `/health`, `/v1` (spec US1, FR-001, FR-002; plan decisions 1, 2)
+- [x] T004 `app/core/`: settings, JSON logs with `trace_id` and redaction, problems, telemetry, db, auth extension point, source adapters; tests (spec US1, FR-002, FR-011; plan decision 3)
+- [x] T005 ruff, mypy, ty, import-linter, licence check; rule tests and fixtures for GR-ERR-001..004, GR-LOG-001..003, GR-SEC-001..002 (spec US1, FR-003–FR-007; plan decisions 4–6)
+- [x] T006 Data layer: managed `compose.yaml`, test database fixture, no-SQLite test, Alembic, `baseline_migration.py`, `schema_compare.py`, narrowing check (spec US2, FR-009–FR-011; plan decision 7)
+- [x] T007 Managed `fastapi.yml` and the package's smoke (spec FR-008; plan decision 14)
+- [x] T008 Core `Template smoke (fastapi)` for `[fastapi]` and `[react, fastapi]`, Init smoke of the preset and bundle; PostgreSQL digest and log schema tests; the golden slice moves to T012 (data and contract parts share its models) (spec FR-020; plan decisions 14, 16)
+- [x] T009 `sections/`, Spec Kit preset and bundle `ai-factory-fastapi` (spec US5, FR-019; plan decision 18)
 
 ## Phase 2 – contract gates
 
 - [ ] T010 `gates.py`: gate 1 with post-processing and allowlist, gate 2, gate 3 (Schemathesis from the canon), skip rule and stage P4 rule (spec US3, FR-012, FR-014; plan decisions 9, 10)
 - [ ] T011 `check_contract.py` rules 5 (canon check) and 6 (GR-API-001); `policies/api/POLICY.md`; decimal type pattern; `af-derive-model` line (spec US3, FR-013, FR-015; plan decisions 11, 13)
-- [ ] T012 Golden slice, contract part, and the four ADR-0050 mutations (spec SC-002; plan decision 8)
+- [ ] T012 Golden slice (models, baseline migration, canon, data model) through every gate, and its mutations: the four of ADR-0050, a drifted column, a second head (spec US2, SC-002, SC-005; plan decision 8)
 
 ## Phase 3 – upstreams
 

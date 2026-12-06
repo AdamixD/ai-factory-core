@@ -30,6 +30,9 @@ from .catalogue import INDEX, LOCK as UI_LOCK, OWNED, load_catalogue, render_ind
 from .profile import API, CAPABILITIES, COMMON, STACKS, StackOptions, load_stack, one_backend, read_yaml, stack_options
 from .skills import IGNORED
 
+# Local tool output of a Python template, never copied (stack `fastapi`, spec 195).
+NOT_COPIED = IGNORED | {".venv", ".mypy_cache", ".ruff_cache", ".pytest_cache", ".hypothesis", ".import_linter_cache"}
+
 PRODUCT = re.compile(r"[a-z][a-z0-9-]*")
 GLUE_VALUE = re.compile(r"\{\{([a-z][a-z0-9-]*)\.([a-z][a-z0-9-]*)\}\}")  # {{<capability>.<key>}} in glue files
 PROFILE = ".factory/factory.yaml"
@@ -81,7 +84,7 @@ def layer_files(directory: Path) -> dict[str, Path]:
     return {
         path.relative_to(directory).as_posix(): path
         for path in sorted(directory.rglob("*"))
-        if path.is_file() and not IGNORED.intersection(path.relative_to(directory).parts)
+        if path.is_file() and not NOT_COPIED.intersection(path.relative_to(directory).parts)
     }
 
 

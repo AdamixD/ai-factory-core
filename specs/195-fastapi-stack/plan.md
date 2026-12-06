@@ -28,7 +28,7 @@ gate fails. One pull request, four phases (spec clarification "How is the work s
   | SQLAlchemy | 2.1.10 | MIT | runtime (2.1.9 in the issue) |
   | Alembic | 1.20.1 | MIT | runtime |
   | pg8000 | 1.31.8 | BSD-3-Clause | runtime driver (replaces psycopg 3, LGPL-3.0-only) |
-  | httpx | 0.29.0 | BSD-3-Clause | runtime (upstream factory) |
+  | httpx2 | 2.18.0 | BSD-3-Clause | runtime (upstream factory, `TestClient`; replaces httpx, deprecated by Starlette 1.10) |
   | uvicorn | 0.55.0 | BSD-3-Clause | runtime |
   | opentelemetry-instrumentation-fastapi | 0.67b1 | Apache-2.0 | runtime, opt-in |
   | ruff | 0.17.6 | MIT | dev |
@@ -117,7 +117,7 @@ gate fails. One pull request, four phases (spec clarification "How is the work s
    mypy `strict = true` with the Pydantic plugin; `ty check` in a separate, non-blocking job.
    import-linter contracts: `layers` (`router` → `service` → `repository` per domain package),
    `forbidden` (`app.*.router` must not import `sqlalchemy`, `app.core.db`, `*.repository`,
-   `*.models`), `forbidden` (`httpx` only in `app.core.upstream` and `app.integrations`).
+   `*.models`), `forbidden` (`httpx2` only in `app.core.upstream` and `app.integrations`; plain `httpx` banned).
 5. **Checks named by rule ID** (ADR-0058: a CI step or a test named with the ID that verifies
    the effective configuration or the behaviour). Tests in `api/tests/rules/test_<domain>.py`,
    each `test_GR_<DOM>_<NNN>_<what>`, with an invalid and a valid fixture under
@@ -136,7 +136,7 @@ gate fails. One pull request, four phases (spec clarification "How is the work s
    | GR-SEC-001 | ruff `TID251` `os.environ` effective (settings module the only exception); gitleaks stays in common `Secrets` |
    | GR-SEC-002 | test: `api/.gitignore` ignores `.env*` except `.env.example`; common `check_env_files.py` stays |
    | GR-API-001 | `check_contract.py` rule (decision 11) and a test of the decimal type pattern |
-   | GR-AUTH-001 | import-linter contract on `httpx`; ruff `TID251` on `requests`, `urllib.request` |
+   | GR-AUTH-001 | import-linter contract on `httpx2` and `httpx`; ruff `TID251` on `requests`, `urllib.request` |
    | GR-AUTH-002 | `scripts/ci/check_upstreams.py` (decision 12) on the fixtures |
    | GR-AUTH-003 | ruff `TID251` on the Basic and API-key classes; test of `securitySchemes` in `app.openapi()` |
 
@@ -210,8 +210,8 @@ gate fails. One pull request, four phases (spec clarification "How is the work s
     `uvx` like `check_contract.py`) fails a schema error, `basic`/`api-key` with `in-idp: true`
     (GR-AUTH-002), a query key without a reason, and a secret value instead of a name; it runs
     in the common `Contract` job when the file exists. `app/core/upstream.py` builds one
-    `httpx.Client` per upstream from `Settings` and the list: `httpx.BasicAuth`, an
-    `ApiKeyAuth(httpx.Auth)`, a mandatory `httpx.Timeout`, an event hook that propagates
+    `httpx.Client` per upstream from `Settings` and the list: `httpx2.BasicAuth`, an
+    `ApiKeyAuth(httpx2.Auth)`, a mandatory `httpx2.Timeout`, an event hook that propagates
     `traceparent`, HTTPS required unless the host is `localhost`, `127.0.0.1` or a
     `*.localhost` name, and a log of each call without secrets. OIDC modes raise
     "not available until US-15".
