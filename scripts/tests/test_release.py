@@ -453,7 +453,7 @@ class Publish(PublishCase):
         real_git = shutil.which("git")
         wrapper = self.tmp / "bin" / "git"  # first on PATH: refuses `git tag -d`, passes everything else through
         wrapper.write_text(f'#!/bin/sh\ncase "$1 $2" in "tag -d") echo "cannot lock ref" >&2; exit 1;; esac\n'
-                           f'exec {real_git} "$@"\n')
+                           f'exec "{real_git}" "$@"\n')
         wrapper.chmod(0o755)
         result = self.publish("--yes")
         self.assertEqual(result.returncode, 2)
