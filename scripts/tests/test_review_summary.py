@@ -159,6 +159,23 @@ class ReviewSummary(Repo):
         self.assertIn("Moved to bugs: #31 (R1-1)", blocked)
         self.assertNotIn("approved", text.lower())
 
+    def test_exempt_sync_pull_request(self) -> None:
+        """ADR-0064: an exempt sync pull request has no review round; another sync/ head is rendered as usual."""
+        self.git("switch", "-q", "-c", "sync/57-core-v0.2.0", "develop")
+        self.write(".factory/manifest.json", json.dumps({"schema": 1, "core": {"tag": "v0.2.0", "commit": "0" * 40},
+                                                         "files": {"scripts/ci/check_commits.py": "a" * 64}}) + "\n")
+        self.write(".factory/factory.lock", json.dumps({"schema": 1, "core": {
+            "repository": "o/ai-factory-core", "tag": "v0.2.0", "commit": "0" * 40}}) + "\n")
+        self.write("scripts/ci/check_commits.py", "v2\n")
+        self.commit("chore: #57 sync ai-factory-core v0.2.0")
+        text = self.summary("success", None, "--head-branch", "sync/57-core-v0.2.0")
+        self.assertEqual(text, "<!-- af-review -->\n### AI review (advisory)\n\n"
+                               "Sync pull request from core: review not required (ADR-0064).\n\n"
+                               "_The AI review is advisory (ADR-0010, ADR-0041): it judges what CI cannot check; "
+                               "the maintainer decides the merge._\n")
+        other = self.summary("success", None, "--head-branch", "sync/57-x")
+        self.assertIn("no review line yet", other)
+
     def test_release_pull_request_into_main(self) -> None:
         """Bug #217 (FR-30): a pull request into main has no review round of its own."""
         self.full()

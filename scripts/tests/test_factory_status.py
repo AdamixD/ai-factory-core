@@ -824,6 +824,14 @@ class OtherBranches(Base):
         state = self.state()
         self.assertEqual((state["step"], self.runs(state)), ("spike", ["af-adr", "af-requirements"]))
 
+    def test_sync_branch(self) -> None:
+        """spec 199 plan B.5: the branch of a sync pull request from core (ADR-0064)."""
+        self.p1()
+        self.feature_branch("sync/57-core-v0.2.0")
+        state = self.state()
+        self.assertEqual({k: state["branch"][k] for k in ("type", "issue", "base")}, {"type": "sync", "issue": 57, "base": "develop"})
+        self.assertEqual((state["step"], self.runs(state)), ("sync", ["af-merge"]))
+
     def test_hotfix_base_is_main(self) -> None:
         self.p1()
         self.git("branch", "main")

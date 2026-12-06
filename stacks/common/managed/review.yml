@@ -83,8 +83,9 @@ jobs:
       - name: Sticky comment "AI review (advisory)" from the record
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GATE: ${{ needs.review-record.result }}
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/ci/review_summary.py --base "origin/$BASE_REF" --target-branch "$BASE_REF" --gate "$GATE" --post --pr "$PR_NUMBER"
+        run: python3 scripts/ci/review_summary.py --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF" --gate "$GATE" --post --pr "$PR_NUMBER"

@@ -35,6 +35,7 @@ managed:
   - {from: stacks/common/managed/upstreams.schema.json, to: .factory/schemas/upstreams.schema.json}
   - {from: scripts/data_model_ddl.py, to: scripts/data_model_ddl.py}
   - {from: scripts/ci/check_review_record.py, to: scripts/ci/check_review_record.py}
+  - {from: scripts/ci/sync_exemption.py, to: scripts/ci/sync_exemption.py}
   - {from: scripts/ci/review_summary.py, to: scripts/ci/review_summary.py}
   - {from: scripts/squash_body.py, to: scripts/squash_body.py}
   - {from: scripts/factory_status.py, to: scripts/factory_status.py}

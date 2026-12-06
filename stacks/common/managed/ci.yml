@@ -128,6 +128,66 @@ jobs:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: python3 scripts/ci/check_spec_artifacts.py --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
 
+  # Core sync (ai-factory-core FR-07, ADR-0021, ADR-0064): the managed files, the catalogue, the
+  # generated files, the AGENTS.md block and the Spec Kit layers are what core's factory sync
+  # writes at the tag of .factory/factory.lock. Public core is checked out at that tag (no token,
+  # ADR-0046) and regenerates them in --check mode. Required: the sync exemption of Spec artefacts,
+  # Review record and Catalogue is safe only together with this job.
+  core-sync:
+    name: Core sync
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0   # the merge base of a pull request
+      # No lock or `tag: null` (made from an unreleased core): pass with a notice until the first
+      # sync. A pull request takes the core repository from the lock at its merge base, so it
+      # cannot point the check at another core.
+      - name: Read the core release from .factory/factory.lock
+        id: lock
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          lock=.factory/factory.lock
+          field() { python3 -c 'import json, sys; c = json.load(sys.stdin)["core"]; print(c[sys.argv[1]] or "")' "$1"; }
+          tag=""
+          if [ -f "$lock" ]; then tag="$(field tag < "$lock")"; fi   # an invalid lock fails here
+          if [ -z "$tag" ]; then
+            echo "::notice title=Core sync::not synced yet (no $lock or no release tag in it; the first sync from a core release writes it)"
+            echo "synced=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          repository="$(field repository < "$lock")"
+          if [ "$EVENT" = pull_request ]; then
+            base="$(git merge-base "origin/$BASE_REF" HEAD)"
+            if git cat-file -e "$base:$lock" 2>/dev/null && from_base="$(git show "$base:$lock" | field repository)" && [ -n "$from_base" ]; then
+              repository="$from_base"
+            fi
+          fi
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || ! [[ "$repository" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || [[ "$repository" == *..* ]]; then
+            echo "::error title=Core sync::$lock names repository '$repository' and tag '$tag'; expected <owner>/<name> and vX.Y.Z"
+            exit 1
+          fi
+          { echo "synced=true"; echo "repository=$repository"; echo "tag=$tag"; } >> "$GITHUB_OUTPUT"
+          echo "Core sync: $repository at $tag"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.lock.outputs.synced == 'true'
+        with:
+          repository: ${{ steps.lock.outputs.repository }}
+          ref: refs/tags/${{ steps.lock.outputs.tag }}
+          path: .ai-factory-core
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: steps.lock.outputs.synced == 'true'
+        with:
+          enable-cache: false   # dependencies are pinned in `uv run --with`; no lock file to key a cache
+      - name: The product matches ai-factory-core at the locked tag (factory sync --check)
+        if: steps.lock.outputs.synced == 'true'
+        run: uv run .ai-factory-core/generator/factory_sync.py --root .ai-factory-core --product . --check
+
   sources:
     name: Sources
     runs-on: ubuntu-latest

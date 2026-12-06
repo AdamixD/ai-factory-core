@@ -33,8 +33,10 @@ whose SHA is on the branch and followed only by merge commits and commits of the
 the third needs `Scope: narrow`, and round 4 and every round after the fifth an `Escalated:` line;
 a findings table in the description, whatever the verdict, cites only known `GR-` IDs (ADR-0058).
 
-Pull requests into another branch (main) are skipped, as in the spec artefacts check, and a
-sync/ head is checked like any other (core ADR-0042).
+Pull requests into another branch (main) are skipped, as in the spec artefacts check. A sync
+pull request from core is skipped when scripts/ci/sync_exemption.py finds it exempt (ADR-0064;
+the required job `Core sync` checks its content); any other sync/ head is checked like any
+other (core ADR-0042).
 
 Usage: check_review_record.py --base REV [--head REV] [--target-branch NAME] [--head-branch NAME]
 Exit code 0 = ok, 1 = problems found, 2 = usage or git error. Standard library only.
@@ -50,6 +52,10 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sync_exemption  # noqa: E402
 
 CHECKED_TARGET = "develop"
 PREFIX = "Review record:"
@@ -508,6 +514,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{PREFIX} skipped (target {args.target_branch})")
         return 0
     try:
+        exempt, _ = sync_exemption.exemption(args.base, args.head, args.head_branch)
+        if exempt:
+            print(f"{PREFIX} skipped (sync pull request from core, ADR-0064)")
+            return 0
         merge_base = git("merge-base", args.base, args.head).strip()
         directories = new_spec_dirs(merge_base, args.head)
         if directories:
