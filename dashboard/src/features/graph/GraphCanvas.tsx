@@ -158,6 +158,27 @@ function framed(cy: cytoscape.Core, selected: string) {
   cy.panBy({ x: pan(box.x1, box.x2, cy.width()), y: pan(box.y1, box.y2, cy.height()) });
 }
 
+/**
+ * Draw every element straight onto the canvas, without Cytoscape's texture caches. The canvas
+ * renderer first paints elements from low-resolution bitmaps and refines them in idle frames
+ * within a time budget, so the pixels of a settled picture depend on how fast the machine was
+ * (CI runs differed by about 1–2 thousand pixels between attempts). The graphs here are small,
+ * so drawing directly costs nothing visible. Cytoscape has no option for it: the caches are
+ * replaced on the renderer of the pinned version (3.35.0); a renderer without them is left alone.
+ */
+function drawDirectly(cy: cytoscape.Core) {
+  type Cache = { getElement?: unknown; getLayers?: unknown };
+  const renderer = (cy as unknown as { renderer?: () => { data?: Record<string, Cache | undefined> } }).renderer?.();
+  const data = renderer?.data;
+  if (!data) return;
+  for (const name of ["eleTxrCache", "lblTxrCache", "slbTxrCache", "tlbTxrCache"]) {
+    const cache = data[name];
+    if (cache && typeof cache.getElement === "function") cache.getElement = () => null;
+  }
+  const layers = data.lyrTxrCache;
+  if (layers && typeof layers.getLayers === "function") layers.getLayers = () => null;
+}
+
 export function GraphCanvas({
   shown,
   selected,
@@ -206,6 +227,7 @@ export function GraphCanvas({
       boxSelectionEnabled: false,
       autoungrabify: true,
     });
+    drawDirectly(cy);
     cy.on("tap", "node", (event) => select.current(String(event.target.id())));
     const observer = new MutationObserver(() => cy.style(styles()));
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
