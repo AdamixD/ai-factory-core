@@ -4,7 +4,8 @@
 
 export const SCHEMA = 1;
 
-export type Horizon = "Now" | "Next" | "Later" | "Done";
+export const HORIZONS = ["Now", "Next", "Later", "Done"] as const;
+export type Horizon = (typeof HORIZONS)[number];
 export type Checks = "success" | "failure" | "pending" | "none";
 
 export interface Step {
@@ -172,7 +173,29 @@ export interface Dashboard {
   release: { latest: { tag: string; date: string; sha: string } | null; since: Change[] };
   github: { available: boolean; reason: string | null; truncated: boolean; pull_requests: PullRequest[]; deferred: IssueRef[]; bugs: IssueRef[] };
   collisions: Collision[];
-  graph: { nodes: unknown[]; edges: unknown[] };
+  graph: { nodes: GraphNode[]; edges: GraphEdge[] };
+}
+
+/** The node types of the knowledge graph (FR-34, ADR-0062). */
+export const NODE_TYPES = ["requirement", "change", "adr", "item", "issue", "spec", "pull-request", "file"] as const;
+export type NodeType = (typeof NODE_TYPES)[number];
+export type EdgeKind = "cites" | "after" | "issue" | "pull-request" | "file";
+
+export interface GraphNode {
+  id: string;
+  type: NodeType;
+  label: string;
+  title: string | null;
+  status: string | null;
+  horizons: Horizon[];
+  path: string | null;
+  url: string | null;
+}
+
+export interface GraphEdge {
+  kind: EdgeKind;
+  source: string;
+  target: string;
 }
 
 // --- rules the views share ---------------------------------------------------

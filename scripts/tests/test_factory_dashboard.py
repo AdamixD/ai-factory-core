@@ -40,12 +40,12 @@ ROADMAP = f"""# Roadmap
 - Done when: every Now item is done
 
 ## Now
-{TABLE}| E3 | Core v0.2.0 | FR-01, FR-02 | – | in-progress | #3 | – |
-| US-04 | Edit formulas (ADR-0001) | FR-01 | – | in-progress | #4 | – |
+{TABLE}| E3 | Core v0.2.0 | FR-90, FR-91 | – | in-progress | #3 | – |
+| US-04 | Edit formulas (ADR-0001) | FR-90 | – | in-progress | #4 | – |
 | T-05 | Accept ADR-0001 | – | US-04 | ready | #5 | – |
 
 ## Next
-{TABLE}| US-06 | Later formulas | FR-01 | US-04 | planned | #6 | – |
+{TABLE}| US-06 | Later formulas | FR-90 | US-04 | planned | #6 | – |
 
 ## Later
 {TABLE}"""
@@ -53,18 +53,18 @@ REGISTER = f"""# Requirements
 
 ## Functional requirements
 
-{REQ}| FR-01 | Formulas | Must | F1 | WHEN x THE SYSTEM SHALL y | ADR-0001 | accepted |
-| FR-02 | Old formulas | Must | F1 | WHEN x THE SYSTEM SHALL y | CR-001 | deprecated (→ FR-01) |
+{REQ}| FR-90 | Formulas | Must | F1 | WHEN x THE SYSTEM SHALL y | ADR-0001 | accepted |
+| FR-91 | Old formulas | Must | F1 | WHEN x THE SYSTEM SHALL y | CR-001 | deprecated (→ FR-90) |
 
 ## Non-functional requirements
 
-{REQ}| NFR-01 | Fast | Should | F1 | WHEN x THE SYSTEM SHALL y | – | proposed |
+{REQ}| NFR-90 | Fast | Should | F1 | WHEN x THE SYSTEM SHALL y | – | proposed |
 """
 CHANGES = """# Change requests
 
 | ID | Change | Type | Requirements | Origin | Impact | Issue | Status |
 |---|---|---|---|---|---|---|---|
-| CR-001 | Formulas replace old formulas | change | FR-02 → FR-01 | maintainer 2026-12-01 | roadmap US-04 | #5 | accepted |
+| CR-001 | Formulas replace old formulas | change | FR-91 → FR-90 | maintainer 2026-12-01 | roadmap US-04 | #5 | accepted |
 """
 ADR = """---
 status: {status}
@@ -72,12 +72,12 @@ date: 2026-12-01
 ---
 # ADR-0001 Formulas as data
 
-Decides FR-01; replaces vault:ADR-0002 (not this repository's ADR-0002); see ADR-0009 (unknown).
+Decides FR-90; replaces vault:ADR-0002 (not this repository's ADR-0002); see ADR-0009 (unknown).
 """
 SPEC = """# Feature Specification: Edit formulas
 
 ## Clarifications
-Cites FR-01, ADR-0001 and its own FR-001 and FR-002.
+Cites FR-90, ADR-0001 and its own FR-001 and FR-002.
 
 ## Sources
 
@@ -93,7 +93,7 @@ Reviewers: subagent, model
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R1-1 | P1 | spec | x.py:1 | FR-01 | Missing case. | fixed in def5678 |
+| R1-1 | P1 | spec | x.py:1 | FR-90 | Missing case. | fixed in def5678 |
 | R1-2 | P3 | standards | x.py:2 | – | Name. | open |
 
 Verdict: blocked
@@ -161,6 +161,8 @@ def problems(value, schema: dict, path: str = "$", root: dict = SCHEMA) -> list[
 
 
 class Base(unittest.TestCase):
+    env = ENV  # FixtureTest fixes the commit dates
+
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name) / "repo"
@@ -174,7 +176,7 @@ class Base(unittest.TestCase):
         self._tmp.cleanup()
 
     def git(self, *args: str) -> str:
-        return subprocess.run(["git", *args], cwd=self.root, env=ENV, check=True, capture_output=True, text=True).stdout.strip()
+        return subprocess.run(["git", *args], cwd=self.root, env=self.env, check=True, capture_output=True, text=True).stdout.strip()
 
     def write(self, rel: str, text: str) -> None:
         path = self.root / rel
@@ -234,7 +236,7 @@ class Base(unittest.TestCase):
         return f"{self.bin}{os.pathsep}{os.environ['PATH']}"
 
     def run_dashboard(self, *extra: str, path: str | None = None) -> subprocess.CompletedProcess[str]:
-        env = {**ENV, "PATH": path if path is not None else os.environ["PATH"]}
+        env = {**self.env, "PATH": path if path is not None else os.environ["PATH"]}
         return subprocess.run([sys.executable, str(SCRIPT), "--json", "--root", str(self.root), *extra],
                               cwd=self.root, env=env, capture_output=True, text=True)
 
@@ -303,14 +305,14 @@ class Document(Base):
         self.assertEqual(items["US-04"]["horizon"], "Now")
         self.assertEqual(items["US-04"]["kind"], "story")
         self.assertEqual(items["US-04"]["pull_requests"], [10])
-        self.assertEqual(items["US-04"]["cites"], ["ADR-0001", "FR-01"])
+        self.assertEqual(items["US-04"]["cites"], ["ADR-0001", "FR-90"])
         self.assertEqual(items["US-06"]["horizon"], "Next")
         self.assertEqual(items["E3"]["kind"], "epic")
         self.assertEqual({r["id"]: r["status"] for r in doc["requirements"]},
-                         {"FR-01": "accepted", "FR-02": "deprecated (→ FR-01)", "NFR-01": "proposed"})
+                         {"FR-90": "accepted", "FR-91": "deprecated (→ FR-90)", "NFR-90": "proposed"})
         self.assertEqual(doc["adrs"][0]["status"], "accepted")
         self.assertEqual(doc["adrs"][0]["title"], "Formulas as data")
-        self.assertEqual(doc["changes"][0]["requirements"], ["FR-01", "FR-02"])
+        self.assertEqual(doc["changes"][0]["requirements"], ["FR-90", "FR-91"])
         spec = doc["specs"][0]
         self.assertEqual((spec["directory"], spec["issue"], spec["pull_request"], spec["title"]),
                          ("004-edit-formulas", 4, 10, "Edit formulas"))
@@ -467,26 +469,26 @@ class Graph(Base):
         graph = self.doc(path=self.gh_stub([pr(30, "feat/4-edit-formulas", ["scripts/formulas.py"])]))["graph"]
         nodes = {n["id"]: n for n in graph["nodes"]}
         edges = {(e["source"], e["target"], e["kind"]) for e in graph["edges"]}
-        for expected in [("ADR-0001", "FR-01", "cites"), ("spec:004-edit-formulas", "ADR-0001", "cites"),
+        for expected in [("ADR-0001", "FR-90", "cites"), ("spec:004-edit-formulas", "ADR-0001", "cites"),
                          ("spec:004-edit-formulas", "issue:4", "issue"), ("spec:004-edit-formulas", "pr:10", "pull-request"),
                          ("pr:10", "issue:4", "issue"), ("pr:10", "file:scripts/formulas.py", "file"),
-                         ("pr:11", "ADR-0001", "cites"), ("US-04", "FR-01", "cites"), ("T-05", "US-04", "after"),
-                         ("US-04", "issue:4", "issue"), ("pr:30", "issue:4", "issue"), ("FR-02", "FR-01", "cites"),
-                         ("CR-001", "FR-02", "cites"), ("CR-001", "issue:5", "issue")]:
+                         ("pr:11", "ADR-0001", "cites"), ("US-04", "FR-90", "cites"), ("T-05", "US-04", "after"),
+                         ("US-04", "issue:4", "issue"), ("pr:30", "issue:4", "issue"), ("FR-91", "FR-90", "cites"),
+                         ("CR-001", "FR-91", "cites"), ("CR-001", "issue:5", "issue")]:
             self.assertIn(expected, edges)
         targets = {target for _, target, _ in edges}
         self.assertFalse({"FR-001", "FR-002", "ADR-0002", "ADR-0009"} & (targets | set(nodes)))
         self.assertTrue(all(source != target for source, target, _ in edges))
         files = {key for key in nodes if key.startswith("file:")}
         self.assertEqual(files, {"file:scripts/formulas.py"})  # no specs/, union, ADR files; docs PR #11 has none
-        self.assertEqual(nodes["FR-01"]["horizons"], ["Next", "Now"])
+        self.assertEqual(nodes["FR-90"]["horizons"], ["Next", "Now"])
         self.assertEqual(nodes["ADR-0001"]["horizons"], ["Now"])
         self.assertEqual(nodes["spec:004-edit-formulas"]["horizons"], ["Now"])
         self.assertEqual(nodes["pr:30"]["horizons"], ["Now"])
-        self.assertEqual(nodes["NFR-01"]["horizons"], [])
+        self.assertEqual(nodes["NFR-90"]["horizons"], [])
         self.assertEqual(nodes["pr:10"]["url"], "https://github.com/acme/demo-core/pull/10")
         self.assertEqual((nodes["issue:4"]["label"], nodes["issue:4"]["title"]), ("#4", "US-04 Edit formulas (ADR-0001)"))
-        self.assertEqual(nodes["FR-01"]["type"], "requirement")
+        self.assertEqual(nodes["FR-90"]["type"], "requirement")
 
 
     def test_item_ids_are_cited_only_by_the_plan(self) -> None:
@@ -499,7 +501,73 @@ class Graph(Base):
         self.assertFalse({e for e in edges if e[0] in ("ADR-0003", "spec:009-orphan") and e[2] == "cites"})
         self.assertIn(("spec:009-orphan", "issue:9", "issue"), edges)  # no roadmap item names #9
         self.assertIn(("pr:11", "ADR-0001", "cites"), edges)
-        self.assertIn(("CR-001", "FR-01", "cites"), edges)
+        self.assertIn(("CR-001", "FR-90", "cites"), edges)
+
+
+FIXTURE = REPO / "dashboard" / "src" / "test" / "dashboard.fixture.json"
+FIXTURE_UPDATE = "DASHBOARD_FIXTURE_UPDATE=1 python3 -m unittest discover -s scripts/tests -p 'test_factory_dashboard.py'"
+# the plan after `docs: #5 plan (#13)`: every item state the application shows
+PLANNED = f"""# Roadmap
+
+## Stage
+- Current: KM3
+- Stages: KM2, KM3, KM3b, KM4, KM5
+- Gate: KM3b – tag v0.2.0
+- Done when: every Now item is done
+
+## Now
+{TABLE}| E3 | Core v0.2.0 | FR-90 | – | in-progress | #3 | – |
+| US-04 | Edit formulas (ADR-0001) | FR-90 | – | in-progress | #4 | – |
+| T-05 | Accept ADR-0001 | – | US-04 | planned | #5 | – |
+| T-10 | Document the formulas | – | – | ready | #10 | – |
+| US-08 | Import formulas | FR-90 | – | done | #8 | – |
+| T-09 | Clean up the old formulas | – | – | dropped | – | CR-001 |
+
+## Next
+{TABLE}| US-06 | Later formulas | FR-90 | US-04 | planned | #6 | – |
+| US-07 | Export formulas | FR-90 | – | needs-clarification | – | which format? decide-at: KM3 |
+
+## Later
+{TABLE}"""
+
+
+class FixtureTest(Base):
+    """dashboard/src/test/dashboard.fixture.json is this scenario's document (the application's unit
+    tests, e2e scenarios and visual baselines read it). Regenerate: DASHBOARD_FIXTURE_UPDATE=1 python3 -m
+    unittest discover -s scripts/tests -p 'test_factory_dashboard.py'."""
+
+    def commit(self, message: str) -> None:
+        moment = "2026-12-06T12:11:28+01:00" if "bootstrap" in message else "2026-12-06T12:11:29+01:00"
+        self.env = {**ENV, "GIT_AUTHOR_DATE": moment, "GIT_COMMITTER_DATE": moment,
+                    "SOURCE_DATE_EPOCH": "1768467000"}  # generated.at 2026-01-15T08:50:00Z
+        super().commit(message)
+
+    def test_dashboard_fixture_is_built_from_the_synthetic_repository(self) -> None:
+        self.seed()
+        self.write("docs/roadmap.md", PLANNED)
+        self.commit("docs: #5 plan (#13)")
+        self.git("switch", "-q", "-c", "feat/4-edit-formulas")
+        for name, text in (("spec.md", SPEC), ("plan.md", "# Plan\n"), ("tasks.md", "- [x] T001 a\n- [x] T002 b\n- [ ] T003 c\n")):
+            self.write(f"specs/004-edit-more/{name}", text)
+        self.commit("feat: #4 edit more")
+        checks = {"success": [{"status": "COMPLETED", "conclusion": "SUCCESS"}],
+                  "pending": [{"status": "IN_PROGRESS", "conclusion": ""}]}
+        prs = [pr(30, "feat/4-edit-formulas", ["scripts/formulas.py", "specs/004-edit-more/plan.md",
+                                               "specs/004-edit-more/spec.md", "specs/004-edit-more/tasks.md"],
+                  comments=[{"body": REVIEW_COMMENT}]),
+               {**pr(31, "feat/7-export", ["docs/requirements/requirements.md", "scripts/formulas.py"]),
+                "statusCheckRollup": checks["success"]},
+               {**pr(32, "docs/5-accept-adr", ["docs/requirements/requirements.md"], draft=True),
+                "statusCheckRollup": checks["pending"]},
+               pr(33, "fix/4-formula-rounding", ["scripts/rounding.py"])]
+        result = self.run_dashboard(path=self.gh_stub(prs))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(problems(json.loads(result.stdout), SCHEMA), [])
+        if os.environ.get("DASHBOARD_FIXTURE_UPDATE") == "1":
+            FIXTURE.write_text(result.stdout, encoding="utf-8")
+            return
+        committed = FIXTURE.read_text(encoding="utf-8")
+        self.assertTrue(result.stdout == committed, f"{FIXTURE.relative_to(REPO)} is not this scenario's document; run {FIXTURE_UPDATE}")
 
 
 class Errors(unittest.TestCase):
