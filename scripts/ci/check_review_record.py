@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Review record check (FR-30, ADR-0030, ADR-0041, ADR-0056; spec 057 FR-014, spec 091, spec 170).
+"""Review record check (FR-30, ADR-0030, ADR-0041, ADR-0056, ADR-0058; spec 057 FR-014, spec 091, spec 170, spec 188).
 
 Full path – a pull request into develop that adds a spec directory specs/<name>/ (NFR-10)
 must carry specs/<name>/review.md, written by `af-code-review`, in which:
@@ -22,13 +22,16 @@ must carry specs/<name>/review.md, written by `af-code-review`, in which:
   and commits that change nothing but review.md;
 - the rounds' `Axes:` together hold spec, standards and every axis the changed paths require
   by the file classes of .factory/file-classes.json (contract, data, ui); the last round
-  holds those its own delta requires.
+  holds those its own delta requires;
+- every `GR-<DOM>-NNN` in a round's `Cites` column is a `### GR-…` heading of policies/*/POLICY.md
+  at the head, or of .factory/policies.md when policies/ is absent (ADR-0058).
 
 Lean path – a pull request that adds no spec directory: the description, passed in the
 environment variable PR_BODY, has a line `Review: round <n> at <sha>, verdict <verdict>`
 whose SHA is on the branch and followed only by merge commits and commits of the base;
 `blocked` needs every P0 `overridden: <reason>` and every P1 overridden or `bug:`; a round after
-the third needs `Scope: narrow`, and round 4 and every round after the fifth an `Escalated:` line.
+the third needs `Scope: narrow`, and round 4 and every round after the fifth an `Escalated:` line;
+a findings table in the description, whatever the verdict, cites only known `GR-` IDs (ADR-0058).
 
 Pull requests into another branch (main) are skipped, as in the spec artefacts check, and a
 sync/ head is checked like any other (core ADR-0042).
@@ -40,6 +43,7 @@ Exit code 0 = ok, 1 = problems found, 2 = usage or git error. Standard library o
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import os
 import re
@@ -71,6 +75,10 @@ BLOCKING = ("P0", "P1")
 NARROW_AFTER = 3  # rounds after the third are narrow (ADR-0056)
 ESCALATION_COVERS = 5  # the escalation of round 4 also covers round 5 (ADR-0056)
 CELL_BORDER = re.compile(r"(?<!\\)\|")  # a pipe not escaped as \| (GFM)
+RULE_ID = re.compile(r"\bGR-[A-Z]{2,5}-\d{3}\b")  # the grammar of generator/factory/policies.py (ADR-0058)
+RULE_HEADING = re.compile(r"^### (GR-[A-Z]{2,5}-\d{3})\s*$", re.M)
+POLICIES = "policies"
+POLICY_INDEX = ".factory/policies.md"  # a product's index, written by factory sync
 
 
 def git(*args: str) -> str:
@@ -193,6 +201,43 @@ def open_blocking(body: list[str]) -> list[str]:
     sev, stat, ident = found
     return [cells[ident] if ident is not None else " | ".join(cells) for cells in data
             if len(cells) == len(header) and cells[stat] == "open" and cells[sev] in BLOCKING]
+
+
+def cited_rules(body: list[str]) -> list[tuple[str, str]]:
+    """(finding ID or whole row, GR ID) per `GR-` ID of the Cites column; none without that column."""
+    table = findings_table(body)
+    if table is None or "cites" not in table[0]:
+        return []
+    header, data = table
+    cites, ident = header.index("cites"), header.index("id") if "id" in header else None
+    return [(cells[ident] if ident is not None else " | ".join(cells), rule) for cells in data
+            if len(cells) == len(header) for rule in RULE_ID.findall(cells[cites])]
+
+
+@functools.cache
+def known_rules(head: str) -> tuple[str, set[str]] | None:
+    """(source, IDs) of the rules at the head: policies/*/POLICY.md, else the product index; None without both."""
+    if git("ls-tree", "--name-only", head, POLICIES).strip() == POLICIES:
+        paths = [p for p in git("ls-tree", "-r", "--name-only", head, f"{POLICIES}/").splitlines()
+                 if re.fullmatch(rf"{POLICIES}/[^/]+/POLICY\.md", p)]
+        return f"{POLICIES}/", {rule for p in paths for rule in RULE_HEADING.findall(git("show", f"{head}:{p}"))}
+    if succeeds("cat-file", "-e", f"{head}:{POLICY_INDEX}"):
+        return POLICY_INDEX, set(RULE_HEADING.findall(git("show", f"{head}:{POLICY_INDEX}")))
+    return None
+
+
+def cite_problems(where: str, body: list[str], head: str) -> list[str]:
+    """Each cited `GR-` ID that no rule at the head defines (ADR-0058); the rules are read only when cited."""
+    cited = cited_rules(body)
+    if not cited:
+        return []
+    known = known_rules(head)
+    if known is None:
+        return [f"{where}: {name}: Cites {rule}, but the head has no policies (policies/ or {POLICY_INDEX}); "
+                "run factory sync (ADR-0058)" for name, rule in cited]
+    source, rules = known
+    return [f"{where}: {name}: Cites {rule}, which no rule of {source} defines (ADR-0058)"
+            for name, rule in cited if rule not in rules]
 
 
 def parse_findings(where: str, body: list[str]) -> tuple[list[Finding], list[str]]:
@@ -325,7 +370,7 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
         where = f"{path} round {r.number}"
         findings, table_problems = parse_findings(where, r.body)
         parsed.append(findings)
-        problems += table_problems
+        problems += table_problems + cite_problems(where, r.body, head)
         if "Axes" not in r.lines:
             problems.append(f"{where}: no 'Axes:' line")
         else:
@@ -433,6 +478,7 @@ def check_lean(body: str | None, base: str, head: str) -> list[str]:
         return [f"{where}: reviewed commit {sha} is not on the branch"]
     problems = [f"{where}: commit {commit[:7]} after the reviewed {sha} changes {', '.join(others[:5])}; review the new HEAD"
                 for commit, others in commits_after(sha, head, base, "")]
+    problems += cite_problems(where, body.splitlines(), head)
     if verdict == "blocked":
         findings, table_problems = parse_findings(where, body.splitlines())
         problems += table_problems
