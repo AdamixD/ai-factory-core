@@ -9,7 +9,7 @@ part, `[A]`–`[D]` the part, `[USn]` the spec's user story. After each part: it
 
 ## Setup
 
-- [ ] T001 Roadmap row US-05 → `in progress` in `docs/roadmap.md` (plan decision 11)
+- [x] T001 Roadmap row US-05 → `in progress` in `docs/roadmap.md` (plan decision 11)
 
 ## Part A – backend runner, `Percent3`, golden vectors (`stacks/fastapi/`)
 
