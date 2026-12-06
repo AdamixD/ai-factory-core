@@ -73,12 +73,12 @@ One table per horizon with exactly the header above. Columns:
 | After | IDs that must be `done` first, comma-separated, or `–`; no cycles |
 | State | see below |
 | Issue | `#<number>` or `–` |
-| Notes | `–`, the text the state requires, or a trace (in core `vault: F<n>.<m>`, the item's ID in the maintainer's design vault); `decide-at:` names a stage of the repository's list |
+| Notes | `–`, the text the state requires, or a trace (in core `vault: F<n>.<m>`, the item's ID in the maintainer's design vault); `decide-at:` names a stage of the repository's list; a trace is provenance, never the only context (see "Issue body") |
 
 | State | Meaning | Notes |
 |---|---|---|
 | `planned` | known, dependencies or questions remain | – |
-| `ready` | every `after:` item is `done`, no open question | – |
+| `ready` | every `after:` item is `done`, no open question, its context in the repository (see "Issue body") | – |
 | `in-progress` | a branch or pull request exists | – |
 | `done` | merged | – |
 | `needs-clarification` | open questions block it | the questions and `decide-at: <stage>` |
@@ -93,6 +93,40 @@ core, for example, the items of the next stage that already have issues, so the
 router finds them; their issues are created when they become `ready`, unless they
 exist or the maintainer asks for them earlier. Every FR that is
 not `deprecated` appears in at least one item.
+
+## Issue body
+
+A `ready` item's context is in the repository (core ADR-0044): in its issue when it
+has one, otherwise in what its row cites – an FR row (and its sources), an ADR, a
+spec or a file in `docs/` or `specs/`. A `vault:` trace, a URL or a conversation is
+never context. CI `Roadmap` fails on a `ready` row with Issue `–` whose FR is `–`
+and whose Item and Notes cite no existing ADR file and no existing `docs/` or
+`specs/` path; `af-roadmap` reads the bodies of issues. An item's issue body has
+these sections, each with content:
+
+```markdown
+## Summary
+What the item delivers, in one or two sentences.
+
+## Context
+Why it is needed and what it builds on, citing files in the repository.
+
+## Scope
+- [ ] each part of the work
+
+## Decisions already made
+ADR-NNNN (what it decides for this item), FR-NN.
+
+## Open questions
+None, or each question with `decide-at:`; an open question keeps the item `planned`.
+
+## Acceptance
+A checkable condition.
+
+FR: FR-NN
+After: US-NN
+Roadmap: docs/roadmap.md (E<n>, #<epic issue>)
+```
 
 ## Kinds of work (core ADR-0040, core ADR-0043)
 

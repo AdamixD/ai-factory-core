@@ -70,6 +70,12 @@ class RoadmapCase(unittest.TestCase):
             text += f"## {name}\n{HEADER}" + "".join(row + "\n" for row in rows) + "\n"
         self.write("docs/roadmap.md", text)
 
+    def core(self) -> None:
+        """Core's profile and stages (ADR-0044): KM2 … KM5 instead of P0a … P5."""
+        self.write(".factory/factory.yaml", "schema: 1\nproduct: ai-factory-core\nkind: core\nstacks: []\n")
+        self.stages = "KM2, KM3, KM3b, KM4, KM5"
+        self.current = "KM2"
+
     def run_check(self) -> subprocess.CompletedProcess[str]:
         return subprocess.run([sys.executable, str(CHECK), str(self.root)], capture_output=True, text=True)
 
@@ -92,12 +98,6 @@ class Roadmap(RoadmapCase):
         self.assertIn("no roadmap", self.run_check().stdout)
         self.write(".factory/factory.yaml", "schema: 1\nkind: core\n")
         self.assertEqual(self.run_check().returncode, 0)
-
-    def core(self) -> None:
-        """Core's profile and stages (ADR-0044): KM2 … KM5 instead of P0a … P5."""
-        self.write(".factory/factory.yaml", "schema: 1\nproduct: ai-factory-core\nkind: core\nstacks: []\n")
-        self.stages = "KM2, KM3, KM3b, KM4, KM5"
-        self.current = "KM2"
 
     def test_core_roadmap_is_checked_with_core_stages(self) -> None:
         self.core()
@@ -242,7 +242,7 @@ class Roadmap(RoadmapCase):
         epic, us1, us2 = self.now
         self.done = [epic.replace("| in-progress |", "| done |"), us1, us2.replace("| ready |", "| done |").replace("| – | – |", "| #4 | – |")]
         self.now = ["| E2 | Acceptance of prototype v1 | FR-01, FR-02 | E1 | in-progress | #5 | – |",
-                    "| T-01 | Accept prototype v1 with the product owner | – | US-02 | ready | – | – |"]
+                    "| T-01 | Accept prototype v1 with the product owner | – | US-02 | ready | #6 | – |"]
         self.next = []
         self.later[0] = self.later[0].replace("| E2 |", "| E1 |")
         self.roadmap()
@@ -250,6 +250,70 @@ class Roadmap(RoadmapCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         self.done.append("| US-07 | Left over | FR-01 | – | planned | – | – |")
         self.assertFails("Done holds only done or dropped items; US-07 is planned")
+
+
+class ReadyContext(RoadmapCase):
+    """Rule 11: a ready item without an issue cites its context in the repository (ADR-0044)."""
+
+    MESSAGE = ("US-03 is ready without an issue and cites no context in the repository "
+               "(an FR, an existing ADR, or a path under docs/ or specs/); a vault trace or URL is not context")
+
+    def ready(self, item: str = "Story", notes: str = "–", issue: str = "–", state: str = "ready") -> None:
+        self.now.append(f"| US-03 | {item} | – | US-01 | {state} | {issue} | {notes} |")
+
+    def assertPasses(self) -> None:
+        self.roadmap()
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_vault_trace_or_url_is_not_context(self) -> None:
+        for notes in ("vault: F2.3", "https://example.com/docs/adr/ADR-0044.md"):
+            with self.subTest(notes=notes):
+                self.now = list(NOW)
+                self.ready(notes=notes)
+                self.assertFails(self.MESSAGE, "docs/roadmap.md:")
+
+    def test_existing_adr_is_context(self) -> None:
+        self.ready(item="Apply ADR-0044")
+        self.assertFails(self.MESSAGE)
+        self.write("docs/adr/ADR-0044-roadmap.md", "# ADR-0044\n")
+        self.assertPasses()
+
+    def test_core_adr_counts_only_in_core(self) -> None:
+        self.write("docs/adr/ADR-0044-roadmap.md", "# ADR-0044\n")
+        self.ready(notes="per core ADR-0044")
+        self.assertFails(self.MESSAGE)
+        self.core()
+        self.assertPasses()
+        self.now[-1] = self.now[-1].replace("per core ADR-0044", "ADR-0044")
+        self.assertPasses()
+
+    def test_repository_path_is_context(self) -> None:
+        self.ready(notes="see `docs/design/flow.md#steps`.")
+        self.assertFails(self.MESSAGE)
+        self.write("docs/design/flow.md", "# Flow\n")
+        self.assertPasses()
+        self.now[-1] = self.now[-1].replace("`docs/design/flow.md#steps`.", "(specs/042-export/)")
+        self.assertFails(self.MESSAGE)
+        (self.root / "specs/042-export").mkdir(parents=True)
+        self.assertPasses()
+
+    def test_bare_directory_or_parent_path_is_not_context(self) -> None:
+        self.write("docs/design/flow.md", "# Flow\n")
+        for notes in ("see `docs/`", "see `docs/../docs/design/flow.md`"):
+            with self.subTest(notes=notes):
+                self.now = list(NOW)
+                self.ready(notes=notes)
+                self.assertFails(self.MESSAGE)
+        self.now = list(NOW)
+        self.ready(notes="see `docs/design/flow.md`")
+        self.assertPasses()
+
+    def test_issue_or_other_state_is_not_checked(self) -> None:
+        self.ready(issue="#7")
+        self.assertPasses()
+        self.now[-1] = self.now[-1].replace("| ready | #7 |", "| planned | – |")
+        self.assertPasses()
 
 
 if __name__ == "__main__":
