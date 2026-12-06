@@ -92,6 +92,18 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P1 | ui | dashboard/src/lib/view.tsx:67 | ADR-0036, UX-STATE-03 | The `alerts-table` loading shape rebuilds the rows of the catalogue's `LoadingState` from `Skeleton` instead of using the block; keep the block as the shape's only status region. | open |
+| R4-1 | P1 | ui | dashboard/src/lib/view.tsx:67 | ADR-0036, UX-STATE-03 | The `alerts-table` loading shape rebuilds the rows of the catalogue's `LoadingState` from `Skeleton` instead of using the block; keep the block as the shape's only status region. | fixed in da5b0bc |
 
 Verdict: blocked
+
+## Round 5 – 2026-12-06 – `da5b0bc`
+
+Scope: narrow
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
