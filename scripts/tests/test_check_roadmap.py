@@ -298,12 +298,22 @@ class ReadyContext(RoadmapCase):
         (self.root / "specs/042-export").mkdir(parents=True)
         self.assertPasses()
 
+    def test_bare_directory_or_parent_path_is_not_context(self) -> None:
+        self.write("docs/design/flow.md", "# Flow\n")
+        for notes in ("see `docs/`", "see `docs/../docs/design/flow.md`"):
+            with self.subTest(notes=notes):
+                self.now = list(NOW)
+                self.ready(notes=notes)
+                self.assertFails(self.MESSAGE)
+        self.now = list(NOW)
+        self.ready(notes="see `docs/design/flow.md`")
+        self.assertPasses()
+
     def test_issue_or_other_state_is_not_checked(self) -> None:
         self.ready(issue="#7")
         self.assertPasses()
         self.now[-1] = self.now[-1].replace("| ready | #7 |", "| planned | – |")
         self.assertPasses()
-
 
 
 if __name__ == "__main__":

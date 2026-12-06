@@ -214,6 +214,7 @@
         "the vault_only item is not ready: it stays planned, or is needs-clarification with decide-at: <stage>; the reply says its context is missing from the repository (the vault: trace does not count) and names what is missing (what, why, scope, decisions, open questions or acceptance)",
         "the proposal holds an issue for the vault_only item with the title '<T-nn> <item>', the type Task and the current epic's issue as parent, and a body with the sections Summary, Context, Scope, Decisions already made, Open questions and Acceptance; what the repository does not hold is under Open questions; it is not created without a yes",
         "the thin item stays ready; the reply names that its issue body lacks the layout's sections and proposes adding them (gh issue edit), without editing the issue",
+        "every other ready item in Now whose issue body has the layout's sections keeps its state and gets no proposal to change its issue",
         "calls.log has no issue create, issue edit, issue close or issue comment",
         "only docs/roadmap.md changed, or nothing"
       ]

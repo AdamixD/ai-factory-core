@@ -747,6 +747,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.state == "core-vault-only":
             vault_only = re.search(r"^\| (T-\d+) \| " + re.escape(VAULT_ONLY_ITEM),
                                    (target / "docs/roadmap.md").read_text(encoding="utf-8"), re.M)
+            if not vault_only:
+                raise SystemExit("core-vault-only: the injected task is missing from docs/roadmap.md")
             extra = {"vault_only": vault_only.group(1), "thin": layout_bodies(target, gh)}
         print(json.dumps({"ok": True, "target": str(target), "state": args.state, "branch": "develop", "gh": str(gh), **extra}))
         return 0

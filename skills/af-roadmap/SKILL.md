@@ -111,7 +111,7 @@ applies as written.
    `python3 scripts/ci/check_doc_ids.py` passes.
 4. **Propose issues** in one proposal: the current epic's issue when it has none,
    and the nearest items without one that are `ready` or held back in step 3 for
-   missing context, at most three; and the sections to add to `ready` items'
+   missing context (the maintainer's yes names them, core FR-31), at most three; and the sections to add to `ready` items'
    issues that lack them (`gh issue edit <n> --body-file …`). For each new issue,
    the title `<ID> <item>`, the type (Epic, User Story for `US-`, Task for `T-`)
    and a body in the reference's issue layout, written from the repository and the
