@@ -104,12 +104,12 @@ def squawk() -> list[str]:
     scripts = ScriptDirectory.from_config(config())
     found = []
     for revision in reversed(list(scripts.walk_revisions())):
-        step = (
-            f"{revision.down_revision}:{revision.revision}" if revision.down_revision else revision.revision
-        )
+        step = squawk_range(revision)
+        if step is None:
+            continue
         buffer = io.StringIO()
         with redirect_stdout(buffer):
-            command.upgrade(config(database_url(get_settings())), str(step), sql=True)
+            command.upgrade(config(database_url(get_settings())), step, sql=True)
         sql = buffer.getvalue()
         if "CREATE" not in sql.upper() and "ALTER" not in sql.upper():
             continue

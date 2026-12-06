@@ -126,7 +126,26 @@ class FakeRevision:
         self.revision, self.down_revision = revision, down_revision
 
 
-def test_squawk_lints_each_migration_alone_and_skips_a_merge() -> None:
-    assert db_checks.squawk_range(FakeRevision("0001", None)) == "0001"
-    assert db_checks.squawk_range(FakeRevision("0002", "0001")) == "0001:0002"
-    assert db_checks.squawk_range(FakeRevision("0004", ("0002", "0003"))) is None
+def test_squawk_lints_each_migration_alone_and_skips_a_merge(monkeypatch: pytest.MonkeyPatch) -> None:
+    """AC US2/4: Squawk reads each migration's SQL alone; a merge revision does not crash it."""
+    history = [  # newest first, as Alembic walks them
+        FakeRevision("0004", ("0002", "0003")),
+        FakeRevision("0003", "0001"),
+        FakeRevision("0002", "0001"),
+        FakeRevision("0001", None),
+    ]
+    steps: list[str] = []
+
+    class Scripts:
+        def walk_revisions(self) -> list[FakeRevision]:
+            return history
+
+    def upgrade(_config: object, step: str, sql: bool) -> None:
+        assert sql
+        steps.append(step)
+        sys.stdout.write("SELECT 1;\n")  # no CREATE or ALTER: nothing for Squawk to read
+
+    monkeypatch.setattr("alembic.script.ScriptDirectory.from_config", lambda _config: Scripts())
+    monkeypatch.setattr("alembic.command.upgrade", upgrade)
+    assert db_checks.squawk() == []
+    assert steps == ["0001", "0001:0002", "0001:0003"]
