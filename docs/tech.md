@@ -389,12 +389,12 @@ a path in no list means the full CI:
 | 1 | core `ci.yml` | pull request into `develop` touching only `docs/**`, `specs/**`, root `README.md` | `Init smoke`, `Template smoke` |
 | 2 | core `ci.yml` | only `skills/**`, `policies/**`, `speckit/**`, `agents/**` (and rule 1 paths) | `Template smoke` |
 | 3 | product `react.yml` | pull request into `develop` touching only `docs/**` and `*.md`, not `contracts/**`, `docs/data-model.md`, `docs/generated/**`, `web/**`, `.factory/**` | the work of `Web` |
-| 4 | core `ci.yml` | push to `develop` (a merge through the train: the head was tested up to date and green) | `Init smoke`, `Template smoke` |
-| 6 | core `review.yml` | edit of the description whose review lines (`Review:`, `Scope:`, `Escalated:`, table rows) are those the last passed `Review record` of the head checked | `Review record`'s check, `Review summary` |
+| 4 | core `ci.yml`, product `react.yml` | push to `develop` (a merge through the train: the head was tested up to date and green) | `Init smoke`, `Template smoke`; product: the work of `Web` |
+| 6 | `review.yml` of core and products | edit of the description whose review lines (`Review:`, `Scope:`, `Escalated:`, table rows) are those the last passed `Review record` of the head checked | `Review record`'s check, `Review summary` |
 
-The full CI runs nightly on `develop` (`schedule`), on release pull requests (into
-`main`), on pushes to `main` and on `workflow_dispatch`. Job `CI scope` decides with
-the script as it is at the merge base, so a pull request cannot widen its own skip
+The full CI runs nightly on `develop` (`schedule`, core and product `react.yml`), on
+release pull requests (into `main`), on pushes to `main` and on `workflow_dispatch`. Job `CI scope` decides with
+the script as it is at the merge base (`review.yml`: on the base branch), so a pull request cannot widen its own skip
 (a change to the script is in no list). A skipped job still starts and reports its
 check as passed with a notice naming the rule; a skipped container job gets an
 empty image, which the runner reads as no container, so the image is not pulled.

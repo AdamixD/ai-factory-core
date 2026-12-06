@@ -70,8 +70,13 @@ workflow and its copy of the script.
    rule 3.
 2. **Given** one touching `contracts/openapi.yaml`, `docs/data-model.md`, `docs/generated/`,
    `web/` or `.factory/`, **When** it runs, **Then** `Web` runs in full.
+3. **Given** the push to a product's `develop` after the merge train, **When** the workflow runs,
+   **Then** `Web` passes with a notice naming rule 4; it runs in full nightly, on the release pull
+   request, on `main` and on `workflow_dispatch`.
 
 ### User Story 4 - An edited description re-runs the review only when its review lines change (Priority: P2)
+
+In core and, through the managed `review.yml`, in products.
 
 **Acceptance Scenarios**:
 
@@ -98,13 +103,14 @@ workflow and its copy of the script.
   inside the jobs, each reporting its check with a notice naming the rule; no `paths:` under `on:`.
 - **FR-003**: core `ci.yml` MUST run in full nightly on `develop`, on pull requests into `main`, on
   pushes to `main` and on `workflow_dispatch`.
-- **FR-004**: the managed `stacks/react/managed/ci.yml` MUST skip the work of `Web` by rule 3
-  in the same way, with the script managed into products.
-- **FR-005**: core `review.yml` MUST skip `Review record`'s check and `Review summary` for an edit
-  only by rule 6.
+- **FR-004**: the managed `stacks/react/managed/ci.yml` MUST skip the work of `Web` by rules 3
+  and 4 in the same way, run in full nightly, and the script MUST be managed into products.
+- **FR-005**: core `review.yml` and the managed `stacks/common/managed/review.yml` MUST skip
+  `Review record`'s check and `Review summary` for an edit only by rule 6.
 - **FR-006**: a test MUST cover the decisions and keep the lists from drifting from what the
   generator reads.
-- **FR-007**: `docs/tech.md` and `docs/structure.md` MUST describe the rules.
+- **FR-007**: `docs/tech.md` and `docs/structure.md` MUST describe the rules, and the product's
+  `docs/tech.md` (common template, react section) the product rules.
 
 ## Success Criteria *(mandatory)*
 

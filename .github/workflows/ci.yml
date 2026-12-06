@@ -56,7 +56,6 @@ jobs:
           fi
           python3 "$script" "$@" | tee -a "$GITHUB_OUTPUT"
 
-
   doc-ids:
     name: Document IDs
     runs-on: ubuntu-latest
@@ -314,6 +313,7 @@ jobs:
           python3 scripts/ci/check_commits.py --title "docs: #2 add the first requirement" --range develop..HEAD
           python3 scripts/ci/check_spec_artifacts.py --base develop --head-branch docs/2-first-requirement
           test -f .github/workflows/review.yml && grep -q 'name: Review summary' .github/workflows/review.yml
+          grep -q 'review --action "$ACTION"' .github/workflows/review.yml && test -f scripts/ci/ci_scope.py   # ADR-0061 rule 6
           export PR_BODY="Review: round 1 at $(git rev-parse --short HEAD), verdict pass"
           python3 scripts/ci/check_review_record.py --base develop --head-branch docs/2-first-requirement
           python3 scripts/ci/review_summary.py --base develop --gate success | grep -q 'AI review (advisory)'

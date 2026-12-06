@@ -16,11 +16,12 @@ Subcommands, each printing `key=value` lines for $GITHUB_OUTPUT:
       - rule 2: one limited to DOCS and INIT_ONLY runs Init smoke and skips Template smoke
       - rule 4: a push to develop (after the merge train) skips both; the full CI runs on the
         nightly schedule, on release pull requests (into main), on main and on workflow_dispatch
-  paths --profile product --event E [--target B] [--base REV] [--head REV]
+  paths --profile product --event E [--target B] [--ref R] [--base REV] [--head REV]
       managed product workflow (stacks/react/managed/ci.yml): `web` (run | skip), `reason`
       - rule 3: a pull request into develop that changes only PRODUCT_DOCS skips the work of Web
+      - rule 4: a push to develop skips it; the full run as in core
   review --action A
-      core review.yml, rule 6: `skip` (true | false), `fingerprint`, `reason`. An edit of the
+      review.yml of core and products, rule 6: `skip` (true | false), `fingerprint`, `reason`. An edit of the
       pull request description (PR_BODY) skips Review record only when the latest completed run
       of Review record on the head (HEAD_SHA in GITHUB_REPOSITORY, read with `gh api`) passed and
       verified the same review lines (the `Review fingerprint` notice it left).
@@ -116,12 +117,16 @@ def decide_core(event: str, target: str, ref: str, paths: list[str]) -> dict[str
     return {**full, "reason": f"full CI ({len(outside)} path(s) outside the skip lists, e.g. {outside[0]})"}
 
 
-def decide_product(event: str, target: str, paths: list[str]) -> dict[str, str]:
+def decide_product(event: str, target: str, ref: str, paths: list[str]) -> dict[str, str]:
     if event == "pull_request" and target == DEVELOP and paths and all(product_doc(p) for p in paths):
         return {"web": "skip",
                 "reason": "ADR-0061 rule 3: the change touches only documentation (not contracts/, "
-                          "docs/data-model.md, docs/generated/ or web/)"}
-    return {"web": "run", "reason": "full CI"}
+                          "docs/data-model.md, docs/generated/, web/ or .factory/)"}
+    if event == "push" and ref == f"refs/heads/{DEVELOP}":
+        return {"web": "skip",
+                "reason": "ADR-0061 rule 4: a push to develop after the merge train, whose head was tested "
+                          "up to date and green; the full run is nightly on develop"}
+    return {"web": "run", "reason": f"full CI ({event})"}
 
 
 def changed_paths(base: str, head: str) -> list[str]:
@@ -167,7 +172,7 @@ def decide_review(action: str, body: str | None, repo: str, head_sha: str, api: 
             return {**run, "reason": f"checked (the last Review record on this head was {last.get('conclusion')})"}
         notes = api(f"repos/{repo}/check-runs/{last['id']}/annotations?per_page=100")
         marks = {n.get("message", "").strip() for n in notes if n.get("title") == FINGERPRINT_TITLE}  # type: ignore[union-attr]
-    except (subprocess.CalledProcessError, json.JSONDecodeError, AttributeError, KeyError, TypeError) as exc:
+    except (OSError, subprocess.CalledProcessError, json.JSONDecodeError, AttributeError, KeyError, TypeError) as exc:
         return {**run, "reason": f"checked (could not read the earlier runs: {type(exc).__name__})"}
     if mark in marks:
         return {"skip": "true", "fingerprint": mark,
@@ -212,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.profile == "core":
         emit(decide_core(args.event, args.target, args.ref, changed))
     else:
-        emit(decide_product(args.event, args.target, changed))
+        emit(decide_product(args.event, args.target, args.ref, changed))
     return 0
 
 

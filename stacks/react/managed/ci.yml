@@ -8,6 +8,8 @@ on:
     branches: [develop, main]
   push:
     branches: [develop, main]
+  schedule:
+    - cron: "37 3 * * *"   # the full run nightly on develop, the default branch (core ADR-0061 rule 4)
   workflow_dispatch:
 
 permissions:
@@ -38,7 +40,7 @@ jobs:
           fi
           python3 "$check" --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
 
-  # Whether the change can affect the application (core ADR-0061 rule 3; the lists are in
+  # Whether the change can affect the application (core ADR-0061 rules 3 and 4; the lists are in
   # scripts/ci/ci_scope.py, managed by core). A skipped Web still runs and reports its check as
   # passed with a notice, so the merge train never waits for it; never `paths:` under `on:`.
   scope:
@@ -52,7 +54,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: ${{ github.event_name != 'pull_request' && 1 || 0 }}   # all history for the merge base of a pull request
-      - name: Web runs unless the change touches only documentation (core ADR-0061 rule 3)
+      - name: Web runs unless the change touches only documentation or is the push after the merge train (core ADR-0061 rules 3, 4)
         id: scope
         env:
           EVENT: ${{ github.event_name }}
@@ -60,7 +62,7 @@ jobs:
         run: |
           set -o pipefail
           script=scripts/ci/ci_scope.py
-          set -- paths --profile product --event "$EVENT"
+          set -- paths --profile product --event "$EVENT" --ref "$GITHUB_REF"
           if [ "$EVENT" = pull_request ]; then
             # The lists as they are at the merge base, so a pull request cannot widen its own skip
             base="$(git merge-base "origin/$BASE_REF" HEAD)"

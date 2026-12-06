@@ -32,16 +32,18 @@ earlier runs of the head to skip an edit that leaves the review lines unchanged.
    notice and `if:` on every other step; `Template smoke`'s image is empty when skipped (the
    runner treats an empty image as no container: no image pull). `Init smoke` checks the react
    product's `CI scope` and its copy of the script.
-3. Product `stacks/react/managed/ci.yml`: the same `CI scope` (profile `product`) and `Web`
-   pattern; `stacks/common/stack.yaml` manages `scripts/ci/ci_scope.py`.
-4. Core `review.yml`: `Review record` gets `checks: read`, a scope step with the base branch's
+3. Product `stacks/react/managed/ci.yml`: the same `CI scope` (profile `product`, rules 3 and 4),
+   `Web` pattern and nightly schedule; `stacks/common/stack.yaml` manages `scripts/ci/ci_scope.py`.
+4. Core `review.yml` and the managed `stacks/common/managed/review.yml`: `Review record` gets `checks: read`, a scope step with the base branch's
    copy of the script that always leaves the fingerprint notice, and runs the check unless
    skipped; `Review summary` is skipped by its job condition after a skip.
 5. `scripts/tests/test_ci_scope.py`: decisions, list overlap and existence, the generator's
    input roots never in `DOCS` and `INIT_ONLY` naming generator inputs, managed sources never
-   skipped, every step of a skippable job conditioned, no `paths:` filters, rule 6 cases.
-6. Docs: `docs/tech.md` section, `docs/structure.md`; roadmap T-08 and T-09 in progress.
+   skipped, every step of a skippable job conditioned, no `paths:` filters, rule 6 cases, and the
+   scope steps of all four workflows run in a scratch repository whose branch widens the
+   script, proving the base's copy decides.
+6. Docs: `docs/tech.md` section, `docs/structure.md`, the product's `docs/tech.md` (common
+   template, react section); roadmap T-08 and T-09 in progress.
 
-Out of scope: rules 4 and 6 in the product workflows (not in the brief; a follow-up), the
-self-hosted runner (only for a private repository), the forecast of minutes (in the pull
-request description).
+Out of scope: the self-hosted runner (only for a private repository), the forecast of minutes
+(in the pull request description).

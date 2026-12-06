@@ -24,8 +24,8 @@ def core(paths: list[str], event: str = PR, target: str = "develop", ref: str = 
     return decision["init"], decision["template"]
 
 
-def product(paths: list[str], event: str = PR, target: str = "develop") -> str:
-    return scope.decide_product(event, target, paths)["web"]
+def product(paths: list[str], event: str = PR, target: str = "develop", ref: str = "") -> str:
+    return scope.decide_product(event, target, ref, paths)["web"]
 
 
 class CoreRules(unittest.TestCase):
@@ -75,12 +75,14 @@ class ProductRule(unittest.TestCase):
             with self.subTest(paths=paths):
                 self.assertEqual(product(paths), "run")
 
-    def test_only_pull_requests_into_develop_skip(self) -> None:
+    def test_events(self) -> None:
         docs = ["docs/roadmap.md"]
         self.assertEqual(product(docs, target="main"), "run")
-        for event in ("push", "workflow_dispatch", "schedule"):
+        self.assertEqual(product([], event="push", ref="refs/heads/develop"), "skip", "rule 4")
+        self.assertEqual(product([], event="push", ref="refs/heads/main"), "run")
+        for event in ("workflow_dispatch", "schedule"):
             with self.subTest(event=event):
-                self.assertEqual(product(docs, event=event), "run")
+                self.assertEqual(product(docs, event=event, ref="refs/heads/develop"), "run")
 
 
 class PathLists(unittest.TestCase):
@@ -131,6 +133,7 @@ class PathLists(unittest.TestCase):
                 self.assertEqual(core([source]), ("run", "run"), f"{source} feeds products; Template smoke must run")
 
 
+REVIEWS = (ROOT / ".github/workflows/review.yml", ROOT / "stacks/common/managed/review.yml")
 WORKFLOWS = {
     "core ci": (ROOT / ".github/workflows/ci.yml", {"init-smoke": "init", "template-smoke": "template"}),
     "product react": (ROOT / "stacks/react/managed/ci.yml", {"web": "web"}),
@@ -172,13 +175,82 @@ class Workflows(unittest.TestCase):
                         self.assertRegex(block, rf"image: \$\{{\{{ needs\.scope\.outputs\.{key} != 'skip' && 'mcr\.")
 
     def test_the_nightly_full_run_and_review_rule_6(self) -> None:
-        ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        self.assertRegex(ci, r"(?m)^  schedule:\n    - cron: ")
-        review = (ROOT / ".github/workflows/review.yml").read_text(encoding="utf-8")
-        self.assertIn("review --action \"$ACTION\"", review)
-        self.assertIn("if: steps.scope.outputs.skip != 'true'", review)
-        self.assertIn("needs.review-record.outputs.skip != 'true'", review)
-        self.assertIn("checks: read", review)
+        for path in (ROOT / ".github/workflows/ci.yml", ROOT / "stacks/react/managed/ci.yml"):
+            with self.subTest(workflow=path.relative_to(ROOT).as_posix()):
+                self.assertRegex(path.read_text(encoding="utf-8"), r"(?m)^  schedule:\n    - cron: ")
+        for path in REVIEWS:
+            review = path.read_text(encoding="utf-8")
+            with self.subTest(workflow=path.relative_to(ROOT).as_posix()):
+                self.assertIn("review --action \"$ACTION\"", review)
+                self.assertIn("if: steps.scope.outputs.skip != 'true'", review)
+                self.assertIn("needs.review-record.outputs.skip != 'true'", review)
+                self.assertIn("checks: read", review)
+
+
+def scope_step(workflow: Path) -> str:
+    """The `run: |` script of the step with `id: scope`, dedented."""
+    lines = workflow.read_text(encoding="utf-8").splitlines()
+    start = next(i for i, line in enumerate(lines) if line.strip() == "id: scope")
+    run = next(i for i in range(start, len(lines)) if lines[i].strip() == "run: |")
+    indent = len(lines[run + 1]) - len(lines[run + 1].lstrip())
+    body = []
+    for line in lines[run + 1:]:
+        if line.strip() and len(line) - len(line.lstrip()) < indent:
+            break
+        body.append(line[indent:])
+    return "\n".join(body) + "\n"
+
+
+class BaseCopyDecides(unittest.TestCase):
+    """A pull request cannot widen its own skip: the scope steps run the base's ci_scope.py."""
+
+    WIDENED = "print('init=skip'); print('template=skip'); print('web=skip'); print('skip=true'); print('fingerprint=x')\n"
+
+    def repo(self, tmp: Path) -> None:
+        def git(*args: str) -> None:
+            subprocess.run(["git", "-C", str(tmp), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                           check=True, capture_output=True)
+        (tmp / "scripts/ci").mkdir(parents=True)
+        (tmp / "scripts/ci/ci_scope.py").write_text((ROOT / "scripts/ci/ci_scope.py").read_text(encoding="utf-8"))
+        git("init", "--quiet", "-b", "develop")
+        git("add", "-A")
+        git("commit", "--quiet", "-m", "base")
+        git("update-ref", "refs/remotes/origin/develop", "HEAD")
+        git("switch", "--quiet", "-c", "feat/1-x")
+        (tmp / "scripts/ci/ci_scope.py").write_text(self.WIDENED)
+        (tmp / "web").mkdir()
+        (tmp / "web/app.ts").write_text("x\n")
+        git("add", "-A")
+        git("commit", "--quiet", "-m", "widen")
+
+    def run_step(self, workflow: Path, env: dict[str, str]) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, temp, bin_dir = tmp_path / "repo", tmp_path / "runner", tmp_path / "bin"
+            for directory in (repo, temp, bin_dir):
+                directory.mkdir()
+            self.repo(repo)
+            (bin_dir / "gh").write_text("#!/bin/sh\nexit 1\n")  # no GitHub: rule 6 must check again
+            (bin_dir / "gh").chmod(0o755)
+            (bin_dir / "python3").symlink_to(sys.executable)
+            output = tmp_path / "output"
+            done = subprocess.run(["bash", "-e", "-c", scope_step(workflow)], cwd=repo, capture_output=True, text=True,
+                                  env={"PATH": f"{bin_dir}:/usr/bin:/bin", "RUNNER_TEMP": str(temp), "GITHUB_OUTPUT": str(output),
+                                       "GITHUB_REPOSITORY": "o/r", "HEAD_SHA": "abc", "PR_BODY": "", **env})
+            self.assertEqual(done.returncode, 0, done.stderr)
+            return output.read_text(encoding="utf-8")
+
+    def test_core_and_product_scope_run_the_merge_base_copy(self) -> None:
+        env = {"EVENT": PR, "BASE_REF": "develop", "GITHUB_REF": "refs/pull/1/merge"}
+        core_out = self.run_step(ROOT / ".github/workflows/ci.yml", env)
+        self.assertIn("init=run\ntemplate=run\n", core_out)
+        self.assertIn("web=run\n", self.run_step(ROOT / "stacks/react/managed/ci.yml", env))
+
+    def test_review_scope_runs_the_base_branch_copy(self) -> None:
+        for path in REVIEWS:
+            with self.subTest(workflow=path.relative_to(ROOT).as_posix()):
+                out = self.run_step(path, {"ACTION": "edited", "BASE_REF": "develop"})
+                self.assertIn("skip=false\n", out)
 
 
 class ReviewRule(unittest.TestCase):
@@ -229,7 +301,12 @@ class ReviewRule(unittest.TestCase):
     def test_an_api_error_checks_again(self) -> None:
         def broken(path: str):
             raise subprocess.CalledProcessError(1, ["gh", "api", path])
-        self.assertEqual(scope.decide_review("edited", self.BODY, "o/r", "sha", broken)["skip"], "false")
+
+        def missing(path: str):
+            raise FileNotFoundError("gh")
+        for api in (broken, missing):
+            with self.subTest(api=api.__name__):
+                self.assertEqual(scope.decide_review("edited", self.BODY, "o/r", "sha", api)["skip"], "false")
 
 
 class Cli(unittest.TestCase):
@@ -238,15 +315,18 @@ class Cli(unittest.TestCase):
             def git(*args: str) -> None:
                 subprocess.run(["git", "-C", tmp, "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
                                check=True, capture_output=True)
+            def run(*args: str) -> subprocess.CompletedProcess[str]:
+                return subprocess.run([sys.executable, str(ROOT / "scripts/ci/ci_scope.py"), *args], cwd=tmp,
+                                      capture_output=True, text=True)
             git("init", "--quiet", "-b", "develop")
             (Path(tmp) / "README.md").write_text("x\n")
-            git("add", "-A"); git("commit", "--quiet", "-m", "init")
+            git("add", "-A")
+            git("commit", "--quiet", "-m", "init")
             git("switch", "--quiet", "-c", "docs/1-x")
             (Path(tmp) / "docs").mkdir()
             (Path(tmp) / "docs" / "a.md").write_text("a\n")
-            git("add", "-A"); git("commit", "--quiet", "-m", "docs")
-            run = lambda *a: subprocess.run([sys.executable, str(ROOT / "scripts/ci/ci_scope.py"), *a], cwd=tmp,
-                                             capture_output=True, text=True)
+            git("add", "-A")
+            git("commit", "--quiet", "-m", "docs")
             done = run("paths", "--profile", "core", "--event", PR, "--target", "develop", "--base", "develop")
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertIn("init=skip\ntemplate=skip\n", done.stdout)
