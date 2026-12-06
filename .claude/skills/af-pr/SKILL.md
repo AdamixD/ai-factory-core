@@ -16,13 +16,16 @@ yes and never merges: merging is a separate approval through `af-merge`.
    the base is `develop`, or `main` for `hotfix/`. On `develop` or `main` itself,
    stop: the change needs a work branch. Run `git fetch origin <base>`.
 2. **Path.** Lean when the range `origin/<base>...HEAD` changes only `docs/`
-   (core ADR-0019); full otherwise, with the spec directory `specs/<feature>/` the
+   (core ADR-0019; in core also the root `CHANGELOG.md`, core NFR-10); full otherwise, with the spec directory `specs/<feature>/` the
    branch adds.
 3. **Title.** `<type>: #<issue> <description>` from the branch (core NFR-07,
    GR-GIT-001): the type and issue from the branch name, the description in the
    imperative, lowercase, without a trailing period, at most about 70 characters.
+   A release pull request of core (the release prep on `chore/<issue>-release-vX.Y.Z`)
+   is titled `chore(release): #<issue> vX.Y.Z` (core ADR-0060).
 4. **Description** from `.github/pull_request_template.md`: start with
-   `Closes #<issue>`, drop the HTML comments, keep the headings. Draft it before
+   `Closes #<issue>` (a release prep of core: `Refs #<issue>`, because the release
+   issue closes after the tag, `docs/runbooks/release.md`), drop the HTML comments, keep the headings. Draft it before
    the review: on the lean path the review checks it against the diff (core spec 057 FR-003).
    - Full path: `Spec: \`specs/<feature>/\``, then one or two sentences per
      section; "How it was checked" names the checks run and, after step 5, the

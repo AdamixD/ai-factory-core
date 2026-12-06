@@ -5,7 +5,8 @@ Closes #<issue>
 <!--
 Full path (any change outside docs/): the spec directory is the record; name it
 below and keep the rest short.
-Lean path (docs/ only, ADR-0019): this description is the record; fill every section.
+Lean path (only docs/ and the root CHANGELOG.md, ADR-0019, NFR-10): this description is
+the record; fill every section. A release prep starts with `Refs #<issue>` (ADR-0060).
 -->
 
 Spec: `specs/<NNN>-<slug>/` (full path) or lean path

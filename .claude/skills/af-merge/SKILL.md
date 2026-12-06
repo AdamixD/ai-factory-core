@@ -33,8 +33,9 @@ or the ADR index is expected to update cleanly.
    `chore(release): #<issue> vX.Y.Z`), naming the asset files of
    `docs/runbooks/release.md`. Only on an explicit yes given in this session, run
    `scripts/release.py publish --version X.Y.Z [--asset <file>]... --yes`. Done when
-   it exits 0 and prints `published the Release vX.Y.Z`; exit 1 or 2 left nothing
-   behind (report the cause), exit 3 left the tag and the draft: follow the runbook.
+   it exits 0 and prints `published the Release vX.Y.Z`; exit 1 or 2 left no tag
+   (report the cause, and a draft the script names as not deleted), exit 3 left the
+   tag and the draft: follow the runbook.
    Without the yes nothing is tagged. Never tag by hand.
 
 The merge train replaces the GitHub merge button and `gh pr merge`; when the

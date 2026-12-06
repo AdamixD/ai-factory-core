@@ -14,7 +14,8 @@ describe the release path, as ADR-0060 decides.
 Python 3 standard library (like the other `scripts/`), git, `gh` 2.103 and `uv` (git-cliff
 from PyPI, `uv tool run --from git-cliff==2.14.2 git-cliff`, the same as `uvx`). Tests:
 `unittest` on throwaway repositories with a local bare remote and a fake `gh`; the version and
-section tests run the real git-cliff (CI `Scripts` has `uv`).
+section tests run the real git-cliff. CI `Sources` runs `scripts/tests`, so it gets `setup-uv`
+and a full checkout with the tags, and in CI these tests never skip.
 
 ## Constitution Check
 
@@ -50,9 +51,9 @@ section tests run the real git-cliff (CI `Scripts` has `uv`).
      `chore/<issue>-release-vX.Y.Z` from `<remote>/develop`, renders the section with
      `git-cliff <range> --tag vX.Y.Z`, inserts it above the newest section of `CHANGELOG.md`,
      adds the compare link, and commits `chore(release): #N vX.Y.Z`. No push.
-   - `pr-body --version X.Y.Z [--ref <remote>/develop]`: prints
-     `.github/PULL_REQUEST_TEMPLATE/release.md` with `{version}`, `{previous}` and `{notes}`
-     filled from `CHANGELOG.md` at the ref.
+   - `pr-body --issue N --version X.Y.Z [--ref <remote>/develop]`: prints
+     `.github/PULL_REQUEST_TEMPLATE/release.md` with `{{issue}}`, `{{version}}`, `{{previous}}`
+     and `{{notes}}` filled from `CHANGELOG.md` at the ref.
    - `publish --version X.Y.Z [--asset FILE]... [--yes] [--remote origin]`: the target is the
      tip of `<remote>/main` after a fetch and must be a merge commit with the subject
      `chore(release): #N vX.Y.Z (#PR)`; notes = the section of `CHANGELOG.md` at that commit.

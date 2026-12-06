@@ -467,7 +467,7 @@ Not checked, by decision of the maintainer (issue #16, ADR-0018):
 - Release versioning: semantic-release on `main` is not used: a release bot that
   pushes to `main` would break protection by convention (ADR-0002). `v0.1.0` was
   tagged by hand (#215); since US-12 (#198) git-cliff computes the version from these
-  subjects (ADR-0060, accepted 2026-12-06; "Release versioning" below).
+  subjects (ADR-0060, accepted 2026-12-06; "Release versioning" above).
 
 ## Lean and full path (NFR-10)
 CI `Spec artefacts` (pull requests into `develop` only) runs
@@ -607,8 +607,8 @@ schema 1, is defined in `skills/af-factory/references/status.md`. It reads the
 profile, `docs/roadmap.md` (through `check_roadmap.py`), the source register and
 `docs/sources/incoming/`, the requirements register, the branch
 `<type>/<issue>-<slug>` and the spec directory it adds, the paths the branch's
-commits change (lean when only `docs/` changes: `classify` of
-`check_spec_artifacts.py`, ADR-0019 – never the branch type or uncommitted
+commits change (lean when only `docs/` and the root `CHANGELOG.md` change: `classify` of
+`check_spec_artifacts.py`, ADR-0019, NFR-10 – never the branch type or uncommitted
 files), the task checkboxes and the review record (the covering rule of
 `check_review_record.py`), and with `gh` the branch's pull request and its
 checks, the count of open issues of type Bug, the count of open issues titled

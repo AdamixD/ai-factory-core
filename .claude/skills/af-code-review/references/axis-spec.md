@@ -27,7 +27,7 @@ Check, citing the ID in each finding:
 6. **New IDs.** A new requirement or ADR is `proposed` (an agent never accepts
    one) and has the next free ID; its index row is at the end of the table.
 7. **Lean path.** The description's IDs and decisions match the diff; the diff
-   touches only `docs/`.
+   touches only `docs/` (in core also the root `CHANGELOG.md`, core NFR-10).
 
 Not this axis: code style and rules (`standards`), contract compatibility
 (`contract`), data model consistency (`data`).
