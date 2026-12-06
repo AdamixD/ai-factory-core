@@ -40,5 +40,7 @@ Reviewers: subagent, claude-opus-5-5
 | R1-30 | P3 | ui | dashboard/src/features/work/WorkPage.tsx:51 | – | "pass with remarks (2)" gives the round as a bare number. | open |
 | R1-31 | P3 | ui | dashboard/src/features/registers/RegisterPages.tsx:124 | – | Every requirement and CR row links to the same register file; the CR issue is plain text. | open |
 | R1-32 | P3 | ui | dashboard/src/features/registers/RegisterPages.tsx:232 | – | The Deferred findings status column is always "open". | open |
+| R1-33 | P3 | ui | dashboard/src/features/plan/PlanPage.tsx:60 | E5 | Board columns (`rounded-lg`) hold cards with a larger radius; the epic line above the board has no label. | open |
+| R1-34 | P3 | ui | dashboard/src/lib/text/pl.ts:50 | UX-TEXT-02 | The Polish texts use anglicisms ("itemów", "checki", "gotowe itemy"). | open |
 
 Verdict: blocked
