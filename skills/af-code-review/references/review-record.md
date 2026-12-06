@@ -85,8 +85,8 @@ Rules (CI `Review record`, `scripts/ci/check_review_record.py`, core ADR-0030, c
     than `deferred: #<issue>` or `open` (core ADR-0056): its remarks are neither fixed,
     carried nor overridden, and `af-pr` defers them in their own round.
 - `Cites`: every `GR-<DOM>-NNN` names a rule at the head – in `policies/` in core, in
-  `.factory/policies.md` in a product, which lists only the rules that apply to it (core
-  ADR-0058). This holds for every round and for a findings table in a lean description.
+  `.factory/policies.md` in a product, which lists only the rules that apply to it
+  (core ADR-0058). This holds for every round and for a findings table in a lean description.
 - `Verdict:` `pass` (no findings), `pass with remarks` (only P2 or P3) or `blocked` (any
   P0 or P1), as set when the round ran; it is not rewritten when statuses change
   later. The last round may be `blocked` only when each of its P0 findings is overridden
