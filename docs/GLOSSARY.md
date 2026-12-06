@@ -13,7 +13,7 @@
 | sync pull request | Pull request `sync/core-<version>` that brings a core release into a product. | – |
 | managed layer | Files a product receives from core (prefix `af-`, tracked by hashes); not edited locally. | – |
 | local layer | `.factory/local/`; product-specific customisation that sync never touches. | – |
-| profile | `.factory/factory.yaml`; describes a repository (kind, UI, stacks). | – |
+| profile | `.factory/factory.yaml`; describes a repository (kind, stacks); the shape of a product follows from what its stacks provide (ADR-0047). | – |
 | guardrail | An organisation rule; severity `must` means an automated CI check. | – |
 | grilling | Rounds of questions with recommendations that resolve open decisions before specify. | – |
 | grounded input | The result of feature grilling handed to specify: the cited FR, NFR and ADR IDs, the decisions as question/answer pairs, and the scope. | – |
@@ -42,3 +42,5 @@
 | data class | The sensitivity of a column in the logical model: `personal`, `special` (GDPR art. 9), `confidential` or none. | – |
 | model change | A change of a column, type, key or relationship after P3 (or a new source version that changes a type); `af-derive-model` makes it, on the full path (ADR-0039). | – |
 | invariant vector | A product's `tests/vectors/<invariant>.json`: one business rule's cases as data (`input`, `valid`, an `errorCode` when invalid) that every implementation of the rule must pass – the prototype from P1, the backend from P4 (FR-29, ADR-0016). | – |
+| stack package | `stacks/<name>/` in core: a building block of a product with its directory, template, sections, managed files, smoke and `provides:`; it never names another package (ADR-0024, ADR-0047, `stacks/README.md`). | stack |
+| capability | What a stack package gives a product, declared in `provides:`: `ui` (a user interface: the prototype stages, the UI skills, file class `ui`) or `api` (a backend, one per product); published to products in `.factory/capabilities.json` (ADR-0047). | – |

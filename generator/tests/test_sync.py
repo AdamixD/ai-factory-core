@@ -40,13 +40,13 @@ class ClaudeTarget(RepoCase):
 
     def test_several_classes_and_stacks_merge_globs(self) -> None:
         self.write(".factory/factory.yaml", "stacks: [py, ts]\n")
-        self.write("stacks/ts/stack.yaml", 'schema: 1\ndirectory: web\nfile-classes:\n  source: ["src/**/*.{ts,tsx}", "src/**/*.py"]\n')
+        self.write("stacks/ts/stack.yaml", 'schema: 1\ndirectory: web\nfile-classes:\n  source: ["src/**/*.{ts,tsx}", "src/**/*.js"]\n')
         self.write("policies/errors/POLICY.md", policy("errors", "[source, contract]", [("GR-ERR-001", "MUST", "A.")]))
         sync(self.root)
         text = self.read(".claude/rules/af-errors.md")
         self.assertTrue(
             text.startswith(
-                '---\npaths:\n  - "py/src/**/*.py"\n  - "web/src/**/*.{ts,tsx}"\n  - "web/src/**/*.py"\n'
+                '---\npaths:\n  - "py/src/**/*.py"\n  - "web/src/**/*.{ts,tsx}"\n  - "web/src/**/*.js"\n'
                 '  - "py/contracts/**/*.yaml"\n---\n'
             ),
             text,
@@ -107,7 +107,7 @@ class SkillSelection(RepoCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.write("stacks/react/stack.yaml", "schema: 1\ndirectory: web\nui: true\n")
+        self.write("stacks/react/stack.yaml", "schema: 1\ndirectory: web\nprovides: [ui]\n")
         self.write("skills/af-product/SKILL.md", scoped_skill("af-product", "kind:product"))
         self.write("skills/af-ui/SKILL.md", scoped_skill("af-ui", "stack:react"))
 
@@ -322,7 +322,7 @@ class UiFileClass(RepoCase):
         self.write("stacks/common/stack.yaml", "schema: 1\n")
         self.write(
             "stacks/web/stack.yaml",
-            'schema: 1\ndirectory: web\nui: true\nfile-classes:\n  source: ["src/**"]\n  ui: ["src/**", "e2e/**", "index.html"]\n',
+            'schema: 1\ndirectory: web\nprovides: [ui]\nfile-classes:\n  source: ["src/**"]\n  ui: ["src/**", "e2e/**", "index.html"]\n',
         )
         self.write("stacks/api/stack.yaml", 'schema: 1\ndirectory: api\nfile-classes:\n  source: ["src/**"]\n')
 
@@ -339,10 +339,10 @@ class UiFileClass(RepoCase):
         self.assertEqual(sync(self.root).errors, [])
         self.assertEqual(self.classes()["ui"], [])
 
-    def test_ui_class_refused_without_ui_true(self) -> None:
+    def test_ui_class_refused_without_provides_ui(self) -> None:
         self.write("stacks/api/stack.yaml", 'schema: 1\ndirectory: api\nfile-classes:\n  ui: ["src/**"]\n')
         self.write(".factory/factory.yaml", "kind: product\nstacks: [api]\n")
-        self.assertTrue(any("file class 'ui' needs ui: true" in e for e in sync(self.root).errors))
+        self.assertTrue(any("file class 'ui' needs provides: [ui]" in e for e in sync(self.root).errors))
 
     def test_core_publishes_its_own_globs(self) -> None:
         self.write(".factory/factory.yaml", 'kind: core\nstacks: []\nfile-classes:\n  ui: ["stacks/web/catalogue/**", "design/**"]\n')

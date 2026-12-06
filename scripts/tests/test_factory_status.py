@@ -25,7 +25,6 @@ PROFILE = """# profile
 schema: 1
 product: demo
 kind: {kind}
-ui: {ui}                  # none | web
 stacks: {stacks}          # stack packages
 """
 
@@ -138,12 +137,17 @@ class Base(unittest.TestCase):
 
     # repository shapes
 
-    def product(self, ui: str = "web", stacks: str = "[react]") -> None:
-        self.write(".factory/factory.yaml", PROFILE.format(kind="product", ui=ui, stacks=stacks))
+    def product(self, provides: tuple[str, ...] = ("ui",), stacks: str = "[react]") -> None:
+        self.write(".factory/factory.yaml", PROFILE.format(kind="product", stacks=stacks))
+        self.capabilities(*provides)
+
+    def capabilities(self, *provides: str) -> None:
+        """`.factory/capabilities.json` as factory sync writes it (core ADR-0047)."""
+        self.write(".factory/capabilities.json", json.dumps({"schema": 1, "provides": list(provides), "stacks": {}}) + "\n")
 
     def core(self, roadmap: bool = True, now: str = CORE_NOW, epic: str = "in-progress") -> None:
         """Core with its roadmap at KM2 (core ADR-0044); `roadmap=False` for a core without one."""
-        self.write(".factory/factory.yaml", PROFILE.format(kind="core", ui="none", stacks="[]"))
+        self.write(".factory/factory.yaml", PROFILE.format(kind="core", stacks="[]"))
         self.register(("FR-01", "accepted"), ("FR-02", "accepted"))
         if roadmap:
             self.write("docs/roadmap.md", CORE_ROADMAP.format(table=TABLE, now=now, epic=epic))
@@ -235,7 +239,7 @@ class ProductWithoutFeature(Base):
         self.commit("seed")
         state = self.state()
         self.assertEqual(state["schema"], 1)
-        self.assertEqual(state["profile"], {"kind": "product", "product": "demo", "stacks": ["react"], "ui": "web"})
+        self.assertEqual(state["profile"], {"kind": "product", "product": "demo", "stacks": ["react"], "provides": ["ui"]})
         self.assertIsNone(state["stage"]["current"])
         self.assertIn("no docs/roadmap.md", state["stage"]["reason"])
         self.assertEqual(state["step"], "no-feature")
@@ -379,31 +383,36 @@ class ProductWithoutFeature(Base):
         self.assertEqual(state["branch"]["uncommitted"], 1)
 
 
-class ProfileUi(Base):
-    """`ui` is read as CI Roadmap reads it: `web` when the line is missing or unknown (spec 184, R2-1)."""
+class ProfileProvides(Base):
+    """What the stacks provide is read as CI Roadmap reads it (spec 193, core ADR-0047): from
+    `.factory/capabilities.json`, unknown (the full stage list) when it is missing or invalid."""
 
-    def check_ui(self, line: str) -> None:
+    def check_unknown(self, content: str | None) -> None:
         self.p1()
-        self.write(".factory/factory.yaml", f"schema: 1\nproduct: demo\nkind: product\n{line}stacks: [react]\n")
-        self.commit("profile")
+        path = self.root / ".factory/capabilities.json"
+        if content is None:
+            path.unlink()
+        else:
+            self.write(".factory/capabilities.json", content)
+        self.commit("capabilities")
         state = self.state()
-        self.assertEqual(state["profile"]["ui"], "web")
+        self.assertIsNone(state["profile"]["provides"])
         self.assertEqual((state["stage"]["current"], state["stage"]["reason"]), ("P1", None))
         self.assertEqual(state["roadmap"]["errors"], [])
 
-    def test_missing_ui_is_web(self) -> None:
-        self.check_ui("")
+    def test_missing_file_keeps_the_full_list(self) -> None:
+        self.check_unknown(None)
 
-    def test_unknown_ui_is_web(self) -> None:
-        self.check_ui("ui: core\n")
+    def test_invalid_file_keeps_the_full_list(self) -> None:
+        self.check_unknown('{"provides": "ui"}\n')
 
-    def test_ui_none_keeps_its_stages(self) -> None:
+    def test_without_ui_the_prototype_stages_go(self) -> None:
         self.p1()
-        self.write(".factory/factory.yaml", PROFILE.format(kind="product", ui="none", stacks="[]"))
+        self.product(provides=("api",), stacks="[fastapi]")
         self.commit("profile")
         state = self.state()
-        self.assertEqual(state["profile"]["ui"], "none")
-        self.assertEqual(state["stage"]["reason"], "Current 'P1' is not a stage of ui: none")
+        self.assertEqual(state["profile"]["provides"], ["api"])
+        self.assertEqual(state["stage"]["reason"], "Current 'P1' is not a stage of provides: [api]")
 
 
 class CoreIssueGates(Base):

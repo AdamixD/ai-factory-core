@@ -66,7 +66,7 @@ class CatalogueCase(InitCase):
         super().setUp()
         self.write(
             "stacks/ui/stack.yaml",
-            "schema: 1\ndirectory: web\nui: true\ncatalogue: catalogue/registry.json\n"
+            "schema: 1\ndirectory: web\nprovides: [ui]\ncatalogue: catalogue/registry.json\n"
             "managed:\n  - {from: stacks/ui/managed/ci.yml, to: .github/workflows/ui.yml}\n",
         )
         self.registry(REGISTRY)
@@ -81,7 +81,7 @@ class CatalogueCase(InitCase):
         self.write("stacks/ui/catalogue/registry.json", json.dumps(data))
 
     def init_ui(self) -> list[str]:
-        return self.run_init("ui", ui="web")
+        return self.run_init("ui")
 
 
 class Materialises(CatalogueCase):
@@ -175,7 +175,7 @@ class Refuses(CatalogueCase):
     def test_managed_file_in_an_owned_directory(self) -> None:
         self.write(
             "stacks/ui/stack.yaml",
-            "schema: 1\ndirectory: web\nui: true\ncatalogue: catalogue/registry.json\n"
+            "schema: 1\ndirectory: web\nprovides: [ui]\ncatalogue: catalogue/registry.json\n"
             "managed:\n  - {from: stacks/ui/managed/ci.yml, to: web/src/styles/ci.css}\n",
         )
         self.assertRefused("web/src/styles/ci.css: managed stacks/ui/managed/ci.yml writes into")
@@ -215,9 +215,9 @@ class Refuses(CatalogueCase):
         self.assertRefused("description must be one non-empty line")
 
     def test_catalogue_needs_a_ui_stack(self) -> None:
-        self.write("stacks/ui/stack.yaml", "schema: 1\ndirectory: web\nui: false\ncatalogue: catalogue/registry.json\n")
+        self.write("stacks/ui/stack.yaml", "schema: 1\ndirectory: web\ncatalogue: catalogue/registry.json\n")
         errors = self.run_init("ui")
-        self.assertTrue(any("catalogue needs ui: true" in e for e in errors), errors)
+        self.assertTrue(any("catalogue needs provides: [ui]" in e for e in errors), errors)
 
 
 class CoreCatalogue(unittest.TestCase):

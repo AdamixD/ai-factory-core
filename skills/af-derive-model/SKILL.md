@@ -16,7 +16,7 @@ a source.
 ```text
 docs/domain-model.md ─┐
 web/src/domain/*.ts ──┼─> docs/data-model.md ─┬─> docs/generated/schema.sql (generated)
-docs/sources/ (ui: none)                       └─> contracts/openapi.yaml (0.x) ─> validator
+docs/sources/ (no UI)                          └─> contracts/openapi.yaml (0.x) ─> validator
 tests/vectors/*.json ─────────────────────────────> x-invariants in the contract (core FR-29)
 ```
 
@@ -40,17 +40,17 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
   and changes through `af-prototype` like any prototype change (core ADR-0039); the data
   model comes at P3 (`af-prototype` acceptance, then `af-roadmap`). Name the stage and
   the missing step.
-- Derive with `ui: web`: an acceptance record `docs/ux/acceptance/prototype-vN.md` must
+- Derive for a product with a UI (`ui` in `.factory/capabilities.json`, core ADR-0047): an acceptance record `docs/ux/acceptance/prototype-vN.md` must
   exist; use the latest. Otherwise stop and name `af-prototype` acceptance.
 
 ## Derive (P3)
 
 1. **Read the inputs.** `docs/GLOSSARY.md`, `docs/domain-model.md`, the FR rows of the
-   register; with `ui: web` the Zod schemas in `web/src/domain/` and the mock handlers at
-   the accepted commit, with the record's changes requested; with `ui: none` the archived
+   register; with a UI the Zod schemas in `web/src/domain/` and the mock handlers at
+   the accepted commit, with the record's changes requested; without a UI the archived
    sources that describe the API (API collections, sample payloads, partner contracts;
    their `content.md` or originals); the invariant vectors `tests/vectors/*.json` and, with
-   `ui: web`, their registry `web/src/domain/invariants.ts`. Done when you know every concept
+   a UI, their registry `web/src/domain/invariants.ts`. Done when you know every concept
    the product stores and every rule that already has a vector.
 2. **Complete the domain model** in its format: every concept with its system of record
    and whether it is stored, every relationship with both phrases and both cardinalities,
@@ -82,10 +82,10 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
      precision, a sum, a uniqueness within an object) has `tests/vectors/<invariant>.json`
      citing it in `rules`; write the missing ones in the format of `tests/vectors/README.md`
      (at least one valid and one invalid case, one condition per invalid case, decimals as
-     strings, kebab-case error codes) and, with `ui: web`, the registry entry in
+     strings, kebab-case error codes) and, with a UI, the registry entry in
      `web/src/domain/invariants.ts` that wraps the prototype's export (`af-prototype`'s
      `references/build.md`);
-   - with `ui: web`, a fixed-precision decimal the prototype still holds as a number moves
+   - with a UI, a fixed-precision decimal the prototype still holds as a number moves
      to a string with the contract's pattern in its domain schema, with its edges (the
      form's conversion, sums in integer units), so that the vectors' string inputs and the
      contract agree (core ADR-0051);
@@ -97,7 +97,7 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
      `errorCode` as `code` (the contract rules, "Errors").
 
    Done when every rule of that kind has a vector, every vector is named by an
-   `x-invariants`, and, with `ui: web`, `npm test` passes in `web/`.
+   `x-invariants`, and, with a UI, `npm test` passes in `web/`.
 8. **Validate**:
    ```bash
    python3 scripts/data_model_ddl.py --check
@@ -106,7 +106,7 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
    python3 scripts/ci/check_vectors.py
    ```
    Done when all four pass.
-9. **Compare with the prototype** (`ui: web`): for each Zod schema and its contract
+9. **Compare with the prototype** (with a UI): for each Zod schema and its contract
    schema, compare field names, types, formats, required-ness, limits, enumerations and
    error codes. A decimal moved from a number to a string in step 7 is decided
    (core ADR-0051): list it, but do not ask about it.
@@ -148,10 +148,10 @@ The router sends a "model change" here after grilling settled it (`af-factory`'s
    Validate as in Derive step 8. Done when the validator and `check_contract.py` pass.
 5. **Keep the vectors in step** (core FR-29): when the change alters a rule's limit,
    precision or enumeration, change the cases of its vector file (a new boundary, a new
-   error code), the registry entry when the wrapped export changes (`ui: web`), and its
+   error code), the registry entry when the wrapped export changes (with a UI), and its
    `x-invariants`; a new rule of the input kind gets its vector as in Derive step 7. Done
    when `python3 scripts/ci/check_vectors.py` passes and, from P4, the backend's runner
-   and, with `ui: web`, `npm test` pass.
+   and, with a UI, `npm test` pass.
 6. **Name what the plan needs** from P4, when a database already holds the data: the
    migration that applies the change, and for a narrowing change (a shorter length, a
    lower precision, a smaller range, `text` to `enum`) the one-off check that counts the

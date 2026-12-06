@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the roadmap `docs/roadmap.md` of a product or of core (CI `Roadmap`, FR-31, ADR-0025, ADR-0040, ADR-0044).
+"""Check the roadmap `docs/roadmap.md` of a product or of core (CI `Roadmap`, FR-31, ADR-0025, ADR-0040, ADR-0044, ADR-0047).
 
 The format is owned by the `af-roadmap` skill (`references/roadmap-format.md`):
 a `## Stage` list (`- Current: <stage>`, `- Stages: <stage>, …`, `- Gate: …`,
@@ -9,9 +9,10 @@ and, once an epic is finished, an optional `## Done` with the same table.
 
 Errors:
 1. the Stage list is missing an item, `Stages` differs from the repository's list
-   (a product by its `ui` – `web`: P0a, P0b, P1, P2, P3, P4, P5; `none`: P0a, P0b,
-   P3, P4, P5; core, `kind: core`: KM2, KM3, KM3b, KM4, KM5, ADR-0044) or `Current`
-   is not one of them;
+   (a product by what its stacks provide, from `.factory/capabilities.json` written
+   by factory sync – with `ui`, or when the file is missing: P0a, P0b, P1, P2, P3,
+   P4, P5; without `ui`: P0a, P0b, P3, P4, P5; core, `kind: core`: KM2, KM3, KM3b,
+   KM4, KM5, ADR-0044) or `Current` is not one of them;
 2. a horizon section or its table header is missing, or a row is malformed (ID
    `E<n>`, `US-<nn>` or `T-<nn>`, unique; a known state; Issue `#<n>` or `–`);
 3. `After` names an unknown ID or the `after` links form a cycle;
@@ -36,6 +37,7 @@ python3.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from dataclasses import dataclass
@@ -44,12 +46,13 @@ from pathlib import Path
 ROADMAP = Path("docs/roadmap.md")
 REGISTER = Path("docs/requirements/requirements.md")
 PROFILE = Path(".factory/factory.yaml")
+CAPABILITIES = Path(".factory/capabilities.json")  # written by factory sync (ADR-0047)
 HORIZONS = ("Now", "Next", "Later")
 OPTIONAL_HORIZONS = ("Done",)
 COLUMNS = ("ID", "Item", "FR", "After", "State", "Issue", "Notes")
 STAGES = {
-    "web": ("P0a", "P0b", "P1", "P2", "P3", "P4", "P5"),
-    "none": ("P0a", "P0b", "P3", "P4", "P5"),
+    "ui": ("P0a", "P0b", "P1", "P2", "P3", "P4", "P5"),  # a UI: the prototype stages P1 and P2
+    "no-ui": ("P0a", "P0b", "P3", "P4", "P5"),  # no UI: P3 derives the contract from the sources
     "core": ("KM2", "KM3", "KM3b", "KM4", "KM5"),  # core's milestones (ADR-0044)
 }
 STAGE_KEYS = ("Current", "Stages", "Gate", "Done when")
@@ -82,14 +85,16 @@ def id_list(value: str) -> list[str]:
     return [] if value in NONE else [part.strip() for part in value.split(",")]
 
 
-def profile_ui(root: Path) -> str:
-    """`ui` of `.factory/factory.yaml` (written by init); `web` when it cannot be read."""
-    path = root / PROFILE
-    if path.is_file():
-        match = re.search(r"^ui:\s*([a-z]+)", path.read_text(encoding="utf-8"), re.MULTILINE)
-        if match and match.group(1) in ("web", "none"):
-            return match.group(1)
-    return "web"
+def profile_provides(root: Path) -> list[str] | None:
+    """What the repository's stacks provide (`.factory/capabilities.json`); None when it cannot be read."""
+    path = root / CAPABILITIES
+    try:
+        provides = json.loads(path.read_text(encoding="utf-8")).get("provides")
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not isinstance(provides, list) or not all(isinstance(cap, str) for cap in provides):
+        return None
+    return provides
 
 
 def is_core(root: Path) -> bool:
@@ -97,17 +102,19 @@ def is_core(root: Path) -> bool:
     return path.is_file() and bool(re.search(r"^kind:\s*core\b", path.read_text(encoding="utf-8"), re.MULTILINE))
 
 
-def stages_for(kind: str, ui: str) -> tuple[str, tuple[str, ...]]:
-    """(what decides the list, the stages): `kind: core` for core, else `ui: <web|none>` (`web` when unknown)."""
+def stages_for(kind: str, provides: list[str] | None) -> tuple[str, tuple[str, ...]]:
+    """(what decides the list, the stages): `kind: core` for core, else what the stacks provide
+    (`ui` gives the prototype stages; unknown keeps the full list)."""
     if kind == "core":
         return "kind: core", STAGES["core"]
-    ui = ui if ui in ("web", "none") else "web"
-    return f"ui: {ui}", STAGES[ui]
+    if provides is None:
+        return f"provides: unknown (no valid {CAPABILITIES}; run factory sync)", STAGES["ui"]
+    return f"provides: [{', '.join(provides)}]", STAGES["ui" if "ui" in provides else "no-ui"]
 
 
 def stage_list(root: Path) -> tuple[str, tuple[str, ...]]:
     """The stage list of the repository at `root`, from its profile."""
-    return stages_for("core" if is_core(root) else "product", profile_ui(root))
+    return stages_for("core" if is_core(root) else "product", profile_provides(root))
 
 
 def sections(lines: list[str]) -> dict[str, list[tuple[int, str]]]:
