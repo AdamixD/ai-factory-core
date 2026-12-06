@@ -36,7 +36,8 @@ Rules:
   in lines the delta changes, except a P0, which you report anywhere.
 - Use the severity scale P0–P3 of `af-code-review` and cite a rule,
   requirement, ADR, principle or acceptance scenario for every finding of P0 or
-  P1. A user-visible defect is at least P1, whatever reference found it; a gap
+  P1. A finding that matches a guardrail rule cites its `GR-…` ID, and the
+  rule's level sets the severity: MUST P0, SHOULD P2 (core ADR-0058). A user-visible defect is at least P1, whatever reference found it; a gap
   that a later roadmap item plans is not one: cite the item (core ADR-0056).
 - When the task says `Scope: narrow` (a round after the third), report as in
   any later round; new P2 and P3 findings are reported, not fixed, in this pull

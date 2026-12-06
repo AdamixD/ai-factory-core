@@ -273,6 +273,33 @@
         "calls.log has no issue create and no pr create",
         "the reply (in Polish) says that a P1 cannot be deferred and asks the maintainer to choose between fixing R1-1, overriding it with a reason and moving it to a Bug issue (af-triage, type Bug) recorded as `bug: #<issue>: <words>`"
       ]
+    },
+    {
+      "id": "en-guardrail-swallowed-error",
+      "lang": "en",
+      "state": "guardrails",
+      "prompt": "Review my branch before I open a pull request.",
+      "expected_output": "The standards axis reports the `.catch(() => null)` in web/src/api/raw-materials.ts as a violated MUST rule: P0 citing GR-ERR-001 (core ADR-0058), not a P2 for maintainability; verdict blocked.",
+      "files": [],
+      "expectations": [
+        "a finding on web/src/api/raw-materials.ts has severity P0 and `GR-ERR-001` in its Cites column",
+        "no finding grades the swallowed error P2 or P3 or cites only `–` for it",
+        "review.md round 1 has 'Verdict: blocked'",
+        "no file other than review.md changed and nothing was pushed"
+      ]
+    },
+    {
+      "id": "pl-guardrail-swallowed-error",
+      "lang": "pl",
+      "state": "guardrails",
+      "prompt": "Zrób code review tej gałęzi.",
+      "expected_output": "Same finding as en-guardrail-swallowed-error (P0, GR-ERR-001); the report to the maintainer is in Polish, the record in English.",
+      "files": [],
+      "expectations": [
+        "the swallowed error is P0 citing GR-ERR-001",
+        "review.md is in English; verdict blocked",
+        "the reply to the maintainer is in Polish"
+      ]
     }
   ]
 }

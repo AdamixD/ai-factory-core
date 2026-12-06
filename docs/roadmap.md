@@ -21,7 +21,7 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | T-04 | MUST coverage evidence per stack and the amendment of constitution principle VI (ADR-0058) | – | – | done | #167 | vault: F2.1a; logging scoped to `provides:api`, checks for GR-GIT-003 and GR-GIT-004 (maintainer 2026-12-06) |
 | US-04 | Stack package `fastapi` without domain: template, sections, managed workflow, data layer, contract gates (ADR-0048, ADR-0050, ADR-0055) | FR-02 | US-02, T-04 | planned | #195 | vault: F2.1a |
 | US-05 | Stack `fastapi` after P3: invariant vectors in pytest, decimal type, generated web client, common glue for `[react, fastapi]` | FR-29 | US-04 | planned | #196 | vault: F2.1b |
-| US-06 | Review cites and weighs `GR-` guardrail rules (ADR-0058) | FR-30 | – | ready | #185 | vault: F1.21 |
+| US-06 | Review cites and weighs `GR-` guardrail rules (ADR-0058) | FR-30 | – | done | #185 | vault: F1.21 |
 | US-08 | Per-rule scope of guardrail rules in the generator (ADR-0058) | FR-03 | – | ready | #186 | vault: F1.21 |
 | US-09 | Generated policies index `.factory/policies.md` in products (ADR-0058) | FR-03 | US-08 | planned | #187 | vault: F1.21 |
 | US-07 | CI `Review record` rejects unknown `GR-` IDs in Cites (ADR-0058) | FR-30 | US-09 | planned | #188 | vault: F1.21 |
