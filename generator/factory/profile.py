@@ -2,25 +2,29 @@
 
 A stack declares `directory:`; its file-class globs are relative to it. The common
 layer `stacks/common/` has no directory and applies to every `kind: product` profile.
-Class `ui` is accepted only in a stack with `ui: true`. A `kind: core` profile may
-declare its own `file-classes:` (globs from the repository root, spec 061 FR-001).
+A stack declares its capabilities in `provides:` (ADR-0047): `ui` (needed by file class
+`ui` and a catalogue) or `api` (directory `api`, at most one per product). The shape of
+a product follows from its stacks; the profile has no `ui` (ADR-0047 rule 1). A
+`kind: core` profile may declare its own `file-classes:` (globs from the repository
+root, spec 061 FR-001).
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
 
 from .policies import FILE_CLASSES, Policy
-from .scope import matches
+from .scope import CAPABILITIES, matches  # CAPABILITIES: what a stack package gives a product (ADR-0047 rule 2)
 
 PROFILE = Path(".factory/factory.yaml")
 STACKS = Path("stacks")
 COMMON = "common"
 DIRECTORY = re.compile(r"[a-z][a-z0-9-]*")
+API = "api"  # a backend: directory `api`, one per product (ADR-0047 rule 5)
 
 
 @dataclass(frozen=True)
@@ -29,10 +33,17 @@ class Profile:
     type: str | None
     globs: dict[str, tuple[str, ...]]  # file class -> globs of all selected stacks, in profile order
     kind: str | None = None  # core | product
+    provides: dict[str, tuple[str, ...]] = field(default_factory=dict)  # stack -> capabilities, profile order
+
+    @property
+    def capabilities(self) -> tuple[str, ...]:
+        """What the selected stacks provide together, in the order of CAPABILITIES."""
+        given = {cap for caps in self.provides.values() for cap in caps}
+        return tuple(cap for cap in CAPABILITIES if cap in given)
 
     def selects(self, scope: tuple[str, ...]) -> bool:
         """Whether a policy or skill with these scope selectors applies to this repository."""
-        return matches(scope, self.kind, self.stacks, self.type)
+        return matches(scope, self.kind, self.stacks, self.type, self.capabilities)
 
     def paths(self, policy: Policy) -> tuple[str, ...] | None:
         """Globs for a path-scoped policy; None for an `always` policy."""
@@ -74,10 +85,43 @@ def load_stack(source: Path, name: str, errors: list[str], *, common: bool = Fal
     if common:
         if directory is not None:
             errors.append(f"{path}: the common layer is copied to the root and has no directory")
+        if "provides" in spec:
+            errors.append(f"{path}: the common layer provides nothing; capabilities belong to stack packages")
     elif not isinstance(directory, str) or not DIRECTORY.fullmatch(directory):
         errors.append(f"{path}: directory must be one path segment such as web or api")
         return None
+    if "ui" in spec:
+        errors.append(f"{path}: ui is replaced by provides: [ui] (ADR-0047)")
     return spec
+
+
+def stack_provides(spec: dict, path: Path, errors: list[str]) -> tuple[str, ...]:
+    """Validated `provides:` of a stack package (ADR-0047 rules 2 and 5)."""
+    provides = spec.get("provides", [])
+    if provides is None:
+        provides = []
+    if not isinstance(provides, list) or not all(isinstance(cap, str) for cap in provides):
+        errors.append(f"{path}: provides must be a list of capabilities ({', '.join(CAPABILITIES)})")
+        return ()
+    found: list[str] = []
+    for cap in provides:
+        if cap not in CAPABILITIES:
+            errors.append(f"{path}: unknown capability {cap!r} in provides (known: {', '.join(CAPABILITIES)})")
+        elif cap in found:
+            errors.append(f"{path}: capability {cap!r} is listed twice in provides")
+        else:
+            found.append(cap)
+    if API in found and spec.get("directory") != API:
+        errors.append(f"{path}: a package that provides {API} uses directory: {API} (ADR-0047)")
+    return tuple(found)
+
+
+def one_backend(provides: dict[str, tuple[str, ...]], errors: list[str], where: str = "") -> None:
+    """Refuse two packages providing `api` in one product (ADR-0047 rule 5)."""
+    backends = [name for name, caps in provides.items() if API in caps]
+    if len(backends) > 1:
+        names = ", ".join(repr(name) for name in backends[:-1]) + f" and {backends[-1]!r}"
+        errors.append(f"{where}two packages provide `{API}`: {names} (one backend per product, ADR-0047; a second backend is a separate product)")
 
 
 @dataclass(frozen=True)
@@ -90,24 +134,26 @@ class Managed:
 class StackOptions:
     """Parts of `stack.yaml` used by init and the template smoke (ADR-0024)."""
 
-    ui: bool
+    provides: tuple[str, ...]
     managed: tuple[Managed, ...]
     smoke: tuple[str, ...]
     catalogue: str | None = None  # manifest of the UI catalogue, relative to the stack (ADR-0031)
+    dev_port: int | None = None  # the port of its development server, filled into the glue (ADR-0047 rule 4)
 
 
-def stack_options(spec: dict, path: Path, errors: list[str]) -> StackOptions:
-    ui = spec.get("ui", False)
-    if not isinstance(ui, bool):
-        errors.append(f"{path}: ui must be true or false")
-        ui = False
+def stack_options(spec: dict, path: Path, errors: list[str], *, common: bool = False) -> StackOptions:
+    provides = () if common else stack_provides(spec, path, errors)
     catalogue = spec.get("catalogue")
     if catalogue is not None and (not isinstance(catalogue, str) or not catalogue):
         errors.append(f"{path}: catalogue must be the path of the catalogue manifest, such as catalogue/registry.json")
         catalogue = None
-    if catalogue is not None and not ui:
-        errors.append(f"{path}: catalogue needs ui: true (the catalogue is a user interface)")
+    if catalogue is not None and "ui" not in provides:
+        errors.append(f"{path}: catalogue needs provides: [ui] (the catalogue is a user interface)")
         catalogue = None
+    dev_port = spec.get("dev-port")
+    if dev_port is not None and (isinstance(dev_port, bool) or not isinstance(dev_port, int) or not 1024 <= dev_port <= 65535):
+        errors.append(f"{path}: dev-port must be a port number from 1024 to 65535")
+        dev_port = None
     managed: list[Managed] = []
     entries = spec.get("managed") or []
     if not isinstance(entries, list):
@@ -122,7 +168,7 @@ def stack_options(spec: dict, path: Path, errors: list[str]) -> StackOptions:
     if not isinstance(smoke, list) or not all(isinstance(c, str) and c.strip() for c in smoke):
         errors.append(f"{path}: smoke must be a list of shell commands")
         smoke = []
-    return StackOptions(ui, tuple(managed), tuple(smoke), catalogue)
+    return StackOptions(provides, tuple(managed), tuple(smoke), catalogue, dev_port)
 
 
 def stack_globs(spec: dict, path: Path, prefix: str, errors: list[str], *, ui_allowed: bool = True) -> dict[str, list[str]]:
@@ -136,7 +182,7 @@ def stack_globs(spec: dict, path: Path, prefix: str, errors: list[str], *, ui_al
             errors.append(f"{path}: unknown file class {cls!r} (known: {', '.join(FILE_CLASSES)})")
             continue
         if cls == "ui" and not ui_allowed:
-            errors.append(f"{path}: file class 'ui' needs ui: true (only a user interface stack declares it)")
+            errors.append(f"{path}: file class 'ui' needs provides: [ui] (only a user interface stack declares it)")
             continue
         if not isinstance(patterns, list) or not all(isinstance(p, str) and p for p in patterns):
             errors.append(f"{path}: file-classes.{cls} must be a list of globs")
@@ -172,9 +218,14 @@ def load_profile(source: Path, target: Path | None = None) -> tuple[Profile, lis
         spec = load_stack(source, stack, errors)
         if spec is not None:
             layers.append((stack, spec, f"{spec['directory']}/"))
+    provides: dict[str, tuple[str, ...]] = {}
+    for name, spec, _ in layers:
+        if name != COMMON:
+            provides[name] = stack_provides(spec, STACKS / name / "stack.yaml", errors)
+    one_backend(provides, errors, f"{PROFILE}: ")
     globs: dict[str, list[str]] = {}
     for name, spec, prefix in layers:
-        ui_allowed = spec.get("ui", False) is True
+        ui_allowed = "ui" in provides.get(name, ())
         for cls, patterns in stack_globs(spec, STACKS / name / "stack.yaml", prefix, errors, ui_allowed=ui_allowed).items():
             target_globs = globs.setdefault(cls, [])
             target_globs.extend(p for p in patterns if p not in target_globs)
@@ -191,5 +242,6 @@ def load_profile(source: Path, target: Path | None = None) -> tuple[Profile, lis
         type=product_type if isinstance(product_type, str) else None,
         globs={cls: tuple(patterns) for cls, patterns in globs.items()},
         kind=kind if isinstance(kind, str) else None,
+        provides=provides,
     )
     return profile, errors

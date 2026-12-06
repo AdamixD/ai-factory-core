@@ -1,0 +1,80 @@
+# Stack packages
+
+A product is built from the common layer and zero or more stack packages
+(ADR-0022, ADR-0024). Packages are building blocks (ADR-0047): the shape of a product
+follows from what its packages provide, packages never name each other, and the glue
+between them lives in the common layer. `factory init` and `factory sync` enforce the
+mechanical part of this contract; the rest is checked in review.
+
+## The package contract
+
+A package is `stacks/<name>/` with:
+
+| Part | Content |
+|---|---|
+| `stack.yaml` | `schema: 1`, `directory` (one path segment), `provides`, `file-classes`, `managed`, `smoke`; optional `dev-port`, and `catalogue` for a UI |
+| `template/` | copied once to `<directory>/` by init |
+| `sections/tech.md`, `sections/structure.md` | appended to the product's `docs/` files by init |
+| `managed/` | files listed under `managed:`, copied by init until product sync owns them |
+
+Rules:
+
+1. **Capabilities.** `provides:` lists what the package gives a product:
+   - `ui` – a user interface: the prototype stages P1 and P2, the UI skills
+     (`provides:ui` scope), file class `ui` and a `catalogue`;
+   - `api` – a backend: the package uses `directory: api`, and a product has at most one
+     (init and sync refuse "two packages provide `api`"; a second backend is a separate
+     product).
+
+   A product without `ui` gets the stages without the prototype; with `api` and without
+   `ui`, P3 derives the contract and its mock for consumers. The old key `ui: true` is
+   refused.
+2. **No names.** No file under `stacks/<name>/` (nor under `stacks/common/`) names another
+   package as a word; `factory sync --check` in core fails on it. Packages meet only at the
+   shared canons: `contracts/openapi.yaml`, `docs/data-model.md` with the generated
+   `docs/generated/schema.sql`, the invariant vectors `tests/vectors/*.json` and `policies/`
+   by file class. The check matches whole words without regard to case, so a package name
+   must not be a word its neighbours need (a file extension, a runtime): choose a distinct
+   name, or change the check in the same pull request that adds the package.
+3. **Glue in the common layer.** What only a combination needs (a dev proxy, `compose`, a
+   shared CI job) is a `glue:` entry of `stacks/common/stack.yaml`:
+
+   ```yaml
+   glue:
+     - {needs: [ui, api], template: glue/ui-api}
+   ```
+
+   Init copies `stacks/common/<template>/` to the product root when the product provides
+   every capability in `needs`, replacing `{{<capability>.directory}}` and
+   `{{<capability>.dev-port}}` with the providing package's values; a placeholder no
+   package declares is refused. A frontend reads the API address from an environment
+   variable; a backend declares its `dev-port`. The glue for `[ui, api]` arrives with
+   US-05.
+4. **Smoke.** `smoke:` holds the commands core CI `Template smoke` and the product workflow
+   run in `<directory>/`. The core matrix covers only combinations products use (ADR-0047
+   rule 8).
+
+## The backend contract
+
+Every package that provides `api` proves in its `smoke` (ADR-0047 rule 6):
+
+| Proof | Source |
+|---|---|
+| a check citing the ID of every `MUST` rule of `policies/` for its file classes | ADR-0016 |
+| the contract gates | ADR-0050 |
+| a runner for the invariant vectors `tests/vectors/*.json` | ADR-0016, FR-29 |
+| the schema comparison after migrations against `docs/generated/schema.sql` | ADR-0039 |
+| log entries in the format of `policies/logging/log-entry.schema.json` | ADR-0047 |
+| the upstream client factory | ADR-0049 |
+| an authentication extension point | ADR-0045 |
+
+A new backend joins by meeting this table, without changes to other packages, the process
+or the stage skills. Interchangeability is proven only once a second backend exists.
+
+## Adding a package
+
+1. Write `stack.yaml` with `provides:` and the parts above; keep the package free of other
+   package names.
+2. Add `sections/`, `template/` and, for a backend, the proofs of the table in `smoke:`.
+3. Run `uv run generator/factory_sync.py --check`, the generator tests and the template
+   smoke (`AGENTS.md`, "Checks").

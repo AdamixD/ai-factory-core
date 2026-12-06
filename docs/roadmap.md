@@ -15,9 +15,9 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 ## Now
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E3 | Core v0.2.0: stacks as building blocks, products receive core by sync pull request | FR-02, FR-03, FR-07, FR-11, FR-13, FR-20, FR-23, FR-24, FR-29, FR-30, FR-31, FR-32, FR-33, FR-34, FR-35, FR-36 | E2 | in-progress | #183 | vault: KM3 |
-| US-02 | Stacks as building blocks in the generator: the profile derived from `stacks:`, `provides:`, the common glue (ADR-0047) | FR-11, FR-13 | – | ready | #193 | vault: F2.9 |
-| US-03 | Add a stack to an existing product: `stacks:`, its directory, workflow and common glue, `factory.lock` | FR-11 | US-02, US-04 | planned | #194 | vault: F2.12 |
+| E3 | Core v0.2.0: stacks as building blocks, products receive core by sync pull request | FR-02, FR-03, FR-07, FR-20, FR-23, FR-24, FR-29, FR-30, FR-31, FR-32, FR-33, FR-34, FR-35, FR-36, FR-37, FR-38 | E2 | in-progress | #183 | vault: KM3 |
+| US-02 | Stacks as building blocks in the generator: the profile derived from `stacks:`, `provides:`, the common glue (ADR-0047) | FR-35, FR-36 | – | done | #193 | vault: F2.9 |
+| US-03 | Add a stack to an existing product: `stacks:`, its directory, workflow and common glue, `factory.lock` | FR-35 | US-02, US-04 | planned | #194 | vault: F2.12 |
 | T-04 | MUST coverage evidence per stack and the amendment of constitution principle VI (ADR-0058) | – | – | ready | #167 | vault: F2.1a |
 | US-04 | Stack package `fastapi` without domain: template, sections, managed workflow, data layer, contract gates (ADR-0048, ADR-0050, ADR-0055) | FR-02 | US-02, T-04 | planned | #195 | vault: F2.1a |
 | US-05 | Stack `fastapi` after P3: invariant vectors in pytest, decimal type, generated web client, common glue for `[react, fastapi]` | FR-29 | US-04 | planned | #196 | vault: F2.1b |
@@ -37,13 +37,13 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | US-14 | Dashboard contract `dashboard.json`: a standard-library script with a versioned schema and its test, GitHub reported as unavailable instead of failing, the graph's typed nodes and edges from cited IDs (ADR-0062) | FR-33, FR-34 | T-07 | ready | #200 | scope settled in the grilling of 2026-12-06; split into US-14, US-21 and US-22 in the feature grilling of 2026-12-06; vault: F2.4 |
 | US-21 | Dashboard application on core's design system: overview, plan, work in progress with collisions, registers and my branch; the live local mode `factory dashboard` and the CI snapshot on Pages (ADR-0062) | FR-33 | US-14 | planned | #235 | feature grilling of #200 2026-12-06 |
 | US-22 | Dashboard graph tab: the neighbourhood of a node, filters by type, horizon and status, search, details and the trace view FR → ADR → spec → pull request → files (ADR-0062) | FR-34 | US-21 | planned | #236 | feature grilling of #200 2026-12-06 |
-| US-19 | Delivery metrics on the dashboard: the execution card of an item or pull request, DORA-like aggregates with sample sizes and the AI review metrics (CR-007) | FR-35 | US-21 | planned | #237 | feature grilling of #200 2026-12-06 |
-| US-20 | Execution record at `af-pr`: agent tokens, active time and the Spec Kit step timeline measured from the agent's session records into `specs/<feature>/usage.json` (CR-007) | FR-36 | – | planned | #238 | feature grilling of #200 2026-12-06; records its ADR (record format, measurement source, where and when it is written) before it is implemented; a Copilot adapter is its own item when E6 returns |
+| US-19 | Delivery metrics on the dashboard: the execution card of an item or pull request, DORA-like aggregates with sample sizes and the AI review metrics (CR-007) | FR-37 | US-21 | planned | #237 | feature grilling of #200 2026-12-06 |
+| US-20 | Execution record at `af-pr`: agent tokens, active time and the Spec Kit step timeline measured from the agent's session records into `specs/<feature>/usage.json` (CR-007) | FR-38 | – | planned | #238 | feature grilling of #200 2026-12-06; records its ADR (record format, measurement source, where and when it is written) before it is implemented; a Copilot adapter is its own item when E6 returns |
 | US-15 | Authentication and authorisation on OIDC, split into parts at its start (ADR-0045, ADR-0049) | – | US-04 | planned | #201 | vault: F2.7 |
 | T-07 | Decide CI hosting and cost for private repositories: ADR-0061, ADR-0062 and FR-33, FR-34 replacing FR-08, FR-09 | – | – | done | #135 | grilling of #135 and #200 2026-12-06; vault: F2.8 |
 | T-18 | Accept ADR-0061, ADR-0062 and FR-33, FR-34 | FR-33, FR-34 | T-07 | in-progress | #221 | – |
 | T-19 | Amend ADR-0060 (release assets, the root `CHANGELOG.md` in ADR-0061 rule 1) and accept it with CR-006 | FR-32 | – | done | #223 | after ADR-0061 and ADR-0062 were accepted |
-| T-20 | Record the dashboard split and the delivery metrics: US-19 to US-22, FR-35, FR-36 and CR-007 | – | – | in-progress | #234 | feature grilling of #200 2026-12-06 |
+| T-20 | Record the dashboard split and the delivery metrics: US-19 to US-22, FR-37, FR-38 and CR-007 | – | – | in-progress | #234 | feature grilling of #200 2026-12-06 |
 | T-08 | Implement the CI hosting decision: the skip rules and slimmer CI in core and in the managed product workflows (ADR-0061; rule 1 also lists the root `CHANGELOG.md`, ADR-0060); the runner only when a repository turns private | – | T-07 | done | #202 | vault: F2.13 |
 | T-09 | Skip the end-to-end work of the `react` Web job for documentation-only changes (ADR-0061 rule 3) | – | – | done | #164 | vault: F2.13 |
 | T-10 | Bootstrap runbook: repository visibility per ADR-0046 | – | – | ready | #127 | – |
@@ -66,7 +66,7 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 ## Done
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E1 | Core MVP: the process bootstrapped and building itself (Spec Kit pin, constitution, merge train, skills, generator, base preset, stack `react`, review, router) | FR-02, FR-03, FR-04, FR-05, FR-06, FR-10, FR-11, FR-12, FR-13, FR-15, FR-17, FR-18, FR-20, FR-22, FR-23, FR-24, FR-27, FR-28, FR-29, FR-30, FR-31 | – | done | – | vault: F1.1–F1.12, F1.14–F1.19, F1.22–F1.24 |
+| E1 | Core MVP: the process bootstrapped and building itself (Spec Kit pin, constitution, merge train, skills, generator, base preset, stack `react`, review, router) | FR-02, FR-03, FR-04, FR-05, FR-06, FR-10, FR-12, FR-15, FR-17, FR-18, FR-20, FR-22, FR-23, FR-24, FR-27, FR-28, FR-29, FR-30, FR-31, FR-35, FR-36 | – | done | – | vault: F1.1–F1.12, F1.14–F1.19, F1.22–F1.24 |
 | E2 | Core v0.1.0: core runs its own process | FR-31 | E1 | done | #182 | vault: KM2 |
 | US-01 | Core roadmap in the repository with core's stages (ADR-0044) | FR-31 | – | done | #184 | vault: F1.21 |
 | T-02 | Decide the deferred-findings gate at core's stage moves (ADR amending ADR-0054) | – | US-01 | done | #190 | ADR-0059 |

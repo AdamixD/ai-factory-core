@@ -4,7 +4,7 @@
 Usage (from the core root):
   python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <target>
 
-States, product `formula-maker` (`ui: web`, stack `react`) unless noted:
+States, product `formula-maker` (stack `react`, which provides `ui`) unless noted:
   p0b-open   sources archived, requirements only proposed, no glossary
   p0b        sources, accepted requirements, glossary, domain model; no roadmap
   p1         p0b + roadmap at P1: the current epic E1 (no issue yet) in Now,
@@ -28,7 +28,7 @@ States, product `formula-maker` (`ui: web`, stack `react`) unless noted:
   p4         p3 derived: the logical model docs/data-model.md with its generated
              docs/generated/schema.sql, contracts/openapi.yaml 0.1.0, E3 and T-02 in
              Done, Stage P4, the current epic E4 (#9) with US-05 in progress (#10)
-  service-p0b  product `pricing-service` (`ui: none`), Postman source, no roadmap
+  service-p0b  product `pricing-service` (no stack, no `ui`), Postman source, no roadmap
   service-p3   service-p0b + roadmap at P3: epic E1 (#2) with T-01, the
                derivation (#3), in progress
   core         core itself (`kind: core`, stages KM2–KM5, core ADR-0044): a clone of
@@ -680,9 +680,9 @@ def main(argv: list[str] | None = None) -> int:
     service = args.state.startswith("service")
     init = ["uv", "run", CORE / "generator/factory_init.py", "--skip-speckit"]
     if service:
-        init += ["--product", "pricing-service", "--ui", "none", target]
+        init += ["--product", "pricing-service", target]
     else:
-        init += ["--product", "formula-maker", "--ui", "web", "--stack", "react", target]
+        init += ["--product", "formula-maker", "--stack", "react", target]
     run(*init, cwd=CORE)
     docs = target / "docs"
 
