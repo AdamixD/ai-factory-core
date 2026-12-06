@@ -529,8 +529,9 @@ an example, MINOR for a new rule or a changed scope or level, MAJOR for a remove
 `policies/README.md` explains guardrails as a whole (ADR-0058).
 
 A stack that provides `api` covers GR-ERR-001..004 and GR-LOG-001..003 (`stacks/README.md`, the
-backend contract). The generator filters rules by the rule's note with US-08 (#186); until then a
-product receives the rules of a selected policy with the note as text.
+backend contract). The generator applies the same scope: `Profile.policies` keeps the rules whose
+policy scope and note both select the repository, before every target renders, and the generated
+line drops the note (ADR-0058, US-08 #186).
 
 ## Lean and full path (NFR-10)
 CI `Spec artefacts` (pull requests into `develop` only) runs

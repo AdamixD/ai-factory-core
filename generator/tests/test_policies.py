@@ -94,15 +94,25 @@ class PolicyDefects(RepoCase):
         self.write("policies/logging/POLICY.md", policy("logging", "[source]", [("GR-LOG-001", "MUST", "A.")], scope="stack:vue"))
         self.assertReported("unknown stack")
 
+    def note(self, note: str) -> None:
+        text = policy("logging", "[source]", [("GR-LOG-001", "MUST", "A."), ("GR-LOG-002", "SHOULD", "B.")])
+        self.write("policies/logging/POLICY.md", text.replace("**MUST** – A.", f"**MUST** ({note}) – A."))
+
     def test_scope_note_is_parsed(self) -> None:
-        text = policy("logging", "[source]", [("GR-LOG-001", "MUST", "A.")]).replace(
-            "**MUST** – A.", "**MUST** (scope: type `service`) – A."
-        )
-        self.write("policies/logging/POLICY.md", text)
+        self.note("scope: provides:api stack:py")
         policies, errors = load_policies(self.root)
         self.assertEqual(errors, [])
-        rule = next(p for p in policies if p.domain == "logging").rules[0]
-        self.assertEqual((rule.scope_note, rule.sentence), ("scope: type `service`", "A."))
+        first, second = next(p for p in policies if p.domain == "logging").rules
+        self.assertEqual((first.scope_note, first.scope, first.sentence), ("scope: provides:api stack:py", ("provides:api", "stack:py"), "A."))
+        self.assertEqual((second.scope_note, second.scope), (None, ()))
+
+    def test_free_text_scope_note_fails(self) -> None:
+        self.note("scope: type `service`")
+        self.assertReported("GR-LOG-001: scope selector '`service`'")
+
+    def test_unknown_selector_in_scope_note_fails(self) -> None:
+        self.note("scope: provides:cli")
+        self.assertReported("GR-LOG-001: scope selector 'provides:cli' names an unknown capability")
 
 
 if __name__ == "__main__":

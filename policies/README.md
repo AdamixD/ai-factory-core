@@ -42,7 +42,7 @@ Rationale: output that bypasses the logger has no level, no `trace_id` and no re
 
 - **Level** – `MUST` or `SHOULD` (RFC 2119), nothing else.
 - **Scope note** – optional, after the level: `**MUST** (scope: provides:api) – …`; it narrows
-  the policy's scope for this rule.
+  the policy's scope for this rule, in the same selector grammar.
 - **Sentence** – one sentence that states what the check catches.
 - **Example** – one fenced block with one `# Incorrect` before one `# Correct`.
 - **Rationale** – one line: why the rule exists. Agents do not receive it (ADR-0017); it is for
@@ -90,8 +90,10 @@ Two filters decide whether a rule reaches a repository and its agent:
    when it reads or writes a matching file. `always` loads it in every session and needs an intro
    starting `Always on:` that says why.
 
-Per-rule filtering by the scope note in the generator arrives with US-08 (#186); until then a
-product receives every rule of a selected policy, with the note as text.
+A rule reaches a repository only when the policy's `scope:` and the rule's scope note (if any)
+both select it; a policy left without rules is not generated. The generator filters once, before
+every target renders, and the generated line carries no note (ADR-0058, US-08 #186): a React
+product receives GR-ERR-001 and GR-ERR-002, not GR-ERR-003 and GR-ERR-004.
 
 ## Where a rule reaches
 

@@ -24,10 +24,11 @@ SEVERITY = re.compile(r"^\*\*(MUST|SHOULD)\*\*(?: \((scope: [^)]+)\))? – (\S.*
 class Rule:
     id: str
     severity: str
-    scope_note: str | None
+    scope_note: str | None  # the note as written, `scope: <selectors>`
     sentence: str
     example: tuple[str, ...]  # the fenced block, fence lines included
     rationale: str
+    scope: tuple[str, ...] = ()  # the note's selectors (scope.py); empty without a note
 
     @property
     def prefix(self) -> str:
@@ -58,8 +59,8 @@ def split_frontmatter(text: str) -> tuple[str, str] | None:
     return text[4:end], text[end + 5 :]
 
 
-def parse_rule(where: str, rule_id: str, lines: list[str], errors: list[str]) -> Rule | None:
-    """Parse the lines after `### <id>`: severity line, one fenced example, rationale."""
+def parse_rule(where: str, rule_id: str, lines: list[str], errors: list[str], stacks: set[str]) -> Rule | None:
+    """Parse the lines after `### <id>`: severity line with an optional scope note, one fenced example, rationale."""
     content = [line for line in lines if line.strip()]
     start = len(errors)
     if not RULE_ID.match(rule_id):
@@ -68,6 +69,11 @@ def parse_rule(where: str, rule_id: str, lines: list[str], errors: list[str]) ->
     if not severity:
         errors.append(f"{where}: {rule_id}: first line must be '**MUST** – …' or '**SHOULD** – …'")
         return None
+    note = severity.group(2)
+    scope: tuple[str, ...] = ()
+    if note is not None:
+        scope, found = parse_scope(note[len("scope: ") :], stacks, f"{where}: {rule_id}")
+        errors += found
     rest = lines[lines.index(content[0]) + 1 :]
     fence_open = next((i for i, line in enumerate(rest) if line.startswith("```")), None)
     fence_close = (
@@ -94,10 +100,11 @@ def parse_rule(where: str, rule_id: str, lines: list[str], errors: list[str]) ->
     return Rule(
         id=rule_id,
         severity=severity.group(1),
-        scope_note=severity.group(2),
+        scope_note=note,
         sentence=severity.group(3),
         example=tuple(example),
         rationale=after[0][len("Rationale: ") :],
+        scope=scope,
     )
 
 
@@ -124,7 +131,8 @@ def parse_policy(root: Path, path: Path) -> tuple[Policy | None, list[str]]:
     domain = str(meta.get("domain", ""))
     if domain != path.parent.name or not DOMAIN.match(domain):
         errors.append(f"{where}: domain {domain!r} must equal the directory name {path.parent.name!r}")
-    scope, found = parse_scope(meta.get("scope"), known_stacks(root), where)
+    stacks = known_stacks(root)
+    scope, found = parse_scope(meta.get("scope"), stacks, where)
     errors += found
     if not SEMVER.match(str(meta.get("version", ""))):
         errors.append(f"{where}: version {meta.get('version')!r} is not MAJOR.MINOR.PATCH")
@@ -165,7 +173,7 @@ def parse_policy(root: Path, path: Path) -> tuple[Policy | None, list[str]]:
 
     rules: list[Rule] = []
     for rule_id, rule_lines in sections:
-        rule = parse_rule(where, rule_id, rule_lines, errors)
+        rule = parse_rule(where, rule_id, rule_lines, errors, stacks)
         if rule:
             rules.append(rule)
     prefixes = {rule.prefix for rule in rules}
