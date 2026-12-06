@@ -18,9 +18,9 @@ Check, citing the rule ID or principle:
    whichever item of this list found it, and the rule's level sets the severity: a
    violated MUST rule is P0, a violated SHOULD rule P2 (P1 when it is also a
    user-visible defect, core ADR-0056). Review is never the guarantee of a MUST – its
-   check in CI is (constitution VI) – so judge the intent the check cannot see: for
-   example `.catch(() => null)` or `except Exception: return None` handles nothing and
-   breaks GR-ERR-001 although no linter reports it (core ADR-0058).
+   check in CI is – so judge the intent the check cannot see: for example
+   `.catch(() => null)` or `except Exception: return None` handles nothing and breaks
+   GR-ERR-001 although no linter reports it (core ADR-0058).
 2. **Constitution and `AGENTS.md`.** A violated principle or repository rule
    (for example an edited generated or installed file, an ADR whose status an
    agent changed, a new requirement appended out of order): P0 when the rule is
