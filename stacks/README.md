@@ -47,9 +47,13 @@ Rules:
    Init copies `stacks/common/<template>/` to the product root when the product provides
    every capability in `needs`, replacing `{{<capability>.directory}}` and
    `{{<capability>.dev-port}}` with the providing package's values; a placeholder no
-   package declares is refused. A frontend reads the API address from an environment
-   variable; a backend declares its `dev-port`. The glue for `[ui, api]` arrives with
-   US-05.
+   package declares is refused. The glue `[ui, api]` writes the root `compose.yaml`
+   (including `{{api.directory}}/compose.yaml`), the root `.env.example` and
+   `docs/runbooks/local-development.md`. Its root `.env` gives the UI's dev server
+   `API_ORIGIN` (`http://localhost:{{api.dev-port}}`) and the optional `API_PATHS`
+   (comma-separated path prefixes, default `/v1`), which it proxies to that origin; the
+   UI's API client takes an optional base URL from its own environment
+   (`VITE_API_BASE_URL`, default the same origin). A backend declares its `dev-port`.
 4. **Smoke.** `smoke:` holds the commands core CI `Template smoke` and the product workflow
    run in `<directory>/`. The core matrix covers only combinations products use (ADR-0047
    rule 8).
@@ -67,11 +71,12 @@ step its `smoke:` does not run.
 |---|---|---|
 | `must-checks` | a CI step or test named with the ID of every `MUST` rule that applies to it (file classes, `provides:`; CI `MUST coverage` in core, `docs/tech.md`) | ADR-0016, ADR-0058 |
 | `contract-gates` | the contract gates | ADR-0050 |
-| `vectors` | a runner for the invariant vectors `tests/vectors/*.json` | ADR-0016, FR-29 |
+| `vectors` | a runner for the invariant vectors `tests/vectors/*.json` in the package's tests over the registry of invariants | ADR-0016, FR-29 |
 | `schema-comparison` | the schema comparison after migrations against `docs/generated/schema.sql` | ADR-0039 |
 | `log-format` | log entries in the format of `policies/logging/log-entry.schema.json` | ADR-0047 |
 | `upstream-factory` | the upstream client factory | ADR-0049 |
 | `auth-extension-point` | an authentication extension point | ADR-0045 |
+| `api-paths` | `dev-port` in `stack.yaml`; the API under `/v1` and `/health` outside it, served by the dev server the `[ui, api]` glue proxies to | ADR-0047, spec 196 |
 | `compose-db` | a managed `<directory>/compose.yaml` with the service `db` (PostgreSQL pinned by digest), which the `[ui, api]` glue includes | ADR-0055, spec 195 |
 
 A new backend joins by meeting this table, without changes to other packages, the process

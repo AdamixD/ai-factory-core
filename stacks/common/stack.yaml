@@ -4,8 +4,13 @@
 # here (ADR-0047 rule 4): `glue:` lists {needs: [<capability>...], template: <directory
 # under stacks/common/>}, copied to the root by init when the product provides every
 # capability needed, with {{<capability>.directory}} and {{<capability>.dev-port}} filled
-# from the providing package. The glue for [ui, api] arrives with US-05 (stacks/README.md).
+# from the providing package (stacks/README.md rule 3).
 schema: 1
+# Glue between packages (ADR-0047 rule 4): [ui, api] writes the root compose.yaml (it includes
+# the API's compose.yaml), the root .env.example with API_ORIGIN for the UI's dev proxy and
+# docs/runbooks/local-development.md.
+glue:
+  - {needs: [ui, api], template: glue/ui-api}
 file-classes:
   contract: ["contracts/**"]
   data: ["docs/data-model.md", "docs/domain-model.md", "docs/generated/schema.sql"]

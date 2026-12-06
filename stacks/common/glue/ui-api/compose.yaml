@@ -1,0 +1,8 @@
+# Local development of a product with a UI and an API (ai-factory-core ADR-0047, ADR-0055),
+# written by `factory init`; see docs/runbooks/local-development.md.
+# Start the database from the root: `docker compose up -d --wait db` (values from
+# {{api.directory}}/.env, a copy of {{api.directory}}/.env.example). Compose 2.20 or newer (`include`).
+include:
+  - {{api.directory}}/compose.yaml   # service db: PostgreSQL 16 pinned by digest
+# services:
+#   oidc: the local OIDC server arrives with ai-factory-core US-15.
