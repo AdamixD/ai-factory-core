@@ -53,14 +53,29 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | docs/tech.md:700 | II | The usage line still writes `(--json \| --output <file>)` as a required group while the text says both may be left out. | open |
-| R2-2 | P2 | spec | docs/tech.md:747 | II | The dashboard section does not describe the server's host check (403) nor that `scripts/tests/test_dashboard_tooling.py` holds the copied tooling equal to the template and the Pages rules. | open |
-| R2-3 | P2 | standards | stacks/react/catalogue/blocks/app-shell.tsx:302 | stacks/react/catalogue/README.md | The block's new branch (no `account`, no footer) has no Vitest test next to the block. | open |
-| R2-4 | P3 | spec | specs/235-dashboard-app/plan.md:72 | – | The plan says seventeen states; the specs check twenty. | open |
-| R2-5 | P3 | standards | scripts/factory_dashboard.py:688 | – | The alias `/./dashboard.json` still gets both `no-store` and `no-cache`. | open |
-| R2-6 | P3 | standards | dashboard/src/lib/text/en.ts:57 | – | The text key `overview.nextNow` is used nowhere. | open |
-| R2-7 | P3 | ui | dashboard/src/lib/text/pl.ts:122 | UX-TEXT-02 | `findingsDescription` still says "do późniejszego itemu". | open |
-| R2-8 | P3 | ui | dashboard/src/features/overview/OverviewPage.tsx:23 | – | While loading or after a failed load the description reads "Where Dashboard stands…". | open |
-| R2-9 | P3 | ui | dashboard/src/features/work/WorkPage.tsx:64 | ui-patterns | Work in progress loads with a bare table shape although collisions come first, and no end-to-end state shows the board or table loading shapes. | open |
+| R2-1 | P2 | spec | docs/tech.md:700 | II | The usage line still writes `(--json \| --output <file>)` as a required group while the text says both may be left out. | fixed in 1e6367b |
+| R2-2 | P2 | spec | docs/tech.md:747 | II | The dashboard section does not describe the server's host check (403) nor that `scripts/tests/test_dashboard_tooling.py` holds the copied tooling equal to the template and the Pages rules. | fixed in 1e6367b |
+| R2-3 | P2 | standards | stacks/react/catalogue/blocks/app-shell.tsx:302 | stacks/react/catalogue/README.md | The block's new branch (no `account`, no footer) has no Vitest test next to the block. | fixed in 06f1aba |
+| R2-4 | P3 | spec | specs/235-dashboard-app/plan.md:72 | – | The plan says seventeen states; the specs check twenty. | carried: R3-3 |
+| R2-5 | P3 | standards | scripts/factory_dashboard.py:688 | – | The alias `/./dashboard.json` still gets both `no-store` and `no-cache`. | fixed in 6702ab6 |
+| R2-6 | P3 | standards | dashboard/src/lib/text/en.ts:57 | – | The text key `overview.nextNow` is used nowhere. | fixed in 6702ab6 |
+| R2-7 | P3 | ui | dashboard/src/lib/text/pl.ts:122 | UX-TEXT-02 | `findingsDescription` still says "do późniejszego itemu". | fixed in 6702ab6 |
+| R2-8 | P3 | ui | dashboard/src/features/overview/OverviewPage.tsx:23 | – | While loading or after a failed load the description reads "Where Dashboard stands…". | fixed in 6702ab6 |
+| R2-9 | P3 | ui | dashboard/src/features/work/WorkPage.tsx:64 | ui-patterns | Work in progress loads with a bare table shape although collisions come first, and no end-to-end state shows the board or table loading shapes. | fixed in a85cae8 |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-06 – `1e6367b`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P0 | ui | dashboard/src/lib/view.tsx:58 | UX-STATE-03 | The `alerts-table` loading shape has two `role="status"` regions (its wrapper and the catalogue's `LoadingState`), so the loading of Work in progress can be announced twice; the end-to-end test hides it with `.first()`. | open |
+| R3-2 | P1 | ui | dashboard/e2e/__screenshots__/work.spec.ts/failing-pull-requests-dark.png | ADR-0037 | The baseline changed although nothing touches that screen: the main panel moved 2 px left after the filter popup closed, so the capture is not stable. | open |
+| R3-3 | P3 | spec | specs/235-dashboard-app/plan.md:72 | – | The plan says twenty states; the specs now check twenty-three. | open |
+| R3-4 | P3 | standards | scripts/factory_dashboard.py:688 | – | No test covers the single cache header of the alias `/./dashboard.json`. | open |
+
+Verdict: blocked
