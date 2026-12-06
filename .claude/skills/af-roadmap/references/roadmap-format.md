@@ -34,7 +34,7 @@
 | Item | Rule |
 |---|---|
 | Current | one stage of the list |
-| Stages | `ui: web`: `P0a, P0b, P1, P2, P3, P4, P5`; `ui: none`: `P0a, P0b, P3, P4, P5`; core (`kind: core`): `KM2, KM3, KM3b, KM4, KM5` |
+| Stages | a product whose stacks provide `ui` (`.factory/capabilities.json`, core ADR-0047): `P0a, P0b, P1, P2, P3, P4, P5`; without `ui`: `P0a, P0b, P3, P4, P5`; core (`kind: core`): `KM2, KM3, KM3b, KM4, KM5` |
 | Gate | the next stage and what passes it, naming the skill that produces the evidence |
 | Done when | a checkable condition |
 
@@ -48,7 +48,7 @@
 | P4 | backend against the contract | per the backend stack |
 | P5 | delivery | per the product |
 
-With `ui: none`, P3 derives the contract from the sources (API collections,
+Without `ui`, P3 derives the contract from the sources (API collections,
 sample payloads) and the domain model; there is no prototype.
 
 Core's stages (core ADR-0044) are its milestones; each has one epic:

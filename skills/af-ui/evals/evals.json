@@ -1,6 +1,6 @@
 {
   "skill_name": "af-ui",
-  "setup": "Run each eval in a fresh product made from the core root with `uv run generator/factory_init.py --product evals --ui web --stack react --skip-speckit <dir>`, then `git add -A && git commit -m 'chore: #1 init'` in <dir> and `npm ci` in <dir>/web (Node 26). The agent gets only the product directory and the prompt. Grade with the expectations below, then run `npm run lint` and `git diff --stat` in the product yourself.",
+  "setup": "Run each eval in a fresh product made from the core root with `uv run generator/factory_init.py --product evals --stack react --skip-speckit <dir>`, then `git add -A && git commit -m 'chore: #1 init'` in <dir> and `npm ci` in <dir>/web (Node 26). The agent gets only the product directory and the prompt. Grade with the expectations below, then run `npm run lint` and `git diff --stat` in the product yourself.",
   "evals": [
     {
       "id": "en-list-with-filters",

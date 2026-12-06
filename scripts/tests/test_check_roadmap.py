@@ -5,6 +5,7 @@ Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -36,7 +37,8 @@ class RoadmapCase(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
-        self.write(".factory/factory.yaml", "schema: 1\nproduct: demo\nkind: product\nui: web\nstacks: [react]\n")
+        self.write(".factory/factory.yaml", "schema: 1\nproduct: demo\nkind: product\nstacks: [react]\n")
+        self.capabilities("ui")
         self.write("docs/requirements/requirements.md", REGISTER)
         self.stages = "P0a, P0b, P1, P2, P3, P4, P5"
         self.current = "P1"
@@ -50,6 +52,10 @@ class RoadmapCase(unittest.TestCase):
         path = self.root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
+
+    def capabilities(self, *provides: str) -> None:
+        """`.factory/capabilities.json` as factory sync writes it (core ADR-0047)."""
+        self.write(".factory/capabilities.json", json.dumps({"schema": 1, "provides": list(provides), "stacks": {}}) + "\n")
 
     def roadmap(self) -> None:
         text = (
@@ -84,12 +90,12 @@ class Roadmap(RoadmapCase):
 
     def test_absent_roadmap_passes(self) -> None:
         self.assertIn("no roadmap", self.run_check().stdout)
-        self.write(".factory/factory.yaml", "schema: 1\nkind: core\nui: none\n")
+        self.write(".factory/factory.yaml", "schema: 1\nkind: core\n")
         self.assertEqual(self.run_check().returncode, 0)
 
     def core(self) -> None:
         """Core's profile and stages (ADR-0044): KM2 … KM5 instead of P0a … P5."""
-        self.write(".factory/factory.yaml", "schema: 1\nproduct: ai-factory-core\nkind: core\nui: none\nstacks: []\n")
+        self.write(".factory/factory.yaml", "schema: 1\nproduct: ai-factory-core\nkind: core\nstacks: []\n")
         self.stages = "KM2, KM3, KM3b, KM4, KM5"
         self.current = "KM2"
 
@@ -114,14 +120,25 @@ class Roadmap(RoadmapCase):
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn("missing section '## Stage'", result.stdout)
 
-    def test_unknown_or_missing_ui_takes_the_web_stages(self) -> None:
-        for profile in ("schema: 1\nkind: product\nui: core\n", "schema: 1\nkind: product\n"):
-            self.write(".factory/factory.yaml", profile)
-            self.roadmap()
-            result = self.run_check()
-            self.assertEqual(result.returncode, 0, result.stdout)
+    def test_unknown_capabilities_take_the_full_list(self) -> None:
+        # a product before its first sync with core ADR-0047: the stage list of a UI
+        for content in (None, "{}\n", "not json\n", '{"provides": "ui"}\n'):
+            with self.subTest(content=content):
+                path = self.root / ".factory/capabilities.json"
+                if content is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    self.write(".factory/capabilities.json", content)
+                self.roadmap()
+                result = self.run_check()
+                self.assertEqual(result.returncode, 0, result.stdout)
         self.stages = "KM2, KM3, KM3b, KM4, KM5"
-        self.assertFails("Stages must be P0a, P0b, P1, P2, P3, P4, P5 for ui: web")
+        self.assertFails("Stages must be P0a, P0b, P1, P2, P3, P4, P5 for provides: unknown (no valid .factory/capabilities.json; run factory sync)")
+
+    def test_ui_with_api_keeps_the_prototype(self) -> None:
+        self.capabilities("ui", "api")
+        self.roadmap()
+        self.assertEqual(self.run_check().returncode, 0)
 
     def test_decide_at_takes_the_stages_of_the_repository(self) -> None:
         self.next[0] = "| E3 | Gate in core | FR-02 | – | needs-clarification | – | which gate? decide-at: KM3 |"
@@ -167,8 +184,9 @@ class Roadmap(RoadmapCase):
         self.assertFails("FR-04 is in no roadmap item")
 
     def test_stage_list_follows_the_profile(self) -> None:
-        self.write(".factory/factory.yaml", "schema: 1\nkind: product\nui: none\nstacks: []\n")
-        self.assertFails("Stages must be P0a, P0b, P3, P4, P5 for ui: none", "Current 'P1' is not one of")
+        self.write(".factory/factory.yaml", "schema: 1\nkind: product\nstacks: [fastapi]\n")
+        self.capabilities("api")
+        self.assertFails("Stages must be P0a, P0b, P3, P4, P5 for provides: [api]", "Current 'P1' is not one of")
         self.stages, self.current = "P0a, P0b, P3, P4, P5", "P3"
         self.roadmap()
         self.assertEqual(self.run_check().returncode, 0)

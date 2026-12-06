@@ -1,6 +1,6 @@
 {
   "skill_name": "af-intake",
-  "setup": "Run each eval in a fresh product made by `uv run generator/factory_init.py --product evals --ui none --skip-speckit <dir>`, with `<files>` copied to a directory outside the product and their absolute paths substituted. Grade with `python3 scripts/ci/check_sources.py` in the product plus the expectations below.",
+  "setup": "Run each eval in a fresh product made by `uv run generator/factory_init.py --product evals --skip-speckit <dir>`, with `<files>` copied to a directory outside the product and their absolute paths substituted. Grade with `python3 scripts/ci/check_sources.py` in the product plus the expectations below.",
   "evals": [
     {
       "id": "pl-docx-first-source",

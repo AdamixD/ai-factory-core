@@ -5,7 +5,7 @@
 # and the product workflow run the same commands).
 schema: 1
 directory: web
-ui: true
+provides: [ui]        # capabilities (ADR-0047): ui gives the prototype stages, the UI skills and file class ui
 # UI catalogue (ADR-0031, ADR-0036): init copies every item to web/src/components/ui/,
 # web/src/components/blocks/ and web/src/styles/ and writes .factory/ui.lock.json; products
 # never change these files.

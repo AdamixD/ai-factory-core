@@ -118,7 +118,7 @@ One table row per finding, the same for every reviewer and for the record:
      `npm run e2e:shots -- <shots>` (the end-to-end tests run and save one image
      per checked state, in light and dark mode).
    - Core: make a scratch product from the working tree,
-     `uv run generator/factory_init.py --product review --ui web --stack react --skip-speckit <scratch>`,
+     `uv run generator/factory_init.py --product review --stack react --skip-speckit <scratch>`,
      then in `<scratch>/web` run `npm ci`, `npx playwright install chromium` and
      `npm run e2e:shots -- <shots>`.
    - Changed baselines: for each changed `…/e2e/__screenshots__/**.png` in the

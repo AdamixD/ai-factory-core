@@ -1,6 +1,10 @@
 # Common layer of every product (ADR-0022). Always applied to `kind: product`,
 # never listed in `stacks:`; `template/` is copied once to the product root by
-# `factory init`.
+# `factory init`. It provides no capability; the glue between stack packages lives
+# here (ADR-0047 rule 4): `glue:` lists {needs: [<capability>...], template: <directory
+# under stacks/common/>}, copied to the root by init when the product provides every
+# capability needed, with {{<capability>.directory}} and {{<capability>.dev-port}} filled
+# from the providing package. The glue for [ui, api] arrives with US-05 (stacks/README.md).
 schema: 1
 file-classes:
   contract: ["contracts/**"]
