@@ -4,7 +4,8 @@
 `overlay <product>` only lays the slice over the product and commits it (the base of the evals
 of `af-fastapi`). `run <product>` lays the slice over a product made by `factory init --stack fastapi`
 (`contracts/`, `docs/`, `api/`), then proves that it passes every gate and that each mutation
-fails the step that should catch it:
+fails the step that should catch it, and that it leaves the cheap checks (ruff, import layers)
+green except the one it names:
 
 | Mutation | Must fail |
 |---|---|
@@ -56,6 +57,7 @@ CHECKS = [
         ["uv", "run", "python", "-m", "scripts.gates", "all", "--base", "HEAD"],
     ),
 ]
+CHEAP = ("ruff", "import layers")  # CHECKS rerun after each mutation: a mutation breaks only its own
 
 
 def run(argv: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
@@ -84,6 +86,7 @@ class Mutation:
     expected: str  # a fragment of the failing output
     cwd: str = "api"  # relative to the product
     commit: bool = False  # commit the mutation first (checks that compare with a base)
+    breaks: tuple[str, ...] = ()  # the CHEAP checks it is expected to fail
 
 
 def mutations(product: Path) -> list[Mutation]:
@@ -192,6 +195,7 @@ def mutations(product: Path) -> list[Mutation]:
             ),
             ["uv", "run", "ruff", "check", "--ignore-noqa", "."],
             "ADR-0052",
+            breaks=("ruff",),
         ),
         Mutation(
             "HTTPBasic in application code",
@@ -202,6 +206,7 @@ def mutations(product: Path) -> list[Mutation]:
             ),
             ["uv", "run", "ruff", "check", "--ignore-noqa", "."],
             "GR-AUTH-003",
+            breaks=("ruff",),
         ),
         Mutation(
             "basic on an upstream with in-idp: true",
@@ -295,6 +300,15 @@ def main(argv: list[str]) -> int:
                 failures.append(
                     f"mutation {mutation.name!r}: exit {result.returncode}, expected {mutation.expected!r}:\n{output}"
                 )
+            for name, command in CHECKS:
+                if name not in CHEAP:
+                    continue
+                other = run(command, api)
+                if (other.returncode != 0) != (name in mutation.breaks):
+                    want = "fail" if name in mutation.breaks else "pass"
+                    failures.append(
+                        f"mutation {mutation.name!r}: {name} should {want}:\n{other.stdout}\n{other.stderr}"
+                    )
             restore(product, mutation.commit)
     finally:
         run([*compose, "down", "--volumes"], api)
