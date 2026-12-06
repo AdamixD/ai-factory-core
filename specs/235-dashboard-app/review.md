@@ -73,9 +73,25 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P0 | ui | dashboard/src/lib/view.tsx:58 | UX-STATE-03 | The `alerts-table` loading shape has two `role="status"` regions (its wrapper and the catalogue's `LoadingState`), so the loading of Work in progress can be announced twice; the end-to-end test hides it with `.first()`. | open |
-| R3-2 | P1 | ui | dashboard/e2e/__screenshots__/work.spec.ts/failing-pull-requests-dark.png | ADR-0037 | The baseline changed although nothing touches that screen: the main panel moved 2 px left after the filter popup closed, so the capture is not stable. | open |
+| R3-1 | P0 | ui | dashboard/src/lib/view.tsx:58 | UX-STATE-03 | The `alerts-table` loading shape has two `role="status"` regions (its wrapper and the catalogue's `LoadingState`), so the loading of Work in progress can be announced twice; the end-to-end test hides it with `.first()`. | fixed in 65d7837 |
+| R3-2 | P1 | ui | dashboard/e2e/__screenshots__/work.spec.ts/failing-pull-requests-dark.png | ADR-0037 | The baseline changed although nothing touches that screen: the main panel moved 2 px left after the filter popup closed, so the capture is not stable. | fixed in 65d7837 |
 | R3-3 | P3 | spec | specs/235-dashboard-app/plan.md:72 | – | The plan says twenty states; the specs now check twenty-three. | open |
 | R3-4 | P3 | standards | scripts/factory_dashboard.py:688 | – | No test covers the single cache header of the alias `/./dashboard.json`. | open |
+
+Verdict: blocked
+
+## Round 4 – 2026-12-06 – `65d7837`
+
+Escalated: Pozwól na rundy 4–5 (Recommended)
+
+Scope: narrow
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P1 | ui | dashboard/src/lib/view.tsx:67 | ADR-0036, UX-STATE-03 | The `alerts-table` loading shape rebuilds the rows of the catalogue's `LoadingState` from `Skeleton` instead of using the block; keep the block as the shape's only status region. | open |
 
 Verdict: blocked
