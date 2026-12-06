@@ -1,0 +1,10 @@
+# The UI catalogue is copied from stacks/react/catalogue at build time (scripts/catalogue.mjs).
+src/components/ui/
+src/components/blocks/
+src/styles/
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+public/dashboard.json

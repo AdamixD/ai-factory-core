@@ -1,0 +1,254 @@
+// The dashboard contract `dashboard.json`, schema 1 (ai-factory-core ADR-0062, FR-33, FR-34):
+// written by scripts/factory_dashboard.py, described by dashboard/dashboard.schema.json. These
+// types follow the schema; scripts/check-contract.mjs validates a real document against it.
+
+export const SCHEMA = 1;
+
+export type Horizon = "Now" | "Next" | "Later" | "Done";
+export type Checks = "success" | "failure" | "pending" | "none";
+
+export interface Step {
+  run: string;
+  why: string;
+}
+
+export interface Gate {
+  id: string;
+  blocks: string;
+  reason: string;
+}
+
+/** The `factory_status.py --json` document (its own schema 1); the fields the dashboard reads. */
+export interface Status {
+  schema: 1;
+  step: string;
+  next: Step[];
+  gates: Gate[];
+  branch: {
+    name: string | null;
+    head: string | null;
+    type: string | null;
+    issue: number | null;
+    path: "full" | "lean" | null;
+    base: string | null;
+    changed: number | null;
+    uncommitted: number;
+  };
+  feature: {
+    directory: string;
+    artefacts: { spec: boolean; plan: boolean; tasks: boolean; review: boolean };
+    tasks: { done: number; total: number };
+    review: { round: number | null; covers_head: boolean; blocking: string[] } | null;
+  } | null;
+  github: {
+    available: boolean;
+    reason: string | null;
+    pull_request: { number: number; state: string; checks: string } | null;
+  };
+  roadmap: { epic: { id: string; issue: number | null; state: string } | null; ready: { id: string; issue: number | null }[] };
+}
+
+export interface Item {
+  id: string;
+  title: string;
+  kind: "epic" | "story" | "task";
+  horizon: Horizon;
+  state: string;
+  fr: string[];
+  after: string[];
+  issue: number | null;
+  notes: string;
+  cites: string[];
+  pull_requests: number[];
+}
+
+export interface Requirement {
+  id: string;
+  kind: "FR" | "NFR";
+  title: string;
+  priority: string;
+  phase: string;
+  status: string;
+  source: string;
+  cites: string[];
+}
+
+export interface Adr {
+  id: string;
+  title: string;
+  status: string | null;
+  date: string | null;
+  path: string;
+  cites: string[];
+}
+
+export interface ChangeRequest {
+  id: string;
+  title: string;
+  type: string;
+  requirements: string[];
+  issue: number | null;
+  status: string;
+  cites: string[];
+}
+
+export interface ReviewRound {
+  number: number;
+  sha: string;
+  date: string;
+  verdict: string | null;
+  axes: string[];
+  findings: { P0: number; P1: number; P2: number; P3: number };
+}
+
+export interface Spec {
+  directory: string;
+  title: string;
+  issue: number | null;
+  pull_request: number | null;
+  artefacts: { spec: boolean; plan: boolean; tasks: boolean; review: boolean };
+  tasks: { done: number; total: number };
+  review: ReviewRound[];
+  cites: string[];
+}
+
+export interface Change {
+  sha: string;
+  date: string;
+  subject: string;
+  type: string | null;
+  issue: number | null;
+  pull_request: number | null;
+}
+
+export interface PullRequest {
+  number: number;
+  title: string;
+  url: string | null;
+  author: string | null;
+  branch: string | null;
+  draft: boolean;
+  created_at: string | null;
+  updated_at: string | null;
+  issue: number | null;
+  item: string | null;
+  checks: Checks;
+  review: { verdict: string | null; gate: string | null; round: number | null } | null;
+  files: string[];
+  spec: string | null;
+  specs: string[];
+  artefacts: { spec: boolean; plan: boolean; tasks: boolean; review: boolean } | null;
+  path: "full" | "lean";
+}
+
+export interface IssueRef {
+  number: number;
+  title: string;
+  url: string | null;
+}
+
+export interface Collision {
+  kind: "conflict" | "union" | "same-item";
+  pull_requests: [number, number];
+  files: string[];
+  union_files: string[];
+  specs: string[];
+  issue: number | null;
+  item: string | null;
+}
+
+export interface Dashboard {
+  schema: 1;
+  generated: { at: string; mode: "local" | "snapshot"; head: string | null; branch: string | null };
+  repository: { name: string | null; kind: "core" | "product"; url: string | null; visibility: string | null };
+  status: Status;
+  stage: { current: string | null; stages: string[]; gate: string | null; done_when: string | null; reason: string | null };
+  items: Item[];
+  requirements: Requirement[];
+  adrs: Adr[];
+  changes: ChangeRequest[];
+  specs: Spec[];
+  merged: (Change & { files: string[] })[];
+  release: { latest: { tag: string; date: string; sha: string } | null; since: Change[] };
+  github: { available: boolean; reason: string | null; truncated: boolean; pull_requests: PullRequest[]; deferred: IssueRef[]; bugs: IssueRef[] };
+  collisions: Collision[];
+  graph: { nodes: unknown[]; edges: unknown[] };
+}
+
+// --- rules the views share ---------------------------------------------------
+
+/** The Spec Kit steps of a branch, in order (ADR-0062 "My branch"). */
+export const SPEC_KIT_STEPS = ["specify", "clarify", "plan", "tasks", "implement", "review", "merge"] as const;
+export type SpecKitStep = (typeof SPEC_KIT_STEPS)[number];
+
+/**
+ * Where the router's step (`factory_status.py` `step`) sits among the Spec Kit steps: the index of
+ * the current step, `done` after the merge, or null when the branch is not a feature on the full
+ * path (develop, a spike, the lean path, no base).
+ */
+export function specKitPosition(step: string): { index: number; done: boolean } | null {
+  const at: Record<string, number> = {
+    specify: 0,
+    "clarify-plan": 1,
+    tasks: 3,
+    "analyze-implement": 4,
+    implement: 4,
+    review: 5,
+    pr: 6,
+    ci: 6,
+    merge: 6,
+  };
+  if (step === "done") return { index: SPEC_KIT_STEPS.length, done: true };
+  return step in at ? { index: at[step] ?? 0, done: false } : null;
+}
+
+/** The board columns of the plan; other states sit in the nearest column with a badge (grilling of #200). */
+export const BOARD = ["planned", "ready", "in-progress", "done"] as const;
+export type BoardColumn = (typeof BOARD)[number];
+
+export function boardColumn(state: string): BoardColumn {
+  if (state === "needs-clarification" || state === "deferred") return "planned";
+  if (state === "dropped") return "done";
+  return (BOARD as readonly string[]).includes(state) ? (state as BoardColumn) : "planned";
+}
+
+/** The items of a horizon, without the epics (the epic heads the board). */
+export function boardItems(items: Item[], horizons: Horizon[]): Record<BoardColumn, Item[]> {
+  const columns: Record<BoardColumn, Item[]> = { planned: [], ready: [], "in-progress": [], done: [] };
+  for (const item of items) {
+    if (item.kind === "epic" || !horizons.includes(item.horizon)) continue;
+    columns[boardColumn(item.state)].push(item);
+  }
+  return columns;
+}
+
+/** The current epic: the first epic of Now (af-roadmap format). */
+export function currentEpic(items: Item[]): Item | undefined {
+  return items.find((item) => item.kind === "epic" && item.horizon === "Now");
+}
+
+/** Progress of the current stage: the Now items that are not epics, dropped or deferred. */
+export function stageProgress(items: Item[]): { done: number; total: number } {
+  const counted = items.filter((item) => item.horizon === "Now" && item.kind !== "epic" && !["dropped", "deferred"].includes(item.state));
+  return { done: counted.filter((item) => item.state === "done").length, total: counted.length };
+}
+
+/** A link to GitHub when the repository's URL is known. */
+export function githubUrl(dashboard: Dashboard, kind: "issues" | "pull" | "blob" | "tree", target: string | number): string | null {
+  const base = dashboard.repository.url?.replace(/\/$/, "");
+  if (!base) return null;
+  if (kind === "blob" || kind === "tree") return `${base}/${kind}/${dashboard.generated.head ?? "HEAD"}/${target}`;
+  return `${base}/${kind}/${target}`;
+}
+
+/** The tone of a lifecycle status of a requirement, ADR, CR or item (never shown without its label). */
+export type Tone = "neutral" | "info" | "success" | "warning" | "destructive";
+
+export function statusTone(status: string | null): Tone {
+  const value = (status ?? "").toLowerCase();
+  if (/^(in-progress|ready|open|pending|pass with remarks)/.test(value)) return "info";
+  if (/^(accepted|implemented|verified|done|merged|success|pass)/.test(value)) return "success";
+  if (/^(proposed|planned|needs-clarification|draft)/.test(value)) return "warning";
+  if (/^(rejected|failure|blocked)/.test(value)) return "destructive";
+  return "neutral";
+}

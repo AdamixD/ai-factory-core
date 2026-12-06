@@ -1,0 +1,1262 @@
+{
+  "adrs": [
+    {
+      "cites": [
+        "ADR-0002",
+        "ADR-0009",
+        "FR-01"
+      ],
+      "date": "2026-12-01",
+      "id": "ADR-0001",
+      "path": "docs/adr/ADR-0001-formulas-as-data.md",
+      "status": "accepted",
+      "title": "Formulas as data"
+    }
+  ],
+  "changes": [
+    {
+      "cites": [
+        "FR-01",
+        "FR-02",
+        "US-04"
+      ],
+      "id": "CR-001",
+      "issue": 5,
+      "requirements": [
+        "FR-01",
+        "FR-02"
+      ],
+      "status": "accepted",
+      "title": "Formulas replace old formulas",
+      "type": "change"
+    }
+  ],
+  "collisions": [
+    {
+      "files": [
+        "scripts/formulas.py"
+      ],
+      "issue": null,
+      "item": null,
+      "kind": "conflict",
+      "pull_requests": [
+        30,
+        31
+      ],
+      "specs": [],
+      "union_files": []
+    },
+    {
+      "files": [],
+      "issue": 4,
+      "item": "US-04",
+      "kind": "same-item",
+      "pull_requests": [
+        30,
+        33
+      ],
+      "specs": [],
+      "union_files": []
+    },
+    {
+      "files": [],
+      "issue": null,
+      "item": null,
+      "kind": "union",
+      "pull_requests": [
+        31,
+        32
+      ],
+      "specs": [],
+      "union_files": [
+        "docs/requirements/requirements.md"
+      ]
+    }
+  ],
+  "generated": {
+    "at": "2026-01-15T08:50:00Z",
+    "branch": "feat/4-edit-formulas",
+    "head": "85c3543",
+    "mode": "local"
+  },
+  "github": {
+    "available": true,
+    "bugs": [
+      {
+        "number": 21,
+        "title": "Crash",
+        "url": "u21"
+      }
+    ],
+    "deferred": [
+      {
+        "number": 20,
+        "title": "Deferred review findings of #10",
+        "url": "u20"
+      }
+    ],
+    "pull_requests": [
+      {
+        "artefacts": {
+          "plan": true,
+          "review": false,
+          "spec": true,
+          "tasks": true
+        },
+        "author": "dev",
+        "branch": "feat/4-edit-formulas",
+        "checks": "failure",
+        "created_at": "2026-12-05T10:00:00Z",
+        "draft": false,
+        "files": [
+          "scripts/formulas.py",
+          "specs/004-edit-more/plan.md",
+          "specs/004-edit-more/spec.md",
+          "specs/004-edit-more/tasks.md"
+        ],
+        "issue": 4,
+        "item": "US-04",
+        "number": 30,
+        "path": "full",
+        "review": {
+          "gate": "passed",
+          "round": 2,
+          "verdict": "pass with remarks"
+        },
+        "spec": "004-edit-more",
+        "specs": [
+          "004-edit-more"
+        ],
+        "title": "feat: #4 change",
+        "updated_at": "2026-12-06T10:00:00Z",
+        "url": "https://x/pull/30"
+      },
+      {
+        "artefacts": null,
+        "author": "dev",
+        "branch": "feat/7-export",
+        "checks": "success",
+        "created_at": "2026-12-05T10:00:00Z",
+        "draft": false,
+        "files": [
+          "docs/requirements/requirements.md",
+          "scripts/formulas.py"
+        ],
+        "issue": 7,
+        "item": null,
+        "number": 31,
+        "path": "full",
+        "review": null,
+        "spec": null,
+        "specs": [],
+        "title": "feat: #7 change",
+        "updated_at": "2026-12-06T10:00:00Z",
+        "url": "https://x/pull/31"
+      },
+      {
+        "artefacts": null,
+        "author": "dev",
+        "branch": "docs/5-accept-adr",
+        "checks": "pending",
+        "created_at": "2026-12-05T10:00:00Z",
+        "draft": true,
+        "files": [
+          "docs/requirements/requirements.md"
+        ],
+        "issue": 5,
+        "item": "T-05",
+        "number": 32,
+        "path": "lean",
+        "review": null,
+        "spec": null,
+        "specs": [],
+        "title": "feat: #5 change",
+        "updated_at": "2026-12-06T10:00:00Z",
+        "url": "https://x/pull/32"
+      },
+      {
+        "artefacts": null,
+        "author": "dev",
+        "branch": "fix/4-formula-rounding",
+        "checks": "failure",
+        "created_at": "2026-12-05T10:00:00Z",
+        "draft": false,
+        "files": [
+          "scripts/rounding.py"
+        ],
+        "issue": 4,
+        "item": "US-04",
+        "number": 33,
+        "path": "full",
+        "review": null,
+        "spec": null,
+        "specs": [],
+        "title": "feat: #4 change",
+        "updated_at": "2026-12-06T10:00:00Z",
+        "url": "https://x/pull/33"
+      }
+    ],
+    "reason": null,
+    "truncated": false
+  },
+  "graph": {
+    "edges": [
+      {
+        "kind": "cites",
+        "source": "ADR-0001",
+        "target": "FR-01"
+      },
+      {
+        "kind": "cites",
+        "source": "CR-001",
+        "target": "FR-01"
+      },
+      {
+        "kind": "cites",
+        "source": "CR-001",
+        "target": "FR-02"
+      },
+      {
+        "kind": "cites",
+        "source": "CR-001",
+        "target": "US-04"
+      },
+      {
+        "kind": "issue",
+        "source": "CR-001",
+        "target": "issue:5"
+      },
+      {
+        "kind": "cites",
+        "source": "E3",
+        "target": "FR-01"
+      },
+      {
+        "kind": "issue",
+        "source": "E3",
+        "target": "issue:3"
+      },
+      {
+        "kind": "cites",
+        "source": "FR-01",
+        "target": "ADR-0001"
+      },
+      {
+        "kind": "cites",
+        "source": "FR-02",
+        "target": "CR-001"
+      },
+      {
+        "kind": "cites",
+        "source": "FR-02",
+        "target": "FR-01"
+      },
+      {
+        "kind": "cites",
+        "source": "T-05",
+        "target": "ADR-0001"
+      },
+      {
+        "kind": "after",
+        "source": "T-05",
+        "target": "US-04"
+      },
+      {
+        "kind": "issue",
+        "source": "T-05",
+        "target": "issue:5"
+      },
+      {
+        "kind": "cites",
+        "source": "T-09",
+        "target": "CR-001"
+      },
+      {
+        "kind": "issue",
+        "source": "T-10",
+        "target": "issue:10"
+      },
+      {
+        "kind": "cites",
+        "source": "US-04",
+        "target": "ADR-0001"
+      },
+      {
+        "kind": "cites",
+        "source": "US-04",
+        "target": "FR-01"
+      },
+      {
+        "kind": "issue",
+        "source": "US-04",
+        "target": "issue:4"
+      },
+      {
+        "kind": "cites",
+        "source": "US-06",
+        "target": "FR-01"
+      },
+      {
+        "kind": "after",
+        "source": "US-06",
+        "target": "US-04"
+      },
+      {
+        "kind": "issue",
+        "source": "US-06",
+        "target": "issue:6"
+      },
+      {
+        "kind": "cites",
+        "source": "US-07",
+        "target": "FR-01"
+      },
+      {
+        "kind": "cites",
+        "source": "US-08",
+        "target": "FR-01"
+      },
+      {
+        "kind": "issue",
+        "source": "US-08",
+        "target": "issue:8"
+      },
+      {
+        "kind": "file",
+        "source": "pr:10",
+        "target": "file:scripts/formulas.py"
+      },
+      {
+        "kind": "issue",
+        "source": "pr:10",
+        "target": "issue:4"
+      },
+      {
+        "kind": "cites",
+        "source": "pr:11",
+        "target": "ADR-0001"
+      },
+      {
+        "kind": "issue",
+        "source": "pr:11",
+        "target": "issue:5"
+      },
+      {
+        "kind": "issue",
+        "source": "pr:13",
+        "target": "issue:5"
+      },
+      {
+        "kind": "issue",
+        "source": "pr:2",
+        "target": "issue:1"
+      },
+      {
+        "kind": "issue",
+        "source": "pr:30",
+        "target": "issue:4"
+      },
+      {
+        "kind": "issue",
+        "source": "pr:31",
+        "target": "issue:7"
+      },
+      {
+        "kind": "issue",
+        "source": "pr:32",
+        "target": "issue:5"
+      },
+      {
+        "kind": "issue",
+        "source": "pr:33",
+        "target": "issue:4"
+      },
+      {
+        "kind": "cites",
+        "source": "spec:004-edit-formulas",
+        "target": "ADR-0001"
+      },
+      {
+        "kind": "cites",
+        "source": "spec:004-edit-formulas",
+        "target": "FR-01"
+      },
+      {
+        "kind": "issue",
+        "source": "spec:004-edit-formulas",
+        "target": "issue:4"
+      },
+      {
+        "kind": "pull-request",
+        "source": "spec:004-edit-formulas",
+        "target": "pr:10"
+      },
+      {
+        "kind": "cites",
+        "source": "spec:004-edit-more",
+        "target": "ADR-0001"
+      },
+      {
+        "kind": "cites",
+        "source": "spec:004-edit-more",
+        "target": "FR-01"
+      },
+      {
+        "kind": "issue",
+        "source": "spec:004-edit-more",
+        "target": "issue:4"
+      }
+    ],
+    "nodes": [
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "ADR-0001",
+        "label": "ADR-0001",
+        "path": "docs/adr/ADR-0001-formulas-as-data.md",
+        "status": "accepted",
+        "title": "Formulas as data",
+        "type": "adr",
+        "url": null
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "CR-001",
+        "label": "CR-001",
+        "path": "docs/requirements/changes.md",
+        "status": "accepted",
+        "title": "Formulas replace old formulas",
+        "type": "change",
+        "url": null
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "E3",
+        "label": "E3",
+        "path": "docs/roadmap.md",
+        "status": "in-progress",
+        "title": "Core v0.2.0",
+        "type": "item",
+        "url": null
+      },
+      {
+        "horizons": [
+          "Next",
+          "Now"
+        ],
+        "id": "FR-01",
+        "label": "FR-01",
+        "path": "docs/requirements/requirements.md",
+        "status": "accepted",
+        "title": "Formulas",
+        "type": "requirement",
+        "url": null
+      },
+      {
+        "horizons": [],
+        "id": "FR-02",
+        "label": "FR-02",
+        "path": "docs/requirements/requirements.md",
+        "status": "deprecated (→ FR-01)",
+        "title": "Old formulas",
+        "type": "requirement",
+        "url": null
+      },
+      {
+        "horizons": [],
+        "id": "NFR-01",
+        "label": "NFR-01",
+        "path": "docs/requirements/requirements.md",
+        "status": "proposed",
+        "title": "Fast",
+        "type": "requirement",
+        "url": null
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "T-05",
+        "label": "T-05",
+        "path": "docs/roadmap.md",
+        "status": "planned",
+        "title": "Accept ADR-0001",
+        "type": "item",
+        "url": null
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "T-09",
+        "label": "T-09",
+        "path": "docs/roadmap.md",
+        "status": "dropped",
+        "title": "Clean up the old formulas",
+        "type": "item",
+        "url": null
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "T-10",
+        "label": "T-10",
+        "path": "docs/roadmap.md",
+        "status": "ready",
+        "title": "Document the formulas",
+        "type": "item",
+        "url": null
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "US-04",
+        "label": "US-04",
+        "path": "docs/roadmap.md",
+        "status": "in-progress",
+        "title": "Edit formulas (ADR-0001)",
+        "type": "item",
+        "url": null
+      },
+      {
+        "horizons": [
+          "Next"
+        ],
+        "id": "US-06",
+        "label": "US-06",
+        "path": "docs/roadmap.md",
+        "status": "planned",
+        "title": "Later formulas",
+        "type": "item",
+        "url": null
+      },
+      {
+        "horizons": [
+          "Next"
+        ],
+        "id": "US-07",
+        "label": "US-07",
+        "path": "docs/roadmap.md",
+        "status": "needs-clarification",
+        "title": "Export formulas",
+        "type": "item",
+        "url": null
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "US-08",
+        "label": "US-08",
+        "path": "docs/roadmap.md",
+        "status": "done",
+        "title": "Import formulas",
+        "type": "item",
+        "url": null
+      },
+      {
+        "horizons": [],
+        "id": "file:scripts/formulas.py",
+        "label": "formulas.py",
+        "path": "scripts/formulas.py",
+        "status": null,
+        "title": "scripts/formulas.py",
+        "type": "file",
+        "url": null
+      },
+      {
+        "horizons": [],
+        "id": "issue:1",
+        "label": "#1",
+        "path": null,
+        "status": null,
+        "title": null,
+        "type": "issue",
+        "url": "https://github.com/acme/demo-core/issues/1"
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "issue:10",
+        "label": "#10",
+        "path": null,
+        "status": null,
+        "title": "T-10 Document the formulas",
+        "type": "issue",
+        "url": "https://github.com/acme/demo-core/issues/10"
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "issue:3",
+        "label": "#3",
+        "path": null,
+        "status": null,
+        "title": "E3 Core v0.2.0",
+        "type": "issue",
+        "url": "https://github.com/acme/demo-core/issues/3"
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "issue:4",
+        "label": "#4",
+        "path": null,
+        "status": null,
+        "title": "US-04 Edit formulas (ADR-0001)",
+        "type": "issue",
+        "url": "https://github.com/acme/demo-core/issues/4"
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "issue:5",
+        "label": "#5",
+        "path": null,
+        "status": null,
+        "title": "T-05 Accept ADR-0001",
+        "type": "issue",
+        "url": "https://github.com/acme/demo-core/issues/5"
+      },
+      {
+        "horizons": [
+          "Next"
+        ],
+        "id": "issue:6",
+        "label": "#6",
+        "path": null,
+        "status": null,
+        "title": "US-06 Later formulas",
+        "type": "issue",
+        "url": "https://github.com/acme/demo-core/issues/6"
+      },
+      {
+        "horizons": [],
+        "id": "issue:7",
+        "label": "#7",
+        "path": null,
+        "status": null,
+        "title": null,
+        "type": "issue",
+        "url": "https://github.com/acme/demo-core/issues/7"
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "issue:8",
+        "label": "#8",
+        "path": null,
+        "status": null,
+        "title": "US-08 Import formulas",
+        "type": "issue",
+        "url": "https://github.com/acme/demo-core/issues/8"
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "pr:10",
+        "label": "PR #10",
+        "path": null,
+        "status": "merged",
+        "title": "feat: #4 edit formulas (#10)",
+        "type": "pull-request",
+        "url": "https://github.com/acme/demo-core/pull/10"
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "pr:11",
+        "label": "PR #11",
+        "path": null,
+        "status": "merged",
+        "title": "docs: #5 accept ADR-0001 (#11)",
+        "type": "pull-request",
+        "url": "https://github.com/acme/demo-core/pull/11"
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "pr:13",
+        "label": "PR #13",
+        "path": null,
+        "status": "merged",
+        "title": "docs: #5 plan (#13)",
+        "type": "pull-request",
+        "url": "https://github.com/acme/demo-core/pull/13"
+      },
+      {
+        "horizons": [],
+        "id": "pr:2",
+        "label": "PR #2",
+        "path": null,
+        "status": "merged",
+        "title": "chore: #1 bootstrap (#2)",
+        "type": "pull-request",
+        "url": "https://github.com/acme/demo-core/pull/2"
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "pr:30",
+        "label": "PR #30",
+        "path": null,
+        "status": "open",
+        "title": "feat: #4 change",
+        "type": "pull-request",
+        "url": "https://x/pull/30"
+      },
+      {
+        "horizons": [],
+        "id": "pr:31",
+        "label": "PR #31",
+        "path": null,
+        "status": "open",
+        "title": "feat: #7 change",
+        "type": "pull-request",
+        "url": "https://x/pull/31"
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "pr:32",
+        "label": "PR #32",
+        "path": null,
+        "status": "draft",
+        "title": "feat: #5 change",
+        "type": "pull-request",
+        "url": "https://x/pull/32"
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "pr:33",
+        "label": "PR #33",
+        "path": null,
+        "status": "open",
+        "title": "feat: #4 change",
+        "type": "pull-request",
+        "url": "https://x/pull/33"
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "spec:004-edit-formulas",
+        "label": "004-edit-formulas",
+        "path": "specs/004-edit-formulas",
+        "status": "merged",
+        "title": "Edit formulas",
+        "type": "spec",
+        "url": null
+      },
+      {
+        "horizons": [
+          "Now"
+        ],
+        "id": "spec:004-edit-more",
+        "label": "004-edit-more",
+        "path": "specs/004-edit-more",
+        "status": "open",
+        "title": "Edit formulas",
+        "type": "spec",
+        "url": null
+      }
+    ]
+  },
+  "items": [
+    {
+      "after": [],
+      "cites": [
+        "FR-01"
+      ],
+      "fr": [
+        "FR-01"
+      ],
+      "horizon": "Now",
+      "id": "E3",
+      "issue": 3,
+      "kind": "epic",
+      "notes": "",
+      "pull_requests": [],
+      "state": "in-progress",
+      "title": "Core v0.2.0"
+    },
+    {
+      "after": [],
+      "cites": [
+        "ADR-0001",
+        "FR-01"
+      ],
+      "fr": [
+        "FR-01"
+      ],
+      "horizon": "Now",
+      "id": "US-04",
+      "issue": 4,
+      "kind": "story",
+      "notes": "",
+      "pull_requests": [
+        10,
+        30,
+        33
+      ],
+      "state": "in-progress",
+      "title": "Edit formulas (ADR-0001)"
+    },
+    {
+      "after": [
+        "US-04"
+      ],
+      "cites": [
+        "ADR-0001"
+      ],
+      "fr": [],
+      "horizon": "Now",
+      "id": "T-05",
+      "issue": 5,
+      "kind": "task",
+      "notes": "",
+      "pull_requests": [
+        11,
+        13,
+        32
+      ],
+      "state": "planned",
+      "title": "Accept ADR-0001"
+    },
+    {
+      "after": [],
+      "cites": [],
+      "fr": [],
+      "horizon": "Now",
+      "id": "T-10",
+      "issue": 10,
+      "kind": "task",
+      "notes": "",
+      "pull_requests": [],
+      "state": "ready",
+      "title": "Document the formulas"
+    },
+    {
+      "after": [],
+      "cites": [
+        "FR-01"
+      ],
+      "fr": [
+        "FR-01"
+      ],
+      "horizon": "Now",
+      "id": "US-08",
+      "issue": 8,
+      "kind": "story",
+      "notes": "",
+      "pull_requests": [],
+      "state": "done",
+      "title": "Import formulas"
+    },
+    {
+      "after": [],
+      "cites": [
+        "CR-001"
+      ],
+      "fr": [],
+      "horizon": "Now",
+      "id": "T-09",
+      "issue": null,
+      "kind": "task",
+      "notes": "CR-001",
+      "pull_requests": [],
+      "state": "dropped",
+      "title": "Clean up the old formulas"
+    },
+    {
+      "after": [
+        "US-04"
+      ],
+      "cites": [
+        "FR-01"
+      ],
+      "fr": [
+        "FR-01"
+      ],
+      "horizon": "Next",
+      "id": "US-06",
+      "issue": 6,
+      "kind": "story",
+      "notes": "",
+      "pull_requests": [],
+      "state": "planned",
+      "title": "Later formulas"
+    },
+    {
+      "after": [],
+      "cites": [
+        "FR-01"
+      ],
+      "fr": [
+        "FR-01"
+      ],
+      "horizon": "Next",
+      "id": "US-07",
+      "issue": null,
+      "kind": "story",
+      "notes": "which format? decide-at: KM3",
+      "pull_requests": [],
+      "state": "needs-clarification",
+      "title": "Export formulas"
+    }
+  ],
+  "merged": [
+    {
+      "date": "2026-12-06T12:11:29+01:00",
+      "files": [
+        "docs/roadmap.md"
+      ],
+      "issue": 5,
+      "pull_request": 13,
+      "sha": "dec653f",
+      "subject": "docs: #5 plan (#13)",
+      "type": "docs"
+    },
+    {
+      "date": "2026-12-06T12:11:29+01:00",
+      "files": [
+        "docs/tech.md"
+      ],
+      "issue": 5,
+      "pull_request": 11,
+      "sha": "7db192b",
+      "subject": "docs: #5 accept ADR-0001 (#11)",
+      "type": "docs"
+    },
+    {
+      "date": "2026-12-06T12:11:29+01:00",
+      "files": [
+        "docs/adr/ADR-0001-formulas-as-data.md",
+        "docs/requirements/requirements.md",
+        "scripts/formulas.py",
+        "specs/004-edit-formulas/plan.md",
+        "specs/004-edit-formulas/review.md",
+        "specs/004-edit-formulas/spec.md",
+        "specs/004-edit-formulas/tasks.md"
+      ],
+      "issue": 4,
+      "pull_request": 10,
+      "sha": "d195317",
+      "subject": "feat: #4 edit formulas (#10)",
+      "type": "feat"
+    },
+    {
+      "date": "2026-12-06T12:11:28+01:00",
+      "files": [
+        ".factory/factory.yaml",
+        ".gitattributes",
+        "docs/adr/ADR-0001-formulas-as-data.md",
+        "docs/requirements/changes.md",
+        "docs/requirements/requirements.md",
+        "docs/roadmap.md"
+      ],
+      "issue": 1,
+      "pull_request": 2,
+      "sha": "1733c22",
+      "subject": "chore: #1 bootstrap (#2)",
+      "type": "chore"
+    }
+  ],
+  "release": {
+    "latest": {
+      "date": "2026-12-06T12:11:28+01:00",
+      "sha": "1733c22",
+      "tag": "v0.1.0"
+    },
+    "since": [
+      {
+        "date": "2026-12-06T12:11:29+01:00",
+        "issue": 5,
+        "pull_request": 13,
+        "sha": "dec653f",
+        "subject": "docs: #5 plan (#13)",
+        "type": "docs"
+      },
+      {
+        "date": "2026-12-06T12:11:29+01:00",
+        "issue": null,
+        "pull_request": null,
+        "sha": "6da7ed5",
+        "subject": "direct commit without a pull request",
+        "type": null
+      },
+      {
+        "date": "2026-12-06T12:11:29+01:00",
+        "issue": 5,
+        "pull_request": 11,
+        "sha": "7db192b",
+        "subject": "docs: #5 accept ADR-0001 (#11)",
+        "type": "docs"
+      },
+      {
+        "date": "2026-12-06T12:11:29+01:00",
+        "issue": 4,
+        "pull_request": 10,
+        "sha": "d195317",
+        "subject": "feat: #4 edit formulas (#10)",
+        "type": "feat"
+      }
+    ]
+  },
+  "repository": {
+    "kind": "core",
+    "name": "acme/demo-core",
+    "url": "https://github.com/acme/demo-core",
+    "visibility": "public"
+  },
+  "requirements": [
+    {
+      "cites": [
+        "ADR-0001"
+      ],
+      "id": "FR-01",
+      "kind": "FR",
+      "phase": "F1",
+      "priority": "Must",
+      "source": "ADR-0001",
+      "status": "accepted",
+      "title": "Formulas"
+    },
+    {
+      "cites": [
+        "CR-001",
+        "FR-01"
+      ],
+      "id": "FR-02",
+      "kind": "FR",
+      "phase": "F1",
+      "priority": "Must",
+      "source": "CR-001",
+      "status": "deprecated (→ FR-01)",
+      "title": "Old formulas"
+    },
+    {
+      "cites": [],
+      "id": "NFR-01",
+      "kind": "NFR",
+      "phase": "F1",
+      "priority": "Should",
+      "source": "–",
+      "status": "proposed",
+      "title": "Fast"
+    }
+  ],
+  "schema": 1,
+  "specs": [
+    {
+      "artefacts": {
+        "plan": true,
+        "review": true,
+        "spec": true,
+        "tasks": true
+      },
+      "cites": [
+        "ADR-0001",
+        "FR-001",
+        "FR-002",
+        "FR-01"
+      ],
+      "directory": "004-edit-formulas",
+      "issue": 4,
+      "pull_request": 10,
+      "review": [
+        {
+          "axes": [
+            "spec",
+            "standards"
+          ],
+          "date": "2026-12-02",
+          "findings": {
+            "P0": 0,
+            "P1": 1,
+            "P2": 0,
+            "P3": 1
+          },
+          "number": 1,
+          "sha": "abc1234",
+          "verdict": "blocked"
+        },
+        {
+          "axes": [
+            "spec",
+            "standards"
+          ],
+          "date": "2026-12-03",
+          "findings": {
+            "P0": 0,
+            "P1": 0,
+            "P2": 0,
+            "P3": 0
+          },
+          "number": 2,
+          "sha": "def5678",
+          "verdict": "pass"
+        }
+      ],
+      "tasks": {
+        "done": 1,
+        "total": 2
+      },
+      "title": "Edit formulas"
+    },
+    {
+      "artefacts": {
+        "plan": true,
+        "review": false,
+        "spec": true,
+        "tasks": true
+      },
+      "cites": [
+        "ADR-0001",
+        "FR-001",
+        "FR-002",
+        "FR-01"
+      ],
+      "directory": "004-edit-more",
+      "issue": 4,
+      "pull_request": null,
+      "review": [],
+      "tasks": {
+        "done": 2,
+        "total": 3
+      },
+      "title": "Edit formulas"
+    }
+  ],
+  "stage": {
+    "current": "KM3",
+    "done_when": "every Now item is done",
+    "gate": "KM3b – tag v0.2.0",
+    "reason": null,
+    "stages": [
+      "KM2",
+      "KM3",
+      "KM3b",
+      "KM4",
+      "KM5"
+    ]
+  },
+  "status": {
+    "branch": {
+      "base": "develop",
+      "changed": 3,
+      "head": "85c3543",
+      "issue": 4,
+      "name": "feat/4-edit-formulas",
+      "origin": true,
+      "path": "full",
+      "type": "feat",
+      "uncommitted": 0
+    },
+    "feature": {
+      "artefacts": {
+        "plan": true,
+        "review": false,
+        "spec": true,
+        "tasks": true
+      },
+      "directory": "specs/004-edit-more",
+      "review": null,
+      "tasks": {
+        "done": 2,
+        "total": 3
+      }
+    },
+    "gates": [
+      {
+        "blocks": "specify",
+        "id": "clarification-due",
+        "reason": "needs-clarification item(s) US-07 reached their decide-at stage"
+      },
+      {
+        "blocks": "stage",
+        "id": "deferred-findings",
+        "reason": "1 open deferred-findings issue(s): resolve each finding (fixed, closed with a reason, or moved to a named item of the next stage) before af-roadmap moves the stage (core ADR-0054, ADR-0059)"
+      }
+    ],
+    "github": {
+      "available": true,
+      "issue": {
+        "number": 4,
+        "parent": null,
+        "type": null
+      },
+      "open_bugs": 1,
+      "open_deferred": 1,
+      "open_issues": 2,
+      "open_pull_requests": 4,
+      "pull_request": null,
+      "reason": null
+    },
+    "next": [
+      {
+        "run": "speckit-implement",
+        "why": "2 of 3 tasks done"
+      }
+    ],
+    "profile": {
+      "kind": "core",
+      "product": "demo-core",
+      "provides": null,
+      "stacks": []
+    },
+    "requirements": {
+      "accepted": 1,
+      "proposed": 0
+    },
+    "roadmap": {
+      "due": [
+        {
+          "decide_at": "KM3",
+          "id": "US-07"
+        }
+      ],
+      "epic": {
+        "id": "E3",
+        "issue": 3,
+        "state": "in-progress"
+      },
+      "errors": [],
+      "present": true,
+      "ready": [
+        {
+          "id": "T-10",
+          "issue": 10
+        }
+      ]
+    },
+    "schema": 1,
+    "sources": null,
+    "stage": {
+      "current": "KM3",
+      "done_when": "every Now item is done",
+      "gate": "KM3b – tag v0.2.0",
+      "reason": null
+    },
+    "step": "implement"
+  }
+}
