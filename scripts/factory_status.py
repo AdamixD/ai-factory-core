@@ -103,7 +103,7 @@ def read_profile() -> dict:
         "kind": values.get("kind", "product"),
         "product": values.get("product"),
         "stacks": [part.strip() for part in stacks.split(",") if part.strip()],
-        "ui": roadmap_rules.profile_ui(Path(".")),  # read as CI Roadmap reads it: `web` when missing
+        "provides": roadmap_rules.profile_provides(Path(".")),  # read as CI Roadmap reads it: None when unknown (ADR-0047)
     }
 
 
@@ -122,7 +122,7 @@ def read_roadmap(profile: dict) -> tuple[dict, dict, list]:
         match = re.match(r"^- (Current|Gate|Done when):\s*(.*)$", line)
         if match and match.group(2).strip():
             stage[{"Current": "current", "Gate": "gate", "Done when": "done_when"}[match.group(1)]] = match.group(2).strip()
-    basis, stages = roadmap_rules.stages_for(profile["kind"], profile["ui"])  # core's stages in core (core ADR-0044)
+    basis, stages = roadmap_rules.stages_for(profile["kind"], profile["provides"])  # core's stages in core (core ADR-0044)
     if stage["current"] not in stages:
         stage["reason"] = f"Current {stage['current']!r} is not a stage of {basis}"
         stage["current"] = None

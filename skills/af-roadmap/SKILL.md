@@ -50,7 +50,8 @@ applies as written.
    Done when you can name the current stage and every FR that is not
    `deprecated`.
 2. **Check the gate.** The plan is first written at the first gate after product
-   grilling (P0b → P1 with `ui: web`, P0b → P3 with `ui: none`): the register
+   grilling (P0b → P1 with a UI, P0b → P3 without; the stacks' `provides:` in
+   `.factory/capabilities.json`, core ADR-0047): the register
    holds accepted Must requirements. With no accepted FR rows, stop and name the
    step that is missing (`af-grilling` at product level, then `af-requirements`).
    When moving the stage, confirm the gate's "Done when" holds (for P2 → P3 an

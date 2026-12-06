@@ -3,7 +3,7 @@ name: af-prototype
 description: "Build prototype user stories in web/ on mocks (stage P1) and record the product owner's acceptance of the prototype (stage P2) in docs/ux/acceptance/. Use when planning or implementing a prototype user story, or when the prototype is ready to show or be accepted."
 metadata:
   author: ai-factory-core
-  scope: "stack:react"
+  scope: "provides:ui"
 ---
 
 # af-prototype

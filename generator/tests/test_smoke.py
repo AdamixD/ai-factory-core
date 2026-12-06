@@ -18,7 +18,7 @@ SMOKE = Path(__file__).resolve().parents[1] / "stack_smoke.py"
 class SmokeCase(RepoCase):
     def setUp(self) -> None:
         super().setUp()
-        self.write("stacks/ui/stack.yaml", "schema: 1\ndirectory: web\nui: true\nsmoke:\n  - first\n  - second\n  - third\n")
+        self.write("stacks/ui/stack.yaml", "schema: 1\ndirectory: web\nprovides: [ui]\nsmoke:\n  - first\n  - second\n  - third\n")
         self._out = tempfile.TemporaryDirectory()
         self.product = Path(self._out.name)
         (self.product / "web").mkdir()

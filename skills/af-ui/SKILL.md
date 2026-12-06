@@ -3,7 +3,7 @@ name: af-ui
 description: "Build or change screens in web/ from the blocks and components of the UI catalogue owned by ai-factory-core, following the UX standard, and turn a missing block, component, icon or token into a request to core. Use when writing or changing UI in a react product: a list or table, a form, a settings page, a dialog, navigation or routes, styling, colours, motion, or a component the catalogue lacks."
 metadata:
   author: ai-factory-core
-  scope: "stack:react"
+  scope: "provides:ui"
 ---
 
 # af-ui
