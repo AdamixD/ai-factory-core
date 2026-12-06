@@ -98,7 +98,8 @@ One table row per finding, the same for every reviewer and for the record:
    With no commits in the range, report "nothing to review" and stop.
 2. **Path and inputs.** Full path: the range adds a spec directory
    `specs/<feature>/`; the inputs are the range and that directory's `spec.md`,
-   `plan.md` and `tasks.md`. Lean path (only `docs/` changed, core ADR-0019): the
+   `plan.md` and `tasks.md`. Lean path (only `docs/` changed, core ADR-0019; in core also the root
+   `CHANGELOG.md`, core NFR-10): the
    range and the pull request description (or its draft). Nothing else goes to
    a reviewer: not your own reasoning, not the author's explanations, not the
    conversation (core spec 057 FR-003). A reviewer reads the repository's rules and registers

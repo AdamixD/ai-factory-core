@@ -232,3 +232,8 @@ gh pr merge "$pr" --repo "$repo" "$method" --match-head-commit "$head_sha" \
   --subject "$title (#$pr)" ${body_args[@]+"${body_args[@]}"} \
   || die 3 "merge rejected (head changed or GitHub refused); run again"
 log "merged #$pr into $base; locally: git switch $base && git pull --ff-only"
+if [ "$release" -eq 1 ]; then
+  # FR-32, ADR-0060: the tag and the GitHub Release follow on the maintainer's one yes.
+  version="$(printf '%s' "$title" | sed -nE 's/^chore\(release\): #[0-9]+ v([0-9]+\.[0-9]+\.[0-9]+)$/\1/p')"
+  log "next, on the maintainer's yes: scripts/release.py publish --version ${version:-<X.Y.Z>} (docs/runbooks/release.md)"
+fi

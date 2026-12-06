@@ -12,7 +12,7 @@ path is a chain of skills; the router names the first link that is not done.
 | bug | "does not work", "broken", a failing test, wrong output | `af-triage`: a violated FR or NFR → defect (full path with a defect spec, issue type Bug); none → requirements change | `fix/` (full) |
 | hotfix | a defect on `main` the maintainer wants fixed in production | `af-triage` → full path; two pull requests: into `develop`, then `main` (core ADR-0006) | `hotfix/` from `main` |
 | spike | "let's check whether …", an experiment | the experiment; the outcome through `af-adr` or `af-requirements`; never merged | `spike/` |
-| chore, refactor | a change without new behaviour outside `docs/` | full path (core NFR-08) | `chore/`, `refactor/` |
+| chore, refactor | a change without new behaviour outside `docs/` | full path (core NFR-10) | `chore/`, `refactor/` |
 | documentation | only `docs/` changes: wording, links, catching up | lean path: `af-pr`; the changed paths decide, not the branch type (core ADR-0019) | `docs/` |
 | decision | "decide", "record", choosing between options | `af-grilling` → `af-adr` | `docs/` (lean) |
 | acceptance | stage P2: the prototype is shown to the product owner; the roadmap task `T-<nn>` of the P2 epic | `af-prototype` (acceptance) | `docs/` (lean) |

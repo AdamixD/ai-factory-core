@@ -1,0 +1,527 @@
+#!/usr/bin/env python3
+"""Release versioning of core: version, CHANGELOG.md section, annotated tag, GitHub Release.
+
+FR-32, ADR-0060: the version comes from the commits; the `CHANGELOG.md` section, the message
+of the annotated tag and the notes of the GitHub Release are the same text.
+
+  release.py prepare --issue N [--version X.Y.Z] [--remote R] [--repo-url URL]
+      Computes the next version with git-cliff from the commits `<last tag v* on main>..develop`
+      (0.y.z: a feature or a breaking change raises the minor version, anything else the
+      patch version), accepts only that version or a higher one below 1.0.0, and commits its
+      section of the root CHANGELOG.md as `chore(release): #N vX.Y.Z` on a new branch
+      `chore/N-release-vX.Y.Z` from develop. Pushes nothing.
+  release.py pr-body --issue N --version X.Y.Z [--ref REV] [--remote R]
+      Prints the release pull request description (.github/PULL_REQUEST_TEMPLATE/release.md
+      filled with the version's section, read at REV, default <remote>/develop).
+  release.py publish --version X.Y.Z [--asset FILE]... [--yes] [--remote R] [--repo OWNER/NAME]
+      After the release pull request merged, on the maintainer's yes: a draft Release on the
+      merge commit of main with the section as notes and the assets, each asset's digest
+      checked against its SHA-256, the annotated tag, its push, the publication of the draft.
+  release.py notes --version X.Y.Z [--yes] [--remote R] [--repo OWNER/NAME]
+      On the maintainer's yes, sets the notes of an existing Release from its section on main
+      (v0.1.0); the tag is not touched.
+
+Without --yes, publish and notes ask on a terminal and refuse without one. Exit codes:
+0 done, 1 refused (nothing created), 2 failed and cleaned up (nothing left), 3 publication
+failed (the tag and the draft stay: docs/runbooks/release.md), 64 usage.
+Standard library only; git-cliff runs through uv (pin in docs/tech.md).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+GIT_CLIFF = ("uv", "tool", "run", "--from", "git-cliff==2.14.2", "git-cliff")
+CHANGELOG = "CHANGELOG.md"
+CLIFF_CONFIG = "cliff.toml"
+PR_TEMPLATE = ".github/PULL_REQUEST_TEMPLATE/release.md"
+RUNBOOK = "docs/runbooks/release.md"
+TAG_GLOB = "v[0-9]*.[0-9]*.[0-9]*"
+VERSION = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
+LINK_REF = re.compile(r"^\[[^\]]+\]: \S+")
+GITHUB_URL = re.compile(r"github\.com[:/]([^/]+)/([^/]+?)(?:\.git)?/?$")
+HEADER = """# Changelog
+
+All notable changes to ai-factory-core are documented in this file. Each section is
+written by `scripts/release.py prepare` from the Conventional Commits since the last
+release (git-cliff, `cliff.toml`) and reviewed in the release-prep pull request
+(FR-32, ADR-0060).
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
+this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html):
+before 1.0.0 a feature or a breaking change raises the minor version and anything else
+the patch version.
+"""
+
+DONE, REFUSED, FAILED, PUBLISH_FAILED, USAGE = 0, 1, 2, 3, 64
+
+
+class Stop(Exception):
+    """Ends the command with an exit code and a message."""
+
+    def __init__(self, code: int, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+def log(message: str) -> None:
+    print(f"release: {message}")
+
+
+def run(*args: str, check: bool = True, cwd: Path | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run(list(args), check=check, capture_output=True, text=True, cwd=cwd)
+
+
+def git(*args: str) -> str:
+    try:
+        return run("git", *args).stdout.strip()
+    except subprocess.CalledProcessError as exc:
+        raise Stop(REFUSED, f"git {' '.join(args)} failed: {exc.stderr.strip()}") from None
+
+
+def git_ok(*args: str) -> bool:
+    return run("git", *args, check=False).returncode == 0
+
+
+def gh(*args: str, check: bool = True) -> subprocess.CompletedProcess:
+    return run("gh", *args, check=check)
+
+
+# --- versions -------------------------------------------------------------------------------
+
+def parse_version(text: str) -> tuple[int, int, int]:
+    match = VERSION.match(text.strip())
+    if not match:
+        raise Stop(USAGE, f"not a version X.Y.Z: {text!r}")
+    return int(match[1]), int(match[2]), int(match[3])
+
+
+def fmt(version: tuple[int, int, int]) -> str:
+    return ".".join(map(str, version))
+
+
+def next_patch(version: tuple[int, int, int]) -> tuple[int, int, int]:
+    return version[0], version[1], version[2] + 1
+
+
+def choose_version(last: tuple[int, int, int], computed: tuple[int, int, int],
+                   requested: str | None) -> tuple[int, int, int]:
+    """The release version: the computed one, or a higher one the maintainer asks for; never
+    lower, and never 1.0.0 or above (ADR-0060: 1.0.0 comes only through an ADR)."""
+    if computed <= last:
+        computed = next_patch(last)
+    version = computed if requested is None else parse_version(requested)
+    if version < computed:
+        raise Stop(REFUSED, f"v{fmt(version)} is lower than the computed v{fmt(computed)}; "
+                            "the maintainer may raise the version, never lower it (ADR-0060)")
+    if version[0] >= 1:
+        raise Stop(REFUSED, f"v{fmt(version)}: 1.0.0 and above come only through an ADR (ADR-0060)")
+    return version
+
+
+def git_cliff(config: Path, *args: str, cwd: Path | None = None) -> str:
+    """git-cliff on the repository of `cwd` (default: the current directory)."""
+    try:
+        return run(*GIT_CLIFF, "--config", str(config), *args, cwd=cwd).stdout
+    except FileNotFoundError:
+        raise Stop(REFUSED, "uv is not installed; git-cliff runs through uv (docs/tech.md)") from None
+    except subprocess.CalledProcessError as exc:
+        raise Stop(REFUSED, f"git-cliff {' '.join(args)} failed: {exc.stderr.strip()}") from None
+
+
+# --- CHANGELOG.md ---------------------------------------------------------------------------
+
+def heading(version: str) -> re.Pattern:
+    return re.compile(rf"^## \[{re.escape(version)}\](?: - .*)?$")
+
+
+def section(text: str, version: str) -> str | None:
+    """The notes of a version: the lines below its `## [X.Y.Z] - date` heading up to the next
+    `## ` heading or the link references, stripped. None when the heading is missing."""
+    lines = text.splitlines()
+    pattern = heading(version)
+    start = next((i for i, line in enumerate(lines) if pattern.match(line)), None)
+    if start is None:
+        return None
+    end = start + 1
+    while end < len(lines) and not lines[end].startswith("## ") and not LINK_REF.match(lines[end]):
+        end += 1
+    return "\n".join(lines[start + 1:end]).strip()
+
+
+def versions_in(text: str) -> list[str]:
+    return [m[1] for m in re.finditer(r"^## \[(\d+\.\d+\.\d+)\]", text, re.MULTILINE)]
+
+
+def insert_section(text: str, rendered: str, link: str) -> str:
+    """Put a rendered section above the newest one and its link reference above the others."""
+    if not text.strip():
+        text = HEADER
+    lines = text.rstrip("\n").splitlines()
+    block = rendered.strip().splitlines()
+    first = next((i for i, line in enumerate(lines) if line.startswith("## [")), None)
+    if first is None:
+        first = next((i for i, line in enumerate(lines) if LINK_REF.match(line)), len(lines))
+        while first > 0 and not lines[first - 1].strip():
+            first -= 1
+        lines[first:first] = [""] + block + ([""] if first < len(lines) else [])
+    else:
+        lines[first:first] = block + [""]
+    refs = next((i for i, line in enumerate(lines) if LINK_REF.match(line)), None)
+    if refs is None:
+        lines += ["", link]
+    else:
+        lines.insert(refs, link)
+    return "\n".join(lines) + "\n"
+
+
+def compare_link(repo_url: str, previous: str, version: str) -> str:
+    return f"[{version}]: {repo_url}/compare/v{previous}...v{version}"
+
+
+# --- repository helpers ---------------------------------------------------------------------
+
+def remote_repo(remote: str) -> tuple[str, str] | None:
+    url = git("remote", "get-url", remote)
+    match = GITHUB_URL.search(url)
+    return (match[1], match[2]) if match else None
+
+
+def tag_exists(remote: str, tag: str) -> str | None:
+    if git_ok("rev-parse", "-q", "--verify", f"refs/tags/{tag}"):
+        return "locally"
+    if git("ls-remote", "--tags", remote, f"refs/tags/{tag}"):
+        return f"on {remote}"
+    return None
+
+
+def last_tag(remote: str) -> str:
+    try:
+        return run("git", "describe", "--abbrev=0", "--match", TAG_GLOB, f"{remote}/main").stdout.strip()
+    except subprocess.CalledProcessError:
+        raise Stop(REFUSED, f"no annotated tag {TAG_GLOB} on {remote}/main; the first release is tagged by hand") from None
+
+
+def show(rev: str, path: str) -> str | None:
+    result = run("git", "show", f"{rev}:{path}", check=False)
+    return result.stdout if result.returncode == 0 else None
+
+
+def confirm(question: str, assume_yes: bool) -> None:
+    if assume_yes:
+        return
+    if not sys.stdin.isatty():
+        raise Stop(REFUSED, "no terminal to confirm; re-run with --yes after the maintainer confirmed; nothing created")
+    answer = input(f"release: {question} [y/N] ").strip()
+    if answer not in ("y", "Y", "yes", "YES"):
+        raise Stop(REFUSED, "not confirmed; nothing created")
+
+
+# --- prepare --------------------------------------------------------------------------------
+
+def prepare(args: argparse.Namespace) -> int:
+    remote = args.remote
+    if git("status", "--porcelain", "--untracked-files=no"):
+        raise Stop(REFUSED, "the working tree has uncommitted changes; commit or stash them first")
+    git("fetch", "--quiet", "--tags", remote, "main", "develop")
+    develop = f"{remote}/develop"
+    repo_url = args.repo_url
+    if not repo_url:
+        owner_name = remote_repo(remote)
+        if owner_name is None:
+            raise Stop(USAGE, f"{remote} is not a GitHub URL; pass --repo-url https://github.com/<owner>/<name>")
+        repo_url = f"https://github.com/{owner_name[0]}/{owner_name[1]}"
+
+    tag = last_tag(remote)
+    last = parse_version(tag)
+    config_text = show(develop, CLIFF_CONFIG)
+    if config_text is None:
+        raise Stop(REFUSED, f"{CLIFF_CONFIG} is missing on {develop}")
+    with tempfile.TemporaryDirectory() as tmp:
+        config = Path(tmp) / CLIFF_CONFIG
+        config.write_text(config_text)
+        # The release merge commit lives only on main, so the range starts at the tag itself.
+        commits = f"{tag}..{develop}"
+        bumped = git_cliff(config, "--bumped-version", commits).strip()
+        computed = parse_version(bumped)
+        version = choose_version(last, computed, args.version)
+        name = fmt(version)
+        log(f"last release {tag}; computed v{fmt(max(computed, next_patch(last)))}; preparing v{name}")
+
+        where = tag_exists(remote, f"v{name}")
+        if where:
+            raise Stop(REFUSED, f"tag v{name} already exists {where}")
+        changelog = show(develop, CHANGELOG) or ""
+        if section(changelog, name) is not None:
+            raise Stop(REFUSED, f"{CHANGELOG} on {develop} already has a section [{name}]")
+        branch = f"chore/{args.issue}-release-v{name}"
+        if git_ok("rev-parse", "-q", "--verify", f"refs/heads/{branch}") or git("ls-remote", "--heads", remote, branch):
+            raise Stop(REFUSED, f"branch {branch} already exists")
+
+        rendered = git_cliff(config, commits, "--tag", f"v{name}").strip()
+    if section(rendered, name) is None:
+        raise Stop(FAILED, f"git-cliff rendered no section [{name}]:\n{rendered}")
+    if not section(rendered, name):
+        log(f"warning: no commit since {tag} goes into the notes (only docs, chore, ci, …); "
+            f"write the section [{name}] by hand in the prep pull request")
+
+    git("switch", "--quiet", "--no-track", "-c", branch, develop)
+    Path(CHANGELOG).write_text(insert_section(changelog, rendered, compare_link(repo_url, fmt(last), name)))
+    git("add", CHANGELOG)
+    git("commit", "--quiet", "-m", f"chore(release): #{args.issue} v{name}")
+    log(f"committed the section [{name}] of {CHANGELOG} on {branch} ({git('rev-parse', '--short', 'HEAD')}); nothing pushed")
+    log(f"next: review and edit the notes, then the lean-path pull request "
+        f"'chore(release): #{args.issue} v{name}' into develop ({RUNBOOK})")
+    return DONE
+
+
+# --- pr-body --------------------------------------------------------------------------------
+
+def pr_body(args: argparse.Namespace) -> int:
+    ref = args.ref or f"{args.remote}/develop"
+    name = fmt(parse_version(args.version))
+    template = show(ref, PR_TEMPLATE)
+    if template is None:
+        raise Stop(REFUSED, f"{PR_TEMPLATE} is missing on {ref}")
+    changelog = show(ref, CHANGELOG) or ""
+    notes = section(changelog, name)
+    if not notes:
+        raise Stop(REFUSED, f"{CHANGELOG} on {ref} has no notes for [{name}]; merge the release-prep pull request first")
+    older = [v for v in versions_in(changelog) if parse_version(v) < parse_version(name)]
+    previous = max(older, key=parse_version) if older else "–"
+    body = (template.replace("{{version}}", name).replace("{{previous}}", previous)
+            .replace("{{issue}}", str(args.issue)).replace("{{notes}}", notes))
+    sys.stdout.write(body if body.endswith("\n") else body + "\n")
+    return DONE
+
+
+# --- publish --------------------------------------------------------------------------------
+
+def gh_repo(args: argparse.Namespace) -> str:
+    if args.repo:
+        return args.repo
+    owner_name = remote_repo(args.remote)
+    if owner_name is None:
+        raise Stop(USAGE, f"{args.remote} is not a GitHub URL; pass --repo <owner>/<name>")
+    return "/".join(owner_name)
+
+
+def release_notes_at(rev: str, name: str) -> str:
+    changelog = show(rev, CHANGELOG)
+    notes = section(changelog or "", name)
+    if not notes:
+        raise Stop(REFUSED, f"{CHANGELOG} at {rev[:7]} has no notes for [{name}]")
+    return notes
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def release_id(repo: str, tag: str) -> str | None:
+    result = gh("release", "view", tag, "--repo", repo, "--json", "databaseId", "--jq", ".databaseId", check=False)
+    return result.stdout.strip() or None if result.returncode == 0 else None
+
+
+def delete_draft(repo: str, tag: str) -> bool:
+    """Delete the draft Release of `tag`; True when none is left."""
+    ident = release_id(repo, tag)
+    if ident is None:
+        return True
+    result = gh("api", "-X", "DELETE", f"repos/{repo}/releases/{ident}", check=False)
+    if result.returncode == 0:
+        log(f"deleted the draft Release {tag}")
+        return True
+    log(f"could not delete the draft Release {tag} (id {ident}): {result.stderr.strip()}; delete it by hand")
+    return False
+
+
+def asset_digests(repo: str, ident: str) -> dict[str, str]:
+    result = gh("api", "--paginate", f"repos/{repo}/releases/{ident}/assets",
+                "--jq", '.[] | [.name, (.digest // "")] | @tsv')
+    pairs = (line.split("\t") for line in result.stdout.splitlines() if line.strip())
+    return {name: digest for name, digest in pairs}
+
+
+def publish(args: argparse.Namespace) -> int:
+    remote, repo = args.remote, gh_repo(args)
+    name = fmt(parse_version(args.version))
+    tag = f"v{name}"
+    git("fetch", "--quiet", "--tags", remote, "main")
+    target = git("rev-parse", f"{remote}/main")
+    subject = git("log", "-1", "--format=%s", target)
+    parents = git("rev-list", "--parents", "-n", "1", target).split()[1:]
+    if len(parents) != 2 or not re.fullmatch(rf"chore\(release\): #\d+ {re.escape(tag)} \(#\d+\)", subject):
+        raise Stop(REFUSED, f"{remote}/main {target[:7]} is not the merge commit of the release pull request "
+                            f"for {tag} ('{subject}'); merge it with af-merge --release first")
+    notes = release_notes_at(target, name)
+
+    where = tag_exists(remote, tag)
+    if where:
+        raise Stop(REFUSED, f"tag {tag} already exists {where}; a release is never re-tagged")
+    if gh("release", "view", tag, "--repo", repo, "--json", "isDraft", check=False).returncode == 0:
+        raise Stop(REFUSED, f"a Release {tag} already exists in {repo}; see {RUNBOOK}")
+
+    assets: list[tuple[Path, str]] = []
+    for item in args.asset:
+        path = Path(item)
+        if not path.is_file():
+            raise Stop(REFUSED, f"asset {item} does not exist; nothing created")
+        assets.append((path, sha256(path)))
+    names = [path.name for path, _ in assets]
+    if len(set(names)) != len(names):
+        raise Stop(REFUSED, f"two assets share a file name: {', '.join(names)}")
+
+    log(f"{tag} on {target[:7]} ('{subject}') in {repo}")
+    for path, digest in assets:
+        log(f"asset {path.name}: sha256 {digest}")
+    if not assets:
+        log("no assets")
+    confirm(f"create the Release {tag} with {len(assets)} asset(s), the annotated tag {tag}, push the tag and publish?",
+            args.yes)
+
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            notes_file = Path(tmp) / "notes.md"
+            notes_file.write_text(notes + "\n")
+            message_file = Path(tmp) / "tag.txt"
+            message_file.write_text(f"{tag}\n\n{notes}\n")
+
+            created = gh("release", "create", tag, "--repo", repo, "--draft", "--target", target, "--title", tag,
+                         "--notes-file", str(notes_file), *(str(path) for path, _ in assets), check=False)
+            if created.returncode != 0:
+                raise Stop(FAILED, f"gh release create failed: {created.stderr.strip()}")
+            log(f"draft Release {tag} created")
+
+            ident = release_id(repo, tag)
+            if ident is None:
+                raise Stop(FAILED, f"the draft Release {tag} cannot be read back")
+            reported = asset_digests(repo, ident)
+            problems = [f"{path.name}: digest {reported.get(path.name) or 'missing'}, local sha256:{digest}"
+                        for path, digest in assets if reported.get(path.name) != f"sha256:{digest}"]
+            problems += [f"{extra}: not in the asset list" for extra in sorted(set(reported) - set(names))]
+            if problems:
+                raise Stop(FAILED, "asset check failed – " + "; ".join(problems))
+            if assets:
+                log(f"{len(assets)} asset digest(s) match")
+
+            # --cleanup=verbatim: the default cleanup strips the notes' "### Added" lines as comments.
+            git("tag", "-a", "--cleanup=verbatim", "-F", str(message_file), tag, target)
+        if git("cat-file", "-t", tag) != "tag":
+            raise Stop(FAILED, f"{tag} is not an annotated tag")
+        pushed = run("git", "push", "--quiet", remote, f"refs/tags/{tag}", check=False)
+        if pushed.returncode != 0:
+            raise Stop(FAILED, f"pushing {tag} failed: {pushed.stderr.strip()}")
+    except (Stop, subprocess.CalledProcessError) as exc:
+        # Any failure between the draft and the pushed tag leaves nothing behind (ADR-0060).
+        reason = str(exc) if isinstance(exc, Stop) else f"{' '.join(exc.cmd[:3])} failed: {(exc.stderr or '').strip()}"
+        tag_left = "no tag left"
+        if git_ok("rev-parse", "-q", "--verify", f"refs/tags/{tag}"):  # absent before the step (checked above)
+            deleted = run("git", "tag", "-d", tag, check=False)
+            if deleted.returncode != 0:
+                tag_left = f"delete the local tag by hand (git tag -d {tag}: {deleted.stderr.strip()})"
+        left = "no draft left" if delete_draft(repo, tag) else f"delete the draft by hand ({RUNBOOK})"
+        raise Stop(FAILED, f"{reason}; {tag_left}, {left} – then rerun from the start") from None
+    log(f"annotated tag {tag} pushed to {remote}")
+
+    published = gh("release", "edit", tag, "--repo", repo, "--draft=false", "--verify-tag", check=False)
+    if published.returncode != 0:
+        raise Stop(PUBLISH_FAILED, f"publishing the draft failed: {published.stderr.strip()}; the tag {tag} and the "
+                                   f"draft stay – publish it by hand ({RUNBOOK}, 'Publish a draft by hand')")
+    view = gh("release", "view", tag, "--repo", repo, "--json", "isDraft,tagName", check=False)
+    state = json.loads(view.stdout) if view.returncode == 0 and view.stdout.strip() else {}
+    if state.get("isDraft") is not False or state.get("tagName") != tag:
+        raise Stop(PUBLISH_FAILED, f"the Release {tag} does not read back as published ({state}); see {RUNBOOK}")
+    log(f"published the Release {tag}")
+    return DONE
+
+
+# --- notes ----------------------------------------------------------------------------------
+
+def notes(args: argparse.Namespace) -> int:
+    remote, repo = args.remote, gh_repo(args)
+    name = fmt(parse_version(args.version))
+    tag = f"v{name}"
+    git("fetch", "--quiet", "--tags", remote, "main")
+    text = release_notes_at(f"{remote}/main", name)
+    view = gh("release", "view", tag, "--repo", repo, "--json", "isDraft,tagName", check=False)
+    if view.returncode != 0:
+        raise Stop(REFUSED, f"no Release {tag} in {repo}; publish creates one")
+    if not tag_exists(remote, tag):
+        raise Stop(REFUSED, f"no tag {tag}; the notes step only edits an existing Release")
+    log(f"set the notes of the Release {tag} in {repo} to the section [{name}] of {CHANGELOG} on {remote}/main")
+    confirm(f"replace the notes of the Release {tag}? (the tag is not touched)", args.yes)
+    with tempfile.TemporaryDirectory() as tmp:
+        notes_file = Path(tmp) / "notes.md"
+        notes_file.write_text(text + "\n")
+        edited = gh("release", "edit", tag, "--repo", repo, "--notes-file", str(notes_file), check=False)
+    if edited.returncode != 0:
+        raise Stop(FAILED, f"gh release edit failed: {edited.stderr.strip()}")
+    log(f"notes of the Release {tag} updated")
+    return DONE
+
+
+# --- command line ---------------------------------------------------------------------------
+
+def parser() -> argparse.ArgumentParser:
+    main = argparse.ArgumentParser(prog="release.py", description=__doc__.splitlines()[0],
+                                   formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
+    commands = main.add_subparsers(dest="command", required=True)
+
+    def common(sub: argparse.ArgumentParser) -> None:
+        sub.add_argument("--remote", default="origin", help="the remote of the core repository (default origin)")
+
+    sub = commands.add_parser("prepare", help="compute the version and commit its CHANGELOG.md section")
+    sub.add_argument("--issue", type=int, required=True, help="the release's Task issue (for example 204)")
+    sub.add_argument("--version", help="a version at least the computed one (default: the computed one)")
+    sub.add_argument("--repo-url", help="https://github.com/<owner>/<name> for the compare link (default: from the remote)")
+    common(sub)
+    sub.set_defaults(func=prepare)
+
+    sub = commands.add_parser("pr-body", help="print the release pull request description")
+    sub.add_argument("--issue", type=int, required=True)
+    sub.add_argument("--version", required=True)
+    sub.add_argument("--ref", help="revision to read CHANGELOG.md and the template from (default <remote>/develop)")
+    common(sub)
+    sub.set_defaults(func=pr_body)
+
+    for name, func, text in (("publish", publish, "draft Release, digests, annotated tag, push, publish"),
+                             ("notes", notes, "set an existing Release's notes from CHANGELOG.md on main")):
+        sub = commands.add_parser(name, help=text)
+        sub.add_argument("--version", required=True)
+        if name == "publish":
+            sub.add_argument("--asset", action="append", default=[], help="a file to attach (repeatable)")
+        sub.add_argument("--yes", action="store_true", help="the maintainer already confirmed in this session")
+        sub.add_argument("--repo", help="<owner>/<name> on GitHub (default: from the remote)")
+        common(sub)
+        sub.set_defaults(func=func)
+    return main
+
+
+def main(argv: list[str] | None = None) -> int:
+    try:
+        args = parser().parse_args(argv)
+    except SystemExit as exc:
+        return USAGE if exc.code not in (0, None) else DONE
+    try:
+        return args.func(args)
+    except Stop as stop:
+        print(f"release: error: {stop}", file=sys.stderr)
+        return stop.code
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("GIT_TERMINAL_PROMPT", "0")
+    sys.exit(main())

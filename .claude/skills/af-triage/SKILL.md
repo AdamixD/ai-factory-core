@@ -10,7 +10,7 @@ that is not deprecated – or a **requirements change** – no requirement cover
 behaviour, or the requirement itself is what the reporter rejects (core FR-27,
 core ADR-0034, core ADR-0040). Triage decides which, with evidence, before any code
 changes. A defect takes the full path with a short defect spec and a regression
-test that is **red** before the fix; core NFR-08 applies as to any change.
+test that is **red** before the fix; core NFR-10 applies as to any change.
 
 ## Steps
 

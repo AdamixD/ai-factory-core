@@ -12,6 +12,7 @@
 | Scripts and CI checks | Python 3.11+ standard library | `scripts/ci/` |
 | Generator `factory sync` | Python 3.11+, PyYAML 6.0.4, skills-ref 0.1.1, declared inline (PEP 723), run with `uv run` | `generator/`; ADR-0020 |
 | CI | GitHub Actions | actions pinned by commit SHA |
+| Release versioning | git-cliff 2.14.2 (MIT OR Apache-2.0) from PyPI through `uv tool run`, configured by the root `cliff.toml`; `scripts/release.py` (standard library) | FR-32; ADR-0060; pin and section below |
 | Secret scanning | gitleaks 8.30.1 (MIT) release binary in CI `Secrets` (core and products) through `scripts/ci/scan_secrets.sh` (the scanned range per event), `scripts/ci/check_env_files.py` (standard library); GitHub secret scanning with push protection on public repositories | GR-SEC-001, GR-SEC-002; ADR-0057; pin below |
 | Tracker | GitHub Issues | branch names use issue numbers |
 | Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
@@ -40,6 +41,16 @@
   (`gitleaks git .`); the job's self-test proves the new version still finds a key. Default
   rules, no allowlist in core; a false positive gets a `.gitleaksignore` fingerprint in its
   repository.
+- git-cliff (release versioning, ADR-0060): `git-cliff==2.14.2` in `GIT_CLIFF` of
+  `scripts/release.py`, run with `uv tool run --from git-cliff==2.14.2 git-cliff`; PyPI
+  2026-09-18, wheels `git_cliff-2.14.2-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl`
+  (SHA-256 `603ebf8d12e1f2a5214e0174c15c492bc36895f38784d6818869c09897433174`) and
+  `git_cliff-2.14.2-py3-none-macosx_11_0_arm64.whl`
+  (SHA-256 `46a6bd3f18d87bef711f71742f3201b47820c20c1b808bd550d3c32562e81bad`); tag `v2.14.2`
+  of https://github.com/orhun/git-cliff = commit `5d996de8220d26c0cb8ff329d31791570cab262f`
+  (checked 2026-12-06). An upgrade changes the pin here and in `GIT_CLIFF`, and the tests of
+  `scripts/tests/test_release.py` (which run it) must pass unchanged or with the change
+  explained.
 
 ## Stack packages and the template smoke (ADR-0024)
 A stack package is `stacks/<name>/` with `stack.yaml` (`schema`, `directory`, `ui`,
@@ -405,6 +416,36 @@ and an edit is checked again whenever that is missing, different or the last run
 not pass. Pull request runs of `ci.yml` cancel the older run of the same pull
 request; `paths:` under `on:` is never used for a check the train waits for.
 
+## Release versioning (FR-32, ADR-0060)
+A release of core takes two pull requests and one yes; the steps are in
+`docs/runbooks/release.md`. Every release has a Task issue in the roadmap, and both pull
+requests are titled `chore(release): #<issue> vX.Y.Z`.
+
+| Step | Tool | What it does |
+|---|---|---|
+| Prep | `scripts/release.py prepare --issue N [--version X.Y.Z]` | fetches `main`, `develop` and the tags; the last release is the newest annotated `v*` on `main`; the commits are `<that tag>..develop` (the release merge commit lives only on `main`); git-cliff `--bumped-version` computes the version (0.y.z: a feature or a breaking change raises the minor version, anything else the patch version; no releasable commit → the next patch with a warning); a requested version must be at least the computed one and below `1.0.0` (an ADR decides `1.0.0`); writes the section `## [X.Y.Z] - <date>` above the newest one and its compare link, and commits `chore(release): #N vX.Y.Z` on `chore/N-release-vX.Y.Z`; pushes nothing |
+| Prep pull request | `af-pr`, `af-merge` | lean path (only `CHANGELOG.md`, NFR-10); the notes are reviewed and may be edited by hand; the review line reviews them |
+| Release pull request | `scripts/release.py pr-body --issue N --version X.Y.Z` | the description from `.github/PULL_REQUEST_TEMPLATE/release.md` with the section's notes and a checklist; `develop → main`, merged with `af-merge --release` |
+| Tag and Release | `scripts/release.py publish --version X.Y.Z [--asset F]... --yes` | only after the maintainer's yes, on the release merge commit at the tip of `main` (its subject `chore(release): #N vX.Y.Z (#PR)` is checked): a draft Release with the notes and the assets (`gh release create --draft --target`), each asset's `digest` from the REST API equal to its local SHA-256, the annotated tag (`git tag -a --cleanup=verbatim`: the default cleanup would strip the notes' `###` lines), its push, the publication (`gh release edit --draft=false --verify-tag`) |
+| Notes of an existing Release | `scripts/release.py notes --version X.Y.Z --yes` | the Release's notes from its section on `main`; the tag is untouched (`v0.1.0`) |
+
+The notes are one text: the section body in `CHANGELOG.md`, the tag message after its
+title line `vX.Y.Z` and a blank line, the Release notes and the release pull request.
+Sections follow Keep a Changelog 1.1.0 (`cliff.toml`, maintainer 2026-12-06): a breaking
+change → Changed, marked **Breaking:**; `feat` → Added; `perf`, `refactor` → Changed;
+`fix` → Fixed; `docs`, `chore`, `ci`, `test`, `style`, `build`, `revert` and the release
+commits are left out. An entry reads `Description (#<issue>, #<pull request>)`.
+
+Refusals and clean-up: an existing tag (local or on the remote) or Release, a missing
+asset file, a `main` that is not the release merge commit, no terminal without `--yes`:
+exit 1, nothing created. A digest mismatch, a failed create or a failed push: the draft
+and the local tag are deleted, exit 2, and a rerun starts from the beginning. A failed
+publication: the pushed tag and the draft stay, exit 3, and the maintainer publishes the
+draft by hand (runbook). The asset list is empty until US-17 adds the dashboard bundle
+(ADR-0062). Limits: the digests come from GitHub's REST API (`digest` of a release asset)
+and drafts are found by tag name by `gh`; the fake `gh` of the tests stands in for both,
+and the release `v0.2.0` (T-12) is the end-to-end check.
+
 ## Commit messages (NFR-07)
 CI `Commit messages` (pull requests only) runs `scripts/ci/check_commits.py` on the
 pull request title and on the subject of every non-merge commit between the base
@@ -425,16 +466,17 @@ Not checked, by decision of the maintainer (issue #16, ADR-0018):
   check of the subject format.
 - Release versioning: semantic-release on `main` is not used: a release bot that
   pushes to `main` would break protection by convention (ADR-0002). `v0.1.0` was
-  tagged by hand (#215); ADR-0060 (proposed) decides git-cliff, a release-prep pull
-  request and the notes in the tag and the GitHub Release, implemented by US-12 (#198).
+  tagged by hand (#215); since US-12 (#198) git-cliff computes the version from these
+  subjects (ADR-0060, accepted 2026-12-06; "Release versioning" above).
 
-## Lean and full path (NFR-08)
+## Lean and full path (NFR-10)
 CI `Spec artefacts` (pull requests into `develop` only) runs
 `scripts/ci/check_spec_artifacts.py`. It lists the paths the pull request changes
 against its merge base (`git diff --no-renames`, so a rename counts at both
-paths) and applies ADR-0019:
-- only `docs/` changed: lean path. The pull request description is the record
-  (sections in `.github/pull_request_template.md`);
+paths) and applies ADR-0019 and ADR-0060:
+- only `docs/` and the root `CHANGELOG.md` changed: lean path. The pull request
+  description is the record (sections in `.github/pull_request_template.md`); the
+  release-prep pull request is the case that changes only `CHANGELOG.md`;
 - anything else changed: the pull request must add exactly one new
   `specs/<name>/` with `spec.md`, `plan.md` and `tasks.md`;
 - a spec directory that exists on the merge base is never changed (constitution II).
@@ -565,8 +607,8 @@ schema 1, is defined in `skills/af-factory/references/status.md`. It reads the
 profile, `docs/roadmap.md` (through `check_roadmap.py`), the source register and
 `docs/sources/incoming/`, the requirements register, the branch
 `<type>/<issue>-<slug>` and the spec directory it adds, the paths the branch's
-commits change (lean when only `docs/` changes: `classify` of
-`check_spec_artifacts.py`, ADR-0019 – never the branch type or uncommitted
+commits change (lean when only `docs/` and the root `CHANGELOG.md` change: `classify` of
+`check_spec_artifacts.py`, ADR-0019, NFR-10 – never the branch type or uncommitted
 files), the task checkboxes and the review record (the covering rule of
 `check_review_record.py`), and with `gh` the branch's pull request and its
 checks, the count of open issues of type Bug, the count of open issues titled
@@ -588,7 +630,7 @@ The skill `af-factory` runs it at the start of a session, classifies the request
 the named skill. Bugs go through `af-triage` (ADR-0034): a defect of an FR takes
 the full path with a grounded input that maps the reproduction, the FR and a
 regression test (red first) onto the standard spec template; a behaviour no FR
-covers is a requirements change. NFR-08 is unchanged.
+covers is a requirements change. The lean and full path rule (NFR-10) is unchanged.
 
 ## Shared registers (ADR-0003)
 `docs/requirements/requirements.md` and `docs/adr/README.md` are appended to by

@@ -50,11 +50,13 @@ through `af-triage` (ADR-0034).
   and override reasons quoted verbatim (ADR-0037).
 - Changes go through Spec Kit, every step: specify → clarify → plan → tasks →
   analyze → implement, on a branch `<type>/<issue>-<slug>` from `develop`; the new
-  spec directory has `spec.md`, `plan.md` and `tasks.md`. Lean path (ADR-0019): a
-  pull request that changes only `docs/` skips the Spec Kit artefacts; it still has
-  an issue and a `docs/<issue>-<slug>` branch (core extension script), and its
+  spec directory has `spec.md`, `plan.md` and `tasks.md`. Lean path (ADR-0019,
+  ADR-0060): a pull request that changes only `docs/` and the root `CHANGELOG.md`
+  skips the Spec Kit artefacts; it still has an issue and a `docs/<issue>-<slug>`
+  branch (core extension script) – the release-prep pull request takes
+  `chore/<issue>-release-vX.Y.Z` from `scripts/release.py prepare` – and its
   description, from `.github/pull_request_template.md`, is the record. CI
-  `Spec artefacts` enforces the boundary (NFR-08). Start with feature grilling
+  `Spec artefacts` enforces the boundary (NFR-10). Start with feature grilling
   (`af-grilling`), then `/speckit-specify` naming an existing GitHub issue and the
   type; its `before_specify` hook
   (`/speckit-ai-factory-feature`) creates the branch and names the spec directory
@@ -98,6 +100,11 @@ through `af-triage` (ADR-0034).
 - `main` and `develop` are protected by convention (ADR-0002): never push to them;
   merge only through the merge train – the `af-merge` skill, which runs
   `scripts/merge-pr.sh` – never with the GitHub merge button or `gh pr merge`.
+- Releases (FR-32, ADR-0060) follow `docs/runbooks/release.md`: `scripts/release.py`
+  computes the version (git-cliff, `cliff.toml`) and writes the `CHANGELOG.md` section
+  in a release-prep pull request; after `af-merge --release` and one yes of the
+  maintainer it creates the annotated tag and the GitHub Release with the same notes.
+  Never tag or edit `CHANGELOG.md` sections of released versions by hand.
 - Append new requirements and ADR index rows at the end of their table, with the
   next free ID on the current `develop`. Do not use GitHub's "Update branch" or
   `gh pr update-branch` for pull requests into `develop`: they ignore `merge=union`;

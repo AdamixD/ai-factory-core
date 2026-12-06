@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Review record check (FR-30, ADR-0030, ADR-0041, ADR-0056; spec 057 FR-014, spec 091, spec 170).
 
-Full path – a pull request into develop that adds a spec directory specs/<name>/ (NFR-08)
+Full path – a pull request into develop that adds a spec directory specs/<name>/ (NFR-10)
 must carry specs/<name>/review.md, written by `af-code-review`, in which:
 
 - rounds `## Round <n> – <YYYY-MM-DD> – `<sha>`` are numbered 1..n in order, on distinct SHAs;
