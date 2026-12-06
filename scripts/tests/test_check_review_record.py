@@ -492,6 +492,12 @@ class CitedRules(RecordRepo):
         self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "open", "ADR-0058, GR-ERR-999")))
         self.assertFails("R1-1: Cites GR-ERR-999")
 
+    def test_a_table_without_a_cites_column_has_nothing_to_check(self) -> None:
+        self.core_policies()
+        table = "| ID | Severity | Axis | Location | Finding | Status |\n|---|---|---|---|---|---|\n"
+        self.record(round_text(1, self.feature(), table + "| R1-1 | P3 | standards | x.py:1 | breaks GR-ERR-999 | open |\n"))
+        self.assertPasses()
+
     def test_unknown_rule_in_an_earlier_round_fails(self) -> None:
         self.core_policies()
         self.two_rounds(TABLE + cited("R1-1", "P1", "fixed in {fix}", "GR-ERR-999"))
@@ -585,14 +591,15 @@ class LeanPath(Repo):
         self.assertPasses(body=TABLE + row("R1-1", "P1", "bug: #31: osobno") + line)
         self.assertFails("R1-1: a bug: status is only for a P1 finding", body=TABLE + row("R1-1", "P0", "bug: #31: osobno") + line)
 
-
-    def test_unknown_rule_in_the_description_table_fails(self) -> None:
+    def test_unknown_rule_in_the_description_table_fails_whatever_the_verdict(self) -> None:
         self.write("policies/errors/POLICY.md", "### GR-ERR-001\n")
         sha = self.change()
-        line = f"\nReview: round 1 at {sha}, verdict pass with remarks\n"
-        self.assertFails("pull request description: R1-1: Cites GR-ERR-999, which no rule of policies/ defines",
-                         body=TABLE + cited("R1-1", "P3", "open", "GR-ERR-999") + line)
-        self.assertPasses(body=TABLE + cited("R1-1", "P3", "open", "GR-ERR-001") + line)
+        for verdict in ("pass", "pass with remarks", "blocked"):
+            with self.subTest(verdict=verdict):
+                line = f"\nReview: round 1 at {sha}, verdict {verdict}\n"
+                self.assertFails("pull request description: R1-1: Cites GR-ERR-999, which no rule of policies/ defines",
+                                 body=TABLE + cited("R1-1", "P1", "overridden: tak", "GR-ERR-999") + line)
+                self.assertPasses(body=TABLE + cited("R1-1", "P1", "overridden: tak", "GR-ERR-001") + line)
 
 
 class OpenBlocking(unittest.TestCase):
