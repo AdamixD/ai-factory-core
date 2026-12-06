@@ -15,7 +15,7 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 ## Now
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E3 | Core v0.2.0: stacks as building blocks, products receive core by sync pull request | FR-02, FR-03, FR-07, FR-11, FR-13, FR-20, FR-23, FR-24, FR-29, FR-30, FR-31, FR-32, FR-33, FR-34 | E2 | in-progress | #183 | vault: KM3 |
+| E3 | Core v0.2.0: stacks as building blocks, products receive core by sync pull request | FR-02, FR-03, FR-07, FR-11, FR-13, FR-20, FR-23, FR-24, FR-29, FR-30, FR-31, FR-32, FR-33, FR-34, FR-35, FR-36 | E2 | in-progress | #183 | vault: KM3 |
 | US-02 | Stacks as building blocks in the generator: the profile derived from `stacks:`, `provides:`, the common glue (ADR-0047) | FR-11, FR-13 | – | ready | #193 | vault: F2.9 |
 | US-03 | Add a stack to an existing product: `stacks:`, its directory, workflow and common glue, `factory.lock` | FR-11 | US-02, US-04 | planned | #194 | vault: F2.12 |
 | T-04 | MUST coverage evidence per stack and the amendment of constitution principle VI (ADR-0058) | – | – | ready | #167 | vault: F2.1a |
@@ -34,22 +34,27 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | T-17 | Decide release versioning: ADR-0060 and CR-006 (FR-32, NFR-08 → NFR-10) | FR-32 | – | done | #218 | grilling of #198 2026-12-05 |
 | US-12 | Release versioning: the version from the commits (git-cliff), `CHANGELOG.md` from a release-prep pull request, the annotated tag with the notes and the GitHub Release with a list of assets, empty until US-17; the root `CHANGELOG.md` on the lean path, NFR-08 deprecated (→ NFR-10) (ADR-0060) | FR-32 | T-17, T-19 | done | #198 | vault: F2.6 |
 | US-13 | Sync pull requests from core tags to products (ADR-0021); a sync to a tag whose Release is still a draft stops and names the unpublished Release (ADR-0060) | FR-07 | US-12 | planned | #199 | vault: F2.3 |
-| US-14 | Dashboard v0 in core: the `dashboard.json` contract with the graph's edges, the React application (overview, plan, work in progress with collisions, registers, typed graph, my branch), the live local mode and the CI snapshot on Pages (ADR-0062) | FR-33, FR-34 | T-07 | ready | #200 | scope settled in the grilling of 2026-12-06; vault: F2.4 |
+| US-14 | Dashboard contract `dashboard.json`: a standard-library script with a versioned schema and its test, GitHub reported as unavailable instead of failing, the graph's typed nodes and edges from cited IDs (ADR-0062) | FR-33, FR-34 | T-07 | ready | #200 | scope settled in the grilling of 2026-12-06; split into US-14, US-21 and US-22 in the feature grilling of 2026-12-06; vault: F2.4 |
+| US-21 | Dashboard application on core's design system: overview, plan, work in progress with collisions, registers and my branch; the live local mode `factory dashboard` and the CI snapshot on Pages (ADR-0062) | FR-33 | US-14 | planned | #235 | feature grilling of #200 2026-12-06 |
+| US-22 | Dashboard graph tab: the neighbourhood of a node, filters by type, horizon and status, search, details and the trace view FR → ADR → spec → pull request → files (ADR-0062) | FR-34 | US-21 | planned | #236 | feature grilling of #200 2026-12-06 |
+| US-19 | Delivery metrics on the dashboard: the execution card of an item or pull request, DORA-like aggregates with sample sizes and the AI review metrics (CR-007) | FR-35 | US-21 | planned | #237 | feature grilling of #200 2026-12-06 |
+| US-20 | Execution record at `af-pr`: agent tokens, active time and the Spec Kit step timeline measured from the agent's session records into `specs/<feature>/usage.json` (CR-007) | FR-36 | – | planned | #238 | feature grilling of #200 2026-12-06; a Copilot adapter is its own item when E6 returns |
 | US-15 | Authentication and authorisation on OIDC, split into parts at its start (ADR-0045, ADR-0049) | – | US-04 | planned | #201 | vault: F2.7 |
 | T-07 | Decide CI hosting and cost for private repositories: ADR-0061, ADR-0062 and FR-33, FR-34 replacing FR-08, FR-09 | – | – | done | #135 | grilling of #135 and #200 2026-12-06; vault: F2.8 |
 | T-18 | Accept ADR-0061, ADR-0062 and FR-33, FR-34 | FR-33, FR-34 | T-07 | in-progress | #221 | – |
 | T-19 | Amend ADR-0060 (release assets, the root `CHANGELOG.md` in ADR-0061 rule 1) and accept it with CR-006 | FR-32 | – | done | #223 | after ADR-0061 and ADR-0062 were accepted |
+| T-20 | Record the dashboard split and the delivery metrics: US-19 to US-22, FR-35, FR-36 and CR-007 | – | – | done | #234 | feature grilling of #200 2026-12-06 |
 | T-08 | Implement the CI hosting decision: the skip rules and slimmer CI in core and in the managed product workflows (ADR-0061; rule 1 also lists the root `CHANGELOG.md`, ADR-0060); the runner only when a repository turns private | – | T-07 | done | #202 | vault: F2.13 |
 | T-09 | Skip the end-to-end work of the `react` Web job for documentation-only changes (ADR-0061 rule 3) | – | – | done | #164 | vault: F2.13 |
 | T-10 | Bootstrap runbook: repository visibility per ADR-0046 | – | – | ready | #127 | – |
 | T-11 | Process fixes from the PoC-readiness review: one module of process rules, `hotfix/` in the train, sync branch name, ADR and FR hygiene | – | – | ready | #203 | vault: F1.20 |
-| T-12 | Release `v0.2.0` | – | US-02, US-03, T-04, US-04, US-05, US-06, US-07, US-08, US-09, T-03, T-05, US-10, US-12, US-13, US-14, US-15, US-16, T-07, T-08, T-11, T-18 | planned | #204 | vault: F2.11 |
+| T-12 | Release `v0.2.0` | – | US-02, US-03, T-04, US-04, US-05, US-06, US-07, US-08, US-09, T-03, T-05, US-10, US-12, US-13, US-14, US-15, US-16, US-19, US-20, US-21, US-22, T-07, T-08, T-11, T-18 | planned | #204 | vault: F2.11 |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
 | E4 | Core v0.3.0 frozen for the closing pilot: lessons of the first pilot products fixed or deferred, then the release | – | E3 | planned | – | vault: KM3b, F3.11, F3.12 |
-| US-17 | Dashboard in products: the bundle as a release asset in the asset list of US-12's release script, fetched by the sync pull request with its SHA-256 in `factory.lock` (ADR-0060, ADR-0062) | FR-33, FR-34 | US-13, US-14 | planned | – | – |
+| US-17 | Dashboard in products: the bundle as a release asset in the asset list of US-12's release script, fetched by the sync pull request with its SHA-256 in `factory.lock` (ADR-0060, ADR-0062) | FR-33, FR-34 | US-13, US-22 | planned | – | – |
 | US-18 | Aggregated AI Factory view of the dashboard: the stage of core and of each product, core's version in each `factory.lock`, pending sync pull requests and closed gates, before the closing pilot (ADR-0062) | FR-33 | US-17 | planned | – | – |
 
 ## Later
