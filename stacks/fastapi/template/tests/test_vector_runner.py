@@ -125,6 +125,19 @@ def test_fails_on_a_file_without_an_entry_and_an_entry_without_a_file(failures: 
     ]
 
 
+def test_fails_when_a_check_returns_an_unknown_result(failures: Run) -> None:
+    def odd(_value: object) -> Any:  # a check outside the CheckResult union
+        return "valid"
+
+    result = failures({FILE: share(VALID, TOO_PRECISE)}, {"share": odd})
+    assert result == [
+        'tests/vectors/share.json \N{EN DASH} case "three decimals": expected valid, '
+        "got an unknown result ('valid')",
+        'tests/vectors/share.json \N{EN DASH} case "four decimals": expected invalid with "share-format", '
+        "got an unknown result ('valid')",
+    ]
+
+
 def test_fails_when_a_check_raises(failures: Run) -> None:
     unmapped = {"share": pydantic_check(TypeAdapter(Percent3), {})}
     result = failures({FILE: share(VALID, TOO_PRECISE)}, unmapped)
