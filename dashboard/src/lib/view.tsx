@@ -56,23 +56,16 @@ function Loading({ shape }: { shape: Shape }) {
   const t = useText();
   if (shape === "table") return <LoadingState rows={8} />;
   if (shape === "alerts-table") {
-    // One status region for the whole shape, so the loading is announced once (UX-STATE-03).
+    // The table's LoadingState is the only status region, so the loading is announced once
+    // (UX-STATE-03); the collisions above it are shapes only.
     return (
-      <div role="status" aria-label={t.app.loading} className="flex flex-col gap-6">
-        <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-6">
+        <div aria-hidden className="flex flex-col gap-3">
           <Skeleton className="h-5 w-32" />
           <Skeleton className="h-20" />
           <Skeleton className="h-20" />
         </div>
-        <div className="flex flex-col gap-3 p-4">
-          {Array.from({ length: 6 }, (_, row) => (
-            <div key={row} className="flex items-center gap-4">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 flex-1" />
-              <Skeleton className="h-4 w-16" />
-            </div>
-          ))}
-        </div>
+        <LoadingState rows={6} label={t.app.loading} />
       </div>
     );
   }
