@@ -595,7 +595,7 @@ def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None 
             item["pull_requests"] = sorted(numbers)
     repo = github["repository"] or {"url": remote_url()}
     unions = union_patterns()
-    _, stages = roadmap_rules.stages_for(profile["kind"], profile["ui"])
+    _, stages = roadmap_rules.stage_list(Path("."))  # the list CI Roadmap and the router use
     doc = {
         "adrs": read_adrs(),
         "changes": read_changes(),
