@@ -199,7 +199,10 @@ run needs network.
   `Always on: <why>`.
 - **Selection**: `org` always; `stack:<s>` when the profile lists the stack;
   `provides:<capability>` when one of the profile's stacks provides it (`ui`, `api`;
-  ADR-0047); `type:<t>` when the profile's `type` is `t`. File classes expand to the globs of
+  ADR-0047); `type:<t>` when the profile's `type` is `t`. A rule's scope note
+  (`**MUST** (scope: provides:api) – …`) narrows its policy's scope in the same grammar: the rule
+  is generated only when both select the profile, and a policy left without rules is not
+  generated (ADR-0058). File classes expand to the globs of
   the profile's stacks (`file-classes` in `stack.yaml`; class `ui` only in a stack with
   `provides: [ui]`); a path-scoped policy with no globs produces no file. A `kind: core` profile
   may declare its own `file-classes:` (globs from the root; core declares `ui` for its

@@ -383,10 +383,6 @@ class UiFileClass(RepoCase):
         self.assertTrue(any("unknown file class 'schema'" in e for e in sync(self.root).errors))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class CorePolicyScope(unittest.TestCase):
     """Core's policies for product profiles (ADR-0058 "Confirmation", US-08 #186)."""
 
@@ -413,3 +409,6 @@ class CorePolicyScope(unittest.TestCase):
         for rule in ("GR-ERR-001", "GR-ERR-002", "GR-ERR-003", "GR-ERR-004"):
             self.assertIn(f"- {rule} MUST:", errors)
         self.assertNotIn("scope:", errors)
+
+if __name__ == "__main__":
+    unittest.main()

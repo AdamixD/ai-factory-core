@@ -5,7 +5,9 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
+from factory import sync
 from factory.policies import load_policies
+from factory.scope import GRAMMAR
 
 from .helpers import RepoCase, policy
 
@@ -108,7 +110,13 @@ class PolicyDefects(RepoCase):
 
     def test_free_text_scope_note_fails(self) -> None:
         self.note("scope: type `service`")
-        self.assertReported("GR-LOG-001: scope selector '`service`'")
+        self.assertReported(f"GR-LOG-001: scope selector '`service`' must be {GRAMMAR}")
+
+    def test_broken_scope_note_writes_nothing(self) -> None:
+        self.note("scope: provides:cli")
+        result = sync(self.root)
+        self.assertTrue(any("GR-LOG-001" in e for e in result.errors), result.errors)
+        self.assertFalse((self.root / ".claude/rules").exists())
 
     def test_unknown_selector_in_scope_note_fails(self) -> None:
         self.note("scope: provides:cli")
