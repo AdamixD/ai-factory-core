@@ -78,9 +78,9 @@ class MustCoverage(unittest.TestCase):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(textwrap.dedent(text))
 
-    def run_script(self, *args: str) -> subprocess.CompletedProcess:
+    def run_script(self, *args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
         return subprocess.run(
-            [sys.executable, str(SCRIPT), "--root", str(self.root), *args], capture_output=True, text=True
+            [sys.executable, str(SCRIPT), "--root", str(self.root), *args], capture_output=True, text=True, env=env
         )
 
     def assertPasses(self) -> str:
@@ -166,6 +166,23 @@ class MustCoverage(unittest.TestCase):
         self.assertFails("GR-ERR-001 applies to layer web")
         self.write(".gitignore", "")
         self.assertPasses()
+
+    def test_a_non_ascii_test_path_is_evidence_in_a_git_work_tree(self) -> None:
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.write("stacks/web/template/eslint.rules.test.ts", 'it("an empty catch is an error", () => {});\n')
+        self.write("stacks/web/template/zażółć.test.ts", 'it("GR-ERR-001: x", () => {});\n')
+        self.assertIn("zażółć.test.ts", self.assertPasses())
+
+    def test_a_missing_git_binary_falls_back_to_every_file(self) -> None:
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.write("stacks/web/template/eslint.rules.test.ts", 'it("GR-ERR-001: x", () => {});\n')
+        run = self.run_script("--list", env={"PATH": str(self.root / "no-bin")})
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+    def test_a_tree_without_dot_git_does_not_call_git(self) -> None:
+        self.write("stacks/web/template/eslint.rules.test.ts", 'it("GR-ERR-001: x", () => {});\n')
+        run = self.run_script("--list", env={"PATH": str(self.root / "no-bin")})
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
     def test_a_title_after_a_comment_with_a_url_is_evidence(self) -> None:
         self.write("stacks/web/template/eslint.rules.test.ts",
