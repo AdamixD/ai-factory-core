@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 import sys
 import tomllib
+from collections.abc import Iterable
 from importlib import metadata
 from pathlib import Path
 
@@ -67,7 +68,8 @@ TEXT = {
 EXCEPTIONS: dict[str, tuple[str, str]] = {
     "certifi==2026.11.20": (
         "MPL-2.0",
-        "Mozilla's CA bundle, required by httpx and used unmodified; MPL-2.0 is file-level copyleft "
+        "Mozilla's CA bundle, required by requests of the OTLP exporter and used unmodified; MPL-2.0 is "
+        "file-level copyleft "
         "(https://github.com/certifi/python-certifi/blob/master/LICENSE)",
     ),
 }
@@ -120,31 +122,35 @@ def allowed(expression: str, dev: bool) -> bool:
     return any(item in PERMISSIVE or (dev and item in DEV_ONLY) for item in re.split(r"\s+OR\s+", text))
 
 
-def main() -> int:
-    runtime = runtime_closure()
-    problems = []
-    for dist in sorted(metadata.distributions(), key=lambda d: canonical(d.name)):
+def problems(distributions: Iterable[metadata.Distribution], runtime: set[str]) -> list[str]:
+    """One message per installed package whose licence is missing or not allowed."""
+    found = []
+    for dist in sorted(distributions, key=lambda d: canonical(d.name)):
         name = canonical(dist.name)
-        if name == "api":
+        if name == "api" or f"{dist.name}=={dist.version}" in EXCEPTIONS:
             continue
         dev = name not in runtime
-        if f"{dist.name}=={dist.version}" in EXCEPTIONS:
-            continue
         expression = licence_of(dist)
         role = "development" if dev else "runtime"
         if expression is None:
-            problems.append(
+            found.append(
                 f"{dist.name}=={dist.version} ({role}): no licence in its metadata; review it and add it to EXCEPTIONS"
             )
         elif not allowed(expression, dev):
-            problems.append(
+            found.append(
                 f"{dist.name}=={dist.version} ({role}): licence {expression!r} is not allowed (ADR-0024)"
             )
-    for problem in problems:
+    return found
+
+
+def main() -> int:
+    runtime = runtime_closure()
+    found = problems(metadata.distributions(), runtime)
+    for problem in found:
         print(f"error: {problem}", file=sys.stderr)
-    if not problems:
+    if not found:
         print(f"licences: ok ({len(runtime)} runtime packages)")
-    return 1 if problems else 0
+    return 1 if found else 0
 
 
 if __name__ == "__main__":

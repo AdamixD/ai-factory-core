@@ -59,28 +59,34 @@ def drop_statements(sql: str) -> list[str]:
     return drops
 
 
-def main() -> int:
-    if not SCHEMA.is_file():
-        print(
-            f"error: {SCHEMA.relative_to(API.parent)} is missing; derive the data model first",
-            file=sys.stderr,
-        )
-        return 1
-    existing = [p for p in VERSIONS.glob("*.py") if p.name != "__init__.py"]
+class BaselineRefused(Exception):
+    pass
+
+
+def write_baseline(schema: Path, versions: Path) -> Path:
+    """Write `versions/0001_baseline.py`, a frozen copy of `schema`; refuse a second baseline."""
+    if not schema.is_file():
+        raise BaselineRefused(f"{schema.name} is missing; derive the data model first")
+    existing = sorted(p.name for p in versions.glob("*.py") if p.name != "__init__.py")
     if existing:
-        print(
-            f"error: migrations exist ({existing[0].name}); the baseline is only the first one",
-            file=sys.stderr,
-        )
-        return 1
-    sql = SCHEMA.read_text(encoding="utf-8")
+        raise BaselineRefused(f"migrations exist ({existing[0]}); the baseline is only the first one")
+    sql = schema.read_text(encoding="utf-8")
     downgrade = (
         "\n".join(f"    op.execute({json.dumps(stmt)})" for stmt in drop_statements(sql)) or "    pass"
     )
-    target = VERSIONS / "0001_baseline.py"
+    target = versions / "0001_baseline.py"
     # A readable triple-quoted copy, unless the SQL holds a backslash or triple quotes.
     literal = f'"""\\\n{sql}"""' if '"""' not in sql and "\\" not in sql else repr(sql)
     target.write_text(TEMPLATE.format(schema=literal, downgrade=downgrade), encoding="utf-8")
+    return target
+
+
+def main() -> int:
+    try:
+        target = write_baseline(SCHEMA, VERSIONS)
+    except BaselineRefused as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     print(f"wrote {target.relative_to(API)}")
     return 0
 

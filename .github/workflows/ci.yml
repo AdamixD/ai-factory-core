@@ -438,7 +438,7 @@ jobs:
           assert not bad, bad
           print(f"ui.lock.json: {len(owned)} files match")
           PY
-      - name: factory init with the fastapi stack installs its preset and bundle (FR-02, FR-37, ADR-0027)
+      - name: factory init with the fastapi stack installs its preset and bundle (FR-02, FR-39, ADR-0027)
         if: needs.scope.outputs.init != 'skip'
         run: uv run generator/factory_init.py --product smoke-api --stack fastapi "$RUNNER_TEMP/ai-factory-smoke-api"
       - name: The fastapi product resolves the stack sections, records both bundles and has its managed files
@@ -586,7 +586,7 @@ jobs:
         if: needs.scope.outputs.template != 'skip'
         with:
           enable-cache: false   # dependencies are pinned in `uv run --with` and the template's uv.lock
-      - name: factory init with the stacks (FR-35, FR-37; Spec Kit is covered by Init smoke)
+      - name: factory init with the stacks (FR-35, FR-39; Spec Kit is covered by Init smoke)
         if: needs.scope.outputs.template != 'skip'
         env:
           STACKS: ${{ matrix.stacks }}
@@ -598,7 +598,7 @@ jobs:
         if: needs.scope.outputs.template != 'skip'
         run: uv run generator/stack_smoke.py --stack fastapi "$RUNNER_TEMP/api-smoke"
       - name: The golden slice passes every gate and each mutation fails the gate that should catch it (ADR-0050, ADR-0039, GR-API-001)
-        if: needs.scope.outputs.template != 'skip' && matrix.stacks == 'fastapi'
+        if: needs.scope.outputs.template != 'skip'
         run: python3 stacks/fastapi/golden/golden.py run "$RUNNER_TEMP/api-smoke"
 
   skill-drift:

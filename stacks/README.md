@@ -57,9 +57,11 @@ Rules:
 ## The backend contract
 
 Every package that provides `api` proves in its `smoke` (ADR-0047 rule 6) and declares in
-`stack.yaml` under `backend-contract:` the file of the package that gives each proof (a path
-relative to the package), or `{pending: "#<issue>"}` while an open item adds it. The generator
-test `test_backend_contract.py` fails a package that lacks a key or names a missing file.
+`stack.yaml` under `backend-contract:` for each proof `{file: <path relative to the package>,
+step: <a command of its smoke:>}` – the file that gives the proof and the smoke step that runs
+it – or `{pending: "#<issue>"}` while an open item adds it. The generator test
+`test_backend_contract.py` fails a package that lacks a key, names a missing file or names a
+step its `smoke:` does not run.
 
 | Key | Proof | Source |
 |---|---|---|

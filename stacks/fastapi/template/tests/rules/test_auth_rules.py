@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import pytest
 from fastapi import APIRouter, Depends, FastAPI
 
@@ -9,6 +11,18 @@ from app.core.auth import current_principal
 from app.core.upstream import UpstreamError, parse
 
 ALLOWED_SCHEMES = {("http", "bearer"), ("oauth2", None), ("openIdConnect", None)}
+
+
+def refused_schemes(openapi: Mapping[str, object]) -> list[str]:
+    """Security schemes other than OIDC, OAuth2 or bearer (GR-AUTH-003)."""
+    components = openapi.get("components")
+    schemes = components.get("securitySchemes", {}) if isinstance(components, dict) else {}
+    found = []
+    for name, scheme in schemes.items():
+        kind = (scheme["type"], scheme.get("scheme") if scheme["type"] == "http" else None)
+        if kind not in ALLOWED_SCHEMES:
+            found.append(name)
+    return found
 
 
 @pytest.mark.parametrize("mode", ["basic", "api-key"])
@@ -28,8 +42,21 @@ def test_GR_AUTH_003_the_api_offers_only_oidc_oauth2_or_bearer(app: FastAPI) -> 
 
     app.include_router(probe)
     app.openapi_schema = None
-    schemes = (app.openapi().get("components") or {}).get("securitySchemes") or {}
-    assert schemes, "the /v1 routers declare the bearer scheme (app.core.auth)"
-    for name, scheme in schemes.items():
-        kind = (scheme["type"], scheme.get("scheme") if scheme["type"] == "http" else None)
-        assert kind in ALLOWED_SCHEMES, f"security scheme {name!r} is {kind} (GR-AUTH-003)"
+    schema = app.openapi()
+    assert schema["components"]["securitySchemes"], (
+        "the /v1 routers declare the bearer scheme (app.core.auth)"
+    )
+    assert refused_schemes(schema) == []
+
+
+def test_GR_AUTH_003_basic_and_api_key_schemes_are_refused() -> None:
+    schema = {
+        "components": {
+            "securitySchemes": {
+                "basic": {"type": "http", "scheme": "basic"},
+                "key": {"type": "apiKey", "in": "header", "name": "X-Key"},
+                "bearer": {"type": "http", "scheme": "bearer"},
+            }
+        }
+    }
+    assert refused_schemes(schema) == ["basic", "key"]

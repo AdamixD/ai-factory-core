@@ -17,7 +17,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from hypothesis import settings
 from sqlalchemy import Engine, create_engine, text
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import DBAPIError
 
 from app.core.db import database_url
 from app.core.settings import get_settings
@@ -63,7 +63,7 @@ def database() -> Iterator[str]:
     try:
         with admin.connect() as connection:
             connection.execute(text(f'CREATE DATABASE "{name}"'))
-    except OperationalError as exc:
+    except DBAPIError as exc:  # pg8000: InterfaceError when refused, OperationalError otherwise
         pytest.fail(f"{HINT}: {exc.orig}")
     try:
         config = Config(str(API / "alembic.ini"))

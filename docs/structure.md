@@ -72,7 +72,7 @@ ai-factory-core/
 │                            ADR-0061; `check_must_coverage.py`: core only, CI `MUST coverage`, ADR-0058)
 ├── skills/                  source of skills (now: af-factory, af-triage, af-merge, af-grilling, af-requirements,
 │                            af-adr, af-handoff, af-code-review, af-pr, af-roadmap; for products af-intake,
-│                            af-prototype, af-ui, af-derive-model); `metadata.scope`
+│                            af-prototype, af-ui, af-derive-model, af-fastapi); `metadata.scope`
 │                            selects the repositories that get a skill (ADR-0026);
 │                            `evals/` of a skill stays in core (not generated)
 ├── agents/                  source of agents, one tool-neutral file `af-<name>.md` each

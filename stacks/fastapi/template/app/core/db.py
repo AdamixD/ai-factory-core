@@ -10,6 +10,7 @@ from collections.abc import Iterator
 from functools import lru_cache
 
 from sqlalchemy import URL, Engine, create_engine
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.settings import Settings, get_settings
@@ -30,6 +31,12 @@ def database_url(settings: Settings, database: str | None = None) -> URL:
         port=settings.db_port,
         database=database or settings.db_name,
     )
+
+
+def sqlstate(exc: DBAPIError) -> str | None:
+    """The PostgreSQL SQLSTATE of a driver error (pg8000 carries it in the `C` field of `args[0]`)."""
+    details = exc.orig.args[0] if exc.orig is not None and exc.orig.args else None
+    return str(details.get("C")) if isinstance(details, dict) and details.get("C") else None
 
 
 @lru_cache

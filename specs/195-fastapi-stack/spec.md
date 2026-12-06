@@ -276,7 +276,9 @@ proof.
 - **FR-006**: A licence check MUST fail on a dependency outside ADR-0024's allowlist.
 - **FR-007**: Each `MUST` rule that applies to the package's file classes MUST have a CI step
   or test named with its ID that verifies the effective configuration or the behaviour
-  (ADR-0058), with an invalid and a valid fixture per rule under `api/tests/rules/`.
+  (ADR-0058), with an invalid and a valid case per rule under `api/tests/rules/`: fixture files
+  `fixtures/<ID>/{invalid,valid}.py` for a rule a tool checks, both cases inside the test for a
+  rule checked by behaviour.
 - **FR-008**: The managed workflow `.github/workflows/fastapi.yml` MUST run the jobs `lint`,
   `test` and `db` with path filters on `api/**` (and the shared canons), PostgreSQL and
   Schemathesis in the `db` job, and pip-audit nightly.
@@ -322,7 +324,8 @@ proof.
   `docs/tech.md`.
 - **FR-021**: The register MUST get FR-39 (the package), FR-40 (the upstream factory with no
   Basic or API key inbound) and NFR-11 (conformity to the canon), all `proposed`; the roadmap
-  row US-04 cites them.
+  rows US-04 and E3 cite FR-39 and FR-40 (a roadmap row's FR column takes only FRs, so NFR-11 is
+  cited by this spec and `docs/tech.md`).
 
 ### Key Entities
 

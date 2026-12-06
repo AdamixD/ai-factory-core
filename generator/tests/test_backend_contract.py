@@ -33,12 +33,19 @@ def problems(package: Path, keys: list[str]) -> list[str]:
         return [f"{package.name}: provides api but has no backend-contract mapping"]
     found = [f"{package.name}: backend-contract lacks {key!r}" for key in keys if key not in declared]
     found += [f"{package.name}: backend-contract has unknown key {key!r}" for key in declared if key not in keys]
+    smoke = [str(command) for command in spec.get("smoke") or []]
     for key, value in declared.items():
         if isinstance(value, dict) and set(value) == {"pending"}:
             if not PENDING.match(str(value["pending"])):
                 found.append(f"{package.name}: {key} is pending without an issue (#<number>)")
-        elif not isinstance(value, str) or not (package / value).is_file():
-            found.append(f"{package.name}: {key} names {value!r}, which is not a file of the package")
+            continue
+        if not isinstance(value, dict) or set(value) != {"file", "step"}:
+            found.append(f"{package.name}: {key} must be {{file: <path>, step: <smoke command>}} or {{pending: \"#<issue>\"}}")
+            continue
+        if not (package / str(value["file"])).is_file():
+            found.append(f"{package.name}: {key} names {value['file']!r}, which is not a file of the package")
+        if value["step"] not in smoke:
+            found.append(f"{package.name}: {key} names the step {value['step']!r}, which its smoke does not run")
     return found
 
 
@@ -66,7 +73,8 @@ class BackendContract(unittest.TestCase):
             package.mkdir()
             (package / "gates.py").write_text("")
             (package / "stack.yaml").write_text(
-                "provides: [api]\nbackend-contract:\n  contract-gates: gates.py\n  vectors: {pending: soon}\n"
+                "provides: [api]\nsmoke: [run gates]\nbackend-contract:\n"
+                "  contract-gates: {file: gates.py, step: run gates}\n  vectors: {pending: soon}\n"
             )
             self.assertEqual(
                 problems(package, keys),
@@ -74,6 +82,25 @@ class BackendContract(unittest.TestCase):
                     "backend: backend-contract lacks 'compose-db'",
                     "backend: backend-contract has unknown key 'vectors'",
                     "backend: vectors is pending without an issue (#<number>)",
+                ],
+            )
+
+    def test_a_proof_that_the_smoke_never_runs_is_named(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            package = Path(tmp) / "backend"
+            package.mkdir()
+            (package / "gates.py").write_text("")
+            (package / "stack.yaml").write_text(
+                "provides: [api]\nsmoke: [uv run pytest]\nbackend-contract:\n"
+                "  contract-gates: {file: gates.py, step: run gates}\n  compose-db: {file: missing.yaml, step: uv run pytest}\n"
+            )
+            self.assertEqual(
+                problems(package, ["contract-gates", "compose-db"]),
+                [
+                    "backend: contract-gates names the step 'run gates', which its smoke does not run",
+                    "backend: compose-db names 'missing.yaml', which is not a file of the package",
                 ],
             )
 

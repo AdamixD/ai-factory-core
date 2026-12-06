@@ -16,6 +16,7 @@ fails the step that should catch it:
 | a drifted column in `schema.sql` | the schema comparison |
 | a model that differs from the migrations | the database checks |
 | a second Alembic head | the database checks |
+| a migration Squawk flags (a blocking index) | the database checks (Squawk) |
 | `import sqlmodel` | ruff (ADR-0052) |
 | `HTTPBasic` in application code | ruff (GR-AUTH-003) |
 | `basic` on an upstream with `in-idp: true` | the list check (GR-AUTH-002) |
@@ -169,6 +170,18 @@ def mutations(product: Path) -> list[Mutation]:
             ),
             ["uv", "run", "python", "-m", "scripts.db_checks"],
             "heads",
+        ),
+        Mutation(
+            "a migration Squawk flags (a blocking index)",
+            lambda p: (api / "migrations/versions/0002_note_index.py").write_text(
+                '"""A blocking index (golden mutation)."""\n\nfrom alembic import op\n\n'
+                'revision = "0002"\ndown_revision = "0001"\nbranch_labels = None\ndepends_on = None\n\n\n'
+                'def upgrade() -> None:\n    op.create_index("ix_item_note", "item", ["note"])\n\n\n'
+                'def downgrade() -> None:\n    op.drop_index("ix_item_note", table_name="item")\n',
+                encoding="utf-8",
+            ),
+            ["uv", "run", "python", "-m", "scripts.db_checks"],
+            "Squawk",
         ),
         Mutation(
             "import sqlmodel",

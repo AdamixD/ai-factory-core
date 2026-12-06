@@ -61,8 +61,7 @@ class Upstreams(unittest.TestCase):
     def test_gr_auth_002_basic_or_api_key_in_the_identity_provider_fails(self) -> None:
         for name in ("catalog", "rates"):
             with self.subTest(upstream=name):
-                text = VALID.replace(f"  - name: {name}\n", f"  - name: {name}\n", 1)
-                block = text.split(f"  - name: {name}\n", 1)
+                block = VALID.split(f"  - name: {name}\n", 1)
                 text = block[0] + f"  - name: {name}\n" + block[1].replace("in-idp: false", "in-idp: true", 1)
                 result = self.check(text)
                 self.assertEqual(result.returncode, 1, result.stdout)

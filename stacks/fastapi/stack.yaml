@@ -4,7 +4,7 @@
 # sync owns them (F2.3); `smoke:` runs in `api/` (core CI `Template smoke`; the product
 # workflow `fastapi.yml` runs the same tools). `backend-contract:` names, for each proof of
 # the backend contract (stacks/README.md, ADR-0047 rule 6), the file of this package that
-# gives it; a proof not given yet is {pending: "#<issue>"}.
+# gives it and the `smoke:` command that runs it; a proof not given yet is {pending: "#<issue>"}.
 schema: 1
 directory: api
 provides: [api]       # capabilities (ADR-0047): api gives the Contract stage and one backend
@@ -28,11 +28,11 @@ smoke:
   - uv run python -m scripts.gates all
   - docker compose -f compose.yaml down --volumes
 backend-contract:
-  must-checks: template/tests/rules/README.md
-  contract-gates: template/scripts/gates.py
+  must-checks: {file: template/tests/rules/README.md, step: uv run pytest}
+  contract-gates: {file: template/scripts/gates.py, step: uv run python -m scripts.gates all}
   vectors: {pending: "#196"}
-  schema-comparison: template/scripts/schema_compare.py
-  log-format: template/tests/rules/test_logging_rules.py
-  upstream-factory: template/app/core/upstream.py
-  auth-extension-point: template/app/core/auth.py
-  compose-db: managed/compose.yaml
+  schema-comparison: {file: template/scripts/schema_compare.py, step: uv run python -m scripts.db_checks}
+  log-format: {file: template/tests/rules/test_logging_rules.py, step: uv run pytest}
+  upstream-factory: {file: template/app/core/upstream.py, step: uv run pytest}
+  auth-extension-point: {file: template/app/core/auth.py, step: uv run pytest}
+  compose-db: {file: managed/compose.yaml, step: docker compose -f compose.yaml up -d --wait db}

@@ -49,9 +49,6 @@ class LogSchemaCopy(unittest.TestCase):
                     self.assertEqual(copy.read_bytes(), policy, "copy policies/logging/log-entry.schema.json again")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class GoldenSlice(unittest.TestCase):
     """The golden slice's schema.sql is generated from its data model (spec 195, plan decision 8)."""
@@ -70,3 +67,7 @@ class GoldenSlice(unittest.TestCase):
                     cwd=golden.parent, capture_output=True, text=True, check=False,
                 )
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

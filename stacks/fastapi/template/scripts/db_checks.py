@@ -1,8 +1,9 @@
 """Database checks of the `db` job (ADR-0039, ADR-0055), on the PostgreSQL of `compose.yaml`.
 
 1. Alembic has at most one head.
-2. Like `alembic check`: the models equal the migrated schema (on a throwaway database),\n   apart from comments, which come from docs/data-model.md.
-3. Squawk lints the SQL of `alembic upgrade head --sql`.
+2. Like `alembic check`: the models equal the migrated schema (on a throwaway database),
+   apart from comments, which come from docs/data-model.md.
+3. Squawk lints the SQL of each migration (`alembic upgrade <previous>:<revision> --sql`).
 4. `scripts/schema_compare.py`: the migrations produce `docs/generated/schema.sql`.
 
 Usage: uv run python -m scripts.db_checks   (exit 0 = all passed)
@@ -88,21 +89,26 @@ def operation(diff: object) -> str:
 
 
 def squawk() -> list[str]:
-    buffer = io.StringIO()
-    with redirect_stdout(buffer):
-        command.upgrade(config(database_url(get_settings())), "head", sql=True)
-    sql = buffer.getvalue()
-    if "CREATE" not in sql.upper() and "ALTER" not in sql.upper():
-        return []
+    """Squawk on the SQL of each migration alone, so a table is not new to a later migration."""
     tool = shutil.which("squawk") or str(BIN / "squawk")
-    result = subprocess.run(
-        [tool, "--exclude", SQUAWK_EXCLUDED], input=sql, capture_output=True, text=True, check=False
-    )
-    return (
-        []
-        if result.returncode == 0
-        else [f"Squawk on `alembic upgrade head --sql`:\n{result.stdout}{result.stderr}"]
-    )
+    scripts = ScriptDirectory.from_config(config())
+    found = []
+    for revision in reversed(list(scripts.walk_revisions())):
+        step = (
+            f"{revision.down_revision}:{revision.revision}" if revision.down_revision else revision.revision
+        )
+        buffer = io.StringIO()
+        with redirect_stdout(buffer):
+            command.upgrade(config(database_url(get_settings())), str(step), sql=True)
+        sql = buffer.getvalue()
+        if "CREATE" not in sql.upper() and "ALTER" not in sql.upper():
+            continue
+        result = subprocess.run(
+            [tool, "--exclude", SQUAWK_EXCLUDED], input=sql, capture_output=True, text=True, check=False
+        )
+        if result.returncode:
+            found.append(f"Squawk on migration {revision.revision}:\n{result.stdout}{result.stderr}")
+    return found
 
 
 def schema_compare() -> list[str]:

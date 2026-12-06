@@ -299,6 +299,12 @@ gate fails. One pull request, four phases (spec clarification "How is the work s
   `upstreams.schema.json` are common-layer files, because the canon and the list of upstreams are
   shared canons (ADR-0047 rule 3); the common `Contract` job runs them.
 - **pyyaml** is a runtime dependency (the factory reads `contracts/upstreams.yaml`).
+- **Telemetry.** Plan decision 3's `app/core/telemetry.py` with
+  `opentelemetry-instrumentation-fastapi` is dropped: FastAPI 0.165 has native OpenTelemetry,
+  turned on by `FASTAPI_OTEL_AUTO_CONFIGURE=true`; the template ships `opentelemetry-sdk` and the
+  OTLP HTTP exporter (1.46.1) so the opt-in needs no code.
+- **Backend contract.** `backend-contract:` maps each proof to `{file, step}`: the package's file
+  and the `smoke:` command that runs it; the generator test checks both.
 
 ## Phases
 

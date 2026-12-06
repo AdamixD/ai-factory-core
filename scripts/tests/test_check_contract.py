@@ -142,9 +142,6 @@ class Contract(ContractCase):
         self.assertIn("version", result.stdout)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 DECIMALS = """\
 openapi: 3.1.0
@@ -215,3 +212,7 @@ class CanonRules(ContractCase):
         result = self.run_check()
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertEqual(result.stdout.count("GR-API-001"), 3, result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

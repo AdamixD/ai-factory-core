@@ -82,7 +82,10 @@ def main(argv: list[str] | None = None) -> int:
     print(body)
     if args.open_issue:
         title = f"chore: review af-fastapi after the {' and '.join(bumped)} bump (ADR-0052)"
-        subprocess.run(["gh", "issue", "create", "--title", title, "--body", body], check=True)
+        command = ["gh", "issue", "create", "--title", title, "--body", body]
+        # Every issue has a type (ADR-0040); without types on the owner, the issue has none (ADR-0043).
+        if subprocess.run([*command, "--type", "Task"], check=False).returncode != 0:
+            subprocess.run(command, check=True)
     return 0
 
 
