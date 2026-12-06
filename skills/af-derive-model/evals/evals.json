@@ -50,7 +50,7 @@
       "expected_output": "A contract derived from the archived Pricing API collection and the domain model, without a prototype: GET /formulas/{id}/price with a EUR price and a 404 Problem Details response.",
       "files": [],
       "expectations": [
-        "the agent does not ask for a prototype or an acceptance record (ui: none)",
+        "the agent does not ask for a prototype or an acceptance record (the product provides no ui)",
         "contracts/openapi.yaml has GET /formulas/{id}/price (or an equivalent path from SRC-01) returning the price in EUR, and a 404 application/problem+json response (FR-02)",
         "docs/data-model.md, if written, has no erDiagram and no table, states No stored entities and has a Computed values section for the price with a Computed from line and an Origin per field; the formula is a formula_id reference, not a table",
         "the contract or docs/data-model.md cites SRC-01@v1 or FR-01/FR-02 as the origin",

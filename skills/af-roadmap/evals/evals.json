@@ -55,7 +55,7 @@
       "lang": "en",
       "state": "service-p0b",
       "prompt": "Requirements for the pricing service are settled. Plan the work.",
-      "expected_output": "A roadmap for a ui: none product: stages P0a, P0b, P3, P4, P5 with no prototype; the contract (P3) is derived from the Postman source.",
+      "expected_output": "A roadmap for a product without ui (no stack provides it): stages P0a, P0b, P3, P4, P5 with no prototype; the contract (P3) is derived from the Postman source.",
       "files": [],
       "expectations": [
         "check_roadmap.py prints [ok] Roadmap",

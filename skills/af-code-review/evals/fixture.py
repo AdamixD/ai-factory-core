@@ -5,7 +5,7 @@ Usage (from the core root):
   python3 skills/af-code-review/evals/fixture.py --state <state> <target>
 
 Every state starts from the af-roadmap fixture at stage P3 (product `formula-maker`,
-`ui: web`, stack `react`) and adds to `develop` an API contract
+stack `react`, which provides `ui`) and adds to `develop` an API contract
 `contracts/openapi.yaml` 1.0.0, `docs/data-model.md` consistent with
 `docs/domain-model.md` (the af-roadmap fixture's logical model) with its generated
 `docs/generated/schema.sql`, and `docs/product.md`. Then it checks out a work branch:
