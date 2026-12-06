@@ -45,13 +45,26 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | stacks/fastapi/template/tests/rules/test_error_rules.py | FR-007 | GR-ERR-003, GR-ERR-004 and GR-LOG-001 still have no invalid case: their tests check only conforming output, so nothing shows the check failing on a non-conforming response or log entry. Plan decision 5 still names fixture directories for every rule, and the implementation notes do not record the change. | open |
-| R2-2 | P1 | standards | generator/factory/__init__.py:24 | FR-35 | The new test covers `NOT_COPIED` only; no test fails when `PYTHON_TOOL_OUTPUT` is removed from `SKIPPED`, used by the package-isolation check. | open |
-| R2-3 | P1 | spec | stacks/fastapi/sections/tech.md:12 | II | `squawk()` now lints each migration alone, but the stack section still says "Squawk lints `alembic upgrade head --sql`". | open |
-| R2-4 | P1 | standards | stacks/fastapi/template/scripts/db_checks.py:98 | AC US2/3, AC US2/4, ADR-0056 | A merge revision has a tuple `down_revision`, so the range becomes `"('a', 'b'):m"` and `alembic upgrade --sql` fails: following the one-head check's advice to merge heads crashes the database checks. | open |
-| R2-5 | P1 | standards | scripts/fastapi_skill_drift.py:87 | ADR-0040, ADR-0043 | Opening the issue with `--type Task` and the retry without a type are untested; no test takes the `--open-issue` path. | open |
-| R2-6 | P2 | spec | stacks/fastapi/golden/golden.py:273 | – | Plan decision 8 says each mutation fails its step "and the others pass". The runner still checks only the mutation's own command. | open |
-| R2-7 | P2 | standards | scripts/fastapi_skill_drift.py:87 | ADR-0043 | The retry without `--type` follows any failure (authentication, network, rate limit), so an owner with types can get an issue without one. | open |
-| R2-8 | P3 | standards | stacks/fastapi/template/tests/test_scripts.py:111 | – | `-p no:randomly` turns off a plugin the project does not have. | open |
+| R2-1 | P1 | spec | stacks/fastapi/template/tests/rules/test_error_rules.py | FR-007 | GR-ERR-003, GR-ERR-004 and GR-LOG-001 still have no invalid case: their tests check only conforming output, so nothing shows the check failing on a non-conforming response or log entry. Plan decision 5 still names fixture directories for every rule, and the implementation notes do not record the change. | fixed in 21052bf |
+| R2-2 | P1 | standards | generator/factory/__init__.py:24 | FR-35 | The new test covers `NOT_COPIED` only; no test fails when `PYTHON_TOOL_OUTPUT` is removed from `SKIPPED`, used by the package-isolation check. | fixed in 21052bf |
+| R2-3 | P1 | spec | stacks/fastapi/sections/tech.md:12 | II | `squawk()` now lints each migration alone, but the stack section still says "Squawk lints `alembic upgrade head --sql`". | fixed in 21052bf |
+| R2-4 | P1 | standards | stacks/fastapi/template/scripts/db_checks.py:98 | AC US2/3, AC US2/4, ADR-0056 | A merge revision has a tuple `down_revision`, so the range becomes `"('a', 'b'):m"` and `alembic upgrade --sql` fails: following the one-head check's advice to merge heads crashes the database checks. | carried: R3-1 |
+| R2-5 | P1 | standards | scripts/fastapi_skill_drift.py:87 | ADR-0040, ADR-0043 | Opening the issue with `--type Task` and the retry without a type are untested; no test takes the `--open-issue` path. | fixed in 21052bf |
+| R2-6 | P2 | spec | stacks/fastapi/golden/golden.py:273 | – | Plan decision 8 says each mutation fails its step "and the others pass". The runner still checks only the mutation's own command. | carried: R3-2 |
+| R2-7 | P2 | standards | scripts/fastapi_skill_drift.py:87 | ADR-0043 | The retry without `--type` follows any failure (authentication, network, rate limit), so an owner with types can get an issue without one. | fixed in 21052bf |
+| R2-8 | P3 | standards | stacks/fastapi/template/tests/test_scripts.py:111 | – | `-p no:randomly` turns off a plugin the project does not have. | fixed in 21052bf |
+
+Verdict: blocked
+
+## Round 3 – 2026-12-06 – `21052bf`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P1 | spec, standards | stacks/fastapi/template/scripts/db_checks.py:91 | AC US2/3, AC US2/4, ADR-0056 | `squawk_range()` is never called: `squawk()` still builds the range inline, so a merge revision still crashes the Squawk step. The new test checks only the unused helper, not the `squawk()` path. | open |
+| R3-2 | P2 | spec | stacks/fastapi/golden/golden.py:273 | – | Plan decision 8 says each mutation fails its step "and the others pass". The runner still checks only the mutation's own command. | open |
 
 Verdict: blocked
