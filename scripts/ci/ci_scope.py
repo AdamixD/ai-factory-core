@@ -47,7 +47,6 @@ DOCS = (  # rule 1: no Init smoke, no Template smoke
     "docs/**",
     "specs/**",
     "README.md",
-    ".github/**", "scripts/**", "stacks/**",  # TEMPORARY: exercise the skip path in CI, reverted before review
     # TODO(ADR-0060): "CHANGELOG.md" once ADR-0060 adds it to rule 1 and is accepted.
 )
 INIT_ONLY = (  # rule 2: Init smoke, no Template smoke
