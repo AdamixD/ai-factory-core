@@ -54,3 +54,21 @@ Reviewers: subagent, claude-opus-5-5
 | R3-1 | P3 | ui | dashboard/e2e/__screenshots__/graph.spec.ts/graph-trace-light.png | E3, AC US4/1 | In the container-rendered trace baselines the 16 px label "004-edit-formulas" loses half of its last glyph (label width measured short, no ellipsis); the host rendering shows it whole. | deferred: #259 |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-06 – `c455cea`
+
+Escalated: Tak, rundy 4–5 (Recommended)
+
+Scope: narrow
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P2 | standards | dashboard/src/features/graph/GraphCanvas.tsx:169 | VI | `drawDirectly()` replaces private internals of the pinned Cytoscape 3.35.0 (it fails safe), but nothing detects an upgrade that renames them, so the baselines would quietly turn flaky again. | deferred: #259 |
+| R4-2 | P3 | standards | dashboard/src/features/graph/GraphCanvas.tsx:210 | – | No guard or timeout when `document.fonts` is missing or never resolves: the canvas would stay empty. | deferred: #259 |
+| R4-3 | P3 | standards | dashboard/src/features/graph/GraphCanvas.tsx:166 | – | Drawing without texture caches is called free for small graphs, but depth 2 reaches about 200 nodes and no measurement is recorded. | deferred: #259 |
+
+Verdict: pass with remarks
