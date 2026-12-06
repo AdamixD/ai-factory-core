@@ -2,7 +2,8 @@
 
 > Hand-written part, created by `factory init` from ai-factory-core. `CLAUDE.md`,
 > `.claude/rules/af-*` and `.claude/skills/af-*` are generated from core; a
-> generated part of this file comes with product sync.
+> generated part of this file comes with product sync. The full text of the
+> guardrail rules that apply here, with their checks, is `.factory/policies.md`.
 
 ## What this repository is
 A product built with the AI Factory process (spec-driven development on
@@ -41,6 +42,7 @@ first) and a requirements change.
   `docs/sources/` by hand.
 - Never edit generated or installed files: `CLAUDE.md`, `.claude/rules/af-*`,
   `.claude/skills/af-*`, `.claude/agents/af-*`, `.factory/file-classes.json`,
+  `.factory/policies.md`, `.factory/policies/`,
   `.claude/skills/speckit-*`, `.specify/` (except
   `memory/constitution.md`). Files copied from core as managed
   (`.github/workflows/ci.yml`, `.github/workflows/review.yml`, `scripts/`,

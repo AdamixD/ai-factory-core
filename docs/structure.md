@@ -155,7 +155,7 @@ ai-factory-core/
 | `agents/af-<name>.md` | core maintainers | yes – the source of the agent; then run `factory sync` |
 | `policies/<domain>/` | core maintainers | yes – the source of rules; then run `factory sync` |
 | `policies/README.md` | core maintainers | yes – keep it in step with ADR-0016, ADR-0058 and constitution VI |
-| `.claude/skills/af-*`, `.claude/rules/af-*`, `.claude/agents/af-*`, `CLAUDE.md`, `.factory/file-classes.json`, `.factory/capabilities.json` | `factory sync` (`uv run generator/factory_sync.py`) | no – CI `Generated files` fails |
+| `.claude/skills/af-*`, `.claude/rules/af-*`, `.claude/agents/af-*`, `CLAUDE.md`, `.factory/file-classes.json`, `.factory/capabilities.json`; in products also `.factory/policies.md` and `.factory/policies/` | `factory sync` (`uv run generator/factory_sync.py`) | no – CI `Generated files` fails |
 | `.specify/memory/constitution.md` | core maintainers | yes, through a pull request |
 | `AGENTS.md` | core maintainers (generated part from F2.3) | yes |
 | `docs/`, `scripts/`, `.factory/`, `.github/workflows/` | core maintainers | yes |
