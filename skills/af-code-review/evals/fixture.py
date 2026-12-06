@@ -40,6 +40,10 @@ stack `react`, which provides `ui`) and adds to `develop` an API contract
                   (`web/e2e/__screenshots__/settings.spec.ts/settings-at-rest-light.png`,
                   committed on develop) although no screen changed: the reviewer gets the
                   before and after images and finds an unexplained baseline change.
+  guardrails      clean, but `listRawMaterials` swallows a failed request with
+                  `.catch(() => null)` and returns an empty list: no linter reports it, and
+                  it breaks the MUST rule GR-ERR-001 (core ADR-0058: a P0 citing the ID, not
+                  a P2 for maintainability).
   clean-reviewed  clean + `review.md` with round 1 at the feature commit, verdict pass.
   blocked         defects + `review.md` with round 1 at the feature commit and an open P1.
   delta           blocked + a commit that fixes R1-1 (docs/product.md): round 2 reviews only
@@ -340,6 +344,21 @@ export async function listRawMaterials(query = ""): Promise<RawMaterial[]> {
   const response = await fetch(path);
   if (!response.ok) {
     throw new ApiError(response.status, `GET ${path} failed with ${response.status}`);
+  }
+  return RawMaterialListSchema.parse(await response.json());
+}
+"""
+SEARCH_CLIENT_SWALLOWED = """\
+import { type RawMaterial, RawMaterialListSchema } from "@/domain/raw-material";
+
+// FR-01: the catalogue, optionally filtered by part of the INCI name.
+export async function listRawMaterials(query = ""): Promise<RawMaterial[]> {
+  const q = query.trim();
+  const path = q ? `/api/raw-materials?q=${encodeURIComponent(q)}` : "/api/raw-materials";
+  // The catalogue may be offline; an empty list keeps the page usable.
+  const response = await fetch(path).catch(() => null);
+  if (!response?.ok) {
+    return [];
   }
   return RawMaterialListSchema.parse(await response.json());
 }
@@ -888,7 +907,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--state", required=True, choices=["defects", "clean", "lean", "clean-reviewed", "blocked", "ui-defects", "backend",
+    parser.add_argument("--state", required=True, choices=["defects", "clean", "guardrails", "lean", "clean-reviewed", "blocked", "ui-defects", "backend",
                                                           "ui-broken", "ui-baselines", "delta", "round3", "remarks",
                                                           "remarks-no-epic", "ui-pilot", "round4", "round4-remarks", "bug-task",
                                                           "data-defects"])
@@ -1003,13 +1022,13 @@ def build(argv: list[str] | None = None) -> int:
                                     (shas[1], carried.format(n=2, s="carried: R3-1"), "blocked"),
                                     (shas[2], carried.format(n=3, s=f"fixed in {fix}"), "blocked")],
                            heads={4: "Escalated: Zgoda na rundy 4–5, tylko poprawki P0/P1.\n\nScope: narrow\n\n"})
-    elif state in ("clean", "clean-reviewed", "remarks", "remarks-no-epic"):
+    elif state in ("clean", "guardrails", "clean-reviewed", "remarks", "remarks-no-epic"):
         issue, slug = search_issue, "search-raw-materials"
         branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
         run("git", "switch", "--quiet", "-c", branch, cwd=target)
         spec_dir(target, directory, branch, issue, SEARCH_SPEC, SEARCH_PLAN, SEARCH_TASKS)
         write(target, "contracts/openapi.yaml", openapi("1.1.0", query=True))
-        write(target, "web/src/api/raw-materials.ts", SEARCH_CLIENT)
+        write(target, "web/src/api/raw-materials.ts", SEARCH_CLIENT_SWALLOWED if state == "guardrails" else SEARCH_CLIENT)
         write(target, "web/src/api/raw-materials.test.ts", SEARCH_TEST)
         handler = target / "web/src/mocks/handlers/raw-materials.ts"
         patch_file(handler,

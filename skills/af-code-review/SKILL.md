@@ -45,7 +45,8 @@ One table row per finding, the same for every reviewer and for the record:
 - **Cites**: the rule, requirement, ADR or principle the finding rests on
   (`GR-GIT-001`, `FR-03`, `ADR-0019`, `II` for a constitution principle, `AC US1/2`
   for acceptance scenario 2 of User Story 1). A finding with nothing to cite is
-  at most P2.
+  at most P2. A finding that matches a guardrail rule cites its `GR-…` ID, and the
+  rule's level sets the severity: MUST P0, SHOULD P2 (core ADR-0058).
 - **Status**: `open`, `fixed in <sha>`, `overridden: <reason>`, `carried: R<n>-<m>`
   (the next round still finds it, as that row), `deferred: #<issue>` (P2 and P3
   only, set by `af-pr`) or `bug: #<issue>: <the maintainer's words>` (P1 only, see

@@ -562,7 +562,12 @@ spec deviation, missing test or `docs/` update; P2 SHOULD rule or
 maintainability; P3 nit. A user-visible defect (delivered behaviour that breaks an
 FR, NFR, acceptance criterion or UX MUST rule in a way its user can observe) is at
 least P1 whatever reference found it, the `ui` patterns and guidelines included; a
-gap a later roadmap item plans is not one (ADR-0056).
+gap a later roadmap item plans is not one (ADR-0056). A finding that matches a guardrail
+rule cites its `GR-…` ID, and the rule's level sets the severity whichever checklist item
+found it: a violated MUST is P0, a violated SHOULD P2 (P1 when it is also a user-visible
+defect); `axis-standards.md` item 6 (maintainability) defers to item 1 (rules), so an error
+swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eval
+`en-guardrail-swallowed-error`, fixture state `guardrails`).
 
 - **Rounds** (ADR-0041, ADR-0056): round 1 reviews the whole range; a later round
   only the delta since the previous round, each reviewer with the previous findings
