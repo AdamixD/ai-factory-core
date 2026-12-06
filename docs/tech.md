@@ -20,11 +20,12 @@
 | Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`; axis `ui` on screenshots), `af-pr` (draft, gate, open on a yes) | FR-30, FR-24; ADR-0030, ADR-0029, ADR-0037 |
 | Router and triage | `af-factory` (state from `scripts/factory_status.py`, paths, gates), `af-triage` (defect or requirements change, defect grounded input) | FR-04, FR-22, FR-27; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
 | Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`) and is `factory dashboard`, the local mode; `dashboard/` is a React application on the catalogue with the template's gates; `.github/workflows/dashboard.yml` tests it and publishes the snapshot to Pages; the graph tab follows in US-22 | FR-33, FR-34; ADR-0062 |
-| Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage; also core's roadmap with core's stages, FR-31, ADR-0044), `af-prototype` (P1 build, P2 acceptance; scope `provides:ui`, ADR-0047), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; scope `provides:ui`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5) | FR-12, FR-15, FR-20, FR-23, FR-31, FR-28, FR-29; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
+| Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage; also core's roadmap with core's stages, FR-31, ADR-0044), `af-prototype` (P1 build, P2 acceptance; scope `provides:ui`, ADR-0047), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; scope `provides:ui`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5), `af-fastapi` (the backend's domain slices, migrations, upstream clients and gate failures; scope `stack:fastapi`, evals in two arms, ADR-0052) | FR-12, FR-15, FR-20, FR-23, FR-31, FR-28, FR-29; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-35; ADR-0022, ADR-0024, ADR-0047 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins | FR-36, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
+| Stack `fastapi` (in products) | Python 3.14, FastAPI (sync endpoints, native OpenTelemetry opt-in), Pydantic 2 schemas apart from SQLAlchemy 2 typed models, pg8000 (behind SQLAlchemy only), Alembic, httpx2 (upstream factory, `TestClient`), PostgreSQL 16 (`postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a`, managed `api/compose.yaml` and job `db`); ruff with `--ignore-noqa`, mypy strict, ty non-blocking, import-linter, Squawk, Schemathesis, oasdiff; uv with `uv.lock` | FR-39, FR-40, NFR-11; ADR-0048, ADR-0049, ADR-0050, ADR-0052, ADR-0055; template in `stacks/fastapi/template/`, exact pins in its `pyproject.toml` and `uv.lock` (chosen in `specs/195-fastapi-stack/plan.md`); one digest kept by `scripts/tests/test_backend_packages.py` |
 | Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format, light colours in OKLCH, linted by `@google/design.md` 0.4.0) and the DTCG sidecars `design/tokens/dark.tokens.json` and `motion.tokens.json`; the stack's `scripts/tokens.mjs` generates `src/styles/tokens.css`, `src/styles/motion.ts` and the DTCG export; the UX standard `design/UX.md` | managed into UI products as `.factory/design/`; core CI uploads the DTCG export (artefact `design-tokens-dtcg`); FR-23; ADR-0031, ADR-0032, ADR-0036 |
-| Product checks | `check_roadmap.py` (CI `Roadmap`, in core too with core's stages, ADR-0044), `check_contract.py` and `check_vectors.py` (CI `Contract`; the invariant vectors, FR-29), `data_model_ddl.py` (CI `Data model`: the logical model's format and the generated `docs/generated/schema.sql`, ADR-0038), `check_catalogue_changes.py` (CI `Catalogue` of `react` products, FR-20, ADR-0031), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx`; vector validation with `check-jsonschema` 0.39.0 (Apache-2.0, PyPI 2026-10-26) through `uvx`, only when vector files exist | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
+| Product checks | `check_roadmap.py` (CI `Roadmap`, in core too with core's stages, ADR-0044), `check_contract.py` (CI `Contract`: one canon, valid, changed only with its spec, decimals as strings – ADR-0050, GR-API-001), `check_vectors.py` (the invariant vectors, FR-29), `check_upstreams.py` (`contracts/upstreams.yaml` against the managed `upstreams.schema.json`, GR-AUTH-002, ADR-0049), `data_model_ddl.py` (CI `Data model`: the logical model's format and the generated `docs/generated/schema.sql`, ADR-0038), `check_catalogue_changes.py` (CI `Catalogue` of `react` products, FR-20, ADR-0031), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx`; vector validation with `check-jsonschema` 0.39.0 (Apache-2.0, PyPI 2026-10-26) through `uvx`, only when vector files exist | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
 | Document conversion (in products) | MarkItDown 0.1.9 (MIT) through `uvx`, called by `af-intake`; EML with a standard-library script | ADR-0023; no OCR |
 | Products' target platform | Azure | relevant to stack packages, not to core itself |
 
@@ -55,14 +56,20 @@
 
 ## Stack packages and the template smoke (ADR-0024)
 A stack package is `stacks/<name>/` with `stack.yaml` (`schema`, `directory`, `provides`,
-`file-classes`, `managed`, `smoke`, optional `dev-port`, and for a UI stack `catalogue`, ADR-0031), `sections/tech.md` and `sections/structure.md`
+`file-classes`, `managed`, `smoke`, optional `dev-port`, for a UI stack `catalogue`, ADR-0031, and for a backend `backend-contract`, `stacks/README.md`), `sections/tech.md` and `sections/structure.md`
 (appended by init to the product's `docs/` files) and `template/` (copied once to
 the directory). `uv run generator/stack_smoke.py --stack <name> <product>` runs the
 `smoke:` commands in `<product>/<directory>` and stops at the first failure. CI
 `Template smoke` creates a product with `--stack react --skip-speckit`
 and runs them (Node from the template's `.nvmrc`) in the Playwright container pinned by digest with
 `AF_BASELINES=1`, so the end-to-end tests also compare every checked state with its Linux baseline
-(see "UI review and quality gates" below).
+(see "UI review and quality gates" below). CI `Template smoke (fastapi)` creates `[fastapi]`
+and `[react, fastapi]` products, runs the `fastapi` smoke in `api/` (PostgreSQL from the
+managed `api/compose.yaml`) and then `stacks/fastapi/golden/golden.py run`: the golden slice
+passes every gate, and each mutation fails the gate that should catch it (spec 195). After a
+merge into `develop` that moves FastAPI or Pydantic in the template's `uv.lock`, CI
+`Upstream skill drift (fastapi)` opens a Task issue with the diff of their agent skills
+(`scripts/fastapi_skill_drift.py`, ADR-0052).
 
 ### Stack `react` pins (research 2026-11-30, vault "Wersje narzędzi stacku react"; catalogue v1 pins: vault research of 2026-12-01 on TanStack Table, motion, the form libraries and TanStack Router)
 Exact versions in `stacks/react/template/package.json` and `package-lock.json`;
@@ -411,11 +418,11 @@ a path in no list means the full CI:
 |---|---|---|---|
 | 1 | core `ci.yml` | pull request into `develop` touching only `docs/**`, `specs/**`, root `README.md`, root `CHANGELOG.md` (ADR-0060) | `Init smoke`, `Template smoke` |
 | 2 | core `ci.yml` | only `skills/**`, `policies/**`, `speckit/**`, `agents/**` (and rule 1 paths) | `Template smoke` |
-| 3 | product `react.yml` | pull request into `develop` touching only `docs/**` and `*.md`, not `contracts/**`, `docs/data-model.md`, `docs/generated/**`, `web/**`, `.factory/**` | the work of `Web` |
-| 4 | core `ci.yml`, product `react.yml` | push to `develop` (a merge through the train: the head was tested up to date and green) | `Init smoke`, `Template smoke`; product: the work of `Web` |
+| 3 | product `react.yml`, `fastapi.yml` | pull request into `develop` touching only `docs/**` and `*.md`, not `contracts/**`, `docs/data-model.md`, `docs/generated/**`, `web/**`, `api/**`, `.factory/**` | the work of `Web`; the API jobs |
+| 4 | core `ci.yml`, product `react.yml`, `fastapi.yml` | push to `develop` (a merge through the train: the head was tested up to date and green) | `Init smoke`, `Template smoke`, `Template smoke (fastapi)`; product: the work of `Web`, the API jobs |
 | 6 | `review.yml` of core and products | edit of the description whose review lines (`Review:`, `Scope:`, `Escalated:`, table rows) are those the last passed `Review record` of the head checked | `Review record`'s check, `Review summary` |
 
-The full CI runs nightly on `develop` (`schedule`, core and product `react.yml`), on
+The full CI runs nightly on `develop` (`schedule`, core and product `react.yml` and `fastapi.yml`), on
 release pull requests (into `main`), on pushes to `main` and on `workflow_dispatch`. Job `CI scope` decides with
 the script as it is at the merge base (`review.yml`: on the base branch), so a pull request cannot widen its own skip
 (a change to the script is in no list). A skipped job still starts and reports its

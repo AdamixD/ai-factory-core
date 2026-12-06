@@ -1,0 +1,307 @@
+#!/usr/bin/env python3
+"""Golden slice of the stack package `fastapi` (core only; spec 195, plan decision 8).
+
+`overlay <product>` only lays the slice over the product and commits it (the base of the evals
+of `af-fastapi`). `run <product>` lays the slice over a product made by `factory init --stack fastapi`
+(`contracts/`, `docs/`, `api/`), then proves that it passes every gate and that each mutation
+fails the step that should catch it:
+
+| Mutation | Must fail |
+|---|---|
+| a response field missing from the canon | gate 1 (structure) |
+| a required response field removed from a 1.0.0 canon | gate 2 (breaking) |
+| an operation answering a status the canon does not list | gate 3 (behaviour) |
+| `contracts/` changed without its feature's spec | the canon check (`check_contract.py`) |
+| a decimal declared as `type: number` | GR-API-001 (`check_contract.py`) |
+| a drifted column in `schema.sql` | the schema comparison |
+| a model that differs from the migrations | the database checks |
+| a second Alembic head | the database checks |
+| a migration Squawk flags (a blocking index) | the database checks (Squawk) |
+| `import sqlmodel` | ruff (ADR-0052) |
+| `HTTPBasic` in application code | ruff (GR-AUTH-003) |
+| `basic` on an upstream with `in-idp: true` | the list check (GR-AUTH-002) |
+
+PostgreSQL runs from the product's managed `api/compose.yaml` (DB_PORT and
+COMPOSE_PROJECT_NAME may be set). Exit code 0 = as expected, 1 = a step or a mutation did not
+behave as expected, 64 = usage. Standard library only.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+GOLDEN = Path(__file__).resolve().parent
+OVERLAY = ("contracts", "docs", "api")
+GIT_ENV = {
+    "GIT_AUTHOR_NAME": "golden",
+    "GIT_AUTHOR_EMAIL": "golden@example.invalid",
+    "GIT_COMMITTER_NAME": "golden",
+    "GIT_COMMITTER_EMAIL": "golden@example.invalid",
+}
+CHECKS = [
+    ("ruff", ["uv", "run", "ruff", "check", "--ignore-noqa", "."]),
+    ("format", ["uv", "run", "ruff", "format", "--check", "."]),
+    ("mypy", ["uv", "run", "mypy"]),
+    ("import layers", ["uv", "run", "lint-imports"]),
+    ("tests", ["uv", "run", "pytest"]),
+    ("database checks", ["uv", "run", "python", "-m", "scripts.db_checks"]),
+    (
+        "contract gates",
+        ["uv", "run", "python", "-m", "scripts.gates", "all", "--base", "HEAD"],
+    ),
+]
+
+
+def run(argv: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        argv,
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        env={**os.environ, **GIT_ENV},
+        check=False,
+    )
+
+
+def edit(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    if old not in text:
+        raise SystemExit(f"golden: {path} lacks {old!r}; update the mutation")
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+
+@dataclass
+class Mutation:
+    name: str
+    apply: Callable[[Path], None]
+    command: list[str]
+    expected: str  # a fragment of the failing output
+    cwd: str = "api"  # relative to the product
+    commit: bool = False  # commit the mutation first (checks that compare with a base)
+
+
+def mutations(product: Path) -> list[Mutation]:
+    api = product / "api"
+    gates = ["uv", "run", "python", "-m", "scripts.gates"]
+    return [
+        Mutation(
+            "a response field missing from the canon",
+            lambda p: edit(
+                api / "app/items/schemas.py",
+                "    created_at: datetime.datetime\n",
+                '    created_at: datetime.datetime\n    owner: str = "golden"\n',
+            ),
+            [*gates, "structure"],
+            "gate 1 (structure)",
+        ),
+        Mutation(
+            "a required response field removed from a 1.0.0 canon",
+            lambda p: edit(
+                p / "contracts/openapi.yaml",
+                "required: [id, category_id, name, note, share, created_at]",
+                "required: [id, category_id, name, note, share]",
+            ),
+            [*gates, "breaking", "--base", "HEAD"],
+            "gate 2 (breaking)",
+        ),
+        Mutation(
+            "an operation answering a status the canon does not list",
+            lambda p: edit(
+                api / "app/items/router.py",
+                '@router.get("", responses=problem_responses(401))',
+                '@router.get("", status_code=status.HTTP_202_ACCEPTED, responses=problem_responses(401))',
+            ),
+            [*gates, "behaviour"],
+            "gate 3 (behaviour)",
+        ),
+        Mutation(
+            "contracts/ changed without its feature's spec",
+            lambda p: edit(
+                p / "contracts/openapi.yaml",
+                "summary: Get an item",
+                "summary: Read an item",
+            ),
+            ["python3", "scripts/ci/check_contract.py", "--base", "HEAD~1"],
+            "canon check, ADR-0050",
+            cwd=".",
+            commit=True,
+        ),
+        Mutation(
+            "a decimal declared as type: number",
+            lambda p: edit(
+                p / "contracts/openapi.yaml",
+                "          type: string\n          format: decimal",
+                "          type: number\n          format: decimal",
+            ),
+            ["python3", "scripts/ci/check_contract.py"],
+            "GR-API-001",
+            cwd=".",
+        ),
+        Mutation(
+            "a drifted column in schema.sql",
+            lambda p: edit(
+                p / "docs/generated/schema.sql",
+                "share numeric(6,3) NOT NULL",
+                "share numeric(7,3) NOT NULL",
+            ),
+            ["uv", "run", "python", "-m", "scripts.schema_compare"],
+            "column share",
+        ),
+        Mutation(
+            "a model that differs from the migrations",
+            lambda p: edit(
+                api / "app/items/models.py", "Numeric(6, 3)", "Numeric(7, 3)"
+            ),
+            ["uv", "run", "python", "-m", "scripts.db_checks"],
+            "the models differ from the migrations",
+        ),
+        Mutation(
+            "a second Alembic head",
+            lambda p: (api / "migrations/versions/0002_other.py").write_text(
+                'revision = "0002"\ndown_revision = None\nbranch_labels = None\ndepends_on = None\n\n\n'
+                "def upgrade() -> None:\n    pass\n\n\ndef downgrade() -> None:\n    pass\n",
+                encoding="utf-8",
+            ),
+            ["uv", "run", "python", "-m", "scripts.db_checks"],
+            "heads",
+        ),
+        Mutation(
+            "a migration Squawk flags (a blocking index)",
+            lambda p: (api / "migrations/versions/0002_note_index.py").write_text(
+                '"""A blocking index (golden mutation)."""\n\nfrom alembic import op\n\n'
+                'revision = "0002"\ndown_revision = "0001"\nbranch_labels = None\ndepends_on = None\n\n\n'
+                'def upgrade() -> None:\n    op.create_index("ix_item_note", "item", ["note"])\n\n\n'
+                'def downgrade() -> None:\n    op.drop_index("ix_item_note", table_name="item")\n',
+                encoding="utf-8",
+            ),
+            ["uv", "run", "python", "-m", "scripts.db_checks"],
+            "Squawk",
+        ),
+        Mutation(
+            "import sqlmodel",
+            lambda p: edit(
+                api / "app/items/models.py",
+                "from app.core.db import Base\n",
+                "from app.core.db import Base\nimport sqlmodel  # noqa: F401\n",
+            ),
+            ["uv", "run", "ruff", "check", "--ignore-noqa", "."],
+            "ADR-0052",
+        ),
+        Mutation(
+            "HTTPBasic in application code",
+            lambda p: edit(
+                api / "app/items/router.py",
+                "from fastapi import APIRouter, Depends, status\n",
+                "from fastapi import APIRouter, Depends, status\nfrom fastapi.security import HTTPBasic\n",
+            ),
+            ["uv", "run", "ruff", "check", "--ignore-noqa", "."],
+            "GR-AUTH-003",
+        ),
+        Mutation(
+            "basic on an upstream with in-idp: true",
+            lambda p: edit(
+                p / "contracts/upstreams.yaml",
+                "    mode: basic\n    in-idp: false",
+                "    mode: basic\n    in-idp: true",
+            ),
+            ["python3", "scripts/ci/check_upstreams.py"],
+            "GR-AUTH-002",
+            cwd=".",
+        ),
+    ]
+
+
+def overlay(product: Path) -> None:
+    for part in OVERLAY:
+        shutil.copytree(GOLDEN / part, product / part, dirs_exist_ok=True)
+    env_file = product / "api/.env"
+    if not env_file.exists():
+        shutil.copy(product / "api/.env.example", env_file)
+
+
+def snapshot(product: Path) -> None:
+    """A git commit of the slice: the base of gate 2 and the canon check, and the restore point."""
+    if not (product / ".git").exists():
+        run(["git", "init", "-q", "-b", "develop"], product)
+    run(["git", "add", "-A"], product)
+    run(
+        ["git", "commit", "-q", "--allow-empty", "-m", "chore: #1 golden slice"],
+        product,
+    )
+
+
+def restore(product: Path, committed: bool) -> None:
+    if committed:
+        run(["git", "reset", "-q", "--hard", "HEAD~1"], product)
+    run(["git", "checkout", "-q", "--", "."], product)
+    run(
+        [
+            "git",
+            "clean",
+            "-q",
+            "-fd",
+            "--",
+            "api/migrations",
+            "api/app",
+            "contracts",
+            "docs",
+        ],
+        product,
+    )
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2 or argv[0] not in {"run", "overlay"}:
+        print(__doc__.split("\n\n")[0], file=sys.stderr)
+        print("usage: golden.py run|overlay <product>", file=sys.stderr)
+        return 64
+    product = Path(argv[1]).resolve()
+    if argv[0] == "overlay":  # the base of af-fastapi's evals: the slice, committed
+        overlay(product)
+        snapshot(product)
+        return 0
+    api = product / "api"
+    overlay(product)
+    snapshot(product)
+    compose = ["docker", "compose", "-f", "compose.yaml"]
+    failures: list[str] = []
+    up = run([*compose, "up", "-d", "--wait", "db"], api)
+    if up.returncode:
+        print(up.stdout + up.stderr, file=sys.stderr)
+        return 1
+    try:
+        run(["uv", "sync", "--locked"], api)
+        for name, command in CHECKS:
+            result = run(command, api)
+            mark = "ok" if result.returncode == 0 else "FAILED"
+            print(f"golden {name}: {mark}")
+            if result.returncode:
+                failures.append(f"{name}:\n{result.stdout}\n{result.stderr}")
+        for mutation in mutations(product):
+            mutation.apply(product)
+            if mutation.commit:
+                run(["git", "commit", "-q", "-am", "chore: #1 mutation"], product)
+            result = run(mutation.command, product / mutation.cwd)
+            output = result.stdout + result.stderr
+            caught = result.returncode != 0 and mutation.expected in output
+            print(f"mutation {mutation.name}: {'caught' if caught else 'NOT CAUGHT'}")
+            if not caught:
+                failures.append(
+                    f"mutation {mutation.name!r}: exit {result.returncode}, expected {mutation.expected!r}:\n{output}"
+                )
+            restore(product, mutation.commit)
+    finally:
+        run([*compose, "down", "--volumes"], api)
+    for failure in failures:
+        print(f"error: {failure}", file=sys.stderr)
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

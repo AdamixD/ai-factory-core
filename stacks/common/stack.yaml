@@ -22,10 +22,12 @@ managed:
   - {from: scripts/ci/check_roadmap.py, to: scripts/ci/check_roadmap.py}
   - {from: scripts/ci/check_contract.py, to: scripts/ci/check_contract.py}
   - {from: scripts/ci/check_vectors.py, to: scripts/ci/check_vectors.py}
+  - {from: scripts/ci/check_upstreams.py, to: scripts/ci/check_upstreams.py}
   - {from: scripts/ci/check_env_files.py, to: scripts/ci/check_env_files.py}
   - {from: scripts/ci/ci_scope.py, to: scripts/ci/ci_scope.py}
   - {from: scripts/ci/scan_secrets.sh, to: scripts/ci/scan_secrets.sh}
   - {from: stacks/common/managed/invariant-vectors.schema.json, to: .factory/schemas/invariant-vectors.schema.json}
+  - {from: stacks/common/managed/upstreams.schema.json, to: .factory/schemas/upstreams.schema.json}
   - {from: scripts/data_model_ddl.py, to: scripts/data_model_ddl.py}
   - {from: scripts/ci/check_review_record.py, to: scripts/ci/check_review_record.py}
   - {from: scripts/ci/review_summary.py, to: scripts/ci/review_summary.py}

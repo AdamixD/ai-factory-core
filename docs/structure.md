@@ -76,7 +76,7 @@ ai-factory-core/
 │                            ADR-0061; `check_must_coverage.py`: core only, CI `MUST coverage`, ADR-0058)
 ├── skills/                  source of skills (now: af-factory, af-triage, af-merge, af-grilling, af-requirements,
 │                            af-adr, af-handoff, af-code-review, af-pr, af-roadmap; for products af-intake,
-│                            af-prototype, af-ui, af-derive-model); `metadata.scope`
+│                            af-prototype, af-ui, af-derive-model, af-fastapi); `metadata.scope`
 │                            selects the repositories that get a skill (ADR-0026);
 │                            `evals/` of a skill stays in core (not generated)
 ├── agents/                  source of agents, one tool-neutral file `af-<name>.md` each
@@ -85,7 +85,7 @@ ai-factory-core/
 ├── speckit/                 source of presets, the extension and bundles (ADR-0005, ADR-0027)
 │   ├── extensions/ai-factory/   branch step (ADR-0004)
 │   ├── presets/ai-factory-base/ product constitution template, Sources section in specs
-│   ├── presets/ai-factory-<stack>/  stack sections of the plan and tasks templates (`react`)
+│   ├── presets/ai-factory-<stack>/  stack sections of the plan and tasks templates (`react`, `fastapi`)
 │   └── bundles/ai-factory[-<stack>]/  pinned component sets recorded at install
 ├── policies/README.md       guardrails explained for people and agents; not a policy (ADR-0058)
 ├── policies/<domain>/       machine-checkable and security rules: POLICY.md (+ artefacts) (ADR-0016)
@@ -99,8 +99,21 @@ ai-factory-core/
 │   │   ├── managed/ci.yml   product CI workflow
 │   │   ├── managed/invariant-vectors.schema.json  format of the invariant vectors (FR-29),
 │   │   │                    `.factory/schemas/` in products
+│   │   ├── managed/upstreams.schema.json  format of `contracts/upstreams.yaml` (ADR-0049,
+│   │   │                    GR-AUTH-002), `.factory/schemas/` in products
 │   │   └── managed/review.yml product review workflow (review record, review comment;
 │   │                        ADR-0061 rule 6)
+│   ├── fastapi/             stack `fastapi` (ADR-0048, spec 195): stack.yaml (`directory: api`,
+│   │   │                    `provides: [api]`, `dev-port`, `backend-contract`)
+│   │   ├── sections/        tech.md and structure.md appended to the product's docs/
+│   │   ├── managed/         `fastapi.yml` (CI scope, API lint, types, test, database with the
+│   │   │                    contract gates; nightly audit) and `compose.yaml` (`api/compose.yaml`,
+│   │   │                    PostgreSQL 16 by digest, ADR-0055)
+│   │   ├── template/        backend copied to `api/` (uv project with its lock file): app/core,
+│   │   │                    scripts (gates, schema comparison, baseline migration, licences),
+│   │   │                    tests/rules (MUST checks by ID), tests/contract (gate 3)
+│   │   └── golden/          core only: the golden slice and its mutations (`golden.py`), run by
+│   │                        CI `Template smoke (fastapi)` (ADR-0050)
 │   └── react/               stack `react` (ADR-0024): stack.yaml (`directory: web`, `provides: [ui]`,
 │       ├── sections/        `file-classes`, `managed`, `smoke`); tech.md and structure.md
 │       │                    appended to the product's docs/
@@ -147,7 +160,7 @@ ai-factory-core/
 | `AGENTS.md` | core maintainers (generated part from F2.3) | yes |
 | `docs/`, `scripts/`, `.factory/`, `.github/workflows/` | core maintainers | yes |
 | `specs/<feature>/` | the Spec Kit process | only while the feature is open |
-| `stacks/<name>/` | core maintainers | yes – product layers; init copies `template/` and the `managed:` files (ADR-0022, ADR-0024); `template/package-lock.json` and `public/mockServiceWorker.js` of `react` are regenerated, not edited (`docs/tech.md`); `template/e2e/__screenshots__/` comes only from a CI run or the pinned container (`docs/runbooks/visual-baselines.md`) |
+| `stacks/<name>/` | core maintainers | yes – product layers; init copies `template/` and the `managed:` files (ADR-0022, ADR-0024); `template/package-lock.json` and `public/mockServiceWorker.js` of `react` and `template/uv.lock` of `fastapi` are regenerated, not edited (`docs/tech.md`); `fastapi/golden/docs/generated/schema.sql` comes from `scripts/data_model_ddl.py`; `template/e2e/__screenshots__/` comes only from a CI run or the pinned container (`docs/runbooks/visual-baselines.md`) |
 | `design/DESIGN.md`, `design/UX.md`, `design/tokens/` | core maintainers | yes – lint `DESIGN.md` with `@google/design.md`; regenerate `stacks/react/catalogue/styles/tokens.css` and `motion.ts` (`docs/tech.md`); `scripts/tests/test_design_rules.py` checks the rules |
 | `stacks/react/catalogue/ui/` | the pinned shadcn CLI, `patches/` and `postprocess.py` (`theme-provider.tsx`, `mode-toggle.tsx`, `motion.tsx`, `labels.tsx` by hand) | only through the procedure in `stacks/react/catalogue/README.md` |
 | `stacks/react/catalogue/blocks/` | core maintainers | yes – blocks and their tests; register them in `registry.json` and run the template smoke |

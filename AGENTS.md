@@ -134,6 +134,7 @@ d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --stack
 npm --prefix dashboard ci && npm --prefix dashboard run lint && npm --prefix dashboard run typecheck && npm --prefix dashboard test && npm --prefix dashboard run build   # after changing dashboard/ or the catalogue; Node 26
 npm --prefix dashboard run e2e   # end-to-end tests with axe; baselines: npm --prefix dashboard run e2e:update (docker) or e2e:accept (docs/runbooks/visual-baselines.md)
 python3 scripts/factory_dashboard.py   # factory dashboard: the local, live dashboard on http://127.0.0.1:8765/ (after the build above)
+d="$(mktemp -d)/api"; uv run generator/factory_init.py --product smoke --stack fastapi --skip-speckit "$d" && uv run generator/stack_smoke.py --stack fastapi "$d" && python3 stacks/fastapi/golden/golden.py run "$d"   # after changing stacks/fastapi/ or a common check it uses; Docker, uv
 bash scripts/tests/test_pre_push.sh
 bash scripts/tests/test_update_branch.sh
 bash scripts/tests/test_create_feature_branch.sh

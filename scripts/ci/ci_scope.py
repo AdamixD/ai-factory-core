@@ -18,8 +18,9 @@ Subcommands, each printing `key=value` lines for $GITHUB_OUTPUT:
       - rule 4: a push to develop (after the merge train) skips both; the full CI runs on the
         nightly schedule, on release pull requests (into main), on main and on workflow_dispatch
   paths --profile product --event E [--target B] [--ref R] [--base REV] [--head REV]
-      managed product workflow (stacks/react/managed/ci.yml): `web` (run | skip), `reason`
-      - rule 3: a pull request into develop that changes only PRODUCT_DOCS skips the work of Web
+      managed product workflows (stacks/react/managed/ci.yml, stacks/fastapi/managed/fastapi.yml):
+      `web` and `api` (run | skip, the same value), `reason`
+      - rule 3: a pull request into develop that changes only PRODUCT_DOCS skips the work of Web and the API jobs
       - rule 4: a push to develop skips it; the full run as in core
   review --action A
       review.yml of core and products, rule 6: `skip` (true | false), `fingerprint`, `reason`. An edit of the
@@ -59,6 +60,7 @@ INIT_ONLY = (  # rule 2: Init smoke, no Template smoke
 )
 TEMPLATE = (  # always the full CI; listed so the rule is readable (a path in no list is full too)
     "stacks/react/**",
+    "stacks/fastapi/**",
     "stacks/common/**",
     "generator/**",
     "design/**",
@@ -66,7 +68,7 @@ TEMPLATE = (  # always the full CI; listed so the rule is readable (a path in no
 )
 # rule 3 (products): documentation only, except what the application or its mocks may consume
 PRODUCT_DOCS = ("docs/**", "*.md")
-PRODUCT_NOT_DOCS = ("contracts/**", "docs/data-model.md", "docs/generated/**", "web/**", ".factory/**")
+PRODUCT_NOT_DOCS = ("contracts/**", "docs/data-model.md", "docs/generated/**", "web/**", "api/**", ".factory/**")
 
 DEVELOP = "develop"
 FULL_EVENTS = ("schedule", "workflow_dispatch")
@@ -120,15 +122,16 @@ def decide_core(event: str, target: str, ref: str, paths: list[str]) -> dict[str
 
 
 def decide_product(event: str, target: str, ref: str, paths: list[str]) -> dict[str, str]:
+    """One decision for every managed stack workflow: `web` (react.yml) and `api` (fastapi.yml)."""
     if event == "pull_request" and target == DEVELOP and paths and all(product_doc(p) for p in paths):
-        return {"web": "skip",
-                "reason": "ADR-0061 rule 3: the change touches only documentation (not contracts/, "
-                          "docs/data-model.md, docs/generated/, web/ or .factory/)"}
-    if event == "push" and ref == f"refs/heads/{DEVELOP}":
-        return {"web": "skip",
-                "reason": "ADR-0061 rule 4: a push to develop after the merge train, whose head was tested "
-                          "up to date and green; the full run is nightly on develop"}
-    return {"web": "run", "reason": f"full CI ({event})"}
+        decision, reason = "skip", ("ADR-0061 rule 3: the change touches only documentation (not contracts/, "
+                                    "docs/data-model.md, docs/generated/, web/, api/ or .factory/)")
+    elif event == "push" and ref == f"refs/heads/{DEVELOP}":
+        decision, reason = "skip", ("ADR-0061 rule 4: a push to develop after the merge train, whose head was "
+                                    "tested up to date and green; the full run is nightly on develop")
+    else:
+        decision, reason = "run", f"full CI ({event})"
+    return {"web": decision, "api": decision, "reason": reason}
 
 
 def changed_paths(base: str, head: str) -> list[str]:
