@@ -98,26 +98,29 @@ The maintainer chose it on 2026-12-05 in the feature grilling of #198 (US-12).
   description is the version's `CHANGELOG.md` section plus a checklist. It is
   merged with `merge-pr.sh --release` as today (a merge commit).
 - **Tag and Release**: after the merge, the train asks once. On the
-  maintainer's yes it does three things:
-  - creates the annotated tag `vX.Y.Z` on the merge commit of `main`, with the
-    title and the version's full `CHANGELOG.md` section as its message;
+  maintainer's yes it does four things, in this order:
+  - creates the GitHub Release `vX.Y.Z` as a draft on the merge commit of
+    `main`, with the version's full `CHANGELOG.md` section as its notes and the
+    listed assets (see "Release assets"); a draft creates no tag;
+  - creates the annotated tag `vX.Y.Z` on that merge commit, with the title and
+    the same section as its message;
   - pushes the tag;
-  - creates the GitHub Release `vX.Y.Z` with the same notes and the listed
-    assets (`gh release create --verify-tag --notes-file`; see "Release
-    assets").
+  - publishes the draft, which then points at the pushed annotated tag.
 
   It refuses an existing tag and never makes a lightweight tag. Without the yes,
-  nothing is created.
+  nothing is created. A step that stops before the tag is pushed deletes its
+  draft, so nothing remains and a rerun starts from the beginning. If only the
+  publishing fails, the tag and the draft stay, and the maintainer publishes the
+  draft by hand (`docs/runbooks/release.md`).
 - **Release assets**: a release may attach files to its GitHub Release. Today
   it attaches none; from US-17 it attaches the dashboard's static bundle
   (ADR-0062). The release script takes the list of files to attach from the
-  start, so US-17 only adds the bundle to the list. A missing file stops the
-  step before the tag is created. The script computes each file's SHA-256, creates
-  the Release as a draft with the notes and the files, and checks that the digest
-  GitHub reports for each asset equals that SHA-256. Only then does it publish
-  the Release. On a mismatch it leaves the Release a draft, names the asset and
-  stops; the pushed tag stays, and a rerun of the step replaces the asset and
-  publishes the draft.
+  start, so US-17 only adds the bundle to the list. The script computes each
+  file's SHA-256 and attaches the files to the draft. It checks that the digest
+  GitHub reports for each asset equals that SHA-256 before it creates the tag. A
+  missing file or a mismatch stops the step: the script names the file, deletes
+  the draft and creates no tag. So a pushed tag always has its assets checked,
+  and a product never syncs (ADR-0021) to a tag whose assets failed the check.
 - **v0.1.0**: `CHANGELOG.md` gets `[0.1.0] - 2026-12-05`, generated up to
   `v0.1.0`. With the maintainer's yes at the release step, the GitHub Release
   `v0.1.0` gets these notes (`gh release edit`). The published tag `v0.1.0` is
@@ -164,7 +167,8 @@ The maintainer chose it on 2026-12-05 in the feature grilling of #198 (US-12).
   - each listed asset is attached with a digest equal to its local SHA-256, an
     empty list attaches nothing, and a missing file stops the step before the
     tag;
-  - a digest mismatch leaves the Release a draft and names the asset.
+  - a digest mismatch names the asset, deletes the draft and creates no tag,
+    and a rerun then starts from the beginning.
 - CI `Spec artefacts` accepts a pull request that changes only `CHANGELOG.md` as
   lean and rejects one that changes `CHANGELOG.md` and code without a spec
   (NFR-10).
