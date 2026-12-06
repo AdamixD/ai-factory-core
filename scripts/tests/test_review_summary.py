@@ -46,11 +46,12 @@ state.write_text(json.dumps(comments))
 
 
 class ReviewSummary(Repo):
-    def summary(self, gate: str = "success", body: str | None = None) -> str:
+    def summary(self, gate: str = "success", body: str | None = None, *extra: str) -> str:
         env = {k: v for k, v in os.environ.items() if k != "PR_BODY"}
         if body is not None:
             env["PR_BODY"] = body
-        result = subprocess.run([sys.executable, str(SCRIPT), "--base", "develop", "--gate", gate, "--repo", "o/r"],
+        result = subprocess.run([sys.executable, str(SCRIPT), "--base", "develop", "--gate", gate, "--repo", "o/r",
+                                 *extra],
                                 cwd=self.root, capture_output=True, text=True, env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout
@@ -157,6 +158,21 @@ class ReviewSummary(Repo):
         blocked = self.summary(body=TABLE + row("R1-1", "P1", "bug: #31: osobno") + f"\nReview: round 1 at {sha}, verdict blocked\n")
         self.assertIn("Moved to bugs: #31 (R1-1)", blocked)
         self.assertNotIn("approved", text.lower())
+
+    def test_release_pull_request_into_main(self) -> None:
+        """Bug #217 (FR-30): a pull request into main has no review round of its own."""
+        self.full()
+        self.write("specs/003-y/spec.md", "spec\n")
+        self.write("specs/003-y/review.md", "# Review record: 003-y\n")
+        self.commit("feat: #3 y")
+        text = self.summary("success", None, "--target-branch", "main")
+        self.assertEqual(text, "<!-- af-review -->\n### AI review (advisory)\n\n"
+                               "Release pull request into main: no review round; each change was reviewed in its own "
+                               "pull request into develop.\n\n"
+                               "_The AI review is advisory (ADR-0010, ADR-0041): it judges what CI cannot check; "
+                               "the maintainer decides the merge._\n")
+        self.assertNotIn("gate passed", text)
+        self.assertIn("gate passed", self.summary("success", None, "--target-branch", "develop"))
 
 
 if __name__ == "__main__":
