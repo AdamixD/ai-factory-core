@@ -51,13 +51,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
+          fetch-depth: ${{ github.event_name != 'pull_request' && 1 || 0 }}   # all history for the merge base of a pull request
       - name: Web runs unless the change touches only documentation (core ADR-0061 rule 3)
         id: scope
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
+          set -o pipefail
           script=scripts/ci/ci_scope.py
           set -- paths --profile product --event "$EVENT"
           if [ "$EVENT" = pull_request ]; then

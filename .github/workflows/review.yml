@@ -41,6 +41,7 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -o pipefail
           script=scripts/ci/ci_scope.py
           if git cat-file -e "origin/$BASE_REF:$script" 2>/dev/null; then
             git show "origin/$BASE_REF:$script" > "$RUNNER_TEMP/ci_scope.py"
