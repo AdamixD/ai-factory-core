@@ -4,7 +4,7 @@
 
 ## Phase 1 – package, quality gates, data layer
 
-- [x] T001 Roadmap: US-04 in progress (plan decision 20)
+- [x] T001 Roadmap: US-04 in progress, then done with this pull request (plan decision 20)
 - [x] T002 Generator: `backend-contract:` in `stack.yaml` (validated for packages providing `api`), managed files inside the package directory; `test_backend_contract.py` against the table in `stacks/README.md` (spec US6, FR-020; plan decisions 2, 15)
 - [x] T003 `stacks/fastapi/stack.yaml`, `template/` skeleton: `pyproject.toml`, `uv.lock`, `.python-version`, `app/main.py`, `/health`, `/v1` (spec US1, FR-001, FR-002; plan decisions 1, 2)
 - [x] T004 `app/core/`: settings, JSON logs with `trace_id` and redaction, problems, telemetry, db, auth extension point, source adapters; tests (spec US1, FR-002, FR-011; plan decision 3)
@@ -31,5 +31,5 @@
 - [x] T016 Upstream-drift job (spec US5; plan decision 19)
 - [x] T017 `docs/tech.md`, `docs/structure.md`, `stacks/README.md`, `AGENTS.md` checks; FR-39, FR-40, NFR-11; roadmap row US-04 (spec FR-021; plan decision 20)
 - [x] T018 Update the branch with T-04 (#167) on develop (merge, coordinator's rule); the coverage script passes for `fastapi` (spec SC-005)
-- [ ] T019 Run the checks of `AGENTS.md`, the template smoke for the three combinations and the mutations (spec SC-001–SC-006)
+- [x] T019 Run the checks of `AGENTS.md`, the template smoke for the three combinations and the mutations (spec SC-001–SC-006)
 - [x] T020 Record R1-2 and R2-1 (moved from #162) as resolved on #195 with plan decision 17's reason (spec Clarifications)
