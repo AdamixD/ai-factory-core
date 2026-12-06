@@ -12,4 +12,4 @@
 - [x] T008 `stacks/README.md`, `docs/tech.md`, `docs/structure.md`, GLOSSARY, `AGENTS.md` (spec FR-011; plan decision 11)
 - [x] T009 FR-35, FR-36, FR-11/FR-13 deprecated, citations moved, roadmap US-03 citation (spec FR-013; plan decision 11)
 - [x] T010 CI `Init smoke` and `Template smoke` without `--ui` (spec FR-012; plan decision 12)
-- [ ] T011 Run the checks of `AGENTS.md`, the template smoke and an init without Spec Kit for `[react]` (spec SC-001–SC-004)
+- [x] T011 Run the checks of `AGENTS.md`, the template smoke and an init without Spec Kit for `[react]` (spec SC-001–SC-004)

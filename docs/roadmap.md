@@ -16,7 +16,7 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
 | E3 | Core v0.2.0: stacks as building blocks, products receive core by sync pull request | FR-02, FR-03, FR-07, FR-20, FR-23, FR-24, FR-29, FR-30, FR-31, FR-32, FR-33, FR-34, FR-35, FR-36 | E2 | in-progress | #183 | vault: KM3 |
-| US-02 | Stacks as building blocks in the generator: the profile derived from `stacks:`, `provides:`, the common glue (ADR-0047) | FR-35, FR-36 | – | in-progress | #193 | vault: F2.9 |
+| US-02 | Stacks as building blocks in the generator: the profile derived from `stacks:`, `provides:`, the common glue (ADR-0047) | FR-35, FR-36 | – | done | #193 | vault: F2.9 |
 | US-03 | Add a stack to an existing product: `stacks:`, its directory, workflow and common glue, `factory.lock` | FR-35 | US-02, US-04 | planned | #194 | vault: F2.12 |
 | T-04 | MUST coverage evidence per stack and the amendment of constitution principle VI (ADR-0058) | – | – | ready | #167 | vault: F2.1a |
 | US-04 | Stack package `fastapi` without domain: template, sections, managed workflow, data layer, contract gates (ADR-0048, ADR-0050, ADR-0055) | FR-02 | US-02, T-04 | planned | #195 | vault: F2.1a |
