@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import type { Dashboard } from "../src/domain/dashboard";
 import { openDashboard } from "./scenario";
 import { checkState, expect, test } from "./state";
@@ -5,6 +6,15 @@ import { checkState, expect, test } from "./state";
 // Graph (spec 236, US-22, ADR-0062): the neighbourhood of the default node, two steps with files,
 // filters that hide neighbours, the trace of a requirement, with collapsed files and from an item,
 // an unknown node and an empty graph.
+
+/**
+ * Wait until the canvas has laid out its picture (GraphCanvas sets data-layout="done" after
+ * Cytoscape's layoutstop, once the web font has loaded). Acting before that clicks a control that
+ * still moves: Playwright retries the click and scrolls the page with another alignment.
+ */
+async function laidOut(page: Page) {
+  await expect(page.locator("[data-layout]")).toHaveAttribute("data-layout", "done");
+}
 
 /** PR #10 with 45 more files, so the trace collapses its files into one node. */
 function manyFiles(d: Dashboard) {
@@ -20,6 +30,7 @@ test("graph of the default node", async ({ page }) => {
   await openDashboard(page, "/graph");
   await expect(page.getByRole("img", { name: /^Graph of \d+ nodes around US-04/ })).toBeVisible();
   await expect(page.getByRole("region", { name: /^Shown nodes/ }).getByRole("button", { name: /^Select US-04/ })).toHaveAttribute("aria-current", "true");
+  await laidOut(page);
   await checkState(page, "graph neighbourhood");
 });
 
@@ -27,8 +38,10 @@ test("graph two steps away with files", async ({ page }) => {
   await openDashboard(page, "/graph?node=pr:10&depth=2");
   const shown = page.getByRole("region", { name: /^Shown nodes/ });
   await expect(shown.getByRole("button", { name: /^Select PR #30/ })).toBeVisible();
+  await laidOut(page);
   await page.getByRole("button", { name: "File", exact: true }).click();
   await expect(shown.getByRole("button", { name: /^Select formulas\.py/ })).toBeVisible();
+  await laidOut(page);
   await checkState(page, "graph two steps with files");
 });
 
@@ -36,6 +49,7 @@ test("graph trace of a requirement", async ({ page }) => {
   await openDashboard(page, "/graph?node=FR-90&view=trace");
   await expect(page.getByRole("img", { name: /^Trace of FR-90/ })).toBeVisible();
   await expect(page.getByRole("region", { name: /^Shown nodes/ }).getByRole("button", { name: /^Select formulas\.py/ })).toBeVisible();
+  await laidOut(page);
   await checkState(page, "graph trace");
 });
 
@@ -50,11 +64,13 @@ test("graph of an unknown node", async ({ page }) => {
 test("graph filters hide neighbours", async ({ page }) => {
   await openDashboard(page, "/graph?node=FR-90");
   await expect(page.getByText(/^The filters hide \d+ neighbours?\.$/)).toBeVisible();
+  await laidOut(page);
   await checkState(page, "graph filters hide neighbours");
 });
 
 test("graph trace with collapsed files", async ({ page }) => {
   await openDashboard(page, "/graph?node=FR-90&view=trace", manyFiles);
+  await laidOut(page);
   await page.getByRole("region", { name: /^Shown nodes/ }).getByRole("button", { name: /^\d+ files$/ }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Files of PR #10 in the trace" })).toBeVisible();
   await expect(page.getByRole("link", { name: "src/gen/f0.ts" })).toBeVisible();

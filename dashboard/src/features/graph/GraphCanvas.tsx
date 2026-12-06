@@ -1,5 +1,5 @@
 import cytoscape from "cytoscape";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { statusTone, type Tone } from "@/domain/dashboard";
 import { LAYER_COUNT, retired, type Shown, type ShownNode } from "./graph";
 import { SHADES, SHAPES, TONES } from "./marks";
@@ -164,7 +164,7 @@ export function GraphCanvas({
   onSelect: (id: string) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
-  const graph = useRef<cytoscape.Core | null>(null);
+  const [instance, setInstance] = useState<cytoscape.Core | null>(null);
   const select = useRef(onSelect);
   const current = useRef(selected);
   useEffect(() => {
@@ -172,10 +172,25 @@ export function GraphCanvas({
     current.current = selected;
   });
 
+  // Cytoscape measures every label when it first styles it and keeps that width: an instance made
+  // before the web font has loaded lays out labels in the fallback font. So the instance is made
+  // only once `document.fonts.ready` resolves, and the elements are laid out after that.
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (!container.current) return;
+    let alive = true;
+    void document.fonts.ready.then(() => {
+      if (alive) setReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const element = container.current;
+    if (!ready || !element) return;
     const cy = cytoscape({
-      container: container.current,
+      container: element,
       style: styles(),
       minZoom: 0.2,
       maxZoom: 3,
@@ -184,7 +199,6 @@ export function GraphCanvas({
       autoungrabify: true,
     });
     cy.on("tap", "node", (event) => select.current(String(event.target.id())));
-    graph.current = cy;
     const observer = new MutationObserver(() => cy.style(styles()));
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     // Keep the picture in view when the container changes size (sidebar, window).
@@ -192,18 +206,21 @@ export function GraphCanvas({
       cy.resize();
       frame(cy, current.current);
     });
-    resize.observe(container.current);
+    resize.observe(element);
+    setInstance(cy);
     return () => {
       resize.disconnect();
       observer.disconnect();
       cy.destroy();
-      graph.current = null;
+      setInstance(null);
     };
-  }, []);
+  }, [ready]);
 
   useEffect(() => {
-    const cy = graph.current;
-    if (!cy) return;
+    const cy = instance;
+    const element = container.current;
+    if (!cy || !element) return;
+    element.dataset.layout = "running";
     cy.batch(() => {
       cy.elements().remove();
       cy.add(elements(shown, selected, mode === "trace"));
@@ -220,9 +237,15 @@ export function GraphCanvas({
             fit: false,
             animate: false,
           };
-    cy.layout(layout).run();
-    frame(cy, selected);
-  }, [shown, selected, mode]);
+    // Both layouts are synchronous without animation; `layoutstop` marks the picture as settled
+    // (the end-to-end tests wait for data-layout="done" before they act on or check the page).
+    const run = cy.layout(layout);
+    run.one("layoutstop", () => {
+      frame(cy, selected);
+      element.dataset.layout = "done";
+    });
+    run.run();
+  }, [instance, shown, selected, mode]);
 
-  return <div ref={container} role="img" aria-label={label} className="h-112 w-full rounded-lg border bg-background md:h-136" />;
+  return <div ref={container} role="img" aria-label={label} data-layout="pending" className="h-112 w-full rounded-lg border bg-background md:h-136" />;
 }
