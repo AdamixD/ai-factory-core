@@ -87,6 +87,11 @@ def content_hash(path: Path) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def mode(path: Path) -> bool:
+    """Whether the file is executable: the only permission git records (umask differences do not count)."""
+    return bool(path.lstat().st_mode & 0o111)
+
+
 def excluded(core: Path) -> set[str]:
     """Files the pin excludes from drift (`owned_files_excluded_from_drift`): sync writes them
     only when missing and does not compare them."""
@@ -114,8 +119,10 @@ def compare(product: Path, installed: Path, skip: set[str]) -> list[tuple[str, s
             found.append((rel, "missing"))
         elif rel not in theirs:
             found.append((rel, "not installed by Spec Kit"))
-        elif content_hash(ours[rel]) != content_hash(theirs[rel]):
+        elif ours[rel].is_symlink() or content_hash(ours[rel]) != content_hash(theirs[rel]):
             found.append((rel, "differs"))
+        elif mode(ours[rel]) != mode(theirs[rel]):
+            found.append((rel, "mode differs"))
     return found
 
 
@@ -125,9 +132,12 @@ def apply(product: Path, installed: Path, skip: set[str]) -> tuple[list[str], li
     changed: list[str] = []
     removed: list[str] = []
     for rel, source in sorted(theirs.items()):
-        if rel in ours and (rel in skip or content_hash(ours[rel]) == content_hash(source)):
+        if rel in ours and (rel in skip or (not ours[rel].is_symlink() and content_hash(ours[rel]) == content_hash(source)
+                                            and mode(ours[rel]) == mode(source))):
             continue
         target = product / rel
+        if target.is_symlink():
+            target.unlink()
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
         target.chmod(source.stat().st_mode & 0o777)

@@ -177,6 +177,9 @@ def layers(core: Path, request: Request) -> Plan:
 
     for entry in common.managed + tuple(m for _, _, options in stacks for m in options.managed):
         source = core / entry.source
+        if source.exists() and not source.resolve().is_relative_to(core.resolve()):
+            errors.append(f"managed file {entry.source} resolves outside core")
+            continue
         if not source.is_file():
             errors.append(f"managed file {entry.source} is missing in core")
             continue

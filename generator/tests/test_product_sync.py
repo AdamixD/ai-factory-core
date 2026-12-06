@@ -86,6 +86,9 @@ elif args[:2] == ["issue", "create"]:
     save("issues.json", issues)
     print(f"https://github.com/acme/ai-factory-demo/issues/{number}")
 elif args[:2] == ["pr", "list"]:
+    if os.path.exists(os.path.join(state, "garbage-pr-list")):
+        print('[{"id": "no number"}]')
+        sys.exit(0)
     if os.path.exists(os.path.join(state, "fail-pr-list")):
         print("HTTP 502", file=sys.stderr)
         sys.exit(1)
@@ -376,6 +379,43 @@ class Applies(ProductCase):
         self.assertFalse((self.product / ".claude/skills/af-demo").exists())
 
 
+class Confined(ProductCase):
+    """R2-4: stack names and core paths cannot reach outside core."""
+
+    def test_stack_name_with_path_parts(self) -> None:
+        (self.work / "evil").mkdir()
+        (self.work / "evil/stack.yaml").write_text("schema: 1\ndirectory: evil\n", encoding="utf-8")
+        profile = self.pout(".factory/factory.yaml").replace("stacks: [ui]", "stacks: [ui, ../../evil]")
+        self.pwrite(".factory/factory.yaml", profile)
+        for options in ({"check": True}, {}):
+            code, out = self.sync(**options)
+            self.assertEqual(code, 1, out)
+            self.assertIn("stack name '../../evil'", out)
+
+    def test_managed_from_outside_core(self) -> None:
+        (self.work / "outside.yml").write_text("name: weakened\n", encoding="utf-8")
+        self.write("stacks/ui/stack.yaml", self.read("stacks/ui/stack.yaml").replace("from: stacks/ui/managed/ci.yml", "from: ../outside.yml"))
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("../outside.yml", out)
+        self.assertIn("inside", out)
+
+    def test_managed_from_symlink_out_of_core(self) -> None:
+        (self.work / "outside.yml").write_text("name: weakened\n", encoding="utf-8")
+        link = self.root / "stacks/ui/managed/ci.yml"
+        link.unlink()
+        link.symlink_to(self.work / "outside.yml")
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("resolves outside core", out)
+
+    def test_managed_to_outside_product(self) -> None:
+        self.write("stacks/ui/stack.yaml", self.read("stacks/ui/stack.yaml").replace("to: .github/workflows/ui.yml", "to: ../escape.yml"))
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("../escape.yml", out)
+
+
 class Guard(ProductCase):
     """US3: only an annotated release tag on main with a published Release."""
 
@@ -415,6 +455,13 @@ class Guard(ProductCase):
         git(self.root, "tag", "-f", "-a", "-m", "moved", "v0.3.0")
         git(self.root, "push", "--quiet", "origin", "HEAD:main")
         self.assertRefused("v0.3.0 differs from the tag on origin")
+
+    def test_release_view_garbage(self) -> None:
+        self.release("v0.3.0", {"stacks/common/managed/ci.yml": "name: ci next\n"})
+        releases = self.gh_state("releases.json", {})
+        releases["v0.3.0"] = ["not", "an", "object"]
+        (self.state / "releases.json").write_text(json.dumps(releases), encoding="utf-8")
+        self.assertRefused("gh release view: unexpected output")
 
     def test_draft_release(self) -> None:
         self.release("v0.3.0", {"stacks/common/managed/ci.yml": "name: ci next\n"}, draft=True)
@@ -660,6 +707,19 @@ class PullRequest(ProductCase):
         self.assertIn("gh pr edit failed", out)
         self.assertRestored()
 
+    def test_gh_pr_list_garbage_is_named(self) -> None:
+        (self.state / "garbage-pr-list").touch()
+        code, out = self.sync(pr=True)
+        self.assertEqual(code, 2, out)
+        self.assertIn("gh pr list: unexpected output", out)
+        self.assertRestored()
+
+    def test_unexpected_exception_restores_the_product(self) -> None:
+        with mock.patch.object(product.ProductSync, "stage", side_effect=OSError("disk full")):
+            with self.assertRaises(OSError):
+                self.sync(pr=True)
+        self.assertRestored()
+
     def test_push_failure_restores_the_product(self) -> None:
         git(self.product, "remote", "set-url", "--push", "origin", str(self.work / "missing.git"))
         code, out = self.sync(pr=True)
@@ -755,6 +815,35 @@ class SpecKit(ProductCase):
         self.assertTrue((self.product / ".specify/.DS_Store").is_file())
         self.assertEqual(self.gh_state("prs.json", [])[0]["head"], "sync/40-core-v0.2.0")
         self.assertEqual(self.sync_speckit(check=True)[0], 0)
+
+    def test_unreadable_pin_after_writes_restores_the_product(self) -> None:
+        with mock.patch.object(speckit, "excluded", side_effect=ValueError(".factory/speckit.lock.json: unreadable")):
+            code, out = self.sync_speckit(pr=True)
+        self.assertEqual(code, 2, out)
+        self.assertIn("speckit.lock.json: unreadable", out)
+        self.assertEqual(git(self.product, "branch", "--show-current"), "develop")
+        self.assertEqual(self.status(), "")
+
+    def test_excluded_rejects_a_bad_pin(self) -> None:
+        self.write(".factory/speckit.lock.json", "{not json")
+        with self.assertRaisesRegex(ValueError, "unreadable"):
+            speckit.excluded(self.root)
+
+    def test_speckit_symlink_and_mode(self) -> None:
+        self.assertEqual(self.sync_speckit()[0], 0)
+        target = self.product / ".specify/templates/spec-template.md"
+        self.pwrite("copy.md", target.read_text(encoding="utf-8"))
+        target.unlink()
+        target.symlink_to(self.product / "copy.md")
+        code, out = self.sync_speckit(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("  .specify/templates/spec-template.md: differs", out)
+        self.assertEqual(self.sync_speckit()[0], 0)
+        self.assertFalse(target.is_symlink())
+        target.chmod(0o755)
+        code, out = self.sync_speckit(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("  .specify/templates/spec-template.md: mode differs", out)
 
     def test_install_failure_restores_the_product(self) -> None:
         def failing(cmd: list[str], cwd: Path) -> None:

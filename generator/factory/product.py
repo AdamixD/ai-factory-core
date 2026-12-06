@@ -499,7 +499,7 @@ class ProductSync:
             disk = self.disk_hash(rel)
             if disk == new:
                 mode = exp.files[rel].mode if rel in exp.files else None
-                if mode is not None and (self.product / rel).stat().st_mode & 0o777 != mode:
+                if mode is not None and bool((self.product / rel).stat().st_mode & 0o111) != bool(mode & 0o111):  # git's bit only
                     diffs.append((rel, "mode differs"))
                 if old is not None and recorded.get(rel) != new:
                     diffs.append((rel, "not regenerated"))  # the manifest does not record the regenerated file
@@ -546,13 +546,12 @@ class ProductSync:
         if done.returncode != 0:
             raise Refused(f"cannot switch the product back to {original[-1]}: {done.stderr.strip()}")
 
-    def rollback(self, original: tuple[str, ...], touched: list[str]) -> list[str]:
-        """Drop what sync wrote (the tree was clean before) and switch back; returns what failed."""
+    def rollback(self, original: tuple[str, ...]) -> list[str]:
+        """Drop what sync wrote and switch back; returns what failed. The tree had no untracked or
+        changed files before (checked), so a hard reset and `git clean` without `-x` (ignored files
+        stay) remove exactly sync's writes."""
         problems: list[str] = []
-        steps = [("reset", "--quiet", "--hard")]
-        if touched:
-            steps.append(("clean", "-fdq", "--", *touched))
-        for step in steps:
+        for step in (("reset", "--quiet", "--hard"), ("clean", "-fdq")):
             done = self.git(*step)
             if done.returncode != 0:
                 problems.append(f"git {step[0]}: {done.stderr.strip()}")
@@ -629,22 +628,20 @@ class ProductSync:
         original = (branch_name,) if branch_name else ("--detach", self.git("rev-parse", "HEAD").stdout.strip())
         if self.git("switch", "--quiet", "--detach", "origin/develop").returncode != 0:
             raise Refused("cannot check out origin/develop of the product")
-        touched: list[str] = []
         try:
             report = self.apply(source)
             if report is None:
                 self.restore(original)
                 return FAILED
-            touched = report.touched
-            self.stage(touched)
+            self.stage(report.touched)
             self.print_report(report)
             if self.git("diff", "--cached", "--quiet").returncode == 0:
                 self.restore(original)
                 self.out(f"  origin/develop already matches ai-factory-core {source.tag}: no pull request")
                 return FAILED if report.conflicts else OK
             return self.publish(source, report)
-        except Refused as exc:
-            problems = self.rollback(original, touched)
+        except Exception as exc:  # any failure, not only a refusal (R2-6)
+            problems = self.rollback(original)
             if problems:
                 raise Refused(f"{exc}; restoring the product failed too: {'; '.join(problems)}") from exc
             raise
