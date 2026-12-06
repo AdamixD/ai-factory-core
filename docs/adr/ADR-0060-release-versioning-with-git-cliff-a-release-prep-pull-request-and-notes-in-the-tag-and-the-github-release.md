@@ -109,9 +109,11 @@ The maintainer chose it on 2026-12-05 in the feature grilling of #198 (US-12).
 
   It refuses an existing tag and never makes a lightweight tag. Without the yes,
   nothing is created. A step that stops before the tag is pushed deletes its
-  draft, so nothing remains and a rerun starts from the beginning. If only the
-  publishing fails, the tag and the draft stay, and the maintainer publishes the
-  draft by hand (`docs/runbooks/release.md`).
+  draft and its local tag, so nothing remains and a rerun starts from the
+  beginning. If only the publishing fails, the tag and the draft stay, and the
+  maintainer publishes the draft by hand (`docs/runbooks/release.md`). Until
+  then a product sync to that tag (US-13) stops with a message that names the
+  unpublished Release, because a draft's assets cannot be fetched.
 - **Release assets**: a release may attach files to its GitHub Release. Today
   it attaches none; from US-17 it attaches the dashboard's static bundle
   (ADR-0062). The release script takes the list of files to attach from the
