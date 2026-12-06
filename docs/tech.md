@@ -376,6 +376,35 @@ organisation. Protection is by convention plus checks:
 | `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code | prefix rules; a bare `git push` on `develop` is caught only by the hook |
 | Convention | no merge button, no "Update branch" button, no direct pushes | not enforced by GitHub: branch protection is available since the repository became public (ADR-0046) but not enabled |
 
+## CI that skips only what a change cannot affect (ADR-0061)
+CI runs on GitHub-hosted runners while the repositories are public (ADR-0046, until
+KM5); fixing iterations and visual baselines run locally in Docker
+(`npm run e2e:update`), not in waves of `workflow_dispatch`. A self-hosted runner
+comes only with the first private repository. The skip rules and their path lists
+live in one place, `scripts/ci/ci_scope.py` (tested by `scripts/tests/test_ci_scope.py`);
+a path in no list means the full CI:
+
+| Rule | Where | Change | Skipped |
+|---|---|---|---|
+| 1 | core `ci.yml` | pull request into `develop` touching only `docs/**`, `specs/**`, root `README.md`, root `CHANGELOG.md` (ADR-0060) | `Init smoke`, `Template smoke` |
+| 2 | core `ci.yml` | only `skills/**`, `policies/**`, `speckit/**`, `agents/**` (and rule 1 paths) | `Template smoke` |
+| 3 | product `react.yml` | pull request into `develop` touching only `docs/**` and `*.md`, not `contracts/**`, `docs/data-model.md`, `docs/generated/**`, `web/**`, `.factory/**` | the work of `Web` |
+| 4 | core `ci.yml`, product `react.yml` | push to `develop` (a merge through the train: the head was tested up to date and green) | `Init smoke`, `Template smoke`; product: the work of `Web` |
+| 6 | `review.yml` of core and products | edit of the description whose review lines (`Review:`, `Scope:`, `Escalated:`, table rows) are those the last passed `Review record` of the head checked | `Review record`'s check, `Review summary` |
+
+The full CI runs nightly on `develop` (`schedule`, core and product `react.yml`), on
+release pull requests (into `main`), on pushes to `main` and on `workflow_dispatch`. Job `CI scope` decides with
+the script as it is at the merge base (`review.yml`: on the base branch), so a pull request cannot widen its own skip
+(a change to the script is in no list). A skipped job still starts and reports its
+check as passed with a notice naming the rule; a skipped container job gets an
+empty image, which the runner reads as no container, so the image is not pulled.
+`Review summary` after a rule-6 skip is skipped by its job condition (the merge train
+counts `skipped` as passed). Rule 6 reads the earlier `Review record` runs of the
+head with `gh api` (`checks: read`); each run leaves a `Review fingerprint` notice
+and an edit is checked again whenever that is missing, different or the last run did
+not pass. Pull request runs of `ci.yml` cancel the older run of the same pull
+request; `paths:` under `on:` is never used for a check the train waits for.
+
 ## Commit messages (NFR-07)
 CI `Commit messages` (pull requests only) runs `scripts/ci/check_commits.py` on the
 pull request title and on the subject of every non-merge commit between the base

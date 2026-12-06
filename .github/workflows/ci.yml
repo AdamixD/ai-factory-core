@@ -5,12 +5,57 @@ on:
     branches: [develop, main]
   push:
     branches: [develop, main]
+  schedule:
+    - cron: "17 3 * * *"   # the full CI nightly on develop, the default branch (ADR-0061 rule 4)
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A newer push to a pull request cancels the older run; the merge train drops a cancelled run
+# that a newer run of the same check supersedes (ADR-0041). Other events never cancel.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # Which heavy jobs the change can affect (ADR-0061, "CI that skips only what a change cannot
+  # affect"). The path lists live in scripts/ci/ci_scope.py only. A skipped job still runs and
+  # reports its check as passed with a notice naming the rule, so the merge train never waits
+  # for a check that did not start; never `paths:` under `on:`.
+  scope:
+    name: CI scope
+    runs-on: ubuntu-latest
+    outputs:
+      init: ${{ steps.scope.outputs.init }}
+      template: ${{ steps.scope.outputs.template }}
+      reason: ${{ steps.scope.outputs.reason }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: ${{ github.event_name != 'pull_request' && 1 || 0 }}   # all history for the merge base of a pull request
+      - name: Init smoke and Template smoke run unless a rule of ADR-0061 skips them
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -o pipefail
+          script=scripts/ci/ci_scope.py
+          set -- paths --profile core --event "$EVENT" --ref "$GITHUB_REF"
+          if [ "$EVENT" = pull_request ]; then
+            # The lists as they are at the merge base, so a pull request cannot widen its own skip
+            # (a change to ci_scope.py is in no list: the full CI).
+            base="$(git merge-base "origin/$BASE_REF" HEAD)"
+            if git cat-file -e "$base:$script" 2>/dev/null; then
+              git show "$base:$script" > "$RUNNER_TEMP/ci_scope.py"
+              script="$RUNNER_TEMP/ci_scope.py"
+            fi
+            set -- "$@" --target "$BASE_REF" --base "origin/$BASE_REF"
+          fi
+          python3 "$script" "$@" | tee -a "$GITHUB_OUTPUT"
+
   doc-ids:
     name: Document IDs
     runs-on: ubuntu-latest
@@ -204,15 +249,25 @@ jobs:
 
   init-smoke:
     name: Init smoke
+    needs: scope
     runs-on: ubuntu-latest
     steps:
+      - name: Skipped by ADR-0061
+        if: needs.scope.outputs.init == 'skip'
+        env:
+          REASON: ${{ needs.scope.outputs.reason }}
+        run: echo "::notice title=Init smoke skipped::$REASON"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.scope.outputs.init != 'skip'
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: needs.scope.outputs.init != 'skip'
         with:
           enable-cache: false   # dependencies are pinned in `uv run --with`; no lock file to key a cache
       - name: factory init creates a product with Spec Kit at the pin (FR-11)
+        if: needs.scope.outputs.init != 'skip'
         run: uv run generator/factory_init.py --product smoke --ui none "$RUNNER_TEMP/ai-factory-smoke"
       - name: The product passes its own checks
+        if: needs.scope.outputs.init != 'skip'
         working-directory: ${{ runner.temp }}/ai-factory-smoke
         run: |
           # bootstrap (docs/runbooks/bootstrap.md, ADR-0042): the router holds step bootstrap until the
@@ -258,12 +313,14 @@ jobs:
           python3 scripts/ci/check_commits.py --title "docs: #2 add the first requirement" --range develop..HEAD
           python3 scripts/ci/check_spec_artifacts.py --base develop --head-branch docs/2-first-requirement
           test -f .github/workflows/review.yml && grep -q 'name: Review summary' .github/workflows/review.yml
+          grep -q 'review --action "$ACTION"' .github/workflows/review.yml && test -f scripts/ci/ci_scope.py   # ADR-0061 rule 6
           export PR_BODY="Review: round 1 at $(git rev-parse --short HEAD), verdict pass"
           python3 scripts/ci/check_review_record.py --base develop --head-branch docs/2-first-requirement
           python3 scripts/ci/review_summary.py --base develop --gate success | grep -q 'AI review (advisory)'
           unset PR_BODY
           printf '<!-- hint -->\nCloses #2\n' | python3 scripts/squash_body.py | grep -qx 'Closes #2'
       - name: The product reports its state for the router (FR-22, ADR-0033)
+        if: needs.scope.outputs.init != 'skip'
         working-directory: ${{ runner.temp }}/ai-factory-smoke
         run: |
           test -f .claude/skills/af-factory/references/status.md
@@ -282,6 +339,7 @@ jobs:
           PY
           test -z "$(git status --porcelain)"
       - name: The product has its constitution, the Sources section and bundle ai-factory (ADR-0027)
+        if: needs.scope.outputs.init != 'skip'
         working-directory: ${{ runner.temp }}/ai-factory-smoke
         env:
           SPECKIT_PYTHON_EXECUTABLE: scripts/speckit-python
@@ -294,8 +352,10 @@ jobs:
           if grep -qF 'Stack react' <<< "$plan"; then echo "react section in a product without the stack"; exit 1; fi
           grep -q '"bundle_id": "ai-factory"' .specify/bundle-records.json
       - name: factory init with the react stack installs its preset and bundle (FR-02, ADR-0027)
+        if: needs.scope.outputs.init != 'skip'
         run: uv run generator/factory_init.py --product smoke-web --ui web --stack react "$RUNNER_TEMP/ai-factory-smoke-web"
       - name: The react product resolves the stack sections and records both bundles
+        if: needs.scope.outputs.init != 'skip'
         working-directory: ${{ runner.temp }}/ai-factory-smoke-web
         env:
           SPECKIT_PYTHON_EXECUTABLE: scripts/speckit-python
@@ -306,6 +366,7 @@ jobs:
           grep -q '"bundle_id": "ai-factory-react"' .specify/bundle-records.json
           grep -q '"bundle_id": "ai-factory"' .specify/bundle-records.json
       - name: The react product has the UI catalogue with its blocks, its index and lock, the organisation tokens and the UX standard (FR-20, FR-23, ADR-0031, ADR-0036)
+        if: needs.scope.outputs.init != 'skip'
         working-directory: ${{ runner.temp }}/ai-factory-smoke-web
         run: |
           test -f web/src/components/ui/button.tsx
@@ -321,6 +382,9 @@ jobs:
           test -f .factory/design/DESIGN.md
           test -f .factory/design/tokens/dark.tokens.json && test -f .factory/design/tokens/motion.tokens.json
           test -f scripts/ci/check_catalogue_changes.py && grep -q 'name: Catalogue' .github/workflows/react.yml
+          # Web skips its work for a documentation-only pull request (ADR-0061 rule 3, #164)
+          grep -q 'name: CI scope' .github/workflows/react.yml
+          python3 scripts/ci/ci_scope.py paths --profile product --event push | grep -qx 'web=run'
           test -f .claude/skills/af-ui/SKILL.md
           # file class `ui` selects axis `ui` of af-code-review (spec 061 FR-001)
           python3 -c 'import json; c = json.load(open(".factory/file-classes.json"))["classes"]; assert c["ui"] == ["web/src/**", "web/e2e/**", "web/index.html", "web/playwright.config.ts"], c'
@@ -343,34 +407,48 @@ jobs:
 
   template-smoke:
     name: Template smoke
+    needs: scope
     runs-on: ubuntu-latest
     # In the Playwright container pinned by digest, like the product job Web, so the catalogue
     # showcase and the reference application are compared with their Linux baselines
-    # (stacks/react/template/e2e/__screenshots__/; spec 061, ADR-0037).
+    # (stacks/react/template/e2e/__screenshots__/; spec 061, ADR-0037). A skipped run gets an
+    # empty image, which the runner reads as no container, so it does not pull the image.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      image: ${{ needs.scope.outputs.template != 'skip' && 'mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579' || '' }}
       options: --ipc=host --init
     env:
       AF_BASELINES: "1"
     steps:
+      - name: Skipped by ADR-0061
+        if: needs.scope.outputs.template == 'skip'
+        env:
+          REASON: ${{ needs.scope.outputs.reason }}
+        run: echo "::notice title=Template smoke skipped::$REASON"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.scope.outputs.template != 'skip'
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: needs.scope.outputs.template != 'skip'
         with:
           enable-cache: false   # dependencies are pinned in `uv run --with`; no lock file to key a cache
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: needs.scope.outputs.template != 'skip'
         with:
           node-version-file: stacks/react/template/.nvmrc
           cache: npm
           cache-dependency-path: stacks/react/template/package-lock.json
       - name: factory init with the react stack (FR-11, FR-13; Spec Kit is covered by Init smoke)
+        if: needs.scope.outputs.template != 'skip'
         run: uv run generator/factory_init.py --product smoke --ui web --stack react --skip-speckit "$RUNNER_TEMP/react-smoke"
       - name: The stack's smoke commands pass in web/ (ADR-0024)
+        if: needs.scope.outputs.template != 'skip'
         id: smoke
         run: uv run generator/stack_smoke.py --stack react "$RUNNER_TEMP/react-smoke"
       - name: Export the organisation tokens in the DTCG format (ADR-0031)
+        if: needs.scope.outputs.template != 'skip'
         working-directory: ${{ runner.temp }}/react-smoke/web
         run: npm run tokens -- --dtcg "$RUNNER_TEMP/design-tokens.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: needs.scope.outputs.template != 'skip'
         with:
           name: design-tokens-dtcg
           path: ${{ runner.temp }}/design-tokens.json
