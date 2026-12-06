@@ -59,6 +59,7 @@ CATALOGUE_CHECK = "scripts/ci/check_catalogue_changes.py"
 EXEMPTION_HELPER = "scripts/ci/sync_exemption.py"
 OK, FAILED, REFUSED, USAGE = 0, 1, 2, 64
 MALFORMED = "malformed"
+SYMLINK = "symlink"  # a managed path that is a symbolic link never equals core's file
 
 Shell = Callable[[list[str], Path], "subprocess.CompletedProcess[str]"]
 
@@ -76,6 +77,14 @@ class Refused(Exception):
 
 def sha256(data: bytes | str) -> str:
     return hashlib.sha256(data.encode("utf-8") if isinstance(data, str) else data).hexdigest()
+
+
+def parse(done: subprocess.CompletedProcess[str], step: str, default: str):
+    """JSON output of a command, or a refusal naming the step."""
+    try:
+        return json.loads(done.stdout or default)
+    except json.JSONDecodeError:
+        raise Refused(f"{step}: unexpected output {done.stdout.strip()[:200]!r}") from None
 
 
 def dump(data: dict) -> bytes:
@@ -217,13 +226,22 @@ def guard(core: Path, shell: Shell) -> Source:
     fetched = git(shell, core, "fetch", "--quiet", "origin", "main")
     if fetched.returncode != 0:
         raise Refused(f"cannot fetch origin/main of core: {fetched.stderr.strip()}")
+    dirty = git(shell, core, "status", "--porcelain")
+    if dirty.returncode != 0 or dirty.stdout.strip():
+        raise Refused(f"the core working tree is not clean: sync writes what the checkout holds, so it must be exactly {tag}")
     if git(shell, core, "merge-base", "--is-ancestor", "HEAD", "origin/main").returncode != 0:
         raise Refused(f"{tag} is not reachable from origin/main: a release is tagged on main (ADR-0060)")
+    remote = git(shell, core, "ls-remote", "origin", f"refs/tags/{tag}")
+    local = git(shell, core, "rev-parse", f"refs/tags/{tag}").stdout.strip()
+    if remote.returncode != 0 or remote.stdout.split()[:1] != [local]:
+        raise Refused(f"{tag} differs from the tag on origin (or origin has none): fetch the release tag and check it out")
     done = shell(["gh", "release", "view", tag, "--repo", owner_name, "--json", "isDraft,url"], core)
     if done.returncode != 0:
         reason = (done.stderr.strip().splitlines() or ["no output"])[0]
         raise Refused(f"no GitHub Release {tag} in {owner_name}: publish the Release first (ADR-0060; gh: {reason})")
-    release = json.loads(done.stdout or "{}")
+    release = parse(done, "gh release view", "{}")
+    if not isinstance(release, dict):
+        raise Refused(f"gh release view: unexpected output {done.stdout.strip()[:200]!r}")
     if release.get("isDraft"):
         raise Refused(f"GitHub Release {tag} is a draft (unpublished, ADR-0060): publish it before syncing products")
     return Source(tag, commit, owner_name, release.get("url"))
@@ -314,6 +332,8 @@ class ProductSync:
 
     def disk_hash(self, rel: str) -> str | None:
         path = self.product / rel
+        if path.is_symlink():
+            return SYMLINK
         if not path.is_file():
             return None
         if rel != AGENTS:
@@ -339,9 +359,17 @@ class ProductSync:
         except (RuntimeError, OSError, KeyError, json.JSONDecodeError) as exc:
             raise Refused(f"Spec Kit install at core's pin failed: {exc}") from exc
 
+    def excluded(self) -> set[str]:
+        try:
+            return speckit.excluded(self.core)
+        except ValueError as exc:
+            raise Refused(str(exc)) from exc
+
     # writing
     def write(self, rel: str, out: Wanted) -> bool:
         path = self.product / rel
+        if path.is_symlink():
+            path.unlink()
         changed = not path.is_file() or path.read_bytes() != out.content
         if changed:
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -417,7 +445,7 @@ class ProductSync:
             if exp.profile is not None and self.write(PROFILE.as_posix(), Wanted(exp.profile, None)):
                 report.changed.append(PROFILE.as_posix())
             if not self.skip_speckit:
-                changed, removed = speckit.apply(self.product, installed, speckit.excluded(self.core))
+                changed, removed = speckit.apply(self.product, installed, self.excluded())
                 report.changed += changed
                 report.removed += removed
         for rel, content in ((MANIFEST, render_manifest(source, manifest)), (CORE_LOCK, render_core_lock(source))):
@@ -448,7 +476,7 @@ class ProductSync:
         if self.unreleased:
             return unreleased(self.core, self.shell), []
         owner_name, url = repository(self.core, self.shell)
-        tags = release_tags(self.core, self.shell)
+        tags = release_tags(self.core, self.shell, annotated=False)  # a checkout may keep only the peeled tag
         named = ((lock or {}).get("core") or {}).get("tag")
         source = Source(named if named in tags else (tags[0] if tags else None), core_commit(self.core), owner_name or url)
         if lock is None or named in tags:
@@ -470,6 +498,9 @@ class ProductSync:
         for rel, new in wanted.items():
             disk = self.disk_hash(rel)
             if disk == new:
+                mode = exp.files[rel].mode if rel in exp.files else None
+                if mode is not None and (self.product / rel).stat().st_mode & 0o777 != mode:
+                    diffs.append((rel, "mode differs"))
                 if old is not None and recorded.get(rel) != new:
                     diffs.append((rel, "not regenerated"))  # the manifest does not record the regenerated file
             elif disk is None:
@@ -498,7 +529,7 @@ class ProductSync:
             with tempfile.TemporaryDirectory(prefix="factory-speckit-") as tmp:
                 installed = Path(tmp) / "speckit"
                 self.install_speckit(exp, installed)
-                diffs += speckit.compare(self.product, installed, speckit.excluded(self.core))
+                diffs += speckit.compare(self.product, installed, self.excluded())
         version = source.tag or f"{source.commit[:12]} (unreleased)"
         if diffs:
             self.out(f"[FAIL] product differs from ai-factory-core {version} – run product sync ({RUNBOOK})")
@@ -509,9 +540,39 @@ class ProductSync:
         return OK
 
     # pull request
-    def restore(self, branch: str) -> None:
-        if branch:
-            self.git("switch", "--quiet", branch)
+    def restore(self, original: tuple[str, ...]) -> None:
+        """Switch back to the branch (or detached commit) the product was on; Refused when git fails."""
+        done = self.git("switch", "--quiet", *original)
+        if done.returncode != 0:
+            raise Refused(f"cannot switch the product back to {original[-1]}: {done.stderr.strip()}")
+
+    def rollback(self, original: tuple[str, ...], touched: list[str]) -> list[str]:
+        """Drop what sync wrote (the tree was clean before) and switch back; returns what failed."""
+        problems: list[str] = []
+        steps = [("reset", "--quiet", "--hard")]
+        if touched:
+            steps.append(("clean", "-fdq", "--", *touched))
+        for step in steps:
+            done = self.git(*step)
+            if done.returncode != 0:
+                problems.append(f"git {step[0]}: {done.stderr.strip()}")
+        try:
+            self.restore(original)
+        except Refused as exc:
+            problems.append(str(exc))
+        return problems
+
+    def stage(self, paths: list[str]) -> None:
+        """`git add` the written and removed paths; a removed path git never tracked is left out."""
+        if not paths:
+            return
+        tracked = set(self.git("ls-files", "-z", "--", *paths).stdout.split("\0"))
+        paths = [rel for rel in paths if (self.product / rel).exists() or (self.product / rel).is_symlink() or rel in tracked]
+        if not paths:
+            return
+        done = self.git("add", "-A", "--", *paths)
+        if done.returncode != 0:
+            raise Refused(f"git add failed (is a synced path git-ignored in the product?): {done.stderr.strip()}")
 
     def issue(self, source: Source) -> int:
         """The product issue `Sync ai-factory-core vX.Y.Z`: reused by its exact title, else created."""
@@ -519,7 +580,11 @@ class ProductSync:
         done = self.gh("issue", "list", "--search", f'"{title}" in:title', "--state", "all", "--json", "number,title", "--limit", "100")
         if done.returncode != 0:
             raise Refused(f"gh issue list failed: {done.stderr.strip()}")
-        found = sorted(i["number"] for i in json.loads(done.stdout or "[]") if i.get("title") == title)
+        issues = parse(done, "gh issue list", "[]")
+        try:
+            found = sorted(int(i["number"]) for i in issues if i.get("title") == title)
+        except (TypeError, KeyError, AttributeError, ValueError):
+            raise Refused(f"gh issue list: unexpected output {done.stdout.strip()[:200]!r}") from None
         if found:
             return found[0]
         body = f"Sync the product with ai-factory-core {source.tag}: {source.release}\n\nOpened by `factory sync --pr` (ai-factory-core ADR-0021, ADR-0064)."
@@ -532,11 +597,13 @@ class ProductSync:
             raise Refused(f"gh issue create failed: {done.stderr.strip() or done.stdout.strip()}")
         return int(match.group(1))
 
+    def base_has(self, rel: str) -> bool:
+        return self.git("cat-file", "-e", f"origin/develop:{rel}").returncode == 0
+
     def body(self, report: Report, issue: int) -> str:
         tag = report.source.tag
         lines = [f"Sync with ai-factory-core {tag}: {report.source.release}", "", f"Closes #{issue}", "",
-                 "Opened by `factory sync --pr` (ai-factory-core ADR-0021). Branch name per ADR-0021, "
-                 "refined by ADR-0064 to carry the sync issue (T-11 may rename it)."]
+                 "Opened by `factory sync --pr` (ai-factory-core ADR-0021); the branch name carries the sync issue (ADR-0064)."]
         for title, paths in (("Changed", report.changed), ("Adopted", report.adopted), ("Removed", report.removed)):
             if paths:
                 lines += ["", f"### {title} ({len(paths)})", *(f"- `{rel}`" for rel in paths)]
@@ -544,10 +611,11 @@ class ProductSync:
             lines += ["", f"### Conflicts ({len(report.conflicts)})", *(f"- `{rel}` – {reason}" for rel, reason in report.conflicts),
                       "", f"Resolve each conflict per `{RUNBOOK}`: take core's version, or request the change in core. "
                       "CI `Core sync` stays red until then."]
-        base_has = lambda rel: self.git("cat-file", "-e", f"origin/develop:{rel}").returncode == 0  # noqa: E731
-        if base_has(CATALOGUE_CHECK) and not base_has(EXEMPTION_HELPER):
-            lines += ["", f"First sync of a product created before ai-factory-core US-13: the merge base's `Catalogue` "
-                      f"check has no sync helper and fails once; the maintainer overrides that one red check ({RUNBOOK})."]
+        if not self.base_has(EXEMPTION_HELPER):
+            checks = "`Spec artefacts`, `Review record`" + (" and `Catalogue`" if self.base_has(CATALOGUE_CHECK) else "")
+            lines += ["", f"First sync of a product created before ai-factory-core US-13: the merge base has no sync helper "
+                      f"and no `Core sync` workflow, so {checks} may fail once; the maintainer runs the local `--check` "
+                      f"and overrides those checks once ({RUNBOOK})."]
         return "\n".join(lines) + "\n"
 
     def pull_request(self) -> int:
@@ -557,27 +625,33 @@ class ProductSync:
         fetched = self.git("fetch", "--quiet", "origin", "develop")
         if fetched.returncode != 0:
             raise Refused(f"cannot fetch origin/develop of the product: {fetched.stderr.strip()}")
-        original = self.git("symbolic-ref", "--short", "-q", "HEAD").stdout.strip()
+        branch_name = self.git("symbolic-ref", "--short", "-q", "HEAD").stdout.strip()
+        original = (branch_name,) if branch_name else ("--detach", self.git("rev-parse", "HEAD").stdout.strip())
         if self.git("switch", "--quiet", "--detach", "origin/develop").returncode != 0:
             raise Refused("cannot check out origin/develop of the product")
-        report = self.apply(source)
-        if report is None:
-            self.restore(original)
-            return FAILED
-        if report.touched:
-            self.git("add", "-A", "--", *report.touched)
-        self.print_report(report)
-        if self.git("diff", "--cached", "--quiet").returncode == 0:
-            self.restore(original)
-            self.out(f"  origin/develop already matches ai-factory-core {source.tag}: no pull request")
-            return FAILED if report.conflicts else OK
+        touched: list[str] = []
         try:
-            issue = self.issue(source)
-        except Refused:
-            self.git("reset", "--quiet", "--hard")  # the tree was clean: drop what sync wrote
-            self.git("clean", "-fdq", "--", *report.touched)
-            self.restore(original)
+            report = self.apply(source)
+            if report is None:
+                self.restore(original)
+                return FAILED
+            touched = report.touched
+            self.stage(touched)
+            self.print_report(report)
+            if self.git("diff", "--cached", "--quiet").returncode == 0:
+                self.restore(original)
+                self.out(f"  origin/develop already matches ai-factory-core {source.tag}: no pull request")
+                return FAILED if report.conflicts else OK
+            return self.publish(source, report)
+        except Refused as exc:
+            problems = self.rollback(original, touched)
+            if problems:
+                raise Refused(f"{exc}; restoring the product failed too: {'; '.join(problems)}") from exc
             raise
+
+    def publish(self, source: Source, report: Report) -> int:
+        """Issue, branch, commit, push and the pull request; Refused names the failed step."""
+        issue = self.issue(source)
         branch = BRANCH.format(issue=issue, tag=source.tag)
         subject = SUBJECT.format(issue=issue, tag=source.tag)
         if self.git("switch", "--quiet", "-C", branch).returncode != 0:
@@ -597,9 +671,13 @@ class ProductSync:
             done = self.gh("pr", "list", "--head", branch, "--state", "open", "--json", "number")
             if done.returncode != 0:
                 raise Refused(f"gh pr list failed after the push: {done.stderr.strip()}; rerun sync to edit or create the pull request")
-            open_prs = json.loads(done.stdout or "[]")
-            if open_prs:
-                step = ["pr", "edit", str(open_prs[0]["number"]), "--title", subject, "--body-file", str(body)]
+            open_prs = parse(done, "gh pr list", "[]")
+            try:
+                number = str(int(open_prs[0]["number"])) if open_prs else None
+            except (TypeError, KeyError, IndexError, ValueError):
+                raise Refused(f"gh pr list: unexpected output {done.stdout.strip()[:200]!r}") from None
+            if number:
+                step = ["pr", "edit", number, "--title", subject, "--body-file", str(body)]
             else:
                 step = ["pr", "create", "--base", "develop", "--head", branch, "--title", subject, "--body-file", str(body)]
             done = self.gh(*step)
@@ -608,10 +686,8 @@ class ProductSync:
                               "rerun sync to edit or create the pull request")
         finally:
             body.unlink()
-        where = done.stdout.strip() or f"#{open_prs[0]['number']}"
-        self.out(f"  pull request {where} from {branch} (issue #{issue})")
+        self.out(f"  pull request {done.stdout.strip() or '#' + str(number)} from {branch} (issue #{issue})")
         return FAILED if report.conflicts else OK
-
 
 def run(core: Path, product: Path, *, check: bool = False, pr: bool = False, unreleased: bool = False,
         skip_speckit: bool = False, shell: Shell = subprocess_shell, speckit_runner: Runner = subprocess_runner,

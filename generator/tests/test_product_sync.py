@@ -66,8 +66,17 @@ if args[:2] == ["release", "view"]:
         sys.exit(1)
     print(json.dumps(release))
 elif args[:2] == ["issue", "list"]:
+    if os.path.exists(os.path.join(state, "fail-issue-list")):
+        print("HTTP 502", file=sys.stderr)
+        sys.exit(1)
+    if os.path.exists(os.path.join(state, "garbage-issue-list")):
+        print("<html>not json</html>")
+        sys.exit(0)
     print(json.dumps(load("issues.json", [])))
 elif args[:2] == ["issue", "create"]:
+    if os.path.exists(os.path.join(state, "fail-issue-create")):
+        print("HTTP 403: Resource not accessible", file=sys.stderr)
+        sys.exit(1)
     if "--type" in args and os.path.exists(os.path.join(state, "no-types")):
         print("the owner has no issue types", file=sys.stderr)
         sys.exit(1)
@@ -77,6 +86,9 @@ elif args[:2] == ["issue", "create"]:
     save("issues.json", issues)
     print(f"https://github.com/acme/ai-factory-demo/issues/{number}")
 elif args[:2] == ["pr", "list"]:
+    if os.path.exists(os.path.join(state, "fail-pr-list")):
+        print("HTTP 502", file=sys.stderr)
+        sys.exit(1)
     print(json.dumps([{"number": p["number"]} for p in load("prs.json", []) if p["head"] == value("--head")]))
 elif args[:2] in (["pr", "create"], ["pr", "edit"]):
     if os.path.exists(os.path.join(state, "fail-pr")):
@@ -391,6 +403,19 @@ class Guard(ProductCase):
         self.release("v0.3.0", {"stacks/common/managed/ci.yml": "name: ci next\n"}, push=False)
         self.assertRefused("v0.3.0 is not reachable from origin/main")
 
+    def test_dirty_core(self) -> None:
+        self.release("v0.3.0", {"stacks/common/managed/ci.yml": "name: ci next\n"})
+        self.write("skills/af-extra/SKILL.md", "---\nname: af-extra\ndescription: Not released.\n---\n")
+        self.assertRefused("core working tree is not clean")
+
+    def test_tag_differs_from_origin(self) -> None:
+        self.release("v0.3.0", {"stacks/common/managed/ci.yml": "name: ci next\n"})
+        self.write("stacks/common/managed/ci.yml", "name: ci moved\n")
+        git(self.root, "commit", "--quiet", "-am", "moved")
+        git(self.root, "tag", "-f", "-a", "-m", "moved", "v0.3.0")
+        git(self.root, "push", "--quiet", "origin", "HEAD:main")
+        self.assertRefused("v0.3.0 differs from the tag on origin")
+
     def test_draft_release(self) -> None:
         self.release("v0.3.0", {"stacks/common/managed/ci.yml": "name: ci next\n"}, draft=True)
         self.assertRefused("GitHub Release v0.3.0 is a draft (unpublished")
@@ -452,6 +477,28 @@ class Check(ProductCase):
         self.assertEqual(code, 1, out)
         self.assertIn("  .claude/skills/af-ghost/SKILL.md: not regenerated", out)
 
+    def test_mode_change(self) -> None:
+        (self.product / "scripts/hooks/pre-push").chmod(0o644)
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("  scripts/hooks/pre-push: mode differs", out)
+        self.assertEqual(self.sync()[0], 0)
+        self.assertTrue(os.access(self.product / "scripts/hooks/pre-push", os.X_OK))
+
+    def test_symlink(self) -> None:
+        self.pwrite("ci-copy.yml", self.pout(CI))
+        (self.product / CI).unlink()
+        (self.product / CI).symlink_to(self.product / "ci-copy.yml")
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"  {CI}: conflict", out)
+
+    def test_lightweight_tag_in_the_checkout_passes(self) -> None:
+        git(self.root, "switch", "--quiet", "--detach", self.TAG)
+        git(self.root, "tag", "-f", self.TAG, f"{self.TAG}^{{commit}}")
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 0, out)
+
     def test_check_writes_nothing(self) -> None:
         self.release("v0.3.0", {"stacks/common/managed/ci.yml": "name: ci v3\n"})
         git(self.product, "switch", "--quiet", "-c", "work")
@@ -487,6 +534,7 @@ class PullRequest(ProductCase):
         self.assertIn(f"https://github.com/{REPOSITORY}/releases/tag/v0.3.0", pr["body"])
         self.assertIn(f"`{CI}`", pr["body"])
         self.assertIn("ADR-0021", pr["body"])
+        self.assertNotIn("T-11", pr["body"])
         self.assertNotIn("Catalogue", pr["body"])
         self.assertEqual(self.status(), "")
 
@@ -566,6 +614,59 @@ class PullRequest(ProductCase):
         self.assertEqual(code, 2, out)
         self.assertIn("gh pr create failed", out)
 
+    def assertRestored(self) -> None:
+        self.assertEqual(git(self.product, "branch", "--show-current"), "develop")
+        self.assertEqual(self.status(), "")
+
+    def test_gh_issue_list_failure_restores_the_product(self) -> None:
+        (self.state / "fail-issue-list").touch()
+        code, out = self.sync(pr=True)
+        self.assertEqual(code, 2, out)
+        self.assertIn("gh issue list failed", out)
+        self.assertRestored()
+
+    def test_gh_issue_list_garbage_is_named(self) -> None:
+        (self.state / "garbage-issue-list").touch()
+        code, out = self.sync(pr=True)
+        self.assertEqual(code, 2, out)
+        self.assertIn("gh issue list: unexpected output", out)
+        self.assertRestored()
+
+    def test_gh_issue_create_failure_restores_the_product(self) -> None:
+        (self.state / "fail-issue-create").touch()
+        code, out = self.sync(pr=True)
+        self.assertEqual(code, 2, out)
+        self.assertIn("gh issue create failed", out)
+        self.assertRestored()
+
+    def test_gh_pr_list_failure_then_rerun(self) -> None:
+        (self.state / "fail-pr-list").touch()
+        code, out = self.sync(pr=True)
+        self.assertEqual(code, 2, out)
+        self.assertIn("gh pr list failed", out)
+        self.assertRestored()
+        (self.state / "fail-pr-list").unlink()
+        code, out = self.sync(pr=True)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.gh_state("issues.json", [])), 1)
+        self.assertEqual(self.prs()[0]["head"], "sync/40-core-v0.3.0")
+
+    def test_gh_pr_edit_failure(self) -> None:
+        self.assertEqual(self.sync(pr=True)[0], 0)
+        git(self.product, "switch", "--quiet", "develop")
+        (self.state / "fail-pr").touch()
+        code, out = self.sync(pr=True)
+        self.assertEqual(code, 2, out)
+        self.assertIn("gh pr edit failed", out)
+        self.assertRestored()
+
+    def test_push_failure_restores_the_product(self) -> None:
+        git(self.product, "remote", "set-url", "--push", "origin", str(self.work / "missing.git"))
+        code, out = self.sync(pr=True)
+        self.assertEqual(code, 2, out)
+        self.assertIn("push of sync/40-core-v0.3.0 failed", out)
+        self.assertRestored()
+
     def test_first_sync_names_the_catalogue_override(self) -> None:
         self.pwrite("scripts/ci/check_catalogue_changes.py", "# old check without the sync helper\n")
         self.commit_product()
@@ -643,6 +744,27 @@ class SpecKit(ProductCase):
         self.assertEqual(code, 0, out)
         self.assertNotIn("  conflict ", out)
         self.assertEqual(self.pout(".specify/templates/spec-template.md"), "spec template v1\n")
+
+    def test_ignored_files_are_kept_and_staging_works(self) -> None:
+        self.pwrite(".gitignore", self.pout(".gitignore") + ".DS_Store\n")
+        self.commit_product()
+        self.pwrite(".specify/.DS_Store", "finder\n")
+        code, out = self.sync_speckit(pr=True)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn(".DS_Store", out)
+        self.assertTrue((self.product / ".specify/.DS_Store").is_file())
+        self.assertEqual(self.gh_state("prs.json", [])[0]["head"], "sync/40-core-v0.2.0")
+        self.assertEqual(self.sync_speckit(check=True)[0], 0)
+
+    def test_install_failure_restores_the_product(self) -> None:
+        def failing(cmd: list[str], cwd: Path) -> None:
+            raise RuntimeError("uvx: network down")
+
+        code, out = self.sync(skip_speckit=False, speckit_runner=failing, pr=True)
+        self.assertEqual(code, 2, out)
+        self.assertIn("Spec Kit install at core's pin failed", out)
+        self.assertEqual(git(self.product, "branch", "--show-current"), "develop")
+        self.assertEqual(self.status(), "")
 
     def test_paths(self) -> None:
         self.assertTrue(speckit.is_speckit(".specify/templates/spec-template.md"))

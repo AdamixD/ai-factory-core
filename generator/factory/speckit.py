@@ -14,6 +14,7 @@ import fnmatch
 import hashlib
 import json
 import shutil
+import subprocess
 from pathlib import Path
 
 from .init import LOCK, Runner, install_speckit
@@ -42,16 +43,27 @@ def is_speckit(rel: str) -> bool:
             and not any(_matches(rel, p) for p in SPECKIT_PATHS["exclude"]))
 
 
+def ignored(root: Path) -> set[str]:
+    """Git-ignored files under the Spec Kit paths of a git work tree `root` (OS and editor files):
+    sync neither replaces, removes nor compares them."""
+    if not (root / ".git").exists():
+        return set()
+    done = subprocess.run(["git", "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", ".specify", ".claude/skills"],
+                          cwd=root, capture_output=True, text=True)
+    return set(done.stdout.split("\0")) - {""} if done.returncode == 0 else set()
+
+
 def owned(root: Path) -> dict[str, Path]:
-    """Spec Kit files present under `root`, by POSIX path."""
+    """Spec Kit files present under `root`, by POSIX path, without git-ignored and machine-local ones."""
     found: dict[str, Path] = {}
+    skip = ignored(root) | MACHINE_LOCAL
     bases = [root / ".specify", *sorted((root / ".claude/skills").glob("speckit-*"))]
     for base in bases:
         if not base.is_dir():
             continue
         for path in sorted(base.rglob("*")):
             rel = path.relative_to(root).as_posix()
-            if path.is_file() and is_speckit(rel) and rel not in MACHINE_LOCAL:
+            if path.is_file() and is_speckit(rel) and rel not in skip:
                 found[rel] = path
     return found
 
@@ -78,8 +90,11 @@ def content_hash(path: Path) -> str:
 def excluded(core: Path) -> set[str]:
     """Files the pin excludes from drift (`owned_files_excluded_from_drift`): sync writes them
     only when missing and does not compare them."""
-    lock = json.loads((core / LOCK).read_text(encoding="utf-8"))
-    return set(lock.get("owned_files_excluded_from_drift", []))
+    try:
+        lock = json.loads((core / LOCK).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"{LOCK}: unreadable ({exc})") from exc
+    return set(lock.get("owned_files_excluded_from_drift", [])) if isinstance(lock, dict) else set()
 
 
 def fresh(core: Path, into: Path, run: Runner, presets: list[dict], bundles: list[dict]) -> None:
