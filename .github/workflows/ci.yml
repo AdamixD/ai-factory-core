@@ -141,7 +141,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Head contains the tip of the base branch
+      - name: Head contains the tip of the base branch (GR-GIT-005)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -163,11 +163,36 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Title and commits follow Conventional Commits with the issue number (NFR-07)
+      - name: Title and commits follow Conventional Commits with the issue number (GR-GIT-001, NFR-07)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD"
+      - name: The branch is named <type>/<issue>-<slug> (GR-GIT-003)
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: python3 scripts/ci/check_commits.py --head-branch "$HEAD_REF"
+
+  # GR-GIT-004: on a push to develop or main, every first-parent commit is the merge result of a
+  # pull request into that branch (core ADR-0002); the first push of a repository is the exception.
+  through-pull-request:
+    name: Through a pull request
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Every commit pushed to develop or main came from a merged pull request (GR-GIT-004)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: python3 scripts/ci/check_pushed_via_pr.py --repo "$GITHUB_REPOSITORY" --branch "$BRANCH" --before "$BEFORE" --after "$AFTER"
 
   spec-artifacts:
     name: Spec artefacts
@@ -196,6 +221,10 @@ jobs:
         run: uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest discover -s generator/tests -t generator
       - name: Agent files match policies and skills (factory sync --check, ADR-0017)
         run: uv run generator/factory_sync.py --check
+      - name: Every MUST guardrail has a check citing its ID in each layer where it applies (MUST coverage, constitution VI, ADR-0058)
+        run: |
+          uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest scripts/tests/test_check_must_coverage.py
+          uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python scripts/ci/check_must_coverage.py --list
 
   sources:
     name: Sources
@@ -527,13 +556,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: ShellCheck
         run: shellcheck scripts/merge-pr.sh scripts/update-pr-branch.sh scripts/ci/scan_secrets.sh scripts/speckit-python scripts/hooks/pre-push scripts/tests/*.sh speckit/extensions/*/scripts/bash/*.sh
-      - name: Pre-push hook rejects pushes to main and develop
+      - name: Pre-push hook rejects pushes to main and develop (GR-GIT-004)
         run: bash scripts/tests/test_pre_push.sh
       - name: Local branch update keeps parallel register appends (ADR-0003)
         run: bash scripts/tests/test_update_branch.sh
       - name: Work branch and spec directory from the issue (ADR-0004)
         run: bash scripts/tests/test_create_feature_branch.sh
-      - name: Commit message check (NFR-07)
+      - name: Commit message and branch name check (GR-GIT-001, GR-GIT-003, NFR-07)
         run: bash scripts/tests/test_check_commits.sh
       - name: Spec artefacts check (NFR-10)
         run: bash scripts/tests/test_check_spec_artifacts.sh

@@ -1,8 +1,8 @@
 ---
 domain: logging
-scope: org
+scope: provides:api
 applies-to: [source]
-version: 0.1.0
+version: 0.2.0
 ---
 # Policy: logging
 

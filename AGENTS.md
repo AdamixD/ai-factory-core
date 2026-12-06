@@ -122,11 +122,12 @@ git config core.hooksPath scripts/hooks   # pre-push rejects pushes to main and 
 python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_speckit_drift.py   # --offline to skip the upstream install
 uv run generator/factory_sync.py --check   # after editing policies/ or skills/: run without --check
+uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python scripts/ci/check_must_coverage.py --list   # after editing policies/, stacks/ or a check (ADR-0058)
 python3 scripts/ci/check_sources.py
 python3 scripts/ci/check_env_files.py   # CI Secrets also scans the commits with gitleaks (GR-SEC-001, docs/tech.md)
 python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest discover -s generator/tests -t generator
-python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
+python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
 d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --stack react --skip-speckit "$d" && uv run generator/stack_smoke.py --stack react "$d"   # after changing stacks/ or design/; Node 26
