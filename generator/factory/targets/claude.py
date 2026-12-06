@@ -1,7 +1,9 @@
 """Claude Code target (ADR-0017).
 
 - `.claude/rules/af-<domain>.md`: `paths` as a YAML list for path-scoped policies, no
-  frontmatter for `always` policies; rule sentence and example only, no rationale.
+  frontmatter for `always` policies; rule sentence and example only, no rationale and no
+  scope note. `render` receives only the policies and rules that apply (`Profile.policies`,
+  ADR-0058).
 - `.claude/skills/af-<name>/`: byte copies of `skills/<name>/` for skills the profile selects
   (`metadata.scope`, ADR-0026).
 - `.claude/agents/af-<name>.md`: byte copies of `agents/af-<name>.md` for agents the profile
@@ -39,8 +41,7 @@ def render_rules(policy: Policy, paths: tuple[str, ...] | None) -> str:
     source = policy.path.parent.name
     lines += [f"# {title} (generated from policies/{source}/POLICY.md – do not edit)", ""]
     for rule in policy.rules:
-        note = f" ({rule.scope_note})" if rule.scope_note else ""
-        lines += [f"- {rule.id} {rule.severity}{note}: {rule.sentence}", ""]
+        lines += [f"- {rule.id} {rule.severity}: {rule.sentence}", ""]
         lines += [f"  {line}" if line else "" for line in rule.example]
         lines.append("")
     return "\n".join(lines).rstrip("\n") + "\n"
@@ -61,8 +62,6 @@ class ClaudeTarget:
             FILE_CLASSES_JSON: render_file_classes(profile).encode(),
         }
         for policy in policies:
-            if not profile.selects(policy.scope):
-                continue
             paths = profile.paths(policy)
             if paths is not None and not paths:
                 continue  # no selected stack has files of these classes
