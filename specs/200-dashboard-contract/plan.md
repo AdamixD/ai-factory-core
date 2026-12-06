@@ -23,7 +23,8 @@ never writes in the repository. Runs in core now; products receive it with US-17
 |---|---|
 | I. Spec Kit path | Pass – full path (`scripts/`, `dashboard/`), this directory |
 | III. Stable IDs | Pass – cites FR-22, FR-33, FR-34, ADR-0033, ADR-0062; no new ID |
-| IV. Tests first for behaviour | Pass – `scripts/tests/test_factory_dashboard.py` per acceptance scenario |
+| II. Specs history, `docs/` living | Pass – `docs/tech.md`, `docs/structure.md`, `docs/GLOSSARY.md` in this pull request |
+| IV. No fork of Spec Kit | Pass – no Spec Kit file changes |
 | VII. Decisions as ADR | Pass – ADR-0062 decides the contract; the grilling's answers are in Clarifications |
 | VIII. English | Pass (the maintainer's Polish answers paraphrased in English) |
 
@@ -41,7 +42,8 @@ never writes in the repository. Runs in core now; products receive it with US-17
    `gate`, `done_when`, `reason`), `items`, `requirements`, `adrs`, `changes`, `specs`, `merged`,
    `release` (`latest`, `since`), `github` (`available`, `reason`, `truncated`,
    `pull_requests`, `deferred`, `bugs`), `collisions`, `graph` (`nodes`, `edges`). Every object
-   is closed (`additionalProperties: false`), so a renamed field fails the test; a new field
+   is closed (`additionalProperties: false`) except `status`, whose format and tests are those of
+   `factory_status.py` (the schema checks its top-level keys), so a renamed field fails the test; a new field
    means a schema change the application (US-21) follows. A breaking change raises `schema`.
 3. **History, one `git log`.** `git log --no-renames --name-status` over HEAD gives each change's
    SHA, date and subject; the squash subject `<type>: #<issue> … (#<pr>)` (NFR-07, merge train)
@@ -63,7 +65,10 @@ never writes in the repository. Runs in core now; products receive it with US-17
 7. **Graph.** Node IDs: the document ID (`FR-33`, `NFR-10`, `ADR-0062`, `CR-007`, `US-14`),
    `spec:<dir>`, `issue:<n>`, `pr:<n>`, `file:<path>`. Edges: `cites` from the text of an ADR,
    a register row, a CR row, a roadmap item and a spec's `spec.md` and `plan.md` to every
-   existing node ID they name (never to itself); `after` between items; `issue` from an item, a
+   existing node ID they name (never to itself), and from a merged change's subject and an open
+   pull request's title; roadmap item IDs (`E<n>`, `US-<nn>`, `T-<nn>`) only from the roadmap,
+   the registers and pull request titles, because ADRs and specs use the same shapes for other
+   things (the aesthetic rules E1–E10, a pilot product's items); `after` between items; `issue` from an item, a
    spec and a pull request to its issue; `pull-request` from a spec to the pull request that
    added it; `file` from such a pull request to its files, except `specs/`, union files and files
    that are nodes already (the roadmap, ADR files). Horizons: an item's own; its issue's,

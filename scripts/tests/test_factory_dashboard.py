@@ -22,6 +22,7 @@ SCRIPT = REPO / "scripts" / "factory_dashboard.py"
 STATUS = REPO / "scripts" / "factory_status.py"
 SCHEMA = json.loads((REPO / "dashboard" / "dashboard.schema.json").read_text(encoding="utf-8"))
 sys.path.insert(0, str(REPO / "scripts"))
+sys.path.insert(0, str(REPO / "scripts" / "ci"))
 import factory_dashboard  # noqa: E402
 
 ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
@@ -206,8 +207,8 @@ class Base(unittest.TestCase):
         self.write("README.md", "direct\n")
         self.commit("direct commit without a pull request")
 
-    def gh_stub(self, prs: list[dict] | None = None, fail: bool = False) -> str:
-        data = {"fail": fail, "prs": prs or [], "repo": {"nameWithOwner": "acme/demo-core", "url": "https://github.com/acme/demo-core",
+    def gh_stub(self, prs: list | None = None, fail: bool = False, untyped: bool = False) -> str:
+        data = {"fail": fail, "untyped": untyped, "prs": prs or [], "repo": {"nameWithOwner": "acme/demo-core", "url": "https://github.com/acme/demo-core",
                                                           "visibility": "PUBLIC"},
                 "issues": [{"number": 20, "title": "Deferred review findings of #10", "url": "u20", "issueType": {"name": "Task"}},
                            {"number": 21, "title": "Crash", "url": "u21", "issueType": {"name": "Bug"}}]}
@@ -224,7 +225,9 @@ class Base(unittest.TestCase):
             "if args[:2] == ['repo', 'view']: print(json.dumps(data['repo']))\n"
             "elif args[:2] == ['pr', 'list'] and '--head' in args: print('[]')\n"
             "elif args[:2] == ['pr', 'list']: print(json.dumps(data['prs'] if 'files' in ','.join(args) else [{'number': p['number']} for p in data['prs']]))\n"
-            "elif args[:2] == ['issue', 'list']: print(json.dumps(data['issues']))\n"
+            "elif args[:2] == ['issue', 'list'] and data['untyped'] and 'issueType' in ','.join(args):\n"
+            "    print('unknown field issueType', file=sys.stderr); sys.exit(1)\n"
+            "elif args[:2] == ['issue', 'list']: print(json.dumps([{k: v for k, v in i.items() if not (data['untyped'] and k == 'issueType')} for i in data['issues']]))\n"
             "elif args[:2] == ['issue', 'view']: print(json.dumps({'number': 1, 'issueType': None, 'parent': None}))\n"
             "else: print('[]')\n", encoding="utf-8")
         stub.chmod(0o755)
@@ -241,6 +244,38 @@ class Base(unittest.TestCase):
         document = json.loads(result.stdout)
         self.assertEqual(problems(document, SCHEMA), [])
         return document
+
+
+class patched:
+    """Set module constants of factory_dashboard for one block."""
+
+    def __init__(self, **values: int) -> None:
+        self.values, self.saved = values, {}
+
+    def __enter__(self) -> None:
+        for name, value in self.values.items():
+            self.saved[name] = getattr(factory_dashboard, name)
+            setattr(factory_dashboard, name, value)
+
+    def __exit__(self, *_: object) -> None:
+        for name, value in self.saved.items():
+            setattr(factory_dashboard, name, value)
+
+
+class inside:
+    """Run in-process builds in `root` with `path` as PATH."""
+
+    def __init__(self, root: Path, path: str) -> None:
+        self.root, self.path = root, path
+
+    def __enter__(self) -> None:
+        self.saved = (os.getcwd(), os.environ["PATH"])
+        os.chdir(self.root)
+        os.environ["PATH"] = self.path
+
+    def __exit__(self, *_: object) -> None:
+        os.chdir(self.saved[0])
+        os.environ["PATH"] = self.saved[1]
 
 
 def pr(number: int, branch: str, files: list[str], comments: list[dict] | None = None, draft: bool = False) -> dict:
@@ -296,6 +331,8 @@ class Document(Base):
         self.seed()
         self.git("switch", "-q", "-c", "feat/4-edit-formulas")
         self.write("specs/004-more/spec.md", SPEC)
+        self.write("specs/004-more/plan.md", "# Plan\n")
+        self.write("specs/004-more/tasks.md", "- [ ] T001 a\n")
         self.commit("feat: #4 more")
         status = subprocess.run([sys.executable, str(STATUS), "--json", "--offline", "--root", str(self.root)],
                                 cwd=self.root, env=ENV, capture_output=True, text=True)
@@ -360,6 +397,40 @@ class GitHub(Base):
         self.assertEqual(missing["github"]["reason"], "gh (GitHub CLI) is not installed")
         self.assertEqual(len(missing["specs"]), 1)
 
+    def test_gh_without_issue_types(self) -> None:
+        self.seed()
+        github = self.doc(path=self.gh_stub(untyped=True))["github"]
+        self.assertTrue(github["available"])
+        self.assertEqual(([d["number"] for d in github["deferred"]], github["bugs"]), ([20], []))
+
+    def test_malformed_gh_output_is_data(self) -> None:
+        self.seed()
+        for prs in ([{"title": "no number"}], [{"number": 5, "files": "x"}], [{"number": 5, "author": "dev"}]):
+            github = self.doc(path=self.gh_stub(prs))["github"]
+            self.assertFalse(github["available"])
+            self.assertTrue(github["reason"].startswith("unexpected gh output: "), github["reason"])
+
+    def test_truncated_lists(self) -> None:
+        self.seed()
+        many = self.doc(path=self.gh_stub([pr(30, "feat/4-x", [f"f{n}.py" for n in range(100)])]))["github"]
+        self.assertTrue(many["truncated"])
+        few = self.doc(path=self.gh_stub([pr(30, "feat/4-x", ["a.py"])]))["github"]
+        self.assertFalse(few["truncated"])
+        with patched(PR_LIMIT=2, SINCE_LIMIT=1), inside(self.root, self.gh_stub([pr(30, "feat/4-x", ["a.py"]),
+                                                                                pr(31, "feat/5-y", ["b.py"])])):
+            doc = factory_dashboard.build()
+        self.assertTrue(doc["github"]["truncated"])
+        self.assertEqual(len(doc["release"]["since"]), 1)
+
+    def test_review_comment_of_review_summary(self) -> None:
+        """The verdict, gate and round are read from what scripts/ci/review_summary.py renders."""
+        import review_summary
+        full = review_summary.render_full("specs/004-edit-formulas/review.md", REVIEW, "success", "u")
+        lean = review_summary.render_lean("Review: round 3 at abc1234, verdict pass with remarks", "failure")
+        self.assertEqual(factory_dashboard.review_of([{"body": full}]), {"gate": "passed", "round": 2, "verdict": "pass"})
+        self.assertEqual(factory_dashboard.review_of([{"body": lean}]),
+                         {"gate": "failed", "round": 3, "verdict": "pass with remarks"})
+
     def test_collisions(self) -> None:
         self.seed()
         prs = [pr(40, "feat/4-a", ["scripts/formulas.py", "docs/requirements/requirements.md"]),
@@ -380,10 +451,7 @@ class GitHub(Base):
         path = self.gh_stub([pr(30, "feat/4-edit-formulas", ["a.py"])])
         clock = [0.0]
         cache = factory_dashboard.GitHubCache(ttl=60, clock=lambda: clock[0])
-        old_path, old_cwd = os.environ["PATH"], os.getcwd()
-        os.environ["PATH"] = path
-        os.chdir(self.root)
-        try:
+        with inside(self.root, path):
             factory_dashboard.build(cache=cache)
             calls = (self.bin / "calls.log").read_text().count("\n")
             clock[0] = 59
@@ -392,9 +460,6 @@ class GitHub(Base):
             clock[0] = 61
             factory_dashboard.build(cache=cache)
             self.assertGreater((self.bin / "calls.log").read_text().count("\n"), calls)
-        finally:
-            os.environ["PATH"] = old_path
-            os.chdir(old_cwd)
 
 
 class Graph(Base):
@@ -423,6 +488,27 @@ class Graph(Base):
         self.assertEqual(nodes["pr:10"]["url"], "https://github.com/acme/demo-core/pull/10")
         self.assertEqual((nodes["issue:4"]["label"], nodes["issue:4"]["title"]), ("#4", "US-04 Edit formulas (ADR-0001)"))
         self.assertEqual(nodes["FR-01"]["type"], "requirement")
+
+
+    def test_item_ids_are_cited_only_by_the_plan(self) -> None:
+        self.seed()
+        self.write("docs/adr/ADR-0003-rules.md", "---\nstatus: accepted\n---\n# ADR-0003 Rules\n\nAesthetic rules E3 and US-04 of a product.\n")
+        self.write("specs/009-orphan/spec.md", "# Feature Specification: Orphan\n\nT-05 and US-06 of another repository.\n")
+        self.commit("feat: #9 orphan (#12)")
+        graph = self.doc("--offline")["graph"]
+        edges = {(e["source"], e["target"], e["kind"]) for e in graph["edges"]}
+        self.assertFalse({e for e in edges if e[0] in ("ADR-0003", "spec:009-orphan") and e[2] == "cites"})
+        self.assertIn(("spec:009-orphan", "issue:9", "issue"), edges)  # no roadmap item names #9
+        self.assertIn(("pr:11", "ADR-0001", "cites"), edges)
+        self.assertIn(("CR-001", "FR-01", "cites"), edges)
+
+
+class Errors(unittest.TestCase):
+    def test_a_root_that_cannot_be_entered_exits_2(self) -> None:
+        result = subprocess.run([sys.executable, str(SCRIPT), "--json", "--root", "/nonexistent/dashboard"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("cannot enter", result.stderr)
 
 
 class Core(unittest.TestCase):

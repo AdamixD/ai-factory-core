@@ -112,7 +112,8 @@ The graph tab (US-22) needs typed nodes and the edges computed from the IDs the 
    ADR → FR (`cites`), spec → ADR (`cites`), spec → issue (`issue`), spec → pull request
    (`pull-request`), pull request → issue (`issue`) and pull request → file (`file`).
 2. **Given** an ID cited in a document that is not a node of the repository (a spec-local
-   `FR-001`, an unknown ADR), **Then** no edge points to it.
+   `FR-001`, an unknown ADR), or an item-shaped ID in an ADR or a spec (`E3` of a design rule,
+   a product's `US-04`), **Then** no edge points to it.
 3. **Given** a Now item citing FR-01 and a Next item citing FR-01, **Then** the node FR-01 has the
    horizons `Now` and `Next`; the item's issue, its spec and its pull request have the item's
    horizon; a node no item reaches has none.
@@ -158,7 +159,7 @@ document of the same run.
   the dashboard, the router and CI agree.
 - **FR-003**: The document MUST hold the stage with its list of stages, every roadmap item with
   its horizon, FR, after, state, issue, notes, cited IDs and the pull requests of its issue
-  (merged from the history of HEAD, open from GitHub).
+  (merged from the history of `develop`, open from GitHub).
 - **FR-004**: The document MUST hold the registers (FR and NFR, ADR index with each ADR's status
   and title, CR) and every spec directory with its artefacts, task progress and review rounds
   (number, SHA, date, verdict, axes, findings per severity).
@@ -176,7 +177,9 @@ document of the same run.
 - **FR-008**: The document MUST hold the graph: nodes typed `requirement`, `change`, `adr`,
   `item`, `spec`, `issue`, `pull-request`, `file`, each with label, status, horizons and a link
   or path; edges `cites`, `after`, `issue`, `pull-request`, `file` computed from cited IDs and the
-  history, only between existing nodes (FR-34).
+  history, only between existing nodes; roadmap item IDs are cited only by the roadmap, the
+  registers and pull request titles (FR-34). The product node types of FR-34 (data-model
+  entities, the API contract) come when products receive the dashboard (US-17).
 - **FR-009**: `dashboard/dashboard.schema.json` (JSON Schema 2020-12) MUST describe schema 1, and
   a test MUST validate the built document against it (ADR-0062 Confirmation).
 - **FR-010**: `docs/tech.md`, `docs/structure.md` and `docs/GLOSSARY.md` MUST describe the

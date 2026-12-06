@@ -48,6 +48,7 @@ import check_review_record as review_rules  # noqa: E402
 import check_roadmap as roadmap_rules  # noqa: E402
 import check_spec_artifacts as path_rules  # noqa: E402
 import factory_status as status_rules  # noqa: E402
+import review_summary  # noqa: E402
 
 SCHEMA = 1
 MODES = ("local", "snapshot")
@@ -56,7 +57,6 @@ ADR_DIR = Path("docs/adr")
 CHANGES = Path("docs/requirements/changes.md")
 SPECS = Path("specs")
 GITATTRIBUTES = Path(".gitattributes")
-REVIEW_MARKER = "<!-- af-review -->"  # scripts/ci/review_summary.py
 SINCE_LIMIT = 100
 PR_LIMIT = 100
 ISSUE_LIMIT = 200
@@ -65,6 +65,9 @@ GITHUB_TTL = 60.0  # seconds (ADR-0062: GitHub data at most every 60 s)
 GH_TIMEOUT = status_rules.GH_TIMEOUT
 # IDs a document can cite; `vault:ADR-…` names the maintainer's design vault, not this repository.
 CITED = re.compile(r"(?<![\w:-])(FR-\d{2,}|NFR-\d{2,}|ADR-\d{4}|CR-\d{3,}|E[1-9]\d*|US-\d{2,}|T-\d{2,})(?![\w-])")
+# Roadmap item IDs are local and short: ADRs and specs also use them for other things (the
+# aesthetic rules E1–E10, a pilot product's US-05), so only the plan's own documents cite items.
+ITEM_ID = re.compile(r"^(E[1-9]\d*|US-\d{2,}|T-\d{2,})$")
 SUBJECT = re.compile(r"^(?P<type>[a-z]+)(?:\([^)]*\))?!?: #(?P<issue>[1-9]\d*)\b.*?(?: \(#(?P<pr>[1-9]\d*)\))?$")
 MERGED_PR = re.compile(r" \(#([1-9]\d*)\)$")
 SPEC_DIR = re.compile(r"^specs/([^/]+)/")
@@ -104,8 +107,9 @@ def read(path: Path) -> str:
     return path.read_text(encoding="utf-8") if path.is_file() else ""
 
 
-def cited(text: str) -> set[str]:
-    return set(CITED.findall(text))
+def cited(text: str, items: bool = True) -> set[str]:
+    """IDs named in `text`; without roadmap item IDs when `items` is false (ADRs and specs)."""
+    return {ident for ident in CITED.findall(text) if items or not ITEM_ID.match(ident)}
 
 
 def table_rows(text: str, prefix: str) -> list[list[str]]:
@@ -209,7 +213,7 @@ def read_adrs() -> list[dict]:
         meta = frontmatter(text)
         heading = next((line[2:].strip() for line in text.splitlines() if line.startswith("# ")), ident)
         title = heading[len(ident):].strip() if heading.startswith(ident) else heading
-        out.append({"cites": sorted(cited(text) - {ident}), "date": meta.get("date") or None, "id": ident,
+        out.append({"cites": sorted(cited(text, items=False) - {ident}), "date": meta.get("date") or None, "id": ident,
                     "path": path.as_posix(), "status": meta.get("status") or None, "title": title})
     return out
 
@@ -257,7 +261,7 @@ def read_specs() -> list[dict]:
         review = directory / "review.md"
         out.append({
             "artefacts": {name: (directory / f"{name}.md").is_file() for name in ("spec", "plan", "tasks", "review")},
-            "cites": sorted(cited(f"{spec}\n{plan}")),
+            "cites": sorted(cited(f"{spec}\n{plan}", items=False)),
             "directory": directory.name,
             "issue": int(number.group(1)) if number else None,
             "pull_request": None,
@@ -358,7 +362,7 @@ def read_github(offline: bool) -> dict:
 
 
 def review_of(comments: list[dict]) -> dict | None:
-    bodies = [c.get("body") or "" for c in comments if (c.get("body") or "").startswith(REVIEW_MARKER)]
+    bodies = [c.get("body") or "" for c in comments if (c.get("body") or "").startswith(review_summary.MARKER)]
     if not bodies:
         return None
     body = bodies[-1]
@@ -371,59 +375,75 @@ def lean(files: list[str]) -> bool:
     return bool(files) and all(f.startswith(path_rules.LEAN_PREFIX) or f in path_rules.LEAN_FILES for f in files)
 
 
+def malformed(raw: dict) -> str | None:
+    """Why the raw gh answers do not have the shape the script reads, or None."""
+    if not isinstance(raw.get("repository"), dict):
+        return "gh repo view did not return an object"
+    for name, call in (("prs", "gh pr list"), ("issues", "gh issue list")):
+        values = raw.get(name)
+        if not isinstance(values, list) or not all(isinstance(v, dict) and isinstance(v.get("number"), int) for v in values):
+            return f"{call} did not return a list of objects with a number"
+    for pr in raw["prs"]:
+        for key in ("files", "comments", "statusCheckRollup"):
+            if not isinstance(pr.get(key) or [], list) or not all(isinstance(v, dict) for v in pr.get(key) or []):
+                return f"gh pr list: {key} of #{pr['number']} is not a list of objects"
+        if not isinstance(pr.get("author") or {}, dict):
+            return f"gh pr list: author of #{pr['number']} is not an object"
+    return None
+
+
 def shape_github(raw: dict, items_by_issue: dict[int, str]) -> dict:
     if not raw["available"]:
         return empty_github(raw["reason"])
-    try:
-        out = empty_github(None)
-        out["available"] = True
-        repo = raw["repository"] or {}
-        out["repository"] = {"name": repo.get("nameWithOwner"), "url": repo.get("url"),
-                             "visibility": (repo.get("visibility") or "").lower() or None}
-        prs = []
-        for pr in raw["prs"]:
-            files = sorted({f.get("path") for f in pr.get("files") or [] if f.get("path")})
-            match = status_rules.BRANCH.match(pr.get("headRefName") or "")
-            issue = int(match.group(2)) if match else None
-            specs = sorted({m.group(1) for m in map(SPEC_DIR.match, files) if m})
-            spec = specs[0] if specs else None
-            names = {f"specs/{spec}/{name}.md" for name in ("spec", "plan", "tasks", "review")} if spec else set()
-            if len(files) >= FILES_LIMIT:
-                out["truncated"] = True
-            prs.append({
-                "artefacts": ({name: f"specs/{spec}/{name}.md" in names & set(files) for name in ("spec", "plan", "tasks", "review")}
-                              if spec else None),
-                "author": (pr.get("author") or {}).get("login"),
-                "branch": pr.get("headRefName"),
-                "checks": status_rules.checks(pr.get("statusCheckRollup") or []),
-                "created_at": pr.get("createdAt"),
-                "draft": bool(pr.get("isDraft")),
-                "files": files,
-                "issue": issue,
-                "item": items_by_issue.get(issue) if issue else None,
-                "number": pr["number"],
-                "path": "lean" if lean(files) else "full",
-                "review": review_of(pr.get("comments") or []),
-                "spec": spec,
-                "specs": specs,
-                "title": pr.get("title") or "",
-                "updated_at": pr.get("updatedAt"),
-                "url": pr.get("url"),
-            })
-        out["pull_requests"] = sorted(prs, key=lambda p: p["number"])
-        if len(raw["prs"]) >= PR_LIMIT:
+    problem = malformed(raw)
+    if problem:
+        return empty_github(f"unexpected gh output: {problem}")
+    out = empty_github(None)
+    out["available"] = True
+    repo = raw["repository"] or {}
+    out["repository"] = {"name": repo.get("nameWithOwner"), "url": repo.get("url"),
+                         "visibility": (repo.get("visibility") or "").lower() or None}
+    prs = []
+    for pr in raw["prs"]:
+        files = sorted({f.get("path") for f in pr.get("files") or [] if f.get("path")})
+        match = status_rules.BRANCH.match(pr.get("headRefName") or "")
+        issue = int(match.group(2)) if match else None
+        specs = sorted({m.group(1) for m in map(SPEC_DIR.match, files) if m})
+        spec = specs[0] if specs else None
+        if len(files) >= FILES_LIMIT:
             out["truncated"] = True
-        for issue in raw["issues"]:
-            entry = {"number": issue["number"], "title": issue.get("title") or "", "url": issue.get("url")}
-            if entry["title"].startswith(status_rules.DEFERRED_PREFIX):
-                out["deferred"].append(entry)
-            if status_rules.type_name(issue) == "Bug":
-                out["bugs"].append(entry)
-        out["deferred"].sort(key=lambda e: e["number"])
-        out["bugs"].sort(key=lambda e: e["number"])
-        return out
-    except (KeyError, AttributeError, TypeError) as error:
-        return empty_github(f"unexpected gh output: {error}")
+        prs.append({
+            "artefacts": ({name: f"specs/{spec}/{name}.md" in files for name in ("spec", "plan", "tasks", "review")}
+                          if spec else None),
+            "author": (pr.get("author") or {}).get("login"),
+            "branch": pr.get("headRefName"),
+            "checks": status_rules.checks(pr.get("statusCheckRollup") or []),
+            "created_at": pr.get("createdAt"),
+            "draft": bool(pr.get("isDraft")),
+            "files": files,
+            "issue": issue,
+            "item": items_by_issue.get(issue) if issue else None,
+            "number": pr["number"],
+            "path": "lean" if lean(files) else "full",
+            "review": review_of(pr.get("comments") or []),
+            "spec": spec,
+            "specs": specs,
+            "title": pr.get("title") or "",
+            "updated_at": pr.get("updatedAt"),
+            "url": pr.get("url"),
+        })
+    out["pull_requests"] = sorted(prs, key=lambda p: p["number"])
+    if len(raw["prs"]) >= PR_LIMIT:
+        out["truncated"] = True
+    for issue in raw["issues"]:
+        entry = {"number": issue["number"], "title": issue.get("title") or "", "url": issue.get("url")}
+        if entry["title"].startswith(status_rules.DEFERRED_PREFIX):
+            out["deferred"].append(entry)
+        if status_rules.type_name(issue) == "Bug":
+            out["bugs"].append(entry)
+    out["deferred"].sort(key=lambda e: e["number"])
+    out["bugs"].sort(key=lambda e: e["number"])
+    return out
 
 
 # --- collisions --------------------------------------------------------------

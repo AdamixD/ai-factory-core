@@ -639,8 +639,9 @@ covers is a requirements change. The lean and full path rule (NFR-10) is unchang
 ## Dashboard contract (FR-33, FR-34, ADR-0062)
 `python3 scripts/factory_dashboard.py (--json | --output <file>) [--offline] [--root <dir>]
 [--mode local|snapshot]` (standard library and `gh`) writes `dashboard.json`, schema 1,
-described by `dashboard/dashboard.schema.json` (JSON Schema 2020-12, every object closed; a
-breaking change raises `schema`). It holds `status`, the `factory_status.py` document of the
+described by `dashboard/dashboard.schema.json` (JSON Schema 2020-12; every object is closed
+except `status`, whose own format and tests are those of `factory_status.py`, so the schema
+checks only its top-level keys; a breaking change raises `schema`). It holds `status`, the `factory_status.py` document of the
 same run, and reuses its parsing (`check_roadmap.py`, `check_review_record.py`); the stage and
 its list; every roadmap item with its horizon and the pull requests of its issue; the
 registers (FR and NFR, the ADRs with their frontmatter status, the CRs); every spec directory
@@ -655,7 +656,9 @@ artefacts, lean or full path), the open deferred-findings issues and the open bu
 union files), `same-item` (the same issue). `graph` holds typed nodes (`requirement`, `change`,
 `adr`, `item`, `spec`, `issue`, `pull-request`, `file`) and edges `cites` (IDs named in an
 ADR, a register row, a CR, a roadmap item, a spec's `spec.md` and `plan.md`, a pull request's
-title; only to existing nodes; `vault:ADR-…` is not this repository's), `after`, `issue`,
+title; only to existing nodes; `vault:ADR-…` is not this repository's; roadmap item IDs only
+from the roadmap, the registers and pull request titles, since ADRs and specs also use `E<n>`,
+`US-<nn>` and `T-<nn>` for other things), `after`, `issue`,
 `pull-request` (spec → the pull request that added it) and `file` (that pull request's files
 without `specs/`, union files, the roadmap and ADR files, which are nodes already); horizons
 come from the roadmap items (FR, NFR, ADR and CR inherit those of the items citing them; spec,
