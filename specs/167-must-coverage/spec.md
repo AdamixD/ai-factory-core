@@ -103,8 +103,9 @@ script would fail on core and on every product without them.
   `MUST` rule without a check named with its ID in a layer where it applies (core, common layer,
   each stack package), and on a check that names an unknown ID.
 - **FR-002**: evidence MUST be only a CI step `name:` in the layer's workflows or a test name
-  (Python `def test_…`/`class` without a skip decorator, the title of a TypeScript
-  `it`/`test`/`describe` call in code without `.skip`, `.todo` or `.fails`) in the layer's tests;
+  (Python `def test_…`/`class` without a skip decorator on it or an enclosing class, the title
+  of a TypeScript `it`/`test`/`describe` call in code without `.skip`, `.todo` or `.fails`) in
+  the layer's tests;
   comments, strings and skipped tests MUST NOT count.
 - **FR-003**: core `ci.yml` MUST run the script and its tests (step `MUST coverage`).
 - **FR-004**: `scripts/ci/check_commits.py` MUST check the pull request branch name

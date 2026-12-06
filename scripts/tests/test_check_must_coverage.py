@@ -139,6 +139,34 @@ class MustCoverage(unittest.TestCase):
                    "import unittest\n\n@unittest.skip('later')\ndef test_gr_log_001_entry_is_json():\n    pass\n")
         self.assertFails("GR-LOG-001 applies to layer api")
 
+    def test_python_skips_in_any_form_are_not_evidence(self) -> None:
+        for code in (
+            "import pytest\n\n@pytest.mark.skip(\n    reason='later',\n)\ndef test_gr_log_001_entry_is_json():\n    pass\n",
+            "import unittest\n\n@unittest.skip('later')\n# one day\ndef test_gr_log_001_entry_is_json():\n    pass\n",
+            "import unittest\n\n@unittest.skip('later')\nclass TestLogger(unittest.TestCase):\n    def test_gr_log_001_entry_is_json(self):\n        pass\n",
+            "def helper_gr_log_001():\n    pass\n",
+        ):
+            with self.subTest(code=code):
+                self.write("stacks/api/template/tests/test_logging.py", code)
+                self.assertFails("GR-LOG-001 applies to layer api")
+
+    def test_a_python_test_that_does_not_parse_fails(self) -> None:
+        self.write("stacks/api/template/tests/test_logging.py", "def test_gr_log_001(:\n")
+        self.assertFails("cannot parse the test file")
+
+    def test_only_is_a_live_test(self) -> None:
+        self.write("stacks/web/template/eslint.rules.test.ts", 'describe.only("GR-ERR-001: x", () => {});\n')
+        self.assertPasses()
+
+    def test_ignored_files_are_not_evidence_in_a_git_work_tree(self) -> None:
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.write(".gitignore", "stacks/web/template/local.test.ts\n")
+        self.write("stacks/web/template/eslint.rules.test.ts", 'it("an empty catch is an error", () => {});\n')
+        self.write("stacks/web/template/local.test.ts", 'it("GR-ERR-001: x", () => {});\n')
+        self.assertFails("GR-ERR-001 applies to layer web")
+        self.write(".gitignore", "")
+        self.assertPasses()
+
     def test_a_title_after_a_comment_with_a_url_is_evidence(self) -> None:
         self.write("stacks/web/template/eslint.rules.test.ts",
                    '// see https://eslint.org/docs/rules/no-empty\nit.concurrent("GR-ERR-001: http://x \\"quoted\\"", () => {});\n')

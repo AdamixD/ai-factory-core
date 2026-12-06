@@ -27,7 +27,9 @@ IDs, stack `react` proves GR-ERR-001 and GR-ERR-002 by ID, and constitution VI s
    Evidence: CI step names of the layer's workflows (for a package, the `managed:` entries copied
    to `.github/workflows/`) and test names of the layer's tests; never comments. TypeScript files
    pass through a small scanner that blanks comments and marks string literals, so only a call in
-   code counts; `.skip`, `.todo`, `.fails` and Python skip decorators do not. `--list` prints
+   code counts; `.skip`, `.todo`, `.fails` do not. Python test files are read with `ast`, so names
+   come only from definitions and a skip decorator on a test or an enclosing class (on one or
+   several lines) removes it. In a git work tree the files are the tracked and new unignored ones. `--list` prints
    the map (US-09 can reuse `coverage()` for "the checks that cite the ID").
 2. `scripts/tests/test_check_must_coverage.py`: fixture repositories (core, common, a UI and an API
    stack) and a run on core itself; skipped by the plain `unittest discover` without PyYAML,

@@ -498,8 +498,9 @@ reads each rule's scope: the policy's `scope:` and the rule's note
 | `<stack>` | its policy's file classes meet the stack's or the common layer's classes and the scopes select a product with this stack (`stack:<name>`, its `provides:`; `type:<name>` selects every stack) | step names of the workflows the stack manages; test names in `stacks/<stack>/template/` |
 
 A test name is a Python `def test…` or `class` with `gr_<dom>_<nnn>` in it (any case) and no
-skip decorator, or the title of a TypeScript `it`, `test` or `describe` call in code, without
-`.skip`, `.todo` or `.fails`. A comment, a docstring, a string or a skipped test is not
+skip decorator on it or an enclosing class (read with `ast`), or the title of a TypeScript `it`,
+`test` or `describe` call in code (`.only`, `.concurrent`, `.sequential` allowed), without
+`.skip`, `.todo` or `.fails`; ignored files are not read. A comment, a docstring, a string or a skipped test is not
 evidence, and the check should verify the effective tool configuration (for example
 `ESLint.calculateConfigForFile`, the ruff settings) or the behaviour. A check naming an ID that
 no policy defines fails. `--list` prints each layer, rule and the checks that cover it.

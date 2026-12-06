@@ -21,8 +21,10 @@ Evidence (ADR-0058): a check covers a rule when its name contains the ID –
   stack: the `managed:` entries of `stack.yaml` copied to `.github/workflows/`);
 - a test name in the layer's tests (core: `scripts/tests/`, `generator/tests/`; common layer and
   stack: `template/`): a Python `def test…` or `class` whose name holds `gr_<dom>_<nnn>`
-  (any case) and has no decorator with `skip`, or the title of a TypeScript `it`, `test` or
-  `describe` call in code (not in a comment or a string), without `.skip`, `.todo` or `.fails`.
+  (any case) when neither it nor an enclosing class has a decorator naming `skip` (read with
+  `ast`), or the title of a TypeScript `it`, `test` or `describe` call in code (not in a comment
+  or a string), optionally `.only`, `.concurrent` or `.sequential`, never `.skip`, `.todo` or
+  `.fails`. In a git work tree only tracked and new unignored files are read.
 Comments are never evidence. A check naming an ID no policy defines fails (a stale citation).
 
 Usage: uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python scripts/ci/check_must_coverage.py [--root DIR] [--list]
@@ -32,8 +34,11 @@ Exit code 0 = every MUST covered, 1 = problems, 2 = usage error.
 from __future__ import annotations
 
 import argparse
+import ast
 import re
+import subprocess
 import sys
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -48,10 +53,8 @@ from factory.scope import known_stacks, parse_scope  # noqa: E402
 PREFIX = "MUST coverage:"
 ID = re.compile(r"GR-[A-Z]{2,5}-\d{3}")
 PY_ID = re.compile(r"gr_([a-z]{2,5})_(\d{3})", re.IGNORECASE)
-PY_NAME = re.compile(r"^\s*(?:async\s+)?(?:def\s+(test\w*)|class\s+(\w+))")
-PY_DECORATOR = re.compile(r"^\s*@")
 TS_TITLE = re.compile(
-    r"(?<![\w.$])(?:it|test|describe)(?:\.(?:concurrent|sequential))*\s*\(\s*([\"'`])((?:\\.|(?!\1).)*)\1"
+    r"(?<![\w.$])(?:it|test|describe)(?:\.(?:only|concurrent|sequential))*\s*\(\s*([\"'`])((?:\\.|(?!\1).)*)\1"
 )
 TS_SUFFIXES = (".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx")
 WORKFLOWS = ".github/workflows/"
@@ -114,11 +117,20 @@ def applies(policy: Policy, scope: tuple[str, ...], layer: Layer, common: Layer)
 
 
 def files_under(root: Path, base: str, suffixes: tuple[str, ...], prefix: str = "") -> list[Path]:
+    """Files under `base`: in a git work tree the tracked and new unignored ones, else every file."""
     start = root / base
     if not start.is_dir():
         return []
+    listed = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard", "--", base],
+        capture_output=True, text=True,
+    )
+    if listed.returncode == 0 and (root / ".git").exists():
+        paths = [root / line for line in listed.stdout.splitlines()]
+    else:
+        paths = [p for p in start.rglob("*") if p.is_file()]
     return sorted(
-        p for p in start.rglob("*")
+        p for p in paths
         if p.is_file() and "node_modules" not in p.parts and p.name.startswith(prefix) and p.name.endswith(suffixes)
     )
 
@@ -198,24 +210,42 @@ def ts_code(text: str) -> tuple[str, set[int]]:
     return "".join(out), strings
 
 
-def test_checks(root: Path, layer: Layer) -> list[Check]:
+def skipped(node: ast.AST) -> bool:
+    return any("skip" in ast.unparse(d).lower() for d in getattr(node, "decorator_list", ()))
+
+
+def python_checks(layer: str, where: str, tree: ast.Module) -> list[Check]:
+    """Test functions and classes named with a rule ID, unless they or a class around them are skipped."""
+    checks: list[Check] = []
+
+    def visit(node: ast.AST, inside_skipped: bool) -> None:
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                off = inside_skipped or skipped(child)
+                is_test = isinstance(child, ast.ClassDef) or child.name.startswith("test")
+                ids = [f"GR-{d.upper()}-{n}" for d, n in PY_ID.findall(child.name)]
+                if ids and is_test and not off:
+                    checks.append(Check(layer, f"{where}:{child.lineno}", " ".join(ids) + f" ({child.name})"))
+                visit(child, off)
+
+    visit(tree, False)
+    return checks
+
+
+def test_checks(root: Path, layer: Layer, errors: list[str]) -> list[Check]:
     checks: list[Check] = []
     for path in layer.tests:
         where = path.relative_to(root)
         text = path.read_text(encoding="utf-8")
         if path.suffix == ".py":
-            decorators: list[str] = []
-            for number, line in enumerate(text.splitlines(), 1):
-                if PY_DECORATOR.match(line):
-                    decorators.append(line)
-                    continue
-                match = PY_NAME.match(line)
-                name = (match.group(1) or match.group(2)) if match else ""
-                ids = [f"GR-{d.upper()}-{n}" for d, n in PY_ID.findall(name)]
-                if ids and not any("skip" in d.lower() for d in decorators):
-                    checks.append(Check(layer.name, f"{where}:{number}", " ".join(ids) + f" ({name})"))
-                if line.strip():
-                    decorators = []
+            try:
+                with warnings.catch_warnings():  # a test file's own warnings (escapes) are not ours
+                    warnings.simplefilter("ignore")
+                    tree = ast.parse(text, filename=str(where))
+            except SyntaxError as exc:
+                errors.append(f"{where}:{exc.lineno}: cannot parse the test file: {exc.msg}")
+                continue
+            checks += python_checks(layer.name, str(where), tree)
             continue
         code, strings = ts_code(text)
         for match in TS_TITLE.finditer(code):
@@ -231,7 +261,7 @@ def coverage(root: Path) -> tuple[dict[tuple[str, str], list[Check]], list[str]]
     core, common, stacks = load_layers(root, errors)
     layers = [core, common, *stacks]
     names = known_stacks(root)
-    checks = [c for layer in layers for c in step_checks(root, layer, errors) + test_checks(root, layer)]
+    checks = [c for layer in layers for c in step_checks(root, layer, errors) + test_checks(root, layer, errors)]
     defined = {rule.id for policy in policies for rule in policy.rules}
     for check in checks:
         for unknown in sorted(set(ID.findall(check.name)) - defined):
