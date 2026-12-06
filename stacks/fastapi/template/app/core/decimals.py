@@ -3,12 +3,16 @@
 The canon declares such a value as `type: string` with a `pattern`; the backend uses a named
 type per kind of value, which accepts only strings, holds a `Decimal`, serialises back to a
 string and forces its JSON Schema to the canon's (ADR-0050). Input from JSON must be a string;
-a `Decimal` from the application's own models is accepted:
+a `Decimal` from the application's own models is accepted. `Percent3` is the named type of a
+percent from 0 to 100 with at most three decimals; another precision declares its own type the
+same way:
 
-    Share = Annotated[Decimal, DecimalString(r"^(100(\\.0{1,3})?|[0-9]{1,2}(\\.[0-9]{1,3})?)$")]
+    from app.core.decimals import Percent3
 
     class Item(BaseModel):
-        share: Share
+        share: Percent3
+
+    Amount = Annotated[Decimal, DecimalString(r"^[0-9]{1,10}(\\.[0-9]{1,2})?$")]
 """
 
 from __future__ import annotations
@@ -16,7 +20,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Annotated, Any
 
 from pydantic import GetCoreSchemaHandler, GetJsonSchemaHandler
 from pydantic.json_schema import JsonSchemaValue
@@ -63,3 +67,10 @@ class DecimalString:
         self, schema: CoreSchema, handler: GetJsonSchemaHandler
     ) -> JsonSchemaValue:
         return {"type": "string", "pattern": self.pattern, "format": "decimal"}
+
+
+PERCENT3_PATTERN = r"^(100(\.0{1,3})?|[0-9]{1,2}(\.[0-9]{1,3})?)$"
+"""A percent from 0 to 100 with at most three decimals, as a string ("12.345", "100")."""
+
+Percent3 = Annotated[Decimal, DecimalString(PERCENT3_PATTERN)]
+"""`Percent3` in a schema; its canon is `type: string` with `PERCENT3_PATTERN` (ADR-0051)."""

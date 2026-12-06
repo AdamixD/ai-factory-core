@@ -32,6 +32,7 @@ BASE = {
     "app/items/service.py": "from app.items import repository\n",
     "app/items/repository.py": "from app.core import db\n",
     "app/items/models.py": "from app.core import db\n",
+    "app/invariants.py": "\n",  # the registry, empty as in the template
 }
 
 
@@ -69,3 +70,18 @@ def test_driver_outside_core_db_fails(tmp_path: Path) -> None:
     result = lint(tmp_path, BASE | {"app/items/repository.py": "import pg8000\n"})
     assert result.returncode != 0
     assert "database driver" in result.stdout, result.stdout
+
+
+def test_invariant_registry_importing_a_service_fails(tmp_path: Path) -> None:
+    result = lint(tmp_path, BASE | {"app/invariants.py": "from app.items import service\n"})
+    assert result.returncode != 0
+    assert "invariant registry" in result.stdout, result.stdout
+
+
+def test_invariant_registry_importing_a_schema_passes(tmp_path: Path) -> None:
+    files = BASE | {
+        "app/items/schemas.py": "import decimal\n",
+        "app/invariants.py": "from app.items import schemas\n",
+    }
+    result = lint(tmp_path, files)
+    assert result.returncode == 0, result.stdout

@@ -30,9 +30,10 @@ smoke:
 backend-contract:
   must-checks: {file: template/tests/rules/README.md, step: uv run pytest}
   contract-gates: {file: template/scripts/gates.py, step: uv run python -m scripts.gates all}
-  vectors: {pending: "#196"}
+  vectors: {file: template/tests/vectors.py, step: uv run pytest}
   schema-comparison: {file: template/scripts/schema_compare.py, step: uv run python -m scripts.db_checks}
   log-format: {file: template/tests/rules/test_logging_rules.py, step: uv run pytest}
   upstream-factory: {file: template/app/core/upstream.py, step: uv run pytest}
   auth-extension-point: {file: template/app/core/auth.py, step: uv run pytest}
   compose-db: {file: managed/compose.yaml, step: docker compose -f compose.yaml up -d --wait db}
+  api-paths: {file: template/app/main.py, step: uv run pytest}   # dev-port 8000; /v1 and /health (tests/test_app.py)
