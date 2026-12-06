@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import subprocess
 import tempfile
+from dataclasses import replace
 from pathlib import Path
+from unittest import mock
 
 from factory import build, compare, evidence, index, sync
 from factory.init import layer_files
@@ -162,8 +164,17 @@ class Index(RepoCase):
         self.profile("kind: core\nstacks: []\n")
         self.assertEqual(self.render(), {})
 
-    def test_output_is_deterministic(self) -> None:
-        self.assertEqual(self.render(), self.render())
+    def test_output_does_not_depend_on_listing_order(self) -> None:
+        """Policies, rules and directory listings in reverse order give the same bytes (review R1-6)."""
+        expected = self.render()
+        policies, _ = load_policies(self.root)
+        profile, _ = load_profile(self.root, self.product)
+        reversed_policies = [replace(p, rules=p.rules[::-1]) for p in profile.policies(policies)][::-1]
+        rglob = Path.rglob
+        with mock.patch.object(Path, "rglob", lambda self, pattern: iter(sorted(rglob(self, pattern), reverse=True))):
+            out, errors = index.render(self.root, reversed_policies, profile)
+        self.assertEqual(errors, [])
+        self.assertEqual(out, expected)
 
     def test_sync_writes_and_removes_orphans(self) -> None:
         self.assertEqual(sync(self.root, self.product).errors, [])
