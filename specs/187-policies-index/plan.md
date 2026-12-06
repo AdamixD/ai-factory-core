@@ -28,7 +28,9 @@ point the standards axis at the index (ADR-0058).
    `kind: product` profile, `{}` otherwise:
    - checks of the common layer and each selected stack: steps of their `managed:` entries whose
      target is under `.github/workflows/` (product path = the entry's target), tests of
-     `stacks/<name>/template` (product path = `<directory>/<rel>`, common: `<rel>`);
+     `stacks/<name>/template` listed as init copies them (`layer_files`, not the git listing of
+     CI `MUST coverage`; review round 1) (product path = `<directory>/<rel>`, common: `<rel>`);
+     an unreadable workflow or test of core is a sync error;
    - `.factory/policies.md`: a generated header, per policy `## <domain>` with its source
      (`policies/<domain>/POLICY.md` version), where it applies (always / file classes) and its
      artefacts; per rule `### <ID>` with level, sentence, rationale and `Checks:` (each check's

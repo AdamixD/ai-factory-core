@@ -89,8 +89,11 @@ checks without `policies/` from core.
   policy whose file classes match no file of the product is left out, as the targets leave it out
   (`Profile.paths` empty).
 - **FR-002**: A check MUST be found with the same evidence rules as CI `MUST coverage` (one shared
-  implementation): a CI step `name:` in a managed workflow of the common layer or a selected
-  stack, or a test name in their templates; listed with its name and its path in the product.
+  implementation of the finders): a CI step `name:` in a managed workflow of the common layer or a
+  selected stack, or a test name in their templates; listed with its name and its path in the
+  product. The index reads the template files init copies (independent of the core checkout's git
+  state), while CI `MUST coverage` reads the tracked and new unignored files of its work tree; in
+  a clean checkout of core both find the same checks.
 - **FR-003**: The files beside a policy's `POLICY.md` MUST be written to
   `.factory/policies/<domain>/` when the product receives a rule of that policy; sync MUST own
   these files and the index (written, compared by `--check`, orphans removed).
