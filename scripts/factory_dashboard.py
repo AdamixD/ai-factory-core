@@ -660,11 +660,19 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*args, **kwargs)
 
     def do_GET(self) -> None:  # noqa: N802 (http.server's name)
+        # Only this machine's own names: a page elsewhere that rebinds its DNS name to 127.0.0.1
+        # must not read the document (local branch state, GitHub data read with the user's gh).
+        port = self.server.server_address[1]
+        if self.headers.get("Host", "") not in (f"127.0.0.1:{port}", f"localhost:{port}"):
+            self.send_error(HTTPStatus.FORBIDDEN, "factory dashboard answers only http://127.0.0.1 and http://localhost")
+            return
         if self.path.split("?", 1)[0] in ("/dashboard.json", "/./dashboard.json"):
             try:
                 body = self.local.document()
-            except Exception as error:  # the page shows it and retries; the server keeps running
-                self.send_error(HTTPStatus.INTERNAL_SERVER_ERROR, f"dashboard.json: {error}")
+            except Exception as error:  # the page shows the failure and retries; the server keeps running
+                print(f"factory dashboard: dashboard.json could not be built: {error!r}", file=sys.stderr, flush=True)
+                self.send_error(HTTPStatus.INTERNAL_SERVER_ERROR, "dashboard.json could not be built",
+                                "The terminal running factory dashboard shows why.")
                 return
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -677,7 +685,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def end_headers(self) -> None:
         self.send_header("X-Content-Type-Options", "nosniff")
-        if not self.path.startswith("/assets/"):  # assets carry a hash; the page must not be stale after a build
+        if not self.path.startswith(("/assets/", "/dashboard.json")):  # assets carry a hash; pages must not be stale
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 

@@ -37,6 +37,8 @@ jobs:
         working-directory: dashboard
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: dashboard/.nvmrc
@@ -123,11 +125,11 @@ jobs:
         with:
           ref: ${{ github.event_name != 'pull_request' && 'develop' || '' }}
           fetch-depth: 0   # the history and the tags: merged changes, the release, spec pull requests
+          persist-credentials: false
       - name: Build dashboard.json (GitHub unavailable is data, not a failure; FR-22)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git fetch --quiet origin develop || true
           python3 scripts/factory_dashboard.py --mode snapshot --output dashboard/public/dashboard.json
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:

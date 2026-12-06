@@ -562,7 +562,6 @@ class LocalMode(Base):
                 self.assertEqual(response.headers["Cache-Control"], "no-cache")
             with urllib.request.urlopen(f"{base}/dashboard.json") as response:
                 first = json.loads(response.read())
-                self.assertIn("no-store", response.headers.get_all("Cache-Control"))
             self.assertEqual(problems(first, SCHEMA), [])
             self.assertEqual(first["generated"]["mode"], "local")
             self.write("README.md", "changed\n")
@@ -573,6 +572,25 @@ class LocalMode(Base):
             with self.assertRaises(urllib.error.HTTPError) as caught:
                 urllib.request.urlopen(f"{base}/../../etc/passwd")
             self.assertEqual(caught.exception.code, 404)
+            # another host name (DNS rebinding) is refused
+            request = urllib.request.Request(f"{base}/dashboard.json", headers={"Host": "attacker.example:80"})
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                urllib.request.urlopen(request)
+            self.assertEqual(caught.exception.code, 403)
+            with urllib.request.urlopen(f"http://localhost:{started[0].server_address[1]}/dashboard.json") as response:
+                self.assertEqual(response.status, 200)
+            # a failing build answers 500 with a fixed reason and keeps serving
+            original = factory_dashboard.build
+            factory_dashboard.build = lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("broken – en dash\nnewline"))
+            try:
+                with self.assertRaises(urllib.error.HTTPError) as caught:
+                    urllib.request.urlopen(f"{base}/dashboard.json")
+                self.assertEqual((caught.exception.code, caught.exception.reason), (500, "dashboard.json could not be built"))
+            finally:
+                factory_dashboard.build = original
+            with urllib.request.urlopen(f"{base}/dashboard.json") as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.headers.get_all("Cache-Control"), ["no-store"])
         finally:
             if started:
                 started[0].shutdown()
