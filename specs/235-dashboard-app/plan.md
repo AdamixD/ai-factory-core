@@ -77,6 +77,11 @@ runtime dependency; Python 3.11+ standard library for the server. Cytoscape.js c
    (checks), `docs/runbooks/visual-baselines.md` (the dashboard's baselines), roadmap US-21 in
    progress.
 
+10. **App shell without an account** (review round 1, R1-6; the maintainer chose to fix the
+    block here, 2026-12-06): `account` of the app-shell block becomes optional and the sidebar
+    footer is left out without it; products and the template still pass one, so nothing changes
+    for them (template smoke).
+
 ## Risks
 
 - A catalogue change can break the dashboard's baselines: the `Dashboard app` job shows it on the
