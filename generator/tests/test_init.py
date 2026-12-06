@@ -240,6 +240,15 @@ class Glue(InitCase):
                 self.assertEqual(self.run_init(*stacks, target=target), [])
                 self.assertFalse((target / "compose.yaml").exists())
 
+    def test_values_come_from_one_package(self) -> None:
+        # two packages provide ui: directory and dev-port both come from the first (spec 193 R1-3)
+        self.write("stacks/ui2/stack.yaml", "schema: 1\ndirectory: app\nprovides: [ui]\ndev-port: 3000\n")
+        self.write("stacks/ui2/sections/tech.md", "Second UI.\n")
+        self.write("stacks/ui2/sections/structure.md", "Second UI layout.\n")
+        self.write("stacks/ui/stack.yaml", "schema: 1\ndirectory: web\nprovides: [ui]\n")
+        errors = self.run_init("ui", "ui2", "be")
+        self.assertTrue(any("{{ui.dev-port}} is not declared" in e for e in errors), errors)
+
     def test_undeclared_value_is_refused(self) -> None:
         self.write("stacks/be/stack.yaml", "schema: 1\ndirectory: api\nprovides: [api]\n")
         errors = self.run_init("ui", "be")

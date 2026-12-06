@@ -26,11 +26,11 @@ class PocReadinessTexts(unittest.TestCase):
         self.assertNotIn("A review covers HEAD when its last round's SHA is HEAD", body)
 
     def test_core_adr_numbers_not_vault_numbers(self) -> None:  # US4/2, FR-008
-        self.assertIn("none | web (ai-factory-core ADR-0011)", text("stacks/common/template/.factory/factory.yaml"))
+        # the profile's `ui` went with core ADR-0047 (spec 193); products cite it with the core prefix
+        self.assertIn("follows from what they provide (ai-factory-core ADR-0047)", text("stacks/common/template/.factory/factory.yaml"))
         profile = text(".factory/factory.yaml")
-        self.assertIn("none | web (ADR-0011)", profile)
         self.assertIn("from HEAD (ADR-0014)", profile)
-        self.assertIn("user interface of the product (ADR-0011)", text("generator/factory_init.py"))
+        self.assertIn("--ui is gone (ADR-0047)", text("generator/factory_init.py"))
         self.assertIn("Document ID checks (ai-factory-core ADR-0007)", text("scripts/ci/check_doc_ids.py"))
 
     def test_adr_notes_name_the_later_decisions(self) -> None:  # US4/3, FR-009

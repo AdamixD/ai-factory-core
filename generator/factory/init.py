@@ -270,13 +270,16 @@ def add_sections(core: Path, stacks: list[tuple[str, str, StackOptions]], result
 
 
 def glue_values(stacks: list[tuple[str, str, StackOptions]]) -> dict[str, dict[str, str]]:
-    """Values a glue file may use, by capability: the providing package's `directory` and `dev-port`."""
+    """Values a glue file may use, by capability: the `directory` and `dev-port` of the first package
+    (in profile order) that provides it, both from that one package."""
     values: dict[str, dict[str, str]] = {}
     for _, directory, options in stacks:
         for cap in options.provides:
-            entry = values.setdefault(cap, {"directory": directory})
+            if cap in values:
+                continue
+            values[cap] = {"directory": directory}
             if options.dev_port is not None:
-                entry["dev-port"] = str(options.dev_port)
+                values[cap]["dev-port"] = str(options.dev_port)
     return values
 
 
