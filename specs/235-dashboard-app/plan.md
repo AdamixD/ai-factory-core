@@ -69,7 +69,7 @@ runtime dependency; Python 3.11+ standard library for the server. Cytoscape.js c
    `scripts/tests/test_playwright_pins.py` covers the dashboard's pins and workflow.
 8. **Tests.** Vitest: domain rules, loading and schema, the five views on the fixture, refresh
    with fake timers, the language switch; `contract.rules.test.ts` (the fixture against the
-   schema, a broken document fails); Playwright: seventeen states in light and dark mode. The fixture
+   schema, a broken document fails); Playwright: twenty states in light and dark mode. The fixture
    `src/test/dashboard.fixture.json` is built by `scripts/factory_dashboard.py` on the synthetic
    repository of `scripts/tests/test_factory_dashboard.py`. Python: the local mode's tests in the
    same file.

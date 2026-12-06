@@ -697,7 +697,7 @@ regression test (red first) onto the standard spec template; a behaviour no FR
 covers is a requirements change. The lean and full path rule (NFR-10) is unchanged.
 
 ## Dashboard contract (FR-33, FR-34, ADR-0062)
-`python3 scripts/factory_dashboard.py (--json | --output <file>) [--offline] [--root <dir>]
+`python3 scripts/factory_dashboard.py [--json | --output <file>] [--offline] [--root <dir>]
 [--mode local|snapshot]` (standard library and `gh`; without `--json` and `--output` it is the
 local mode, below) writes `dashboard.json`, schema 1,
 described by `dashboard/dashboard.schema.json` (JSON Schema 2020-12; every object is closed
@@ -748,8 +748,15 @@ nothing moves).
 standard-library server on 127.0.0.1 (`--port`, default 8765) serves the built application
 (`--app`, default `dashboard/dist`) and builds `dashboard.json` on every request, GitHub through
 one 60 s cache; without a built application it exits 2 and prints
-`npm --prefix dashboard ci && npm --prefix dashboard run build`. Products receive a prebuilt
-bundle with US-17.
+`npm --prefix dashboard ci && npm --prefix dashboard run build`. It answers only the host names
+`127.0.0.1:<port>` and `localhost:<port>` (403 otherwise, so a page elsewhere cannot read the
+document through DNS rebinding); a failed build answers 500 and prints why in the terminal.
+Products receive a prebuilt bundle with US-17. The tooling copied from `stacks/react/template`
+(ESLint configuration, `e2e/state.ts`, the bundle, licence and screenshot scripts; Playwright and
+the baselines script differ only in the web server and the container mount) is held equal to
+the template by `scripts/tests/test_dashboard_tooling.py`, so the template's rule tests cover
+the dashboard: after a change of the template, copy the files again. The same test holds the
+Pages rules of the workflow below.
 
 `.github/workflows/dashboard.yml`, the dashboard's own workflow: `Dashboard app` (pull requests
 and on demand) runs lint, typecheck, Vitest, the build and the end-to-end tests with axe and the
