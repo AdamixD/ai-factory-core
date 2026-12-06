@@ -20,11 +20,11 @@ ai-factory-core/
 │   │                        + af-* generated from skills/
 │   └── agents/af-*.md       generated from agents/ (ADR-0029)
 ├── .github/
-│   ├── workflows/ci.yml     CI: document IDs, roadmap, secrets, Spec Kit drift, base
-│   │                        is current, commit messages, spec artefacts, generated
+│   ├── workflows/ci.yml     CI: CI scope, document IDs, roadmap, secrets, Spec Kit drift,
+│   │                        base is current, commit messages, spec artefacts, generated
 │   │                        files, sources, data model, init smoke, template smoke,
-│   │                        shell scripts
-│   ├── workflows/review.yml review record and the review comment (ADR-0041)
+│   │                        shell scripts; nightly full run on develop (ADR-0061)
+│   ├── workflows/review.yml review record and the review comment (ADR-0041, ADR-0061 rule 6)
 │   ├── pull_request_template.md  record sections of a lean change (ADR-0019)
 │   ├── ISSUE_TEMPLATE/      issue forms User Story, Bug, Task; no blank issues
 │   │                        (ADR-0040, ADR-0043)
@@ -57,7 +57,8 @@ ai-factory-core/
 │   ├── tests/               tests of scripts, hooks and the local update
 │   └── ci/                  CI checks (`check_sources.py`, `check_roadmap.py`, `check_contract.py`,
 │                            `check_vectors.py`, `check_review_record.py`, `check_env_files.py`,
-│                            `scan_secrets.sh` and others also run in products)
+│                            `scan_secrets.sh` and others also run in products; `ci_scope.py`:
+│                            the skip rules and path lists of ADR-0061)
 ├── skills/                  source of skills (now: af-factory, af-triage, af-merge, af-grilling, af-requirements,
 │                            af-adr, af-handoff, af-code-review, af-pr, af-roadmap; for products af-intake,
 │                            af-prototype, af-ui, af-derive-model); `metadata.scope`
@@ -85,7 +86,8 @@ ai-factory-core/
 │   └── react/               stack `react` (ADR-0024): stack.yaml (`directory: web`, `ui`,
 │       ├── sections/        `file-classes`, `managed`, `smoke`); tech.md and structure.md
 │       │                    appended to the product's docs/
-│       ├── managed/ci.yml   product workflow `.github/workflows/react.yml`
+│       ├── managed/ci.yml   product workflow `.github/workflows/react.yml` (CI scope,
+│       │                    Catalogue, Web; ADR-0061 rule 3)
 │       ├── catalogue/       UI catalogue owned by core (ADR-0031, ADR-0036): registry.json,
 │       │                    ui/, blocks/, styles/, patches/ (motion), postprocess.py,
 │       │                    README.md (authoring procedure)

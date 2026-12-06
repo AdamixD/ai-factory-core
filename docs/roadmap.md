@@ -38,8 +38,8 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | US-15 | Authentication and authorisation on OIDC, split into parts at its start (ADR-0045, ADR-0049) | – | US-04 | planned | #201 | vault: F2.7 |
 | T-07 | Decide CI hosting and cost for private repositories: ADR-0061, ADR-0062 and FR-33, FR-34 replacing FR-08, FR-09 | – | – | done | #135 | grilling of #135 and #200 2026-12-06; vault: F2.8 |
 | T-18 | Accept ADR-0061, ADR-0062 and FR-33, FR-34 | FR-33, FR-34 | T-07 | in-progress | #221 | – |
-| T-08 | Implement the CI hosting decision: the skip rules and slimmer CI in core and in the managed product workflows (ADR-0061); the runner only when a repository turns private | – | T-07 | ready | #202 | vault: F2.13 |
-| T-09 | Skip the end-to-end work of the `react` Web job for documentation-only changes (ADR-0061 rule 3) | – | – | ready | #164 | vault: F2.13 |
+| T-08 | Implement the CI hosting decision: the skip rules and slimmer CI in core and in the managed product workflows (ADR-0061); the runner only when a repository turns private | – | T-07 | in-progress | #202 | vault: F2.13 |
+| T-09 | Skip the end-to-end work of the `react` Web job for documentation-only changes (ADR-0061 rule 3) | – | – | in-progress | #164 | vault: F2.13 |
 | T-10 | Bootstrap runbook: repository visibility per ADR-0046 | – | – | ready | #127 | – |
 | T-11 | Process fixes from the PoC-readiness review: one module of process rules, `hotfix/` in the train, sync branch name, ADR and FR hygiene | – | – | ready | #203 | vault: F1.20 |
 | T-12 | Release `v0.2.0` | – | US-02, US-03, T-04, US-04, US-05, US-06, US-07, US-08, US-09, T-03, T-05, US-10, US-12, US-13, US-14, US-15, US-16, T-07, T-08, T-11, T-18 | planned | #204 | vault: F2.11 |
