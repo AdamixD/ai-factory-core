@@ -62,7 +62,9 @@ class Index(RepoCase):
         policies, errors = load_policies(self.root)
         profile, found = load_profile(self.root, self.product)
         self.assertEqual(errors + found, [])
-        return index.render(self.root, profile.policies(policies), profile)
+        out, errors = index.render(self.root, profile.policies(policies), profile)
+        self.assertEqual(errors, [])
+        return out
 
     def text(self) -> str:
         return self.render()[index.INDEX].decode()
@@ -131,6 +133,17 @@ class Index(RepoCase):
         self.assertEqual(evidence.test_file_checks("py", path, "py/tests/test_bad.py", errors), [])
         self.assertEqual(len(errors), 1)
         self.assertTrue(errors[0].startswith("py/tests/test_bad.py: cannot read the test file: "), errors)
+
+    def test_broken_check_source_fails_the_sync(self) -> None:
+        """An unreadable workflow or test of core is an error, never "review only" (review R1-2)."""
+        sync(self.root, self.product)
+        before = (self.product / index.INDEX).read_bytes()
+        self.write("stacks/common/managed/ci.yml", "jobs: [unclosed\n")
+        self.write("stacks/py/template/tests/test_broken.py", "def test_gr_log_001(:\n")
+        result = sync(self.root, self.product)
+        self.assertTrue(any(e.startswith("policies index: stacks/common/managed/ci.yml: cannot read the workflow") for e in result.errors), result.errors)
+        self.assertTrue(any(e.startswith("policies index: stacks/py/template/tests/test_broken.py:1: cannot parse") for e in result.errors), result.errors)
+        self.assertEqual((self.product / index.INDEX).read_bytes(), before)
 
     def test_core_gets_nothing(self) -> None:
         self.profile("kind: core\nstacks: []\n")

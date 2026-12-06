@@ -117,7 +117,9 @@ def build(root: Path, target: Path | None = None) -> tuple[dict[str, bytes], set
         expected[PROFILE.as_posix()] = migrated
     existing: set[str] = set()
     applicable = profile.policies(policies)  # per-rule scope, shared by all targets (ADR-0058)
-    expected.update(index.render(root, applicable, profile))  # products only (ADR-0058)
+    rendered, found = index.render(root, applicable, profile)  # products only (ADR-0058)
+    expected.update(rendered)
+    errors += found
     existing |= index.existing(target)
     for tool in targets():
         expected.update(tool.render(applicable, profile, skills, agents))

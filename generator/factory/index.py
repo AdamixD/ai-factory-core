@@ -35,25 +35,36 @@ HEADER = """\
 """
 
 
-def layer_checks(core: Path, profile: Profile) -> list[Check]:
-    """Checks of the common layer and each selected stack, at their paths in the product."""
+def layer_checks(core: Path, profile: Profile, errors: list[str]) -> list[Check]:
+    """Checks of the common layer and each selected stack, at their paths in the product.
+
+    An unreadable workflow or test of core is an error of the product's sync: without it the
+    index would list the rule as review only. Errors of `stack.yaml` itself are reported by
+    the profile (sync) or by init.
+    """
     checks: list[Check] = []
-    ignored: list[str] = []  # unreadable workflows and tests are reported by CI `MUST coverage`
+    reported: list[str] = []  # stack.yaml problems, reported elsewhere
     for name in (COMMON, *profile.stacks):
         common = name == COMMON
         path = STACKS / name / "stack.yaml"
-        spec = load_stack(core, name, ignored, common=common)
+        spec = load_stack(core, name, reported, common=common)
         if spec is None:
             continue
-        options = stack_options(spec, path, ignored, common=common)
+        options = stack_options(spec, path, reported, common=common)
+        found: list[str] = []
         for entry in options.managed:
             if entry.target.startswith(WORKFLOWS) and (core / entry.source).is_file():
-                checks += workflow_checks(name, core / entry.source, entry.target, ignored)
+                problems: list[str] = []  # reported at the product path; shown at core's
+                checks += workflow_checks(name, core / entry.source, entry.target, problems)
+                found += [e.replace(entry.target, entry.source, 1) for e in problems]
         template = STACKS / name / "template"
         prefix = "" if common else f"{spec['directory']}/"
         for file in test_files(core, template.as_posix()):
             rel = file.relative_to(core / template).as_posix()
-            checks += test_file_checks(name, file, f"{prefix}{rel}", ignored)
+            problems = []
+            checks += test_file_checks(name, file, f"{prefix}{rel}", problems)
+            found += [e.replace(f"{prefix}{rel}", f"{template.as_posix()}/{rel}", 1) for e in problems]
+        errors += [f"policies index: {e}" for e in found]
     return checks
 
 
@@ -93,11 +104,12 @@ def render_policy(policy: Policy, files: list[str], checks: list[Check]) -> list
     return lines
 
 
-def render(core: Path, policies: list[Policy], profile: Profile) -> dict[str, bytes]:
-    """The index and the artefacts of the policies that apply; nothing for a non-product profile."""
+def render(core: Path, policies: list[Policy], profile: Profile) -> tuple[dict[str, bytes], list[str]]:
+    """The index and the artefacts of the policies that apply, and errors; nothing for a non-product profile."""
     if profile.kind != "product":
-        return {}
-    checks = layer_checks(core, profile)
+        return {}, []
+    errors: list[str] = []
+    checks = layer_checks(core, profile, errors)
     out: dict[str, bytes] = {}
     lines = [HEADER.rstrip("\n")]
     for policy in sorted(policies, key=lambda p: p.domain):
@@ -109,7 +121,7 @@ def render(core: Path, policies: list[Policy], profile: Profile) -> dict[str, by
             out[f"{ARTEFACTS}/{policy.domain}/{rel}"] = path.read_bytes()
         lines += [""] + render_policy(policy, list(files), checks)
     out[INDEX] = ("\n".join(lines) + "\n").encode("utf-8")
-    return dict(sorted(out.items()))
+    return dict(sorted(out.items())), errors
 
 
 def existing(target: Path) -> set[str]:
