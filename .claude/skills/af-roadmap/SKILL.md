@@ -35,7 +35,8 @@ applies as written.
 - **One epic per stage**: Now holds the current stage's epic and its items; the next
   stage's epic and its items stand in Next, later stages' epics in Later.
 - **Notes** may carry a trace `vault: F<n>.<m>` to the maintainer's design vault;
-  core never reads the vault, and the trace is never a state.
+  core never reads the vault, and the trace is never a state nor an item's
+  context (step 3).
 - Deferred review findings block a core stage move as a product's (gate
   `deferred-findings`, step 2; core ADR-0054, core ADR-0059).
 
@@ -77,8 +78,23 @@ applies as written.
    - **States from evidence**: an item whose pull request merged into `develop`
      (`gh pr list --state merged`, `git log origin/develop`) is `done`; one with an
      open branch or pull request is `in-progress`; a `planned` item whose `after:`
-     items are all `done` and that has no open question becomes `ready`. The
-     current epic's state follows its items (the reference's table).
+     items are all `done`, that has no open question and whose context is in the
+     repository becomes `ready`. The current epic's state follows its items (the
+     reference's table).
+   - **Context in the repository** (core ADR-0044): a contributor who sees only
+     the repository must be able to start a `ready` item. With an issue, its body
+     (`gh issue view <n> --json body`) carries the sections of the reference's
+     issue layout, each with content; without one, its row cites the context: an
+     FR row (and its sources), an ADR, a spec or a file in `docs/`. A reference
+     outside the repository – a `vault:` trace, a URL, a conversation – is never
+     context. When it is missing, keep the item `planned`, name what is missing
+     (what, why, scope, decisions, open questions) and propose in step 4 an issue
+     that carries it. An item already `ready` whose issue lacks sections stays
+     `ready`: name the missing sections and propose in step 4 to add them, or, when
+     the repository holds nothing to write them from, to set the item back to
+     `planned` with the missing context in Notes. Without `gh`, promote only items
+     whose row cites context and say which issues were not read. CI `Roadmap`
+     fails on a `ready` row without an issue that cites no context.
    - **Epics**: Now starts with the current epic's row. When it is `done` and the
      gate passes, move its row and its items unchanged to Done, and move the next
      epic from Next into Now with its items: user stories for new behaviour,
@@ -94,9 +110,13 @@ applies as written.
    Done when `python3 scripts/ci/check_roadmap.py` prints `[ok] Roadmap` and
    `python3 scripts/ci/check_doc_ids.py` passes.
 4. **Propose issues** in one proposal: the current epic's issue when it has none,
-   and the nearest `ready` items without one, at most three. For each, the title
-   `<ID> <item>`, the type (Epic, User Story for `US-`, Task for `T-`) and a body
-   with the FR, `after:` and a link to `docs/roadmap.md`. Ask the maintainer once;
+   and the nearest items without one that are `ready` or held back in step 3 for
+   missing context, at most three; and the sections to add to `ready` items'
+   issues that lack them (`gh issue edit <n> --body-file …`). For each new issue,
+   the title `<ID> <item>`, the type (Epic, User Story for `US-`, Task for `T-`)
+   and a body in the reference's issue layout, written from the repository and the
+   maintainer's answers; what neither holds goes under Open questions, and an item
+   with open questions stays `planned` until they are settled. Ask the maintainer once;
    on a yes, create the epic's issue first, then each item's:
    ```bash
    gh issue create --type Epic --title "E2 P2 acceptance of prototype v1" --body …

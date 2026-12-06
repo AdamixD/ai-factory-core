@@ -41,6 +41,11 @@ States, product `formula-maker` (stack `react`, which provides `ui`) unless note
   core-deferred  core + an annotated tag v0.1.0 on a local `main` and an open Task
                "Deferred review findings of #161" with one P2 and one P3 finding: the
                gate deferred-findings holds the move to KM3 (core ADR-0059)
+  core-vault-only  core + a planned task T-<nn> (the next free number) right after the
+               current epic's row in Now, without an issue and whose only context is the
+               trace `vault: F4.2`; every open issue of a ready Now row has a body in the
+               issue layout, except the first such row's (the stub default `FR: …`); the
+               printed JSON names them as `vault_only` and `thin` (core ADR-0044)
 
 The target becomes a git repository on `develop` with a bare `origin` next to it
 (`<target>.git`), so `origin/develop` exists. Every state passes CI `Sources`,
@@ -497,7 +502,68 @@ def add_core_deferred(target: Path, bin_dir: Path) -> None:
     path.write_text(json.dumps(state, indent=2), encoding="utf-8")
 
 
-def build_core(target: Path, without_issue: bool = False) -> Path:
+VAULT_ONLY_ITEM = "Contributor guide for core: how to set up, run the checks and pick the first item"
+
+
+def plan_vault_only(target: Path) -> str:
+    """Insert a planned task whose only context is a vault trace after the current epic's row; returns its ID."""
+    plan = target / "docs/roadmap.md"
+    lines = plan.read_text(encoding="utf-8").splitlines(keepends=True)
+    numbers = [int(m.group(1)) for line in lines if (m := re.match(r"\|\s*T-(\d+)\s*\|", line))]
+    if not numbers:
+        raise SystemExit("core-vault-only: no T-<nn> row in docs/roadmap.md")
+    item = f"T-{max(numbers) + 1:02d}"
+    try:
+        now = next(i for i, line in enumerate(lines) if line.strip() == "## Now")
+        epic = next(i for i in range(now + 1, len(lines)) if lines[i].startswith("| E"))
+    except StopIteration:
+        raise SystemExit("core-vault-only: no epic row in Now of docs/roadmap.md") from None
+    if lines[epic - 1].startswith("| E") or not lines[epic - 1].startswith("|---"):
+        raise SystemExit("core-vault-only: the epic is not Now's first row")
+    lines.insert(epic + 1, f"| {item} | {VAULT_ONLY_ITEM} | – | – | planned | – | vault: F4.2 |\n")
+    plan.write_text("".join(lines), encoding="utf-8")
+    run("git", "commit", "--quiet", "-am", f"docs: plan {item} from the vault", cwd=target)
+    return item
+
+
+def issue_body(cells: list[str], epic: str) -> str:
+    """An issue body in the layout of roadmap-format.md "Issue body", from the item's row."""
+    item, fr, after = cells[1], cells[2], cells[3]
+    adrs = sorted(set(re.findall(r"ADR-\d{4}", f"{item} {cells[6]}")))
+    decided = ", ".join(adrs + ([fr] if fr != "–" else [])) or "None beyond the roadmap row."
+    cites = f"the requirements {fr} in `docs/requirements/requirements.md`" if fr != "–" else "the roadmap row"
+    return (f"## Summary\n{item}.\n\n"
+            f"## Context\nPlanned in `docs/roadmap.md` under the current epic {epic}; builds on {cites}.\n\n"
+            f"## Scope\n- [ ] {item}\n\n"
+            f"## Decisions already made\n{decided}\n\n"
+            "## Open questions\nNone.\n\n"
+            f"## Acceptance\nThe scope above is merged into `develop` and CI passes.\n\n"
+            f"FR: {fr}\nAfter: {after}\nRoadmap: docs/roadmap.md ({epic})\n")
+
+
+def layout_bodies(target: Path, bin_dir: Path) -> str:
+    """Give every open issue of a ready Now row a body in the layout, except the first; returns '<ID> #<n>' of it."""
+    path = bin_dir / "state.json"
+    state = json.loads(path.read_text(encoding="utf-8"))
+    issues = {i["number"]: i for i in state["issues"]}
+    text = (target / "docs/roadmap.md").read_text(encoding="utf-8")
+    now = text.split("\n## Now\n", 1)[1].split("\n## ", 1)[0]
+    rows = [[c.strip() for c in line.strip().strip("|").split("|")] for line in now.splitlines() if line.startswith("| ")]
+    rows = [r for r in rows if len(r) == 7 and r[0] != "ID"]
+    epic = next((f"{r[0]}, {r[5]}" for r in rows[:1] if re.fullmatch(r"E\d+", r[0])), None)
+    if epic is None:
+        raise SystemExit("core-vault-only: Now does not start with an epic row")
+    ready = [(r, int(r[5][1:])) for r in rows if r[4] == "ready" and re.fullmatch(r"#\d+", r[5])
+             and issues.get(int(r[5][1:]), {}).get("state") == "OPEN"]
+    if len(ready) < 2:
+        raise SystemExit("core-vault-only: expected at least two ready Now rows with open issues")
+    for row, number in ready[1:]:
+        issues[number]["body"] = issue_body(row, epic)
+    path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    return f"{ready[0][0][0]} #{ready[0][1]}"
+
+
+def build_core(target: Path, without_issue: bool = False, vault_only: bool = False) -> Path:
     """Core at its current commit on `develop`, a bare origin and the stub; returns the stub directory."""
     if target.exists():
         raise SystemExit(f"{target} exists")
@@ -515,6 +581,8 @@ def build_core(target: Path, without_issue: bool = False) -> Path:
             raise SystemExit(f"core-no-issue: expected one row {row!r} in docs/roadmap.md")
         plan.write_text(text.replace(row, "| planned | – |"), encoding="utf-8")
         run("git", "commit", "--quiet", "-am", f"docs: #{CORE_STORY} plan T-02 without an issue yet", cwd=target)
+    if vault_only:
+        plan_vault_only(target)
     run("git", "remote", "remove", "origin", cwd=target)
     origin = target.with_name(target.name + ".git")
     run("git", "init", "--quiet", "--bare", origin)
@@ -664,18 +732,23 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", required=True, choices=["p0b-open", "p0b", "p1", "p1-cr", "p1-done", "p1-done-deferred", "p2",
                                                            "p2-new-source", "p3", "p3-contract", "p4", "service-p0b", "service-p3",
-                                                           "core", "core-no-issue", "core-deferred"])
+                                                           "core", "core-no-issue", "core-deferred", "core-vault-only"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     named = args.state
     if args.state == "p1-done-deferred":  # p1-done, then the open deferred-findings issue in the stub
         args.state = "p1-done"
     target: Path = args.target.resolve()
-    if args.state in ("core", "core-no-issue", "core-deferred"):
-        gh = build_core(target, without_issue=args.state == "core-no-issue")
+    if args.state in ("core", "core-no-issue", "core-deferred", "core-vault-only"):
+        gh = build_core(target, without_issue=args.state == "core-no-issue", vault_only=args.state == "core-vault-only")
         if args.state == "core-deferred":
             add_core_deferred(target, gh)
-        print(json.dumps({"ok": True, "target": str(target), "state": args.state, "branch": "develop", "gh": str(gh)}))
+        extra = {}
+        if args.state == "core-vault-only":
+            vault_only = re.search(r"^\| (T-\d+) \| " + re.escape(VAULT_ONLY_ITEM),
+                                   (target / "docs/roadmap.md").read_text(encoding="utf-8"), re.M)
+            extra = {"vault_only": vault_only.group(1), "thin": layout_bodies(target, gh)}
+        print(json.dumps({"ok": True, "target": str(target), "state": args.state, "branch": "develop", "gh": str(gh), **extra}))
         return 0
     service = args.state.startswith("service")
     init = ["uv", "run", CORE / "generator/factory_init.py", "--skip-speckit"]
