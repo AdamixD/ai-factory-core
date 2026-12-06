@@ -1,8 +1,9 @@
 """Release versioning (spec 198 US1–US3, FR-32, ADR-0060 Confirmation): scripts/release.py.
 
 Throwaway repositories with a local bare remote and a fake `gh` that keeps the Releases in a
-JSON file. The version and section cases run the pinned git-cliff through uv (CI `Scripts`
-has uv) and are skipped only where uv is missing.
+JSON file. The version and section cases run the pinned git-cliff through uv; outside CI they
+are skipped where uv (or the tag v0.1.0) is missing, in CI (`Sources` installs uv and fetches
+the tags) they always run.
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 """
@@ -27,6 +28,7 @@ ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.inva
        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
        "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 HAVE_UV = shutil.which("uv") is not None
+IN_CI = bool(os.environ.get("CI"))  # CI `Sources` installs uv and fetches the tags: nothing is skipped there
 
 spec = importlib.util.spec_from_file_location("release", SCRIPT)
 release = importlib.util.module_from_spec(spec)
@@ -88,6 +90,8 @@ elif args[0] == "api" and "-X" in args and option("-X") == "DELETE":
     state["releases"].pop(tag, None)
     save()
 elif args[0] == "api" and args[-3].endswith("/assets"):
+    if os.environ.get("FAKE_GH_ASSETS_FAIL"):
+        print("HTTP 502", file=sys.stderr); sys.exit(1)
     tag = by_id(args[-3].split("/")[-2])
     for name, digest in state["releases"][tag]["assets"].items():
         print(f"{name}\t{digest}")
@@ -232,7 +236,7 @@ class PureFunctions(unittest.TestCase):
         self.assertTrue(out.startswith("# Changelog\n"))
 
 
-@unittest.skipUnless(HAVE_UV, "uv is missing: git-cliff runs through uv (CI `Scripts` has it)")
+@unittest.skipUnless(HAVE_UV or IN_CI, "uv is missing: git-cliff runs through uv (CI `Sources` has it)")
 class Prepare(ReleaseCase):
     """US1: the version from the commits and the section in a release-prep commit."""
 
@@ -405,6 +409,13 @@ class Publish(PublishCase):
         self.assertEqual(rerun.returncode, 0, rerun.stderr)
         self.assertEqual(self.repo.tag_type("v0.2.0", "origin"), "tag")
 
+    def test_failed_asset_read_deletes_the_draft(self) -> None:
+        result = self.publish("--yes", "--asset", self.asset("a.tar.gz", b"bundle"), FAKE_GH_ASSETS_FAIL="1")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("gh api --paginate failed", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assert_nothing_created()
+
     def test_existing_tag_is_refused(self) -> None:
         self.repo.git("tag", "-a", "v0.2.0", "-m", "by hand", "main")
         result = self.publish("--yes")
@@ -487,9 +498,9 @@ class BodyAndNotes(PublishCase):
         self.assertEqual(self.releases()["v0.1.0"]["notes"], "by hand\n")
 
 
-@unittest.skipUnless(HAVE_UV and subprocess.run(["git", "rev-parse", "-q", "--verify", "refs/tags/v0.1.0"], cwd=ROOT,
-                                                capture_output=True).returncode == 0,
-                     "needs uv and the tag v0.1.0 in this clone")
+@unittest.skipUnless(IN_CI or (HAVE_UV and subprocess.run(["git", "rev-parse", "-q", "--verify", "refs/tags/v0.1.0"],
+                                                           cwd=ROOT, capture_output=True).returncode == 0),
+                     "needs uv and the tag v0.1.0 in this clone (CI `Sources` has both)")
 class ChangelogOfTheFirstRelease(unittest.TestCase):
     """SC-003: the root CHANGELOG.md [0.1.0] is what cliff.toml renders up to v0.1.0."""
 

@@ -335,15 +335,17 @@ def release_id(repo: str, tag: str) -> str | None:
     return result.stdout.strip() or None if result.returncode == 0 else None
 
 
-def delete_draft(repo: str, tag: str) -> None:
+def delete_draft(repo: str, tag: str) -> bool:
+    """Delete the draft Release of `tag`; True when none is left."""
     ident = release_id(repo, tag)
     if ident is None:
-        return
+        return True
     result = gh("api", "-X", "DELETE", f"repos/{repo}/releases/{ident}", check=False)
     if result.returncode == 0:
         log(f"deleted the draft Release {tag}")
-    else:
-        log(f"could not delete the draft Release {tag} (id {ident}): {result.stderr.strip()}; delete it by hand")
+        return True
+    log(f"could not delete the draft Release {tag} (id {ident}): {result.stderr.strip()}; delete it by hand")
+    return False
 
 
 def asset_digests(repo: str, ident: str) -> dict[str, str]:
@@ -390,43 +392,45 @@ def publish(args: argparse.Namespace) -> int:
     confirm(f"create the Release {tag} with {len(assets)} asset(s), the annotated tag {tag}, push the tag and publish?",
             args.yes)
 
-    with tempfile.TemporaryDirectory() as tmp:
-        notes_file = Path(tmp) / "notes.md"
-        notes_file.write_text(notes + "\n")
-        message_file = Path(tmp) / "tag.txt"
-        message_file.write_text(f"{tag}\n\n{notes}\n")
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            notes_file = Path(tmp) / "notes.md"
+            notes_file.write_text(notes + "\n")
+            message_file = Path(tmp) / "tag.txt"
+            message_file.write_text(f"{tag}\n\n{notes}\n")
 
-        created = gh("release", "create", tag, "--repo", repo, "--draft", "--target", target, "--title", tag,
-                     "--notes-file", str(notes_file), *(str(path) for path, _ in assets), check=False)
-        if created.returncode != 0:
-            delete_draft(repo, tag)
-            raise Stop(FAILED, f"gh release create failed: {created.stderr.strip()}; no tag created")
-        log(f"draft Release {tag} created")
+            created = gh("release", "create", tag, "--repo", repo, "--draft", "--target", target, "--title", tag,
+                         "--notes-file", str(notes_file), *(str(path) for path, _ in assets), check=False)
+            if created.returncode != 0:
+                raise Stop(FAILED, f"gh release create failed: {created.stderr.strip()}")
+            log(f"draft Release {tag} created")
 
-        ident = release_id(repo, tag)
-        if ident is None:
-            raise Stop(FAILED, f"the draft Release {tag} cannot be read back; delete it by hand ({RUNBOOK}); no tag created")
-        reported = asset_digests(repo, ident)
-        problems = [f"{path.name}: digest {reported.get(path.name) or 'missing'}, local sha256:{digest}"
-                    for path, digest in assets if reported.get(path.name) != f"sha256:{digest}"]
-        problems += [f"{extra}: not in the asset list" for extra in sorted(set(reported) - set(names))]
-        if problems:
-            delete_draft(repo, tag)
-            raise Stop(FAILED, "asset check failed – " + "; ".join(problems) + "; no tag created, rerun from the start")
-        if assets:
-            log(f"{len(assets)} asset digest(s) match")
+            ident = release_id(repo, tag)
+            if ident is None:
+                raise Stop(FAILED, f"the draft Release {tag} cannot be read back")
+            reported = asset_digests(repo, ident)
+            problems = [f"{path.name}: digest {reported.get(path.name) or 'missing'}, local sha256:{digest}"
+                        for path, digest in assets if reported.get(path.name) != f"sha256:{digest}"]
+            problems += [f"{extra}: not in the asset list" for extra in sorted(set(reported) - set(names))]
+            if problems:
+                raise Stop(FAILED, "asset check failed – " + "; ".join(problems))
+            if assets:
+                log(f"{len(assets)} asset digest(s) match")
 
-        # --cleanup=verbatim: the default cleanup strips the notes' "### Added" lines as comments.
-        git("tag", "-a", "--cleanup=verbatim", "-F", str(message_file), tag, target)
-    if git("cat-file", "-t", tag) != "tag":
-        git("tag", "-d", tag)
-        delete_draft(repo, tag)
-        raise Stop(FAILED, f"{tag} is not an annotated tag; deleted it and the draft")
-    pushed = run("git", "push", "--quiet", remote, f"refs/tags/{tag}", check=False)
-    if pushed.returncode != 0:
-        git("tag", "-d", tag)
-        delete_draft(repo, tag)
-        raise Stop(FAILED, f"pushing {tag} failed: {pushed.stderr.strip()}; deleted the local tag and the draft")
+            # --cleanup=verbatim: the default cleanup strips the notes' "### Added" lines as comments.
+            git("tag", "-a", "--cleanup=verbatim", "-F", str(message_file), tag, target)
+        if git("cat-file", "-t", tag) != "tag":
+            raise Stop(FAILED, f"{tag} is not an annotated tag")
+        pushed = run("git", "push", "--quiet", remote, f"refs/tags/{tag}", check=False)
+        if pushed.returncode != 0:
+            raise Stop(FAILED, f"pushing {tag} failed: {pushed.stderr.strip()}")
+    except (Stop, subprocess.CalledProcessError) as exc:
+        # Any failure between the draft and the pushed tag leaves nothing behind (ADR-0060).
+        reason = str(exc) if isinstance(exc, Stop) else f"{' '.join(exc.cmd[:3])} failed: {(exc.stderr or '').strip()}"
+        if git_ok("rev-parse", "-q", "--verify", f"refs/tags/{tag}"):  # absent before the step (checked above)
+            run("git", "tag", "-d", tag, check=False)
+        left = "no draft left" if delete_draft(repo, tag) else f"delete the draft by hand ({RUNBOOK})"
+        raise Stop(FAILED, f"{reason}; no tag left, {left} – then rerun from the start") from None
     log(f"annotated tag {tag} pushed to {remote}")
 
     published = gh("release", "edit", tag, "--repo", repo, "--draft=false", "--verify-tag", check=False)

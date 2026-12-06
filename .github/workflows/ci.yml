@@ -202,9 +202,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # the tags: test_release.py compares CHANGELOG.md [0.1.0] with git-cliff up to v0.1.0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false   # git-cliff is pinned in scripts/release.py; no lock file to key a cache
       - name: Source materials match their register (FR-12, ADR-0023)
         run: python3 scripts/ci/check_sources.py
-      - name: Tests of the Python checks (Sources, Roadmap, Contract, Data model, Review record, Review summary), the squash body, the af-intake scripts and the af-code-review eval fixture
+      - name: Tests of the Python checks (Sources, Roadmap, Contract, Data model, Review record, Review summary), the squash body, the release script (FR-32, git-cliff through uv), the af-intake scripts and the af-code-review eval fixture
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
   data-model:
