@@ -101,6 +101,9 @@ def render(core: Path, policies: list[Policy], profile: Profile) -> dict[str, by
     out: dict[str, bytes] = {}
     lines = [HEADER.rstrip("\n")]
     for policy in sorted(policies, key=lambda p: p.domain):
+        paths = profile.paths(policy)
+        if paths is not None and not paths:
+            continue  # no selected layer has files of these classes (as in the agent targets)
         files = artefacts(policy)
         for rel, path in files.items():
             out[f"{ARTEFACTS}/{policy.domain}/{rel}"] = path.read_bytes()
