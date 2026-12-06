@@ -103,7 +103,7 @@ repository. A private repository never publishes to Pages; its snapshot is a
 workflow artefact and the local mode. The rule follows the repository's
 visibility, not the GitHub plan.
 
-**Knowledge graph** (FR-09), a tab of the dashboard, drawn with Cytoscape.js
+**Knowledge graph** (FR-34), a tab of the dashboard, drawn with Cytoscape.js
 (MIT) used directly:
 - typed nodes: FR and NFR, CR, ADR, spec, roadmap item, issue or pull request,
   and in products the data model's entities and the API contract; files only
@@ -152,14 +152,14 @@ the maintainer deprecates the old rows.
 - Bad: a release now builds and attaches a bundle, and the sync gains a
   download with a checksum.
 - Bad: no live team view; the snapshot lags a change by the CI run.
-- Neutral: vault ADR-0011 (proposed) chose Pages, graphify and Mermaid; this
+- Neutral: vault:ADR-0011 (proposed) chose Pages, graphify and Mermaid; this
   ADR decides the same question in core.
 
 ### Confirmation
 - The `dashboard.json` schema has a test like `factory_status.py --json`; CI
   fails on a contract the application cannot read.
 - US-14 acceptance: the dashboard shows the stage, the epic, the items and
-  their pull requests for core and one product, the graph's neighbourhood and
+  their pull requests for core, the graph's neighbourhood and
   trace views work, and `factory dashboard` shows the current branch's Spec Kit
   step without a reload.
 - Review: the workflow publishes to Pages only when the repository is public;
@@ -201,9 +201,9 @@ the maintainer deprecates the old rows.
 - GitHub documentation (read 2026-12-06):
   https://docs.github.com/en/get-started/learning-about-github/githubs-plans,
   https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages.
-- Cytoscape.js: https://js.cytoscape.org (MIT); TODO: pin the version when
+- Cytoscape.js: https://js.cytoscape.org (MIT), version 3.35.0 of 2026-11-10 on npm (checked 2026-12-06); pinned when
   US-14 starts.
 - Related: FR-22, FR-31, FR-33, FR-34; ADR-0033, ADR-0036, ADR-0037, ADR-0044,
   ADR-0054, ADR-0060, ADR-0061; roadmap US-13, US-14.
-- The maintainer's design vault holds ADR-0011 (proposed) on the same question;
+- The maintainer's design vault holds vault:ADR-0011 (proposed) on the same question;
   core decides it here.

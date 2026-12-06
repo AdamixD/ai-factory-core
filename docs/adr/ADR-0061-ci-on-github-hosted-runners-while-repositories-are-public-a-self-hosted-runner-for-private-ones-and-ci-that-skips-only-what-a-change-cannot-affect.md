@@ -69,7 +69,7 @@ emulation on a laptop.
 
 **Visibility and plan.** Core and every pilot product repository, the closing
 pilot `ai-factory-blade-maker` included, stay public with fictitious data until
-the pilot ends (stage KM5), as ADR-0046 states. The account stays on GitHub
+the pilot ends (stage KM5), extending ADR-0046, which set no end date. The account stays on GitHub
 Free. Plan and visibility come back to a decision with the first repository
 that must be private.
 
@@ -93,8 +93,9 @@ in CI.
 the managed product workflows (roadmap T-08, T-09):
 1. A pull request in core that changes only `docs/**`, `specs/**` or the root
    `README.md` skips `Init smoke` and `Template smoke`: the generator builds
-   products from `stacks/`, `skills/`, `policies/`, `speckit/`, `agents/` and
-   `design/`, never from core's `docs/`. The light checks (Document IDs,
+   products from `stacks/`, `skills/`, `policies/`, `speckit/`, `agents/`,
+   `design/` and the managed files that `stacks/*/stack.yaml` lists (from
+   `scripts/` and `.claude/`), never from core's `docs/`. The light checks (Document IDs,
    Roadmap, Commit messages, Base is current, Secrets and the rest) still run.
 2. A change in core limited to `skills/**`, `policies/**`, `speckit/**` or
    `agents/**` runs `Init smoke` and skips `Template smoke`; `Template smoke`
@@ -109,7 +110,9 @@ the managed product workflows (roadmap T-08, T-09):
    runs nightly on `develop`, on release pull requests and on `main`.
 5. Iterations and baselines run locally (above), not through `workflow_dispatch`.
 6. `review.yml` does not run a second time for an edit of the pull request
-   description alone.
+   description that leaves its review line (`Review: round <n> at <sha>,
+   verdict <verdict>`) unchanged; an edit that changes that line still re-runs
+   `Review record` (FR-30).
 
 Every skip is decided inside the job, never by `paths:` under `on:`: the job
 reports its check as passed with a notice naming the rule, so the merge train
