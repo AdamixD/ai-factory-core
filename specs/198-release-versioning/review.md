@@ -28,8 +28,20 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | standards | scripts/release.py:431 | – | The clean-up ignores the result of `git tag -d` and always says "no tag left"; if the local tag cannot be deleted the message is wrong and a rerun refuses with "tag already exists". | open |
-| R2-2 | P2 | spec | .github/workflows/ci.yml:205 | I | Job `Sources` gets `fetch-depth: 0` and `setup-uv`, which the plan mentions but no task covers, and the spec's Assumption still says `.github/workflows/` changes only in the two NFR-08 citations. | open |
-| R2-3 | P3 | spec | skills/af-pr/SKILL.md:24 | – | The release prep is called "a release pull request", the term the spec and FR-32 use for the `develop → main` pull request. | open |
+| R2-1 | P2 | standards | scripts/release.py:431 | – | The clean-up ignores the result of `git tag -d` and always says "no tag left"; if the local tag cannot be deleted the message is wrong and a rerun refuses with "tag already exists". | fixed in 30cfc57 |
+| R2-2 | P2 | spec | .github/workflows/ci.yml:205 | I | Job `Sources` gets `fetch-depth: 0` and `setup-uv`, which the plan mentions but no task covers, and the spec's Assumption still says `.github/workflows/` changes only in the two NFR-08 citations. | fixed in 30cfc57 |
+| R2-3 | P3 | spec | skills/af-pr/SKILL.md:24 | – | The release prep is called "a release pull request", the term the spec and FR-32 use for the `develop → main` pull request. | fixed in 30cfc57 |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-06 – `30cfc57`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P2 | standards | scripts/release.py:434 | – | The branch where the clean-up cannot delete the local tag (the message names the tag to delete by hand) has no test; the push-failure test covers only a successful deletion. | deferred: #229 |
 
 Verdict: pass with remarks
