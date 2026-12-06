@@ -517,6 +517,10 @@ no policy defines fails. `--list` prints each layer, rule and the checks that co
 | GR-ERR-003, GR-ERR-004 | – | – | – (scope `provides:api`) |
 | GR-LOG-001..003 | – | – | – (the logging policy has `scope: provides:api`; a browser application has no logger or log aggregator, maintainer 2026-12-06) |
 
+A policy's `version` is bumped by impact (maintainer 2026-12-06, spec 189): PATCH for wording or
+an example, MINOR for a new rule or a changed scope or level, MAJOR for a removed rule.
+`policies/README.md` explains guardrails as a whole (ADR-0058).
+
 A stack that provides `api` covers GR-ERR-001..004 and GR-LOG-001..003 (`stacks/README.md`, the
 backend contract). The generator filters rules by the rule's note with US-08 (#186); until then a
 product receives the rules of a selected policy with the note as text.
