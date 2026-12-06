@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-05
-decision-date:
+decision-date: 2026-12-06
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -135,9 +135,8 @@ The maintainer chose it on 2026-12-05 in the feature grilling of #198 (US-12).
   ADR-0018 and ADR-0019 stands.
 - **Amends ADR-0061**: rule 1 also lists the root `CHANGELOG.md`, so a pull
   request that changes only `docs/**`, `specs/**`, the root `README.md` or the
-  root `CHANGELOG.md` skips `Init smoke` and `Template smoke`. Once this ADR is
-  accepted, T-08 (#202) implements it in the workflows with the rest of
-  ADR-0061's skip rules. The rest of ADR-0061 stands.
+  root `CHANGELOG.md` skips `Init smoke` and `Template smoke`. T-08 (#202)
+  implements it in the workflows with the rest of ADR-0061's skip rules. The rest of ADR-0061 stands.
 - **Amends constitution principle I** (MINOR, 1.2.0 → 1.3.0): the lean path covers
   `docs/` and the root `CHANGELOG.md`. The constitution lies outside `docs/`, so the
   amendment, with its Sync Impact Report, lands in US-12's full-path pull request
@@ -222,6 +221,9 @@ The maintainer chose it on 2026-12-05 in the feature grilling of #198 (US-12).
 - Bad: the repository keeps no history of its releases.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-06 ("Akceptuję") with the amendments of
+  #223, after the decision merged as `proposed` in #219 (issue #218); acceptance
+  recorded in issue #223.
 - Related: FR-07, FR-32 and NFR-10 (CR-006), FR-33, NFR-07, NFR-08; ADR-0002,
   ADR-0018, ADR-0019, ADR-0021, ADR-0061, ADR-0062; US-12 (#198), US-17, T-08
   (#202), T-12 (#204), T-17 (#218), T-19 (#223); Bug #217 (the review comment of
