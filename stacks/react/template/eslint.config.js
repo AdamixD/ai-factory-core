@@ -249,6 +249,12 @@ export default tseslint.config(
     files: ["**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     languageOptions: { ecmaVersion: 2023, globals: { ...globals.browser, ...globals.node } },
+    rules: {
+      // Guardrails GR-ERR-001 and GR-ERR-002 of ai-factory-core's errors policy, stated here so an
+      // update of the recommended sets cannot drop them; eslint.rules.test.ts proves them by ID.
+      "no-empty": ["error", { allowEmptyCatch: false }],
+      "preserve-caught-error": ["error", { requireCatchParameter: true }],
+    },
   },
   {
     files: ["src/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],

@@ -2,7 +2,7 @@
 domain: errors
 scope: org
 applies-to: [source, contract]
-version: 0.1.0
+version: 0.2.0
 ---
 # Policy: errors
 
@@ -38,7 +38,7 @@ except KeyError as e:
 Rationale: the cause chain is the only link from the translated error to the real stack trace.
 
 ### GR-ERR-003
-**MUST** (scope: type `service`) – HTTP error responses are RFC 9457 Problem Details: `Content-Type: application/problem+json` with at least `type`, `title` and `status`.
+**MUST** (scope: provides:api) – HTTP error responses are RFC 9457 Problem Details: `Content-Type: application/problem+json` with at least `type`, `title` and `status`.
 
 ```text
 # Incorrect
@@ -50,7 +50,7 @@ HTTP/1.1 404  Content-Type: application/problem+json
 Rationale: one standard error shape across stacks gives clients and the generated frontend types a single schema.
 
 ### GR-ERR-004
-**MUST** (scope: type `service`) – A 5xx response body carries only `type`, `title`, `status` and `trace_id`; the details stay in the log.
+**MUST** (scope: provides:api) – A 5xx response body carries only `type`, `title`, `status` and `trace_id`; the details stay in the log.
 
 ```text
 # Incorrect

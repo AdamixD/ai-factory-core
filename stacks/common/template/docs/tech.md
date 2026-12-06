@@ -9,7 +9,7 @@
 |---|---|---|
 | Process | github/spec-kit at the pin in `.factory/speckit.lock.json` with the core extension `ai-factory` | specify → clarify → plan → tasks → analyze → implement |
 | Agent files | generated from ai-factory-core (`CLAUDE.md`, `.claude/rules/af-*`, `.claude/skills/af-*`, `.claude/agents/af-*`, `.factory/file-classes.json`) | never edited by hand |
-| CI | GitHub Actions: `.github/workflows/ci.yml` (process checks), `.github/workflows/review.yml` (review record and comment; an edit of the description that leaves its review lines unchanged is not checked again, ai-factory-core ADR-0061 rule 6) and one workflow per stack, all managed by core | Document IDs, Secrets, Base is current, Commit messages, Spec artefacts, Review record, Review summary, Sources, Roadmap, Contract, Data model |
+| CI | GitHub Actions: `.github/workflows/ci.yml` (process checks), `.github/workflows/review.yml` (review record and comment; an edit of the description that leaves its review lines unchanged is not checked again, ai-factory-core ADR-0061 rule 6) and one workflow per stack, all managed by core | Document IDs, Secrets, Base is current, Commit messages (with the branch name), Through a pull request (pushes to `develop` and `main`), Spec artefacts, Review record, Review summary, Sources, Roadmap, Contract, Data model; a check that guarantees a `MUST` guardrail is named with its ID (ai-factory-core ADR-0058) |
 | Merge path | merge train `scripts/merge-pr.sh` (skill `af-merge`) | never the merge button |
 | Source materials | `docs/sources/`, skill `af-intake`, CI `Sources` | originals keep their language |
 | Contract | `contracts/openapi.yaml`, the only canon of the API | created at the data-model step |
@@ -21,7 +21,7 @@
 python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_sources.py
 python3 scripts/ci/check_env_files.py
-python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
+python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_vectors.py
 ```

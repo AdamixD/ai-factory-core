@@ -229,8 +229,8 @@ run needs network.
   `kind: product` the common layer's globs (`stacks/common/stack.yaml`) come first;
   `common` is never listed in `stacks:`. A skill's `evals/` directory is not copied.
 - **Not in v0** (ADR-0020): the manifest of managed files and a generated
-  `AGENTS.md` (product sync, F2.3); the Copilot target (F2.5); the `MUST` coverage
-  script and rule-ID citations in checks (F1.5 part 2).
+  `AGENTS.md` (product sync, F2.3); the Copilot target (F2.5). The `MUST` coverage
+  script came with #167 ("Guardrail checks and MUST coverage" below).
 - Tests: `generator/tests/` (`unittest`, fixture repositories in temporary
   directories).
 
@@ -396,6 +396,7 @@ organisation. Protection is by convention plus checks:
 | CI `Base is current` | fails a pull request whose **head** lacks the base tip (checks out the head, not the merge ref, which always contains the base) | runs only on pull request events, so a green result goes stale when the base moves |
 | `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop`; lets a push create them on a remote that lacks them (a new product's first push, `docs/runbooks/bootstrap.md` of the product template) | must be enabled per clone; bypassed by `--no-verify`; a deleted remote branch could be recreated |
 | `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code | prefix rules; a bare `git push` on `develop` is caught only by the hook |
+| CI `Through a pull request` | on a push to `develop` or `main`, `scripts/ci/check_pushed_via_pr.py` fails unless every first-parent commit is the `merge_commit_sha` of a pull request merged into that branch (the 300 most recently updated, one retry), and fails a push that rewrites the branch (no pull request merged a rewrite); the first push of a repository passes (GR-GIT-004; core and, managed, products) | detects after the push, it does not prevent it |
 | Convention | no merge button, no "Update branch" button, no direct pushes | not enforced by GitHub: branch protection is available since the repository became public (ADR-0046) but not enabled |
 
 ## CI that skips only what a change cannot affect (ADR-0061)
@@ -460,7 +461,10 @@ and the release `v0.2.0` (T-12) is the end-to-end check.
 ## Commit messages (NFR-07)
 CI `Commit messages` (pull requests only) runs `scripts/ci/check_commits.py` on the
 pull request title and on the subject of every non-merge commit between the base
-and the head. A subject is `<type>[(scope)][!]: #<issue> <description>` with a
+and the head (GR-GIT-001), and on the branch name (`--head-branch`, GR-GIT-003):
+`<type>/<issue>-<slug>` with a branch type, the issue number not padded and a lowercase
+kebab-case slug in which a version keeps its dots (`chore/204-release-v0.2.0`, the
+release-prep branch); `develop` is accepted as the head of the release pull request. A subject is `<type>[(scope)][!]: #<issue> <description>` with a
 Conventional Commits type (`build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
 `refactor`, `revert`, `style`, `test`); branch types such as `spike`, `hotfix` and
 `sync` are not commit types. The title matters most: the merge train squashes into
@@ -479,6 +483,43 @@ Not checked, by decision of the maintainer (issue #16, ADR-0018):
   pushes to `main` would break protection by convention (ADR-0002). `v0.1.0` was
   tagged by hand (#215); since US-12 (#198) git-cliff computes the version from these
   subjects (ADR-0060, accepted 2026-12-06; "Release versioning" above).
+
+## Guardrail checks and MUST coverage (ADR-0016, ADR-0058)
+Constitution VI: a `MUST` rule of `policies/` is guaranteed by a deterministic check named with
+its ID in each layer where the rule applies; review cites the rule but is never the guarantee.
+`scripts/ci/check_must_coverage.py` (CI `Generated files`, step `MUST coverage`; PyYAML and the
+generator's parser through `uv run`) loads the policies as `factory sync` does (unique IDs) and
+reads each rule's scope: the policy's `scope:` and the rule's note
+(`**MUST** (scope: provides:api) – …`, the selector grammar of `generator/factory/scope.py`).
+
+| Layer | A rule applies when | Evidence (a name with the ID) |
+|---|---|---|
+| `core` | its policy is `always` and the scopes select `kind:core` | step names in `.github/workflows/*.yml`; test names in `scripts/tests/`, `generator/tests/` |
+| `common` | its policy is `always`, or its file classes are all common-layer classes (`contract`, `data`), and the scopes select a product | step names of the workflows the common layer manages into `.github/workflows/`; test names in `stacks/common/template/` |
+| `<stack>` | its policy's file classes meet the stack's or the common layer's classes and the scopes select a product with this stack (`stack:<name>`, its `provides:`; `type:<name>` selects every stack) | step names of the workflows the stack manages; test names in `stacks/<stack>/template/` |
+
+A test name is a Python `def test…` or `class` with `gr_<dom>_<nnn>` in it (any case) and no
+skip decorator on it or an enclosing class (read with `ast`), or the title of a TypeScript `it`,
+`test` or `describe` call in code (`.only`, `.concurrent`, `.sequential` allowed), without
+`.skip`, `.todo` or `.fails`; ignored files are not read. A comment, a docstring, a string or a skipped test is not
+evidence, and the check should verify the effective tool configuration (for example
+`ESLint.calculateConfigForFile`, the ruff settings) or the behaviour. A check naming an ID that
+no policy defines fails. `--list` prints each layer, rule and the checks that cover it.
+
+| Rule | Core | Common layer | Stack `react` |
+|---|---|---|---|
+| GR-GIT-001 | `Commit messages` | `Commit messages` | – |
+| GR-GIT-003 | `Commit messages` (branch name) | `Commit messages` (branch name) | – |
+| GR-GIT-004 | `Through a pull request`; the pre-push hook test | `Through a pull request` | – |
+| GR-GIT-005 | `Base is current` | `Base is current` | – |
+| GR-SEC-001, GR-SEC-002 | `Secrets` | `Secrets` | – |
+| GR-ERR-001, GR-ERR-002 | – | – | `eslint.rules.test.ts` (`no-empty` without empty catch, `preserve-caught-error` with `requireCatchParameter`, set in `eslint.config.js`) |
+| GR-ERR-003, GR-ERR-004 | – | – | – (scope `provides:api`) |
+| GR-LOG-001..003 | – | – | – (the logging policy has `scope: provides:api`; a browser application has no logger or log aggregator, maintainer 2026-12-06) |
+
+A stack that provides `api` covers GR-ERR-001..004 and GR-LOG-001..003 (`stacks/README.md`, the
+backend contract). The generator filters rules by the rule's note with US-08 (#186); until then a
+product receives the rules of a selected policy with the note as text.
 
 ## Lean and full path (NFR-10)
 CI `Spec artefacts` (pull requests into `develop` only) runs
@@ -704,12 +745,13 @@ brew install uv            # or: pipx install uv
 python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_speckit_drift.py            # needs network
 python3 scripts/ci/check_speckit_drift.py --offline  # version, integrity, extension copies
-python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
+python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
 bash scripts/tests/test_merge_pr_body.sh
 uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, .claude/agents/af-*, CLAUDE.md, .factory/file-classes.json, .factory/capabilities.json
 uv run generator/factory_sync.py --check
+uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python scripts/ci/check_must_coverage.py --list   # MUST coverage (ADR-0058)
 python3 scripts/ci/check_sources.py
 python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 uv run generator/factory_init.py --product smoke "$(mktemp -d)/smoke"   # needs network

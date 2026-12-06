@@ -33,6 +33,21 @@ expect 1 "missing space after colon" -- --title "feat:#12 add router"
 expect 1 "upper-case type" -- --title "Feat: #12 add router"
 expect 2 "no arguments" --
 
+# Branch names (GR-GIT-003)
+expect 0 "work branch" -- --head-branch feat/42-formula-versions
+expect 0 "release-prep branch keeps the version's dots" -- --head-branch chore/204-release-v0.2.0
+expect 0 "release pull request head" -- --head-branch develop
+expect 0 "sync branch" -- --head-branch sync/57-core-v0.2.0
+expect 1 "unknown branch type" -- --head-branch feature/42-formula-versions
+expect 1 "padded issue number" -- --head-branch feat/042-formula-versions
+expect 1 "upper case and underscore in the slug" -- --head-branch feat/42_Formula-Versions
+expect 1 "no issue number" -- --head-branch feat/formula-versions
+expect 1 "main is not a head" -- --head-branch main
+if grep -q "GR-GIT-003" "$work/out"; then pass "a branch error cites GR-GIT-003"; else fail "a branch error cites GR-GIT-003: $(cat "$work/out")"; fi
+expect 1 "valid title, bad branch" -- --title "feat: #12 add router" --head-branch Feat/12-x
+expect 1 "a dot outside a version" -- --head-branch feat/42-formula.versions
+expect 0 "a version without v keeps its dots" -- --head-branch chore/9-bump-node-26.13.0
+
 git init -q -b develop "$work/repo"
 cd "$work/repo"
 git config user.email test@example.invalid
