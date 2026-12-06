@@ -81,6 +81,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P2 | spec | stacks/fastapi/golden/golden.py:273 | – | Plan decision 8 says each mutation fails its step "and the others pass". The runner still checks only the mutation's own command. | open |
+| R4-1 | P2 | spec | stacks/fastapi/golden/golden.py:273 | – | Plan decision 8 says each mutation fails its step "and the others pass". The runner still checks only the mutation's own command. | deferred: #248 |
 
 Verdict: pass with remarks
