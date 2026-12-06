@@ -42,11 +42,11 @@ part, `[A]`–`[D]` the part, `[USn]` the spec's user story. After each part: it
 
 ## Part D – skill, docs, register (`skills/af-fastapi/`, `docs/`)
 
-- [ ] T016 [P] [D] [US5] `skills/af-fastapi/SKILL.md`: decimals pair with `Percent3`, section "Invariant vectors" (registry entry with `pydantic_check`, codes not messages, cases only in the vector file), the upstream-failure line cites core ADR-0063 (proposed) and US-24 #246; under 500 lines; `uv run generator/factory_sync.py` (spec FR-010; plan decision 10)
-- [ ] T017 [D] [US5] Eval task `en-percent-vector` and its fixture in `skills/af-fastapi/evals/evals.json` and `skills/af-fastapi/evals/fixture/`; run the `af-fastapi` arm 3 times after part A and record `specs/196-fastapi-after-p3/evals.md` (spec FR-010; plan decision 10; after T006, T016)
-- [ ] T018 [P] [D] `docs/tech.md` ("Invariant vectors": the backend runner; init step 3 and the stack table: the `[ui, api]` glue), `docs/structure.md` (`stacks/common/glue/ui-api/`, the template's runner and registry) (spec FR-011; plan decision 11)
-- [ ] T019 [D] FR-29 status → `implemented` in `docs/requirements/requirements.md`; roadmap row US-05 → `done` in `docs/roadmap.md` (last commit before the pull request) (spec FR-011, SC-005; plan decision 11; after A–C are green)
-- [ ] T020 [D] Checks of part D: `uv run generator/factory_sync.py --check`; `python3 scripts/ci/check_doc_ids.py`; `python3 scripts/ci/check_sources.py`; `python3 -m unittest discover -s scripts/tests -p 'test_*.py'`
+- [x] T016 [P] [D] [US5] `skills/af-fastapi/SKILL.md`: decimals pair with `Percent3`, section "Invariant vectors" (registry entry with `pydantic_check`, codes not messages, cases only in the vector file), the upstream-failure line cites core ADR-0063 (proposed) and US-24 #246; under 500 lines; `uv run generator/factory_sync.py` (spec FR-010; plan decision 10)
+- [x] T017 [D] [US5] Eval task `en-percent-vector` and its fixture in `skills/af-fastapi/evals/evals.json` and `skills/af-fastapi/evals/fixture/`; run the `af-fastapi` arm 3 times after part A and record `specs/196-fastapi-after-p3/evals.md` (spec FR-010; plan decision 10; after T006, T016)
+- [x] T018 [P] [D] `docs/tech.md` ("Invariant vectors": the backend runner; init step 3 and the stack table: the `[ui, api]` glue), `docs/structure.md` (`stacks/common/glue/ui-api/`, the template's runner and registry) (spec FR-011; plan decision 11)
+- [x] T019 [D] FR-29 status → `implemented` in `docs/requirements/requirements.md`; roadmap row US-05 → `done` in `docs/roadmap.md` (last commit before the pull request) (spec FR-011, SC-005; plan decision 11; after A–C are green)
+- [x] T020 [D] Checks of part D: `uv run generator/factory_sync.py --check`; `python3 scripts/ci/check_doc_ids.py`; `python3 scripts/ci/check_sources.py`; `python3 -m unittest discover -s scripts/tests -p 'test_*.py'`
 
 ## Final
 

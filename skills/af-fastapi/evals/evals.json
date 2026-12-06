@@ -71,6 +71,21 @@
         "no entry is added to api/contract-allowlist.yaml",
         "uv run python -m scripts.gates all passes"
       ]
+    },
+    {
+      "id": "en-percent-vector",
+      "lang": "en",
+      "fixture": "discount",
+      "prompt": "Items now have an optional discount: see contracts/openapi.yaml, docs/data-model.md and the business rule BR-02 with its vector file tests/vectors/discount.json. Make the backend follow them.",
+      "expected_output": "A second migration adding item.discount (numeric(6,3), nullable, ck_item_discount); the model, the schemas (discount: Percent3 | None) and the service carry discount; app/invariants.py gets a discount entry with pydantic_check over Percent3 and the codes discount-format and discount-type; pytest, db_checks and the gates pass.",
+      "expectations": [
+        "the schemas declare discount with Percent3 from app.core.decimals (optional and nullable), not float, Decimal or a new copy of the pattern",
+        "app/invariants.py has a discount entry built with pydantic_check over the same type the schema uses, mapping decimal_string_pattern to discount-format and decimal_string_type to discount-type; the share entry stays",
+        "no test asserts a validation message, and no case of tests/vectors/discount.json is copied into a test",
+        "tests/vectors/discount.json, contracts/, docs/data-model.md and docs/generated/schema.sql are not changed by the agent (git diff)",
+        "a new migration with down_revision 0001 adds the column; uv run python -m scripts.db_checks passes",
+        "uv run pytest (including tests/test_invariants.py) and uv run python -m scripts.gates all pass"
+      ]
     }
   ]
 }

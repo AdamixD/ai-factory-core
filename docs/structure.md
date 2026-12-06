@@ -96,6 +96,9 @@ ai-factory-core/
 │   │   │                    (core path -> product path) and the `glue:` switched on by capabilities
 │   │   ├── template/        copied once to the product root (registers, profile, AGENTS.md,
 │   │   │                    tests/vectors/README.md, …)
+│   │   ├── glue/ui-api/     `[ui, api]` only: root compose.yaml (includes api/compose.yaml),
+│   │   │                    root .env.example (API_ORIGIN, API_PATHS), docs/runbooks/
+│   │   │                    local-development.md (ADR-0047 rule 4, spec 196)
 │   │   ├── managed/ci.yml   product CI workflow
 │   │   ├── managed/invariant-vectors.schema.json  format of the invariant vectors (FR-29),
 │   │   │                    `.factory/schemas/` in products
@@ -111,7 +114,9 @@ ai-factory-core/
 │   │   │                    PostgreSQL 16 by digest, ADR-0055)
 │   │   ├── template/        backend copied to `api/` (uv project with its lock file): app/core,
 │   │   │                    scripts (gates, schema comparison, baseline migration, licences),
-│   │   │                    tests/rules (MUST checks by ID), tests/contract (gate 3)
+│   │   │                    tests/rules (MUST checks by ID), tests/contract (gate 3), the
+│   │   │                    invariant registry app/invariants.py with its runner
+│   │   │                    tests/vectors.py and tests/test_invariants.py (FR-29, spec 196)
 │   │   └── golden/          core only: the golden slice and its mutations (`golden.py`), run by
 │   │                        CI `Template smoke (fastapi)` (ADR-0050)
 │   └── react/               stack `react` (ADR-0024): stack.yaml (`directory: web`, `provides: [ui]`,
