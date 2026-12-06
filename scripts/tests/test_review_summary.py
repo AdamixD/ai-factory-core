@@ -171,8 +171,11 @@ class ReviewSummary(Repo):
                                "pull request into develop.\n\n"
                                "_The AI review is advisory (ADR-0010, ADR-0041): it judges what CI cannot check; "
                                "the maintainer decides the merge._\n")
-        self.assertNotIn("gate passed", text)
-        self.assertIn("gate passed", self.summary("success", None, "--target-branch", "develop"))
+        develop = self.summary("success", None, "--target-branch", "develop")
+        self.assertIn("CI `Review record`: **gate passed**", develop)
+        self.assertIn("specs/002-x/review.md", develop)
+        self.assertIn("specs/003-y/review.md", develop)
+        self.assertEqual(develop, self.summary("success"))
 
 
 if __name__ == "__main__":

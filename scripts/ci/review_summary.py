@@ -11,9 +11,9 @@ comment is created, or edited in place when the pull request already has one (`g
 The review is advisory (ADR-0010 L4): the comment says "AI review (advisory)" and
 "gate passed" or "gate failed", never that the change is approved.
 
-Only a pull request into develop has a review record (FR-30, ADR-0041); for any other target
-(--target-branch, the release pull request into main) the comment is one short line and the
-footer, with no gate line (Bug #217).
+Only a pull request into develop has a review record (FR-30, ADR-0041); a pull request into main
+(--target-branch main: a release, or a hotfix's second half) gets one short line and the footer,
+with no gate line (Bug #217).
 
 Usage: review_summary.py --base REV [--head REV] [--target-branch NAME] [--gate success|failure|...]
                          [--repo OWNER/NAME] [--server-url URL] [--post --pr N]
@@ -154,21 +154,15 @@ def render_lean(body: str | None, gate: str) -> str:
     return "\n".join(out)
 
 
-def render_unreviewed(target: str) -> str:
-    """The comment on a pull request into another branch than develop: no review round of its own."""
-    if target == "main":
-        line = ("Release pull request into main: no review round; each change was reviewed in its own "
+RELEASE = "main"  # the merge train merges only into develop and main (ADR-0002)
+RELEASE_LINE = ("Release pull request into main: no review round; each change was reviewed in its own "
                 "pull request into develop.")
-    else:
-        line = (f"Pull request into {target}: no review round; only pull requests into "
-                f"{record.CHECKED_TARGET} carry a review record.")
-    return "\n".join([MARKER, TITLE, "", line, "", FOOTER, ""])
 
 
 def render(base: str, head: str, gate: str, repo: str, server: str, body: str | None,
            target: str | None = None) -> str:
-    if target and target != record.CHECKED_TARGET:
-        return render_unreviewed(target)
+    if target == RELEASE:
+        return "\n".join([MARKER, TITLE, "", RELEASE_LINE, "", FOOTER, ""])
     merge_base = record.git("merge-base", base, head).strip()
     directories = record.new_spec_dirs(merge_base, head)
     if not directories:
@@ -199,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--base", required=True, help="base revision, e.g. origin/develop")
     parser.add_argument("--head", default="HEAD", help="head revision (default HEAD)")
     parser.add_argument("--target-branch", default=record.CHECKED_TARGET,
-                        help="branch the pull request merges into (default develop)")
+                        help="branch the pull request merges into (default develop; main gets the short comment)")
     parser.add_argument("--gate", default="", help="result of the Review record job (success, failure, ...)")
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""), help="OWNER/NAME")
     parser.add_argument("--server-url", default=os.environ.get("GITHUB_SERVER_URL", "https://github.com"))

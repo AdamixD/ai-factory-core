@@ -41,8 +41,8 @@ reports "gate passed" for a gate that skipped.
 
 ### Edge Cases
 
-- A pull request into another branch than `develop` or `main` cannot pass the merge train; it
-  gets the same short comment, naming its target.
+- A pull request into another branch than `develop` or `main` cannot pass the merge train
+  (ADR-0002) and `review.yml` does not run for it; the script renders it like `develop`.
 - The `Review summary` job runs for pull requests into `develop` and `main` (`review.yml`); it
   passes the base branch as the target, like `Review record`.
 
@@ -51,7 +51,7 @@ reports "gate passed" for a gate that skipped.
 ### Functional Requirements
 
 - **FR-001**: `scripts/ci/review_summary.py` MUST take `--target-branch` (default `develop`) and,
-  for any other target, render only the short comment (FR-30).
+  for `main`, render only the short comment (FR-30).
 - **FR-002**: `.github/workflows/review.yml` MUST pass `--target-branch "$BASE_REF"` to
   `review_summary.py`.
 - **FR-003**: `docs/tech.md` MUST describe the comment on a pull request into `main`.

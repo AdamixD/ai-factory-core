@@ -21,9 +21,10 @@ render one short comment for any target other than `develop`.
    adds two spec directories with records, rendered with `--target-branch main`, gives exactly
    the marker, the title, the maintainer's line and the footer; with `develop` the gate line is
    still there. Red first (the option does not exist).
-2. `scripts/ci/review_summary.py`: `--target-branch` (default `record.CHECKED_TARGET`);
-   `render_unreviewed(target)` for any other target – the maintainer's line for `main`, a line
-   naming the target otherwise; `render()` returns it before reading any spec directory.
+2. `scripts/ci/review_summary.py`: `--target-branch` (default `record.CHECKED_TARGET`); for
+   `main`, `render()` returns the marker, the title, the maintainer's line and the footer before
+   reading any spec directory (review round 1: no untested branch for other targets, which the
+   train never merges into).
 3. `.github/workflows/review.yml` and `stacks/common/managed/review.yml`: `--target-branch
    "$BASE_REF"` in `Review summary`, like `Review record`.
 4. `docs/tech.md` (`Review summary`); roadmap: US-12 (#198, merged in #230) done.
