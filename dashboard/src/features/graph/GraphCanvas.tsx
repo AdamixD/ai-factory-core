@@ -131,6 +131,14 @@ function tracePositions(shown: Shown): Record<string, { x: number; y: number }> 
 
 /** Fit the picture, then hold the zoom in [MIN_ZOOM, MAX_ZOOM], centred on the selection when held. */
 function frame(cy: cytoscape.Core, selected: string) {
+  framed(cy, selected);
+  // A fitted pan is fractional, and a picture moved by a fraction of a pixel rasterises every
+  // edge and label differently: hold the pan on whole pixels, so every run draws the same pixels.
+  const { x, y } = cy.pan();
+  cy.pan({ x: Math.round(x), y: Math.round(y) });
+}
+
+function framed(cy: cytoscape.Core, selected: string) {
   cy.fit(undefined, 40);
   const zoom = cy.zoom();
   const held = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));

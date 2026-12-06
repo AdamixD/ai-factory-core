@@ -16,6 +16,16 @@ async function laidOut(page: Page) {
   await expect(page.locator("[data-layout]")).toHaveAttribute("data-layout", "done");
 }
 
+/**
+ * Scroll back to the top: a click scrolls its target into view, and when the target moves while
+ * Playwright waits for it to be stable (the list of shown nodes re-renders), its retry scrolls with
+ * another alignment, so the page's scroll position after a click differs between runs.
+ */
+async function toTop(page: Page) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+}
+
 /** PR #10 with 45 more files, so the trace collapses its files into one node. */
 function manyFiles(d: Dashboard) {
   const paths = Array.from({ length: 45 }, (_, i) => `src/gen/f${i}.ts`);
@@ -42,6 +52,7 @@ test("graph two steps away with files", async ({ page }) => {
   await page.getByRole("button", { name: "File", exact: true }).click();
   await expect(shown.getByRole("button", { name: /^Select formulas\.py/ })).toBeVisible();
   await laidOut(page);
+  await toTop(page);
   await checkState(page, "graph two steps with files");
 });
 
@@ -74,6 +85,8 @@ test("graph trace with collapsed files", async ({ page }) => {
   await page.getByRole("region", { name: /^Shown nodes/ }).getByRole("button", { name: /^\d+ files$/ }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Files of PR #10 in the trace" })).toBeVisible();
   await expect(page.getByRole("link", { name: "src/gen/f0.ts" })).toBeVisible();
+  await laidOut(page);
+  await toTop(page);
   await checkState(page, "graph trace with collapsed files");
 });
 
