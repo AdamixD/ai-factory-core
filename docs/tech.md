@@ -19,6 +19,7 @@
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-10; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
 | Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`; axis `ui` on screenshots), `af-pr` (draft, gate, open on a yes) | FR-30, FR-24; ADR-0030, ADR-0029, ADR-0037 |
 | Router and triage | `af-factory` (state from `scripts/factory_status.py`, paths, gates), `af-triage` (defect or requirements change, defect grounded input) | FR-04, FR-22, FR-27; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
+| Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`); the React application, `factory dashboard` and the Pages snapshot follow in US-21, US-22 | FR-33, FR-34; ADR-0062 |
 | Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage; also core's roadmap with core's stages, FR-31, ADR-0044), `af-prototype` (P1 build, P2 acceptance; stack `react`), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; stack `react`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5) | FR-12, FR-15, FR-20, FR-23, FR-31, FR-28, FR-29; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-11; ADR-0022, ADR-0024 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins | FR-13, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
@@ -634,6 +635,35 @@ the named skill. Bugs go through `af-triage` (ADR-0034): a defect of an FR takes
 the full path with a grounded input that maps the reproduction, the FR and a
 regression test (red first) onto the standard spec template; a behaviour no FR
 covers is a requirements change. The lean and full path rule (NFR-10) is unchanged.
+
+## Dashboard contract (FR-33, FR-34, ADR-0062)
+`python3 scripts/factory_dashboard.py (--json | --output <file>) [--offline] [--root <dir>]
+[--mode local|snapshot]` (standard library and `gh`) writes `dashboard.json`, schema 1,
+described by `dashboard/dashboard.schema.json` (JSON Schema 2020-12, every object closed; a
+breaking change raises `schema`). It holds `status`, the `factory_status.py` document of the
+same run, and reuses its parsing (`check_roadmap.py`, `check_review_record.py`); the stage and
+its list; every roadmap item with its horizon and the pull requests of its issue; the
+registers (FR and NFR, the ADRs with their frontmatter status, the CRs); every spec directory
+with its artefacts, task progress and review rounds; from one `git log` of `develop` the
+changes merged by the train (squash subject `<type>: #<issue> … (#<pr>)`), the spec each pull
+request added and its files; the newest `v*` tag and the changes of `develop` it does not
+contain. With `gh` it adds the repository's URL and visibility, the open pull requests (author,
+CI state, the verdict and gate of the `<!-- af-review -->` comment, files, spec directory and
+artefacts, lean or full path), the open deferred-findings issues and the open bugs; without it
+`github.available` is false with the reason (FR-22). `collisions` pairs open pull requests:
+`conflict` (shared files or spec directories other than `merge=union` files), `union` (only
+union files), `same-item` (the same issue). `graph` holds typed nodes (`requirement`, `change`,
+`adr`, `item`, `spec`, `issue`, `pull-request`, `file`) and edges `cites` (IDs named in an
+ADR, a register row, a CR, a roadmap item, a spec's `spec.md` and `plan.md`, a pull request's
+title; only to existing nodes; `vault:ADR-…` is not this repository's), `after`, `issue`,
+`pull-request` (spec → the pull request that added it) and `file` (that pull request's files
+without `specs/`, union files, the roadmap and ADR files, which are nodes already); horizons
+come from the roadmap items (FR, NFR, ADR and CR inherit those of the items citing them; spec,
+issue and pull request through the issue). `build()` takes a `GitHubCache` (60 s) so the local
+mode reads the repository every few seconds and GitHub at most once a minute. Deterministic
+apart from `generated.at` (`SOURCE_DATE_EPOCH`); exit 2 outside a repository with a profile.
+Tests: `scripts/tests/test_factory_dashboard.py` (temporary repositories, a `gh` stub, the
+schema, and core itself offline). The application (US-21) and the graph tab (US-22) read it.
 
 ## Shared registers (ADR-0003)
 `docs/requirements/requirements.md` and `docs/adr/README.md` are appended to by
