@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test scripts/ci/check_spec_artifacts.py (NFR-08, ADR-0019, ADR-0027) on throwaway repositories.
+# Test scripts/ci/check_spec_artifacts.py (NFR-10, ADR-0019, ADR-0027, ADR-0060) on throwaway repositories.
 # Usage: bash scripts/tests/test_check_spec_artifacts.sh   (exit 0 = all cases pass)
 set -euo pipefail
 
@@ -86,6 +86,19 @@ expect 1 "two new spec directories" "more than one new spec directory"
 
 new_repo; echo b > docs/adr/ADR-0001.md; echo c > docs/adr/ADR-0002.md; commit_all
 expect 0 "docs only" "lean path"
+
+# The root CHANGELOG.md is lean (NFR-10, ADR-0060); a CHANGELOG.md elsewhere is not.
+new_repo; echo '# Changelog' > CHANGELOG.md; commit_all
+expect 0 "root CHANGELOG.md only" "lean path"
+
+new_repo; echo '# Changelog' > CHANGELOG.md; echo b > docs/adr/ADR-0001.md; commit_all
+expect 0 "root CHANGELOG.md and docs/" "lean path"
+
+new_repo; echo '# Changelog' > CHANGELOG.md; echo b > scripts/x.sh; commit_all
+expect 1 "root CHANGELOG.md and code without a spec" "scripts/x.sh"
+
+new_repo; mkdir -p stacks/x; echo '# Changelog' > stacks/x/CHANGELOG.md; commit_all
+expect 1 "CHANGELOG.md below the root is not lean" "stacks/x/CHANGELOG.md"
 
 new_repo; echo b > specs/016-old/spec.md; commit_all
 expect 1 "edit of an existing spec directory" "specs/016-old/spec.md"

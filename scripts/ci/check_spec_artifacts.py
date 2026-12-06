@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Spec artefacts check: lean path or full Spec Kit path (NFR-08, ADR-0019).
+"""Spec artefacts check: lean path or full Spec Kit path (NFR-10, ADR-0019, ADR-0060).
 
-A pull request into develop that changes only docs/ takes the lean path. Any
-other change must add exactly one new spec directory specs/<name>/ with
+A pull request into develop that changes only docs/ and the root CHANGELOG.md
+(the release-prep pull request, ADR-0060) takes the lean path. Any other change must add exactly one new spec directory specs/<name>/ with
 spec.md, plan.md and tasks.md. Spec directories that exist on the merge base are
 immutable. The spec.md of a new spec directory has a non-empty `## Sources`
 section: a table row other than the template placeholder, or a line
@@ -27,6 +27,7 @@ from typing import Callable
 
 REQUIRED = ("spec.md", "plan.md", "tasks.md")
 LEAN_PREFIX = "docs/"
+LEAN_FILES = frozenset({"CHANGELOG.md"})  # root only (NFR-10, ADR-0060)
 CHECKED_TARGET = "develop"
 MAX_LISTED = 10
 PREFIX = "Spec artefacts:"
@@ -73,9 +74,11 @@ def existing_spec_dirs(rev: str) -> set[str]:
 
 
 def classify(changed: list[str], existing: set[str]) -> tuple[list[str], set[str], list[str]]:
-    """(paths outside docs/ and specs/, new spec directories, problems) of a branch's changed paths.
+    """(paths outside docs/, specs/ and the root CHANGELOG.md, new spec directories, problems)
+    of a branch's changed paths.
 
-    The lean path (ADR-0019) is a branch whose changes are all under docs/: no outside paths,
+    The lean path (ADR-0019, ADR-0060) is a branch whose changes are all under docs/ or the root
+    CHANGELOG.md: no outside paths,
     no new spec directory and no problem. `check` reports the problems; `scripts/factory_status.py`
     uses the same function and counts any of the three as the full path, so the router and this
     check agree on what fails.
@@ -84,7 +87,7 @@ def classify(changed: list[str], existing: set[str]) -> tuple[list[str], set[str
     outside: list[str] = []
     new_dirs: set[str] = set()
     for path in changed:
-        if path.startswith(LEAN_PREFIX):
+        if path.startswith(LEAN_PREFIX) or path in LEAN_FILES:
             continue
         if not path.startswith("specs/"):
             outside.append(path)
@@ -132,14 +135,14 @@ def check(base: str, head: str) -> tuple[list[str], str]:
         listed = outside[:MAX_LISTED]
         more = f" … and {len(outside) - MAX_LISTED} more" if len(outside) > MAX_LISTED else ""
         problems.append(
-            "changes outside docs/ need a new spec directory with "
-            f"{', '.join(REQUIRED)} (core ADR-0019): {', '.join(listed)}{more}"
+            "changes outside docs/ and the root CHANGELOG.md need a new spec directory with "
+            f"{', '.join(REQUIRED)} (core ADR-0019, NFR-10): {', '.join(listed)}{more}"
         )
 
     if new_dirs:
         summary = f"full path ({', '.join(sorted(new_dirs))})"
     else:
-        summary = f"lean path (docs/ only, {len(changed)} files)"
+        summary = f"lean path (docs/ and the root CHANGELOG.md only, {len(changed)} files)"
     return problems, summary
 
 

@@ -443,7 +443,8 @@ def compute_step(state: dict, context: BranchContext) -> tuple[str, list[dict]]:
     if pull and pull["state"] == "merged":
         return "done", [step("af-factory", f"pull request #{pull['number']} is merged; switch to develop for the next item")]
     if branch["path"] == "lean":
-        return "lean", [step("af-pr", "lean path (only docs/ changes, core ADR-0019): the pull request description is the record")]
+        return "lean", [step("af-pr", "lean path (only docs/ and the root CHANGELOG.md change, core ADR-0019, ADR-0060): "
+                                 "the pull request description is the record")]
     if feature is None:
         return "specify", [step("af-grilling", "feature level: settle the open decisions first"),
                            step("speckit-specify", f"name issue #{branch['issue']} and type {branch['type']}")]

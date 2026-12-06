@@ -1,0 +1,505 @@
+"""Release versioning (spec 198 US1–US3, FR-32, ADR-0060 Confirmation): scripts/release.py.
+
+Throwaway repositories with a local bare remote and a fake `gh` that keeps the Releases in a
+JSON file. The version and section cases run the pinned git-cliff through uv (CI `Scripts`
+has uv) and are skipped only where uv is missing.
+
+Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+"""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import textwrap
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "scripts" / "release.py"
+ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+       "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
+       "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+HAVE_UV = shutil.which("uv") is not None
+
+spec = importlib.util.spec_from_file_location("release", SCRIPT)
+release = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(release)
+
+FAKE_GH = r'''#!PYTHON
+"""Fake gh for test_release.py: Releases in $FAKE_GH_STATE, every call logged to $FAKE_GH_LOG."""
+import hashlib, json, os, subprocess, sys
+from pathlib import Path
+
+args = sys.argv[1:]
+state_path = Path(os.environ["FAKE_GH_STATE"])
+state = json.loads(state_path.read_text()) if state_path.exists() else {"releases": {}, "next_id": 100}
+with open(os.environ["FAKE_GH_LOG"], "a") as log:
+    log.write(" ".join(args) + "\n")
+
+def save():
+    state_path.write_text(json.dumps(state))
+
+def option(name):
+    return args[args.index(name) + 1] if name in args else None
+
+def by_id(ident):
+    return next((tag for tag, rel in state["releases"].items() if str(rel["id"]) == str(ident)), None)
+
+def remote_has_tag(tag):
+    return subprocess.run(["git", "--git-dir", os.environ["FAKE_REMOTE"], "rev-parse", "-q", "--verify",
+                           f"refs/tags/{tag}"], capture_output=True).returncode == 0
+
+if args[:2] == ["release", "view"]:
+    rel = state["releases"].get(args[2])
+    if rel is None:
+        print("release not found", file=sys.stderr); sys.exit(1)
+    if option("--jq") == ".databaseId":
+        print(rel["id"])
+    else:
+        print(json.dumps({"isDraft": rel["draft"], "tagName": args[2], "databaseId": rel["id"]}))
+elif args[:2] == ["release", "create"]:
+    if os.environ.get("FAKE_GH_CREATE_FAIL"):
+        print("HTTP 500", file=sys.stderr); sys.exit(1)
+    tag = args[2]
+    skip = {"--repo", "--target", "--title", "--notes-file"}
+    files, i = [], 3
+    while i < len(args):
+        if args[i] in skip: i += 2; continue
+        if args[i].startswith("--"): i += 1; continue
+        files.append(args[i]); i += 1
+    assets = {Path(f).name: "sha256:" + hashlib.sha256(Path(f).read_bytes()).hexdigest() for f in files}
+    bad = os.environ.get("FAKE_GH_BAD_DIGEST")
+    if bad in assets:
+        assets[bad] = "sha256:" + "0" * 64
+    state["releases"][tag] = {"id": state["next_id"], "draft": "--draft" in args, "target": option("--target"),
+                              "title": option("--title"), "notes": Path(option("--notes-file")).read_text(),
+                              "assets": assets}
+    state["next_id"] += 1
+    save()
+elif args[0] == "api" and "-X" in args and option("-X") == "DELETE":
+    tag = by_id(args[-1].rsplit("/", 1)[1])
+    state["releases"].pop(tag, None)
+    save()
+elif args[0] == "api" and args[-3].endswith("/assets"):
+    tag = by_id(args[-3].split("/")[-2])
+    for name, digest in state["releases"][tag]["assets"].items():
+        print(f"{name}\t{digest}")
+elif args[:2] == ["release", "edit"]:
+    tag, rel = args[2], state["releases"].get(args[2])
+    if rel is None:
+        print("release not found", file=sys.stderr); sys.exit(1)
+    if "--draft=false" in args:
+        if os.environ.get("FAKE_GH_PUBLISH_FAIL"):
+            print("HTTP 502", file=sys.stderr); sys.exit(1)
+        if "--verify-tag" in args and not remote_has_tag(tag):
+            print("tag not found", file=sys.stderr); sys.exit(1)
+        rel["draft"] = False
+    if "--notes-file" in args:
+        rel["notes"] = Path(option("--notes-file")).read_text()
+    save()
+else:
+    print("fake gh: unexpected: " + " ".join(args), file=sys.stderr); sys.exit(1)
+'''
+
+CHANGELOG_010 = release.HEADER + textwrap.dedent("""
+    ## [0.1.0] - 2026-12-05
+
+    ### Added
+
+    - First thing (#1, #2)
+
+    [0.1.0]: https://github.com/example/repo/releases/tag/v0.1.0
+    """)
+
+
+class Repo:
+    """A clone `work` of a bare `origin` holding main (with an annotated v0.1.0 on the release
+    merge commit) and develop, like core after its first release."""
+
+    def __init__(self, root: Path):
+        self.root = root
+        self.origin = root / "origin.git"
+        self.work = root / "work"
+        self.git_at(root, "init", "-q", "--bare", "-b", "main", str(self.origin))
+        self.git_at(root, "init", "-q", "-b", "main", str(self.work))
+        self.git("remote", "add", "origin", str(self.origin))
+        self.commit("chore: #1 bootstrap")
+        self.git("switch", "-q", "-c", "develop")
+        shutil.copy(ROOT / "cliff.toml", self.work / "cliff.toml")
+        (self.work / ".github/PULL_REQUEST_TEMPLATE").mkdir(parents=True)
+        shutil.copy(ROOT / release.PR_TEMPLATE, self.work / release.PR_TEMPLATE)
+        self.write("CHANGELOG.md", CHANGELOG_010)
+        self.git("add", "-A")
+        self.commit("feat: #2 first thing (#3)")
+        self.release_merge("chore(release): #192 v0.1.0 (#215)")
+        self.git("tag", "-a", "v0.1.0", "-m", "v0.1.0")
+        self.git("push", "-q", "origin", "main", "develop", "v0.1.0")
+        self.git("switch", "-q", "develop")
+
+    def git_at(self, cwd: Path, *args: str) -> str:
+        return subprocess.run(["git", *args], cwd=cwd, env=ENV, check=True, capture_output=True, text=True).stdout.strip()
+
+    def git(self, *args: str) -> str:
+        return self.git_at(self.work, *args)
+
+    def write(self, path: str, text: str) -> None:
+        (self.work / path).write_text(text)
+
+    def commit(self, message: str) -> None:
+        self.git("commit", "-q", "--allow-empty", "-m", message)
+
+    def release_merge(self, subject: str) -> None:
+        self.git("switch", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "develop", "-m", subject)
+
+    def push(self) -> None:
+        self.git("push", "-q", "origin", "main", "develop")
+
+    def tag_type(self, tag: str, where: str = "work") -> str | None:
+        cwd = self.work if where == "work" else self.origin
+        result = subprocess.run(["git", "cat-file", "-t", tag], cwd=cwd, env=ENV, capture_output=True, text=True)
+        return result.stdout.strip() if result.returncode == 0 else None
+
+
+class ReleaseCase(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.repo = Repo(self.tmp)
+        bin_dir = self.tmp / "bin"
+        bin_dir.mkdir()
+        fake = bin_dir / "gh"
+        fake.write_text(FAKE_GH.replace("PYTHON", sys.executable, 1))
+        fake.chmod(0o755)
+        self.state = self.tmp / "gh-state.json"
+        self.gh_log = self.tmp / "gh.log"
+        self.env = {**ENV, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "FAKE_GH_STATE": str(self.state),
+                    "FAKE_GH_LOG": str(self.gh_log), "FAKE_REMOTE": str(self.repo.origin)}
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def run_release(self, *args: str, **env: str) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.repo.work, env={**self.env, **env},
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True)
+
+    def releases(self) -> dict:
+        return json.loads(self.state.read_text())["releases"] if self.state.exists() else {}
+
+    def gh_calls(self) -> str:
+        return self.gh_log.read_text() if self.gh_log.exists() else ""
+
+
+class PureFunctions(unittest.TestCase):
+    """The 0.x version rule and the CHANGELOG.md editing."""
+
+    def test_computed_version_is_used_by_default(self) -> None:
+        self.assertEqual(release.choose_version((0, 1, 0), (0, 2, 0), None), (0, 2, 0))
+
+    def test_no_bump_takes_the_next_patch(self) -> None:
+        self.assertEqual(release.choose_version((0, 1, 0), (0, 1, 0), None), (0, 1, 1))
+
+    def test_maintainer_may_raise_never_lower(self) -> None:
+        self.assertEqual(release.choose_version((0, 1, 0), (0, 1, 1), "0.2.0"), (0, 2, 0))
+        with self.assertRaises(release.Stop) as stop:
+            release.choose_version((0, 1, 0), (0, 2, 0), "0.1.5")
+        self.assertIn("never lower", str(stop.exception))
+
+    def test_one_point_zero_only_through_an_adr(self) -> None:
+        with self.assertRaises(release.Stop) as stop:
+            release.choose_version((0, 9, 0), (0, 10, 0), "1.0.0")
+        self.assertIn("only through an ADR", str(stop.exception))
+
+    def test_section_reads_one_version(self) -> None:
+        text = CHANGELOG_010.replace("## [0.1.0]", "## [0.2.0] - 2026-12-10\n\n### Fixed\n\n- Bug (#9)\n\n## [0.1.0]", 1)
+        self.assertEqual(release.section(text, "0.2.0"), "### Fixed\n\n- Bug (#9)")
+        self.assertEqual(release.section(text, "0.1.0"), "### Added\n\n- First thing (#1, #2)")
+        self.assertIsNone(release.section(text, "0.3.0"))
+
+    def test_insert_section_keeps_newest_first(self) -> None:
+        out = release.insert_section(CHANGELOG_010, "## [0.2.0] - 2026-12-10\n\n### Fixed\n\n- Bug (#9)\n",
+                                     "[0.2.0]: https://github.com/example/repo/compare/v0.1.0...v0.2.0")
+        self.assertLess(out.index("## [0.2.0]"), out.index("## [0.1.0]"))
+        self.assertLess(out.index("[0.2.0]: "), out.index("[0.1.0]: "))
+        self.assertEqual(release.section(out, "0.1.0"), "### Added\n\n- First thing (#1, #2)")
+        self.assertTrue(out.startswith("# Changelog\n"))
+
+
+@unittest.skipUnless(HAVE_UV, "uv is missing: git-cliff runs through uv (CI `Scripts` has it)")
+class Prepare(ReleaseCase):
+    """US1: the version from the commits and the section in a release-prep commit."""
+
+    def prepare(self, *extra: str) -> subprocess.CompletedProcess:
+        return self.run_release("prepare", "--issue", "204", "--repo-url", "https://github.com/example/repo", *extra)
+
+    def commits(self, *subjects: str) -> None:
+        for subject in subjects:
+            self.repo.commit(subject)
+        self.repo.push()
+
+    def test_feature_raises_the_minor_version(self) -> None:
+        self.commits("docs: #5 a decision (#6)", "feat: #7 new skill (#8)", "fix: #9 a bug (#10)")
+        result = self.prepare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.repo.git("branch", "--show-current"), "chore/204-release-v0.2.0")
+        self.assertEqual(self.repo.git("log", "-1", "--format=%s"), "chore(release): #204 v0.2.0")
+        self.assertEqual(self.repo.git("diff", "--name-only", "origin/develop..HEAD"), "CHANGELOG.md")
+        text = (self.repo.work / "CHANGELOG.md").read_text()
+        notes = release.section(text, "0.2.0")
+        self.assertIn("### Added\n\n- New skill (#7, #8)", notes)
+        self.assertIn("### Fixed\n\n- A bug (#9, #10)", notes)
+        self.assertNotIn("decision", notes)
+        self.assertIn("[0.2.0]: https://github.com/example/repo/compare/v0.1.0...v0.2.0\n[0.1.0]: ", text)
+        self.assertLess(text.index("## [0.2.0]"), text.index("## [0.1.0]"))
+        self.assertEqual(self.repo.git("ls-remote", "--heads", "origin", "chore/204-release-v0.2.0"), "")
+
+    def test_fix_raises_the_patch_version(self) -> None:
+        self.commits("fix: #9 a bug (#10)")
+        result = self.prepare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("## [0.1.1] - ", (self.repo.work / "CHANGELOG.md").read_text())
+
+    def test_breaking_change_raises_the_minor_version_and_is_marked(self) -> None:
+        self.commits("fix!: #9 drop the old flag (#10)")
+        result = self.prepare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        notes = release.section((self.repo.work / "CHANGELOG.md").read_text(), "0.2.0")
+        self.assertEqual(notes, "### Changed\n\n- **Breaking:** Drop the old flag (#9, #10)")
+
+    def test_only_docs_takes_the_next_patch_and_warns(self) -> None:
+        self.commits("docs: #5 a decision (#6)")
+        result = self.prepare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("warning: no commit", result.stdout)
+        self.assertEqual(release.section((self.repo.work / "CHANGELOG.md").read_text(), "0.1.1"), "")
+
+    def test_maintainer_raises_the_version(self) -> None:
+        self.commits("fix: #9 a bug (#10)")
+        result = self.prepare("--version", "0.2.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.repo.git("branch", "--show-current"), "chore/204-release-v0.2.0")
+
+    def test_lower_or_major_version_is_refused(self) -> None:
+        self.commits("feat: #7 new skill (#8)")
+        for version, text in (("0.1.1", "never lower"), ("1.0.0", "only through an ADR")):
+            result = self.prepare("--version", version)
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertIn(text, result.stderr)
+        self.assertEqual(self.repo.git("branch", "--show-current"), "develop")
+
+    def test_existing_section_or_tag_is_refused(self) -> None:
+        self.commits("fix: #9 a bug (#10)")
+        self.repo.git("tag", "-a", "v0.1.1", "-m", "x", "develop")
+        result = self.prepare()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("tag v0.1.1 already exists", result.stderr)
+        self.repo.git("tag", "-d", "v0.1.1")
+        self.repo.write("CHANGELOG.md", CHANGELOG_010.replace("## [0.1.0]", "## [0.1.1] - 2026-12-06\n\n## [0.1.0]"))
+        self.repo.git("commit", "-q", "-am", "chore: #9 by hand")
+        self.repo.push()
+        result = self.prepare()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("already has a section [0.1.1]", result.stderr)
+
+    def test_dirty_tree_is_refused(self) -> None:
+        self.commits("fix: #9 a bug (#10)")
+        self.repo.write("CHANGELOG.md", "edited\n")
+        result = self.prepare()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("uncommitted changes", result.stderr)
+
+
+class PublishCase(ReleaseCase):
+    """A merged release pull request for v0.2.0 on main, its section on main."""
+
+    NOTES = "### Added\n\n- New skill (#7, #8)\n\n### Fixed\n\n- A bug (#9, #10)"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.repo.write("CHANGELOG.md", release.insert_section(
+            CHANGELOG_010, f"## [0.2.0] - 2026-12-10\n\n{self.NOTES}\n",
+            "[0.2.0]: https://github.com/example/repo/compare/v0.1.0...v0.2.0"))
+        self.repo.git("commit", "-q", "-am", "chore(release): #204 v0.2.0 (#231)")
+        self.repo.release_merge("chore(release): #204 v0.2.0 (#232)")
+        self.repo.push()
+        self.target = self.repo.git("rev-parse", "main")
+        self.repo.git("switch", "-q", "develop")
+
+    def publish(self, *extra: str, **env: str) -> subprocess.CompletedProcess:
+        return self.run_release("publish", "--version", "0.2.0", "--repo", "example/repo", *extra, **env)
+
+    def asset(self, name: str, content: bytes) -> str:
+        path = self.tmp / name
+        path.write_bytes(content)
+        return str(path)
+
+    def assert_nothing_created(self) -> None:
+        self.assertEqual(self.releases(), {})
+        self.assertIsNone(self.repo.tag_type("v0.2.0"))
+        self.assertIsNone(self.repo.tag_type("v0.2.0", "origin"))
+
+
+class Publish(PublishCase):
+    """US2: draft Release, digests, annotated tag, push, publication – on one yes."""
+
+    def test_no_tag_and_no_release_without_the_yes(self) -> None:
+        result = self.publish()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no terminal to confirm", result.stderr)
+        self.assert_nothing_created()
+        self.assertNotIn("release create", self.gh_calls())
+
+    def test_release_with_the_yes(self) -> None:
+        result = self.publish("--yes")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.repo.tag_type("v0.2.0"), "tag")
+        self.assertEqual(self.repo.tag_type("v0.2.0", "origin"), "tag")
+        self.assertEqual(self.repo.git("rev-parse", "v0.2.0^{commit}"), self.target)
+        rel = self.releases()["v0.2.0"]
+        self.assertFalse(rel["draft"])
+        self.assertEqual((rel["target"], rel["title"], rel["assets"]), (self.target, "v0.2.0", {}))
+        calls = self.gh_calls()
+        self.assertLess(calls.index("release create v0.2.0"), calls.index("release edit v0.2.0"))
+        self.assertIn("--draft ", calls)
+
+    def test_notes_of_tag_release_and_section_are_identical(self) -> None:
+        self.assertEqual(self.publish("--yes").returncode, 0)
+        message = self.repo.git("tag", "-l", "--format=%(contents)", "v0.2.0")
+        title, blank, *body = message.splitlines()
+        self.assertEqual((title, blank), ("v0.2.0", ""))
+        section = release.section(self.repo.git("show", "main:CHANGELOG.md"), "0.2.0")
+        self.assertEqual("\n".join(body), section)
+        self.assertEqual(self.releases()["v0.2.0"]["notes"].strip(), section)
+        self.assertEqual(section, self.NOTES)
+
+    def test_assets_are_attached_with_matching_digests(self) -> None:
+        a, b = self.asset("a.tar.gz", b"bundle"), self.asset("b.json", b"{}")
+        result = self.publish("--yes", "--asset", a, "--asset", b)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        assets = self.releases()["v0.2.0"]["assets"]
+        self.assertEqual(assets, {"a.tar.gz": "sha256:" + hashlib.sha256(b"bundle").hexdigest(),
+                                  "b.json": "sha256:" + hashlib.sha256(b"{}").hexdigest()})
+        self.assertIn("2 asset digest(s) match", result.stdout)
+
+    def test_missing_asset_stops_before_the_draft_and_the_tag(self) -> None:
+        result = self.publish("--yes", "--asset", str(self.tmp / "missing.tar.gz"))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("missing.tar.gz does not exist", result.stderr)
+        self.assert_nothing_created()
+
+    def test_digest_mismatch_deletes_the_draft_and_creates_no_tag(self) -> None:
+        a = self.asset("a.tar.gz", b"bundle")
+        result = self.publish("--yes", "--asset", a, FAKE_GH_BAD_DIGEST="a.tar.gz")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("a.tar.gz: digest sha256:000", result.stderr)
+        self.assert_nothing_created()
+        self.assertIn("api -X DELETE repos/example/repo/releases/100", self.gh_calls())
+        rerun = self.publish("--yes", "--asset", a)
+        self.assertEqual(rerun.returncode, 0, rerun.stderr)
+        self.assertEqual(self.repo.tag_type("v0.2.0", "origin"), "tag")
+
+    def test_existing_tag_is_refused(self) -> None:
+        self.repo.git("tag", "-a", "v0.2.0", "-m", "by hand", "main")
+        result = self.publish("--yes")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("tag v0.2.0 already exists locally", result.stderr)
+        self.repo.git("push", "-q", "origin", "v0.2.0")
+        self.repo.git("tag", "-d", "v0.2.0")
+        result = self.publish("--yes")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("tag v0.2.0 already exists", result.stderr)
+        self.assertEqual(self.releases(), {})
+
+    def test_existing_release_is_refused(self) -> None:
+        self.state.write_text(json.dumps({"releases": {"v0.2.0": {"id": 7, "draft": True, "notes": "", "assets": {}}},
+                                          "next_id": 8}))
+        result = self.publish("--yes")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("a Release v0.2.0 already exists", result.stderr)
+        self.assertIsNone(self.repo.tag_type("v0.2.0"))
+
+    def test_failed_push_deletes_the_local_tag_and_the_draft(self) -> None:
+        hook = self.repo.origin / "hooks" / "pre-receive"
+        hook.write_text("#!/bin/sh\necho rejected >&2\nexit 1\n")
+        hook.chmod(0o755)
+        result = self.publish("--yes")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("pushing v0.2.0 failed", result.stderr)
+        self.assert_nothing_created()
+
+    def test_failed_publication_keeps_the_tag_and_the_draft(self) -> None:
+        result = self.publish("--yes", FAKE_GH_PUBLISH_FAIL="1")
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("docs/runbooks/release.md", result.stderr)
+        self.assertEqual(self.repo.tag_type("v0.2.0", "origin"), "tag")
+        self.assertTrue(self.releases()["v0.2.0"]["draft"])
+
+    def test_main_must_be_the_release_merge_commit(self) -> None:
+        self.repo.git("switch", "-q", "main")
+        self.repo.commit("fix: #9 a hotfix (#11)")
+        self.repo.git("push", "-q", "origin", "main")
+        result = self.publish("--yes")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("is not the merge commit of the release pull request for v0.2.0", result.stderr)
+        self.assert_nothing_created()
+
+
+class BodyAndNotes(PublishCase):
+    """US3: the release pull request description and the notes of v0.1.0."""
+
+    def test_pr_body_holds_the_notes_and_the_checklist(self) -> None:
+        result = self.run_release("pr-body", "--issue", "204", "--version", "0.2.0", "--ref", "main")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Refs #204", result.stdout)
+        self.assertIn(f"Since `v0.1.0`; the section `[0.2.0]`", result.stdout)
+        self.assertIn(self.NOTES, result.stdout)
+        self.assertIn("- [ ] Title `chore(release): #204 v0.2.0`, base `main`, head `develop`", result.stdout)
+        self.assertNotIn("{{", result.stdout)
+
+    def test_pr_body_needs_the_section(self) -> None:
+        result = self.run_release("pr-body", "--issue", "204", "--version", "0.3.0", "--ref", "main")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no notes for [0.3.0]", result.stderr)
+
+    def seed_v010(self) -> None:
+        self.state.write_text(json.dumps({"releases": {"v0.1.0": {"id": 5, "draft": False, "notes": "by hand\n",
+                                                                  "assets": {}}}, "next_id": 6}))
+
+    def test_notes_of_v010_with_the_yes(self) -> None:
+        self.seed_v010()
+        tag_before = self.repo.git("rev-parse", "v0.1.0")
+        result = self.run_release("notes", "--version", "0.1.0", "--repo", "example/repo", "--yes")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.releases()["v0.1.0"]["notes"].strip(), "### Added\n\n- First thing (#1, #2)")
+        self.assertEqual(self.repo.git("ls-remote", "--tags", "origin", "refs/tags/v0.1.0").split()[0], tag_before)
+
+    def test_notes_without_the_yes_change_nothing(self) -> None:
+        self.seed_v010()
+        result = self.run_release("notes", "--version", "0.1.0", "--repo", "example/repo")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.releases()["v0.1.0"]["notes"], "by hand\n")
+
+
+@unittest.skipUnless(HAVE_UV and subprocess.run(["git", "rev-parse", "-q", "--verify", "refs/tags/v0.1.0"], cwd=ROOT,
+                                                capture_output=True).returncode == 0,
+                     "needs uv and the tag v0.1.0 in this clone")
+class ChangelogOfTheFirstRelease(unittest.TestCase):
+    """SC-003: the root CHANGELOG.md [0.1.0] is what cliff.toml renders up to v0.1.0."""
+
+    def test_section_010_matches_git_cliff(self) -> None:
+        first = subprocess.run(["git", "rev-list", "--max-parents=0", "v0.1.0"], cwd=ROOT, check=True,
+                               capture_output=True, text=True).stdout.split()[0]
+        rendered = release.git_cliff(ROOT / "cliff.toml", f"{first}..v0.1.0", cwd=ROOT)
+        self.assertEqual(release.section((ROOT / "CHANGELOG.md").read_text(), "0.1.0"),
+                         release.section(rendered, "0.1.0"))
+
+
+if __name__ == "__main__":
+    unittest.main()
