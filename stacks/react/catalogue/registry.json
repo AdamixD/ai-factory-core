@@ -772,6 +772,11 @@
           "path": "blocks/app-shell.tsx",
           "type": "registry:block",
           "target": "src/components/blocks/app-shell.tsx"
+        },
+        {
+          "path": "blocks/app-shell.test.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/app-shell.test.tsx"
         }
       ]
     },
