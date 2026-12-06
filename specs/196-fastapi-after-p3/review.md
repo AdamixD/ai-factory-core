@@ -22,8 +22,20 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | specs/196-fastapi-after-p3/tasks.md:41 | I | T015 is checked, but its part "CI `Template smoke (fastapi)` green on the pull request" cannot be true yet: the branch is not on origin and has no pull request or CI run; T019 still rests on it. | open |
-| R2-2 | P1 | standards | stacks/fastapi/template/tests/vectors.py:124 | Quality Gates | A check that returns neither `Valid` nor `Invalid` now fails its case with "an unknown result (…)", and no self-test in `tests/test_vector_runner.py` covers that branch. | open |
-| R2-3 | P3 | standards | .github/workflows/ci.yml:94 | – | The vitest step hard-codes a third copy of the Percent3 regex and rewrites `src/domain/invariants.ts` by matching exact source lines with `grep -vx`; nothing ties the CI copy to `PERCENT3_PATTERN`. | open |
+| R2-1 | P1 | spec | specs/196-fastapi-after-p3/tasks.md:41 | I | T015 is checked, but its part "CI `Template smoke (fastapi)` green on the pull request" cannot be true yet: the branch is not on origin and has no pull request or CI run; T019 still rests on it. | fixed in `7ba3c7d` |
+| R2-2 | P1 | standards | stacks/fastapi/template/tests/vectors.py:124 | Quality Gates | A check that returns neither `Valid` nor `Invalid` now fails its case with "an unknown result (…)", and no self-test in `tests/test_vector_runner.py` covers that branch. | fixed in `a385f72` |
+| R2-3 | P3 | standards | .github/workflows/ci.yml:94 | – | The vitest step hard-codes a third copy of the Percent3 regex and rewrites `src/domain/invariants.ts` by matching exact source lines with `grep -vx`; nothing ties the CI copy to `PERCENT3_PATTERN`. | carried: R3-1 |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-06 – `8cd9f7c`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | .github/workflows/ci.yml:94 | – | The vitest step hard-codes a third copy of the Percent3 regex and rewrites `src/domain/invariants.ts` by matching exact source lines with `grep -vx`; nothing ties the CI copy to `PERCENT3_PATTERN`. | open |
+
+Verdict: pass with remarks
