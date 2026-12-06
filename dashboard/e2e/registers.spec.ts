@@ -5,7 +5,7 @@ import { checkState, expect, test } from "./state";
 
 test("the registers", async ({ page }) => {
   await openDashboard(page, "/requirements");
-  await expect(page.getByText("deprecated (→ FR-01)")).toBeVisible();
+  await expect(page.getByText("deprecated (→ FR-90)")).toBeVisible();
   await checkState(page, "requirements");
   await page.getByRole("link", { name: "Decisions" }).click();
   await expect(page.getByText("Formulas as data")).toBeVisible();

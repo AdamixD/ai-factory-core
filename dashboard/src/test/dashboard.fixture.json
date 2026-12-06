@@ -4,7 +4,7 @@
       "cites": [
         "ADR-0002",
         "ADR-0009",
-        "FR-01"
+        "FR-90"
       ],
       "date": "2026-12-01",
       "id": "ADR-0001",
@@ -16,15 +16,15 @@
   "changes": [
     {
       "cites": [
-        "FR-01",
-        "FR-02",
+        "FR-90",
+        "FR-91",
         "US-04"
       ],
       "id": "CR-001",
       "issue": 5,
       "requirements": [
-        "FR-01",
-        "FR-02"
+        "FR-90",
+        "FR-91"
       ],
       "status": "accepted",
       "title": "Formulas replace old formulas",
@@ -204,17 +204,17 @@
       {
         "kind": "cites",
         "source": "ADR-0001",
-        "target": "FR-01"
+        "target": "FR-90"
       },
       {
         "kind": "cites",
         "source": "CR-001",
-        "target": "FR-01"
+        "target": "FR-90"
       },
       {
         "kind": "cites",
         "source": "CR-001",
-        "target": "FR-02"
+        "target": "FR-91"
       },
       {
         "kind": "cites",
@@ -229,7 +229,7 @@
       {
         "kind": "cites",
         "source": "E3",
-        "target": "FR-01"
+        "target": "FR-90"
       },
       {
         "kind": "issue",
@@ -238,18 +238,18 @@
       },
       {
         "kind": "cites",
-        "source": "FR-01",
+        "source": "FR-90",
         "target": "ADR-0001"
       },
       {
         "kind": "cites",
-        "source": "FR-02",
+        "source": "FR-91",
         "target": "CR-001"
       },
       {
         "kind": "cites",
-        "source": "FR-02",
-        "target": "FR-01"
+        "source": "FR-91",
+        "target": "FR-90"
       },
       {
         "kind": "cites",
@@ -284,7 +284,7 @@
       {
         "kind": "cites",
         "source": "US-04",
-        "target": "FR-01"
+        "target": "FR-90"
       },
       {
         "kind": "issue",
@@ -294,7 +294,7 @@
       {
         "kind": "cites",
         "source": "US-06",
-        "target": "FR-01"
+        "target": "FR-90"
       },
       {
         "kind": "after",
@@ -309,12 +309,12 @@
       {
         "kind": "cites",
         "source": "US-07",
-        "target": "FR-01"
+        "target": "FR-90"
       },
       {
         "kind": "cites",
         "source": "US-08",
-        "target": "FR-01"
+        "target": "FR-90"
       },
       {
         "kind": "issue",
@@ -379,7 +379,7 @@
       {
         "kind": "cites",
         "source": "spec:004-edit-formulas",
-        "target": "FR-01"
+        "target": "FR-90"
       },
       {
         "kind": "issue",
@@ -399,7 +399,7 @@
       {
         "kind": "cites",
         "source": "spec:004-edit-more",
-        "target": "FR-01"
+        "target": "FR-90"
       },
       {
         "kind": "issue",
@@ -449,8 +449,8 @@
           "Next",
           "Now"
         ],
-        "id": "FR-01",
-        "label": "FR-01",
+        "id": "FR-90",
+        "label": "FR-90",
         "path": "docs/requirements/requirements.md",
         "status": "accepted",
         "title": "Formulas",
@@ -459,18 +459,18 @@
       },
       {
         "horizons": [],
-        "id": "FR-02",
-        "label": "FR-02",
+        "id": "FR-91",
+        "label": "FR-91",
         "path": "docs/requirements/requirements.md",
-        "status": "deprecated (→ FR-01)",
+        "status": "deprecated (→ FR-90)",
         "title": "Old formulas",
         "type": "requirement",
         "url": null
       },
       {
         "horizons": [],
-        "id": "NFR-01",
-        "label": "NFR-01",
+        "id": "NFR-90",
+        "label": "NFR-90",
         "path": "docs/requirements/requirements.md",
         "status": "proposed",
         "title": "Fast",
@@ -785,10 +785,10 @@
     {
       "after": [],
       "cites": [
-        "FR-01"
+        "FR-90"
       ],
       "fr": [
-        "FR-01"
+        "FR-90"
       ],
       "horizon": "Now",
       "id": "E3",
@@ -803,10 +803,10 @@
       "after": [],
       "cites": [
         "ADR-0001",
-        "FR-01"
+        "FR-90"
       ],
       "fr": [
-        "FR-01"
+        "FR-90"
       ],
       "horizon": "Now",
       "id": "US-04",
@@ -858,10 +858,10 @@
     {
       "after": [],
       "cites": [
-        "FR-01"
+        "FR-90"
       ],
       "fr": [
-        "FR-01"
+        "FR-90"
       ],
       "horizon": "Now",
       "id": "US-08",
@@ -892,10 +892,10 @@
         "US-04"
       ],
       "cites": [
-        "FR-01"
+        "FR-90"
       ],
       "fr": [
-        "FR-01"
+        "FR-90"
       ],
       "horizon": "Next",
       "id": "US-06",
@@ -909,10 +909,10 @@
     {
       "after": [],
       "cites": [
-        "FR-01"
+        "FR-90"
       ],
       "fr": [
-        "FR-01"
+        "FR-90"
       ],
       "horizon": "Next",
       "id": "US-07",
@@ -1033,7 +1033,7 @@
       "cites": [
         "ADR-0001"
       ],
-      "id": "FR-01",
+      "id": "FR-90",
       "kind": "FR",
       "phase": "F1",
       "priority": "Must",
@@ -1044,19 +1044,19 @@
     {
       "cites": [
         "CR-001",
-        "FR-01"
+        "FR-90"
       ],
-      "id": "FR-02",
+      "id": "FR-91",
       "kind": "FR",
       "phase": "F1",
       "priority": "Must",
       "source": "CR-001",
-      "status": "deprecated (→ FR-01)",
+      "status": "deprecated (→ FR-90)",
       "title": "Old formulas"
     },
     {
       "cites": [],
-      "id": "NFR-01",
+      "id": "NFR-90",
       "kind": "NFR",
       "phase": "F1",
       "priority": "Should",
@@ -1078,7 +1078,7 @@
         "ADR-0001",
         "FR-001",
         "FR-002",
-        "FR-01"
+        "FR-90"
       ],
       "directory": "004-edit-formulas",
       "issue": 4,
@@ -1134,7 +1134,7 @@
         "ADR-0001",
         "FR-001",
         "FR-002",
-        "FR-01"
+        "FR-90"
       ],
       "directory": "004-edit-more",
       "issue": 4,

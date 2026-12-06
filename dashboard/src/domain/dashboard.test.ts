@@ -49,7 +49,7 @@ describe("statusTone", () => {
     expect(statusTone("pass")).toBe("success");
     expect(statusTone("proposed")).toBe("warning");
     expect(statusTone("blocked")).toBe("destructive");
-    expect(statusTone("deprecated (→ FR-01)")).toBe("neutral");
+    expect(statusTone("deprecated (→ FR-90)")).toBe("neutral");
     expect(statusTone(null)).toBe("neutral");
   });
 });

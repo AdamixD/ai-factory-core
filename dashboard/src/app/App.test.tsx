@@ -80,7 +80,7 @@ describe("Registers", () => {
   it("lists requirements, decisions, change requests and deferred findings", async () => {
     const { unmount } = show("/requirements");
     expect(await screen.findByText("Formulas")).toBeInTheDocument();
-    expect(screen.getByText("deprecated (→ FR-01)")).toBeInTheDocument();
+    expect(screen.getByText("deprecated (→ FR-90)")).toBeInTheDocument();
     unmount();
     const decisions = show("/decisions");
     expect(await screen.findByText("Formulas as data")).toBeInTheDocument();
