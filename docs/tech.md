@@ -346,8 +346,9 @@ Run from a core checkout at a release tag against a product clone (steps:
   `origin/develop`, commits `chore: #<N> sync ai-factory-core vX.Y.Z` (nothing when there is no
   difference), pushes with force-with-lease and creates or edits the pull request into
   `develop`: `Closes #<N>`, the Release link, the changed, adopted, removed and conflicting
-  files, and for a product whose merge base has `Catalogue` but no exemption helper, the one
-  red `Catalogue` check the maintainer overrides once (ADR-0064).
+  files, and for a product whose merge base has no exemption helper, the checks that may fail
+  once (`Spec artefacts`, `Review record`, and `Catalogue` when the product has it), which the
+  maintainer overrides once after a local `--check` (ADR-0064).
 - **Output and exit codes**: one line per file `changed|adopted|removed|conflict <path>` and
   `[ok] product sync vX.Y.Z (N change(s), M conflict(s))` or `[FAIL] …`; `--check` prints
   `<path>: differs|mode differs|missing|not regenerated|conflict` (a symlinked managed file is a
@@ -369,15 +370,17 @@ Run from a core checkout at a release tag against a product clone (steps:
   repository `AdamixD/ai-factory-core`, never the lock's `repository` – at that tag into `core/`
   and runs `uv run --no-project core/generator/factory_sync.py --root core --product product
   --check`. Token `contents: read`, no secret. Without a lock or with `tag: null` it passes with
-  the notice "not synced yet". The workflow itself, `ci.yml`, `review.yml` and `scripts/ci/*` are
+  the notice "not synced yet" – unless the merge base has a released lock: a pull request that
+  removes it or nulls its tag fails. The workflow itself, `ci.yml`, `review.yml` and `scripts/ci/*` are
   manifest keys, so a sync pull request that weakens them fails `Core sync` (run from the base).
 - **Exemption** (ADR-0064): `scripts/ci/sync_exemption.py` (standard library, managed)
   decides that a pull request into `develop` is an exempt sync pull request: head
   `sync/<N>-core-vX.Y.Z`, a lock at the head naming `vX.Y.Z`, and every changed path a key of
   the manifest at the head, a key of the merge-base manifest that the head deletes, the
-  manifest, the lock or a Spec Kit path other than `.specify/init-options.json` and
-  `.specify/feature.json` (machine-local, not compared by `--check`); `AGENTS.md` keeps its text
-  outside the block as at the merge base. `Spec artefacts`, `Review record` and `Catalogue` then
+  manifest, the lock or a Spec Kit path that `--check` compares (not a path with a `.cache`
+  component, not `.specify/init-options.json` or `.specify/feature.json`, not a file the pin's
+  `owned_files_excluded_from_drift` lists); the lock's tag is not older than the merge base
+  lock's; `AGENTS.md` keeps its text outside the block as at the merge base. `Spec artefacts`, `Review record` and `Catalogue` then
   pass as skipped and `Review summary` writes one line; `Commit messages` and every other check
   run, and the exemption is safe only with `Core sync`. Product CI copies the merge base's
   `sync_exemption.py` next to each of these checks; without one (the first sync of an older

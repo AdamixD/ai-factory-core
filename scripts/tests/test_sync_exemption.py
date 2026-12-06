@@ -254,6 +254,66 @@ class SyncExemption(Repo):
                 self.assertFalse(exempt)
                 self.assertIn(rel, reason)
 
+    # --- review round 2 (R2-3, R2-10, R2-13) ---
+
+    def test_cache_paths_are_not_exempt(self) -> None:
+        # --check ignores .cache components (generator/factory/speckit.py IGNORED_PARTS)
+        for rel in (".specify/.cache/x.py", ".claude/skills/speckit-plan/.cache/x", ".specify/a/.cache/b"):
+            with self.subTest(rel=rel):
+                self.git("reset", "-q", "--hard", "develop")
+                self.sync(rel)
+                exempt, reason = self.decide()
+                self.assertFalse(exempt)
+                self.assertIn(rel, reason)
+
+    def test_older_tag_than_the_base_is_not_exempt(self) -> None:
+        self.git("switch", "-q", "develop")
+        self.write(".factory/factory.lock", lock("v0.10.0"))
+        self.commit("chore: #50 sync ai-factory-core v0.10.0")
+        self.git("switch", "-q", BRANCH)
+        self.git("reset", "-q", "--hard", "develop")
+        self.sync()  # v0.2.0 < v0.10.0
+        exempt, reason = self.decide()
+        self.assertFalse(exempt)
+        self.assertIn("v0.10.0", reason)
+
+    def test_same_or_newer_tag_than_the_base_is_exempt(self) -> None:
+        for base in ("v0.2.0", "v0.1.9", "v0.0.10"):
+            with self.subTest(base=base):
+                self.git("switch", "-q", "develop")
+                self.write(".factory/factory.lock", lock(base))
+                self.commit("chore: #50 base lock")
+                self.git("switch", "-q", BRANCH)
+                self.git("reset", "-q", "--hard", "develop")
+                self.sync()
+                exempt, reason = self.decide()
+                self.assertTrue(exempt, reason)
+
+    def test_files_the_pin_excludes_from_drift_are_not_exempt(self) -> None:
+        self.git("switch", "-q", "develop")
+        self.write(".factory/speckit.lock.json", json.dumps({"owned_files_excluded_from_drift": [".specify/local.md"]}))
+        self.commit("chore: #50 pin")
+        self.git("switch", "-q", BRANCH)
+        self.git("reset", "-q", "--hard", "develop")
+        self.sync(".specify/local.md")
+        exempt, reason = self.decide()
+        self.assertFalse(exempt)
+        self.assertIn(".specify/local.md", reason)
+
+    def test_not_exempt_covers_what_check_skips(self) -> None:
+        import ast
+        root = HELPER.parents[2]
+        pin = json.loads((root / ".factory/speckit.lock.json").read_text(encoding="utf-8"))
+        tree = ast.parse((root / "generator/factory/speckit.py").read_text(encoding="utf-8"))
+        constants = {node.targets[0].id: ast.literal_eval(node.value) for node in tree.body
+                     if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
+                     and node.targets[0].id in ("MACHINE_LOCAL", "IGNORED_PARTS", "SPECKIT_PATHS")}
+        self.assertEqual(constants["SPECKIT_PATHS"], sync_exemption.SPECKIT_PATHS)
+        self.assertEqual(constants["IGNORED_PARTS"], set(sync_exemption.IGNORED_PARTS))
+        for rel in constants["MACHINE_LOCAL"] | set(pin["owned_files_excluded_from_drift"]):
+            with self.subTest(rel=rel):
+                self.assertFalse(sync_exemption.speckit_path(rel) and rel not in sync_exemption.NOT_EXEMPT)
+
     def test_git_error_exits_2(self) -> None:
         result = self.run_helper(BRANCH, "--head", "no-such-revision")
         self.assertEqual(result.returncode, 2)

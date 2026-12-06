@@ -221,6 +221,18 @@ class ReviewRecord(RecordRepo):
         self.sync_commit(tag="v0.3.0")
         self.assertEqual(self.run_check("--head-branch", "sync/57-core-v0.2.0").returncode, 1)
 
+    def test_copy_without_a_helper_exempts_nothing(self) -> None:
+        # R2-5: product CI copies the merge base's helper next to the check; none there, none exempt
+        self.sync_commit()
+        with tempfile.TemporaryDirectory() as temp:
+            alone = Path(temp) / CHECK.name
+            alone.write_text(CHECK.read_text(encoding="utf-8"), encoding="utf-8")
+            result = subprocess.run([sys.executable, str(alone), "--base", "develop", "--head-branch",
+                                     "sync/57-core-v0.2.0"], cwd=self.root, capture_output=True, text=True,
+                                    env={k: v for k, v in os.environ.items() if k != "PR_BODY"})
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertNotIn("skipped", result.stdout)
+
     def test_exempt_change_on_another_head_is_checked(self) -> None:
         self.sync_commit()
         self.assertEqual(self.run_check("--head-branch", "sync/57-x").returncode, 1)

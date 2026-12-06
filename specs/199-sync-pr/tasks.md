@@ -30,7 +30,7 @@ then implement. `[P]` = can run in parallel with the other part.
 - [x] T022 Tests first, then the skip in `check_catalogue_changes.py` and the helper copy in `stacks/react/managed/ci.yml` (spec US5.1–2; plan B.3)
 - [x] T023 `check_commits.py` unchanged; `test_check_commits.sh` keeps `sync/57-core-v0.2.0` valid (plan B.4)
 - [x] T024 `review_summary.py` line for an exempt sync pull request; `factory_status.py` recognises `sync/<N>-core-vX.Y.Z`; their tests (plan B.5)
-- [x] T025 Job `Core sync` in `stacks/common/managed/ci.yml` (no lock or `tag: null` → pass with the notice "not synced yet") and `scripts/tests/test_core_sync_job.py`; managed entry of the helper in `stacks/common/stack.yaml` (spec FR-008, US4; plan B.6, I4)
+- [x] T025 Workflow `Core sync` in `stacks/common/managed/core-sync.yml` (`pull_request_target` and `push` to `develop`, constant `AdamixD/ai-factory-core`, head read as data; no lock or `tag: null` → pass with the notice "not synced yet" unless the merge base has a released lock) and `scripts/tests/test_core_sync_job.py`; managed entries of the helper and the workflow in `stacks/common/stack.yaml` (spec FR-008, US4; plan B.6, I4)
 - [x] T026 Core `Init smoke`: product-mode `--check --unreleased` on the smoke product (after T018, T019) (spec SC-003; plan B.6)
 
 ## Part C – documents (owner: `docs/**`, `AGENTS.md`, `policies/git/POLICY.md` and its regenerated `.claude/rules/af-git.md`)

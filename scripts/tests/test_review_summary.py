@@ -176,6 +176,26 @@ class ReviewSummary(Repo):
         other = self.summary("success", None, "--head-branch", "sync/57-x")
         self.assertIn("no review line yet", other)
 
+    def test_sync_pull_request_without_a_helper_is_rendered_as_usual(self) -> None:
+        """R2-5: copies without the merge base's helper exempt nothing."""
+        self.git("switch", "-q", "-c", "sync/57-core-v0.2.0", "develop")
+        self.write(".factory/manifest.json", json.dumps({"schema": 1, "core": {"tag": "v0.2.0", "commit": "0" * 40},
+                                                         "files": {"scripts/ci/check_commits.py": "a" * 64}}) + "\n")
+        self.write(".factory/factory.lock", json.dumps({"schema": 1, "core": {
+            "repository": "o/ai-factory-core", "tag": "v0.2.0", "commit": "0" * 40}}) + "\n")
+        self.write("scripts/ci/check_commits.py", "v2\n")
+        self.commit("chore: #57 sync ai-factory-core v0.2.0")
+        with tempfile.TemporaryDirectory() as temp:
+            for name in ("review_summary.py", "check_review_record.py"):
+                (Path(temp) / name).write_text((SCRIPT.parent / name).read_text(encoding="utf-8"), encoding="utf-8")
+            env = {k: v for k, v in os.environ.items() if k != "PR_BODY"}
+            result = subprocess.run([sys.executable, str(Path(temp) / "review_summary.py"), "--base", "develop",
+                                     "--gate", "failure", "--repo", "o/r", "--head-branch", "sync/57-core-v0.2.0"],
+                                    cwd=self.root, capture_output=True, text=True, env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("Sync pull request from core", result.stdout)
+        self.assertIn("no review line yet", result.stdout)
+
     def test_release_pull_request_into_main(self) -> None:
         """Bug #217 (FR-30): a pull request into main has no review round of its own."""
         self.full()

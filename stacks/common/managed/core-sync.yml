@@ -32,10 +32,15 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           path: product
           persist-credentials: false
+          fetch-depth: 0   # the merge base's lock (read with git show, never checked out)
       # No lock or `tag: null` (made from an unreleased core): pass with a notice until the first
-      # sync. The tag must be vX.Y.Z; the values are never echoed into a workflow command.
+      # sync – unless the merge base has a released lock, which a pull request cannot drop. The
+      # tag must be vX.Y.Z; the values are never echoed into a workflow command.
       - name: Read the core release from .factory/factory.lock
         id: lock
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           set -euo pipefail
           lock=product/.factory/factory.lock
@@ -46,6 +51,14 @@ jobs:
           tag=""
           if [ -f "$lock" ]; then   # an invalid lock fails here
             tag="$(python3 -I -c 'import json, sys; print(json.load(sys.stdin)["core"]["tag"] or "")' < "$lock")"
+          fi
+          if [ -z "$tag" ] && [ "$EVENT" = pull_request_target ]; then
+            base="$(git -C product merge-base "origin/$BASE_REF" HEAD)"
+            if git -C product cat-file -e "$base:.factory/factory.lock" 2>/dev/null \
+              && [ -n "$(git -C product show "$base:.factory/factory.lock" | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["core"]["tag"] or "")' 2>/dev/null || true)" ]; then
+              echo "::error title=Core sync::the merge base has a released .factory/factory.lock; a pull request cannot remove it or its tag"
+              exit 1
+            fi
           fi
           if [ -z "$tag" ]; then
             echo "::notice title=Core sync::not synced yet (no .factory/factory.lock or no release tag in it; the first sync from a core release writes it)"

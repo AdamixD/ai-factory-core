@@ -120,20 +120,29 @@ def exemption(base: str, head: str, head_branch: str) -> tuple[bool, str]
 
 Exempt iff (1) `head_branch` matches `SYNC_BRANCH`; (2) `.factory/manifest.json` and
 `.factory/factory.lock` exist at `head` and the lock's `core.tag` equals `v<version>` of the
-branch name; (3) every path of `git diff --name-only --no-renames <merge base> <head>` is a key of
-the manifest at `head` or at the merge base, the manifest, the lock or a Spec Kit path. The
-helper does not run the regeneration: `Core sync` does, as a separate required job, and the
-exemption is only safe together with it (ADR-0064). The three checks
-import it as a sibling module (`sys.path` gets the script's own directory), so a copy run
-from `$RUNNER_TEMP` needs the helper copied next to it.
+branch name, not older than the merge base lock's tag; (3) every path of `git diff --name-only
+--no-renames <merge base> <head>` is a key of the manifest at `head`, a key of the merge-base
+manifest that the head deletes, the manifest, the lock or a Spec Kit path that `--check`
+compares (no `.cache` component, not machine-local, not excluded from drift by the pin);
+(4) `AGENTS.md` keeps its text outside the block as at the merge base (review rounds 1–2). The
+helper does not run the regeneration: `Core sync` does, as a separate required workflow, and
+the exemption is only safe together with it (ADR-0064). The three checks import it as a
+sibling module (`sys.path` gets the script's own directory); product CI always copies the
+merge base's helper next to the check in `$RUNNER_TEMP`, and without one nothing is exempt.
 
-### I4. Product CI job `Core sync` (Part B, in `stacks/common/managed/ci.yml`)
+### I4. Product workflow `Core sync` (Part B, `stacks/common/managed/core-sync.yml`)
 
-On `pull_request` and `push`: check out the head; read `.factory/factory.lock` with
-`python3 -c`; check out `<repository>` at `<tag>` into `.ai-factory-core/` with
-`actions/checkout` (public, no token, ADR-0046); `astral-sh/setup-uv`; run
-`uv run .ai-factory-core/generator/factory_sync.py --root .ai-factory-core --product . --check`.
-A missing lock or `tag: null`: the job passes with the notice "not synced yet" (Q1 answered).
+Revised after review round 1 (ADR-0064): its own managed workflow
+`.github/workflows/core-sync.yml` on `pull_request_target` (into `develop`; opened,
+synchronize, reopened) and `push` to `develop`, so GitHub runs the base branch's definition;
+`permissions: contents: read`, no secret. Check out the head by SHA into `product/` with
+`persist-credentials: false` and read it as data only; read the tag of
+`product/.factory/factory.lock` with `python3 -I -c` (must be `vX.Y.Z`, never echoed); check
+out the constant `AdamixD/ai-factory-core` at `refs/tags/<tag>` into `core/` (public, no token,
+ADR-0046); `astral-sh/setup-uv`; run
+`uv run --no-project core/generator/factory_sync.py --root core --product product --check`.
+A missing lock or `tag: null`: the job passes with the notice "not synced yet" (Q1 answered),
+unless the merge base has a released lock (review round 2).
 
 ## Design
 
@@ -184,8 +193,8 @@ A missing lock or `tag: null`: the job passes with the notice "not synced yet" (
    the Release link, changed / adopted / removed / conflicting files, "Branch name per ADR-0021 (T-11 may
    rename it)", how to resolve a conflict (`docs/runbooks/product-sync.md`), and, when the
    product's merge base has `scripts/ci/check_catalogue_changes.py` but no
-   `scripts/ci/sync_exemption.py`, a line naming the one red `Catalogue` check the maintainer
-   overrides once (Q2 answered).
+   `scripts/ci/sync_exemption.py`, a line naming the red `Spec artefacts`, `Review record` and
+   `Catalogue` checks the maintainer overrides once after a local `--check` (Q2 re-answered).
 7. **`factory init`**: after its `sync()`, inserts the `AGENTS.md` block and writes the
    manifest and the lock through the same functions (tag from `git describe --exact-match`
    or `null`); documented as the starting point US-03 extends.
@@ -207,22 +216,24 @@ A missing lock or `tag: null`: the job passes with the notice "not synced yet" (
    exception" and cite ADR-0064.
 3. **`check_catalogue_changes.py`**: the same skip; the docstring's "no branch name exempts"
    sentence becomes the ADR-0064 rule. `stacks/react/managed/ci.yml` copies
-   `sync_exemption.py` from the merge base next to the check (or uses the pull request's copy
-   when the base has none, like the check itself). No head-side workaround for a base whose
-   check predates the helper: that first sync is overridden once (Q2 answered).
+   `sync_exemption.py` from the merge base next to the check, as `ci.yml` and `review.yml` do
+   for theirs; without one nothing is exempt. No head-side workaround for a base without the
+   helper: that first sync's exempting checks are overridden once (Q2 re-answered).
 4. **`check_commits.py`**: no change (Q3, Q5 answered): the title and the commits carry the
    sync issue, and `sync/<N>-core-vX.Y.Z` already meets GR-GIT-003 (`test_check_commits.sh`
    accepts `sync/57-core-v0.2.0`; keep that case).
 5. **`review_summary.py`**: an exempt sync pull request gets one line "sync pull request from
    core, review not required (ADR-0064)" like a release. **`factory_status.py`**: `BRANCH`
    recognises `sync/<N>-core-vX.Y.Z` (a slug with a version's dots, which its `BRANCH` rejects today) as type `sync` (step `sync`, unchanged text).
-6. **`stacks/common/managed/ci.yml`**: job `Core sync` per I4. **`stacks/common/stack.yaml`**:
-   managed entry `scripts/ci/sync_exemption.py`. **`.github/workflows/ci.yml`** (core):
+6. **`stacks/common/managed/core-sync.yml`**: workflow `Core sync` per I4.
+   **`stacks/common/stack.yaml`**: managed entries `scripts/ci/sync_exemption.py` and
+   `stacks/common/managed/core-sync.yml`. **`.github/workflows/ci.yml`** (core):
    `Init smoke` runs product-mode `--check --unreleased` on the smoke product after init.
 7. **Tests updated, not dropped** (ADR-0042 Confirmation): `test_check_spec_artifacts.sh`
    ("sync/ head is checked" stays, plus exempt and extra-file cases), `test_check_review_record.py`,
    `test_check_catalogue_changes.py`, `test_factory_status.py`, `test_poc_readiness_texts.py` if its
-   texts change; new `test_core_sync_job.py` reads the job's steps from the managed workflow.
+   texts change; new `test_core_sync_job.py` reads the managed workflow `core-sync.yml` and runs
+   its lock step.
 
 ### Part C – documents
 
@@ -237,7 +248,8 @@ A missing lock or `tag: null`: the job passes with the notice "not synced yet" (
    runbook.
 5. `docs/runbooks/product-sync.md`: the local run (the recovery path, ADR-0014 and ADR-0021),
    the guard messages, the sync issue, resolving a conflict, the first sync of a product
-   without a manifest (adoption, and the one-time override of its red `Catalogue` check),
+   without a manifest (adoption, a local `--check` and the one-time override of its red
+   `Spec artefacts`, `Review record` and `Catalogue` checks),
    `Core sync`'s notice "not synced yet", and that US-25's App needs `issues: write` besides
    `contents: write` and `pull_requests: write`.
 6. `AGENTS.md` (core): the header sentence about the generated part. No change to
@@ -246,9 +258,10 @@ A missing lock or `tag: null`: the job passes with the notice "not synced yet" (
 ## Answered questions (maintainer, 2026-12-06; spec Clarifications)
 
 - **Q1** `Core sync` without a lock or with `tag: null` passes with the notice "not synced yet".
-- **Q2** The first sync of a product created before US-13: one maintainer override of the
-  merge-base `Catalogue` check, named in the runbook and the pull request body; no head-side
-  workaround.
+- **Q2** (re-answered 2026-12-06) The first sync of a product created before US-13: the merge
+  base has neither the helper nor `Core sync`, so `Spec artefacts`, `Review record` and
+  `Catalogue` may fail once; the maintainer runs the local `--check` and overrides them once,
+  named in the runbook and the pull request body; no head-side workaround.
 - **Q3** No NFR-07 exception: `--pr` creates or reuses the issue `Sync ai-factory-core vX.Y.Z`
   and commits `chore: #<N> sync ai-factory-core vX.Y.Z`; `Closes #<N>`; US-25's App needs
   `issues: write`.

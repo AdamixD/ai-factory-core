@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / "stacks/common/managed/core-sync.yml"
 LOCK_STEP = "Read the core release from .factory/factory.lock"
 CORE = "AdamixD/ai-factory-core"
+GIT_ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
 BASE_HELPER = 'git show "$base:scripts/ci/sync_exemption.py" > "$dir/sync_exemption.py"'
 
 
@@ -60,12 +62,12 @@ class CoreSyncWorkflow(unittest.TestCase):
     def step(self, name: str) -> str:
         return next(s for s in self.steps if f"name: {name}" in s.splitlines()[0])
 
-    def read_lock(self, text: str | None = None) -> tuple[int, dict[str, str], str]:
+    def read_lock(self, text: str | None = None, event: str = "push") -> tuple[int, dict[str, str], str]:
         if text is not None:
             (self.root / "product/.factory/factory.lock").write_text(text)
         output = self.root / "github_output"
         output.write_text("")
-        env = {**os.environ, "GITHUB_OUTPUT": str(output)}
+        env = {**os.environ, "GITHUB_OUTPUT": str(output), "EVENT": event, "BASE_REF": "develop"}
         done = subprocess.run(["bash", "-e", "-c", run_block(self.step(LOCK_STEP))], cwd=self.root, env=env,
                               capture_output=True, text=True)
         values = dict(line.split("=", 1) for line in output.read_text().splitlines() if "=" in line)
@@ -165,6 +167,50 @@ class CoreSyncWorkflow(unittest.TestCase):
                 self.assertNotIn("synced=true", json.dumps(values))
                 self.assertNotIn("rm -rf", out)  # R1-22: values are never echoed into a workflow command
                 self.assertNotIn("::warning::x", out)
+
+    # --- R2-8: a pull request cannot drop a released lock ---
+
+    def product_repo(self, base_lock: str | None) -> None:
+        product = self.root / "product"
+
+        def git(*args: str) -> None:
+            subprocess.run(["git", *args], cwd=product, env=GIT_ENV, check=True, capture_output=True)
+        git("init", "-q", "-b", "develop")
+        if base_lock is not None:
+            (product / ".factory/factory.lock").write_text(base_lock)
+        (product / "README.md").write_text("x\n")
+        git("add", "-A")
+        git("commit", "-q", "-m", "seed")
+        git("update-ref", "refs/remotes/origin/develop", "HEAD")
+        git("switch", "-q", "-c", "feat/2-x")
+        lock_file = product / ".factory/factory.lock"
+        if lock_file.exists():
+            lock_file.unlink()
+        git("add", "-A")
+        git("commit", "-q", "--allow-empty", "-m", "head")
+
+    def test_pull_request_dropping_a_released_lock_fails(self) -> None:
+        self.product_repo(lock("v0.2.0"))
+        code, values, out = self.read_lock(None, "pull_request_target")
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("merge base", out)
+        self.assertNotIn("synced=true", json.dumps(values))
+
+    def test_pull_request_nulling_a_released_lock_fails(self) -> None:
+        self.product_repo(lock("v0.2.0"))
+        code, _, out = self.read_lock(lock(None), "pull_request_target")
+        self.assertNotEqual(code, 0, out)
+
+    def test_pull_request_without_a_lock_on_either_side_passes(self) -> None:
+        for base in (None, lock(None)):
+            with self.subTest(base=base):
+                for path in (self.root / "product").iterdir():
+                    if path.name != ".factory":
+                        subprocess.run(["rm", "-rf", str(path)], check=True)
+                self.product_repo(base)
+                code, values, out = self.read_lock(None, "pull_request_target")
+                self.assertEqual(code, 0, out)
+                self.assertEqual(values.get("synced"), "false")
 
     def test_symlinked_lock_fails(self) -> None:
         (self.root / "target.json").write_text(lock("v0.2.0"))

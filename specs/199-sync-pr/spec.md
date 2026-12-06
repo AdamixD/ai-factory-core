@@ -95,6 +95,19 @@ exemption) and the sync guard of ADR-0060. The core workflow on a tag with the G
   records that it refines ADR-0021's branch name (T-11 #203 will note it); `Commit messages`
   and GR-GIT-003 stay unchanged. The tag in the branch name must equal the lock's tag.
 
+### Session 2026-12-06 (maintainer, re-answer after review rounds 1 and 2)
+
+- Q: The first sync of a product created before US-13 (plan Q2, re-answered: `Core sync` now
+  runs as at the base branch and the exempting checks use the merge base's helper)? → A: the
+  merge base has neither the helper nor `Core sync`, so `Spec artefacts`, `Review record` and
+  `Catalogue` may fail once; the maintainer runs the local `--check` and overrides those checks
+  once (the runbook and the pull request body name them). This replaces the earlier answer
+  (one overridden `Catalogue` check).
+- Design after review round 1 (coordinator, within ADR-0064): `Core sync` is its own managed
+  workflow `.github/workflows/core-sync.yml` on `pull_request_target` (and `push` to
+  `develop`), so GitHub runs the base branch's definition; the core repository is the constant
+  `AdamixD/ai-factory-core`, not the lock's `repository`; the head is read as data only.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The maintainer syncs a product from a core release (Priority: P1)
@@ -184,14 +197,18 @@ fetched).
 
 ### User Story 4 - Product CI checks the sync by regeneration (Priority: P1)
 
-Every product pull request and push runs the job `Core sync`: it reads `.factory/factory.lock`,
-checks out public core at that tag and runs product-mode `--check`.
+Every product pull request into `develop` and every push to `develop` runs `Core sync`, its
+own managed workflow `.github/workflows/core-sync.yml` on `pull_request_target`, so the base
+branch's definition runs: it reads the tag of the head's `.factory/factory.lock` (as data),
+checks out public core – the constant `AdamixD/ai-factory-core` – at that tag and runs
+product-mode `--check`.
 
 **Why this priority**: the protection of ADR-0021 (option 9) and the condition of the
 exemption.
 
 **Independent Test**: `generator/tests/test_product_sync.py` (check cases);
-`scripts/tests/test_core_sync_job.py` (the job's steps in `stacks/common/managed/ci.yml`).
+`scripts/tests/test_core_sync_job.py` (the workflow `stacks/common/managed/core-sync.yml`:
+triggers, permissions, the head read as data, the constant core, the lock step).
 
 **Acceptance Scenarios**:
 
@@ -246,9 +263,14 @@ with a looser rule a branch name would switch checks off (ADR-0042).
 - The profile migration of ADR-0047 (a top-level `ui:` line in `.factory/factory.yaml`) still
   runs; the profile is product-owned and not in the manifest, so such a pull request is not
   exempt.
-- The first sync of a product created before US-13: its merge-base `Catalogue` check has
-  no helper and fails once; the maintainer overrides that one red check, and the runbook and
-  the pull request body name it. Products created by init after the release have the helper.
+- The first sync of a product created before US-13 (re-answered Q2): the merge base has
+  neither the helper nor `Core sync`, so `Spec artefacts`, `Review record` and `Catalogue` may
+  fail once; the maintainer runs the local `--check` and overrides those checks once, and the
+  runbook and the pull request body name them. Products created by init after the release
+  have the helper and the workflow.
+- A pull request that removes a released `.factory/factory.lock` or nulls its tag: `Core sync`
+  fails (the merge base's lock is released).
+- A sync pull request whose tag is older than the merge base lock's: not exempt (no downgrade).
 - A product without `factory.lock`, or with `tag: null`: `Core sync` passes with a notice
   "not synced yet" until the first sync.
 - Spec Kit-installed files edited by hand are replaced by the reinstall (constitution IV);
@@ -290,16 +312,20 @@ with a looser rule a branch name would switch checks off (ADR-0042).
 - **FR-007**: `--check` in product mode MUST compare every manifest file, the manifest and the
   lock with a fresh regeneration (the lock naming the core checkout's tag) and the Spec Kit
   paths with a reinstall at the pin unless `--skip-speckit`, writing nothing.
-- **FR-008**: Product CI MUST have a job `Core sync` that reads `.factory/factory.lock`, checks
-  out the core repository it names at its tag and runs product-mode `--check`; without a lock
-  or with `tag: null` it passes with a notice "not synced yet".
+- **FR-008**: Products MUST have a managed workflow `Core sync` (`.github/workflows/core-sync.yml`,
+  `pull_request_target` into `develop` and `push` to `develop`, `contents: read`, no secret)
+  that reads the tag of the head's `.factory/factory.lock` as data, checks out the constant
+  core repository `AdamixD/ai-factory-core` at that tag and runs product-mode `--check` without
+  executing anything of the head; without a lock or with `tag: null` it passes with a notice
+  "not synced yet", unless the merge base has a released lock.
 - **FR-009**: A standard-library helper `scripts/ci/sync_exemption.py`, managed into products,
   MUST decide whether a pull request is an exempt sync pull request (ADR-0064), and `Spec
   artefacts`, `Review record` and `Catalogue` MUST use it as US5 says; the
   ADR-0042 tests MUST be kept and extended.
 - **FR-010**: ADR-0064 (proposed), `docs/architecture.md`, `docs/tech.md`,
   `docs/structure.md`, the runbook `docs/runbooks/product-sync.md` (the local run is the
-  recovery path, the one-time `Catalogue` override of a first sync, the `issues: write` need of
+  recovery path, the one-time override of `Spec artefacts`, `Review record` and `Catalogue` with
+  a local `--check` on a first sync, the `issues: write` need of
   US-25's App), the template `AGENTS.md` and `AGENTS.md` MUST describe product sync; FR-07 keeps its
   status.
 
@@ -309,7 +335,7 @@ with a looser rule a branch name would switch checks off (ADR-0042).
   Kit paths, with the SHA-256 of their content (for `AGENTS.md`, of the block); the base of
   conflict detection.
 - **Core lock** (`.factory/factory.lock`): which core repository, tag and commit the product
-  is synced to; read by `Core sync`.
+  is synced to; `Core sync` reads its tag (the repository is a constant of the workflow).
 - **Spec Kit paths**: `.specify/**` except `.specify/memory/constitution.md` and
   `.specify/templates/overrides/**`, and `.claude/skills/speckit-*/**`.
 - **Sync report**: changed, adopted, removed and conflicting files; printed and used as the
@@ -334,7 +360,8 @@ with a looser rule a branch name would switch checks off (ADR-0042).
 - Core is public (ADR-0046): product CI checks it out without a token.
 - The pinned `gh` (2.103) reports `isDraft` in `gh release view --json`.
 - Products made before this change have no manifest and no lock; their first sync is an
-  adoption with one overridden `Catalogue` check (clarified).
+  adoption with a one-time override of the exempting checks and a local `--check`
+  (re-answered Q2).
 - The workflow that runs sync on every tag, the product list and the GitHub App are US-25
   (#266); this story runs locally and in tests.
 

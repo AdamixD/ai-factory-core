@@ -8,9 +8,11 @@ A pull request is exempt from `Spec artefacts`, `Review record` and `Catalogue` 
    `core.tag` is the `vX.Y.Z` of the branch name;
 3. every path changed between the merge base and the head is a key of the manifest at the
    head, a key of the manifest at the merge base that the head deletes, the manifest, the lock
-   or a Spec Kit path (SPECKIT_PATHS) other than the machine-local files `--check` skips
-   (NOT_EXEMPT);
-4. `AGENTS.md`, whose manifest entry covers only the generated block, keeps its text outside
+   or a Spec Kit path (SPECKIT_PATHS) other than the files `--check` skips: a path with a
+   `.cache` component (IGNORED_PARTS), the machine-local files (NOT_EXEMPT) and the pin's
+   `owned_files_excluded_from_drift` in `.factory/speckit.lock.json` at the head or the merge base;
+4. the lock's tag is not older than the merge base lock's tag (no downgrade of core);
+5. `AGENTS.md`, whose manifest entry covers only the generated block, keeps its text outside
    `<!-- AI-FACTORY:BEGIN -->` … `<!-- AI-FACTORY:END -->` as at the merge base.
 
 This script does not regenerate anything: the exemption is safe only together with the
@@ -44,8 +46,13 @@ SPECKIT_PATHS = {
     "include": (".specify/**", ".claude/skills/speckit-*/**"),
     "exclude": (".specify/memory/constitution.md", ".specify/templates/overrides/**"),
 }
-# Spec Kit paths that `--check` does not compare (machine-local state), so never exempt.
+# Spec Kit paths that `--check` does not compare, so never exempt: a `.cache` component (catalog
+# downloads, generator/factory/speckit.py IGNORED_PARTS), the machine-local files (its
+# MACHINE_LOCAL and the pin's drift exclusions; a test ties them together).
+IGNORED_PARTS = frozenset({".cache"})
 NOT_EXEMPT = frozenset({".specify/init-options.json", ".specify/feature.json"})
+SPECKIT_LOCK = ".factory/speckit.lock.json"
+RELEASE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 AGENTS = "AGENTS.md"
 BEGIN = "<!-- AI-FACTORY:BEGIN -->"
 END = "<!-- AI-FACTORY:END -->"
@@ -60,6 +67,8 @@ def _matches(path: str, pattern: str) -> bool:
 
 def speckit_path(path: str) -> bool:
     """Whether a path is installed by Spec Kit and owned by sync (not product-owned)."""
+    if IGNORED_PARTS.intersection(path.split("/")):
+        return False
     return (any(_matches(path, p) for p in SPECKIT_PATHS["include"])
             and not any(_matches(path, p) for p in SPECKIT_PATHS["exclude"]))
 
@@ -77,6 +86,23 @@ def outside_block(text: str | None) -> str | None:
     if len(begins) != 1 or len(ends) != 1 or ends[0] < begins[0]:
         return None
     return "".join(lines[:begins[0]] + lines[ends[0] + 1:]).rstrip("\n")
+
+
+def drift_excluded(text: str | None) -> set[str]:
+    """`owned_files_excluded_from_drift` of a Spec Kit lock text (empty when unreadable)."""
+    try:
+        listed = json.loads(text or "{}").get("owned_files_excluded_from_drift", [])
+    except (ValueError, AttributeError):
+        return set()
+    return {p for p in listed if isinstance(p, str)} if isinstance(listed, list) else set()
+
+
+def lock_tag(text: str | None) -> str | None:
+    try:
+        tag = json.loads(text or "")["core"]["tag"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    return tag if isinstance(tag, str) else None
 
 
 def git(*args: str) -> str:
@@ -118,13 +144,19 @@ def exemption(base: str, head: str, head_branch: str) -> tuple[bool, str]:
         return False, f"{LOCK} at the head is not valid (schema 1)"
     if locked != tag:
         return False, f"{LOCK} names core tag {locked} but the branch names {tag}"
+    before = lock_tag(read(merge_base, LOCK))
+    if before and RELEASE_TAG.match(before) and (
+            tuple(map(int, RELEASE_TAG.match(before).groups())) > tuple(map(int, match.group(2).split(".")))):
+        return False, f"{tag} is older than {before} at the merge base (a sync never downgrades core)"
     at_head = manifest_files(manifest)
     at_base = manifest_files(read(merge_base, MANIFEST))
     changed = [p for p in git("-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", merge_base,
                               head_sha).splitlines() if p]
 
+    skipped = NOT_EXEMPT | drift_excluded(read(head_sha, SPECKIT_LOCK)) | drift_excluded(read(merge_base, SPECKIT_LOCK))
+
     def owned(path: str) -> bool:
-        if path in NOT_EXEMPT:
+        if path in skipped:
             return False
         if path in at_head or path in (MANIFEST, LOCK) or speckit_path(path):
             return True

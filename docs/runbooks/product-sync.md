@@ -88,7 +88,7 @@ Such a product has no manifest and no lock: every file is written with the tag's
 and listed as adopted, with no conflicts. Its merge base has no exemption helper yet, so the
 pull request is not exempt: `Catalogue` (which runs as it is at the merge base) fails once,
 and so may `Spec artefacts` and `Review record`; `Core sync` does not run, because `develop`
-has no `core-sync.yml` yet. The pull request body names the red `Catalogue` check; the
+has no `core-sync.yml` yet. The pull request body names the red `Spec artefacts`, `Review record` and `Catalogue` checks; the
 maintainer overrides the failing exempting checks once (only this pull request), checks
 locally that `uv run <core>/generator/factory_sync.py --root <core> --product <product>
 --check` passes on the sync branch, and merges. Products created by `factory init` after the

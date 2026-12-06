@@ -55,8 +55,10 @@ Chosen option: 1, proposed after the feature grilling of #199 on 2026-12-06.
   the head deletes (a file core dropped), the manifest, the lock, or a Spec Kit path
   (`.specify/**` except `.specify/memory/constitution.md` and
   `.specify/templates/overrides/**`, and `.claude/skills/speckit-*/**`) other than the
-  machine-local `.specify/init-options.json` and `.specify/feature.json`, which `--check` does
-  not compare. `AGENTS.md`, whose manifest entry covers only the generated block, is exempt only
+  files `--check` does not compare (a path with a `.cache` component, the machine-local
+  `.specify/init-options.json` and `.specify/feature.json`, the pin's
+  `owned_files_excluded_from_drift`); the lock's tag is not older than the merge base lock's
+  (a sync never downgrades core). `AGENTS.md`, whose manifest entry covers only the generated block, is exempt only
   when its text outside `<!-- AI-FACTORY:BEGIN -->` … `<!-- AI-FACTORY:END -->` equals the merge
   base's.
 - **What it skips.** `Spec artefacts`, `Review record` and `Catalogue` pass as skipped and
@@ -79,7 +81,8 @@ Chosen option: 1, proposed after the feature grilling of #199 on 2026-12-06.
   definition and a pull request cannot neuter it. The core repository is a constant of that
   workflow (`AdamixD/ai-factory-core`), never read from a lock; only the tag comes from the
   head's lock and must match `^v\d+\.\d+\.\d+$`. Without a lock or with `tag: null` the job
-  passes with the notice "not synced yet". Because the product's `ci.yml`, `review.yml`,
+  passes with the notice "not synced yet", unless the merge base has a released lock, which a
+  pull request cannot remove. Because the product's `ci.yml`, `review.yml`,
   `core-sync.yml` and `scripts/ci/*` are manifest keys, a sync pull request that weakens any of
   them fails `Core sync`.
   `pull_request_target` is safe here because the job executes no code of the head: it checks
@@ -98,10 +101,10 @@ Chosen option: 1, proposed after the feature grilling of #199 on 2026-12-06.
   (which `Commit messages` would reject, GR-GIT-003; T-11 #203 notes it) and meets GR-GIT-003 as
   it is; `Commit messages` and GR-GIT-003 do not change.
 - **First sync of an older product.** A product created before this change has no helper at
-  the merge base: its first sync pull request is not exempt, so `Catalogue` (and, when the
-  product already has the check scripts, `Spec artefacts` and `Review record`) fail once and
-  the maintainer overrides them; `Core sync` has no base definition yet. The runbook and the
-  pull request body name this. No head-side workaround. Products created by init after the
+  the merge base and no `Core sync` there: `Spec artefacts`, `Review record` and `Catalogue`
+  may fail once on its first sync pull request; the maintainer runs the local `--check` and
+  overrides those checks once (spec Clarifications, Q2 re-answered 2026-12-06). The runbook
+  and the pull request body name them. No head-side workaround. Products created by init after the
   release have the helper and the workflow from the start.
 
 This refines ADR-0042 (it is the exemption ADR-0042 asked for), the branch name of ADR-0021, the Enforcement of ADR-0019

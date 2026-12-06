@@ -142,6 +142,13 @@ expect 1 "same change on another sync/ head is checked" "need a new spec directo
 expect 1 "same change on a feat/ head is checked" "need a new spec directory" --head-branch feat/57-core-v0.2.0
 expect 0 "sync pull request into main is skipped for the target" "skipped (target main)" --target-branch main --head-branch sync/57-core-v0.2.0
 
+# R2-5: product CI copies the merge base's helper next to the check; without one nothing is exempt
+mkdir -p "$work/alone" && cp "$check" "$work/alone/"
+got=0
+python3 "$work/alone/check_spec_artifacts.py" --base develop --head-branch sync/57-core-v0.2.0 > "$work/out" 2>&1 || got=$?
+if [ "$got" = 1 ] && grep -qF "need a new spec directory" "$work/out"; then pass "copy without a helper exempts nothing"
+else fail "copy without a helper exempts nothing: exit $got: $(cat "$work/out")"; fi
+
 new_repo; sync_commit v0.2.0 src/app.py
 expect 1 "sync pull request with an extra file is checked" "src/app.py" --head-branch sync/57-core-v0.2.0
 
