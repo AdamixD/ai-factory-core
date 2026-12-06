@@ -178,7 +178,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Lean path (docs/ only) or a complete new spec directory (NFR-08, ADR-0019)
+      - name: Lean path (docs/ and the root CHANGELOG.md only) or a complete new spec directory (NFR-10, ADR-0019)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
@@ -530,7 +530,7 @@ jobs:
         run: bash scripts/tests/test_create_feature_branch.sh
       - name: Commit message check (NFR-07)
         run: bash scripts/tests/test_check_commits.sh
-      - name: Spec artefacts check (NFR-08)
+      - name: Spec artefacts check (NFR-10)
         run: bash scripts/tests/test_check_spec_artifacts.sh
       - name: Merge train squash body from the description (FR-30)
         run: bash scripts/tests/test_merge_pr_body.sh

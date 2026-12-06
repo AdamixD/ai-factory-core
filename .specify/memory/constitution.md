@@ -1,6 +1,12 @@
 <!--
 Sync Impact Report
-- Version: 1.1.0 → 1.2.0 (MINOR: data in another language in principle VIII)
+- Version: 1.2.0 → 1.3.0 (MINOR: the lean exception of principle I also covers the
+  root `CHANGELOG.md`, so the release-prep pull request takes the lean path; ADR-0060,
+  NFR-10)
+- Modified principles: I (lean path: only `docs/` or the root `CHANGELOG.md`)
+- Templates requiring updates: none (the product constitution template defines a
+  product's own lean path; Spec Kit templates unchanged); `AGENTS.md` updated
+- Earlier: 1.1.0 → 1.2.0 (MINOR: data in another language in principle VIII)
 - Modified principles: VIII (what the repository writes is in English; UI
   translations, verbatim quotes and source material keep their language;
   ADR-0023, ADR-0036, ADR-0037)
@@ -23,9 +29,10 @@ current HEAD; when HEAD is broken, recovery uses the last release tag
 (`docs/runbooks/self-install-recovery.md`). The full path runs every step
 (specify, clarify, plan, tasks, analyze, implement) and adds a spec directory with
 `spec.md`, `plan.md` and `tasks.md`. A pull request that changes only `docs/`
-(decisions, requirements, documentation fixes) takes the lean path: issue,
-branch and pull request, with the pull request description as its record
-(ADR-0019). CI check `Spec artefacts` enforces the boundary. The initial
+(decisions, requirements, documentation fixes) or the root `CHANGELOG.md` (the
+release-prep pull request) takes the lean path: issue, branch and pull request,
+with the pull request description as its record (ADR-0019, ADR-0060). CI check
+`Spec artefacts` enforces the boundary. The initial
 bootstrap commit was the only other exception.
 
 ### II. Specs Are History, `docs/` Is the Living State
@@ -95,4 +102,4 @@ and bump the version: MAJOR for removed or redefined principles, MINOR for new
 principles or sections, PATCH for wording. Reviewers verify compliance on every
 pull request.
 
-**Version**: 1.2.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-01
+**Version**: 1.3.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-06

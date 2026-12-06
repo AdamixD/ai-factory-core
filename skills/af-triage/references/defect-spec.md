@@ -2,7 +2,7 @@
 
 ## Defect: grounded input for `/speckit-specify`
 
-The defect takes the full path (core NFR-08) with the standard spec template; this
+The defect takes the full path (core NFR-10) with the standard spec template; this
 input maps the defect onto it, so the spec stays short and clarify asks nothing
 already answered. Fill every line; write `unknown` only for the cause.
 

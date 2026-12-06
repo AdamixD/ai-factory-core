@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Test the squash commit body of scripts/merge-pr.sh (FR-30, ADR-0030; spec 057 US3) with a fake `gh`.
 # A squash merge passes the description without HTML comments as --body-file; a release
-# (--release, develop -> main) passes no body; a body that cannot be read stops the train (exit 3).
+# (--release, develop -> main) passes no body and names the tag and Release step (ADR-0060); a body
+# that cannot be read stops the train (exit 3).
 # Usage: bash scripts/tests/test_merge_pr_body.sh   (exit 0 = all cases pass)
 set -euo pipefail
 
@@ -24,7 +25,7 @@ case "$args" in
   "pr view"*"--json body"*) [ "${FAKE_BODY_FAILS:-0}" = 1 ] && exit 1; cat "$FAKE_BODY" ;;
   "pr view"*"--json commits"*) printf 'change\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n' ;;
   "pr view"*"--json headRefOid"*) echo "1111111111111111111111111111111111111111" ;;
-  "pr view"*) printf 'OPEN\tfalse\t%s\t%s\tfalse\tfeat: #1 change\n' "$FAKE_BASE" "$FAKE_HEAD" ;;
+  "pr view"*) printf 'OPEN\tfalse\t%s\t%s\tfalse\t%s\n' "$FAKE_BASE" "$FAKE_HEAD" "${FAKE_TITLE:-feat: #1 change}" ;;
   "api repos/example/repo/commits/"*"/check-runs"*) printf 'completed\tsuccess\tci\n' ;;
   "api repos/example/repo/commits/"*) echo "2222222222222222222222222222222222222222" ;;
   "api repos/example/repo/compare/"*) echo 0 ;;
@@ -65,6 +66,13 @@ if run_train main develop --release && grep -q -- "--merge" "$work/merge.log" \
   pass "release: merge commit without a body (unchanged)"
 else
   fail "release: merge commit without a body (unchanged)"; cat "$work/out"
+fi
+
+if FAKE_TITLE="chore(release): #204 v0.2.0" run_train main develop --release \
+  && grep -q "next, on the maintainer's yes: scripts/release.py publish --version 0.2.0" "$work/out"; then
+  pass "release: the last line names the tag and Release step (FR-32, ADR-0060)"
+else
+  fail "release: the last line names the tag and Release step (FR-32, ADR-0060)"; cat "$work/out"
 fi
 
 rc=0
