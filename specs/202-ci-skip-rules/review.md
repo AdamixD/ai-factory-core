@@ -26,7 +26,21 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | spec | docs/structure.md:89 | II | The entries of the managed `react.yml` and `review.yml` still name only rule 3 and "(review record, review comment)"; the delta added rule 4, the nightly run and rule 6 to them. | open |
-| R2-2 | P3 | standards | scripts/tests/test_ci_scope.py:210 | – | `BaseCopyDecides.repo` defines a nested `git` helper identical to the one in `Cli`; one module-level helper would remove the duplication. | open |
+| R2-1 | P3 | spec | docs/structure.md:89 | II | The entries of the managed `react.yml` and `review.yml` still name only rule 3 and "(review record, review comment)"; the delta added rule 4, the nightly run and rule 6 to them. | carried: R3-1 |
+| R2-2 | P3 | standards | scripts/tests/test_ci_scope.py:210 | – | `BaseCopyDecides.repo` defines a nested `git` helper identical to the one in `Cli`; one module-level helper would remove the duplication. | carried: R3-2 |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-06 – `bbfcf51`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | spec | docs/structure.md:89 | II | The entries of the managed `react.yml` and `review.yml` still name only rule 3 and "(review record, review comment)", not rule 4, the nightly run and rule 6. | open |
+| R3-2 | P3 | standards | scripts/tests/test_ci_scope.py:212 | – | Two identical nested `git` helpers (lines 212 and 317); one module-level helper would remove the duplication. | open |
+| R3-3 | P3 | standards | scripts/tests/test_ci_scope.py:105 | – | `test_listed_directories_exist` always skips `CHANGELOG.md`, also after the first release prep creates it; skip it only while it is missing. | open |
 
 Verdict: pass with remarks
