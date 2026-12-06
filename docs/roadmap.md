@@ -20,7 +20,8 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | US-03 | Add a stack to an existing product: `stacks:`, its directory, workflow and common glue, `factory.lock` | FR-35 | US-02, US-04 | ready | #194 | vault: F2.12 |
 | T-04 | MUST coverage evidence per stack and the amendment of constitution principle VI (ADR-0058) | – | – | done | #167 | vault: F2.1a; logging scoped to `provides:api`, checks for GR-GIT-003 and GR-GIT-004 (maintainer 2026-12-06) |
 | US-04 | Stack package `fastapi` without domain: template, sections, managed workflow, data layer, contract gates (ADR-0048, ADR-0050, ADR-0055) | FR-02, FR-39, FR-40 | US-02, T-04 | done | #195 | vault: F2.1a |
-| US-05 | Stack `fastapi` after P3: invariant vectors in pytest, decimal type, generated web client, common glue for `[react, fastapi]` | FR-29 | US-04 | ready | #196 | vault: F2.1b |
+| US-05 | Stack `fastapi` after P3: invariant vectors in pytest, the decimal type `Percent3`, common glue for `[ui, api]` products (dev proxy, API base URL, root `compose`) | FR-29 | US-04 | ready | #196 | vault: F2.1b; split at feature grilling 2026-12-06: the generated web client → US-23, the ADR-0050 spike → T-21, #246 → ADR-0063 and US-24 |
+| US-23 | Web client generated from the API canon into the `ui` package with its validation schemas: the generator chosen by an ADR, CI fails when the client does not match the canon, MSW mocks validate against the generated schemas, the switch of a product created as `[react]` at P4 (ADR-0016, ADR-0051) | FR-29 | US-05 | planned | – | split from US-05 2026-12-06; open: the generator (orval v8 with Zod 4 vs @hey-api/openapi-ts), a shared CI job for `[ui, api]` products |
 | US-06 | Review cites and weighs `GR-` guardrail rules (ADR-0058) | FR-30 | – | done | #185 | vault: F1.21 |
 | US-08 | Per-rule scope of guardrail rules in the generator (ADR-0058) | FR-03 | – | done | #186 | vault: F1.21 |
 | US-09 | Generated policies index `.factory/policies.md` in products (ADR-0058) | FR-03 | US-08 | planned | #187 | vault: F1.21 |
@@ -56,6 +57,8 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | E4 | Core v0.3.0 frozen for the closing pilot: lessons of the first pilot products fixed or deferred, then the release | – | E3 | planned | – | vault: KM3b, F3.11, F3.12 |
 | US-17 | Dashboard in products: the bundle as a release asset in the asset list of US-12's release script, fetched by the sync pull request with its SHA-256 in `factory.lock` (ADR-0060, ADR-0062) | FR-33, FR-34 | US-13, US-22 | planned | – | – |
 | US-18 | Aggregated AI Factory view of the dashboard: the stage of core and of each product, core's version in each `factory.lock`, pending sync pull requests and closed gates, before the closing pilot (ADR-0062) | FR-33 | US-17 | planned | – | – |
+| US-24 | 502 and 504 problems for operations served from an upstream: the `af-derive-model` rule, the mapping in the `fastapi` template and `af-fastapi`, an upstream operation in the golden slice (ADR-0063) | – | US-05 | planned | #246 | waits for ADR-0063 to be accepted |
+| T-21 | ADR-0050 spike on formula-maker's contract: the size of gate 1 post-processing and the allowlist entries; a new ADR if the revisit trigger fires | – | US-05 | planned | – | split from US-05 2026-12-06; waits for formula-maker's canon to follow ADR-0051 (`Percent` is `type: number`) and carry `x-invariants` |
 
 ## Later
 | ID | Item | FR | After | State | Issue | Notes |
