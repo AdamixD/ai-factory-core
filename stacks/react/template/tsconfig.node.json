@@ -30,6 +30,7 @@
     "licenses.rules.test.ts",
     "playwright.rules.test.ts",
     "clock.rules.test.ts",
+    "proxy.rules.test.ts",
     "e2e",
     "scripts"
   ]

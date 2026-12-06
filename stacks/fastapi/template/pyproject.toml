@@ -56,6 +56,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "app/core/settings.py" = ["TID251"]  # the only reader of the environment (GR-SEC-001)
 "tests/**" = ["S105", "S106", "S603", "S607", "ANN"]  # fake secrets, tool runs, untyped fixtures
+"tests/vectors.py" = ["BLE001"]  # a check that raises fails its case, like the vitest runner
 "scripts/**" = ["T20", "S603", "S607"]  # command-line tools print and run pinned tools
 "migrations/**" = ["ANN"]
 
@@ -117,6 +118,13 @@ name = "Routers never touch the database"
 type = "forbidden"
 source_modules = ["app.*.router"]
 forbidden_modules = ["sqlalchemy", "app.core.db", "app.*.repository", "app.*.models"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "The invariant registry wraps domain schemas only (FR-29)"
+type = "forbidden"
+source_modules = ["app.invariants"]
+forbidden_modules = ["app.*.router", "app.*.service", "app.*.repository", "app.*.models", "app.core.db"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]

@@ -3,7 +3,7 @@
 
 `overlay <product>` only lays the slice over the product and commits it (the base of the evals
 of `af-fastapi`). `run <product>` lays the slice over a product made by `factory init --stack fastapi`
-(`contracts/`, `docs/`, `api/`), then proves that it passes every gate and that each mutation
+(`contracts/`, `docs/`, `api/`, `tests/`), then proves that it passes every gate and that each mutation
 fails the step that should catch it, and that it leaves the cheap checks (ruff, import layers)
 green except the one it names:
 
@@ -21,6 +21,7 @@ green except the one it names:
 | `import sqlmodel` | ruff (ADR-0052) |
 | `HTTPBasic` in application code | ruff (GR-AUTH-003) |
 | `basic` on an upstream with `in-idp: true` | the list check (GR-AUTH-002) |
+| a wrong vector case (`12.3456` marked valid) | the vector runner (pytest, FR-29) |
 
 PostgreSQL runs from the product's managed `api/compose.yaml` (DB_PORT and
 COMPOSE_PROJECT_NAME may be set). Exit code 0 = as expected, 1 = a step or a mutation did not
@@ -38,7 +39,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 GOLDEN = Path(__file__).resolve().parent
-OVERLAY = ("contracts", "docs", "api")
+OVERLAY = ("contracts", "docs", "api", "tests")
 GIT_ENV = {
     "GIT_AUTHOR_NAME": "golden",
     "GIT_AUTHOR_EMAIL": "golden@example.invalid",
@@ -51,6 +52,7 @@ CHECKS = [
     ("mypy", ["uv", "run", "mypy"]),
     ("import layers", ["uv", "run", "lint-imports"]),
     ("tests", ["uv", "run", "pytest"]),
+    ("vectors", ["python3", "../scripts/ci/check_vectors.py", ".."]),
     ("database checks", ["uv", "run", "python", "-m", "scripts.db_checks"]),
     (
         "contract gates",
@@ -219,6 +221,16 @@ def mutations(product: Path) -> list[Mutation]:
             "GR-AUTH-002",
             cwd=".",
         ),
+        Mutation(
+            "a wrong vector case",
+            lambda p: edit(
+                p / "tests/vectors/share.json",
+                '"input": "12.3456", "valid": false, "errorCode": "share-format" }',
+                '"input": "12.3456", "valid": true }',
+            ),
+            ["uv", "run", "pytest", "tests/test_invariants.py"],
+            'case "four decimals": expected valid, got invalid with "share-format"',
+        ),
     ]
 
 
@@ -256,6 +268,7 @@ def restore(product: Path, committed: bool) -> None:
             "api/app",
             "contracts",
             "docs",
+            "tests",
         ],
         product,
     )

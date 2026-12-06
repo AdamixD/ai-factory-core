@@ -1,6 +1,6 @@
 ---
 name: af-fastapi
-description: "Build or change the backend in api/ of a product with the fastapi stack: a domain slice (router, service, repository, schemas, models) for operations of contracts/openapi.yaml, migrations equal to docs/generated/schema.sql, an upstream client, and fixing a failed contract gate, schema comparison or rule check. Use when writing or changing backend code, an endpoint, a table or migration, a call to another system, settings or logs in a fastapi product."
+description: "Build or change the backend in api/ of a product with the fastapi stack: a domain slice (router, service, repository, schemas, models) for operations of contracts/openapi.yaml, migrations equal to docs/generated/schema.sql, an upstream client, a registry entry for an invariant vector, and fixing a failed contract gate, schema comparison or rule check. Use when writing or changing backend code, an endpoint, a table or migration, a call to another system, settings or logs in a fastapi product."
 metadata:
   author: ai-factory-core
   scope: "stack:fastapi"
@@ -36,7 +36,8 @@ fastapi", before the first change.
    `problem_responses(...)`, and is included in `api/app/routes.py` (under `/v1`, behind
    `current_principal`). Done when `uv run python -m scripts.gates all` passes.
 6. **Tests.** Service tests without a database; repository and end-to-end tests marked `db`
-   (PostgreSQL from `api/compose.yaml`; never SQLite). Done when `uv run pytest` passes.
+   (PostgreSQL from `api/compose.yaml`; never SQLite). A field the canon marks `x-invariants`
+   gets its registry entry ("Invariant vectors"). Done when `uv run pytest` passes.
 
 ## Incorrect / Correct
 
@@ -73,14 +74,17 @@ class Item(BaseModel):
     id: uuid.UUID
 ```
 
-**Decimals are strings with a pattern** (GR-API-001, core ADR-0051):
+**Decimals are strings with a pattern** (GR-API-001, core ADR-0051): a percent with up to three
+decimals is `Percent3`; another precision declares its own type with `DecimalString` and the
+canon's pattern.
 
 ```python
 # Incorrect
 share: float
 # Correct
-Share = Annotated[Decimal, DecimalString(r"^(100(\.0{1,3})?|[0-9]{1,2}(\.[0-9]{1,3})?)$")]
-share: Share
+from app.core.decimals import Percent3
+share: Percent3
+Amount = Annotated[Decimal, DecimalString(r"^[0-9]{1,10}(\.[0-9]{1,2})?$")]
 ```
 
 **Optional fields are nullable in the canon** (`type: [string, "null"]`), `str | None` in the
@@ -125,13 +129,39 @@ with upstream.client("rates") as client:
 `basic` and `api-key` only for `in-idp: false`; the OIDC modes arrive with core US-15. Never
 add an inbound Basic or API-key scheme (GR-AUTH-003). Map an upstream's answers only to the
 statuses the canon lists for the operation (its 404 to the canon's 404); never invent one such as
-502 – a failure the canon does not name stays a 500 until the canon names it (core issue #246).
+502 – a failure the canon does not name stays a 500 until the canon names it (core ADR-0063,
+proposed; core US-24, issue #246).
 Gate 3 needs a fake of the upstream: override the integration's dependency in
 `tests/contract/conftest.py`, never set real URLs or secrets there.
 
 **After production, change a type by expand/contract** (core ADR-0039): add the new column, write
 both and backfill, switch reads, drop the old column in a later release. A narrowing change
 starts with `require_fits(connection, "SELECT count(*) FROM item WHERE length(name) > 50")`.
+
+## Invariant vectors
+
+A business rule that maps an input to valid or invalid has a vector file
+`tests/vectors/<invariant>.json` at the product root, named by the canon's `x-invariants`
+(core FR-29, core ADR-0016). `uv run pytest` runs every file against the registry `app/invariants.py`
+and fails on a file without an entry, an entry without a file, or a case that disagrees.
+
+- One entry per vector file. It wraps the schema type the endpoint itself uses, with
+  `pydantic_check` and a map from Pydantic error types to the vector's `errorCode`s; the rule
+  never lives in the registry.
+- Assert codes, never messages; the cases live only in the vector file, never copied into a
+  test. A wrong case is fixed in the vector file through its feature's spec, not in the check.
+
+```python
+# Incorrect – a second copy of the rule, and a message
+"discount": lambda value: Valid() if re.match(r"^\d+$", str(value)) else Invalid("must be a number"),
+# Correct – app/invariants.py
+INVARIANTS: dict[str, Check] = {
+    "share": pydantic_check(
+        TypeAdapter(Percent3),
+        {"decimal_string_pattern": "share-format", "decimal_string_type": "share-type"},
+    ),
+}
+```
 
 ## When a gate fails
 
@@ -143,6 +173,7 @@ starts with `require_fits(connection, "SELECT count(*) FROM item WHERE length(na
 | canon check (CI `Contract`) | `contracts/` changed and no spec of the pull request names it | name it in the spec, or revert the canon change |
 | schema comparison | the migrations do not produce `schema.sql` | the migration (or the model through `af-derive-model`) |
 | `tests/rules` | a `MUST` rule is broken | the code; never weaken the test or the configuration |
+| `tests/test_invariants.py` | a vector file lacks its registry entry (or the reverse), or a case got another verdict or code | the entry, or the schema type it wraps; never the vector file to make it pass |
 
 After two failed attempts at the same gate, stop and ask the maintainer (core ADR-0050); do not
 try a third variant on your own. Text with a NUL character is already a 422 (`app.core.problems`).

@@ -1,0 +1,12 @@
+{
+  "invariant": "share",
+  "description": "A share is a percent from 0 to 100 with at most three decimals, sent as a string.",
+  "rules": ["BR-01"],
+  "cases": [
+    { "name": "three decimals", "input": "12.345", "valid": true },
+    { "name": "exactly 100", "input": "100", "valid": true },
+    { "name": "four decimals", "input": "12.3456", "valid": false, "errorCode": "share-format" },
+    { "name": "above 100", "input": "100.5", "valid": false, "errorCode": "share-format" },
+    { "name": "a JSON number", "input": 12.5, "valid": false, "errorCode": "share-type" }
+  ]
+}
