@@ -5,7 +5,7 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-from factory import build, compare, index, sync
+from factory import build, compare, evidence, index, sync
 from factory.policies import load_policies
 from factory.profile import load_profile
 
@@ -122,6 +122,15 @@ class Index(RepoCase):
         out = self.render()
         self.assertEqual(sorted(out), [index.INDEX])
         self.assertNotIn("## logging", out[index.INDEX].decode())
+
+    def test_unreadable_test_file_is_an_error(self) -> None:
+        """A non-UTF-8 test file is reported, not raised (review R1-4)."""
+        errors: list[str] = []
+        path = self.root / "stacks/py/template/tests/test_bad.py"
+        path.write_bytes(b"def test_gr_log_001_x():\n    s = '\xff'\n")
+        self.assertEqual(evidence.test_file_checks("py", path, "py/tests/test_bad.py", errors), [])
+        self.assertEqual(len(errors), 1)
+        self.assertTrue(errors[0].startswith("py/tests/test_bad.py: cannot read the test file: "), errors)
 
     def test_core_gets_nothing(self) -> None:
         self.profile("kind: core\nstacks: []\n")

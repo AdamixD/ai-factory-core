@@ -144,7 +144,11 @@ def ts_checks(layer: str, where: str, text: str) -> list[Check]:
 
 def test_file_checks(layer: str, path: Path, where: str, errors: list[str]) -> list[Check]:
     """Tests of one Python or TypeScript test file that cite an ID; `where` is the path to report."""
-    text = path.read_text(encoding="utf-8")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        errors.append(f"{where}: cannot read the test file: {exc}")
+        return []
     if path.suffix == ".py":
         try:
             with warnings.catch_warnings():  # a test file's own warnings (escapes) are not ours
