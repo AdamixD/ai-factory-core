@@ -43,7 +43,8 @@ contract, the schema or `scripts/factory_dashboard.py`.
    request become one node `files:<pr>`; `search(query)` over ID, label and title, ranked ID
    prefix first. Types only, no React; unit-tested on the fixture and small graphs.
 2. **URL** (`src/features/graph/search.ts`): `node`, `depth` (1 | 2), `types`, `horizons`,
-   `all` (show deprecated and superseded) and `view` (`neighbourhood` | `trace`), each with a
+   `all` (show deprecated and superseded), `view` (`neighbourhood` | `trace`) and `files` (the pull
+   request whose collapsed files the details list; review R1-8), each with a
    zod `catch` default, like the other views.
 3. **Canvas** (`GraphCanvas.tsx`): creates one Cytoscape instance per mount, replaces the elements
    when the shown set changes, and lays out deterministically – `concentric` by distance from the

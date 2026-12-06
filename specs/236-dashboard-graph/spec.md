@@ -144,7 +144,7 @@ decisions, specs, pull requests and changed files, or back from a file to its re
   the neighbourhood (one step by default, two on demand) of the selected node of `graph`; the
   default node is the current branch's roadmap item locally, otherwise the current epic.
 - **FR-002**: The selection, depth, types, horizons, the status toggle, the view (neighbourhood or
-  trace) and nothing else MUST live in the URL.
+  trace), the selected group of collapsed files and nothing else MUST live in the URL.
 - **FR-003**: It MUST filter by type (file off by default), by horizon (nodes without horizons
   pass) and hide deprecated, superseded and rejected nodes by default; the selected node is never
   hidden.
