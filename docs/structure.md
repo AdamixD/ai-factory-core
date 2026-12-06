@@ -88,12 +88,13 @@ ai-factory-core/
 │   │   ├── managed/ci.yml   product CI workflow
 │   │   ├── managed/invariant-vectors.schema.json  format of the invariant vectors (FR-29),
 │   │   │                    `.factory/schemas/` in products
-│   │   └── managed/review.yml product review workflow (review record, review comment)
+│   │   └── managed/review.yml product review workflow (review record, review comment;
+│   │                        ADR-0061 rule 6)
 │   └── react/               stack `react` (ADR-0024): stack.yaml (`directory: web`, `ui`,
 │       ├── sections/        `file-classes`, `managed`, `smoke`); tech.md and structure.md
 │       │                    appended to the product's docs/
 │       ├── managed/ci.yml   product workflow `.github/workflows/react.yml` (CI scope,
-│       │                    Catalogue, Web; ADR-0061 rule 3)
+│       │                    Catalogue, Web; ADR-0061 rules 3 and 4, nightly full run)
 │       ├── catalogue/       UI catalogue owned by core (ADR-0031, ADR-0036): registry.json,
 │       │                    ui/, blocks/, styles/, patches/ (motion), postprocess.py,
 │       │                    README.md (authoring procedure)
