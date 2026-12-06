@@ -276,7 +276,8 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
    `docs/runbooks/local-development.md`; spec 196).
 4. Run `factory sync` with core as source and the product as target, insert the
    `AGENTS.md` block and write `.factory/manifest.json` and `.factory/factory.lock` as product
-   sync does (tag from `git describe --exact-match`, else `null`; "Product sync" below).
+   sync does (init records the annotated `vX.Y.Z` tag at core's HEAD (`git tag --points-at
+   HEAD`) as `tag`, else `null`; "Product sync" below).
 5. `git init -b develop`, `core.hooksPath scripts/hooks`; no commit. The maintainer
    then follows the product's `docs/runbooks/bootstrap.md` (from the common
    template): the GitHub repository, a bootstrap issue, the first commit, `main`,
@@ -334,10 +335,11 @@ Run from a core checkout at a release tag against a product clone (steps:
   old hash, so `--check` fails. A file core dropped is removed when unchanged, else a
   conflict. Without an old manifest every file is adopted (written and listed).
 - **Source guard** (ADR-0021, ADR-0060): core's HEAD must be an annotated tag `vX.Y.Z`
-  reachable from `origin/main` whose GitHub Release is published (`gh release view`); a
+  reachable from `origin/main`, equal to the tag on origin, in a clean working tree, whose
+  GitHub Release is published (`gh release view`); a
   draft or a missing Release stops with its name. `--unreleased` skips the guard, writes
   `tag: null` and refuses `--pr` (core CI's `Init smoke`). `--check` instead requires core's
-  HEAD to carry the lock's tag.
+  HEAD to carry the lock's tag (`vX.Y.Z`, annotated, lightweight or peeled).
 - **`--pr`** (spec 199 FR-006): refuses a dirty tree or a missing `origin/develop`;
   creates, or reuses by its exact title, the product issue `Sync ai-factory-core vX.Y.Z` (type
   Task when the owner has issue types), resets `sync/<N>-core-vX.Y.Z` (N = that issue) from
@@ -348,21 +350,39 @@ Run from a core checkout at a release tag against a product clone (steps:
   red `Catalogue` check the maintainer overrides once (ADR-0064).
 - **Output and exit codes**: one line per file `changed|adopted|removed|conflict <path>` and
   `[ok] product sync vX.Y.Z (N change(s), M conflict(s))` or `[FAIL] …`; `--check` prints
-  `<path>: differs|missing|not regenerated|conflict` and `[ok] product matches
+  `<path>: differs|mode differs|missing|not regenerated|conflict` (a symlinked managed file is a
+  conflict) and `[ok] product matches
   ai-factory-core vX.Y.Z`. `0` done or no difference; `1` invalid sources, differences or
-  conflicts (with `--pr` the pull request is still opened or edited); `2` refused before
-  writing (guard, dirty tree, missing `origin/develop`, failed push or `gh`); `64` usage.
-- **CI `Core sync`** (products, `stacks/common/managed/ci.yml`, spec 199 FR-008): reads
-  `.factory/factory.lock`, checks out public core (ADR-0046) at its tag into `.ai-factory-core/`
-  and runs the product-mode `--check`; without a lock or with `tag: null` it passes with the
-  notice "not synced yet".
+  conflicts (with `--pr` the pull request is still opened or edited); `2` refused: the Release
+  guard, a dirty core or product tree, a missing `origin/develop`, a failed Spec Kit install, a
+  failed `git add`, commit or push, or a failed `gh` step; after any refusal the product is
+  switched back to its original branch with nothing staged, and a pushed sync branch stays for
+  the rerun; `64` usage.
+- **CI `Core sync`** (products, own workflow `.github/workflows/core-sync.yml` from
+  `stacks/common/managed/core-sync.yml`, spec 199 FR-008, ADR-0064): triggered by
+  `pull_request_target` into `develop` (opened, synchronize, reopened) and `push` to `develop`, so
+  for a pull request GitHub runs the definition of the base branch and the pull request cannot
+  change or drop the check. It checks out the head by SHA into `product/` without credentials and
+  reads it as data only (the lock with `python3 -I -c`; no script, hook or configuration of the
+  head runs), reads the tag from the head's `.factory/factory.lock` (must be `vX.Y.Z`; the values
+  are never echoed into a workflow command), checks out public core (ADR-0046) – the constant
+  repository `AdamixD/ai-factory-core`, never the lock's `repository` – at that tag into `core/`
+  and runs `uv run --no-project core/generator/factory_sync.py --root core --product product
+  --check`. Token `contents: read`, no secret. Without a lock or with `tag: null` it passes with
+  the notice "not synced yet". The workflow itself, `ci.yml`, `review.yml` and `scripts/ci/*` are
+  manifest keys, so a sync pull request that weakens them fails `Core sync` (run from the base).
 - **Exemption** (ADR-0064): `scripts/ci/sync_exemption.py` (standard library, managed)
   decides that a pull request into `develop` is an exempt sync pull request: head
   `sync/<N>-core-vX.Y.Z`, a lock at the head naming `vX.Y.Z`, and every changed path a key of
-  the manifest at the head or the merge base, the manifest, the lock or a Spec Kit path.
-  `Spec artefacts`, `Review record` and `Catalogue` then pass as skipped and `Review summary`
-  writes one line; `Commit messages` and every other check run, and the exemption is safe
-  only with `Core sync`. Anything else on a `sync/` head is checked like `feat/`
+  the manifest at the head, a key of the merge-base manifest that the head deletes, the
+  manifest, the lock or a Spec Kit path other than `.specify/init-options.json` and
+  `.specify/feature.json` (machine-local, not compared by `--check`); `AGENTS.md` keeps its text
+  outside the block as at the merge base. `Spec artefacts`, `Review record` and `Catalogue` then
+  pass as skipped and `Review summary` writes one line; `Commit messages` and every other check
+  run, and the exemption is safe only with `Core sync`. Product CI copies the merge base's
+  `sync_exemption.py` next to each of these checks; without one (the first sync of an older
+  product) nothing is exempt and the maintainer overrides the red checks once
+  (`docs/runbooks/product-sync.md`). Anything else on a `sync/` head is checked like `feat/`
   (ADR-0042).
 - The run on every core tag with a GitHub App over a product list is US-25; FR-07 becomes
   implemented only after it. Tests: `generator/tests/test_product_sync.py`,

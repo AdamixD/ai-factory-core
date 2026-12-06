@@ -105,7 +105,8 @@ ai-factory-core/
 │   │   │                    root .env.example (API_ORIGIN, API_PATHS), docs/runbooks/
 │   │   │                    local-development.md (ADR-0047 rule 4, spec 196)
 │   │   ├── agents-block.md  the generated block of the product's `AGENTS.md` (product sync, ADR-0020)
-│   │   ├── managed/ci.yml   product CI workflow (with job `Core sync`, FR-07, ADR-0064)
+│   │   ├── managed/ci.yml   product CI workflow
+│   │   ├── managed/core-sync.yml  product workflow `Core sync` (`pull_request_target`, FR-07, ADR-0064)
 │   │   ├── managed/invariant-vectors.schema.json  format of the invariant vectors (FR-29),
 │   │   │                    `.factory/schemas/` in products
 │   │   ├── managed/upstreams.schema.json  format of `contracts/upstreams.yaml` (ADR-0049,

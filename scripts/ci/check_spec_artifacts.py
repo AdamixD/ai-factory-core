@@ -9,8 +9,9 @@ section: a table row other than the template placeholder, or a line
 `None – <reason>` (ADR-0027). Pull requests into another branch (main) are
 skipped. A sync pull request from core is skipped when scripts/ci/sync_exemption.py
 finds it exempt (branch sync/<issue>-core-vX.Y.Z, the lock's tag, only files owned by sync;
-ADR-0064; the required job `Core sync` checks their content); any other sync/ head is
-checked like any other (core ADR-0042).
+ADR-0064; the required job `Core sync` checks their content; product CI puts the merge
+base's helper next to this script, and without one nothing is exempt); any other sync/ head
+is checked like any other (core ADR-0042).
 
 Changed paths come from `git diff --name-only --no-renames <merge base> <head>`,
 so a rename counts at its old and its new path.
@@ -29,7 +30,10 @@ from pathlib import Path
 from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import sync_exemption  # noqa: E402
+try:
+    import sync_exemption  # noqa: E402
+except ImportError:  # no helper next to this copy (the merge base has none, ADR-0064): nothing is exempt
+    sync_exemption = None
 
 REQUIRED = ("spec.md", "plan.md", "tasks.md")
 LEAN_PREFIX = "docs/"
@@ -165,8 +169,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     try:
-        exempt, _ = sync_exemption.exemption(args.base, args.head, args.head_branch)
-        if exempt:
+        if sync_exemption and sync_exemption.exemption(args.base, args.head, args.head_branch)[0]:
             print(f"{PREFIX} skipped (sync pull request from core, ADR-0064)")
             return 0
         problems, summary = check(args.base, args.head)

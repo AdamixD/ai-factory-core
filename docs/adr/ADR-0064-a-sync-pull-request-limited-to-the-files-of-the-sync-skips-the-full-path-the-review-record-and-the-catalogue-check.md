@@ -51,9 +51,14 @@ Chosen option: 1, proposed after the feature grilling of #199 on 2026-12-06.
 - **Who is exempt.** A pull request into `develop` whose head matches
   `sync/<N>-core-v<X.Y.Z>`, whose `.factory/factory.lock` at the head names the same tag `v<X.Y.Z>` as the branch, and
   whose every changed path (`git diff --name-only --no-renames <merge base> <head>`) is one of:
-  a key of `.factory/manifest.json` at the head or at the merge base, the manifest, the
-  lock, or a Spec Kit path (`.specify/**` except `.specify/memory/constitution.md` and
-  `.specify/templates/overrides/**`, and `.claude/skills/speckit-*/**`).
+  a key of `.factory/manifest.json` at the head, a key of the manifest at the merge base that
+  the head deletes (a file core dropped), the manifest, the lock, or a Spec Kit path
+  (`.specify/**` except `.specify/memory/constitution.md` and
+  `.specify/templates/overrides/**`, and `.claude/skills/speckit-*/**`) other than the
+  machine-local `.specify/init-options.json` and `.specify/feature.json`, which `--check` does
+  not compare. `AGENTS.md`, whose manifest entry covers only the generated block, is exempt only
+  when its text outside `<!-- AI-FACTORY:BEGIN -->` … `<!-- AI-FACTORY:END -->` equals the merge
+  base's.
 - **What it skips.** `Spec artefacts`, `Review record` and `Catalogue` pass as skipped and
   name this ADR; `Review summary` writes one line instead of a review table. `Commit
   messages` is not exempt (NFR-07 has no exception): the sync's issue gives the title and the
@@ -65,18 +70,39 @@ Chosen option: 1, proposed after the feature grilling of #199 on 2026-12-06.
   a lock naming another version, or another `sync/` name (`sync/core-v0.2.0`, `sync/57-x`) loses the exemption
   as a whole; the ADR-0042 tests stay.
 - **One decision, one script.** `scripts/ci/sync_exemption.py` (standard library, managed
-  into products) decides it; the three checks import it, and a check that runs as it is at
-  the merge base copies the helper from there too.
+  into products) decides it; the three checks import it as a sibling, and product CI always
+  puts the merge base's copy next to them, so a pull request cannot change the rule for
+  itself. Without a helper at the merge base nothing is exempt.
+- **`Core sync` runs as on the base branch.** It is its own managed workflow
+  (`.github/workflows/core-sync.yml`) triggered by `pull_request_target` into `develop`
+  (opened, synchronize, reopened) and `push` to `develop`, so GitHub runs the base branch's
+  definition and a pull request cannot neuter it. The core repository is a constant of that
+  workflow (`AdamixD/ai-factory-core`), never read from a lock; only the tag comes from the
+  head's lock and must match `^v\d+\.\d+\.\d+$`. Without a lock or with `tag: null` the job
+  passes with the notice "not synced yet". Because the product's `ci.yml`, `review.yml`,
+  `core-sync.yml` and `scripts/ci/*` are manifest keys, a sync pull request that weakens any of
+  them fails `Core sync`.
+  `pull_request_target` is safe here because the job executes no code of the head: it checks
+  the head out by SHA with `persist-credentials: false` into a subdirectory and reads it as
+  data (the lock with `python3 -I -c`; `uv run --no-project` runs core's script from outside the
+  product, so no project, configuration or hook of the head is loaded), the token has only
+  `contents: read`, and the workflow uses no secret. Residual risk: a defect in core's
+  `factory_sync.py --check` that interprets product content as code would run with that
+  read-only token; core keeps `--check` a pure comparison. A product made before this change
+  gets the workflow with its first sync, whose pull request therefore has no base `Core sync`
+  either.
 - **Names.** The issue `Sync ai-factory-core vX.Y.Z` (created, or reused by its exact title,
   type Task when the owner has issue types), the commit and title
   `chore: #<N> sync ai-factory-core vX.Y.Z`, `Closes #<N>` in the body. The branch is
-  `sync/<N>-core-vX.Y.Z`, N = the sync issue: this refines ADR-0021's `sync/<N>-core-vX.Y.Z`
-  (T-11 #203 notes it) and meets GR-GIT-003 as it is; `Commit messages` and GR-GIT-003 do not
-  change.
-- **First sync of an older product.** A product created before this change has a merge-base
-  `Catalogue` check without the helper: it fails that first sync pull request once, and the
-  maintainer overrides that one check; the runbook and the pull request body name it. No
-  head-side workaround. Products created by init after the release have the helper.
+  `sync/<N>-core-vX.Y.Z`, N = the sync issue: this refines ADR-0021's `sync/core-vX.Y.Z`
+  (which `Commit messages` would reject, GR-GIT-003; T-11 #203 notes it) and meets GR-GIT-003 as
+  it is; `Commit messages` and GR-GIT-003 do not change.
+- **First sync of an older product.** A product created before this change has no helper at
+  the merge base: its first sync pull request is not exempt, so `Catalogue` (and, when the
+  product already has the check scripts, `Spec artefacts` and `Review record`) fail once and
+  the maintainer overrides them; `Core sync` has no base definition yet. The runbook and the
+  pull request body name this. No head-side workaround. Products created by init after the
+  release have the helper and the workflow from the start.
 
 This refines ADR-0042 (it is the exemption ADR-0042 asked for), the branch name of ADR-0021, the Enforcement of ADR-0019
 and the `Catalogue` rule of ADR-0031; it does not supersede them. The exemption of release
@@ -91,8 +117,10 @@ pull requests (`develop → main`) does not change.
   `fix/` pull request after it.
 - Bad: the exemption depends on `Core sync` being a required check; while branch protection
   is not enforced (ADR-0002), the merge train's rule that every check passes carries it.
-- Bad: a product created before this change fails its first sync pull request's `Catalogue`
-  check once; the maintainer overrides it.
+- Bad: a product created before this change fails its first sync pull request's exempting
+  checks once (no helper at the merge base, no base `Core sync`); the maintainer overrides them.
+- Bad: `pull_request_target` runs with the base repository's token; the job must keep checking
+  out the head as data only (a test reads the workflow for it).
 - Bad: every sync adds an issue to each product, and the sync GitHub App of US-25 needs
   `issues: write` besides `contents: write` and `pull_requests: write` (a requirement for
   US-25, beyond ADR-0021's list).
@@ -100,7 +128,13 @@ pull requests (`develop → main`) does not change.
 ### Confirmation
 - `scripts/tests/test_sync_exemption.py`: exempt for a diff within the manifest, the lock
   and Spec Kit paths; not exempt for one extra file, a lock naming another version, no
-  manifest, `sync/core-v0.2.0`, `sync/57-x` or `sync/57-core-abc123`, a change of the constitution.
+  manifest, `sync/core-v0.2.0`, `sync/57-x` or `sync/57-core-abc123`, a change of the
+  constitution or of the machine-local Spec Kit files, `AGENTS.md` changed outside its block,
+  a base-only manifest path kept and edited at the head.
+- `scripts/tests/test_core_sync_job.py`: `Core sync` runs on `pull_request_target` and `push`,
+  `contents: read`, no secret, the head checked out by SHA without credentials and never
+  executed, the constant core repository, the tag validated and never echoed; the three
+  exempting checks take the helper from the merge base only.
 - The tests of `Spec artefacts`, `Review record` and `Catalogue`: the exempt pull request
   is skipped; the ADR-0042 case ("a `sync/` head
   is checked like `feat/`") still fails with one extra file.

@@ -34,7 +34,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_review_record as record  # noqa: E402
-import sync_exemption  # noqa: E402
+try:
+    import sync_exemption  # noqa: E402
+except ImportError:  # no helper next to this copy (the merge base has none, ADR-0064): nothing is exempt
+    sync_exemption = None
 
 MARKER = "<!-- af-review -->"
 TITLE = "### AI review (advisory)"
@@ -168,7 +171,8 @@ def render(base: str, head: str, gate: str, repo: str, server: str, body: str | 
            target: str | None = None, head_branch: str = "") -> str:
     if target == RELEASE:
         return "\n".join([MARKER, TITLE, "", RELEASE_LINE, "", FOOTER, ""])
-    if target in (None, record.CHECKED_TARGET) and sync_exemption.exemption(base, head, head_branch)[0]:
+    if (target in (None, record.CHECKED_TARGET) and sync_exemption
+            and sync_exemption.exemption(base, head, head_branch)[0]):
         return "\n".join([MARKER, TITLE, "", SYNC_LINE, "", FOOTER, ""])
     merge_base = record.git("merge-base", base, head).strip()
     directories = record.new_spec_dirs(merge_base, head)

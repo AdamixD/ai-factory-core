@@ -194,6 +194,66 @@ class SyncExemption(Repo):
         self.git("switch", "-q", BRANCH)
         self.assertTrue(self.decide()[0])
 
+    # --- review round 1 (R1-1, R1-2, R1-11) ---
+
+    BLOCK = "<!-- AI-FACTORY:BEGIN -->\ngenerated {}\n<!-- AI-FACTORY:END -->\n"
+
+    def agents_base(self, text: str) -> None:
+        self.git("switch", "-q", "develop")
+        self.write("AGENTS.md", text)
+        self.commit("docs: #3 agents")
+        self.git("switch", "-q", BRANCH)
+        self.git("reset", "-q", "--hard", "develop")
+
+    def test_agents_block_change_is_exempt(self) -> None:
+        self.agents_base("# AGENTS\n\nlocal\n\n" + self.BLOCK.format(1) + "\ntail\n")
+        self.write("AGENTS.md", "# AGENTS\n\nlocal\n\n" + self.BLOCK.format(2) + "\ntail\n")
+        self.sync(files=("scripts/ci/check_commits.py", "AGENTS.md"))
+        self.write("AGENTS.md", "# AGENTS\n\nlocal\n\n" + self.BLOCK.format(2) + "\ntail\n")
+        self.commit()
+        exempt, reason = self.decide()
+        self.assertTrue(exempt, reason)
+
+    def test_agents_block_appended_on_first_sync_is_exempt(self) -> None:
+        self.agents_base("# AGENTS\n\nlocal\n")
+        self.sync(files=("scripts/ci/check_commits.py", "AGENTS.md"))
+        self.write("AGENTS.md", "# AGENTS\n\nlocal\n\n" + self.BLOCK.format(1))
+        self.commit()
+        exempt, reason = self.decide()
+        self.assertTrue(exempt, reason)
+
+    def test_agents_text_outside_the_block_is_not_exempt(self) -> None:
+        self.agents_base("# AGENTS\n\nlocal\n\n" + self.BLOCK.format(1))
+        self.sync(files=("scripts/ci/check_commits.py", "AGENTS.md"))
+        self.write("AGENTS.md", "# AGENTS\n\nlocal, edited\n\n" + self.BLOCK.format(2))
+        self.commit()
+        exempt, reason = self.decide()
+        self.assertFalse(exempt)
+        self.assertIn("AGENTS.md", reason)
+
+    def test_agents_with_broken_markers_is_not_exempt(self) -> None:
+        self.agents_base("# AGENTS\n\n" + self.BLOCK.format(1))
+        self.sync(files=("scripts/ci/check_commits.py", "AGENTS.md"))
+        self.write("AGENTS.md", "# AGENTS\n\n" + self.BLOCK.format(1) + self.BLOCK.format(2))
+        self.commit()
+        self.assertFalse(self.decide()[0])
+
+    def test_base_only_key_kept_and_edited_is_not_exempt(self) -> None:
+        self.write("scripts/ci/old.py", "edited\n")  # dropped by core, still present at the head
+        self.sync()
+        exempt, reason = self.decide()
+        self.assertFalse(exempt)
+        self.assertIn("scripts/ci/old.py", reason)
+
+    def test_machine_local_speckit_files_are_not_exempt(self) -> None:
+        for rel in (".specify/init-options.json", ".specify/feature.json"):
+            with self.subTest(rel=rel):
+                self.git("reset", "-q", "--hard", "develop")
+                self.sync(rel)
+                exempt, reason = self.decide()
+                self.assertFalse(exempt)
+                self.assertIn(rel, reason)
+
     def test_git_error_exits_2(self) -> None:
         result = self.run_helper(BRANCH, "--head", "no-such-revision")
         self.assertEqual(result.returncode, 2)

@@ -207,6 +207,16 @@ class CatalogueChanges(unittest.TestCase):
         self.sync_commit()
         self.assertEqual(self.run_check("--head-branch", "sync/57-x").returncode, 1)
 
+    def test_check_copied_without_a_helper_exempts_nothing(self) -> None:
+        # a merge base without sync_exemption.py (the first sync): the one-time override (ADR-0064)
+        self.sync_commit()
+        with tempfile.TemporaryDirectory() as temp:
+            (Path(temp) / CHECK.name).write_text(CHECK.read_text(encoding="utf-8"), encoding="utf-8")
+            done = subprocess.run([sys.executable, str(Path(temp) / CHECK.name), "--base", "develop", "--head-branch",
+                                   "sync/57-core-v0.2.0"], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("web/src/components/ui/button.tsx", done.stderr)
+
     def test_check_copied_with_the_helper_runs_outside_the_repository(self) -> None:
         # product CI copies the merge-base check and the helper next to each other into $RUNNER_TEMP
         self.sync_commit()

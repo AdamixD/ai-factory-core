@@ -7,13 +7,18 @@ A pull request is exempt from `Spec artefacts`, `Review record` and `Catalogue` 
 2. `.factory/manifest.json` and `.factory/factory.lock` exist at the head and the lock's
    `core.tag` is the `vX.Y.Z` of the branch name;
 3. every path changed between the merge base and the head is a key of the manifest at the
-   head or at the merge base, the manifest, the lock or a Spec Kit path (SPECKIT_PATHS).
+   head, a key of the manifest at the merge base that the head deletes, the manifest, the lock
+   or a Spec Kit path (SPECKIT_PATHS) other than the machine-local files `--check` skips
+   (NOT_EXEMPT);
+4. `AGENTS.md`, whose manifest entry covers only the generated block, keeps its text outside
+   `<!-- AI-FACTORY:BEGIN -->` … `<!-- AI-FACTORY:END -->` as at the merge base.
 
 This script does not regenerate anything: the exemption is safe only together with the
-required job `Core sync`, which checks out core at the lock's tag and runs
-`factory_sync.py --product . --check` (ADR-0064). Any other `sync/` head is checked like a
-`feat/` head (ADR-0042). The three checks import this file as a sibling module, so a copy run
-from `$RUNNER_TEMP` needs this file copied next to it.
+required job `Core sync` (workflow core-sync.yml, run as on the base branch), which checks out
+core at the lock's tag and runs `factory_sync.py --product <product> --check` (ADR-0064). Any
+other `sync/` head is checked like a `feat/` head (ADR-0042). The three checks import this
+file as a sibling module; product CI puts the merge base's copy next to them, so a pull
+request cannot change the rule for itself (none at the merge base: nothing is exempt).
 
 Usage: sync_exemption.py --base REV [--head REV] --head-branch NAME
   stdout: exempt=true|false
@@ -39,6 +44,11 @@ SPECKIT_PATHS = {
     "include": (".specify/**", ".claude/skills/speckit-*/**"),
     "exclude": (".specify/memory/constitution.md", ".specify/templates/overrides/**"),
 }
+# Spec Kit paths that `--check` does not compare (machine-local state), so never exempt.
+NOT_EXEMPT = frozenset({".specify/init-options.json", ".specify/feature.json"})
+AGENTS = "AGENTS.md"
+BEGIN = "<!-- AI-FACTORY:BEGIN -->"
+END = "<!-- AI-FACTORY:END -->"
 MAX_LISTED = 5
 
 
@@ -52,6 +62,21 @@ def speckit_path(path: str) -> bool:
     """Whether a path is installed by Spec Kit and owned by sync (not product-owned)."""
     return (any(_matches(path, p) for p in SPECKIT_PATHS["include"])
             and not any(_matches(path, p) for p in SPECKIT_PATHS["exclude"]))
+
+
+def outside_block(text: str | None) -> str | None:
+    """`AGENTS.md` without its generated block (trailing newlines ignored); None when the markers
+    are not once each and in order."""
+    if text is None:
+        return ""
+    lines = text.splitlines(keepends=True)
+    begins = [i for i, line in enumerate(lines) if line.rstrip("\r\n") == BEGIN]
+    ends = [i for i, line in enumerate(lines) if line.rstrip("\r\n") == END]
+    if not begins and not ends:
+        return text.rstrip("\n")
+    if len(begins) != 1 or len(ends) != 1 or ends[0] < begins[0]:
+        return None
+    return "".join(lines[:begins[0]] + lines[ends[0] + 1:]).rstrip("\n")
 
 
 def git(*args: str) -> str:
@@ -93,10 +118,23 @@ def exemption(base: str, head: str, head_branch: str) -> tuple[bool, str]:
         return False, f"{LOCK} at the head is not valid (schema 1)"
     if locked != tag:
         return False, f"{LOCK} names core tag {locked} but the branch names {tag}"
-    allowed = manifest_files(manifest) | manifest_files(read(merge_base, MANIFEST)) | {MANIFEST, LOCK}
+    at_head = manifest_files(manifest)
+    at_base = manifest_files(read(merge_base, MANIFEST))
     changed = [p for p in git("-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", merge_base,
                               head_sha).splitlines() if p]
-    outside = [p for p in changed if p not in allowed and not speckit_path(p)]
+
+    def owned(path: str) -> bool:
+        if path in NOT_EXEMPT:
+            return False
+        if path in at_head or path in (MANIFEST, LOCK) or speckit_path(path):
+            return True
+        return path in at_base and read(head_sha, path) is None  # dropped by core: only a deletion
+
+    outside = [p for p in changed if not owned(p)]
+    if not outside and AGENTS in changed:
+        kept = outside_block(read(head_sha, AGENTS))
+        if kept is None or kept != outside_block(read(merge_base, AGENTS)):
+            return False, f"{AGENTS} changes outside the block {BEGIN} … {END}"
     if outside:
         more = f" … and {len(outside) - MAX_LISTED} more" if len(outside) > MAX_LISTED else ""
         return False, ("changes outside the manifest, the lock and Spec Kit files: "

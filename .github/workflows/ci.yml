@@ -394,7 +394,7 @@ jobs:
           PRODUCT: ${{ runner.temp }}/ai-factory-smoke
         run: |
           test -f "$PRODUCT/.factory/manifest.json" && test -f "$PRODUCT/.factory/factory.lock"
-          test -f "$PRODUCT/scripts/ci/sync_exemption.py" && grep -q 'name: Core sync' "$PRODUCT/.github/workflows/ci.yml"
+          test -f "$PRODUCT/scripts/ci/sync_exemption.py" && grep -q 'name: Core sync' "$PRODUCT/.github/workflows/core-sync.yml"
           uv run generator/factory_sync.py --root . --product "$PRODUCT" --check --unreleased
       - name: factory init with the react stack installs its preset and bundle (FR-02, ADR-0027)
         if: needs.scope.outputs.init != 'skip'
