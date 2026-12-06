@@ -15,7 +15,7 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 ## Now
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E3 | Core v0.2.0: stacks as building blocks, products receive core by sync pull request | FR-02, FR-03, FR-07, FR-08, FR-09, FR-11, FR-13, FR-20, FR-23, FR-24, FR-29, FR-30, FR-31, FR-32, FR-33, FR-34 | E2 | in-progress | #183 | vault: KM3 |
+| E3 | Core v0.2.0: stacks as building blocks, products receive core by sync pull request | FR-02, FR-03, FR-07, FR-11, FR-13, FR-20, FR-23, FR-24, FR-29, FR-30, FR-31, FR-32, FR-33, FR-34 | E2 | in-progress | #183 | vault: KM3 |
 | US-02 | Stacks as building blocks in the generator: the profile derived from `stacks:`, `provides:`, the common glue (ADR-0047) | FR-11, FR-13 | – | ready | #193 | vault: F2.9 |
 | US-03 | Add a stack to an existing product: `stacks:`, its directory, workflow and common glue, `factory.lock` | FR-11 | US-02, US-04 | planned | #194 | vault: F2.12 |
 | T-04 | MUST coverage evidence per stack and the amendment of constitution principle VI (ADR-0058) | – | – | ready | #167 | vault: F2.1a |
@@ -34,14 +34,15 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | T-17 | Decide release versioning: ADR-0060 and CR-006 (FR-32, NFR-08 → NFR-10) | FR-32 | – | in-progress | #218 | grilling of #198 2026-12-05 |
 | US-12 | Release versioning: the version from the commits (git-cliff), `CHANGELOG.md` from a release-prep pull request, the annotated tag with the notes and the GitHub Release (ADR-0060) | FR-32 | T-17 | planned | #198 | vault: F2.6 |
 | US-13 | Sync pull requests from core tags to products (ADR-0021) | FR-07 | US-12 | planned | #199 | vault: F2.3 |
-| US-14 | Dashboard v0 in core: the `dashboard.json` contract with the graph's edges, the React application (overview, plan, work in progress with collisions, registers, typed graph, my branch), the live local mode and the CI snapshot on Pages (ADR-0062) | FR-08, FR-09, FR-33, FR-34 | T-07 | planned | #200 | scope settled in the grilling of 2026-12-06; vault: F2.4 |
+| US-14 | Dashboard v0 in core: the `dashboard.json` contract with the graph's edges, the React application (overview, plan, work in progress with collisions, registers, typed graph, my branch), the live local mode and the CI snapshot on Pages (ADR-0062) | FR-33, FR-34 | T-07 | ready | #200 | scope settled in the grilling of 2026-12-06; vault: F2.4 |
 | US-15 | Authentication and authorisation on OIDC, split into parts at its start (ADR-0045, ADR-0049) | – | US-04 | planned | #201 | vault: F2.7 |
-| T-07 | Decide CI hosting and cost for private repositories: ADR-0061, ADR-0062 and FR-33, FR-34 replacing FR-08, FR-09 | – | – | in-progress | #135 | grilling of #135 and #200 2026-12-06; vault: F2.8 |
-| T-08 | Implement the CI hosting decision: the skip rules and slimmer CI in core and in the managed product workflows (ADR-0061); the runner only when a repository turns private | – | T-07 | planned | #202 | vault: F2.13 |
+| T-07 | Decide CI hosting and cost for private repositories: ADR-0061, ADR-0062 and FR-33, FR-34 replacing FR-08, FR-09 | – | – | done | #135 | grilling of #135 and #200 2026-12-06; vault: F2.8 |
+| T-18 | Accept ADR-0061, ADR-0062 and FR-33, FR-34 | FR-33, FR-34 | T-07 | in-progress | #221 | – |
+| T-08 | Implement the CI hosting decision: the skip rules and slimmer CI in core and in the managed product workflows (ADR-0061); the runner only when a repository turns private | – | T-07 | ready | #202 | vault: F2.13 |
 | T-09 | Skip the end-to-end work of the `react` Web job for documentation-only changes (ADR-0061 rule 3) | – | – | ready | #164 | vault: F2.13 |
 | T-10 | Bootstrap runbook: repository visibility per ADR-0046 | – | – | ready | #127 | – |
 | T-11 | Process fixes from the PoC-readiness review: one module of process rules, `hotfix/` in the train, sync branch name, ADR and FR hygiene | – | – | ready | #203 | vault: F1.20 |
-| T-12 | Release `v0.2.0` | – | US-02, US-03, T-04, US-04, US-05, US-06, US-07, US-08, US-09, T-03, T-05, US-10, US-12, US-13, US-14, US-15, US-16, T-07, T-08, T-11 | planned | #204 | vault: F2.11 |
+| T-12 | Release `v0.2.0` | – | US-02, US-03, T-04, US-04, US-05, US-06, US-07, US-08, US-09, T-03, T-05, US-10, US-12, US-13, US-14, US-15, US-16, T-07, T-08, T-11, T-18 | planned | #204 | vault: F2.11 |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
