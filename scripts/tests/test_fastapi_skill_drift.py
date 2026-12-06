@@ -66,5 +66,37 @@ class Drift(unittest.TestCase):
         self.assertIn("-skill 0.165.1", body)
 
 
+class OpenIssue(unittest.TestCase):
+    def run_with(self, results: list[subprocess.CompletedProcess[str]]) -> list[list[str]]:
+        calls: list[list[str]] = []
+        original = drift.subprocess.run
+
+        def fake(argv: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+            calls.append(argv)
+            return results.pop(0)
+
+        drift.subprocess.run = fake  # type: ignore[assignment]
+        try:
+            drift.open_issue("title", "body")
+        finally:
+            drift.subprocess.run = original
+        return calls
+
+    def test_the_issue_is_a_task(self) -> None:
+        calls = self.run_with([subprocess.CompletedProcess([], 0, "https://x/1\n", "")])
+        self.assertEqual(calls, [["gh", "issue", "create", "--title", "title", "--body", "body", "--type", "Task"]])
+
+    def test_without_the_type_on_the_owner_the_issue_has_none(self) -> None:
+        calls = self.run_with([
+            subprocess.CompletedProcess([], 1, "", "could not find issue type 'Task'"),
+            subprocess.CompletedProcess([], 0, "", ""),
+        ])
+        self.assertEqual(calls[1], ["gh", "issue", "create", "--title", "title", "--body", "body"])
+
+    def test_another_failure_stops_without_an_untyped_issue(self) -> None:
+        with self.assertRaises(SystemExit):
+            self.run_with([subprocess.CompletedProcess([], 1, "", "HTTP 401: Bad credentials")])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -64,6 +64,19 @@ def report(base: str, head: str) -> tuple[str, list[str]] | None:
     return "\n".join(parts), bumped
 
 
+def open_issue(title: str, body: str) -> None:
+    """Open the issue as a Task (ADR-0040); only when the owner has no such type, without one
+    (ADR-0043). Any other failure (authentication, network) stops the job."""
+    command = ["gh", "issue", "create", "--title", title, "--body", body]
+    typed = subprocess.run([*command, "--type", "Task"], capture_output=True, text=True, check=False)
+    if typed.returncode == 0:
+        print(typed.stdout.strip())
+        return
+    if "type" not in typed.stderr.lower():
+        raise SystemExit(f"error: gh issue create failed: {typed.stderr.strip()}")
+    subprocess.run(command, check=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", required=True)
@@ -82,10 +95,7 @@ def main(argv: list[str] | None = None) -> int:
     print(body)
     if args.open_issue:
         title = f"chore: review af-fastapi after the {' and '.join(bumped)} bump (ADR-0052)"
-        command = ["gh", "issue", "create", "--title", title, "--body", body]
-        # Every issue has a type (ADR-0040); without types on the owner, the issue has none (ADR-0043).
-        if subprocess.run([*command, "--type", "Task"], check=False).returncode != 0:
-            subprocess.run(command, check=True)
+        open_issue(title, body)
     return 0
 
 

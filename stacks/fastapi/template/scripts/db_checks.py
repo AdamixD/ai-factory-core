@@ -88,6 +88,16 @@ def operation(diff: object) -> str:
     return str(first[0]) if isinstance(first, tuple) and first else ""
 
 
+def squawk_range(revision: object) -> str | None:
+    """The offline range of one migration; None for a merge, which has no SQL of its own to lint
+    (its parents are linted on their own)."""
+    down = getattr(revision, "down_revision", None)
+    current = str(getattr(revision, "revision", ""))
+    if isinstance(down, tuple | list):
+        return None
+    return f"{down}:{current}" if down else current
+
+
 def squawk() -> list[str]:
     """Squawk on the SQL of each migration alone, so a table is not new to a later migration."""
     tool = shutil.which("squawk") or str(BIN / "squawk")

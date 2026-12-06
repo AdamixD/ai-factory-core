@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts import baseline_migration, check_licenses, gates
+from scripts import baseline_migration, check_licenses, db_checks, gates
 from tests.rules.lint import API
 
 SCHEMA = "CREATE TABLE thing (\n    id uuid NOT NULL\n);\nCREATE TYPE kind AS ENUM ('a');\n"
@@ -107,8 +107,8 @@ def test_without_postgresql_database_tests_fail_with_the_hint(monkeypatch: pytes
             "-m",
             "pytest",
             "-q",
-            "-p",
-            "no:randomly",
+            "-rE",
+            "--tb=short",
             "tests/test_db.py::test_the_database_is_postgresql_16",
         ],
         cwd=API,
@@ -119,3 +119,14 @@ def test_without_postgresql_database_tests_fail_with_the_hint(monkeypatch: pytes
     assert result.returncode != 0, result.stdout
     assert "docker compose -f api/compose.yaml up -d --wait db" in result.stdout
     assert "skipped" not in result.stdout
+
+
+class FakeRevision:
+    def __init__(self, revision: str, down_revision: str | tuple[str, ...] | None) -> None:
+        self.revision, self.down_revision = revision, down_revision
+
+
+def test_squawk_lints_each_migration_alone_and_skips_a_merge() -> None:
+    assert db_checks.squawk_range(FakeRevision("0001", None)) == "0001"
+    assert db_checks.squawk_range(FakeRevision("0002", "0001")) == "0001:0002"
+    assert db_checks.squawk_range(FakeRevision("0004", ("0002", "0003"))) is None

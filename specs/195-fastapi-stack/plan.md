@@ -120,8 +120,9 @@ gate fails. One pull request, four phases (spec clarification "How is the work s
    `*.models`), `forbidden` (`httpx2` only in `app.core.upstream` and `app.integrations`; plain `httpx` banned).
 5. **Checks named by rule ID** (ADR-0058: a CI step or a test named with the ID that verifies
    the effective configuration or the behaviour). Tests in `api/tests/rules/test_<domain>.py`,
-   each `test_GR_<DOM>_<NNN>_<what>`, with an invalid and a valid fixture under
-   `tests/rules/fixtures/GR-<DOM>-<NNN>/`; the workflow's step names start with the ID they
+   each `test_GR_<DOM>_<NNN>_<what>`, with an invalid and a valid case: fixture files under
+   `tests/rules/fixtures/GR-<DOM>-<NNN>/` for a rule a tool checks, both cases inside the test for
+   a rule checked by behaviour (spec FR-007); the workflow's step names start with the ID they
    prove. The exact form follows T-04's coverage script at rebase.
 
    | Rule | Check |

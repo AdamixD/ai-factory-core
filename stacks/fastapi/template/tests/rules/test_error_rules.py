@@ -33,10 +33,44 @@ def routes(app: FastAPI) -> None:
         raise RuntimeError("database password is hunter2")
 
 
+def problem_violations(content_type: str, body: object, status: int) -> list[str]:
+    """What makes an error response not RFC 9457 Problem Details (GR-ERR-003)."""
+    found = []
+    if content_type != MEDIA_TYPE:
+        found.append(f"content type {content_type}")
+    if not isinstance(body, dict):
+        return [*found, "body is not an object"]
+    found += [f"no {key}" for key in ("type", "title", "status") if key not in body]
+    if body.get("status") not in (None, status):
+        found.append("status differs from the response")
+    return found
+
+
+def server_error_violations(body: dict[str, object]) -> list[str]:
+    """Fields a 5xx body must not carry (GR-ERR-004)."""
+    return sorted(set(body) - {"type", "title", "status", "trace_id"})
+
+
 def problem(response_json: dict[str, object], status: int) -> None:
-    assert {"type", "title", "status"} <= response_json.keys()
-    assert response_json["status"] == status
+    assert problem_violations(MEDIA_TYPE, response_json, status) == []
     assert response_json["title"] == HTTPStatus(status).phrase
+
+
+def test_GR_ERR_003_a_response_that_is_not_a_problem_is_caught() -> None:
+    assert problem_violations("application/json", {"error": "duplicate"}, 409) == [
+        "content type application/json",
+        "no type",
+        "no title",
+        "no status",
+    ]
+    assert (
+        problem_violations(MEDIA_TYPE, {"type": "about:blank", "title": "Conflict", "status": 409}, 409) == []
+    )
+
+
+def test_GR_ERR_004_details_in_a_5xx_body_are_caught() -> None:
+    body = {"type": "about:blank", "title": "Internal Server Error", "status": 500, "detail": "db down"}
+    assert server_error_violations(body) == ["detail"]
 
 
 def test_GR_ERR_003_4xx_responses_are_problem_details(app: FastAPI, client: TestClient) -> None:
@@ -79,4 +113,5 @@ def test_GR_ERR_004_a_5xx_body_has_only_type_title_status_and_trace_id(
     assert response.headers["content-type"] == MEDIA_TYPE
     body = response.json()
     assert set(body) == {"type", "title", "status", "trace_id"}
+    assert server_error_violations(body) == []
     assert "hunter2" not in response.text

@@ -46,6 +46,30 @@ def test_GR_LOG_001_entry_matches_the_schema_inside_a_request() -> None:
     assert value["trace_id"] == "4bf92f3577b34da6a3ce929d0e0e4736"
 
 
+@pytest.mark.parametrize(
+    "broken",
+    [
+        {"level": "info", "service": "api", "event": "x", "trace_id": None},  # no timestamp
+        {
+            "timestamp": "2026-12-06T10:00:00+00:00",
+            "level": "info",
+            "service": "api",
+            "event": "Free text",
+            "trace_id": None,
+        },
+        {
+            "timestamp": "2026-12-06T10:00:00+00:00",
+            "level": "info",
+            "service": "api",
+            "event": "x",
+        },  # no trace_id
+    ],
+)
+def test_GR_LOG_001_an_entry_outside_the_schema_is_caught(broken: dict[str, object]) -> None:
+    with pytest.raises(jsonschema.ValidationError):
+        validate(broken)
+
+
 def test_GR_LOG_001_free_text_of_a_library_stays_valid() -> None:
     value = entry("Started server process [42]")
     validate(value)
