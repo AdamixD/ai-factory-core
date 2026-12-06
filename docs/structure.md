@@ -58,7 +58,8 @@ ai-factory-core/
 │   ├── factory_status.py    repository state for the router and the dashboard (FR-22, ADR-0033);
 │   │                        managed into products
 │   ├── factory_dashboard.py the dashboard contract `dashboard.json` (FR-33, FR-34, ADR-0062): the repository
-│   │                        state, plan, registers, specs, history, GitHub, collisions and graph
+│   │                        state, plan, registers, specs, history, GitHub, collisions and graph; without
+│   │                        --json/--output `factory dashboard`, the local server (spec 235)
 │   ├── data_model_ddl.py    docs/generated/schema.sql from a product's docs/data-model.md (CI `Data model`,
 │   │                        ADR-0038); managed into products
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
@@ -118,7 +119,14 @@ ai-factory-core/
 │                            `factory init` v0 (`factory_init.py`, F1.6); `stack_smoke.py`
 │                            (template smoke); tests in generator/tests/
 └── dashboard/               dashboard v0 (ADR-0062): `dashboard.schema.json` describes the contract written by
-                             `scripts/factory_dashboard.py` (schema 1); the application follows in US-21
+    │                        `scripts/factory_dashboard.py` (schema 1); a Vite React application shaped like a
+    │                        product's `web/` (spec 235)
+    ├── src/                 domain/ (contract types, shared rules), api/ (loading, refresh), lib/ (texts en/pl,
+    │                        view pieces), features/<view>/, app/ (providers, routes, header); components/ui,
+    │                        components/blocks and styles/ are copied from the catalogue (git-ignored)
+    ├── e2e/                 end-to-end tests with axe and `__screenshots__/` (Linux baselines, ADR-0037)
+    └── scripts/             catalogue.mjs (copy), check-contract.mjs, and the template's baselines,
+                             e2e-shots, check-bundle and check-licenses
 ```
 
 ## Ownership of files

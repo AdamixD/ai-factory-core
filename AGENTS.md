@@ -131,6 +131,9 @@ python3 scripts/ci/check_commits.py --title "<pull request title>" --range origi
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
 d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --stack react --skip-speckit "$d" && uv run generator/stack_smoke.py --stack react "$d"   # after changing stacks/ or design/; Node 26
+npm --prefix dashboard ci && npm --prefix dashboard run lint && npm --prefix dashboard run typecheck && npm --prefix dashboard test && npm --prefix dashboard run build   # after changing dashboard/ or the catalogue; Node 26
+npm --prefix dashboard run e2e   # end-to-end tests with axe; baselines: npm --prefix dashboard run e2e:update (docker) or e2e:accept (docs/runbooks/visual-baselines.md)
+python3 scripts/factory_dashboard.py   # factory dashboard: the local, live dashboard on http://127.0.0.1:8765/ (after the build above)
 bash scripts/tests/test_pre_push.sh
 bash scripts/tests/test_update_branch.sh
 bash scripts/tests/test_create_feature_branch.sh
