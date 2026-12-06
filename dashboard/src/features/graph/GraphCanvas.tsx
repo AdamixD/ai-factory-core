@@ -71,6 +71,8 @@ function styles(): cytoscape.StylesheetJson {
     ...typeStyles,
     ...toneStyles,
     { selector: "node[?retired]", style: { "border-style": "dashed", opacity: 0.7 } },
+    // The trace's zoom may be held at MIN_ZOOM: 16 px labels stay at least 12 px on screen.
+    { selector: "node[?trace]", style: { "font-size": 16, "text-max-width": "170px" } },
     { selector: 'node[type = "files"]', style: { label: "data(label)", "text-valign": "center", "text-margin-y": 0, color: background, "text-background-opacity": 0 } },
     {
       selector: "node[?selected]",
@@ -92,7 +94,7 @@ function styles(): cytoscape.StylesheetJson {
   ];
 }
 
-function elements(shown: Shown, selected: string): cytoscape.ElementDefinition[] {
+function elements(shown: Shown, selected: string, inTrace: boolean): cytoscape.ElementDefinition[] {
   const nodes = shown.nodes.map((node) => ({
     group: "nodes" as const,
     data: {
@@ -100,9 +102,11 @@ function elements(shown: Shown, selected: string): cytoscape.ElementDefinition[]
       label: node.label,
       type: node.type,
       rank: node.rank,
-      tone: node.type === "files" ? "neutral" : statusTone(node.status),
+      // A retired node is dashed and neutral, so red means only failing or blocked.
+      tone: node.type === "files" || retired(node.status) ? "neutral" : statusTone(node.status),
       retired: retired(node.status),
       selected: node.id === selected,
+      trace: inTrace,
     },
   }));
   const edges = shown.edges.map((edge) => ({
@@ -202,7 +206,7 @@ export function GraphCanvas({
     if (!cy) return;
     cy.batch(() => {
       cy.elements().remove();
-      cy.add(elements(shown, selected));
+      cy.add(elements(shown, selected, mode === "trace"));
     });
     const maxRank = Math.max(0, ...shown.nodes.map((node) => node.rank));
     const layout: cytoscape.LayoutOptions =

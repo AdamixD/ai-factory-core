@@ -210,7 +210,7 @@ describe("Graph", () => {
     await screen.findByTestId("canvas");
     expect(within(shownList()).getByRole("button", { name: /^Select FR-90/ }).closest("li")).toHaveTextContent("accepted");
     const legend = screen.getByRole("list", { name: "Statuses by border" });
-    for (const text of ["Accepted, done or merged", "Rejected or failing", "Deprecated, superseded or rejected"]) expect(within(legend).getByText(text)).toBeInTheDocument();
+    for (const text of ["Accepted, done or merged", "Failing or blocked", "Deprecated, superseded or rejected"]) expect(within(legend).getByText(text)).toBeInTheDocument();
   });
 
   it("explains that a trace does not start at an item", async () => {

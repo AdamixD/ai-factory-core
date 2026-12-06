@@ -187,7 +187,7 @@ export const en = {
       success: "Accepted, done or merged",
       info: "In progress, ready or open",
       warning: "Proposed, planned or draft",
-      destructive: "Rejected or failing",
+      destructive: "Failing or blocked",
       neutral: "Other or no status",
       retired: "Deprecated, superseded or rejected",
     },

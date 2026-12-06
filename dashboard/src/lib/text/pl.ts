@@ -190,7 +190,7 @@ export const pl: Text = {
       success: "Przyjęte, zrobione lub scalone",
       info: "W toku, gotowe lub otwarte",
       warning: "Proponowane, zaplanowane lub szkic",
-      destructive: "Odrzucone lub nieudane",
+      destructive: "Nieudane lub zablokowane",
       neutral: "Inny status lub brak",
       retired: "Wycofane, zastąpione lub odrzucone",
     },
