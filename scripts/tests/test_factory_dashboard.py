@@ -345,8 +345,7 @@ class Document(Base):
 
     def test_output_writes_the_file(self) -> None:
         self.seed()
-        target = Path(self._tmp.name) / "out" / "dashboard.json"
-        target.parent.mkdir()
+        target = Path(self._tmp.name) / "out" / "public" / "dashboard.json"  # the directory does not exist yet
         result = subprocess.run([sys.executable, str(SCRIPT), "--output", str(target), "--offline", "--mode", "snapshot",
                                  "--root", str(self.root)], cwd=REPO, env=ENV, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)

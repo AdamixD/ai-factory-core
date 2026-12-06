@@ -751,6 +751,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     text = json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
     if output:
+        output.parent.mkdir(parents=True, exist_ok=True)  # dashboard/public/ is not in git (CI snapshot)
         output.write_text(text, encoding="utf-8")
     else:
         sys.stdout.write(text)
