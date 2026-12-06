@@ -1,5 +1,5 @@
 import { SearchIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { type KeyboardEvent, useMemo, useRef, useState } from "react";
 import { useUrlState } from "@/components/blocks/navigation";
 import { PageContainer, PageHeader } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
@@ -50,7 +50,6 @@ function Graph({ dashboard, search, setSearch }: { dashboard: Dashboard; search:
   const index = useMemo(() => indexGraph(dashboard.graph), [dashboard.graph]);
   const fallback = defaultNode(dashboard, index);
   const selected = search.node || fallback;
-  const [group, setGroup] = useState<ShownNode | null>(null);
   const shown = useMemo<Shown | null>(() => {
     if (!selected || !index.nodes.has(selected)) return null;
     if (search.view === "trace") return trace(index, selected, search.all);
@@ -58,14 +57,14 @@ function Graph({ dashboard, search, setSearch }: { dashboard: Dashboard; search:
   }, [index, selected, search]);
 
   if (!fallback) return <EmptyState title={t.graph.emptyTitle} description={t.graph.empty} />;
-  const select = (id: string) => {
-    setGroup(null);
-    setSearch({ node: id === fallback ? "" : id });
-  };
+  const select = (id: string) => setSearch({ node: id === fallback ? "" : id, files: "" });
+  const openGroup = (group: ShownNode) => setSearch({ files: group.id.replace(/^files:/, "") });
+  // The group in the details comes from the URL; outside the shown nodes the details show the node.
+  const group = search.files ? (shown?.nodes.find((candidate) => candidate.id === `files:${search.files}`) ?? null) : null;
   const node = selected ? index.nodes.get(selected) : undefined;
   return (
     <div className="flex flex-col gap-6">
-      <Toolbar index={index} search={search} setSearch={setSearch} onSelect={select} />
+      <Toolbar index={index} search={search} setSearch={setSearch} onSelect={select} searchOnly={!node} />
       {!node ? (
         <EmptyState
           title={t.graph.notFoundTitle}
@@ -76,7 +75,7 @@ function Graph({ dashboard, search, setSearch }: { dashboard: Dashboard; search:
         <EmptyState
           title={t.graph.traceStartTitle}
           description={t.graph.traceStart}
-          action={<Button onClick={() => setSearch({ view: "neighbourhood" })}>{t.graph.views.neighbourhood}</Button>}
+          action={<Button onClick={() => setSearch({ view: "neighbourhood" })}>{t.graph.showNeighbourhood}</Button>}
         />
       ) : (
         <>
@@ -89,7 +88,7 @@ function Graph({ dashboard, search, setSearch }: { dashboard: Dashboard; search:
                 label={(search.view === "trace" ? t.graph.traceCanvas : t.graph.canvas)(shown.nodes.length, node.id)}
                 onSelect={(id) => {
                   const picked = shown.nodes.find((candidate) => candidate.id === id);
-                  if (picked?.type === "files") setGroup(picked);
+                  if (picked?.type === "files") openGroup(picked);
                   else select(id);
                 }}
               />
@@ -98,138 +97,229 @@ function Graph({ dashboard, search, setSearch }: { dashboard: Dashboard; search:
             </div>
             <Details dashboard={dashboard} index={index} node={node} group={group} onSelect={select} />
           </div>
-          <ShownList shown={shown} selected={node.id} view={search.view} onSelect={select} onGroup={setGroup} />
+          <ShownList shown={shown} selected={node.id} view={search.view} onSelect={select} onGroup={openGroup} />
         </>
       )}
     </div>
   );
 }
 
-function Toolbar({ index, search, setSearch, onSelect }: { index: GraphIndex; search: GraphSearch; setSearch: SetSearch; onSelect: (id: string) => void }) {
-  const t = useText();
-  const [query, setQuery] = useState("");
-  const results = searchNodes(index, query);
+function Toolbar({
+  index,
+  search,
+  setSearch,
+  onSelect,
+  searchOnly,
+}: {
+  index: GraphIndex;
+  search: GraphSearch;
+  setSearch: SetSearch;
+  onSelect: (id: string) => void;
+  /** Only the search applies (an unknown node). */
+  searchOnly: boolean;
+}) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-4">
-        <div className="relative flex w-full max-w-sm flex-col gap-1.5">
-          <Label htmlFor="graph-search">{t.graph.search}</Label>
-          <div className="relative">
-            <SearchIcon aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              id="graph-search"
-              type="search"
-              className="pl-8"
-              placeholder={t.graph.searchPlaceholder}
-              value={query}
-              autoComplete="off"
-              aria-controls={query.trim() ? "graph-search-results" : undefined}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </div>
-          {query.trim() ? (
-            <ul id="graph-search-results" aria-label={t.graph.search} className="absolute top-full z-20 mt-1 flex w-full flex-col rounded-lg border bg-popover p-1">
-              {results.length === 0 ? <li className="px-2 py-1.5 text-sm text-muted-foreground">{t.graph.noMatch}</li> : null}
-              {results.map((result) => (
-                <li key={result.id}>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-full justify-start"
-                    onClick={() => {
-                      setQuery("");
-                      onSelect(result.id);
-                    }}
-                  >
-                    <TypeMark type={result.type} />
-                    <span className="font-mono">{result.label}</span>
-                    <span className="truncate text-muted-foreground">{result.title}</span>
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-        <Choice label={t.graph.view}>
+        <NodeSearch index={index} onSelect={onSelect} />
+        {searchOnly ? null : <ViewControls search={search} setSearch={setSearch} />}
+      </div>
+      {!searchOnly && search.view === "neighbourhood" ? <NeighbourhoodFilters search={search} setSearch={setSearch} /> : null}
+    </div>
+  );
+}
+
+/**
+ * The search with its results below: ArrowDown moves from the input to the first result and the
+ * arrows through the results, Escape clears the search, and focus leaving it closes the results.
+ */
+function NodeSearch({ index, onSelect }: { index: GraphIndex; onSelect: (id: string) => void }) {
+  const t = useText();
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const results = searchNodes(index, query);
+  const shown = open && query.trim() !== "";
+  const buttons = () => [...(list.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
+  const close = () => {
+    setQuery("");
+    setOpen(false);
+    input.current?.focus();
+  };
+  const onInputKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Escape" && query) {
+      event.preventDefault();
+      close();
+    } else if (event.key === "ArrowDown" && shown) {
+      const first = buttons()[0];
+      if (first) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  };
+  const onResultKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const all = buttons();
+    const at = all.indexOf(event.currentTarget);
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close();
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      all[Math.min(at + 1, all.length - 1)]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      if (at <= 0) input.current?.focus();
+      else all[at - 1]?.focus();
+    }
+  };
+  return (
+    <div
+      className="relative flex w-full max-w-sm flex-col gap-1.5"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
+      <Label htmlFor="graph-search">{t.graph.search}</Label>
+      <div className="relative">
+        <SearchIcon aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          ref={input}
+          id="graph-search"
+          type="search"
+          className="pl-8"
+          placeholder={t.graph.searchPlaceholder}
+          value={query}
+          autoComplete="off"
+          aria-controls={shown ? "graph-search-results" : undefined}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={onInputKey}
+        />
+      </div>
+      {shown ? (
+        <ul ref={list} id="graph-search-results" aria-label={t.graph.search} className="absolute top-full z-20 mt-1 flex w-full flex-col rounded-lg border bg-popover p-1">
+          {results.length === 0 ? <li className="px-2 py-1.5 text-sm text-muted-foreground">{t.graph.noMatch}</li> : null}
+          {results.map((result) => (
+            <li key={result.id}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start"
+                // Keep the focus in the search while the pointer is down, so the click lands.
+                onPointerDown={(event) => event.preventDefault()}
+                onKeyDown={onResultKey}
+                onClick={() => {
+                  setQuery("");
+                  setOpen(false);
+                  onSelect(result.id);
+                }}
+              >
+                <TypeMark type={result.type} />
+                <span className="font-mono">{result.label}</span>
+                <span className="truncate text-muted-foreground">{result.title}</span>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+/** The view, the depth and the status toggle. */
+function ViewControls({ search, setSearch }: { search: GraphSearch; setSearch: SetSearch }) {
+  const t = useText();
+  return (
+    <>
+      <Choice label={t.graph.view}>
+        <ToggleGroup
+          aria-label={t.graph.view}
+          variant="outline"
+          spacing={0}
+          value={[search.view]}
+          onValueChange={(value: unknown[]) => {
+            const next = VIEWS.find((name) => value.includes(name));
+            if (next) setSearch({ view: next });
+          }}
+        >
+          {VIEWS.map((name) => (
+            <ToggleGroupItem key={name} value={name}>
+              {t.graph.views[name]}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </Choice>
+      {search.view === "neighbourhood" ? (
+        <Choice label={t.graph.depth}>
           <ToggleGroup
-            aria-label={t.graph.view}
+            aria-label={t.graph.depth}
             variant="outline"
             spacing={0}
-            value={[search.view]}
+            value={[String(search.depth)]}
             onValueChange={(value: unknown[]) => {
-              const next = VIEWS.find((name) => value.includes(name));
-              if (next) setSearch({ view: next });
+              if (value.includes("1")) setSearch({ depth: 1 });
+              else if (value.includes("2")) setSearch({ depth: 2 });
             }}
           >
-            {VIEWS.map((name) => (
-              <ToggleGroupItem key={name} value={name}>
-                {t.graph.views[name]}
-              </ToggleGroupItem>
-            ))}
+            <ToggleGroupItem value="1">{t.graph.depths[1]}</ToggleGroupItem>
+            <ToggleGroupItem value="2">{t.graph.depths[2]}</ToggleGroupItem>
           </ToggleGroup>
         </Choice>
-        {search.view === "neighbourhood" ? (
-          <Choice label={t.graph.depth}>
-            <ToggleGroup
-              aria-label={t.graph.depth}
-              variant="outline"
-              spacing={0}
-              value={[String(search.depth)]}
-              onValueChange={(value: unknown[]) => {
-                if (value.includes("1")) setSearch({ depth: 1 });
-                else if (value.includes("2")) setSearch({ depth: 2 });
-              }}
-            >
-              <ToggleGroupItem value="1">{t.graph.depths[1]}</ToggleGroupItem>
-              <ToggleGroupItem value="2">{t.graph.depths[2]}</ToggleGroupItem>
-            </ToggleGroup>
-          </Choice>
-        ) : null}
-        <div className="flex items-center gap-2 pb-2">
-          <Switch id="graph-all" checked={search.all} onCheckedChange={(checked) => setSearch({ all: checked })} />
-          <Label htmlFor="graph-all">{t.graph.showAll}</Label>
-        </div>
-      </div>
-      {search.view === "neighbourhood" ? (
-        <div className="flex flex-wrap items-end gap-4">
-          <Choice label={t.graph.types}>
-            <ToggleGroup
-              aria-label={t.graph.types}
-              variant="outline"
-              size="sm"
-              spacing={1}
-              className="flex-wrap"
-              multiple
-              value={search.types}
-              onValueChange={(value: unknown[]) => setSearch({ types: NODE_TYPES.filter((type) => value.includes(type)) })}
-            >
-              {NODE_TYPES.map((type) => (
-                <ToggleGroupItem key={type} value={type}>
-                  <TypeMark type={type} />
-                  {t.graph.typeNames[type]}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </Choice>
-          <Choice label={t.graph.horizons}>
-            <ToggleGroup
-              aria-label={t.graph.horizons}
-              variant="outline"
-              size="sm"
-              spacing={0}
-              multiple
-              value={search.horizons}
-              onValueChange={(value: unknown[]) => setSearch({ horizons: HORIZONS.filter((name) => value.includes(name)) })}
-            >
-              {HORIZONS.map((name) => (
-                <ToggleGroupItem key={name} value={name}>
-                  {t.plan.horizons[name]}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </Choice>
-        </div>
       ) : null}
+      <div className="flex items-center gap-2 pb-2">
+        <Switch id="graph-all" checked={search.all} onCheckedChange={(checked) => setSearch({ all: checked })} />
+        <Label htmlFor="graph-all">{t.graph.showAll}</Label>
+      </div>
+    </>
+  );
+}
+
+/** The type and horizon filters of the neighbourhood. */
+function NeighbourhoodFilters({ search, setSearch }: { search: GraphSearch; setSearch: SetSearch }) {
+  const t = useText();
+  return (
+    <div className="flex flex-wrap items-end gap-4">
+      <Choice label={t.graph.types}>
+        <ToggleGroup
+          aria-label={t.graph.types}
+          variant="outline"
+          size="sm"
+          spacing={1}
+          className="flex-wrap"
+          multiple
+          value={search.types}
+          onValueChange={(value: unknown[]) => setSearch({ types: NODE_TYPES.filter((type) => value.includes(type)) })}
+        >
+          {NODE_TYPES.map((type) => (
+            <ToggleGroupItem key={type} value={type}>
+              <TypeMark type={type} />
+              {t.graph.typeNames[type]}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </Choice>
+      <Choice label={t.graph.horizons}>
+        <ToggleGroup
+          aria-label={t.graph.horizons}
+          variant="outline"
+          size="sm"
+          spacing={0}
+          multiple
+          value={search.horizons}
+          onValueChange={(value: unknown[]) => setSearch({ horizons: HORIZONS.filter((name) => value.includes(name)) })}
+        >
+          {HORIZONS.map((name) => (
+            <ToggleGroupItem key={name} value={name}>
+              {t.plan.horizons[name]}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </Choice>
     </div>
   );
 }
@@ -282,7 +372,9 @@ function Details({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>{t.graph.groupFiles(pr?.label ?? group.id)}</CardTitle>
+          <CardTitle>
+            <h2>{t.graph.groupFiles(pr?.label ?? group.id)}</h2>
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <FileList dashboard={dashboard} files={group.files ?? []} />
@@ -295,9 +387,11 @@ function Details({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <TypeMark type={node.type} />
-          <span className="font-mono">{node.label}</span>
+        <CardTitle>
+          <h2 className="flex items-center gap-2">
+            <TypeMark type={node.type} />
+            <span className="font-mono">{node.label}</span>
+          </h2>
         </CardTitle>
         <p className="text-sm text-muted-foreground">{t.graph.typeNames[node.type]}</p>
       </CardHeader>
@@ -406,6 +500,11 @@ function ShownList({
                     ) : (
                       <NodeButton node={{ ...node, type: node.type, horizons: [], path: null, url: null }} current={node.id === selected} onSelect={onSelect} />
                     )}
+                    {node.status ? (
+                      <span className="shrink-0">
+                        <Status value={node.status} />
+                      </span>
+                    ) : null}
                     {view === "neighbourhood" && node.id !== selected ? (
                       <span className="shrink-0 text-xs text-muted-foreground">{t.graph.steps(node.rank)}</span>
                     ) : null}

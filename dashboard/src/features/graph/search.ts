@@ -15,6 +15,8 @@ export interface GraphSearch extends Record<string, unknown> {
   horizons: Horizon[];
   /** Show deprecated, superseded and rejected nodes too. */
   all: boolean;
+  /** The pull request whose collapsed files the details list (`pr:71`); empty for none. */
+  files: string;
 }
 
 /** The URL state of the graph tab (src/app/routes.tsx validates it; FR-002 of spec 236). */
@@ -26,6 +28,7 @@ export const graphSearch: UrlSearch<GraphSearch> = {
     types: z.array(z.enum(NODE_TYPES)).max(NODE_TYPES.length).catch(DEFAULT_TYPES),
     horizons: z.array(z.enum(HORIZONS)).max(HORIZONS.length).catch([...HORIZONS]),
     all: z.boolean().catch(false),
+    files: z.string().max(300).catch(""),
   }),
-  defaults: { node: "", depth: 1, view: "neighbourhood", types: DEFAULT_TYPES, horizons: [...HORIZONS], all: false },
+  defaults: { node: "", depth: 1, view: "neighbourhood", types: DEFAULT_TYPES, horizons: [...HORIZONS], all: false, files: "" },
 };

@@ -1,51 +1,21 @@
 import cytoscape from "cytoscape";
 import { useEffect, useRef } from "react";
 import { statusTone, type Tone } from "@/domain/dashboard";
-import { LAYER_COUNT, type Shown, type ShownNode } from "./graph";
+import { LAYER_COUNT, retired, type Shown, type ShownNode } from "./graph";
+import { SHADES, SHAPES, TONES } from "./marks";
 
 // The canvas of the graph tab (FR-34, ADR-0062): Cytoscape.js draws only what the graph module
 // returns – a neighbourhood or a trace – with deterministic layouts and no animation, so the
 // visual baselines are stable. The organisation's chart tokens are achromatic, so a node's type is
 // its shape and shade (with a legend) and its status the colour of its border; every colour is
 // read from the tokens and redrawn when the theme changes. The canvas is a picture for sighted
-// users: the page lists the same nodes as keyboard-operable buttons.
+// users: the page lists the same nodes as keyboard-operable buttons. After every layout and resize
+// the picture is fitted and its zoom held between MIN_ZOOM and MAX_ZOOM, so labels stay readable
+// and in scale with the page's text; a clamped picture is centred on the selected node, then
+// panned so as much of it shows as fits.
 
-type ShapeName = "round-rectangle" | "pentagon" | "diamond" | "hexagon" | "ellipse" | "rectangle" | "round-triangle" | "octagon";
-
-const SHAPES: Record<ShownNode["type"], ShapeName> = {
-  requirement: "round-rectangle",
-  change: "pentagon",
-  adr: "diamond",
-  item: "hexagon",
-  issue: "ellipse",
-  spec: "rectangle",
-  "pull-request": "round-triangle",
-  file: "octagon",
-  files: "octagon",
-};
-
-/** The token that shades each type (darker for the types nearer the code). */
-const SHADES: Record<ShownNode["type"], string> = {
-  requirement: "--chart-1",
-  change: "--chart-1",
-  adr: "--chart-2",
-  item: "--muted",
-  issue: "--muted",
-  spec: "--chart-3",
-  "pull-request": "--chart-4",
-  file: "--chart-5",
-  files: "--chart-5",
-};
-
-const TONES: Record<Tone, string> = {
-  success: "--success",
-  info: "--info",
-  warning: "--warning",
-  destructive: "--destructive",
-  neutral: "--muted-foreground",
-};
-
-const RETIRED = /^(deprecated|superseded|rejected|dropped)/i;
+const MIN_ZOOM = 0.75;
+const MAX_ZOOM = 1.25;
 
 type Rgb = [number, number, number];
 
@@ -131,7 +101,7 @@ function elements(shown: Shown, selected: string): cytoscape.ElementDefinition[]
       type: node.type,
       rank: node.rank,
       tone: node.type === "files" ? "neutral" : statusTone(node.status),
-      retired: RETIRED.test(node.status ?? ""),
+      retired: retired(node.status),
       selected: node.id === selected,
     },
   }));
@@ -149,10 +119,31 @@ function tracePositions(shown: Shown): Record<string, { x: number; y: number }> 
   const positions: Record<string, { x: number; y: number }> = {};
   columns.forEach((ids, layer) => {
     ids.forEach((id, row) => {
-      positions[id] = { x: layer * 220, y: (row - (ids.length - 1) / 2) * 72 };
+      positions[id] = { x: layer * 180, y: (row - (ids.length - 1) / 2) * 64 };
     });
   });
   return positions;
+}
+
+/** Fit the picture, then hold the zoom in [MIN_ZOOM, MAX_ZOOM], centred on the selection when held. */
+function frame(cy: cytoscape.Core, selected: string) {
+  cy.fit(undefined, 40);
+  const zoom = cy.zoom();
+  const held = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+  if (held === zoom) return;
+  cy.zoom(held);
+  cy.center(cy.$id(selected));
+  // Then, per axis, centre a picture that fits; for one that does not, close the empty margin the
+  // centring left, so as much of it shows as fits while the selection stays in view (a trace
+  // starts at its leftmost or rightmost layer).
+  const box = cy.elements().renderedBoundingBox();
+  const edge = 40;
+  const pan = (low: number, high: number, size: number) => {
+    if (high - low <= size - 2 * edge) return (size - low - high) / 2;
+    if (low > edge) return edge - low;
+    return high < size - edge ? size - edge - high : 0;
+  };
+  cy.panBy({ x: pan(box.x1, box.x2, cy.width()), y: pan(box.y1, box.y2, cy.height()) });
 }
 
 export function GraphCanvas({
@@ -171,8 +162,10 @@ export function GraphCanvas({
   const container = useRef<HTMLDivElement>(null);
   const graph = useRef<cytoscape.Core | null>(null);
   const select = useRef(onSelect);
+  const current = useRef(selected);
   useEffect(() => {
     select.current = onSelect;
+    current.current = selected;
   });
 
   useEffect(() => {
@@ -193,7 +186,7 @@ export function GraphCanvas({
     // Keep the picture in view when the container changes size (sidebar, window).
     const resize = new ResizeObserver(() => {
       cy.resize();
-      cy.fit(undefined, 40);
+      frame(cy, current.current);
     });
     resize.observe(container.current);
     return () => {
@@ -214,17 +207,17 @@ export function GraphCanvas({
     const maxRank = Math.max(0, ...shown.nodes.map((node) => node.rank));
     const layout: cytoscape.LayoutOptions =
       mode === "trace"
-        ? { name: "preset", positions: tracePositions(shown), fit: true, padding: 40, animate: false }
+        ? { name: "preset", positions: tracePositions(shown), fit: false, animate: false }
         : {
             name: "concentric",
             concentric: (node: cytoscape.NodeSingular) => maxRank - Number(node.data("rank")),
             levelWidth: () => 1,
             minNodeSpacing: 36,
-            fit: true,
-            padding: 40,
+            fit: false,
             animate: false,
           };
     cy.layout(layout).run();
+    frame(cy, selected);
   }, [shown, selected, mode]);
 
   return <div ref={container} role="img" aria-label={label} className="h-112 w-full rounded-lg border bg-background md:h-136" />;

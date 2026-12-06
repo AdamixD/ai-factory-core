@@ -3,10 +3,10 @@ import { PageContainer, PageHeader } from "@/components/blocks/page";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { BOARD, boardItems, currentEpic, type Dashboard, githubUrl, type Horizon, type Item } from "@/domain/dashboard";
+import { BOARD, boardItems, currentEpic, type Dashboard, githubUrl, type Horizon, HORIZONS, type Item } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
 import { ExternalLink, Inline, Status, WithDashboard } from "@/lib/view";
-import { HORIZONS, planSearch } from "./search";
+import { planSearch } from "./search";
 
 // Plan (ADR-0062): the roadmap as a board – planned, ready, in progress, done – with links to
 // issues and pull requests. Now by default; the horizon lives in the URL (UX-FILTER-01).

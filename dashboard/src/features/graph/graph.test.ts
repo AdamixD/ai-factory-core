@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Dashboard, type GraphEdge, type GraphNode, NODE_TYPES } from "@/domain/dashboard";
+import { type Dashboard, type GraphEdge, type GraphNode, HORIZONS } from "@/domain/dashboard";
 import { fixture } from "@/test/fixture";
 import {
   defaultNode,
@@ -9,15 +9,14 @@ import {
   neighbourhood,
   neighbours,
   passes,
+  retired,
   pullRequestFiles,
   searchNodes,
   trace,
 } from "./graph";
 import { DEFAULT_TYPES } from "./search";
 
-const HORIZONS = ["Now", "Next", "Later", "Done"] as const;
 const DEFAULTS: Filters = { types: DEFAULT_TYPES, horizons: HORIZONS, all: false };
-const ALL: Filters = { types: NODE_TYPES, horizons: HORIZONS, all: true };
 const ids = (nodes: { id: string }[]) => nodes.map((node) => node.id).sort();
 
 function node(id: string, type: GraphNode["type"], extra: Partial<GraphNode> = {}): GraphNode {
@@ -63,6 +62,13 @@ describe("filters", () => {
     expect(passes(node("issue:9", "issue"), only)).toBe(true);
     expect(passes(node("US-04", "item", { horizons: ["Now"] }), only)).toBe(false);
     expect(passes(node("FR-90", "requirement", { horizons: ["Now", "Next"] }), only)).toBe(true);
+  });
+});
+
+describe("retired", () => {
+  it("holds deprecated, superseded and rejected statuses only", () => {
+    for (const status of ["deprecated (→ FR-90)", "Superseded", "rejected"]) expect(retired(status)).toBe(true);
+    for (const status of ["accepted", "dropped", null]) expect(retired(status)).toBe(false);
   });
 });
 
@@ -144,6 +150,24 @@ describe("trace", () => {
     expect(shown?.edges).toContainEqual({ kind: "file", source: "pr:1", target: "files:pr:1" });
     expect(shown?.edges).toContainEqual({ kind: "file", source: "pr:2", target: "file:f0" });
   });
+
+  it("makes no group when a large pull request has no file left to collapse", () => {
+    const files = Array.from({ length: FILE_LIMIT + 1 }, (_, i) => node(`file:f${i}`, "file"));
+    const graph = {
+      nodes: [node("spec:1", "spec"), node("pr:1", "pull-request"), node("pr:2", "pull-request"), node("pr:3", "pull-request"), ...files],
+      edges: [
+        { kind: "pull-request", source: "spec:1", target: "pr:1" },
+        { kind: "pull-request", source: "spec:1", target: "pr:2" },
+        { kind: "pull-request", source: "spec:1", target: "pr:3" },
+        ...files.map((file) => ({ kind: "file", source: "pr:1", target: file.id })),
+        // Two small pull requests between them keep every file of pr:1 as a node of its own.
+        ...files.map((file, i) => ({ kind: "file", source: i % 2 ? "pr:2" : "pr:3", target: file.id })),
+      ] as GraphEdge[],
+    };
+    const shown = trace(indexGraph(graph), "spec:1", false);
+    expect(shown?.nodes.some((n) => n.type === "files")).toBe(false);
+    expect(shown?.nodes.filter((n) => n.type === "file")).toHaveLength(FILE_LIMIT + 1);
+  });
 });
 
 describe("search and details", () => {
@@ -172,6 +196,5 @@ describe("search and details", () => {
 
   it("indexes every node of the contract", () => {
     expect(indexGraph(dashboard.graph).nodes.size).toBe(dashboard.graph.nodes.length);
-    expect(ALL.types).toHaveLength(8);
   });
 });

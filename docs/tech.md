@@ -765,12 +765,16 @@ selected node (one step, two on demand) or its trace in layers – requirement o
 → pull request → file, upstream and downstream at once, more than 40 files of one pull request
 collapsed into one node. The default node is the current branch's roadmap item locally,
 otherwise the current epic; the selection, depth, view, type and horizon filters (files off, nodes
-without horizons always pass) and the toggle for deprecated, superseded and rejected nodes live
-in the URL. The pure rules are `src/features/graph/graph.ts`; the canvas reads the organisation
-tokens (achromatic chart tokens, so the type is a shape and a shade with a legend, the status the
-border's colour), uses deterministic layouts (concentric, preset columns) without animation, and
-is a picture with a text summary: a details panel (links, neighbours by edge kind, every file of
-a pull request) and the list of shown nodes make it usable with the keyboard and a screen reader.
+without horizons always pass), the toggle for deprecated, superseded and rejected nodes and the
+collapsed files group shown in the details (`files`) live in the URL. The pure rules are
+`src/features/graph/graph.ts`; the canvas reads the organisation tokens (achromatic chart tokens,
+so the type is a shape and a shade, the status the border's colour, both explained in words by a
+type and a status legend sharing `marks.ts` with the canvas), uses deterministic layouts
+(concentric, preset columns) without animation, fits each picture with its zoom held between 0.75
+and 1.25 (when held, centred on the selected node and panned to show as much as fits), and is a
+picture with a text summary: a details panel (links, neighbours by edge kind, every file of a pull
+request) and the list of shown nodes with their statuses make it usable with the keyboard and a
+screen reader.
 
 `python3 scripts/factory_dashboard.py` without `--json` or `--output` is `factory dashboard`: a
 standard-library server on 127.0.0.1 (`--port`, default 8765) serves the built application

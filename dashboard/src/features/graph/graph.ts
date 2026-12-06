@@ -14,8 +14,13 @@ import {
 /** More files of one pull request than this collapse into one node in the trace. */
 export const FILE_LIMIT = 40;
 
-/** Statuses the status toggle hides by default. */
-const HIDDEN_STATUS = /^(deprecated|superseded|rejected)/i;
+/**
+ * Whether a status retires its node (deprecated, superseded or rejected): the status toggle hides
+ * it by default and the canvas draws it dashed.
+ */
+export function retired(status: string | null): boolean {
+  return /^(deprecated|superseded|rejected)/i.test(status ?? "");
+}
 
 /** The trace's layers from left to right: requirement or CR → ADR → spec → pull request → file. */
 export const LAYERS: Partial<Record<NodeType, number>> = {
@@ -89,7 +94,7 @@ export function indexGraph(graph: Dashboard["graph"]): GraphIndex {
 export function passes(node: GraphNode, filters: Filters): boolean {
   if (!filters.types.includes(node.type)) return false;
   if (node.horizons.length > 0 && !node.horizons.some((horizon) => filters.horizons.includes(horizon))) return false;
-  return filters.all || !HIDDEN_STATUS.test(node.status ?? "");
+  return filters.all || !retired(node.status);
 }
 
 /**
@@ -174,7 +179,7 @@ export function trace(index: GraphIndex, selected: string, all: boolean): Shown 
         const next = layerOf(link.node);
         if (next === undefined || Math.sign(next - layer) !== towards || ids.has(link.node)) continue;
         const node = index.nodes.get(link.node) as GraphNode;
-        if (!all && HIDDEN_STATUS.test(node.status ?? "")) continue;
+        if (!all && retired(node.status)) continue;
         ids.add(link.node);
         queue.push(link.node);
       }
@@ -191,6 +196,7 @@ export function trace(index: GraphIndex, selected: string, all: boolean): Shown 
   const groupEdges: GraphEdge[] = [];
   for (const pr of large) {
     const files = filesOf(pr).filter((file) => !kept.has(file)).sort(compare);
+    if (files.length === 0) continue;
     for (const file of files) ids.delete(file);
     const id = `files:${pr}`;
     const paths = files.map((file) => index.nodes.get(file)?.path ?? file);
