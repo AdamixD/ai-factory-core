@@ -685,7 +685,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def end_headers(self) -> None:
         self.send_header("X-Content-Type-Options", "nosniff")
-        if not self.path.startswith(("/assets/", "/dashboard.json")):  # assets carry a hash; pages must not be stale
+        if not self.path.startswith(("/assets/", "/dashboard.json", "/./dashboard.json")):  # hashed assets; the document is no-store
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 

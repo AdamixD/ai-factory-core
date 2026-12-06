@@ -50,11 +50,23 @@ export function Inline({ text }: { text: string }) {
 }
 
 /** The shape of a page while the document loads (UX-STATE-03): sections, a board or a table. */
-export type Shape = "sections" | "board" | "table";
+export type Shape = "sections" | "board" | "table" | "alerts-table";
 
 function Loading({ shape }: { shape: Shape }) {
   const t = useText();
   if (shape === "table") return <LoadingState rows={8} />;
+  if (shape === "alerts-table") {
+    return (
+      <div className="flex flex-col gap-6">
+        <div role="status" aria-label={t.app.loading} className="flex flex-col gap-3">
+          <Skeleton className="h-5 w-32" />
+          <Skeleton className="h-20" />
+          <Skeleton className="h-20" />
+        </div>
+        <LoadingState rows={6} />
+      </div>
+    );
+  }
   if (shape === "board") {
     return (
       <div role="status" aria-label={t.app.loading} className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

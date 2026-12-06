@@ -40,6 +40,7 @@ export const en = {
   },
   overview: {
     description: (name: string) => `Where ${name} stands, what blocks it and what comes next.`,
+    descriptionUnknown: "Where the repository stands, what blocks it and what comes next.",
     stageTitle: "Where we are",
     stageDescription: "The stage, its gate and the current epic.",
     stage: "Stage",
@@ -54,7 +55,6 @@ export const en = {
     gateBlocks: (blocks: string) => `blocks ${blocks}`,
     failingChecks: (n: number) => `Checks of ${count(n, "pull request", "pull requests")} fail`,
     collisions: (n: number) => `${count(n, "collision", "collisions")} between open pull requests`,
-    nextNow: "Next",
     nextTitle: "What comes next",
     nextDescription: "The router's next steps and the ready items.",
     ready: "Ready items",

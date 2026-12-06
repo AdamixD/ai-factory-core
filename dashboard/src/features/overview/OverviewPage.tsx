@@ -19,7 +19,7 @@ export function OverviewPage() {
   const { data } = useDashboard();
   return (
     <PageContainer>
-      <PageHeader title={t.pages.overview} description={t.overview.description(data?.repository.name ?? t.app.name)} />
+      <PageHeader title={t.pages.overview} description={data?.repository.name ? t.overview.description(data.repository.name) : t.overview.descriptionUnknown} />
       <WithDashboard shape="sections">{(dashboard) => <Overview dashboard={dashboard} />}</WithDashboard>
     </PageContainer>
   );

@@ -42,6 +42,26 @@ test("the page while the document loads", async ({ page }) => {
   release();
 });
 
+for (const [path, name, heading] of [
+  ["/plan", "plan loading", "Plan"],
+  ["/work", "work in progress loading", "Work in progress"],
+  ["/requirements", "requirements loading", "Requirements"],
+] as const) {
+  test(`${heading} while the document loads`, async ({ page }) => {
+    let release: () => void = () => undefined;
+    const answered = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/dashboard.json", async (route) => {
+      await answered;
+      await route.fulfill({ status: 404, body: "" });
+    });
+    await page.goto(`/#${path}`);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await expect(page.getByRole("status", { name: /^Loading/ }).first()).toBeVisible();
+    await checkState(page, name);
+    release();
+  });
+}
+
 test("a refresh fails after a load", async ({ page }) => {
   let calls = 0;
   await openDashboard(page, "/");

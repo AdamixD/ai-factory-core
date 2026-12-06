@@ -62,7 +62,7 @@ export function WorkPage() {
   return (
     <PageContainer>
       <PageHeader title={t.pages.work} description={t.work.description} />
-      <WithDashboard shape="table">{(dashboard) => <Work dashboard={dashboard} />}</WithDashboard>
+      <WithDashboard shape="alerts-table">{(dashboard) => <Work dashboard={dashboard} />}</WithDashboard>
     </PageContainer>
   );
 }
