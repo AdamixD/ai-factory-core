@@ -25,7 +25,7 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | US-06 | Review cites and weighs `GR-` guardrail rules (ADR-0058) | FR-30 | – | done | #185 | vault: F1.21 |
 | US-08 | Per-rule scope of guardrail rules in the generator (ADR-0058) | FR-03 | – | done | #186 | vault: F1.21 |
 | US-09 | Generated policies index `.factory/policies.md` in products (ADR-0058) | FR-03 | US-08 | done | #187 | vault: F1.21 |
-| US-07 | CI `Review record` rejects unknown `GR-` IDs in Cites (ADR-0058) | FR-30 | US-09 | planned | #188 | vault: F1.21 |
+| US-07 | CI `Review record` rejects unknown `GR-` IDs in Cites (ADR-0058) | FR-30 | US-09 | done | #188 | vault: F1.21 |
 | T-03 | `policies/README.md`: guardrails explained for people and agents (ADR-0058) | – | – | done | #189 | vault: F1.21 |
 | US-16 | `af-roadmap` makes an item ready only when its context is in the repository | FR-31 | – | ready | #205 | – |
 | T-05 | Visual baselines current before a review round with the `ui` axis (ADR-0053) | FR-24 | – | ready | #144 | vault: F2.10 |
