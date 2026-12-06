@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import os
 import re
 import subprocess
 import sys
@@ -121,13 +122,18 @@ def files_under(root: Path, base: str, suffixes: tuple[str, ...], prefix: str = 
     start = root / base
     if not start.is_dir():
         return []
-    listed = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard", "--", base],
-        capture_output=True, text=True,
-    )
-    if listed.returncode == 0 and (root / ".git").exists():
-        paths = [root / line for line in listed.stdout.splitlines()]
-    else:
+    paths: list[Path] | None = None
+    if (root / ".git").exists():
+        try:
+            listed = subprocess.run(
+                ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", base],
+                capture_output=True,
+            )
+        except FileNotFoundError:  # no git binary: fall back to every file
+            listed = None
+        if listed is not None and listed.returncode == 0:
+            paths = [root / os.fsdecode(raw) for raw in listed.stdout.split(b"\0") if raw]
+    if paths is None:
         paths = [p for p in start.rglob("*") if p.is_file()]
     return sorted(
         p for p in paths
