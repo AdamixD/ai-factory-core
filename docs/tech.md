@@ -749,11 +749,28 @@ directory, since Tailwind skips ignored files), and the template's ESLint rules,
 (axe, visual baselines in the pinned Playwright container) and bundle and licence checks apply
 unchanged. Views: Overview (landing), Plan (Now with a horizon toggle in the URL), Work in
 progress (collisions and the open pull requests), Registers (FR and NFR, ADR, CR, deferred
-findings) and My branch (local only); English with a Polish dictionary (`src/lib/text/`), the
+findings), Graph (below) and My branch (local only); English with a Polish dictionary (`src/lib/text/`), the
 choice remembered in the browser; a hash history and relative assets, so one bundle runs under
 a Pages sub-path. The page reads `dashboard.json` beside it, refuses another `schema`, and in
 the local mode reloads it every 5 s while the tab is visible (an unchanged document is kept, so
-nothing moves).
+nothing moves). The application's test document `src/test/dashboard.fixture.json` is the
+contract script's output on the synthetic repository of `scripts/tests/test_factory_dashboard.py`
+(`FixtureTest`, fixed commit dates, requirement IDs FR-90, FR-91 and NFR-90); that test fails on
+drift, and `DASHBOARD_FIXTURE_UPDATE=1 python3 -m unittest discover -s scripts/tests -p
+'test_factory_dashboard.py'` rewrites it (#249).
+
+The Graph tab (FR-34, ADR-0062; spec 236) draws the contract's `graph` with Cytoscape.js 3.35.0
+(MIT), loaded with the tab only, and never lays out the whole graph: the neighbourhood of the
+selected node (one step, two on demand) or its trace in layers – requirement or CR → ADR → spec
+→ pull request → file, upstream and downstream at once, more than 40 files of one pull request
+collapsed into one node. The default node is the current branch's roadmap item locally,
+otherwise the current epic; the selection, depth, view, type and horizon filters (files off, nodes
+without horizons always pass) and the toggle for deprecated, superseded and rejected nodes live
+in the URL. The pure rules are `src/features/graph/graph.ts`; the canvas reads the organisation
+tokens (achromatic chart tokens, so the type is a shape and a shade with a legend, the status the
+border's colour), uses deterministic layouts (concentric, preset columns) without animation, and
+is a picture with a text summary: a details panel (links, neighbours by edge kind, every file of
+a pull request) and the list of shown nodes make it usable with the keyboard and a screen reader.
 
 `python3 scripts/factory_dashboard.py` without `--json` or `--output` is `factory dashboard`: a
 standard-library server on 127.0.0.1 (`--port`, default 8765) serves the built application
