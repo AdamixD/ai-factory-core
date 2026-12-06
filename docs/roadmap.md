@@ -15,9 +15,9 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 ## Now
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E3 | Core v0.2.0: stacks as building blocks, products receive core by sync pull request | FR-02, FR-03, FR-07, FR-11, FR-13, FR-20, FR-23, FR-24, FR-29, FR-30, FR-31, FR-32, FR-33, FR-34 | E2 | in-progress | #183 | vault: KM3 |
-| US-02 | Stacks as building blocks in the generator: the profile derived from `stacks:`, `provides:`, the common glue (ADR-0047) | FR-11, FR-13 | – | in-progress | #193 | vault: F2.9 |
-| US-03 | Add a stack to an existing product: `stacks:`, its directory, workflow and common glue, `factory.lock` | FR-11 | US-02, US-04 | planned | #194 | vault: F2.12 |
+| E3 | Core v0.2.0: stacks as building blocks, products receive core by sync pull request | FR-02, FR-03, FR-07, FR-20, FR-23, FR-24, FR-29, FR-30, FR-31, FR-32, FR-33, FR-34, FR-35, FR-36 | E2 | in-progress | #183 | vault: KM3 |
+| US-02 | Stacks as building blocks in the generator: the profile derived from `stacks:`, `provides:`, the common glue (ADR-0047) | FR-35, FR-36 | – | in-progress | #193 | vault: F2.9 |
+| US-03 | Add a stack to an existing product: `stacks:`, its directory, workflow and common glue, `factory.lock` | FR-35 | US-02, US-04 | planned | #194 | vault: F2.12 |
 | T-04 | MUST coverage evidence per stack and the amendment of constitution principle VI (ADR-0058) | – | – | ready | #167 | vault: F2.1a |
 | US-04 | Stack package `fastapi` without domain: template, sections, managed workflow, data layer, contract gates (ADR-0048, ADR-0050, ADR-0055) | FR-02 | US-02, T-04 | planned | #195 | vault: F2.1a |
 | US-05 | Stack `fastapi` after P3: invariant vectors in pytest, decimal type, generated web client, common glue for `[react, fastapi]` | FR-29 | US-04 | planned | #196 | vault: F2.1b |
@@ -61,7 +61,7 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 ## Done
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E1 | Core MVP: the process bootstrapped and building itself (Spec Kit pin, constitution, merge train, skills, generator, base preset, stack `react`, review, router) | FR-02, FR-03, FR-04, FR-05, FR-06, FR-10, FR-11, FR-12, FR-13, FR-15, FR-17, FR-18, FR-20, FR-22, FR-23, FR-24, FR-27, FR-28, FR-29, FR-30, FR-31 | – | done | – | vault: F1.1–F1.12, F1.14–F1.19, F1.22–F1.24 |
+| E1 | Core MVP: the process bootstrapped and building itself (Spec Kit pin, constitution, merge train, skills, generator, base preset, stack `react`, review, router) | FR-02, FR-03, FR-04, FR-05, FR-06, FR-10, FR-12, FR-15, FR-17, FR-18, FR-20, FR-22, FR-23, FR-24, FR-27, FR-28, FR-29, FR-30, FR-31, FR-35, FR-36 | – | done | – | vault: F1.1–F1.12, F1.14–F1.19, F1.22–F1.24 |
 | E2 | Core v0.1.0: core runs its own process | FR-31 | E1 | done | #182 | vault: KM2 |
 | US-01 | Core roadmap in the repository with core's stages (ADR-0044) | FR-31 | – | done | #184 | vault: F1.21 |
 | T-02 | Decide the deferred-findings gate at core's stage moves (ADR amending ADR-0054) | – | US-01 | done | #190 | ADR-0059 |

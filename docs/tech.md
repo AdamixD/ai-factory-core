@@ -20,7 +20,7 @@
 | Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`; axis `ui` on screenshots), `af-pr` (draft, gate, open on a yes) | FR-30, FR-24; ADR-0030, ADR-0029, ADR-0037 |
 | Router and triage | `af-factory` (state from `scripts/factory_status.py`, paths, gates), `af-triage` (defect or requirements change, defect grounded input) | FR-04, FR-22, FR-27; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
 | Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage; also core's roadmap with core's stages, FR-31, ADR-0044), `af-prototype` (P1 build, P2 acceptance; stack `react`), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; stack `react`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5) | FR-12, FR-15, FR-20, FR-23, FR-31, FR-28, FR-29; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
-| Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-11; ADR-0022, ADR-0024 |
+| Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-35; ADR-0022, ADR-0024, ADR-0047 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins | FR-13, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
 | Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format, light colours in OKLCH, linted by `@google/design.md` 0.4.0) and the DTCG sidecars `design/tokens/dark.tokens.json` and `motion.tokens.json`; the stack's `scripts/tokens.mjs` generates `src/styles/tokens.css`, `src/styles/motion.ts` and the DTCG export; the UX standard `design/UX.md` | managed into UI products as `.factory/design/`; core CI uploads the DTCG export (artefact `design-tokens-dtcg`); FR-23; ADR-0031, ADR-0032, ADR-0036 |
 | Product checks | `check_roadmap.py` (CI `Roadmap`, in core too with core's stages, ADR-0044), `check_contract.py` and `check_vectors.py` (CI `Contract`; the invariant vectors, FR-29), `data_model_ddl.py` (CI `Data model`: the logical model's format and the generated `docs/generated/schema.sql`, ADR-0038), `check_catalogue_changes.py` (CI `Catalogue` of `react` products, FR-20, ADR-0031), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx`; vector validation with `check-jsonschema` 0.39.0 (Apache-2.0, PyPI 2026-10-26) through `uvx`, only when vector files exist | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
@@ -53,12 +53,12 @@
   explained.
 
 ## Stack packages and the template smoke (ADR-0024)
-A stack package is `stacks/<name>/` with `stack.yaml` (`schema`, `directory`, `ui`,
-`file-classes`, `managed`, `smoke`, and for a UI stack `catalogue`, ADR-0031), `sections/tech.md` and `sections/structure.md`
+A stack package is `stacks/<name>/` with `stack.yaml` (`schema`, `directory`, `provides`,
+`file-classes`, `managed`, `smoke`, optional `dev-port`, and for a UI stack `catalogue`, ADR-0031), `sections/tech.md` and `sections/structure.md`
 (appended by init to the product's `docs/` files) and `template/` (copied once to
 the directory). `uv run generator/stack_smoke.py --stack <name> <product>` runs the
 `smoke:` commands in `<product>/<directory>` and stops at the first failure. CI
-`Template smoke` creates a product with `--ui web --stack react --skip-speckit`
+`Template smoke` creates a product with `--stack react --skip-speckit`
 and runs them (Node from the template's `.nvmrc`) in the Playwright container pinned by digest with
 `AF_BASELINES=1`, so the end-to-end tests also compare every checked state with its Linux baseline
 (see "UI review and quality gates" below).
@@ -190,9 +190,10 @@ run needs network.
   `# Incorrect` before `# Correct`, a `Rationale:` line; an `always` policy opens with
   `Always on: <why>`.
 - **Selection**: `org` always; `stack:<s>` when the profile lists the stack;
-  `type:<t>` when the profile's `type` is `t`. File classes expand to the globs of
+  `provides:<capability>` when one of the profile's stacks provides it (`ui`, `api`;
+  ADR-0047); `type:<t>` when the profile's `type` is `t`. File classes expand to the globs of
   the profile's stacks (`file-classes` in `stack.yaml`; class `ui` only in a stack with
-  `ui: true`); a path-scoped policy with no globs produces no file. A `kind: core` profile
+  `provides: [ui]`); a path-scoped policy with no globs produces no file. A `kind: core` profile
   may declare its own `file-classes:` (globs from the root; core declares `ui` for its
   catalogue, the template's UI files and `design/`, spec 061); a product profile may not. Core has `stacks: []`, so only `always` policies are
   emitted here.
@@ -203,7 +204,12 @@ run needs network.
   `CLAUDE.md` = `@AGENTS.md`, and `.factory/file-classes.json` – the profile's
   resolved globs per file class (`{"schema": 1, "classes": {…}}`, every known class,
   stack prefixes applied; in core only its own `ui` globs), which `af-code-review` reads to select
-  review axes because products do not contain `stacks/` (ADR-0030). Orphaned `af-*` files are removed; nothing else is
+  review axes because products do not contain `stacks/` (ADR-0030), and
+  `.factory/capabilities.json` – what the stacks provide (`{"schema": 1, "provides": [...],
+  "stacks": {<stack>: [...]}}`), which CI `Roadmap` and the router read (ADR-0047). A
+  top-level `ui:` line in `.factory/factory.yaml` is removed (`--check` reports the profile
+  as differing; ADR-0047 rule 1). In core, sync also fails when a file under `stacks/<a>/`
+  (the common layer included) names another stack package as a word (ADR-0047 rule 2). Orphaned `af-*` files are removed; nothing else is
   touched.
 - **Agents** (ADR-0029): `agents/af-<name>.md`, one tool-neutral file per agent
   that Claude Code and VS Code read unchanged. The frontmatter allows only `name`
@@ -227,13 +233,14 @@ run needs network.
 - Tests: `generator/tests/` (`unittest`, fixture repositories in temporary
   directories).
 
-## `factory init` v0 (FR-11, ADR-0022)
-`uv run generator/factory_init.py --product <name> --ui none|web [--stack <s>]... <target>`
+## `factory init` v0 (FR-35, ADR-0022, ADR-0047)
+`uv run generator/factory_init.py --product <name> [--stack <s>]... <target>`
 creates a product repository. Missing values are asked for only on a terminal; an
 agent asks the product owner in the chat and passes arguments (exit 64 otherwise).
 
-1. Validate, write nothing on error: name, `ui`, a new or empty target, known
-   stacks with unique directories, no path produced by two layers.
+1. Validate, write nothing on error: name, a new or empty target, known stacks
+   with valid `provides:`, at most one providing `api`, unique directories, no path
+   produced by two layers. `--ui` is gone (exit 64): the shape follows from the stacks.
 2. Install Spec Kit at the pin in `.factory/speckit.lock.json` (`specify init
    --here`, integration `claude`), the `ai-factory` extension from
    `speckit/extensions/`, the presets (`ai-factory-base`, then
@@ -243,7 +250,8 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
 3. Copy `stacks/common/template/` to the root, each stack's `template/` to its
    directory, the `managed:` files of `stacks/common/stack.yaml` (with their
    modes) and the Spec Kit lock (with the stack presets and bundles appended);
-   fill `.factory/factory.yaml` (`product`, `ui`, `stacks`, `core-commit`).
+   fill `.factory/factory.yaml` (`product`, `stacks`, `core-commit`); copy the common
+   layer's `glue:` entries whose capabilities the product provides.
 4. Run `factory sync` with core as source and the product as target.
 5. `git init -b develop`, `core.hooksPath scripts/hooks`; no commit. The maintainer
    then follows the product's `docs/runbooks/bootstrap.md` (from the common
@@ -253,8 +261,10 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
    router reports step `bootstrap` until a product has a commit and the remote
    `origin`.
 
-Stacks (ADR-0024): init refuses `--ui web` without a stack with `ui: true` and such
-a stack with `--ui none`, copies each selected stack's `managed:` files, and appends
+Stacks (ADR-0024, ADR-0047; contract in `stacks/README.md`): init refuses a stack with
+the old key `ui`, an unknown capability, `provides: [api]` outside directory `api` and
+two stacks providing `api` ("two packages provide `api`"), copies each selected stack's
+`managed:` files, and appends
 each stack's `sections/` to the common `docs/tech.md` and `docs/structure.md`. A stack
 with `catalogue:` (ADR-0031, ADR-0036) also gets its catalogue items in `src/components/ui/`,
 `src/components/blocks/` and `src/styles/` (with their modes), the generated index `src/components/ui/README.md`
@@ -662,11 +672,11 @@ python3 scripts/ci/check_commits.py --title "<pull request title>" --range origi
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
 bash scripts/tests/test_merge_pr_body.sh
-uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, .claude/agents/af-*, CLAUDE.md, .factory/file-classes.json
+uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, .claude/agents/af-*, CLAUDE.md, .factory/file-classes.json, .factory/capabilities.json
 uv run generator/factory_sync.py --check
 python3 scripts/ci/check_sources.py
 python3 -m unittest discover -s scripts/tests -p 'test_*.py'
-uv run generator/factory_init.py --product smoke --ui none "$(mktemp -d)/smoke"   # needs network
-d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --ui web --stack react --skip-speckit "$d" && uv run generator/stack_smoke.py --stack react "$d"   # Node 26, network
+uv run generator/factory_init.py --product smoke "$(mktemp -d)/smoke"   # needs network
+d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --stack react --skip-speckit "$d" && uv run generator/stack_smoke.py --stack react "$d"   # Node 26, network
 uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest discover -s generator/tests -t generator
 ```

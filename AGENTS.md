@@ -27,13 +27,15 @@ through `af-triage` (ADR-0034).
 - Never edit files installed by Spec Kit (`.specify/` except `memory/constitution.md`,
   `.claude/skills/speckit-*`). Upgrades go through the pin in `.factory/speckit.lock.json`.
 - Never edit generated files (`CLAUDE.md`, `.claude/rules/af-*`, `.claude/skills/af-*`,
-  `.claude/agents/af-*`, `.factory/file-classes.json`): edit `policies/<domain>/POLICY.md`,
-  `skills/<name>/`, `agents/af-<name>.md` or the `file-classes` of
-  `stacks/<stack>/stack.yaml` and run `uv run generator/factory_sync.py`. An agent source
+  `.claude/agents/af-*`, `.factory/file-classes.json`, `.factory/capabilities.json`): edit
+  `policies/<domain>/POLICY.md`, `skills/<name>/`, `agents/af-<name>.md` or the
+  `file-classes` and `provides` of `stacks/<stack>/stack.yaml` and run `uv run generator/factory_sync.py`. An agent source
   uses only the fields listed in `docs/tech.md` (ADR-0029).
-  A skill for products only declares `metadata.scope` (`kind:product`, `stack:<name>`;
-  ADR-0026): core then keeps no generated copy of it, and its evals run in a fresh
+  A skill for products only declares `metadata.scope` (`kind:product`, `stack:<name>`,
+  `provides:<capability>`; ADR-0026, ADR-0047): core then keeps no generated copy of it, and its evals run in a fresh
   product (`skills/<name>/evals/evals.json`).
+- A stack package follows `stacks/README.md` (ADR-0047): it declares `provides:` and never
+  names another package; glue between packages lives in `stacks/common/`.
 - Files under `stacks/` reach products through `factory init` (ADR-0022): `template/`
   once, the `managed:` list until product sync. Test init with the `Init smoke`
   steps in `.github/workflows/ci.yml`; a change to a stack package also needs the
@@ -127,7 +129,7 @@ uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unit
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
-d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --ui web --stack react --skip-speckit "$d" && uv run generator/stack_smoke.py --stack react "$d"   # after changing stacks/ or design/; Node 26
+d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --stack react --skip-speckit "$d" && uv run generator/stack_smoke.py --stack react "$d"   # after changing stacks/ or design/; Node 26
 bash scripts/tests/test_pre_push.sh
 bash scripts/tests/test_update_branch.sh
 bash scripts/tests/test_create_feature_branch.sh
