@@ -24,7 +24,20 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | standards | generator/factory/policies.py:72 | – | The scope note is parsed here into `Rule.scope` and again in `scripts/ci/check_must_coverage.py:97-103` from `scope_note`; the two can drift (that script belongs to another item). | open |
-| R2-2 | P3 | standards | generator/tests/test_sync.py:412 | – | The moved `if __name__ == "__main__":` guard has one blank line after `CorePolicyScope`; PEP 8 (E305) asks for two. | open |
+| R2-1 | P3 | standards | generator/factory/policies.py:72 | – | The scope note is parsed here into `Rule.scope` and again in `scripts/ci/check_must_coverage.py:97-103` from `scope_note`; the two can drift (that script belongs to another item). | carried: R3-1 |
+| R2-2 | P3 | standards | generator/tests/test_sync.py:412 | – | The moved `if __name__ == "__main__":` guard has one blank line after `CorePolicyScope`; PEP 8 (E305) asks for two. | fixed in 289dc52 |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-06 – `289dc52`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | generator/factory/policies.py:72 | – | The scope note is parsed here into `Rule.scope` and again in `scripts/ci/check_must_coverage.py:97-103` from `scope_note`; the two can drift (that script belongs to another item). | open |
+| R3-2 | P3 | standards | generator/tests/test_sync.py:414 | – | Commit 289dc52 leaves three blank lines before `if __name__ == "__main__":`; PEP 8 allows two (E303). | open |
 
 Verdict: pass with remarks
