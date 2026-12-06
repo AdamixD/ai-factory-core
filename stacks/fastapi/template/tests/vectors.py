@@ -121,6 +121,8 @@ def case_failure(file: str, vector_case: Mapping[str, Any], check: Check) -> Fai
                 actual = "valid"
             case Invalid(error_code):
                 actual = f'invalid with "{error_code}"'
+            case _:
+                actual = f"an unknown result ({result!r})"
     except Exception as exc:  # a raising check is a failure of its case (pyproject: BLE001)
         actual = f"an error ({exc})"
     if actual == expected:
