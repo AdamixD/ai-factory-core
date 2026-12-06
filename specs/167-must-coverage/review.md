@@ -25,8 +25,21 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | scripts/ci/check_must_coverage.py:216 | FR-002 | The skip-decorator check sees only one-line decorators directly above the `def`: a multi-line decorator, a comment between the decorator and the `def`, and a `test_gr_…` method of a class decorated with `@unittest.skip` still count as evidence; no test covers them. | open |
-| R2-2 | P2 | spec | scripts/ci/check_must_coverage.py:53 | FR-002, II | `TS_TITLE` accepts only `.concurrent` and `.sequential`, so a live `it.only(…)` or `describe.only(…)` is no longer evidence, while FR-002, the docstring and docs/tech.md exclude only `.skip`, `.todo` and `.fails`. | open |
-| R2-3 | P3 | standards | scripts/ci/check_must_coverage.py:114 | – | `files_under()` still scans the file system, not the files git tracks; untracked local files count as evidence in a local run. | open |
+| R2-1 | P1 | spec | scripts/ci/check_must_coverage.py:216 | FR-002 | The skip-decorator check sees only one-line decorators directly above the `def`: a multi-line decorator, a comment between the decorator and the `def`, and a `test_gr_…` method of a class decorated with `@unittest.skip` still count as evidence; no test covers them. | fixed in 8f8241d |
+| R2-2 | P2 | spec | scripts/ci/check_must_coverage.py:53 | FR-002, II | `TS_TITLE` accepts only `.concurrent` and `.sequential`, so a live `it.only(…)` or `describe.only(…)` is no longer evidence, while FR-002, the docstring and docs/tech.md exclude only `.skip`, `.todo` and `.fails`. | fixed in 8f8241d |
+| R2-3 | P3 | standards | scripts/ci/check_must_coverage.py:114 | – | `files_under()` still scans the file system, not the files git tracks; untracked local files count as evidence in a local run. | fixed in 8f8241d |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-06 – `8f8241d`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | scripts/ci/check_must_coverage.py:124 | – | `git ls-files` runs without `-z`: a path with non-ASCII bytes comes back quoted, so the test file is silently dropped (only a missing-evidence failure, never a false pass). | open |
+| R3-2 | P3 | standards | scripts/ci/check_must_coverage.py:124 | – | Without the `git` binary `subprocess.run` raises before the fallback the docstring promises, and the call runs before the `.git` check that may discard its result. | open |
+
+Verdict: pass with remarks
