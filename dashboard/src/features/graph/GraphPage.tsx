@@ -123,7 +123,7 @@ function Toolbar({ index, search, setSearch, onSelect }: { index: GraphIndex; se
               placeholder={t.graph.searchPlaceholder}
               value={query}
               autoComplete="off"
-              aria-controls="graph-search-results"
+              aria-controls={query.trim() ? "graph-search-results" : undefined}
               onChange={(event) => setQuery(event.target.value)}
             />
           </div>
@@ -252,12 +252,12 @@ function NodeButton({ node, onSelect, current = false }: { node: GraphNode; onSe
       variant={current ? "secondary" : "ghost"}
       size="sm"
       aria-current={current ? "true" : undefined}
-      aria-label={`${t.graph.select(node.label)}${node.title ? `: ${node.title}` : ""}`}
+      aria-label={`${t.graph.select(node.label)}${node.title ? ` ${node.title}` : ""}`}
       className="w-full min-w-0 shrink justify-start"
       onClick={() => onSelect(node.id)}
     >
       <TypeMark type={node.type} />
-      <span className="shrink-0 font-mono">{node.label}</span>
+      <span className="shrink-0 font-mono">{node.label}</span>{" "}
       {node.title ? <span className="truncate text-muted-foreground">{node.title}</span> : null}
     </Button>
   );
