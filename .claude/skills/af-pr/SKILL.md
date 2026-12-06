@@ -21,7 +21,7 @@ yes and never merges: merging is a separate approval through `af-merge`.
 3. **Title.** `<type>: #<issue> <description>` from the branch (core NFR-07,
    GR-GIT-001): the type and issue from the branch name, the description in the
    imperative, lowercase, without a trailing period, at most about 70 characters.
-   A release pull request of core (the release prep on `chore/<issue>-release-vX.Y.Z`)
+   The release-prep pull request of core (on `chore/<issue>-release-vX.Y.Z`)
    is titled `chore(release): #<issue> vX.Y.Z` (core ADR-0060).
 4. **Description** from `.github/pull_request_template.md`: start with
    `Closes #<issue>` (a release prep of core: `Refs #<issue>`, because the release

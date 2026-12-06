@@ -427,10 +427,13 @@ def publish(args: argparse.Namespace) -> int:
     except (Stop, subprocess.CalledProcessError) as exc:
         # Any failure between the draft and the pushed tag leaves nothing behind (ADR-0060).
         reason = str(exc) if isinstance(exc, Stop) else f"{' '.join(exc.cmd[:3])} failed: {(exc.stderr or '').strip()}"
+        tag_left = "no tag left"
         if git_ok("rev-parse", "-q", "--verify", f"refs/tags/{tag}"):  # absent before the step (checked above)
-            run("git", "tag", "-d", tag, check=False)
+            deleted = run("git", "tag", "-d", tag, check=False)
+            if deleted.returncode != 0:
+                tag_left = f"delete the local tag by hand (git tag -d {tag}: {deleted.stderr.strip()})"
         left = "no draft left" if delete_draft(repo, tag) else f"delete the draft by hand ({RUNBOOK})"
-        raise Stop(FAILED, f"{reason}; no tag left, {left} – then rerun from the start") from None
+        raise Stop(FAILED, f"{reason}; {tag_left}, {left} – then rerun from the start") from None
     log(f"annotated tag {tag} pushed to {remote}")
 
     published = gh("release", "edit", tag, "--repo", repo, "--draft=false", "--verify-tag", check=False)

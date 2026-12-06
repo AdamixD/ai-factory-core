@@ -14,4 +14,5 @@
 - [x] T010 `docs/tech.md`, `docs/runbooks/release.md`, `docs/structure.md`, `AGENTS.md`, `af-merge`, `merge-pr.sh` (spec FR-010; plan decision 8)
 - [x] T011 Findings of #224, roadmap rows US-12 and US-13 (spec FR-011; plan decisions 5, 9)
 - [x] T012 The two NFR-08 citations in `.github/workflows/ci.yml`, after #226 merged (spec FR-007; plan decision 5)
+- [x] T014 Job `Sources`: `setup-uv` and the tags, so `test_release.py` runs git-cliff in CI (spec SC-001, SC-003; plan Technical Context)
 - [ ] T013 Run the checks of `AGENTS.md` (spec SC-001, SC-002)

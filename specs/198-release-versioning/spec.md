@@ -201,8 +201,9 @@ Release `v0.1.0` gets the notes of `[0.1.0]` without re-creating its tag.
   asset's `digest` (`sha256:<hex>`); the end-to-end check is the release `v0.2.0` (T-12).
 - The release step runs from a clone whose remote is the core repository, with push access for
   tags (`scripts/hooks/pre-push` blocks only `main` and `develop`).
-- `.github/workflows/` is not changed here except the two NFR-08 citations, after T-08 (#202,
-  PR #226) has merged; ADR-0061 rule 1 with `CHANGELOG.md` is T-08's.
+- `.github/workflows/` changes here only after T-08 (#202, PR #226) has merged: the two NFR-08
+  citations, and job `Sources` gets `setup-uv` and the tags so the git-cliff tests run in CI;
+  ADR-0061 rule 1 with `CHANGELOG.md` is T-08's.
 
 ## Sources *(mandatory)*
 
