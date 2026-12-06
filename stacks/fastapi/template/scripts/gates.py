@@ -97,6 +97,8 @@ def normalise(node: object) -> object:
             merged = {k: v for k, v in result.items() if k != "anyOf"}
             merged.update(other)
             merged["type"] = [other["type"], "null"]
+            if isinstance(other.get("enum"), list):  # Literal[...] | None: null is a value too
+                merged["enum"] = [*other["enum"], None]
             return merged
     return result
 

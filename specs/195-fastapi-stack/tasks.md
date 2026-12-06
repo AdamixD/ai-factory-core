@@ -27,9 +27,9 @@
 
 ## Phase 4 – skill, docs, register
 
-- [ ] T015 `skills/af-fastapi/` v0 and its evals; run both arms and record the result (spec US5, FR-018, SC-004; plan decision 19)
-- [ ] T016 Upstream-drift job (spec US5; plan decision 19)
-- [ ] T017 `docs/tech.md`, `docs/structure.md`, `stacks/README.md`, `AGENTS.md` checks; FR-39, FR-40, NFR-11; roadmap row US-04 (spec FR-021; plan decision 20)
-- [ ] T018 Rebase on T-04 (#167); the coverage script passes for `fastapi` (spec SC-005)
+- [x] T015 `skills/af-fastapi/` v0 and its evals; run both arms and record the result in `evals.md`; feed the findings back (spec US5, FR-018, SC-004; plan decision 19)
+- [x] T016 Upstream-drift job (spec US5; plan decision 19)
+- [x] T017 `docs/tech.md`, `docs/structure.md`, `stacks/README.md`, `AGENTS.md` checks; FR-39, FR-40, NFR-11; roadmap row US-04 (spec FR-021; plan decision 20)
+- [x] T018 Update the branch with T-04 (#167) on develop (merge, coordinator's rule); the coverage script passes for `fastapi` (spec SC-005)
 - [ ] T019 Run the checks of `AGENTS.md`, the template smoke for the three combinations and the mutations (spec SC-001–SC-006)
-- [ ] T020 Close R1-2 and R2-1 of #162 with plan decision 17's reason (spec Clarifications)
+- [x] T020 Record R1-2 and R2-1 (moved from #162) as resolved on #195 with plan decision 17's reason (spec Clarifications)

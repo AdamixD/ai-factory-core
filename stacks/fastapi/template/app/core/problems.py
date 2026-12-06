@@ -15,6 +15,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
+from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.logging import trace_id_var
@@ -120,6 +121,21 @@ async def _domain_error(_: Request, exc: Exception) -> JSONResponse:
     return problem(int(exc.status), detail=exc.detail, code=exc.code)
 
 
+# PostgreSQL refuses a NUL character in text (SQLSTATE 22021, "invalid byte sequence"; pg8000
+# raises it as a ProgrammingError): the request carried it, so it is an invalid request, not a
+# server error (found by gate 3).
+INVALID_TEXT = "22021"
+
+
+async def _data_error(_: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, DBAPIError)
+    if f"'C': '{INVALID_TEXT}'" in str(exc.orig):
+        errors = [{"pointer": "", "code": "text_invalid", "detail": "Text must not contain a NUL character."}]
+        return problem(422, detail="The request is not valid.", errors=errors)
+    logger.error("unhandled_error", exc_info=exc)
+    return problem(500)
+
+
 async def _unexpected(_: Request, exc: Exception) -> JSONResponse:
     logger.error("unhandled_error", exc_info=exc)
     return problem(500)
@@ -136,4 +152,5 @@ def install(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, _http_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_exception_handler(DomainError, _domain_error)
+    app.add_exception_handler(DBAPIError, _data_error)
     app.add_exception_handler(Exception, _unexpected)

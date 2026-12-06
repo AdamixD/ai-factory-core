@@ -84,7 +84,9 @@ share: Share
 ```
 
 **Optional fields are nullable in the canon** (`type: [string, "null"]`), `str | None` in the
-schema; required ones have no default and no `...`.
+schema; required ones have no default and no `...`. A closed set of values that may be null is
+`Literal["kg", "l", "pcs"] | None` – no `json_schema_extra`; gate 1 reads `null` as one of the
+values, as the canon's `enum` lists it.
 
 **Errors are problems with stable codes** (GR-ERR-001..004):
 
@@ -121,7 +123,11 @@ with upstream.client("rates") as client:
 ```
 
 `basic` and `api-key` only for `in-idp: false`; the OIDC modes arrive with core US-15. Never
-add an inbound Basic or API-key scheme (GR-AUTH-003).
+add an inbound Basic or API-key scheme (GR-AUTH-003). Map an upstream's answers only to the
+statuses the canon lists for the operation (its 404 to the canon's 404); never invent one such as
+502 – a failure the canon does not name stays a 500 until the canon names it (core issue #246).
+Gate 3 needs a fake of the upstream: override the integration's dependency in
+`tests/contract/conftest.py`, never set real URLs or secrets there.
 
 **After production, change a type by expand/contract** (core ADR-0039): add the new column, write
 both and backfill, switch reads, drop the old column in a later release. A narrowing change
@@ -138,7 +144,8 @@ starts with `require_fits(connection, "SELECT count(*) FROM item WHERE length(na
 | schema comparison | the migrations do not produce `schema.sql` | the migration (or the model through `af-derive-model`) |
 | `tests/rules` | a `MUST` rule is broken | the code; never weaken the test or the configuration |
 
-After two failed attempts at the same gate, stop and ask the maintainer (core ADR-0050).
+After two failed attempts at the same gate, stop and ask the maintainer (core ADR-0050); do not
+try a third variant on your own. Text with a NUL character is already a 422 (`app.core.problems`).
 
 ## From FastAPI's own skill (FastAPI 0.165.2, `fastapi/.agents/skills/fastapi`, MIT)
 
