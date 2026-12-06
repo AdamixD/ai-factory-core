@@ -57,6 +57,8 @@ ai-factory-core/
 │   ├── squash_body.py       squash commit body from the pull request description (FR-30)
 │   ├── factory_status.py    repository state for the router and the dashboard (FR-22, ADR-0033);
 │   │                        managed into products
+│   ├── factory_dashboard.py the dashboard contract `dashboard.json` (FR-33, FR-34, ADR-0062): the repository
+│   │                        state, plan, registers, specs, history, GitHub, collisions and graph
 │   ├── data_model_ddl.py    docs/generated/schema.sql from a product's docs/data-model.md (CI `Data model`,
 │   │                        ADR-0038); managed into products
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
@@ -114,7 +116,8 @@ ai-factory-core/
 ├── generator/               `factory sync` v0: Claude target (F1.5), `--target` for products;
 │                            `factory init` v0 (`factory_init.py`, F1.6); `stack_smoke.py`
 │                            (template smoke); tests in generator/tests/
-├── dashboard/               status dashboard (planned F2.4)
+└── dashboard/               dashboard v0 (ADR-0062): `dashboard.schema.json` describes the contract written by
+                             `scripts/factory_dashboard.py` (schema 1); the application follows in US-21
 ```
 
 ## Ownership of files
