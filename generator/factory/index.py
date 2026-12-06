@@ -7,15 +7,15 @@ it applies and its artefacts (the files beside `POLICY.md`, copied to
 rationale and the checks that cite the ID. Checks come from the core layers the product receives
 – CI steps of the managed workflows and tests of the templates of the common layer and the
 selected stacks – found with the evidence rules of CI `MUST coverage` (`evidence.py`) and listed
-at their product paths. The index depends on core and the profile only, never on the product's
-own code.
+at their product paths. The index depends on core's files and the profile only – the template
+tests are the files init copies, whatever their git state – never on the product's own code.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from .evidence import ID, Check, test_file_checks, test_files, workflow_checks
+from .evidence import ID, Check, is_test_file, test_file_checks, workflow_checks
 from .policies import Policy
 from .profile import COMMON, STACKS, Profile, load_stack, stack_options
 from .skills import IGNORED, PYTHON_TOOL_OUTPUT
@@ -59,13 +59,21 @@ def layer_checks(core: Path, profile: Profile, errors: list[str]) -> list[Check]
                 found += [e.replace(entry.target, entry.source, 1) for e in problems]
         template = STACKS / name / "template"
         prefix = "" if common else f"{spec['directory']}/"
-        for file in test_files(core, template.as_posix()):
-            rel = file.relative_to(core / template).as_posix()
+        for rel, file in template_files(core / template).items():
+            if not is_test_file(file.name):
+                continue
             problems = []
             checks += test_file_checks(name, file, f"{prefix}{rel}", problems)
             found += [e.replace(f"{prefix}{rel}", f"{template.as_posix()}/{rel}", 1) for e in problems]
         errors += [f"policies index: {e}" for e in found]
     return checks
+
+
+def template_files(directory: Path) -> dict[str, Path]:
+    """The template files a product receives, listed as init copies them (not by git state)."""
+    from .init import layer_files  # init imports this package
+
+    return layer_files(directory) if directory.is_dir() else {}
 
 
 def location(check: Check) -> tuple[str, int, str]:

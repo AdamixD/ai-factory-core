@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import subprocess
 import tempfile
 from pathlib import Path
 
 from factory import build, compare, evidence, index, sync
+from factory.init import layer_files
 from factory.policies import load_policies
 from factory.profile import load_profile
 
@@ -105,6 +107,17 @@ class Index(RepoCase):
         self.assertIn("- GR-SEC-001 GR-LOG-001 two rules in one step – `.github/workflows/ci.yml:9`", secrets)
         self.assertIn("- GR-SEC-001 (test_gr_sec_001_env_example) – `tests/test_common.py:1`", secrets)
         self.assertNotIn("docs/notes.yml", self.text())
+
+    def test_template_tests_are_the_files_init_copies(self) -> None:
+        """Not the git state of core's checkout: a git-ignored template test still counts (review R1-3)."""
+        self.write(".gitignore", "local_*/\n")
+        self.write("stacks/py/template/local_tests/test_more.py", "def test_gr_log_001_more():\n    pass\n")
+        git = ["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run([*git, "init", "-q"], check=True)
+        subprocess.run([*git, "add", "-A"], check=True)
+        subprocess.run([*git, "commit", "-q", "-m", "core"], check=True)
+        self.assertIn("local_tests/test_more.py", layer_files(self.root / "stacks/py/template"))
+        self.assertIn("- GR-LOG-001 (test_gr_log_001_more) – `py/local_tests/test_more.py:1`", self.entry("GR-LOG-001"))
 
     def test_unselected_stack_gives_no_checks(self) -> None:
         self.write("stacks/ts/stack.yaml", "schema: 1\ndirectory: web\nfile-classes:\n  source: ['src/**']\n")

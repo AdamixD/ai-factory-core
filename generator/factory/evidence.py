@@ -65,6 +65,11 @@ def test_files(root: Path, base: str) -> list[Path]:
     return files_under(root, base, (".py",), "test_") + files_under(root, base, TS_SUFFIXES)
 
 
+def is_test_file(name: str) -> bool:
+    """Whether a file name is a test file read for evidence (the rule of `test_files`)."""
+    return (name.startswith("test_") and name.endswith(".py")) or name.endswith(TS_SUFFIXES)
+
+
 def workflow_checks(layer: str, path: Path, where: str, errors: list[str]) -> list[Check]:
     """CI steps of one workflow file whose `name:` cites an ID; `where` is the path to report."""
     try:
