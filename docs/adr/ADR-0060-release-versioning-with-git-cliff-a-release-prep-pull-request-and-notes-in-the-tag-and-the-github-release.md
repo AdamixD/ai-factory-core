@@ -102,18 +102,22 @@ The maintainer chose it on 2026-12-05 in the feature grilling of #198 (US-12).
   - creates the annotated tag `vX.Y.Z` on the merge commit of `main`, with the
     title and the version's full `CHANGELOG.md` section as its message;
   - pushes the tag;
-  - creates the GitHub Release `vX.Y.Z` with the same notes
-    (`gh release create --verify-tag --notes-file`).
+  - creates the GitHub Release `vX.Y.Z` with the same notes and the listed
+    assets (`gh release create --verify-tag --notes-file`; see "Release
+    assets").
 
   It refuses an existing tag and never makes a lightweight tag. Without the yes,
   nothing is created.
 - **Release assets**: a release may attach files to its GitHub Release. Today
   it attaches none; from US-17 it attaches the dashboard's static bundle
   (ADR-0062). The release script takes the list of files to attach from the
-  start, so US-17 only adds the bundle to the list. It computes each file's
-  SHA-256 before the upload, attaches the files in the same step as the Release,
-  and checks that the digest GitHub reports for each asset equals that SHA-256.
-  A missing file stops the step before the tag is created.
+  start, so US-17 only adds the bundle to the list. A missing file stops the
+  step before the tag is created. The script computes each file's SHA-256, creates
+  the Release as a draft with the notes and the files, and checks that the digest
+  GitHub reports for each asset equals that SHA-256. Only then does it publish
+  the Release. On a mismatch it leaves the Release a draft, names the asset and
+  stops; the pushed tag stays, and a rerun of the step replaces the asset and
+  publishes the draft.
 - **v0.1.0**: `CHANGELOG.md` gets `[0.1.0] - 2026-12-05`, generated up to
   `v0.1.0`. With the maintainer's yes at the release step, the GitHub Release
   `v0.1.0` gets these notes (`gh release edit`). The published tag `v0.1.0` is
@@ -126,9 +130,9 @@ The maintainer chose it on 2026-12-05 in the feature grilling of #198 (US-12).
   ADR-0018 and ADR-0019 stands.
 - **Amends ADR-0061**: rule 1 also lists the root `CHANGELOG.md`, so a pull
   request that changes only `docs/**`, `specs/**`, the root `README.md` or the
-  root `CHANGELOG.md` skips `Init smoke` and `Template smoke`. T-08 (#202)
-  implements it in the workflows with the rest of ADR-0061's skip rules. The rest
-  of ADR-0061 stands.
+  root `CHANGELOG.md` skips `Init smoke` and `Template smoke`. Once this ADR is
+  accepted, T-08 (#202) implements it in the workflows with the rest of
+  ADR-0061's skip rules. The rest of ADR-0061 stands.
 - **Amends constitution principle I** (MINOR, 1.2.0 → 1.3.0): the lean path covers
   `docs/` and the root `CHANGELOG.md`. The constitution lies outside `docs/`, so the
   amendment, with its Sync Impact Report, lands in US-12's full-path pull request
@@ -159,7 +163,8 @@ The maintainer chose it on 2026-12-05 in the feature grilling of #198 (US-12).
   - the notes of the tag, the Release and the section are identical;
   - each listed asset is attached with a digest equal to its local SHA-256, an
     empty list attaches nothing, and a missing file stops the step before the
-    tag.
+    tag;
+  - a digest mismatch leaves the Release a draft and names the asset.
 - CI `Spec artefacts` accepts a pull request that changes only `CHANGELOG.md` as
   lean and rejects one that changes `CHANGELOG.md` and code without a spec
   (NFR-10).
