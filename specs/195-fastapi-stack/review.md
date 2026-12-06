@@ -64,7 +64,23 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P1 | spec, standards | stacks/fastapi/template/scripts/db_checks.py:91 | AC US2/3, AC US2/4, ADR-0056 | `squawk_range()` is never called: `squawk()` still builds the range inline, so a merge revision still crashes the Squawk step. The new test checks only the unused helper, not the `squawk()` path. | open |
-| R3-2 | P2 | spec | stacks/fastapi/golden/golden.py:273 | – | Plan decision 8 says each mutation fails its step "and the others pass". The runner still checks only the mutation's own command. | open |
+| R3-1 | P1 | spec, standards | stacks/fastapi/template/scripts/db_checks.py:91 | AC US2/3, AC US2/4, ADR-0056 | `squawk_range()` is never called: `squawk()` still builds the range inline, so a merge revision still crashes the Squawk step. The new test checks only the unused helper, not the `squawk()` path. | fixed in 777c6d3 |
+| R3-2 | P2 | spec | stacks/fastapi/golden/golden.py:273 | – | Plan decision 8 says each mutation fails its step "and the others pass". The runner still checks only the mutation's own command. | carried: R4-1 |
 
 Verdict: blocked
+
+## Round 4 – 2026-12-06 – `777c6d3`
+
+Escalated: Zgoda na rundy 4–5 (Recommended)
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P2 | spec | stacks/fastapi/golden/golden.py:273 | – | Plan decision 8 says each mutation fails its step "and the others pass". The runner still checks only the mutation's own command. | open |
+
+Verdict: pass with remarks
