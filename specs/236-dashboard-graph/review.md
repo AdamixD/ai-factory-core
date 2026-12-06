@@ -37,8 +37,20 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | dashboard/src/features/graph/search.ts:18 | FR-002 | The URL gains `files`, but FR-002 says nothing else lives in the URL and plan decision 2 lists the old parameters. | open |
-| R2-2 | P1 | ui | dashboard/src/features/graph/GraphCanvas.tsx:17 | E3, E4, AC US4/1 | In the trace the zoom is held at 0.75, so 11 px labels render at about 8 px, below the smallest type size (12 px), and cannot be read. | open |
-| R2-3 | P3 | ui | dashboard/src/lib/text/en.ts:190 | UX-TEXT | "Rejected" is in two status-legend entries (red border and dashed border), so the legend does not say which mark means rejected. | open |
+| R2-1 | P1 | spec | dashboard/src/features/graph/search.ts:18 | FR-002 | The URL gains `files`, but FR-002 says nothing else lives in the URL and plan decision 2 lists the old parameters. | fixed in `dc34154` |
+| R2-2 | P1 | ui | dashboard/src/features/graph/GraphCanvas.tsx:17 | E3, E4, AC US4/1 | In the trace the zoom is held at 0.75, so 11 px labels render at about 8 px, below the smallest type size (12 px), and cannot be read. | fixed in `70974e8` |
+| R2-3 | P3 | ui | dashboard/src/lib/text/en.ts:190 | UX-TEXT | "Rejected" is in two status-legend entries (red border and dashed border), so the legend does not say which mark means rejected. | fixed in `70974e8` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-06 – `70974e8`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | ui | dashboard/e2e/__screenshots__/graph.spec.ts/graph-trace-light.png | E3, AC US4/1 | In the container-rendered trace baselines the 16 px label "004-edit-formulas" loses half of its last glyph (label width measured short, no ellipsis); the host rendering shows it whole. | open |
+
+Verdict: pass with remarks
