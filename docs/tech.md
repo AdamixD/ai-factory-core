@@ -548,7 +548,10 @@ gap a later roadmap item plans is not one (ADR-0056).
   declared model, open, deferred, overridden and moved-to-a-Bug findings, the gate
   result, earlier rounds folded, a link to `review.md` at the head SHA; "AI review
   (advisory)", never "approved". Only this job has `pull-requests: write`; it skips
-  forks.
+  forks. A pull request into `main` (a release) has no review round: its comment is
+  one line, "Release pull request into main: no review round; each change was reviewed
+  in its own pull request into develop.", and the footer, without a gate line
+  (`--target-branch`, Bug #217).
 - **`af-pr`**: path, title (NFR-07), description drafted from
   `.github/pull_request_template.md` (products get their copy from the common
   template) before the review, so a lean review checks it against the diff; review
