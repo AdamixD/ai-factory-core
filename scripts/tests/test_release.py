@@ -443,7 +443,25 @@ class Publish(PublishCase):
         result = self.publish("--yes")
         self.assertEqual(result.returncode, 2)
         self.assertIn("pushing v0.2.0 failed", result.stderr)
+        self.assertIn("no tag left", result.stderr)
         self.assert_nothing_created()
+
+    def test_failed_push_names_the_local_tag_to_delete_by_hand_when_it_cannot_be_deleted(self) -> None:
+        hook = self.repo.origin / "hooks" / "pre-receive"
+        hook.write_text("#!/bin/sh\necho rejected >&2\nexit 1\n")
+        hook.chmod(0o755)
+        real_git = shutil.which("git")
+        wrapper = self.tmp / "bin" / "git"  # first on PATH: refuses `git tag -d`, passes everything else through
+        wrapper.write_text(f'#!/bin/sh\ncase "$1 $2" in "tag -d") echo "cannot lock ref" >&2; exit 1;; esac\n'
+                           f'exec "{real_git}" "$@"\n')
+        wrapper.chmod(0o755)
+        result = self.publish("--yes")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("pushing v0.2.0 failed", result.stderr)
+        self.assertIn("delete the local tag by hand (git tag -d v0.2.0: cannot lock ref)", result.stderr)
+        self.assertNotIn("no tag left", result.stderr)
+        self.assertEqual(self.repo.tag_type("v0.2.0"), "tag")
+        self.assertEqual(self.releases(), {})  # the draft is still deleted
 
     def test_failed_publication_keeps_the_tag_and_the_draft(self) -> None:
         result = self.publish("--yes", FAKE_GH_PUBLISH_FAIL="1")
