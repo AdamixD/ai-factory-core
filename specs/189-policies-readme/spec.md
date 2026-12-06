@@ -51,8 +51,8 @@ which steps a change takes.
 **Acceptance Scenarios**:
 
 1. **Given** a product that cannot follow a rule, **When** the README is read, **Then** it says the
-   exception is a product ADR naming the rule ID, and that managed rules and checks are not edited
-   in the product (ADR-0016).
+   exception is a product ADR, and that managed rules and checks are not edited in the product
+   (ADR-0016, constitution VI).
 
 ### Edge Cases
 

@@ -127,22 +127,21 @@ products with core's release and product sync (ADR-0021).
   request, then run `uv run generator/factory_sync.py` and the coverage script. A new domain gets
   its own directory, prefix and frontmatter.
 - **Change a rule.** Reword it, change its example, scope or level, and bump the policy's
-  `version` by impact: PATCH for wording or an example, MINOR for a new rule or a changed scope
-  or level, MAJOR for a removed rule (maintainer, 2026-12-06). Lowering a `MUST` to `SHOULD` needs the reason in the pull request; raising a
-  `SHOULD` needs its check.
+  `version` by impact (`docs/tech.md`, "Guardrail checks and MUST coverage"): PATCH for wording
+  or an example, MINOR for a new rule or a changed scope or level, MAJOR for a removed rule. A
+  `SHOULD` raised to `MUST` needs its check in the same pull request (constitution VI).
 - **Remove a rule.** Delete its section and its checks; the ID is not reused.
-- **Decide.** A change that is architecturally significant – a new domain, a new level, a new
-  layout – is an ADR first (constitution VII).
+- **Decide.** A change that is architecturally significant – such as a new level or a new source
+  layout (ADR-0058) – is an ADR first (constitution VII).
 - **Split.** One `POLICY.md` per domain stays until a domain has more than ten rules or a rule
   needs metadata beyond level and scope; then the domain becomes a directory with `README.md` and
   one `GR-<DOM>-NNN.md` per rule, with the same IDs and the same generated output (ADR-0058).
 
 ## Exceptions
 
-A product that cannot follow a rule records the exception as a **product ADR** (`docs/adr/` of
-the product, skill `af-adr`): the rule ID, why, the scope of the exception and when it ends
-(ADR-0016). Review cites that ADR when it accepts a deviation, and a blocked finding is closed
-by the maintainer's override with a reason. A product never edits its managed rules or checks
-(`.claude/rules/af-*`, managed workflows and scripts); a rule that is wrong for every product is
-changed here. An exception register with expiry dates is deferred until after the pilot
-(ADR-0016).
+An exception to a rule is a **product ADR** (`docs/adr/` of the product, skill `af-adr`;
+ADR-0016). An exception register with expiry dates is deferred until after the pilot
+(ADR-0016). A blocked review finding is closed only by a fix or the maintainer's override with
+a reason (ADR-0041). A product never edits its managed rules or checks (`.claude/rules/af-*`,
+managed workflows and scripts; constitution VI): a rule that is wrong for every product is
+changed here.
