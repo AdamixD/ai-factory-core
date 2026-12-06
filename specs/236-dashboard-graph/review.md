@@ -51,6 +51,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | ui | dashboard/e2e/__screenshots__/graph.spec.ts/graph-trace-light.png | E3, AC US4/1 | In the container-rendered trace baselines the 16 px label "004-edit-formulas" loses half of its last glyph (label width measured short, no ellipsis); the host rendering shows it whole. | open |
+| R3-1 | P3 | ui | dashboard/e2e/__screenshots__/graph.spec.ts/graph-trace-light.png | E3, AC US4/1 | In the container-rendered trace baselines the 16 px label "004-edit-formulas" loses half of its last glyph (label width measured short, no ellipsis); the host rendering shows it whole. | deferred: #259 |
 
 Verdict: pass with remarks
