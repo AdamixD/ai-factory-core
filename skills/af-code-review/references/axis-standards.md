@@ -8,8 +8,10 @@ Read, in this order:
 2. The rules that apply: every `.claude/rules/af-*.md` without `paths` (always
    on) and every one whose `paths` globs match a changed file. Read a changed
    file before judging it, so path-scoped rules load (core ADR-0017). In a tool
-   without generated rules, read `policies/<domain>/POLICY.md` and match its
-   `applies-to` classes against `.factory/file-classes.json`.
+   without generated rules: in a product, read `.factory/policies.md` – it holds
+   only the rules that apply, with rationale and checks, so match nothing further;
+   in core, read `policies/<domain>/POLICY.md` and match each policy's file
+   classes against `.factory/file-classes.json` (core ADR-0058).
 3. The changed files themselves (`git diff <range>`).
 
 Check, citing the rule ID or principle:

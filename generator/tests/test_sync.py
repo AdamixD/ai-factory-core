@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from factory import build, compare, sync
+from factory import build, compare, index, sync
+from factory.policies import load_policies
+from factory.profile import load_profile
 
 from .helpers import SKILL, RepoCase, policy
 
@@ -409,6 +412,88 @@ class CorePolicyScope(unittest.TestCase):
         for rule in ("GR-ERR-001", "GR-ERR-002", "GR-ERR-003", "GR-ERR-004"):
             self.assertIn(f"- {rule} MUST:", errors)
         self.assertNotIn("scope:", errors)
+
+
+class CorePoliciesIndex(unittest.TestCase):
+    """`.factory/policies.md` from core's policies (ADR-0058 "Confirmation", spec 187 SC-001)."""
+
+    def setUp(self) -> None:
+        self._product = tempfile.TemporaryDirectory()
+        self.product = Path(self._product.name)
+        (self.product / ".factory").mkdir()
+
+    def tearDown(self) -> None:
+        self._product.cleanup()
+
+    def profile(self, stacks: str) -> None:
+        (self.product / ".factory/factory.yaml").write_text(f"kind: product\nstacks: [{stacks}]\n", encoding="utf-8")
+
+    def index(self, stacks: str) -> str:
+        self.profile(stacks)
+        expected, _, errors = build(CORE, self.product)
+        self.assertEqual(errors, [])
+        return expected[index.INDEX].decode()
+
+    def test_every_rule_that_applies_is_listed_with_its_checks(self) -> None:
+        policies, errors = load_policies(CORE)
+        self.assertEqual(errors, [])
+        for stacks in ("react", "fastapi", "react, fastapi"):
+            with self.subTest(stacks=stacks):
+                text = self.index(stacks)
+                profile, found = load_profile(CORE, self.product)
+                self.assertEqual(found, [])
+                applicable = {rule.id: rule for p in profile.policies(policies) if profile.paths(p) != () for rule in p.rules}
+                self.assertEqual(set(re.findall(r"^### (GR-[A-Z]+-\d{3})$", text, re.MULTILINE)), set(applicable))
+                for rule_id, rule in applicable.items():
+                    entry = text[text.index(f"### {rule_id}\n") :].split("\n### ", 1)[0].split("\n## ", 1)[0]
+                    self.assertIn(f"**{rule.severity}** – {rule.sentence}", entry)
+                    self.assertIn(f"Rationale: {rule.rationale}", entry)
+                    if rule.severity == "MUST":  # CI `MUST coverage` guarantees a check in the layers a product receives
+                        self.assertIn("Checks:\n- ", entry, rule_id)
+
+    def test_us2_1_standards_axis_reads_the_index_in_a_product(self) -> None:
+        """Spec 187 US2/1: without generated rules the axis reads the file the generator writes."""
+        source = CORE / "skills/af-code-review/references/axis-standards.md"
+        text = source.read_text(encoding="utf-8")
+        step = text[text.index("In a tool\n   without generated rules") :].split("\n3. ", 1)[0]
+        self.assertIn(f"in a product, read `{index.INDEX}`", step)
+        self.assertIn("in core, read `policies/<domain>/POLICY.md`", step)
+        copy = CORE / ".claude/skills/af-code-review/references/axis-standards.md"
+        self.assertEqual(copy.read_bytes(), source.read_bytes())
+
+    def test_react_product_has_no_api_error_rules(self) -> None:
+        text = self.index("react")
+        self.assertIn("### GR-ERR-001", text)
+        self.assertNotIn("### GR-ERR-003", text)
+        self.assertNotIn("### GR-ERR-004", text)
+        self.assertNotIn("## logging", text)
+
+    def test_api_product_lists_the_logging_checks_and_artefact(self) -> None:
+        text = self.index("fastapi")
+        entry = text[text.index("### GR-LOG-001\n") :].split("\n### ", 1)[0]
+        self.assertIn("`api/tests/rules/test_logging_rules.py:", entry)
+        self.assertIn("(policies/logging/log-entry.schema.json)", text)
+
+    def test_core_sync_writes_no_index(self) -> None:
+        expected, existing, errors = build(CORE)
+        self.assertEqual(errors, [])
+        self.assertFalse(any(rel.startswith(".factory/policies") for rel in set(expected) | existing))
+
+    def test_orphaned_artefact_is_removed_and_check_reports_the_index(self) -> None:
+        self.profile("fastapi")
+        self.assertEqual(sync(CORE, self.product).errors, [])
+        schema = self.product / ".factory/policies/logging/log-entry.schema.json"
+        self.assertEqual(schema.read_bytes(), (CORE / "policies/logging/log-entry.schema.json").read_bytes())
+        (self.product / index.INDEX).write_text("edited\n", encoding="utf-8")
+        run = [sys.executable, str(GENERATOR), "--check", "--root", str(CORE), "--target", str(self.product)]
+        bad = subprocess.run(run, capture_output=True, text=True)
+        self.assertEqual(bad.returncode, 1)
+        self.assertIn(".factory/policies.md: differs", bad.stdout)
+        self.profile("react")
+        self.assertIn(".factory/policies/logging/log-entry.schema.json", compare(CORE, self.product)[0].orphaned)
+        sync(CORE, self.product)
+        self.assertFalse((self.product / ".factory/policies").exists())
+        self.assertEqual(subprocess.run(run, capture_output=True, text=True).returncode, 0)
 
 
 

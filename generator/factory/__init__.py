@@ -1,6 +1,7 @@
 """`factory sync`: generate agent files from neutral sources (F1.5, ADR-0016, ADR-0017, ADR-0020, ADR-0029).
 
-Besides the targets' files, sync owns two tool-neutral outputs of ADR-0047:
+Besides the targets' files, sync owns these tool-neutral outputs: the policies index of a
+product (`.factory/policies.md` and the policies' artefacts, ADR-0058, `index.py`) and two of ADR-0047:
 `.factory/capabilities.json` (what the selected stacks provide, read by CI `Roadmap` and
 the router, because products do not contain `stacks/`) and the migration of the profile
 (a top-level `ui:` line is removed). In core it also checks that no stack package names
@@ -14,6 +15,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import index
 from .agents import Agent, load_agents
 from .policies import load_policies
 from .profile import COMMON, PROFILE, STACKS, Profile, load_profile
@@ -115,6 +117,10 @@ def build(root: Path, target: Path | None = None) -> tuple[dict[str, bytes], set
         expected[PROFILE.as_posix()] = migrated
     existing: set[str] = set()
     applicable = profile.policies(policies)  # per-rule scope, shared by all targets (ADR-0058)
+    rendered, found = index.render(root, applicable, profile)  # products only (ADR-0058)
+    expected.update(rendered)
+    errors += found
+    existing |= index.existing(target)
     for tool in targets():
         expected.update(tool.render(applicable, profile, skills, agents))
         existing |= tool.existing(target)
@@ -151,8 +157,9 @@ def sync(root: Path, target: Path | None = None) -> Result:
         path = root / rel
         path.unlink()
         parent = path.parent
-        # remove directories left empty below .claude/skills (an orphaned skill), never the roots
-        while parent.parent.name == "skills" or root / ".claude/skills" in parent.parents:
+        # remove directories left empty below .claude/skills (an orphaned skill) or
+        # .factory/policies (an orphaned artefact), never .claude/skills or .factory
+        while parent.parent.name == "skills" or root / ".claude/skills" in parent.parents or root / index.ARTEFACTS in (parent, *parent.parents):
             if any(parent.iterdir()):
                 break
             parent.rmdir()

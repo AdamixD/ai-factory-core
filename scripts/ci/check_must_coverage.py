@@ -25,6 +25,7 @@ Evidence (ADR-0058): a check covers a rule when its name contains the ID –
   `ast`), or the title of a TypeScript `it`, `test` or `describe` call in code (not in a comment
   or a string), optionally `.only`, `.concurrent` or `.sequential`, never `.skip`, `.todo` or
   `.fails`. In a git work tree only tracked and new unignored files are read.
+The finders live in `generator/factory/evidence.py`, shared with the policies index of products.
 Comments are never evidence. A check naming an ID no policy defines fails (a stale citation).
 
 Usage: uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python scripts/ci/check_must_coverage.py [--root DIR] [--list]
@@ -34,12 +35,7 @@ Exit code 0 = every MUST covered, 1 = problems, 2 = usage error.
 from __future__ import annotations
 
 import argparse
-import ast
-import os
-import re
-import subprocess
 import sys
-import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -48,16 +44,11 @@ import yaml
 CORE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(CORE / "generator"))
 
+from factory.evidence import ID, Check, test_file_checks, test_files, workflow_checks  # noqa: E402
 from factory.policies import Policy, Rule, load_policies  # noqa: E402
 from factory.scope import known_stacks, parse_scope  # noqa: E402
 
 PREFIX = "MUST coverage:"
-ID = re.compile(r"GR-[A-Z]{2,5}-\d{3}")
-PY_ID = re.compile(r"gr_([a-z]{2,5})_(\d{3})", re.IGNORECASE)
-TS_TITLE = re.compile(
-    r"(?<![\w.$])(?:it|test|describe)(?:\.(?:only|concurrent|sequential))*\s*\(\s*([\"'`])((?:\\.|(?!\1).)*)\1"
-)
-TS_SUFFIXES = (".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx")
 WORKFLOWS = ".github/workflows/"
 CORE_TESTS = ("scripts/tests", "generator/tests")
 
@@ -71,13 +62,6 @@ class Layer:
     classes: frozenset[str] = frozenset()
     workflows: list[Path] = field(default_factory=list)
     tests: list[Path] = field(default_factory=list)
-
-
-@dataclass(frozen=True)
-class Check:
-    layer: str
-    where: str  # path:line
-    name: str
 
 
 def selects(selectors: tuple[str, ...], layer: Layer) -> bool:
@@ -117,34 +101,6 @@ def applies(policy: Policy, scope: tuple[str, ...], layer: Layer, common: Layer)
     return not classes <= common.classes and bool(classes & (layer.classes | common.classes))
 
 
-def files_under(root: Path, base: str, suffixes: tuple[str, ...], prefix: str = "") -> list[Path]:
-    """Files under `base`: in a git work tree the tracked and new unignored ones, else every file."""
-    start = root / base
-    if not start.is_dir():
-        return []
-    paths: list[Path] | None = None
-    if (root / ".git").exists():
-        try:
-            listed = subprocess.run(
-                ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", base],
-                capture_output=True,
-            )
-        except FileNotFoundError:  # no git binary: fall back to every file
-            listed = None
-        if listed is not None and listed.returncode == 0:
-            paths = [root / os.fsdecode(raw) for raw in listed.stdout.split(b"\0") if raw]
-    if paths is None:
-        paths = [p for p in start.rglob("*") if p.is_file()]
-    return sorted(
-        p for p in paths
-        if p.is_file() and "node_modules" not in p.parts and p.name.startswith(prefix) and p.name.endswith(suffixes)
-    )
-
-
-def test_files(root: Path, base: str) -> list[Path]:
-    return files_under(root, base, (".py",), "test_") + files_under(root, base, TS_SUFFIXES)
-
-
 def load_layers(root: Path, errors: list[str]) -> tuple[Layer, Layer, list[Layer]]:
     core = Layer("core", "core", workflows=sorted((root / WORKFLOWS).glob("*.yml")),
                  tests=[f for base in CORE_TESTS for f in test_files(root, base)])
@@ -172,93 +128,11 @@ def load_layers(root: Path, errors: list[str]) -> tuple[Layer, Layer, list[Layer
 
 
 def step_checks(root: Path, layer: Layer, errors: list[str]) -> list[Check]:
-    checks: list[Check] = []
-    for path in layer.workflows:
-        where = path.relative_to(root)
-        try:
-            text = path.read_text(encoding="utf-8")
-            workflow = yaml.safe_load(text) or {}
-        except (OSError, yaml.YAMLError) as exc:
-            errors.append(f"{where}: cannot read the workflow: {exc}")
-            continue
-        lines = text.splitlines()
-        for job in (workflow.get("jobs") or {}).values():
-            for step in (job or {}).get("steps") or []:
-                name = str(step.get("name", "")) if isinstance(step, dict) else ""
-                if ID.search(name):
-                    line = next((i for i, text in enumerate(lines, 1) if name in text), 0)
-                    checks.append(Check(layer.name, f"{where}:{line}", name))
-    return checks
-
-
-def ts_code(text: str) -> tuple[str, set[int]]:
-    """The text with comments blanked (newlines kept) and the offsets inside string literals."""
-    out = list(text)
-    strings: set[int] = set()
-    i, n = 0, len(text)
-    while i < n:
-        two = text[i : i + 2]
-        if two in ("//", "/*"):
-            end = text.find("\n" if two == "//" else "*/", i + 2)
-            end = n if end == -1 else (end if two == "//" else end + 2)
-            for j in range(i, end):
-                if out[j] != "\n":
-                    out[j] = " "
-            i = end
-        elif text[i] in "\"'`":
-            quote, j = text[i], i + 1
-            while j < n and text[j] != quote and not (quote != "`" and text[j] == "\n"):
-                j += 2 if text[j] == "\\" else 1
-            strings.update(range(i + 1, j))
-            i = j + 1
-        else:
-            i += 1
-    return "".join(out), strings
-
-
-def skipped(node: ast.AST) -> bool:
-    return any("skip" in ast.unparse(d).lower() for d in getattr(node, "decorator_list", ()))
-
-
-def python_checks(layer: str, where: str, tree: ast.Module) -> list[Check]:
-    """Test functions and classes named with a rule ID, unless they or a class around them are skipped."""
-    checks: list[Check] = []
-
-    def visit(node: ast.AST, inside_skipped: bool) -> None:
-        for child in ast.iter_child_nodes(node):
-            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                off = inside_skipped or skipped(child)
-                is_test = isinstance(child, ast.ClassDef) or child.name.startswith("test")
-                ids = [f"GR-{d.upper()}-{n}" for d, n in PY_ID.findall(child.name)]
-                if ids and is_test and not off:
-                    checks.append(Check(layer, f"{where}:{child.lineno}", " ".join(ids) + f" ({child.name})"))
-                visit(child, off)
-
-    visit(tree, False)
-    return checks
+    return [c for path in layer.workflows for c in workflow_checks(layer.name, path, str(path.relative_to(root)), errors)]
 
 
 def test_checks(root: Path, layer: Layer, errors: list[str]) -> list[Check]:
-    checks: list[Check] = []
-    for path in layer.tests:
-        where = path.relative_to(root)
-        text = path.read_text(encoding="utf-8")
-        if path.suffix == ".py":
-            try:
-                with warnings.catch_warnings():  # a test file's own warnings (escapes) are not ours
-                    warnings.simplefilter("ignore")
-                    tree = ast.parse(text, filename=str(where))
-            except SyntaxError as exc:
-                errors.append(f"{where}:{exc.lineno}: cannot parse the test file: {exc.msg}")
-                continue
-            checks += python_checks(layer.name, str(where), tree)
-            continue
-        code, strings = ts_code(text)
-        for match in TS_TITLE.finditer(code):
-            if match.start() not in strings and ID.search(match.group(2)):
-                number = code.count("\n", 0, match.start()) + 1
-                checks.append(Check(layer.name, f"{where}:{number}", match.group(2)))
-    return checks
+    return [c for path in layer.tests for c in test_file_checks(layer.name, path, str(path.relative_to(root)), errors)]
 
 
 def coverage(root: Path) -> tuple[dict[tuple[str, str], list[Check]], list[str]]:

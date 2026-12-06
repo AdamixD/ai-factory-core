@@ -217,11 +217,17 @@ run needs network.
   stack prefixes applied; in core only its own `ui` globs), which `af-code-review` reads to select
   review axes because products do not contain `stacks/` (ADR-0030), and
   `.factory/capabilities.json` – what the stacks provide (`{"schema": 1, "provides": [...],
-  "stacks": {<stack>: [...]}}`), which CI `Roadmap` and the router read (ADR-0047). A
+  "stacks": {<stack>: [...]}}`), which CI `Roadmap` and the router read (ADR-0047). In a
+  product (`kind: product`, never in core) sync also writes `.factory/policies.md` – per rule
+  that applies: ID, level, sentence, rationale and the checks that cite the ID (CI steps of the
+  managed workflows and tests of the templates of the common layer and the selected stacks, at
+  their product paths, found by `generator/factory/evidence.py`, the finders of CI `MUST
+  coverage`) – and copies the files beside each `POLICY.md` that reaches the product to
+  `.factory/policies/<domain>/` (ADR-0058, US-09). A
   top-level `ui:` line in `.factory/factory.yaml` is removed (`--check` reports the profile
   as differing; ADR-0047 rule 1). In core, sync also fails when a file under `stacks/<a>/`
-  (the common layer included) names another stack package as a word (ADR-0047 rule 2). Orphaned `af-*` files are removed; nothing else is
-  touched.
+  (the common layer included) names another stack package as a word (ADR-0047 rule 2). Orphaned `af-*` files and
+  orphaned files under `.factory/policies/` are removed; nothing else is touched.
 - **Agents** (ADR-0029): `agents/af-<name>.md`, one tool-neutral file per agent
   that Claude Code and VS Code read unchanged. The frontmatter allows only `name`
   (= the file name, `af-` and kebab-case), `description` (non-empty), `tools` (a

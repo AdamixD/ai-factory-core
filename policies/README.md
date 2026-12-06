@@ -101,7 +101,7 @@ product receives GR-ERR-001 and GR-ERR-002, not GR-ERR-003 and GR-ERR-004.
 |---|---|---|
 | Claude Code in core and products | `.claude/rules/af-<domain>.md`: sentence and example of each rule, `paths` from the file classes | `factory sync` (ADR-0017); never edit the generated file |
 | GitHub Copilot | the same content | planned (E6, ADR-0008) |
-| Products, the full text | `.factory/policies.md`: ID, level, sentence, rationale and the checks that cite the ID | planned (US-09, #187) |
+| Products, the full text | `.factory/policies.md`: ID, level, sentence, rationale and the checks that cite the ID, for the rules that apply; the policies' artefacts in `.factory/policies/<domain>/` | `factory sync` (ADR-0058, US-09 #187); never edit the generated files |
 | People in core | this directory | – |
 
 ## Checks and coverage
