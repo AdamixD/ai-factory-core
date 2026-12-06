@@ -42,14 +42,13 @@ function Shell() {
   const t = useText();
   const { data } = useDashboard();
   const local = data?.generated.mode === "local";
-  const collisions = data?.collisions.filter((collision) => collision.kind !== "union").length ?? 0;
   const nav: NavGroup[] = [
     {
       title: t.app.nav.repository,
       items: [
         { title: t.pages.overview, to: "/", icon: LayoutDashboardIcon },
         { title: t.pages.plan, to: "/plan", icon: KanbanIcon },
-        { title: t.pages.work, to: "/work", icon: GitPullRequestIcon, badge: collisions || undefined },
+        { title: t.pages.work, to: "/work", icon: GitPullRequestIcon },
         ...(local ? [{ title: t.pages.branch, to: "/branch" as const, icon: GitBranchIcon }] : []),
       ],
     },
@@ -67,9 +66,8 @@ function Shell() {
   return (
     <AppShell
       appName={`${t.app.name} · ${name}`}
-      context={{ name, description: local ? t.app.local : t.app.snapshot, icon: LayoutDashboardIcon }}
+      context={{ name, description: data ? (local ? t.app.local : t.app.snapshot) : undefined, icon: LayoutDashboardIcon }}
       nav={nav}
-      account={{ name: local ? t.app.local : t.app.snapshot, email: data?.generated.head ?? undefined, initials: local ? "L" : "S" }}
       actions={
         <>
           <Freshness />

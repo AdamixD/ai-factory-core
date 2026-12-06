@@ -11,32 +11,35 @@ import { Code, ExternalLink, Inline, Status, WithDashboard } from "@/lib/view";
 // (`step`, `next`). The page refreshes itself with the document (every 5 s while visible).
 
 export function BranchPage() {
-  return <WithDashboard>{(dashboard) => <Branch dashboard={dashboard} />}</WithDashboard>;
+  const t = useText();
+  return (
+    <PageContainer>
+      <PageHeader title={t.pages.branch} description={t.branch.description} />
+      <WithDashboard shape="sections">{(dashboard) => <Branch dashboard={dashboard} />}</WithDashboard>
+    </PageContainer>
+  );
 }
 
 function Branch({ dashboard }: { dashboard: Dashboard }) {
   const t = useText();
   const { status } = dashboard;
   if (dashboard.generated.mode !== "local") {
-    return (
-      <PageContainer>
-        <PageHeader title={t.pages.branch} description={t.branch.description} />
-        <EmptyState icon={<MonitorIcon />} title={t.branch.onlyLocalTitle} description={t.branch.onlyLocalDescription} />
-      </PageContainer>
-    );
+    return <EmptyState icon={<MonitorIcon />} title={t.branch.onlyLocalTitle} description={<Inline text={t.branch.onlyLocalDescription} />} />;
   }
   if (!status.branch.type) {
     return (
-      <PageContainer>
-        <PageHeader title={t.pages.branch} description={t.branch.description} />
+      <>
         <EmptyState icon={<GitBranchIcon />} title={t.branch.noFeatureTitle} description={t.branch.noFeatureDescription(status.branch.name ?? "–")} />
-        <NextSteps dashboard={dashboard} />
-      </PageContainer>
+        <PageSections>
+          <PageSection title={t.branch.nextTitle} description={t.branch.nextDescription}>
+            <NextSteps dashboard={dashboard} />
+          </PageSection>
+        </PageSections>
+      </>
     );
   }
   return (
-    <PageContainer>
-      <PageHeader title={t.pages.branch} description={t.branch.description} />
+    <>
       <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-4">
         <dt className="text-sm text-muted-foreground">{t.branch.branch}</dt>
         <dd className="sm:col-span-3 flex flex-wrap items-center gap-2">
@@ -47,7 +50,7 @@ function Branch({ dashboard }: { dashboard: Dashboard }) {
           <>
             <dt className="text-sm text-muted-foreground">{t.branch.issue}</dt>
             <dd className="sm:col-span-3">
-              <ExternalLink href={githubUrl(dashboard, "issues", status.branch.issue)}>{`#${status.branch.issue}`}</ExternalLink>
+              <ExternalLink href={githubUrl(dashboard, "issues", status.branch.issue)} mono>{`#${status.branch.issue}`}</ExternalLink>
             </dd>
           </>
         ) : null}
@@ -71,7 +74,7 @@ function Branch({ dashboard }: { dashboard: Dashboard }) {
           <NextSteps dashboard={dashboard} />
         </PageSection>
       </PageSections>
-    </PageContainer>
+    </>
   );
 }
 

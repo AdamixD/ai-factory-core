@@ -1,5 +1,6 @@
 import { GitBranchIcon } from "lucide-react";
-import { ButtonLink } from "@/components/blocks/navigation";
+import { useDashboard } from "@/api/dashboard";
+import { ButtonLink, Link } from "@/components/blocks/navigation";
 import { PageContainer, PageHeader, PageSection, PageSections } from "@/components/blocks/page";
 import { useFormat } from "@/components/blocks/i18n";
 import { Badge } from "@/components/ui/badge";
@@ -14,14 +15,20 @@ import { Code, ExternalLink, GitHubNotice, Inline, Status, WithDashboard } from 
 const SINCE_SHOWN = 10;
 
 export function OverviewPage() {
-  return <WithDashboard>{(dashboard) => <Overview dashboard={dashboard} />}</WithDashboard>;
+  const t = useText();
+  const { data } = useDashboard();
+  return (
+    <PageContainer>
+      <PageHeader title={t.pages.overview} description={t.overview.description(data?.repository.name ?? t.app.name)} />
+      <WithDashboard shape="sections">{(dashboard) => <Overview dashboard={dashboard} />}</WithDashboard>
+    </PageContainer>
+  );
 }
 
 function Overview({ dashboard }: { dashboard: Dashboard }) {
   const t = useText();
   return (
-    <PageContainer>
-      <PageHeader title={t.pages.overview} description={t.overview.description(dashboard.repository.name ?? "")} />
+    <>
       <GitHubNotice dashboard={dashboard} />
       {dashboard.generated.mode === "local" ? <BranchCard dashboard={dashboard} /> : null}
       <PageSections>
@@ -38,14 +45,13 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
           <Release dashboard={dashboard} />
         </PageSection>
       </PageSections>
-    </PageContainer>
+    </>
   );
 }
 
 function BranchCard({ dashboard }: { dashboard: Dashboard }) {
   const t = useText();
   const { status } = dashboard;
-  const next = status.next[0];
   return (
     <Card>
       <CardContent className="flex flex-wrap items-center justify-between gap-4">
@@ -56,11 +62,6 @@ function BranchCard({ dashboard }: { dashboard: Dashboard }) {
             <span className="font-mono">{status.branch.name ?? "–"}</span>
             <Badge variant="secondary">{status.step}</Badge>
           </p>
-          {next ? (
-            <p className="text-sm text-muted-foreground">
-              <Code>{next.run}</Code> <Inline text={next.why} />
-            </p>
-          ) : null}
         </div>
         <ButtonLink to="/branch" variant="outline">
           {t.overview.openBranch}
@@ -146,9 +147,12 @@ function Blocked({ dashboard }: { dashboard: Dashboard }) {
       ) : null}
       {collisions.length > 0 ? (
         <li>
-          <ButtonLink to="/work" variant="link" className="px-0">
+          <Link
+            to="/work"
+            className="text-primary underline underline-offset-4 focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
             {t.overview.collisions(collisions.length)}
-          </ButtonLink>
+          </Link>
         </li>
       ) : null}
     </ul>

@@ -1,6 +1,6 @@
 import { BookOpenIcon, FileCheckIcon, GitCompareIcon, ListChecksIcon } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
-import { type DataColumn, DataTable, type DataTableFilter, StatusBadge, type TableSearch, textColumn } from "@/components/blocks/data-table";
+import { type DataColumn, DataTable, type DataTableFilter, dateColumn, StatusBadge, type TableSearch, textColumn } from "@/components/blocks/data-table";
 import { PageContainer, PageHeader } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
 import { type Dashboard, githubUrl, statusTone } from "@/domain/dashboard";
@@ -9,8 +9,8 @@ import { ExternalLink, GitHubNotice, Inline, WithDashboard } from "@/lib/view";
 import { changesSearch, decisionsSearch, findingsSearch, requirementsSearch } from "./search";
 
 // Registers (ADR-0062): FR and NFR, ADR and CR with their statuses, and the open deferred review
-// findings, as data tables (UX-TABLE-01) with search and status filters in the URL.
-
+// findings, as data tables (UX-TABLE-01) with search and status filters in the URL. An ID links
+// where the row has its own page (an ADR file, an issue), not to the register as a whole.
 
 interface Row {
   id: string;
@@ -19,10 +19,11 @@ interface Row {
   href: string | null;
   kind?: string;
   priority?: string;
-  date?: string;
+  date?: string | null;
   type?: string;
   affects?: string;
-  issue?: string;
+  issue?: number | null;
+  issueHref?: string | null;
 }
 
 const getRowId = (row: Row) => row.id;
@@ -35,14 +36,20 @@ function valuesFilter(title: string, rows: Row[], key: "status" | "kind"): DataT
   return { title, options: values.map((value) => ({ value, label: value })) };
 }
 
-function useColumns(extra: DataColumn<Row>[]): DataColumn<Row>[] {
+function useColumns(extra: DataColumn<Row>[], status: boolean): DataColumn<Row>[] {
   const t = useText();
   return useMemo(
     () => [
       {
         ...textColumn<Row>("id", t.registers.columns.id, { variant: "mono", hideable: false }),
         cell: ({ row }: { row: { original: Row } }) =>
-          row.original.href ? <ExternalLink href={row.original.href}>{row.original.id}</ExternalLink> : <span className="font-mono">{row.original.id}</span>,
+          row.original.href ? (
+            <ExternalLink href={row.original.href} mono>
+              {row.original.id}
+            </ExternalLink>
+          ) : (
+            <span className="font-mono">{row.original.id}</span>
+          ),
       } as DataColumn<Row>,
       {
         ...textColumn<Row>("title", t.registers.columns.title, { variant: "strong", hideable: false }),
@@ -53,62 +60,72 @@ function useColumns(extra: DataColumn<Row>[]): DataColumn<Row>[] {
         ),
       } as DataColumn<Row>,
       ...extra,
-      {
-        ...textColumn<Row>("status", t.registers.columns.status),
-        cell: ({ row }: { row: { original: Row } }) => <StatusBadge label={row.original.status} tone={statusTone(row.original.status)} />,
-      } as DataColumn<Row>,
+      ...(status
+        ? [
+            {
+              ...textColumn<Row>("status", t.registers.columns.status),
+              cell: ({ row }: { row: { original: Row } }) => <StatusBadge label={row.original.status} tone={statusTone(row.original.status)} />,
+            } as DataColumn<Row>,
+          ]
+        : []),
     ],
-    [t, extra],
+    [t, extra, status],
   );
 }
 
-function Register<TFilter extends string = never>({
+function RegisterTable<TFilter extends string = never>({
   title,
-  description,
-  dashboard,
   data,
   extra,
   search,
   filters,
   empty,
-  github = false,
+  status = true,
 }: {
   title: string;
-  description: string;
-  dashboard: Dashboard;
   data: Row[];
   extra: DataColumn<Row>[];
   search: TableSearch<TFilter>;
   filters?: Record<TFilter, DataTableFilter>;
   empty: ReactNode;
-  /** The rows come from GitHub: say when it is unavailable. */
-  github?: boolean;
+  /** Show the status column (not for a list whose rows all have the same status). */
+  status?: boolean;
 }) {
   const t = useText();
-  const columns = useColumns(extra);
+  const columns = useColumns(extra, status);
+  return (
+    <DataTable
+      mode="client"
+      label={title}
+      data={data}
+      columns={columns}
+      search={search}
+      searchPlaceholder={t.registers.search}
+      searchText={searchText}
+      getRowId={getRowId}
+      rowLabel={rowLabel}
+      filters={filters}
+      empty={empty}
+    />
+  );
+}
+
+function RegisterPage({ title, description, children }: { title: string; description: string; children: (dashboard: Dashboard) => ReactNode }) {
   return (
     <PageContainer>
       <PageHeader title={title} description={description} />
-      {github ? <GitHubNotice dashboard={dashboard} /> : null}
-      <DataTable
-        mode="client"
-        label={title}
-        data={data}
-        columns={columns}
-        search={search}
-        searchPlaceholder={t.registers.search}
-        searchText={searchText}
-        getRowId={getRowId}
-        rowLabel={rowLabel}
-        filters={filters}
-        empty={empty}
-      />
+      <WithDashboard shape="table">{children}</WithDashboard>
     </PageContainer>
   );
 }
 
 export function RequirementsPage() {
-  return <WithDashboard>{(dashboard) => <Requirements dashboard={dashboard} />}</WithDashboard>;
+  const t = useText();
+  return (
+    <RegisterPage title={t.pages.requirements} description={t.registers.requirementsDescription}>
+      {(dashboard) => <Requirements dashboard={dashboard} />}
+    </RegisterPage>
+  );
 }
 
 function Requirements({ dashboard }: { dashboard: Dashboard }) {
@@ -121,7 +138,7 @@ function Requirements({ dashboard }: { dashboard: Dashboard }) {
         status: row.status,
         kind: row.kind,
         priority: row.priority,
-        href: githubUrl(dashboard, "blob", "docs/requirements/requirements.md"),
+        href: null,
       })),
     [dashboard],
   );
@@ -134,10 +151,8 @@ function Requirements({ dashboard }: { dashboard: Dashboard }) {
     [t, data],
   );
   return (
-    <Register
+    <RegisterTable
       title={t.pages.requirements}
-      description={t.registers.requirementsDescription}
-      dashboard={dashboard}
       data={data}
       extra={extra}
       search={requirementsSearch}
@@ -148,7 +163,12 @@ function Requirements({ dashboard }: { dashboard: Dashboard }) {
 }
 
 export function DecisionsPage() {
-  return <WithDashboard>{(dashboard) => <Decisions dashboard={dashboard} />}</WithDashboard>;
+  const t = useText();
+  return (
+    <RegisterPage title={t.pages.decisions} description={t.registers.decisionsDescription}>
+      {(dashboard) => <Decisions dashboard={dashboard} />}
+    </RegisterPage>
+  );
 }
 
 function Decisions({ dashboard }: { dashboard: Dashboard }) {
@@ -159,18 +179,16 @@ function Decisions({ dashboard }: { dashboard: Dashboard }) {
         id: row.id,
         title: row.title,
         status: row.status ?? "–",
-        date: row.date ?? "–",
+        date: row.date,
         href: githubUrl(dashboard, "blob", row.path),
       })),
     [dashboard],
   );
-  const extra = useMemo(() => [textColumn<Row>("date", t.registers.columns.date, { variant: "muted" })], [t]);
+  const extra = useMemo(() => [dateColumn<Row>("date", t.registers.columns.date)], [t]);
   const filters = useMemo(() => ({ status: valuesFilter(t.registers.columns.status, data, "status") }), [t, data]);
   return (
-    <Register
+    <RegisterTable
       title={t.pages.decisions}
-      description={t.registers.decisionsDescription}
-      dashboard={dashboard}
       data={data}
       extra={extra}
       search={decisionsSearch}
@@ -181,7 +199,12 @@ function Decisions({ dashboard }: { dashboard: Dashboard }) {
 }
 
 export function ChangesPage() {
-  return <WithDashboard>{(dashboard) => <Changes dashboard={dashboard} />}</WithDashboard>;
+  const t = useText();
+  return (
+    <RegisterPage title={t.pages.changes} description={t.registers.changesDescription}>
+      {(dashboard) => <Changes dashboard={dashboard} />}
+    </RegisterPage>
+  );
 }
 
 function Changes({ dashboard }: { dashboard: Dashboard }) {
@@ -194,8 +217,9 @@ function Changes({ dashboard }: { dashboard: Dashboard }) {
         status: row.status,
         type: row.type,
         affects: row.requirements.join(", ") || "–",
-        issue: row.issue ? `#${row.issue}` : "–",
-        href: githubUrl(dashboard, "blob", "docs/requirements/changes.md"),
+        issue: row.issue,
+        issueHref: row.issue ? githubUrl(dashboard, "issues", row.issue) : null,
+        href: null,
       })),
     [dashboard],
   );
@@ -203,16 +227,24 @@ function Changes({ dashboard }: { dashboard: Dashboard }) {
     () => [
       textColumn<Row>("type", t.registers.columns.type, { variant: "muted" }),
       textColumn<Row>("affects", t.registers.columns.affects, { variant: "mono" }),
-      textColumn<Row>("issue", t.registers.columns.issue, { variant: "mono" }),
+      {
+        ...textColumn<Row>("issue", t.registers.columns.issue, { variant: "mono" }),
+        cell: ({ row }: { row: { original: Row } }) =>
+          row.original.issue ? (
+            <ExternalLink href={row.original.issueHref ?? null} mono>
+              {`#${row.original.issue}`}
+            </ExternalLink>
+          ) : (
+            <span className="font-mono text-muted-foreground">–</span>
+          ),
+      } as DataColumn<Row>,
     ],
     [t],
   );
   const filters = useMemo(() => ({ status: valuesFilter(t.registers.columns.status, data, "status") }), [t, data]);
   return (
-    <Register
+    <RegisterTable
       title={t.pages.changes}
-      description={t.registers.changesDescription}
-      dashboard={dashboard}
       data={data}
       extra={extra}
       search={changesSearch}
@@ -223,7 +255,12 @@ function Changes({ dashboard }: { dashboard: Dashboard }) {
 }
 
 export function FindingsPage() {
-  return <WithDashboard>{(dashboard) => <Findings dashboard={dashboard} />}</WithDashboard>;
+  const t = useText();
+  return (
+    <RegisterPage title={t.pages.findings} description={t.registers.findingsDescription}>
+      {(dashboard) => <Findings dashboard={dashboard} />}
+    </RegisterPage>
+  );
 }
 
 function Findings({ dashboard }: { dashboard: Dashboard }) {
@@ -234,15 +271,16 @@ function Findings({ dashboard }: { dashboard: Dashboard }) {
   );
   const extra = useMemo(() => [], []);
   return (
-    <Register
-      title={t.pages.findings}
-      description={t.registers.findingsDescription}
-      dashboard={dashboard}
-      data={data}
-      extra={extra}
-      search={findingsSearch}
-      github
-      empty={<EmptyState icon={<FileCheckIcon />} title={t.registers.findingsEmptyTitle} description={t.registers.findingsEmptyDescription} />}
-    />
+    <>
+      <GitHubNotice dashboard={dashboard} />
+      <RegisterTable
+        title={t.pages.findings}
+        data={data}
+        extra={extra}
+        search={findingsSearch}
+        status={false}
+        empty={<EmptyState icon={<FileCheckIcon />} title={t.registers.findingsEmptyTitle} description={t.registers.findingsEmptyDescription} />}
+      />
+    </>
   );
 }

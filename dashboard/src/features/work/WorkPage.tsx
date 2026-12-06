@@ -1,12 +1,12 @@
-import { GitPullRequestIcon, TriangleAlertIcon } from "lucide-react";
+import { GitPullRequestIcon, InfoIcon, TriangleAlertIcon } from "lucide-react";
 import { useMemo } from "react";
 import { type DataColumn, DataTable, dateColumn, StatusBadge, statusColumn, textColumn } from "@/components/blocks/data-table";
-import { PageContainer, PageHeader, PageSection, PageSections } from "@/components/blocks/page";
+import { PageContainer, PageHeader } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import type { Checks, Collision, Dashboard, PullRequest } from "@/domain/dashboard";
-import { statusTone } from "@/domain/dashboard";
+import { githubUrl, statusTone } from "@/domain/dashboard";
 import { type Text, useText } from "@/lib/text";
 import { Code, ExternalLink, GitHubNotice, WithDashboard } from "@/lib/view";
 import { workSearch } from "./search";
@@ -14,7 +14,6 @@ import { workSearch } from "./search";
 // Work in progress (ADR-0062): open pull requests with their CI state, review verdict, author
 // and Spec Kit artefacts, and the collisions of two open pull requests (grilling of #200:
 // conflict, union only, same item).
-
 
 interface Row {
   id: string;
@@ -41,6 +40,7 @@ function rows(prs: PullRequest[], t: Text): Row[] {
       : pr.path === "lean"
         ? t.work.lean
         : "–";
+    const verdict = pr.review?.verdict;
     return {
       id: String(pr.number),
       number: pr.number,
@@ -48,7 +48,7 @@ function rows(prs: PullRequest[], t: Text): Row[] {
       url: pr.url,
       author: pr.author ?? "–",
       checks: pr.checks,
-      review: pr.review?.verdict ? `${pr.review.verdict}${pr.review.round ? ` (${pr.review.round})` : ""}` : t.work.noReview,
+      review: verdict ? (pr.review?.round ? t.work.reviewRound(verdict, pr.review.round) : verdict) : t.work.noReview,
       artefacts,
       item: pr.item ?? (pr.issue ? `#${pr.issue}` : "–"),
       updated: pr.updated_at,
@@ -58,7 +58,13 @@ function rows(prs: PullRequest[], t: Text): Row[] {
 }
 
 export function WorkPage() {
-  return <WithDashboard>{(dashboard) => <Work dashboard={dashboard} />}</WithDashboard>;
+  const t = useText();
+  return (
+    <PageContainer>
+      <PageHeader title={t.pages.work} description={t.work.description} />
+      <WithDashboard shape="table">{(dashboard) => <Work dashboard={dashboard} />}</WithDashboard>
+    </PageContainer>
+  );
 }
 
 function Work({ dashboard }: { dashboard: Dashboard }) {
@@ -81,7 +87,11 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
     () => [
       {
         ...textColumn<Row>("number", t.work.columns.number, { variant: "mono", hideable: false }),
-        cell: ({ row }: { row: { original: Row } }) => <ExternalLink href={row.original.url}>{`#${row.original.number}`}</ExternalLink>,
+        cell: ({ row }: { row: { original: Row } }) => (
+          <ExternalLink href={row.original.url} mono>
+            {`#${row.original.number}`}
+          </ExternalLink>
+        ),
       } as DataColumn<Row>,
       {
         ...textColumn<Row>("title", t.work.columns.title, { variant: "strong", hideable: false }),
@@ -105,41 +115,49 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
     [t, checks],
   );
   return (
-    <PageContainer>
-      <PageHeader title={t.pages.work} description={t.work.description} />
+    <>
       <GitHubNotice dashboard={dashboard} />
-      <PageSections>
-        <PageSection title={t.work.collisionsTitle} description={t.work.collisionsDescription}>
-          <Collisions collisions={dashboard.collisions} />
-        </PageSection>
-      </PageSections>
-      <h2 className="font-medium">{t.work.pullRequests}</h2>
-      <DataTable
-        mode="client"
-        label={t.work.pullRequests}
-        data={data}
-        columns={columns}
-        search={workSearch}
-        searchPlaceholder={t.work.search}
-        searchText={searchText}
-        getRowId={getRowId}
-        rowLabel={rowLabel}
-        filters={filters}
-        empty={<EmptyState icon={<GitPullRequestIcon />} title={t.work.emptyTitle} description={t.work.emptyDescription} />}
-      />
-    </PageContainer>
+      <section aria-labelledby="collisions-title" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 id="collisions-title" className="font-medium">
+            {t.work.collisionsTitle}
+          </h2>
+          <p className="text-muted-foreground">{t.work.collisionsDescription}</p>
+        </div>
+        <Collisions dashboard={dashboard} />
+      </section>
+      <section aria-labelledby="pull-requests-title" className="flex flex-col gap-3">
+        <h2 id="pull-requests-title" className="font-medium">
+          {t.work.pullRequests}
+        </h2>
+        <DataTable
+          mode="client"
+          label={t.work.pullRequests}
+          data={data}
+          columns={columns}
+          search={workSearch}
+          searchPlaceholder={t.work.search}
+          searchText={searchText}
+          getRowId={getRowId}
+          rowLabel={rowLabel}
+          filters={filters}
+          empty={<EmptyState icon={<GitPullRequestIcon />} title={t.work.emptyTitle} description={t.work.emptyDescription} />}
+        />
+      </section>
+    </>
   );
 }
 
-function Collisions({ collisions }: { collisions: Collision[] }) {
+function Collisions({ dashboard }: { dashboard: Dashboard }) {
   const t = useText();
+  const { collisions } = dashboard;
   if (collisions.length === 0) return <p className="text-muted-foreground">{t.work.noCollisions}</p>;
   const order = { conflict: 0, "same-item": 1, union: 2 };
   return (
     <ul className="flex flex-col gap-3">
       {[...collisions]
         .sort((a, b) => order[a.kind] - order[b.kind])
-        .map((collision) => {
+        .map((collision: Collision) => {
           const [a, b] = collision.pull_requests;
           const what = collision.item ?? (collision.issue ? `#${collision.issue}` : "");
           const title =
@@ -147,9 +165,9 @@ function Collisions({ collisions }: { collisions: Collision[] }) {
           return (
             <li key={`${a}-${b}`}>
               <Alert variant={collision.kind === "conflict" ? "destructive" : "default"}>
-                <TriangleAlertIcon />
+                {collision.kind === "union" ? <InfoIcon /> : <TriangleAlertIcon />}
                 <AlertTitle>{title}</AlertTitle>
-                <AlertDescription className="flex flex-col gap-1">
+                <AlertDescription className="flex flex-col gap-2">
                   {collision.specs.length > 0 ? <span>{t.work.specsShared(collision.specs.join(", "))}</span> : null}
                   {collision.files.length > 0 ? (
                     <span className="flex flex-wrap gap-1">
@@ -169,6 +187,13 @@ function Collisions({ collisions }: { collisions: Collision[] }) {
                     </>
                   ) : null}
                   {collision.kind === "same-item" ? <span>{t.work.sameItemNote}</span> : null}
+                  <span className="flex flex-wrap gap-3">
+                    {[a, b].map((number) => (
+                      <ExternalLink key={number} href={githubUrl(dashboard, "pull", number)}>
+                        {t.work.open(number)}
+                      </ExternalLink>
+                    ))}
+                  </span>
                 </AlertDescription>
               </Alert>
             </li>

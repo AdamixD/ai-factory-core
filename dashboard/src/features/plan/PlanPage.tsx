@@ -3,7 +3,7 @@ import { PageContainer, PageHeader } from "@/components/blocks/page";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { BOARD, boardItems, currentEpic, type Dashboard, githubUrl, type Item } from "@/domain/dashboard";
+import { BOARD, boardItems, currentEpic, type Dashboard, githubUrl, type Horizon, type Item } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
 import { ExternalLink, Inline, Status, WithDashboard } from "@/lib/view";
 import { HORIZONS, planSearch } from "./search";
@@ -12,15 +12,8 @@ import { HORIZONS, planSearch } from "./search";
 // issues and pull requests. Now by default; the horizon lives in the URL (UX-FILTER-01).
 
 export function PlanPage() {
-  return <WithDashboard>{(dashboard) => <Plan dashboard={dashboard} />}</WithDashboard>;
-}
-
-function Plan({ dashboard }: { dashboard: Dashboard }) {
   const t = useText();
   const [{ horizon }, setSearch] = useUrlState(planSearch);
-  const columns = boardItems(dashboard.items, [horizon]);
-  const epic = horizon === "Now" ? currentEpic(dashboard.items) : undefined;
-  const empty = BOARD.every((column) => columns[column].length === 0);
   return (
     <PageContainer>
       <PageHeader
@@ -45,20 +38,35 @@ function Plan({ dashboard }: { dashboard: Dashboard }) {
           </ToggleGroup>
         }
       />
+      <WithDashboard shape="board">{(dashboard) => <Board dashboard={dashboard} horizon={horizon} />}</WithDashboard>
+    </PageContainer>
+  );
+}
+
+function Board({ dashboard, horizon }: { dashboard: Dashboard; horizon: Horizon }) {
+  const t = useText();
+  const columns = boardItems(dashboard.items, [horizon]);
+  const epic = horizon === "Now" ? currentEpic(dashboard.items) : undefined;
+  const empty = BOARD.every((column) => columns[column].length === 0);
+  return (
+    <>
       {epic ? (
         <p className="flex flex-wrap items-center gap-2">
+          <span className="text-muted-foreground">{t.plan.currentEpic}:</span>
           <span className="font-mono text-sm">{epic.id}</span>
-          <span className="font-medium"><Inline text={epic.title} /></span>
+          <span className="font-medium">
+            <Inline text={epic.title} />
+          </span>
           <Status value={epic.state} />
         </p>
       ) : null}
       {empty ? (
         <p className="text-muted-foreground">{t.plan.noItems}</p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
           {BOARD.map((column) => (
-            <section key={column} aria-labelledby={`column-${column}`} className="flex flex-col gap-3 rounded-lg bg-muted p-3">
-              <h2 id={`column-${column}`} className="flex items-center justify-between font-medium">
+            <section key={column} aria-labelledby={`column-${column}`} className="flex flex-col gap-3">
+              <h2 id={`column-${column}`} className="flex items-center justify-between border-b pb-2 font-medium">
                 {t.plan.columns[column]}
                 <span className="text-sm text-muted-foreground tabular-nums">{columns[column].length}</span>
               </h2>
@@ -77,7 +85,7 @@ function Plan({ dashboard }: { dashboard: Dashboard }) {
           ))}
         </div>
       )}
-    </PageContainer>
+    </>
   );
 }
 
@@ -91,14 +99,16 @@ function ItemCard({ dashboard, item, column }: { dashboard: Dashboard; item: Ite
             <span className="font-mono text-sm text-muted-foreground">{item.id}</span>
             {item.state !== column ? <Status value={item.state} /> : null}
           </span>
-          <span className="font-medium"><Inline text={item.title} /></span>
+          <span className="font-medium">
+            <Inline text={item.title} />
+          </span>
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-2 text-sm">
         {item.fr.length > 0 ? (
           <span className="flex flex-wrap gap-1">
             {item.fr.map((fr) => (
-              <Badge key={fr} variant="outline">
+              <Badge key={fr} variant="outline" className="font-mono">
                 {fr}
               </Badge>
             ))}
@@ -106,7 +116,7 @@ function ItemCard({ dashboard, item, column }: { dashboard: Dashboard; item: Ite
         ) : null}
         {item.after.length > 0 ? (
           <span className="text-muted-foreground">
-            {t.plan.after}: {item.after.join(", ")}
+            {t.plan.after}: <span className="font-mono">{item.after.join(", ")}</span>
           </span>
         ) : null}
         {item.issue || item.pull_requests.length > 0 ? (

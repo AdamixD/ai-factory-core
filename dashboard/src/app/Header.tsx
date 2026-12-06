@@ -18,7 +18,7 @@ export function Freshness() {
       ? t.app.updated(new Intl.DateTimeFormat(locale, { timeStyle: "medium" }).format(loadedAt))
       : t.app.generated(format.dateTime(data.generated.at));
   return (
-    <span role="status" className="hidden text-sm text-muted-foreground sm:inline">
+    <span className="hidden text-sm text-muted-foreground sm:inline">
       {text}
     </span>
   );

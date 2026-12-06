@@ -30,8 +30,9 @@ describe("Overview", () => {
   });
 
   it("shows the current branch's step locally", async () => {
-    show("/");
+    const { container } = show("/");
     expect(await screen.findByText("feat/4-edit-formulas")).toBeInTheDocument();
+    expect(container.ownerDocument.querySelector('[data-sidebar="footer"]')).toBeNull(); // no made-up account
     expect(screen.getByRole("link", { name: "Open my branch" })).toBeInTheDocument();
   });
 
@@ -68,7 +69,7 @@ describe("Work in progress", () => {
     expect(screen.getByText("#30 and #33 work on US-04")).toBeInTheDocument();
     expect(screen.getByText("#31 and #32 share only union files")).toBeInTheDocument();
     const table = screen.getByRole("table");
-    expect(within(table).getByText("pass with remarks (2)")).toBeInTheDocument();
+    expect(within(table).getByText("pass with remarks, round 2")).toBeInTheDocument();
     expect(within(table).getByText("spec, plan, tasks")).toBeInTheDocument();
     expect(within(table).getByText("Lean path")).toBeInTheDocument();
     expect(within(table).getAllByText("Failing")).toHaveLength(2);
@@ -103,6 +104,18 @@ describe("My branch", () => {
     expect(screen.getAllByText("speckit-implement").length).toBeGreaterThan(0);
   });
 
+  it("shows the review round and its open blocking findings", async () => {
+    show(
+      "/branch",
+      fixture((d) => {
+        if (d.status.feature) d.status.feature.review = { round: 2, covers_head: false, blocking: ["R2-1"] };
+      }),
+    );
+    expect(await screen.findByText("Review round 2")).toBeInTheDocument();
+    expect(screen.getByText("does not cover HEAD")).toBeInTheDocument();
+    expect(screen.getByText("Open P0/P1: R2-1")).toBeInTheDocument();
+  });
+
   it("is only in the local mode", async () => {
     show("/branch", fixture((d) => (d.generated.mode = "snapshot")));
     expect(await screen.findByText("Only in the local mode")).toBeInTheDocument();
@@ -115,8 +128,25 @@ describe("states", () => {
     const load = vi.fn<() => Promise<Dashboard>>().mockRejectedValueOnce(new Error("HTTP 404")).mockResolvedValue(fixture());
     render(<App initialPath="/" load={load} />);
     expect(await screen.findByText("The dashboard could not be loaded")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+    expect(screen.getByText(/start/)).toHaveTextContent("Locally, start factory dashboard again in the repository.");
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+  });
+
+  it("keeps the last state and says so when a refresh fails", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const load = vi.fn<() => Promise<Dashboard>>().mockResolvedValueOnce(fixture()).mockRejectedValue(new Error("HTTP 500"));
+      render(<App initialPath="/" load={load} />);
+      expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+      await act(async () => vi.advanceTimersByTime(5_000));
+      expect(await screen.findByText("The latest refresh failed")).toBeInTheDocument();
+      expect(screen.getByText(/the page keeps trying/)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows an unknown address inside the app", async () => {

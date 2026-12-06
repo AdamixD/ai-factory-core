@@ -11,6 +11,7 @@ test("work in progress with collisions", async ({ page }) => {
   await page.getByRole("button", { name: /^Checks/ }).first().click();
   await page.getByRole("menuitemcheckbox", { name: /Failing/ }).click();
   await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/checks=[^&]*failure/);
   await expect(page.getByRole("row")).toHaveCount(3);
   await checkState(page, "failing pull requests");
 });

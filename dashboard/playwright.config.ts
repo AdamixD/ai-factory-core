@@ -42,8 +42,10 @@ export default defineConfig({
     { name: "light", use: { ...devices["Desktop Chrome"], viewport, colorScheme: "light" } },
     { name: "dark", use: { ...devices["Desktop Chrome"], viewport, colorScheme: "dark" } },
   ],
+  // The dashboard is tested as it ships: the built application (relative assets, the hash
+  // routes), served by `vite preview`; much faster than the dev server in the emulated container.
   webServer: {
-    command: `npm run dev -- --port ${port}`,
+    command: `npm run build && npx vite preview --port ${port} --strictPort`,
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
   },
