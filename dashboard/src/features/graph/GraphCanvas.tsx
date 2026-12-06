@@ -42,7 +42,7 @@ const TONES: Record<Tone, string> = {
   info: "--info",
   warning: "--warning",
   destructive: "--destructive",
-  neutral: "--border",
+  neutral: "--muted-foreground",
 };
 
 const RETIRED = /^(deprecated|superseded|rejected|dropped)/i;
@@ -190,7 +190,14 @@ export function GraphCanvas({
     graph.current = cy;
     const observer = new MutationObserver(() => cy.style(styles()));
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    // Keep the picture in view when the container changes size (sidebar, window).
+    const resize = new ResizeObserver(() => {
+      cy.resize();
+      cy.fit(undefined, 40);
+    });
+    resize.observe(container.current);
     return () => {
+      resize.disconnect();
       observer.disconnect();
       cy.destroy();
       graph.current = null;

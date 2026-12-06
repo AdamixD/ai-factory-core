@@ -197,7 +197,8 @@ function Toolbar({ index, search, setSearch, onSelect }: { index: GraphIndex; se
               aria-label={t.graph.types}
               variant="outline"
               size="sm"
-              spacing={0}
+              spacing={1}
+              className="flex-wrap"
               multiple
               value={search.types}
               onValueChange={(value: unknown[]) => setSearch({ types: NODE_TYPES.filter((type) => value.includes(type)) })}
@@ -252,7 +253,7 @@ function NodeButton({ node, onSelect, current = false }: { node: GraphNode; onSe
       size="sm"
       aria-current={current ? "true" : undefined}
       aria-label={`${t.graph.select(node.label)}${node.title ? `: ${node.title}` : ""}`}
-      className="w-full min-w-0 justify-start"
+      className="w-full min-w-0 shrink justify-start"
       onClick={() => onSelect(node.id)}
     >
       <TypeMark type={node.type} />
