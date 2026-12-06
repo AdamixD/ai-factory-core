@@ -623,7 +623,10 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   `Scope: narrow` after round 3, `Escalated:` on round 4 and after round 5, no P2
   other than deferred and no P3 other than deferred or open after round 3
   (ADR-0056), the axes the changed files' classes require, and only merges, base
-  commits and record commits after the last round's SHA. A pull request without a
+  commits and record commits after the last round's SHA. Every `GR-<DOM>-NNN` in a
+  `Cites` cell of any round, or of the description's findings table on the lean path,
+  must be a rule at the head: a `### GR-…` heading of `policies/*/POLICY.md` in core,
+  of `.factory/policies.md` in a product (ADR-0058). A pull request without a
   new spec directory needs the description's `Review:` line (environment variable
   `PR_BODY`), its SHA followed only by merges and base commits, with the same
   `Scope: narrow` and `Escalated:` rules by round number. Like `Spec

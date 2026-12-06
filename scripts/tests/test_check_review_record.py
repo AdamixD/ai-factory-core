@@ -1,4 +1,4 @@
-"""CI check `Review record` (spec 057 FR-014, SC-007; spec 091; FR-30, ADR-0030, ADR-0041).
+"""CI check `Review record` (spec 057 FR-014, SC-007; spec 091; spec 188; FR-30, ADR-0030, ADR-0041, ADR-0058).
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 """
@@ -81,7 +81,7 @@ class Repo(unittest.TestCase):
         return result.stderr
 
 
-class ReviewRecord(Repo):
+class RecordRepo(Repo):
     def feature(self) -> str:
         self.write("specs/002-x/spec.md", "spec\n")
         self.write("scripts/x.py", "print(1)\n")
@@ -100,6 +100,8 @@ class ReviewRecord(Repo):
         self.record(round_text(1, sha1, first.replace("{fix}", sha2)) + round_text(2, sha2, second, **kw))
         return sha1, sha2
 
+
+class ReviewRecord(RecordRepo):
     # --- ADR-0030 rules, unchanged ---
 
     def test_missing_record(self) -> None:
@@ -456,6 +458,73 @@ class ReviewRecord(Repo):
         self.assertPasses()
 
 
+def cited(ident: str, severity: str, status: str, cites: str) -> str:
+    return f"| {ident} | {severity} | standards | x.py:1 | {cites} | finding | {status} |\n"
+
+
+class CitedRules(RecordRepo):
+    """ADR-0058: a `GR-` ID in Cites must be a rule of the policies at the head (spec 188)."""
+
+    def core_policies(self) -> None:
+        self.write("policies/errors/POLICY.md", "# Errors\n\n### GR-ERR-001\n\n**must** – x\n\n### GR-ERR-002\n")
+
+    def product_index(self) -> None:
+        self.write(".factory/policies.md", "# Policies\n\n## errors 1.0.0\n\n### GR-ERR-001\n\n**must** – x\n")
+
+    def cite(self, cites: str) -> None:
+        self.record(round_text(1, self.feature(), TABLE + cited("R1-1", "P3", "open", cites)))
+
+    def test_adr_0058_unknown_core_rule_fails(self) -> None:
+        self.core_policies()
+        self.cite("GR-ERR-999")
+        self.assertFails("round 1: R1-1: Cites GR-ERR-999, which no rule of policies/ defines (ADR-0058)")
+
+    def test_adr_0058_known_core_rule_passes(self) -> None:
+        self.core_policies()
+        self.cite("GR-ERR-001")
+        self.assertPasses()
+
+    def test_several_values_in_one_cell_are_checked_per_rule(self) -> None:
+        self.core_policies()
+        sha = self.feature()
+        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "open", "GR-ERR-001, ADR-0058")))
+        self.assertPasses()
+        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "open", "ADR-0058, GR-ERR-999")))
+        self.assertFails("R1-1: Cites GR-ERR-999")
+
+    def test_a_table_without_a_cites_column_has_nothing_to_check(self) -> None:
+        self.core_policies()
+        table = "| ID | Severity | Axis | Location | Finding | Status |\n|---|---|---|---|---|---|\n"
+        self.record(round_text(1, self.feature(), table + "| R1-1 | P3 | standards | x.py:1 | breaks GR-ERR-999 | open |\n"))
+        self.assertPasses()
+
+    def test_unknown_rule_in_an_earlier_round_fails(self) -> None:
+        self.core_policies()
+        self.two_rounds(TABLE + cited("R1-1", "P1", "fixed in {fix}", "GR-ERR-999"))
+        self.assertFails("round 1: R1-1: Cites GR-ERR-999, which no rule of policies/ defines")
+
+    def test_product_index_defines_the_known_rules(self) -> None:
+        self.product_index()
+        sha = self.feature()
+        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "open", "GR-ERR-003")))
+        self.assertFails("R1-1: Cites GR-ERR-003, which no rule of .factory/policies.md defines (ADR-0058)")
+        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "open", "GR-ERR-001")))
+        self.assertPasses()
+
+    def test_cited_rule_without_policies_names_factory_sync(self) -> None:
+        self.cite("GR-ERR-001")
+        self.assertFails("run factory sync")
+
+    def test_no_rule_cited_without_policies_passes(self) -> None:
+        self.cite("FR-30, ADR-0058")
+        self.assertPasses()
+
+    def test_malformed_rule_id_is_ignored(self) -> None:
+        self.core_policies()
+        self.cite("GR-ERR-1, GR-err-001")
+        self.assertPasses()
+
+
 class LeanPath(Repo):
     def change(self) -> str:
         self.write("docs/a.md", "b\n")
@@ -521,6 +590,16 @@ class LeanPath(Repo):
         line = f"\nReview: round 1 at {sha}, verdict blocked\n"
         self.assertPasses(body=TABLE + row("R1-1", "P1", "bug: #31: osobno") + line)
         self.assertFails("R1-1: a bug: status is only for a P1 finding", body=TABLE + row("R1-1", "P0", "bug: #31: osobno") + line)
+
+    def test_unknown_rule_in_the_description_table_fails_whatever_the_verdict(self) -> None:
+        self.write("policies/errors/POLICY.md", "### GR-ERR-001\n")
+        sha = self.change()
+        for verdict in ("pass", "pass with remarks", "blocked"):
+            with self.subTest(verdict=verdict):
+                line = f"\nReview: round 1 at {sha}, verdict {verdict}\n"
+                self.assertFails("pull request description: R1-1: Cites GR-ERR-999, which no rule of policies/ defines",
+                                 body=TABLE + cited("R1-1", "P1", "overridden: tak", "GR-ERR-999") + line)
+                self.assertPasses(body=TABLE + cited("R1-1", "P1", "overridden: tak", "GR-ERR-001") + line)
 
 
 class OpenBlocking(unittest.TestCase):
