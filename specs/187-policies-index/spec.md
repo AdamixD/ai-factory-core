@@ -85,7 +85,9 @@ checks without `policies/` from core.
 
 - **FR-001**: The generator MUST render `.factory/policies.md` for a `kind: product` profile from
   the policies and rules that apply (`Profile.policies`), per rule: ID, level, sentence, rationale
-  and the checks that cite the ID; marked as generated, never edited by hand.
+  and the checks that cite the ID; marked as generated, never edited by hand. A path-scoped
+  policy whose file classes match no file of the product is left out, as the targets leave it out
+  (`Profile.paths` empty).
 - **FR-002**: A check MUST be found with the same evidence rules as CI `MUST coverage` (one shared
   implementation): a CI step `name:` in a managed workflow of the common layer or a selected
   stack, or a test name in their templates; listed with its name and its path in the product.
