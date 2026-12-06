@@ -10,7 +10,8 @@ and `ui.lock`, the Spec Kit pin and layers) plus the generated outputs and the `
 block; it records the manifest and `factory.lock`, keeps local edits as conflicts and opens
 or updates the sync pull request. Product CI gets the job `Core sync` (regeneration from
 public core at the lock's tag), and a managed helper decides the `sync/` exemption of
-ADR-0064 for `Spec artefacts`, `Review record`, `Catalogue` and `Commit messages`. The work
+ADR-0064 for `Spec artefacts`, `Review record` and `Catalogue`; the sync commit carries a
+product issue, so `Commit messages` is unchanged. The work
 splits into three parts with disjoint files: A generator, B CI, C documents.
 
 ## Technical Context
@@ -29,7 +30,7 @@ repositories). No network in unit tests; the Spec Kit reinstall runs for real on
 |---|---|
 | I. Spec Kit path | Pass – full path, this spec |
 | II. `docs/` living state | Pass – architecture, tech, structure, runbook in this pull request (Part C) |
-| III. Stable IDs | Pass – ADR-0064 appended; FR-07 unchanged; NFR-07 wording is an open question |
+| III. Stable IDs | Pass – ADR-0064 appended; FR-07 and NFR-07 unchanged (the sync commit carries an issue) |
 | IV. No fork of Spec Kit | Pass – sync reinstalls at the pin with the init installer; never edits installed files |
 | V. One source, two agents | Pass – the `AGENTS.md` block has one core source |
 | VI. Guardrails are checks | Pass – the exemption is decided by a script, not by a branch name alone, and needs the `Core sync` check |
@@ -114,7 +115,6 @@ python3 scripts/ci/sync_exemption.py --base REV [--head REV] --head-branch NAME
 
 ```python
 SYNC_BRANCH = re.compile(r"^sync/core-v(\d+\.\d+\.\d+)$")
-SYNC_SUBJECT = "chore: sync ai-factory-core v{version}"
 def exemption(base: str, head: str, head_branch: str) -> tuple[bool, str]
 ```
 
@@ -123,7 +123,7 @@ Exempt iff (1) `head_branch` matches `SYNC_BRANCH`; (2) `.factory/manifest.json`
 branch; (3) every path of `git diff --name-only --no-renames <merge base> <head>` is a key of
 the manifest at `head` or at the merge base, the manifest, the lock or a Spec Kit path. The
 helper does not run the regeneration: `Core sync` does, as a separate required job, and the
-exemption is only safe together with it (ADR-0064). The three checks and `check_commits.py`
+exemption is only safe together with it (ADR-0064). The three checks
 import it as a sibling module (`sys.path` gets the script's own directory), so a copy run
 from `$RUNNER_TEMP` needs the helper copied next to it.
 
@@ -133,7 +133,7 @@ On `pull_request` and `push`: check out the head; read `.factory/factory.lock` w
 `python3 -c`; check out `<repository>` at `<tag>` into `.ai-factory-core/` with
 `actions/checkout` (public, no token, ADR-0046); `astral-sh/setup-uv`; run
 `uv run .ai-factory-core/generator/factory_sync.py --root .ai-factory-core --product . --check`.
-A missing lock or `tag: null` is open question Q1 (default below).
+A missing lock or `tag: null`: the job passes with the notice "not synced yet" (Q1 answered).
 
 ## Design
 
@@ -171,20 +171,29 @@ A missing lock or `tag: null` is open question Q1 (default below).
    files the fresh install lacks), `compare(product, fresh) -> list[str]` with
    `check_speckit_drift`'s rule (JSON keys `installed_at`, `updated_at` ignored). The runner is
    injectable for tests.
-6. **Pull request** (`--pr`): refuse a dirty tree; `git fetch origin develop`; `git switch -C
+6. **Pull request** (`--pr`): refuse a dirty tree; `git fetch origin develop`; the issue: `gh
+   issue list --search '"Sync ai-factory-core vX.Y.Z" in:title' --state all --json
+   number,title` filtered to the exact title → reuse its number, else `gh issue create --title
+   "Sync ai-factory-core vX.Y.Z" --body <Release link>` with the type Task when the owner has
+   issue types (else none; `docs/runbooks/issue-types.md`); `git switch -C
    sync/core-vX.Y.Z origin/develop`; apply; `git add -A` on the written and removed paths
-   only; commit `chore: sync ai-factory-core vX.Y.Z` with an empty-diff guard (no commit and no
+   only; commit `chore: #<N> sync ai-factory-core vX.Y.Z` with an empty-diff guard (no commit and no
    pull request when the result equals `origin/develop`); `git push --force-with-lease origin <branch>`; `gh pr
    list --head <branch> --state open --json number` → `gh pr edit <n> --body-file` or `gh pr
-   create --base develop --head <branch> --title <subject> --body-file`. Body: the Release
-   link, changed / adopted / removed / conflicting files, "Branch name per ADR-0021 (T-11 may
-   rename it)", and how to resolve a conflict (`docs/runbooks/product-sync.md`).
+   create --base develop --head <branch> --title <subject> --body-file`. Body: `Closes #<N>`,
+   the Release link, changed / adopted / removed / conflicting files, "Branch name per ADR-0021 (T-11 may
+   rename it)", how to resolve a conflict (`docs/runbooks/product-sync.md`), and, when the
+   product's merge base has `scripts/ci/check_catalogue_changes.py` but no
+   `scripts/ci/sync_exemption.py`, a line naming the one red `Catalogue` check the maintainer
+   overrides once (Q2 answered).
 7. **`factory init`**: after its `sync()`, inserts the `AGENTS.md` block and writes the
    manifest and the lock through the same functions (tag from `git describe --exact-match`
    or `null`); documented as the starting point US-03 extends.
 8. **Tests first** (`generator/tests/test_product_sync.py`): every acceptance scenario of US1
    to US4 and the guard cases; the fixture follows `test_init.py` (fake `gh` script on `PATH`
-   that answers `release view`, `pr list`, `pr create`, `pr edit` and logs its calls).
+   that answers `release view`, `issue list`, `issue create`, `pr list`, `pr create`, `pr edit`
+   and logs its calls; cases: issue created, issue reused by exact title, no type without
+   issue types).
 
 ### Part B – CI
 
@@ -199,11 +208,11 @@ A missing lock or `tag: null` is open question Q1 (default below).
 3. **`check_catalogue_changes.py`**: the same skip; the docstring's "no branch name exempts"
    sentence becomes the ADR-0064 rule. `stacks/react/managed/ci.yml` copies
    `sync_exemption.py` from the merge base next to the check (or uses the pull request's copy
-   when the base has none, like the check itself).
-4. **`check_commits.py`**: `check_branch` also accepts `SYNC_BRANCH`; with `--head-branch`,
-   `--title` and `--range B..H` together, the subject `SYNC_SUBJECT` of the branch's version is
-   accepted for the title and the commits only when `exemption(B, H, head_branch)` is true.
-   The `Commit messages` job passes `--head-branch` to the first step.
+   when the base has none, like the check itself). No head-side workaround for a base whose
+   check predates the helper: that first sync is overridden once (Q2 answered).
+4. **`check_commits.py`**: no change for the title and the commits (the sync commit carries
+   its issue, Q3 answered). Its branch rule (GR-GIT-003) rejects `sync/core-vX.Y.Z` today:
+   open question Q5.
 5. **`review_summary.py`**: an exempt sync pull request gets one line "sync pull request from
    core, review not required (ADR-0064)" like a release. **`factory_status.py`**: `BRANCH`
    recognises `sync/core-vX.Y.Z` as type `sync` (step `sync`, unchanged text).
@@ -212,8 +221,7 @@ A missing lock or `tag: null` is open question Q1 (default below).
    `Init smoke` runs product-mode `--check --unreleased` on the smoke product after init.
 7. **Tests updated, not dropped** (ADR-0042 Confirmation): `test_check_spec_artifacts.sh`
    ("sync/ head is checked" stays, plus exempt and extra-file cases), `test_check_review_record.py`,
-   `test_check_catalogue_changes.py`, `test_check_commits.sh` (`sync/core-v0.2.0` valid; sync
-   subject only when exempt), `test_factory_status.py`, `test_poc_readiness_texts.py` if its
+   `test_check_catalogue_changes.py`, `test_factory_status.py`, `test_poc_readiness_texts.py` if its
    texts change; new `test_core_sync_job.py` reads the job's steps from the managed workflow.
 
 ### Part C – documents
@@ -228,21 +236,31 @@ A missing lock or `tag: null` is open question Q1 (default below).
    `generator/` line, `stacks/common/agents-block.md`, `scripts/ci/sync_exemption.py`, the
    runbook.
 5. `docs/runbooks/product-sync.md`: the local run (the recovery path, ADR-0014 and ADR-0021),
-   the guard messages, resolving a conflict, the first sync of a product without a manifest.
-6. `AGENTS.md` (core): the header sentence about the generated part; `policies/git/POLICY.md`:
-   GR-GIT-001 and GR-GIT-003 name the sync exception of ADR-0064, then
-   `uv run generator/factory_sync.py` and `check_must_coverage.py --list`.
+   the guard messages, the sync issue, resolving a conflict, the first sync of a product
+   without a manifest (adoption, and the one-time override of its red `Catalogue` check),
+   `Core sync`'s notice "not synced yet", and that US-25's App needs `issues: write` besides
+   `contents: write` and `pull_requests: write`.
+6. `AGENTS.md` (core): the header sentence about the generated part. No GR-GIT-001 change;
+   GR-GIT-003 only if Q5 keeps `sync/core-vX.Y.Z`.
 
-## Open questions (not decided in the grilling)
+## Answered questions (maintainer, 2026-12-06; spec Clarifications)
 
-- **Q1** `Core sync` on a product without `factory.lock` (made before US-13) or with
-  `tag: null` (init from an untagged core): default in this plan – the job passes with a
-  notice "not synced from a core release yet" until the first sync; alternative – fail.
-- **Q2** The first sync into a product whose base already has a `check_catalogue_changes.py`
-  without the exemption: the `Catalogue` job runs the base's copy and fails the sync pull
-  request. Needs a decision (a one-time override by the maintainer, or the job taking the
-  helper's verdict from the head when the base has no helper).
-- **Q3** NFR-07 says a title without an issue number fails `Commit messages`; the sync title
-  has none. Does ADR-0064 refine it, or does it need a change request?
-- **Q4** Hand-edited Spec Kit files are replaced, not reported as conflicts (constitution IV);
-  confirm.
+- **Q1** `Core sync` without a lock or with `tag: null` passes with the notice "not synced yet".
+- **Q2** The first sync of a product created before US-13: one maintainer override of the
+  merge-base `Catalogue` check, named in the runbook and the pull request body; no head-side
+  workaround.
+- **Q3** No NFR-07 exception: `--pr` creates or reuses the issue `Sync ai-factory-core vX.Y.Z`
+  and commits `chore: #<N> sync ai-factory-core vX.Y.Z`; `Closes #<N>`; US-25's App needs
+  `issues: write`.
+- **Q4** Hand-edited Spec Kit files are replaced; overrides go through
+  `.specify/templates/overrides/`.
+
+## Open questions
+
+- **Q5** The branch name: `Commit messages` (GR-GIT-003, `check_branch`) accepts only
+  `<type>/<issue>-<slug>`, so `sync/core-vX.Y.Z` fails it although Q3 says `Commit messages`
+  needs no change. With the sync issue, `sync/<N>-core-vX.Y.Z` passes today
+  (`test_check_commits.sh` already accepts `sync/57-core-v0.2.0`); `SYNC_BRANCH` would become
+  `^sync/[1-9][0-9]*-core-v(\d+\.\d+\.\d+)$` and ADR-0021's branch name would change (T-11 may
+  rename it anyway). Otherwise `check_branch` and GR-GIT-003 must accept `sync/core-vX.Y.Z`.
+  Recommendation: `sync/<N>-core-vX.Y.Z`.

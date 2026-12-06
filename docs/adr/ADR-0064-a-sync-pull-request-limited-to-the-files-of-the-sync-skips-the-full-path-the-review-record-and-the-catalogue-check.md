@@ -15,9 +15,10 @@ generated files, the `AGENTS.md` block and the Spec Kit layers of a release tag.
 CI checks every pull request into `develop` with `Spec artefacts` (a new spec directory,
 ADR-0019), `Review record` (a review round, ADR-0030), `Catalogue` (no change to the
 catalogue, the tokens or their lock, ADR-0031) and `Commit messages` (an issue number in
-every subject, NFR-07, GR-GIT-001). A sync pull request fails all four: it has no spec, no
-review in the product, it changes the catalogue by design, and no product issue exists
-for a core release.
+every subject, NFR-07, GR-GIT-001). A sync pull request would fail the first three: it has
+no spec, no review in the product, and it changes the catalogue by design. `Commit messages`
+needs no exception: product sync opens an issue `Sync ai-factory-core vX.Y.Z` in the product
+and commits `chore: #<N> sync ai-factory-core vX.Y.Z`.
 
 ADR-0042 removed the old exemption by branch name and asked product sync to bring one back
 in its own ADR, only for a pull request that sync opens and whose diff is limited to
@@ -54,9 +55,9 @@ Chosen option: 1, proposed after the feature grilling of #199 on 2026-12-06.
   lock, or a Spec Kit path (`.specify/**` except `.specify/memory/constitution.md` and
   `.specify/templates/overrides/**`, and `.claude/skills/speckit-*/**`).
 - **What it skips.** `Spec artefacts`, `Review record` and `Catalogue` pass as skipped and
-  name this ADR; `Commit messages` accepts the title and the commit subjects
-  `chore: sync ai-factory-core vX.Y.Z` of the branch's version; `Review summary` writes one
-  line instead of a review table.
+  name this ADR; `Review summary` writes one line instead of a review table. `Commit
+  messages` is not exempt (NFR-07 has no exception): the sync's issue gives the title and the
+  commit their number.
 - **What it does not skip.** Every other check, and `Core sync`, which proves that each of
   those files is exactly the tag's version (a forged manifest or a hand-edited file fails
   it). The exemption is safe only together with `Core sync`: the helper does not regenerate.
@@ -64,11 +65,17 @@ Chosen option: 1, proposed after the feature grilling of #199 on 2026-12-06.
   a lock naming another version, or another `sync/` name (`sync/57-x`) loses the exemption
   as a whole; the ADR-0042 tests stay.
 - **One decision, one script.** `scripts/ci/sync_exemption.py` (standard library, managed
-  into products) decides it; the four checks import it, and a check that runs as it is at
+  into products) decides it; the three checks import it, and a check that runs as it is at
   the merge base copies the helper from there too.
-- **Names.** The branch `sync/core-vX.Y.Z` (ADR-0021; T-11 may rename it) and the subject
-  `chore: sync ai-factory-core vX.Y.Z` carry no product issue; GR-GIT-001 and GR-GIT-003
-  name this as their exception.
+- **Names.** The issue `Sync ai-factory-core vX.Y.Z` (created, or reused by its exact title,
+  type Task when the owner has issue types), the commit and title
+  `chore: #<N> sync ai-factory-core vX.Y.Z`, `Closes #<N>` in the body. The branch is
+  `sync/core-vX.Y.Z` (ADR-0021; T-11 may rename it); whether it becomes `sync/<N>-core-vX.Y.Z`
+  to meet GR-GIT-003 is open (`specs/199-sync-pr/plan.md` Q5).
+- **First sync of an older product.** A product created before this change has a merge-base
+  `Catalogue` check without the helper: it fails that first sync pull request once, and the
+  maintainer overrides that one check; the runbook and the pull request body name it. No
+  head-side workaround. Products created by init after the release have the helper.
 
 This refines ADR-0042 (it is the exemption ADR-0042 asked for), the Enforcement of ADR-0019
 and the `Catalogue` rule of ADR-0031; it does not supersede them. The exemption of release
@@ -83,15 +90,18 @@ pull requests (`develop → main`) does not change.
   `fix/` pull request after it.
 - Bad: the exemption depends on `Core sync` being a required check; while branch protection
   is not enforced (ADR-0002), the merge train's rule that every check passes carries it.
-- Bad: a product whose base has an older `Catalogue` check without the helper fails its
-  first sync pull request (open question of `specs/199-sync-pr/plan.md`).
+- Bad: a product created before this change fails its first sync pull request's `Catalogue`
+  check once; the maintainer overrides it.
+- Bad: every sync adds an issue to each product, and the sync GitHub App of US-25 needs
+  `issues: write` besides `contents: write` and `pull_requests: write` (a requirement for
+  US-25, beyond ADR-0021's list).
 
 ### Confirmation
 - `scripts/tests/test_sync_exemption.py`: exempt for a diff within the manifest, the lock
   and Spec Kit paths; not exempt for one extra file, a lock naming another version, no
   manifest, `sync/57-x` or `sync/core-abc123`, a change of the constitution.
-- The tests of `Spec artefacts`, `Review record`, `Catalogue` and `Commit messages`: the
-  exempt pull request is skipped and its title accepted; the ADR-0042 case ("a `sync/` head
+- The tests of `Spec artefacts`, `Review record` and `Catalogue`: the exempt pull request
+  is skipped; the ADR-0042 case ("a `sync/` head
   is checked like `feat/`") still fails with one extra file.
 - `generator/tests/test_product_sync.py`: `--check` fails a forged manifest and a hand edit.
 
