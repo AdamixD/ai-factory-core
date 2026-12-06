@@ -114,8 +114,9 @@ def build(root: Path, target: Path | None = None) -> tuple[dict[str, bytes], set
     if migrated is not None:
         expected[PROFILE.as_posix()] = migrated
     existing: set[str] = set()
+    applicable = profile.policies(policies)  # per-rule scope, shared by all targets (ADR-0058)
     for tool in targets():
-        expected.update(tool.render(policies, profile, skills, agents))
+        expected.update(tool.render(applicable, profile, skills, agents))
         existing |= tool.existing(target)
     return expected, existing, errors
 

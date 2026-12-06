@@ -22,7 +22,7 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | US-04 | Stack package `fastapi` without domain: template, sections, managed workflow, data layer, contract gates (ADR-0048, ADR-0050, ADR-0055) | FR-02, FR-39, FR-40 | US-02, T-04 | done | #195 | vault: F2.1a |
 | US-05 | Stack `fastapi` after P3: invariant vectors in pytest, decimal type, generated web client, common glue for `[react, fastapi]` | FR-29 | US-04 | ready | #196 | vault: F2.1b |
 | US-06 | Review cites and weighs `GR-` guardrail rules (ADR-0058) | FR-30 | – | done | #185 | vault: F1.21 |
-| US-08 | Per-rule scope of guardrail rules in the generator (ADR-0058) | FR-03 | – | ready | #186 | vault: F1.21 |
+| US-08 | Per-rule scope of guardrail rules in the generator (ADR-0058) | FR-03 | – | done | #186 | vault: F1.21 |
 | US-09 | Generated policies index `.factory/policies.md` in products (ADR-0058) | FR-03 | US-08 | planned | #187 | vault: F1.21 |
 | US-07 | CI `Review record` rejects unknown `GR-` IDs in Cites (ADR-0058) | FR-30 | US-09 | planned | #188 | vault: F1.21 |
 | T-03 | `policies/README.md`: guardrails explained for people and agents (ADR-0058) | – | – | done | #189 | vault: F1.21 |

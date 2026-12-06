@@ -199,7 +199,10 @@ run needs network.
   `Always on: <why>`.
 - **Selection**: `org` always; `stack:<s>` when the profile lists the stack;
   `provides:<capability>` when one of the profile's stacks provides it (`ui`, `api`;
-  ADR-0047); `type:<t>` when the profile's `type` is `t`. File classes expand to the globs of
+  ADR-0047); `type:<t>` when the profile's `type` is `t`. A rule's scope note
+  (`**MUST** (scope: provides:api) – …`) narrows its policy's scope in the same grammar: the rule
+  is generated only when both select the profile, and a policy left without rules is not
+  generated (ADR-0058). File classes expand to the globs of
   the profile's stacks (`file-classes` in `stack.yaml`; class `ui` only in a stack with
   `provides: [ui]`); a path-scoped policy with no globs produces no file. A `kind: core` profile
   may declare its own `file-classes:` (globs from the root; core declares `ui` for its
@@ -529,8 +532,9 @@ an example, MINOR for a new rule or a changed scope or level, MAJOR for a remove
 `policies/README.md` explains guardrails as a whole (ADR-0058).
 
 A stack that provides `api` covers GR-ERR-001..004 and GR-LOG-001..003 (`stacks/README.md`, the
-backend contract). The generator filters rules by the rule's note with US-08 (#186); until then a
-product receives the rules of a selected policy with the note as text.
+backend contract). The generator applies the same scope: `Profile.policies` keeps the rules whose
+policy scope and note both select the repository, before every target renders, and the generated
+line drops the note (ADR-0058, US-08 #186).
 
 ## Lean and full path (NFR-10)
 CI `Spec artefacts` (pull requests into `develop` only) runs

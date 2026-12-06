@@ -12,7 +12,7 @@ root, spec 061 FR-001).
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import yaml
@@ -44,6 +44,22 @@ class Profile:
     def selects(self, scope: tuple[str, ...]) -> bool:
         """Whether a policy or skill with these scope selectors applies to this repository."""
         return matches(scope, self.kind, self.stacks, self.type, self.capabilities)
+
+    def policies(self, policies: list[Policy]) -> list[Policy]:
+        """The policies and rules that apply to this repository (ADR-0058, per-rule scope).
+
+        A rule applies when its policy's scope selects the repository and its scope note, if
+        any, selects it too; a policy left without rules is dropped. Every target renders
+        only these.
+        """
+        selected: list[Policy] = []
+        for policy in policies:
+            if not self.selects(policy.scope):
+                continue
+            rules = tuple(rule for rule in policy.rules if not rule.scope or self.selects(rule.scope))
+            if rules:
+                selected.append(replace(policy, rules=rules))
+        return selected
 
     def paths(self, policy: Policy) -> tuple[str, ...] | None:
         """Globs for a path-scoped policy; None for an `always` policy."""

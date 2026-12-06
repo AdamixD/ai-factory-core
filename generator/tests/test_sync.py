@@ -9,11 +9,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from factory import compare, sync
+from factory import build, compare, sync
 
 from .helpers import SKILL, RepoCase, policy
 
 GENERATOR = Path(__file__).resolve().parents[1] / "factory_sync.py"
+CORE = Path(__file__).resolve().parents[2]
 
 
 class ClaudeTarget(RepoCase):
@@ -68,6 +69,30 @@ class ClaudeTarget(RepoCase):
         self.write(".factory/factory.yaml", "type: service\nstacks: [py]\n")
         sync(self.root)
         self.assertTrue((self.root / ".claude/rules/af-api.md").exists())
+
+    def scoped_logging(self) -> None:
+        text = policy("logging", "[source]", [("GR-LOG-001", "MUST", "Log JSON."), ("GR-LOG-002", "SHOULD", "Name events.")])
+        self.write("policies/logging/POLICY.md", text.replace("**MUST** – Log JSON.", "**MUST** (scope: type:service) – Log JSON."))
+
+    def test_scope_note_filters_rules(self) -> None:
+        """ADR-0058, per-rule scope: a rule reaches a repository only when its note selects it."""
+        self.scoped_logging()
+        sync(self.root)
+        text = self.read(".claude/rules/af-logging.md")
+        self.assertNotIn("GR-LOG-001", text)
+        self.assertIn("- GR-LOG-002 SHOULD: Name events.", text)
+        self.write(".factory/factory.yaml", "type: service\nstacks: [py]\n")
+        sync(self.root)
+        text = self.read(".claude/rules/af-logging.md")
+        self.assertIn("- GR-LOG-001 MUST: Log JSON.", text)
+        self.assertNotIn("scope:", text)
+
+    def test_policy_without_applicable_rules_is_not_written(self) -> None:
+        text = policy("api", "[source]", [("GR-API-001", "MUST", "A.")]).replace("**MUST** – A.", "**MUST** (scope: type:service) – A.")
+        self.write("policies/api/POLICY.md", text)
+        sync(self.root)
+        self.assertFalse((self.root / ".claude/rules/af-api.md").exists())
+        self.assertEqual(compare(self.root)[0].changes, [])
 
     def test_unknown_stack_is_an_error(self) -> None:
         self.write(".factory/factory.yaml", "stacks: [go]\n")
@@ -356,6 +381,35 @@ class UiFileClass(RepoCase):
     def test_core_unknown_class_fails(self) -> None:
         self.write(".factory/factory.yaml", 'kind: core\nstacks: []\nfile-classes:\n  schema: ["db/**"]\n')
         self.assertTrue(any("unknown file class 'schema'" in e for e in sync(self.root).errors))
+
+
+class CorePolicyScope(unittest.TestCase):
+    """Core's policies for product profiles (ADR-0058 "Confirmation", US-08 #186)."""
+
+    def rules(self, stacks: str) -> dict[str, str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            product = Path(tmp)
+            (product / ".factory").mkdir()
+            (product / ".factory/factory.yaml").write_text(f"kind: product\nstacks: [{stacks}]\n", encoding="utf-8")
+            expected, _, errors = build(CORE, product)
+        self.assertEqual(errors, [])
+        return {rel: content.decode() for rel, content in expected.items() if rel.startswith(".claude/rules/")}
+
+    def test_react_product_gets_no_api_error_rules(self) -> None:
+        rules = self.rules("react")
+        errors = rules[".claude/rules/af-errors.md"]
+        self.assertIn("- GR-ERR-001 MUST:", errors)
+        self.assertIn("- GR-ERR-002 MUST:", errors)
+        self.assertNotIn("GR-ERR-003", errors)
+        self.assertNotIn("GR-ERR-004", errors)
+        self.assertNotIn(".claude/rules/af-logging.md", rules)
+
+    def test_api_product_gets_the_api_error_rules_without_the_note(self) -> None:
+        errors = self.rules("fastapi")[".claude/rules/af-errors.md"]
+        for rule in ("GR-ERR-001", "GR-ERR-002", "GR-ERR-003", "GR-ERR-004"):
+            self.assertIn(f"- {rule} MUST:", errors)
+        self.assertNotIn("scope:", errors)
+
 
 
 if __name__ == "__main__":
