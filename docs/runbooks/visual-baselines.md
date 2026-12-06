@@ -3,7 +3,9 @@
 Every state that an end-to-end test checks with `checkState` (`web/e2e/state.ts`) is compared
 with an approved screenshot in light and dark mode (FR-24, ADR-0037). The approved
 screenshots – baselines – live in `web/e2e/__screenshots__/<spec>.spec.ts/<state>-<light|dark>.png`
-(in core: `stacks/react/template/e2e/__screenshots__/`). They are rendered only on Linux in the
+(in core: `stacks/react/template/e2e/__screenshots__/`, and for core's own dashboard
+`dashboard/e2e/__screenshots__/`, job `Dashboard app` of `.github/workflows/dashboard.yml`; run the
+commands below in `dashboard/`). They are rendered only on Linux in the
 Playwright container pinned by digest, so CI and every machine produce the same pixels.
 
 ## When

@@ -345,8 +345,7 @@ class Document(Base):
 
     def test_output_writes_the_file(self) -> None:
         self.seed()
-        target = Path(self._tmp.name) / "out" / "dashboard.json"
-        target.parent.mkdir()
+        target = Path(self._tmp.name) / "out" / "public" / "dashboard.json"  # the directory does not exist yet
         result = subprocess.run([sys.executable, str(SCRIPT), "--output", str(target), "--offline", "--mode", "snapshot",
                                  "--root", str(self.root)], cwd=REPO, env=ENV, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -509,6 +508,93 @@ class Errors(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 2)
         self.assertIn("cannot enter", result.stderr)
+
+
+class LocalMode(Base):
+    """`factory dashboard` (spec 235): the built application and a fresh dashboard.json."""
+
+    def app(self) -> Path:
+        app = Path(self._tmp.name) / "dist"
+        (app / "assets").mkdir(parents=True)
+        (app / "index.html").write_text("<!doctype html><title>Dashboard</title>", encoding="utf-8")
+        (app / "assets" / "index-abc.js").write_text("console.log(1)", encoding="utf-8")
+        return app
+
+    def test_not_built_refuses_with_the_build_command(self) -> None:
+        self.seed()
+        result = self.run_serve("--app", str(Path(self._tmp.name) / "missing"))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("npm --prefix dashboard ci && npm --prefix dashboard run build", result.stderr)
+
+    def run_serve(self, *extra: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([sys.executable, str(SCRIPT), "--root", str(self.root), "--offline", *extra],
+                              cwd=self.root, env=ENV, capture_output=True, text=True, timeout=30)
+
+    def test_outside_a_repository_exits_2(self) -> None:
+        result = self.run_serve("--app", str(self.app()))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("factory dashboard:", result.stderr)
+
+    def test_serves_the_application_and_a_fresh_document(self) -> None:
+        import threading
+        import urllib.error
+        import urllib.request
+        self.seed()
+        app = self.app()
+        started: list = []
+        ready = threading.Event()
+
+        def on_ready(server) -> None:
+            started.append(server)
+            ready.set()
+
+        old = os.getcwd()
+        os.chdir(self.root)
+        thread = threading.Thread(target=factory_dashboard.serve, args=(app, 0, True, on_ready), daemon=True)
+        try:
+            thread.start()
+            self.assertTrue(ready.wait(20))
+            base = f"http://127.0.0.1:{started[0].server_address[1]}"
+            self.assertEqual(started[0].server_address[0], "127.0.0.1")
+            with urllib.request.urlopen(f"{base}/") as response:
+                self.assertIn("<title>Dashboard</title>", response.read().decode())
+                self.assertEqual(response.headers["Cache-Control"], "no-cache")
+            with urllib.request.urlopen(f"{base}/dashboard.json") as response:
+                first = json.loads(response.read())
+            self.assertEqual(problems(first, SCHEMA), [])
+            self.assertEqual(first["generated"]["mode"], "local")
+            self.write("README.md", "changed\n")
+            self.commit("docs: #5 more (#14)")
+            with urllib.request.urlopen(f"{base}/dashboard.json") as response:
+                second = json.loads(response.read())
+            self.assertNotEqual(first["generated"]["head"], second["generated"]["head"])  # rebuilt per request
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                urllib.request.urlopen(f"{base}/../../etc/passwd")
+            self.assertEqual(caught.exception.code, 404)
+            # another host name (DNS rebinding) is refused
+            request = urllib.request.Request(f"{base}/dashboard.json", headers={"Host": "attacker.example:80"})
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                urllib.request.urlopen(request)
+            self.assertEqual(caught.exception.code, 403)
+            with urllib.request.urlopen(f"http://localhost:{started[0].server_address[1]}/dashboard.json") as response:
+                self.assertEqual(response.status, 200)
+            # a failing build answers 500 with a fixed reason and keeps serving
+            original = factory_dashboard.build
+            factory_dashboard.build = lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("broken – en dash\nnewline"))
+            try:
+                with self.assertRaises(urllib.error.HTTPError) as caught:
+                    urllib.request.urlopen(f"{base}/dashboard.json")
+                self.assertEqual((caught.exception.code, caught.exception.reason), (500, "dashboard.json could not be built"))
+            finally:
+                factory_dashboard.build = original
+            with urllib.request.urlopen(f"{base}/dashboard.json") as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.headers.get_all("Cache-Control"), ["no-store"])
+        finally:
+            if started:
+                started[0].shutdown()
+            thread.join(10)
+            os.chdir(old)
 
 
 class Core(unittest.TestCase):

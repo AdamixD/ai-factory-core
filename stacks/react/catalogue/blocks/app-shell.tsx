@@ -112,7 +112,8 @@ export interface AppShellProps {
   contexts?: ShellContext[];
   onContextChange?: (context: ShellContext) => void;
   nav: NavGroup[];
-  account: ShellAccount;
+  /** The signed-in user; an application without users (a read-only status view) leaves it out. */
+  account?: ShellAccount;
   /** Product actions in the header, before the colour mode switch. */
   actions?: ReactNode;
   /** The current page (the router's outlet). */
@@ -298,9 +299,11 @@ export function AppShell({ appName, context, contexts, onContextChange, nav, acc
         <SidebarContent>
           <Navigation nav={nav} />
         </SidebarContent>
-        <SidebarFooter>
-          <AccountMenu account={account} />
-        </SidebarFooter>
+        {account ? (
+          <SidebarFooter>
+            <AccountMenu account={account} />
+          </SidebarFooter>
+        ) : null}
         <SidebarRail />
       </Sidebar>
       <SidebarInset id="main-content" tabIndex={-1} className="outline-none">

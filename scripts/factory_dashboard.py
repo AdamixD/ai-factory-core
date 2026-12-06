@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
 """factory dashboard – the dashboard contract `dashboard.json` (FR-33, FR-34, ADR-0062).
 
-Usage: python3 scripts/factory_dashboard.py (--json | --output FILE) [--offline] [--root DIR]
-                                            [--mode local|snapshot]
+Usage: python3 scripts/factory_dashboard.py [--json | --output FILE] [--offline] [--root DIR]
+                                            [--mode local|snapshot] [--port N] [--app DIR]
+
+Without --json or --output it is `factory dashboard`, the local mode (US-21): a standard-library
+server on 127.0.0.1 serves the built application (dashboard/dist, `npm run build` in dashboard/)
+and builds `dashboard.json` on every request – the page asks every 5 s while it is visible –
+with GitHub read at most once a minute (GitHubCache). It refuses to start when the application
+is not built and prints the build command.
 
 Builds one versioned document (schema 1, described by dashboard/dashboard.schema.json) from
 what the repository holds and, through `gh`, from GitHub:
@@ -29,6 +35,8 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import functools
+import threading
 import json
 import os
 import re
@@ -36,6 +44,8 @@ import subprocess
 import sys
 import time
 from datetime import datetime, timezone
+from http import HTTPStatus
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable
 
@@ -619,22 +629,117 @@ def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None 
     return doc
 
 
+# --- local mode (`factory dashboard`, US-21) ----------------------------------------
+
+APP = HERE.parent / "dashboard" / "dist"  # `npm run build` in dashboard/ (core); products: US-17
+HOST = "127.0.0.1"  # the local mode is for this machine only
+PORT = 8765
+BUILD_HINT = "npm --prefix dashboard ci && npm --prefix dashboard run build"
+
+
+class LocalDashboard:
+    """Builds the document for each request of the page; one build at a time (the build reads
+    the current directory), GitHub through one cache for the whole session."""
+
+    def __init__(self, offline: bool) -> None:
+        self.offline = offline
+        self.cache = GitHubCache()
+        self.lock = threading.Lock()
+
+    def document(self) -> bytes:
+        with self.lock:
+            doc = build(self.offline, "local", self.cache)
+        return (json.dumps(doc, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+class Handler(SimpleHTTPRequestHandler):
+    """The built application from `directory`, and `dashboard.json` fresh on every request."""
+
+    def __init__(self, *args: Any, local: LocalDashboard, **kwargs: Any) -> None:
+        self.local = local
+        super().__init__(*args, **kwargs)
+
+    def do_GET(self) -> None:  # noqa: N802 (http.server's name)
+        # Only this machine's own names: a page elsewhere that rebinds its DNS name to 127.0.0.1
+        # must not read the document (local branch state, GitHub data read with the user's gh).
+        port = self.server.server_address[1]
+        if self.headers.get("Host", "") not in (f"127.0.0.1:{port}", f"localhost:{port}"):
+            self.send_error(HTTPStatus.FORBIDDEN, "factory dashboard answers only http://127.0.0.1 and http://localhost")
+            return
+        if self.path.split("?", 1)[0] in ("/dashboard.json", "/./dashboard.json"):
+            try:
+                body = self.local.document()
+            except Exception as error:  # the page shows the failure and retries; the server keeps running
+                print(f"factory dashboard: dashboard.json could not be built: {error!r}", file=sys.stderr, flush=True)
+                self.send_error(HTTPStatus.INTERNAL_SERVER_ERROR, "dashboard.json could not be built",
+                                "The terminal running factory dashboard shows why.")
+                return
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        super().do_GET()
+
+    def end_headers(self) -> None:
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if not self.path.startswith(("/assets/", "/dashboard.json", "/./dashboard.json")):  # hashed assets; the document is no-store
+            self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002 (http.server's signature)
+        return  # quiet: the page asks every 5 s
+
+
+def serve(app: Path, port: int, offline: bool, ready: Callable[[ThreadingHTTPServer], None] | None = None) -> int:
+    """`factory dashboard`: serve until interrupted. 2 when the application is not built."""
+    if not (app / "index.html").is_file():
+        print(f"factory dashboard: the application is not built ({app}/index.html is missing); "
+              f"run `{BUILD_HINT}` in the repository root, then `python3 scripts/factory_dashboard.py` again",
+              file=sys.stderr)
+        return 2
+    local = LocalDashboard(offline)
+    local.document()  # fail early outside a repository with a profile
+    handler = functools.partial(Handler, directory=str(app), local=local)
+    try:
+        server = ThreadingHTTPServer((HOST, port), handler)
+    except OSError as error:
+        print(f"factory dashboard: cannot listen on {HOST}:{port}: {error.strerror}; choose another --port", file=sys.stderr)
+        return 2
+    with server:
+        print(f"factory dashboard: http://{HOST}:{server.server_address[1]}/ (Ctrl+C stops it)", flush=True)
+        if ready:
+            ready(server)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    target = parser.add_mutually_exclusive_group(required=True)
+    target = parser.add_mutually_exclusive_group()
     target.add_argument("--json", action="store_true", help="print the document (schema 1)")
     target.add_argument("--output", type=Path, help="write the document to this file")
     parser.add_argument("--offline", action="store_true", help="do not call gh")
     parser.add_argument("--root", type=Path, default=Path("."), help="repository root (default: .)")
     parser.add_argument("--mode", choices=MODES, default="local", help="local (default) or snapshot (CI)")
+    parser.add_argument("--port", type=int, default=PORT, help=f"local mode: the port on {HOST} (default: {PORT})")
+    parser.add_argument("--app", type=Path, default=APP, help="local mode: the built application (default: dashboard/dist)")
     args = parser.parse_args(argv)
     output = args.output.resolve() if args.output else None
+    app = args.app.resolve()
     try:
         os.chdir(args.root)
     except OSError as error:
         print(f"factory dashboard: cannot enter {args.root}: {error.strerror}", file=sys.stderr)
         return 2
     try:
+        if not args.json and not output:
+            return serve(app, args.port, args.offline)
         doc = build(args.offline, args.mode)
     except status_rules.NotARepository as error:
         print(f"factory dashboard: {error}", file=sys.stderr)
@@ -646,6 +751,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     text = json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
     if output:
+        output.parent.mkdir(parents=True, exist_ok=True)  # dashboard/public/ is not in git (CI snapshot)
         output.write_text(text, encoding="utf-8")
     else:
         sys.stdout.write(text)

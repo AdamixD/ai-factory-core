@@ -1,0 +1,204 @@
+import { GitPullRequestIcon, InfoIcon, TriangleAlertIcon } from "lucide-react";
+import { useMemo } from "react";
+import { type DataColumn, DataTable, dateColumn, StatusBadge, statusColumn, textColumn } from "@/components/blocks/data-table";
+import { PageContainer, PageHeader } from "@/components/blocks/page";
+import { EmptyState } from "@/components/blocks/states";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import type { Checks, Collision, Dashboard, PullRequest } from "@/domain/dashboard";
+import { githubUrl, statusTone } from "@/domain/dashboard";
+import { type Text, useText } from "@/lib/text";
+import { Code, ExternalLink, GitHubNotice, WithDashboard } from "@/lib/view";
+import { workSearch } from "./search";
+
+// Work in progress (ADR-0062): open pull requests with their CI state, review verdict, author
+// and Spec Kit artefacts, and the collisions of two open pull requests (grilling of #200:
+// conflict, union only, same item).
+
+interface Row {
+  id: string;
+  number: number;
+  title: string;
+  url: string | null;
+  author: string;
+  checks: Checks;
+  review: string;
+  artefacts: string;
+  item: string;
+  updated: string | null;
+  draft: boolean;
+}
+
+const getRowId = (row: Row) => row.id;
+const rowLabel = (row: Row) => `#${row.number}`;
+const searchText = (row: Row) => `${row.number} ${row.title} ${row.author} ${row.item}`;
+
+function rows(prs: PullRequest[], t: Text): Row[] {
+  return prs.map((pr) => {
+    const artefacts = pr.artefacts
+      ? (["spec", "plan", "tasks", "review"] as const).filter((name) => pr.artefacts?.[name]).join(", ") || "–"
+      : pr.path === "lean"
+        ? t.work.lean
+        : "–";
+    const verdict = pr.review?.verdict;
+    return {
+      id: String(pr.number),
+      number: pr.number,
+      title: pr.title,
+      url: pr.url,
+      author: pr.author ?? "–",
+      checks: pr.checks,
+      review: verdict ? (pr.review?.round ? t.work.reviewRound(verdict, pr.review.round) : verdict) : t.work.noReview,
+      artefacts,
+      item: pr.item ?? (pr.issue ? `#${pr.issue}` : "–"),
+      updated: pr.updated_at,
+      draft: pr.draft,
+    };
+  });
+}
+
+export function WorkPage() {
+  const t = useText();
+  return (
+    <PageContainer>
+      <PageHeader title={t.pages.work} description={t.work.description} />
+      <WithDashboard shape="alerts-table">{(dashboard) => <Work dashboard={dashboard} />}</WithDashboard>
+    </PageContainer>
+  );
+}
+
+function Work({ dashboard }: { dashboard: Dashboard }) {
+  const t = useText();
+  const data = useMemo(() => rows(dashboard.github.pull_requests, t), [dashboard, t]);
+  const checks = useMemo(
+    () => ({
+      success: { label: t.work.checks.success, tone: "success" as const },
+      failure: { label: t.work.checks.failure, tone: "destructive" as const },
+      pending: { label: t.work.checks.pending, tone: "info" as const },
+      none: { label: t.work.checks.none, tone: "neutral" as const },
+    }),
+    [t],
+  );
+  const filters = useMemo(
+    () => ({ checks: { title: t.work.columns.checks, options: Object.entries(checks).map(([value, { label }]) => ({ value, label })) } }),
+    [checks, t],
+  );
+  const columns = useMemo<DataColumn<Row>[]>(
+    () => [
+      {
+        ...textColumn<Row>("number", t.work.columns.number, { variant: "mono", hideable: false }),
+        cell: ({ row }: { row: { original: Row } }) => (
+          <ExternalLink href={row.original.url} mono>
+            {`#${row.original.number}`}
+          </ExternalLink>
+        ),
+      } as DataColumn<Row>,
+      {
+        ...textColumn<Row>("title", t.work.columns.title, { variant: "strong", hideable: false }),
+        cell: ({ row }: { row: { original: Row } }) => (
+          <span className="flex min-w-64 flex-wrap items-center gap-2 font-medium whitespace-normal">
+            {row.original.title}
+            {row.original.draft ? <Badge variant="outline">{t.work.draft}</Badge> : null}
+          </span>
+        ),
+      } as DataColumn<Row>,
+      textColumn<Row>("author", t.work.columns.author, { variant: "muted" }),
+      statusColumn<Row, Checks>("checks", t.work.columns.checks, { options: checks }),
+      {
+        ...textColumn<Row>("review", t.work.columns.review),
+        cell: ({ row }: { row: { original: Row } }) => <StatusBadge label={row.original.review} tone={statusTone(row.original.review)} />,
+      } as DataColumn<Row>,
+      textColumn<Row>("artefacts", t.work.columns.artefacts, { variant: "muted" }),
+      textColumn<Row>("item", t.work.columns.item, { variant: "mono" }),
+      dateColumn<Row>("updated", t.work.columns.updated),
+    ],
+    [t, checks],
+  );
+  return (
+    <>
+      <GitHubNotice dashboard={dashboard} />
+      <section aria-labelledby="collisions-title" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 id="collisions-title" className="font-medium">
+            {t.work.collisionsTitle}
+          </h2>
+          <p className="text-muted-foreground">{t.work.collisionsDescription}</p>
+        </div>
+        <Collisions dashboard={dashboard} />
+      </section>
+      <section aria-labelledby="pull-requests-title" className="flex flex-col gap-3">
+        <h2 id="pull-requests-title" className="font-medium">
+          {t.work.pullRequests}
+        </h2>
+        <DataTable
+          mode="client"
+          label={t.work.pullRequests}
+          data={data}
+          columns={columns}
+          search={workSearch}
+          searchPlaceholder={t.work.search}
+          searchText={searchText}
+          getRowId={getRowId}
+          rowLabel={rowLabel}
+          filters={filters}
+          empty={<EmptyState icon={<GitPullRequestIcon />} title={t.work.emptyTitle} description={t.work.emptyDescription} />}
+        />
+      </section>
+    </>
+  );
+}
+
+function Collisions({ dashboard }: { dashboard: Dashboard }) {
+  const t = useText();
+  const { collisions } = dashboard;
+  if (collisions.length === 0) return <p className="text-muted-foreground">{t.work.noCollisions}</p>;
+  const order = { conflict: 0, "same-item": 1, union: 2 };
+  return (
+    <ul className="flex flex-col gap-3">
+      {[...collisions]
+        .sort((a, b) => order[a.kind] - order[b.kind])
+        .map((collision: Collision) => {
+          const [a, b] = collision.pull_requests;
+          const what = collision.item ?? (collision.issue ? `#${collision.issue}` : "");
+          const title =
+            collision.kind === "conflict" ? t.work.conflict(a, b) : collision.kind === "union" ? t.work.union(a, b) : t.work.sameItem(a, b, what);
+          return (
+            <li key={`${a}-${b}`}>
+              <Alert variant={collision.kind === "conflict" ? "destructive" : "default"}>
+                {collision.kind === "union" ? <InfoIcon /> : <TriangleAlertIcon />}
+                <AlertTitle>{title}</AlertTitle>
+                <AlertDescription className="flex flex-col gap-2">
+                  {collision.specs.length > 0 ? <span>{t.work.specsShared(collision.specs.join(", "))}</span> : null}
+                  {collision.files.length > 0 ? (
+                    <span className="flex flex-wrap gap-1">
+                      {collision.files.map((file) => (
+                        <Code key={file}>{file}</Code>
+                      ))}
+                    </span>
+                  ) : null}
+                  {collision.kind === "union" ? (
+                    <>
+                      <span className="flex flex-wrap gap-1">
+                        {collision.union_files.map((file) => (
+                          <Code key={file}>{file}</Code>
+                        ))}
+                      </span>
+                      <span>{t.work.unionNote}</span>
+                    </>
+                  ) : null}
+                  {collision.kind === "same-item" ? <span>{t.work.sameItemNote}</span> : null}
+                  <span className="flex flex-wrap gap-3">
+                    {[a, b].map((number) => (
+                      <ExternalLink key={number} href={githubUrl(dashboard, "pull", number)}>
+                        {t.work.open(number)}
+                      </ExternalLink>
+                    ))}
+                  </span>
+                </AlertDescription>
+              </Alert>
+            </li>
+          );
+        })}
+    </ul>
+  );
+}

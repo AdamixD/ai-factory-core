@@ -19,7 +19,7 @@
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-10; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
 | Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`; axis `ui` on screenshots), `af-pr` (draft, gate, open on a yes) | FR-30, FR-24; ADR-0030, ADR-0029, ADR-0037 |
 | Router and triage | `af-factory` (state from `scripts/factory_status.py`, paths, gates), `af-triage` (defect or requirements change, defect grounded input) | FR-04, FR-22, FR-27; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
-| Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`); the React application, `factory dashboard` and the Pages snapshot follow in US-21, US-22 | FR-33, FR-34; ADR-0062 |
+| Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`) and is `factory dashboard`, the local mode; `dashboard/` is a React application on the catalogue with the template's gates; `.github/workflows/dashboard.yml` tests it and publishes the snapshot to Pages; the graph tab follows in US-22 | FR-33, FR-34; ADR-0062 |
 | Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage; also core's roadmap with core's stages, FR-31, ADR-0044), `af-prototype` (P1 build, P2 acceptance; scope `provides:ui`, ADR-0047), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; scope `provides:ui`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5), `af-fastapi` (the backend's domain slices, migrations, upstream clients and gate failures; scope `stack:fastapi`, evals in two arms, ADR-0052) | FR-12, FR-15, FR-20, FR-23, FR-31, FR-28, FR-29; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-35; ADR-0022, ADR-0024, ADR-0047 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins | FR-36, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
@@ -704,8 +704,9 @@ regression test (red first) onto the standard spec template; a behaviour no FR
 covers is a requirements change. The lean and full path rule (NFR-10) is unchanged.
 
 ## Dashboard contract (FR-33, FR-34, ADR-0062)
-`python3 scripts/factory_dashboard.py (--json | --output <file>) [--offline] [--root <dir>]
-[--mode local|snapshot]` (standard library and `gh`) writes `dashboard.json`, schema 1,
+`python3 scripts/factory_dashboard.py [--json | --output <file>] [--offline] [--root <dir>]
+[--mode local|snapshot]` (standard library and `gh`; without `--json` and `--output` it is the
+local mode, below) writes `dashboard.json`, schema 1,
 described by `dashboard/dashboard.schema.json` (JSON Schema 2020-12; every object is closed
 except `status`, whose own format and tests are those of `factory_status.py`, so the schema
 checks only its top-level keys; a breaking change raises `schema`). It holds `status`, the `factory_status.py` document of the
@@ -734,6 +735,46 @@ mode reads the repository every few seconds and GitHub at most once a minute. De
 apart from `generated.at` (`SOURCE_DATE_EPOCH`); exit 2 outside a repository with a profile.
 Tests: `scripts/tests/test_factory_dashboard.py` (temporary repositories, a `gh` stub, the
 schema, and core itself offline). The application (US-21) and the graph tab (US-22) read it.
+
+## Dashboard application and local mode (FR-33, ADR-0062; spec 235)
+`dashboard/` is a Vite React application shaped like a product's `web/`: `npm run catalogue`
+(run before `dev`, `build`, `test`, `typecheck`, `lint` and the end-to-end scripts) copies the
+catalogue of `stacks/react/catalogue/registry.json` into `src/components/ui`, `src/components/blocks`
+and `src/styles` (git-ignored; the copied `globals.css` gains an `@source` of the catalogue
+directory, since Tailwind skips ignored files), and the template's ESLint rules, `e2e/state.ts`
+(axe, visual baselines in the pinned Playwright container) and bundle and licence checks apply
+unchanged. Views: Overview (landing), Plan (Now with a horizon toggle in the URL), Work in
+progress (collisions and the open pull requests), Registers (FR and NFR, ADR, CR, deferred
+findings) and My branch (local only); English with a Polish dictionary (`src/lib/text/`), the
+choice remembered in the browser; a hash history and relative assets, so one bundle runs under
+a Pages sub-path. The page reads `dashboard.json` beside it, refuses another `schema`, and in
+the local mode reloads it every 5 s while the tab is visible (an unchanged document is kept, so
+nothing moves).
+
+`python3 scripts/factory_dashboard.py` without `--json` or `--output` is `factory dashboard`: a
+standard-library server on 127.0.0.1 (`--port`, default 8765) serves the built application
+(`--app`, default `dashboard/dist`) and builds `dashboard.json` on every request, GitHub through
+one 60 s cache; without a built application it exits 2 and prints
+`npm --prefix dashboard ci && npm --prefix dashboard run build`. It answers only the host names
+`127.0.0.1:<port>` and `localhost:<port>` (403 otherwise, so a page elsewhere cannot read the
+document through DNS rebinding); a failed build answers 500 and prints why in the terminal.
+Products receive a prebuilt bundle with US-17. The tooling copied from `stacks/react/template`
+(ESLint configuration, `e2e/state.ts`, the bundle, licence and screenshot scripts; Playwright and
+the baselines script differ only in the web server and the container mount) is held equal to
+the template by `scripts/tests/test_dashboard_tooling.py`, so the template's rule tests cover
+the dashboard: after a change of the template, copy the files again. The same test holds the
+Pages rules of the workflow below.
+
+`.github/workflows/dashboard.yml`, the dashboard's own workflow: `Dashboard app` (pull requests
+and on demand) runs lint, typecheck, Vitest, the build and the end-to-end tests with axe and the
+baselines in the container, and uploads new baselines on a difference
+(`docs/runbooks/visual-baselines.md`); `Dashboard snapshot` builds `dashboard.json` with a
+read-only token (`--mode snapshot`), checks it with `dashboard/scripts/check-contract.mjs`
+against the schema and builds the application with it – on pull request events (opened,
+updated, reopened, closed) as an artefact, on a push to `develop` or `main` and on demand from
+`develop` for Pages; `Dashboard on Pages` publishes only then and only when the repository is not
+private (ADR-0062). No `pull_request_target` or `workflow_run`: a pull request never runs with a
+write token.
 
 ## Shared registers (ADR-0003)
 `docs/requirements/requirements.md` and `docs/adr/README.md` are appended to by
