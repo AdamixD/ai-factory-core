@@ -410,5 +410,7 @@ class CorePolicyScope(unittest.TestCase):
             self.assertIn(f"- {rule} MUST:", errors)
         self.assertNotIn("scope:", errors)
 
+
+
 if __name__ == "__main__":
     unittest.main()
