@@ -131,6 +131,7 @@ python3 scripts/ci/check_commits.py --title "<pull request title>" --range origi
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
 d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --stack react --skip-speckit "$d" && uv run generator/stack_smoke.py --stack react "$d"   # after changing stacks/ or design/; Node 26
+d="$(mktemp -d)/api"; uv run generator/factory_init.py --product smoke --stack fastapi --skip-speckit "$d" && uv run generator/stack_smoke.py --stack fastapi "$d" && python3 stacks/fastapi/golden/golden.py run "$d"   # after changing stacks/fastapi/ or a common check it uses; Docker, uv
 bash scripts/tests/test_pre_push.sh
 bash scripts/tests/test_update_branch.sh
 bash scripts/tests/test_create_feature_branch.sh

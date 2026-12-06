@@ -95,6 +95,14 @@ class CreatesProduct(InitCase):
         self.assertTrue((self.target / ".claude/skills/af-demo/SKILL.md").is_file())
         self.assertIn('  - "contracts/**"', self.out(".claude/rules/af-errors.md"))
 
+    def test_python_tool_output_of_a_template_is_not_copied(self) -> None:
+        for name in (".venv/bin/python", ".mypy_cache/x.json", ".ruff_cache/x", ".pytest_cache/x", "__pycache__/m.pyc"):
+            self.write(f"stacks/be/template/{name}", "local output\n")
+        self.assertEqual(self.run_init("be"), [])
+        self.assertEqual(self.out("api/main.py"), "app = 1\n")
+        for name in (".venv", ".mypy_cache", ".ruff_cache", ".pytest_cache", "__pycache__"):
+            self.assertFalse((self.target / "api" / name).exists(), name)
+
     def test_git_on_develop_without_commit(self) -> None:
         self.run_init()
         git = lambda *a: subprocess.run(["git", "-C", str(self.target), *a], capture_output=True, text=True)  # noqa: E731

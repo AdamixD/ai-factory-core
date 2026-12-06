@@ -28,7 +28,9 @@ from typing import Callable
 from . import sync
 from .catalogue import INDEX, LOCK as UI_LOCK, OWNED, load_catalogue, render_index, render_lock
 from .profile import API, CAPABILITIES, COMMON, STACKS, StackOptions, load_stack, one_backend, read_yaml, stack_options
-from .skills import IGNORED
+from .skills import IGNORED, PYTHON_TOOL_OUTPUT
+
+NOT_COPIED = IGNORED | PYTHON_TOOL_OUTPUT
 
 PRODUCT = re.compile(r"[a-z][a-z0-9-]*")
 GLUE_VALUE = re.compile(r"\{\{([a-z][a-z0-9-]*)\.([a-z][a-z0-9-]*)\}\}")  # {{<capability>.<key>}} in glue files
@@ -81,7 +83,7 @@ def layer_files(directory: Path) -> dict[str, Path]:
     return {
         path.relative_to(directory).as_posix(): path
         for path in sorted(directory.rglob("*"))
-        if path.is_file() and not IGNORED.intersection(path.relative_to(directory).parts)
+        if path.is_file() and not NOT_COPIED.intersection(path.relative_to(directory).parts)
     }
 
 

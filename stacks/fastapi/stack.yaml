@@ -1,0 +1,38 @@
+# Stack package `fastapi` (ADR-0024, ADR-0047, ADR-0048): a backend in `api/`.
+# `template/` is copied once to `api/`; `sections/` are appended to the product's
+# docs/tech.md and docs/structure.md; `managed:` files are copied by init until product
+# sync owns them (F2.3); `smoke:` runs in `api/` (core CI `Template smoke`; the product
+# workflow `fastapi.yml` runs the same tools). `backend-contract:` names, for each proof of
+# the backend contract (stacks/README.md, ADR-0047 rule 6), the file of this package that
+# gives it and the `smoke:` command that runs it; a proof not given yet is {pending: "#<issue>"}.
+schema: 1
+directory: api
+provides: [api]       # capabilities (ADR-0047): api gives the Contract stage and one backend
+dev-port: 8000
+file-classes:
+  source: ["app/**", "migrations/**", "scripts/**", "tests/**"]
+managed:
+  - {from: stacks/fastapi/managed/fastapi.yml, to: .github/workflows/fastapi.yml}
+  - {from: stacks/fastapi/managed/compose.yaml, to: api/compose.yaml}
+smoke:
+  - uv sync --locked
+  - uv run ruff check --ignore-noqa .
+  - uv run ruff format --check .
+  - uv run mypy
+  - uv run lint-imports
+  - uv run python -m scripts.check_licenses
+  - test -f .env || cp .env.example .env
+  - docker compose -f compose.yaml up -d --wait db
+  - uv run pytest
+  - uv run python -m scripts.db_checks
+  - uv run python -m scripts.gates all
+  - docker compose -f compose.yaml down --volumes
+backend-contract:
+  must-checks: {file: template/tests/rules/README.md, step: uv run pytest}
+  contract-gates: {file: template/scripts/gates.py, step: uv run python -m scripts.gates all}
+  vectors: {pending: "#196"}
+  schema-comparison: {file: template/scripts/schema_compare.py, step: uv run python -m scripts.db_checks}
+  log-format: {file: template/tests/rules/test_logging_rules.py, step: uv run pytest}
+  upstream-factory: {file: template/app/core/upstream.py, step: uv run pytest}
+  auth-extension-point: {file: template/app/core/auth.py, step: uv run pytest}
+  compose-db: {file: managed/compose.yaml, step: docker compose -f compose.yaml up -d --wait db}

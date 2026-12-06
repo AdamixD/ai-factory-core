@@ -160,6 +160,8 @@ class Isolation(CapabilitiesCase):
         self.write("stacks/web/template/README.md", "web, webhook, bee, maybe\n")
         (self.root / "stacks/web/template/logo.png").write_bytes(b"\x89PNG\xff\xfe be web")
         self.write("stacks/web/template/node_modules/x/README.md", "be\n")
+        for name in (".venv/lib/x.py", ".mypy_cache/x.json", ".ruff_cache/x", ".pytest_cache/x"):
+            self.write(f"stacks/web/template/{name}", "be\n")  # local tool output (spec 195)
         self.profile("[web]")
         self.assertEqual(sync(self.root).errors, [])
 

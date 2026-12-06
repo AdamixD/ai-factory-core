@@ -1,0 +1,16 @@
+# Systems the golden slice calls (ai-factory-core ADR-0049): names of variables, never values.
+schema: 1
+upstreams:
+  - name: catalog
+    description: The supplier's product catalogue; it has no OIDC.
+    base-url-env: CATALOG_URL
+    mode: basic
+    in-idp: false
+    secrets: {username: CATALOG_USER, password: CATALOG_PASSWORD}
+  - name: rates
+    description: Exchange rates by API key.
+    base-url-env: RATES_URL
+    mode: api-key
+    in-idp: false
+    header: X-Api-Key
+    secrets: {api-key: RATES_KEY}
