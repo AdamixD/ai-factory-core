@@ -81,6 +81,7 @@ ai-factory-core/
 │   ├── presets/ai-factory-base/ product constitution template, Sources section in specs
 │   ├── presets/ai-factory-<stack>/  stack sections of the plan and tasks templates (`react`)
 │   └── bundles/ai-factory[-<stack>]/  pinned component sets recorded at install
+├── policies/README.md       guardrails explained for people and agents; not a policy (ADR-0058)
 ├── policies/<domain>/       machine-checkable and security rules: POLICY.md (+ artefacts) (ADR-0016)
 ├── stacks/                  product layers (ADR-0022)
 │   ├── README.md            the stack package contract and the backend contract (ADR-0047)
@@ -126,6 +127,7 @@ ai-factory-core/
 | `skills/<name>/` | core maintainers | yes – the source of the skill |
 | `agents/af-<name>.md` | core maintainers | yes – the source of the agent; then run `factory sync` |
 | `policies/<domain>/` | core maintainers | yes – the source of rules; then run `factory sync` |
+| `policies/README.md` | core maintainers | yes – keep it in step with ADR-0016, ADR-0058 and constitution VI |
 | `.claude/skills/af-*`, `.claude/rules/af-*`, `.claude/agents/af-*`, `CLAUDE.md`, `.factory/file-classes.json`, `.factory/capabilities.json` | `factory sync` (`uv run generator/factory_sync.py`) | no – CI `Generated files` fails |
 | `.specify/memory/constitution.md` | core maintainers | yes, through a pull request |
 | `AGENTS.md` | core maintainers (generated part from F2.3) | yes |
