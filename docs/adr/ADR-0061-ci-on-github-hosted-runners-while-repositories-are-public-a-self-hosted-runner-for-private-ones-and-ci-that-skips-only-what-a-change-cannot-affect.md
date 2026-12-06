@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-06
-decision-date:
+decision-date: 2026-12-06
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -173,6 +173,8 @@ only at night.
   time; adds a vendor for one maintainer.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-06 ("Akceptuję wszystko") after the decision
+  merged as `proposed` in #220 (issue #135); acceptance recorded in issue #221.
 - Decided by the maintainer on 2026-12-06 in the epic-level grilling of US-14
   and T-07 (issue #135): visibility public until KM5, plan Free, budget USD 0,
   "Tak" to option 1 after a comparison of where the work is fastest, and all

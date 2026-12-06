@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-06
-decision-date:
+decision-date: 2026-12-06
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -192,6 +192,8 @@ the maintainer deprecates the old rows.
   the pilot if the team grows.
 
 ## More Information
+- Accepted by the maintainer on 2026-12-06 ("Akceptuję wszystko") after the decision
+  merged as `proposed` in #220 (issue #135); acceptance recorded in issue #221.
 - Decided by the maintainer on 2026-12-06 in the epic-level grilling of US-14
   (issue #200), after a proposal of the coordinating session, critiqued in the
   grilling: functions with collisions ("Tak, z kolizjami"), React and the design
