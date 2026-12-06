@@ -451,6 +451,16 @@ class CorePoliciesIndex(unittest.TestCase):
                     if rule.severity == "MUST":  # CI `MUST coverage` guarantees a check in the layers a product receives
                         self.assertIn("Checks:\n- ", entry, rule_id)
 
+    def test_us2_1_standards_axis_reads_the_index_in_a_product(self) -> None:
+        """Spec 187 US2/1: without generated rules the axis reads the file the generator writes."""
+        source = CORE / "skills/af-code-review/references/axis-standards.md"
+        text = source.read_text(encoding="utf-8")
+        step = text[text.index("In a tool\n   without generated rules") :].split("\n3. ", 1)[0]
+        self.assertIn(f"in a product, read `{index.INDEX}`", step)
+        self.assertIn("in core, read `policies/<domain>/POLICY.md`", step)
+        copy = CORE / ".claude/skills/af-code-review/references/axis-standards.md"
+        self.assertEqual(copy.read_bytes(), source.read_bytes())
+
     def test_react_product_has_no_api_error_rules(self) -> None:
         text = self.index("react")
         self.assertIn("### GR-ERR-001", text)
