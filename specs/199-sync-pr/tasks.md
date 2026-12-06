@@ -28,8 +28,8 @@ then implement. `[P]` = can run in parallel with the other part.
 - [ ] T020 [P] Tests first: `scripts/tests/test_sync_exemption.py` (plan B.1 cases), then `scripts/ci/sync_exemption.py` per I3 (spec FR-009, US5; plan B.1, I3)
 - [ ] T021 Tests first, then the skip in `check_spec_artifacts.py` and `check_review_record.py`; `test_check_spec_artifacts.sh` and `test_check_review_record.py` keep the ADR-0042 cases and add exempt and extra-file cases (spec US5.1–3; plan B.2, B.7)
 - [ ] T022 Tests first, then the skip in `check_catalogue_changes.py` and the helper copy in `stacks/react/managed/ci.yml` (spec US5.1–2; plan B.3)
-- [ ] T023 `check_commits.py` unchanged for titles and commits; its branch rule only after plan Q5 is answered (plan B.4)
-- [ ] T024 `review_summary.py` line for an exempt sync pull request; `factory_status.py` recognises `sync/core-vX.Y.Z`; their tests (plan B.5)
+- [ ] T023 `check_commits.py` unchanged; `test_check_commits.sh` keeps `sync/57-core-v0.2.0` valid (plan B.4)
+- [ ] T024 `review_summary.py` line for an exempt sync pull request; `factory_status.py` recognises `sync/<N>-core-vX.Y.Z`; their tests (plan B.5)
 - [ ] T025 Job `Core sync` in `stacks/common/managed/ci.yml` (no lock or `tag: null` → pass with the notice "not synced yet") and `scripts/tests/test_core_sync_job.py`; managed entry of the helper in `stacks/common/stack.yaml` (spec FR-008, US4; plan B.6, I4)
 - [ ] T026 Core `Init smoke`: product-mode `--check --unreleased` on the smoke product (after T018, T019) (spec SC-003; plan B.6)
 
@@ -37,11 +37,10 @@ then implement. `[P]` = can run in parallel with the other part.
 
 - [ ] T030 [P] `docs/architecture.md`, `docs/tech.md`, `docs/structure.md` (spec FR-010; plan C.2–C.4)
 - [ ] T031 [P] `docs/runbooks/product-sync.md`: local run, sync issue, conflicts, first-sync `Catalogue` override, "not synced yet", and the requirement for US-25 that its App also needs `issues: write` (spec FR-010, SC-004; plan C.5)
-- [ ] T032 `AGENTS.md`; GR-GIT-003 in `policies/git/POLICY.md` only if plan Q5 keeps `sync/core-vX.Y.Z` (then `uv run generator/factory_sync.py`) (spec FR-010; plan C.6)
+- [ ] T032 `AGENTS.md` (no policy change) (spec FR-010; plan C.6)
 
 ## Finish
 
-- [ ] T040 Answer to plan Q5 applied (T017, T020, T023, T032); Q1–Q4 are answered and already in T015, T017, T022, T025, T031
 - [ ] T041 Run the checks of `AGENTS.md` (spec SC-002, SC-003):
   ```bash
   python3 scripts/ci/check_doc_ids.py

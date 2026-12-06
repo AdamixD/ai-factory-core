@@ -10,7 +10,7 @@ superseded-by:
 
 ## Context and Problem Statement
 Product sync (US-13, issue #199, ADR-0021) opens a pull request from
-`sync/core-vX.Y.Z` into a product's `develop` with core's managed files, catalogue,
+`sync/<N>-core-vX.Y.Z` into a product's `develop` with core's managed files, catalogue,
 generated files, the `AGENTS.md` block and the Spec Kit layers of a release tag. Product
 CI checks every pull request into `develop` with `Spec artefacts` (a new spec directory,
 ADR-0019), `Review record` (a review round, ADR-0030), `Catalogue` (no change to the
@@ -37,7 +37,7 @@ Which sync pull requests skip which checks, and how is that decided?
 - The decision must be made by a script that products receive from core, with tests.
 
 ## Considered Options
-1. Exempt a pull request whose head is `sync/core-vX.Y.Z`, whose diff is limited to the
+1. Exempt a pull request whose head is `sync/<N>-core-vX.Y.Z`, whose diff is limited to the
    files of the manifest (at the head or the merge base), the manifest, `factory.lock` and
    the Spec Kit-installed paths, and whose lock names that version; the regeneration check
    `Core sync` stays required.
@@ -49,7 +49,7 @@ Which sync pull requests skip which checks, and how is that decided?
 Chosen option: 1, proposed after the feature grilling of #199 on 2026-12-06.
 
 - **Who is exempt.** A pull request into `develop` whose head matches
-  `sync/core-v<X.Y.Z>`, whose `.factory/factory.lock` at the head names `v<X.Y.Z>`, and
+  `sync/<N>-core-v<X.Y.Z>`, whose `.factory/factory.lock` at the head names the same tag `v<X.Y.Z>` as the branch, and
   whose every changed path (`git diff --name-only --no-renames <merge base> <head>`) is one of:
   a key of `.factory/manifest.json` at the head or at the merge base, the manifest, the
   lock, or a Spec Kit path (`.specify/**` except `.specify/memory/constitution.md` and
@@ -62,7 +62,7 @@ Chosen option: 1, proposed after the feature grilling of #199 on 2026-12-06.
   those files is exactly the tag's version (a forged manifest or a hand-edited file fails
   it). The exemption is safe only together with `Core sync`: the helper does not regenerate.
 - **Everything else on a `sync/` head is checked like `feat/`.** One file outside the list,
-  a lock naming another version, or another `sync/` name (`sync/57-x`) loses the exemption
+  a lock naming another version, or another `sync/` name (`sync/core-v0.2.0`, `sync/57-x`) loses the exemption
   as a whole; the ADR-0042 tests stay.
 - **One decision, one script.** `scripts/ci/sync_exemption.py` (standard library, managed
   into products) decides it; the three checks import it, and a check that runs as it is at
@@ -70,14 +70,15 @@ Chosen option: 1, proposed after the feature grilling of #199 on 2026-12-06.
 - **Names.** The issue `Sync ai-factory-core vX.Y.Z` (created, or reused by its exact title,
   type Task when the owner has issue types), the commit and title
   `chore: #<N> sync ai-factory-core vX.Y.Z`, `Closes #<N>` in the body. The branch is
-  `sync/core-vX.Y.Z` (ADR-0021; T-11 may rename it); whether it becomes `sync/<N>-core-vX.Y.Z`
-  to meet GR-GIT-003 is open (`specs/199-sync-pr/plan.md` Q5).
+  `sync/<N>-core-vX.Y.Z`, N = the sync issue: this refines ADR-0021's `sync/<N>-core-vX.Y.Z`
+  (T-11 #203 notes it) and meets GR-GIT-003 as it is; `Commit messages` and GR-GIT-003 do not
+  change.
 - **First sync of an older product.** A product created before this change has a merge-base
   `Catalogue` check without the helper: it fails that first sync pull request once, and the
   maintainer overrides that one check; the runbook and the pull request body name it. No
   head-side workaround. Products created by init after the release have the helper.
 
-This refines ADR-0042 (it is the exemption ADR-0042 asked for), the Enforcement of ADR-0019
+This refines ADR-0042 (it is the exemption ADR-0042 asked for), the branch name of ADR-0021, the Enforcement of ADR-0019
 and the `Catalogue` rule of ADR-0031; it does not supersede them. The exemption of release
 pull requests (`develop → main`) does not change.
 
@@ -99,7 +100,7 @@ pull requests (`develop → main`) does not change.
 ### Confirmation
 - `scripts/tests/test_sync_exemption.py`: exempt for a diff within the manifest, the lock
   and Spec Kit paths; not exempt for one extra file, a lock naming another version, no
-  manifest, `sync/57-x` or `sync/core-abc123`, a change of the constitution.
+  manifest, `sync/core-v0.2.0`, `sync/57-x` or `sync/57-core-abc123`, a change of the constitution.
 - The tests of `Spec artefacts`, `Review record` and `Catalogue`: the exempt pull request
   is skipped; the ADR-0042 case ("a `sync/` head
   is checked like `feat/`") still fails with one extra file.

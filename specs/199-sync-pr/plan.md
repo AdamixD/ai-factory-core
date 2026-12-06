@@ -114,13 +114,13 @@ python3 scripts/ci/sync_exemption.py --base REV [--head REV] --head-branch NAME
 ```
 
 ```python
-SYNC_BRANCH = re.compile(r"^sync/core-v(\d+\.\d+\.\d+)$")
+SYNC_BRANCH = re.compile(r"^sync/([1-9][0-9]*)-core-v(\d+\.\d+\.\d+)$")   # issue, version
 def exemption(base: str, head: str, head_branch: str) -> tuple[bool, str]
 ```
 
 Exempt iff (1) `head_branch` matches `SYNC_BRANCH`; (2) `.factory/manifest.json` and
-`.factory/factory.lock` exist at `head` and the lock's `core.tag` is `v<version>` of the
-branch; (3) every path of `git diff --name-only --no-renames <merge base> <head>` is a key of
+`.factory/factory.lock` exist at `head` and the lock's `core.tag` equals `v<version>` of the
+branch name; (3) every path of `git diff --name-only --no-renames <merge base> <head>` is a key of
 the manifest at `head` or at the merge base, the manifest, the lock or a Spec Kit path. The
 helper does not run the regeneration: `Core sync` does, as a separate required job, and the
 exemption is only safe together with it (ADR-0064). The three checks
@@ -176,7 +176,7 @@ A missing lock or `tag: null`: the job passes with the notice "not synced yet" (
    number,title` filtered to the exact title → reuse its number, else `gh issue create --title
    "Sync ai-factory-core vX.Y.Z" --body <Release link>` with the type Task when the owner has
    issue types (else none; `docs/runbooks/issue-types.md`); `git switch -C
-   sync/core-vX.Y.Z origin/develop`; apply; `git add -A` on the written and removed paths
+   sync/<N>-core-vX.Y.Z origin/develop`; apply; `git add -A` on the written and removed paths
    only; commit `chore: #<N> sync ai-factory-core vX.Y.Z` with an empty-diff guard (no commit and no
    pull request when the result equals `origin/develop`); `git push --force-with-lease origin <branch>`; `gh pr
    list --head <branch> --state open --json number` → `gh pr edit <n> --body-file` or `gh pr
@@ -198,7 +198,7 @@ A missing lock or `tag: null`: the job passes with the notice "not synced yet" (
 ### Part B – CI
 
 1. **Helper** per I3, with `scripts/tests/test_sync_exemption.py` (exempt; extra file; wrong
-   branch forms `sync/57-x`, `sync/core-abc123`; lock tag mismatch; no manifest; a file
+   branch forms `sync/core-v0.2.0` (no issue), `sync/57-x`, `sync/57-core-abc123`; lock tag mismatch; no manifest; a file
    removed by the sync listed only in the base manifest; Spec Kit path; constitution change
    not exempt).
 2. **`check_spec_artifacts.py`, `check_review_record.py`**: when the target is `develop`
@@ -210,12 +210,12 @@ A missing lock or `tag: null`: the job passes with the notice "not synced yet" (
    `sync_exemption.py` from the merge base next to the check (or uses the pull request's copy
    when the base has none, like the check itself). No head-side workaround for a base whose
    check predates the helper: that first sync is overridden once (Q2 answered).
-4. **`check_commits.py`**: no change for the title and the commits (the sync commit carries
-   its issue, Q3 answered). Its branch rule (GR-GIT-003) rejects `sync/core-vX.Y.Z` today:
-   open question Q5.
+4. **`check_commits.py`**: no change (Q3, Q5 answered): the title and the commits carry the
+   sync issue, and `sync/<N>-core-vX.Y.Z` already meets GR-GIT-003 (`test_check_commits.sh`
+   accepts `sync/57-core-v0.2.0`; keep that case).
 5. **`review_summary.py`**: an exempt sync pull request gets one line "sync pull request from
    core, review not required (ADR-0064)" like a release. **`factory_status.py`**: `BRANCH`
-   recognises `sync/core-vX.Y.Z` as type `sync` (step `sync`, unchanged text).
+   recognises `sync/<N>-core-vX.Y.Z` (a slug with a version's dots, which its `BRANCH` rejects today) as type `sync` (step `sync`, unchanged text).
 6. **`stacks/common/managed/ci.yml`**: job `Core sync` per I4. **`stacks/common/stack.yaml`**:
    managed entry `scripts/ci/sync_exemption.py`. **`.github/workflows/ci.yml`** (core):
    `Init smoke` runs product-mode `--check --unreleased` on the smoke product after init.
@@ -240,8 +240,8 @@ A missing lock or `tag: null`: the job passes with the notice "not synced yet" (
    without a manifest (adoption, and the one-time override of its red `Catalogue` check),
    `Core sync`'s notice "not synced yet", and that US-25's App needs `issues: write` besides
    `contents: write` and `pull_requests: write`.
-6. `AGENTS.md` (core): the header sentence about the generated part. No GR-GIT-001 change;
-   GR-GIT-003 only if Q5 keeps `sync/core-vX.Y.Z`.
+6. `AGENTS.md` (core): the header sentence about the generated part. No change to
+   `policies/git/POLICY.md` (GR-GIT-001 and GR-GIT-003 stay as they are).
 
 ## Answered questions (maintainer, 2026-12-06; spec Clarifications)
 
@@ -255,12 +255,10 @@ A missing lock or `tag: null`: the job passes with the notice "not synced yet" (
 - **Q4** Hand-edited Spec Kit files are replaced; overrides go through
   `.specify/templates/overrides/`.
 
+- **Q5** The branch is `sync/<N>-core-vX.Y.Z` (N = the product's sync issue); ADR-0064 refines
+  ADR-0021's branch name (T-11 #203 notes it); `Commit messages` and GR-GIT-003 unchanged; the
+  tag in the branch name must equal the lock's tag.
+
 ## Open questions
 
-- **Q5** The branch name: `Commit messages` (GR-GIT-003, `check_branch`) accepts only
-  `<type>/<issue>-<slug>`, so `sync/core-vX.Y.Z` fails it although Q3 says `Commit messages`
-  needs no change. With the sync issue, `sync/<N>-core-vX.Y.Z` passes today
-  (`test_check_commits.sh` already accepts `sync/57-core-v0.2.0`); `SYNC_BRANCH` would become
-  `^sync/[1-9][0-9]*-core-v(\d+\.\d+\.\d+)$` and ADR-0021's branch name would change (T-11 may
-  rename it anyway). Otherwise `check_branch` and GR-GIT-003 must accept `sync/core-vX.Y.Z`.
-  Recommendation: `sync/<N>-core-vX.Y.Z`.
+None.

@@ -10,7 +10,7 @@
 `factory sync` run from a core checkout at a release tag: managed files, the UI catalogue
 and its lock, generated agent files and indexes, the generated `AGENTS.md` block, the Spec
 Kit layers, `.factory/manifest.json` and `.factory/factory.lock`, local edits reported as
-conflicts, the Release guard, the branch `sync/core-vX.Y.Z` and its pull request opened or
+conflicts, the Release guard, the branch `sync/<N>-core-vX.Y.Z` and its pull request opened or
 updated with `gh`; the product CI check by regeneration and the `sync/` exemption
 (ADR-0064, proposed). Implements ADR-0005, ADR-0013, ADR-0020 (the deferred manifest and
 `AGENTS.md` part), ADR-0021 (command, source revision, protection), ADR-0042 (the promised
@@ -90,6 +90,10 @@ exemption) and the sync guard of ADR-0060. The core workflow on a tag with the G
 - Q: Hand-edited Spec Kit files (plan Q4)? → A: replaced by the reinstall, not reported as
   conflicts; local template changes go through `.specify/templates/overrides/`, which sync
   never touches.
+- Q: The branch name, since `Commit messages` (GR-GIT-003) rejects `sync/core-vX.Y.Z` (plan
+  Q5)? → A: the branch is `sync/<N>-core-vX.Y.Z`, N = the product's sync issue; ADR-0064
+  records that it refines ADR-0021's branch name (T-11 #203 will note it); `Commit messages`
+  and GR-GIT-003 stay unchanged. The tag in the branch name must equal the lock's tag.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -98,7 +102,7 @@ exemption) and the sync guard of ADR-0060. The core workflow on a tag with the G
 From a core checkout at a published release tag, the maintainer runs product-mode sync
 against a product clone; the product gets core's managed files, catalogue, generated files,
 `AGENTS.md` block and Spec Kit layers of that tag, the manifest and the lock, on a branch
-`sync/core-vX.Y.Z` with one commit and a pull request into `develop`.
+`sync/<N>-core-vX.Y.Z` with one commit and a pull request into `develop`.
 
 **Why this priority**: the one update channel of ADR-0005 and ADR-0021; US-25 only automates
 this command.
@@ -111,11 +115,11 @@ this command.
 1. **Given** a core checkout at an annotated tag `v0.2.0` reachable from `origin/main` with a
    published Release and a product made by init, **When** sync runs with `--pr`, **Then** the
    product issue `Sync ai-factory-core v0.2.0` exists (created, or reused by its exact title),
-   the branch `sync/core-v0.2.0` from `origin/develop` holds one commit
+   the branch `sync/<N>-core-v0.2.0` from `origin/develop` holds one commit
    `chore: #<N> sync ai-factory-core v0.2.0`, is pushed with force-with-lease, and a pull request
    into `develop` is created whose body says `Closes #<N>`, lists the changed, adopted and
    conflicting files and links the Release.
-2. **Given** an open pull request from `sync/core-v0.2.0`, **When** sync runs again with
+2. **Given** an open pull request from `sync/<N>-core-v0.2.0`, **When** sync runs again with
    `--pr` from the same tag, **Then** the branch is reset and pushed with
    force-with-lease and the issue and the pull request are reused, not duplicated.
 3. **Given** a product already synced to `v0.2.0`, **When** sync runs again, **Then** the
@@ -203,7 +207,7 @@ exemption.
 
 ### User Story 5 - The sync pull request is exempt, and nothing else is (Priority: P1)
 
-A pull request from `sync/core-vX.Y.Z` whose diff stays within the sync's files skips
+A pull request from `sync/<N>-core-vX.Y.Z` whose diff stays within the sync's files skips
 `Spec artefacts`, `Review record` and `Catalogue`; `Commit messages` checks it like any other
 pull request (its title and commit carry the sync issue); any other change on a `sync/` head
 is checked like a `feat/` head (ADR-0064).
@@ -217,23 +221,23 @@ with a looser rule a branch name would switch checks off (ADR-0042).
 
 **Acceptance Scenarios**:
 
-1. **Given** head `sync/core-v0.2.0` whose diff from the merge base touches only files listed
+1. **Given** head `sync/<N>-core-v0.2.0` whose diff from the merge base touches only files listed
    in the head's or the base's manifest, the manifest, the lock (naming `v0.2.0`) and Spec Kit
    paths, **Then** the helper reports exempt, and `Spec artefacts`, `Review record` and
    `Catalogue` pass as skipped with the reason, and `Commit messages` passes on
    `chore: #<N> sync ai-factory-core v0.2.0` unchanged.
 2. **Given** the same head with one extra file (for example `src/app.py`), **Then** it is not
    exempt: the three checks run as on a `feat/` head.
-3. **Given** a head `sync/57-x` or `sync/core-abc123`, **Then** it is not exempt (the
+3. **Given** a head `sync/core-v0.2.0` (no issue), `sync/57-x` or `sync/57-core-abc123`, **Then** it is not exempt (the
    ADR-0042 tests stay and keep failing like `feat/`).
-4. **Given** an exempt head whose lock names another version than the branch, **Then** it is
-   not exempt.
+4. **Given** a head `sync/<N>-core-v0.2.0` whose lock names another tag than `v0.2.0`, **Then**
+   it is not exempt.
 
 ### Edge Cases
 
 - A dirty product working tree or a missing `origin/develop`: `--pr` stops before it switches
   branches.
-- An existing remote `sync/core-vX.Y.Z` changed by someone else since the last fetch: the push
+- An existing remote `sync/<N>-core-vX.Y.Z` changed by someone else since the last fetch: the push
   with force-with-lease fails and sync names it.
 - `gh` not authenticated or failing: sync stops after the push and names the failed step; a
   rerun edits or creates the pull request.
@@ -279,7 +283,7 @@ with a looser rule a branch name would switch checks off (ADR-0042).
   reason; `--unreleased` MUST skip the guard, record `tag: null` and refuse `--pr`.
 - **FR-006**: `--pr` MUST create, or reuse by its exact title, the product issue
   `Sync ai-factory-core vX.Y.Z` (type Task when the owner has issue types), create or reset
-  `sync/core-vX.Y.Z` from `origin/develop`, commit `chore: #<N> sync ai-factory-core vX.Y.Z`,
+  `sync/<N>-core-vX.Y.Z` from `origin/develop`, commit `chore: #<N> sync ai-factory-core vX.Y.Z`,
   push with force-with-lease to the product's `origin`
   and create or edit the pull request into `develop` with a body that says `Closes #<N>` and
   lists changed, adopted, removed and conflicting files and the Release link.
@@ -316,7 +320,7 @@ with a looser rule a branch name would switch checks off (ADR-0042).
 ### Measurable Outcomes
 
 - **SC-001**: the acceptance of US-13 passes in `generator/tests/test_product_sync.py`: a
-  pull request on `sync/core-vX.Y.Z`, an empty diff on a repeated sync, an untouched local
+  pull request on `sync/<N>-core-vX.Y.Z`, an empty diff on a repeated sync, an untouched local
   skill, a hand edit failing `--check` and becoming a conflict, a draft or missing Release
   stopping with its name (ADR-0013, ADR-0021 Confirmation).
 - **SC-002**: `scripts/tests` cover the exemption: exempt sync pull request skipped by the
@@ -338,7 +342,7 @@ with a looser rule a branch name would switch checks off (ADR-0042).
 
 | Source | Reference | Used for |
 |---|---|---|
-| Maintainer | feature grilling of #199 and answers to the plan's Q1–Q4, 2026-12-06 | every clarification |
+| Maintainer | feature grilling of #199 and answers to the plan's Q1–Q5, 2026-12-06 | every clarification |
 | #199, #266 | issues (US-13, US-25), roadmap rows in `docs/roadmap.md` | scope and the split |
 | ADR-0005, ADR-0013, ADR-0020, ADR-0021 | `docs/adr/` | sync channel, layers, manifest, `AGENTS.md` block, source revision, protection |
 | ADR-0042, ADR-0019, ADR-0031 | `docs/adr/` | the exemption the sync must bring and the rules it refines |
