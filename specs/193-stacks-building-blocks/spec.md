@@ -188,8 +188,10 @@ fixture product with `ui: web` removes the line and keeps the comments.
   and `af-ui` eval setups, `docs/tech.md`, `AGENTS.md`, CI `Init smoke` and `Template smoke`
   MUST stop using `ui` of the profile and `--ui`.
 - **FR-013**: FR-35 and FR-36 MUST be added to the register (`proposed`); FR-11 and FR-13 become
-  `deprecated (→ FR-35)` and `deprecated (→ FR-36)`; citations of FR-11 and FR-13 in code and
-  CI move to the new IDs.
+  `deprecated (→ FR-35)` and `deprecated (→ FR-36)`; citations of FR-11 and FR-13 in the
+  generator, CI, `docs/` and the roadmap move to the new IDs (the comment in
+  `stacks/react/template/playwright.rules.test.ts` keeps FR-13: a deprecated ID stays
+  resolvable, and the template is outside this change).
 
 ### Key Entities
 
