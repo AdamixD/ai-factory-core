@@ -1,0 +1,1128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AdamixD/ai-factory-core/dashboard/dashboard.schema.json",
+  "title": "dashboard.json, schema 1 (FR-33, FR-34, ADR-0062)",
+  "description": "Written by scripts/factory_dashboard.py; read by the dashboard application. Every object is closed: a new or renamed field changes this file; a breaking change raises `schema`. `status` is the document of scripts/factory_status.py (its own schema 1, skills/af-factory/references/status.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "adrs",
+    "changes",
+    "collisions",
+    "generated",
+    "github",
+    "graph",
+    "items",
+    "merged",
+    "release",
+    "repository",
+    "requirements",
+    "schema",
+    "specs",
+    "stage",
+    "status"
+  ],
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "generated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "branch",
+        "head",
+        "mode"
+      ],
+      "properties": {
+        "at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+        },
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "head": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "local",
+            "snapshot"
+          ]
+        }
+      }
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "name",
+        "url",
+        "visibility"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "core",
+            "product"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "visibility": {
+          "enum": [
+            "public",
+            "private",
+            "internal",
+            null
+          ]
+        }
+      }
+    },
+    "status": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "branch",
+        "feature",
+        "gates",
+        "github",
+        "next",
+        "profile",
+        "requirements",
+        "roadmap",
+        "schema",
+        "sources",
+        "stage",
+        "step"
+      ],
+      "properties": {
+        "schema": {
+          "const": 1
+        }
+      }
+    },
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "current",
+        "done_when",
+        "gate",
+        "reason",
+        "stages"
+      ],
+      "properties": {
+        "current": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "done_when": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "gate": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/requirement"
+      }
+    },
+    "adrs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/adr"
+      }
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/changeRequest"
+      }
+    },
+    "specs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/spec"
+      }
+    },
+    "merged": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/merged"
+      }
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "latest",
+        "since"
+      ],
+      "properties": {
+        "latest": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "date",
+                "sha",
+                "tag"
+              ],
+              "properties": {
+                "date": {
+                  "type": "string"
+                },
+                "sha": {
+                  "type": "string"
+                },
+                "tag": {
+                  "type": "string"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "since": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/change"
+          }
+        }
+      }
+    },
+    "github": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "available",
+        "bugs",
+        "deferred",
+        "pull_requests",
+        "reason",
+        "truncated"
+      ],
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "bugs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/issueRef"
+          }
+        },
+        "deferred": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/issueRef"
+          }
+        },
+        "pull_requests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pullRequest"
+          }
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "collisions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/collision"
+      }
+    },
+    "graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "edges",
+        "nodes"
+      ],
+      "properties": {
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/edge"
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "artefacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plan",
+        "review",
+        "spec",
+        "tasks"
+      ],
+      "properties": {
+        "spec": {
+          "type": "boolean"
+        },
+        "plan": {
+          "type": "boolean"
+        },
+        "tasks": {
+          "type": "boolean"
+        },
+        "review": {
+          "type": "boolean"
+        }
+      }
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "date",
+        "issue",
+        "pull_request",
+        "sha",
+        "subject",
+        "type"
+      ],
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "issue": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "pull_request": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "sha": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "merged": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "date",
+        "files",
+        "issue",
+        "pull_request",
+        "sha",
+        "subject",
+        "type"
+      ],
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "issue": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "pull_request": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "after",
+        "cites",
+        "fr",
+        "horizon",
+        "id",
+        "issue",
+        "kind",
+        "notes",
+        "pull_requests",
+        "state",
+        "title"
+      ],
+      "properties": {
+        "after": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(FR-\\d{2,}|NFR-\\d{2,}|ADR-\\d{4}|CR-\\d{3,}|E[1-9]\\d*|US-\\d{2,}|T-\\d{2,})$"
+          }
+        },
+        "cites": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(FR-\\d{2,}|NFR-\\d{2,}|ADR-\\d{4}|CR-\\d{3,}|E[1-9]\\d*|US-\\d{2,}|T-\\d{2,})$"
+          }
+        },
+        "fr": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(FR-\\d{2,}|NFR-\\d{2,}|ADR-\\d{4}|CR-\\d{3,}|E[1-9]\\d*|US-\\d{2,}|T-\\d{2,})$"
+          }
+        },
+        "horizon": {
+          "enum": [
+            "Now",
+            "Next",
+            "Later",
+            "Done"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^(FR-\\d{2,}|NFR-\\d{2,}|ADR-\\d{4}|CR-\\d{3,}|E[1-9]\\d*|US-\\d{2,}|T-\\d{2,})$"
+        },
+        "issue": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "kind": {
+          "enum": [
+            "epic",
+            "story",
+            "task"
+          ]
+        },
+        "notes": {
+          "type": "string"
+        },
+        "pull_requests": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "state": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "requirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cites",
+        "id",
+        "kind",
+        "phase",
+        "priority",
+        "source",
+        "status",
+        "title"
+      ],
+      "properties": {
+        "cites": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(FR-\\d{2,}|NFR-\\d{2,}|ADR-\\d{4}|CR-\\d{3,}|E[1-9]\\d*|US-\\d{2,}|T-\\d{2,})$"
+          }
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^(FR-\\d{2,}|NFR-\\d{2,}|ADR-\\d{4}|CR-\\d{3,}|E[1-9]\\d*|US-\\d{2,}|T-\\d{2,})$"
+        },
+        "kind": {
+          "enum": [
+            "FR",
+            "NFR"
+          ]
+        },
+        "phase": {
+          "type": "string"
+        },
+        "priority": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "adr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cites",
+        "date",
+        "id",
+        "path",
+        "status",
+        "title"
+      ],
+      "properties": {
+        "cites": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(FR-\\d{2,}|NFR-\\d{2,}|ADR-\\d{4}|CR-\\d{3,}|E[1-9]\\d*|US-\\d{2,}|T-\\d{2,})$"
+          }
+        },
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^(FR-\\d{2,}|NFR-\\d{2,}|ADR-\\d{4}|CR-\\d{3,}|E[1-9]\\d*|US-\\d{2,}|T-\\d{2,})$"
+        },
+        "path": {
+          "type": "string"
+        },
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "changeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cites",
+        "id",
+        "issue",
+        "requirements",
+        "status",
+        "title",
+        "type"
+      ],
+      "properties": {
+        "cites": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(FR-\\d{2,}|NFR-\\d{2,}|ADR-\\d{4}|CR-\\d{3,}|E[1-9]\\d*|US-\\d{2,}|T-\\d{2,})$"
+          }
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^(FR-\\d{2,}|NFR-\\d{2,}|ADR-\\d{4}|CR-\\d{3,}|E[1-9]\\d*|US-\\d{2,}|T-\\d{2,})$"
+        },
+        "issue": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(FR-\\d{2,}|NFR-\\d{2,}|ADR-\\d{4}|CR-\\d{3,}|E[1-9]\\d*|US-\\d{2,}|T-\\d{2,})$"
+          }
+        },
+        "status": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        }
+      }
+    },
+    "round": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "axes",
+        "date",
+        "findings",
+        "number",
+        "sha",
+        "verdict"
+      ],
+      "properties": {
+        "axes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "date": {
+          "type": "string"
+        },
+        "findings": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "P0",
+            "P1",
+            "P2",
+            "P3"
+          ],
+          "properties": {
+            "P0": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "P1": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "P2": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "P3": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artefacts",
+        "cites",
+        "directory",
+        "issue",
+        "pull_request",
+        "review",
+        "tasks",
+        "title"
+      ],
+      "properties": {
+        "artefacts": {
+          "$ref": "#/$defs/artefacts"
+        },
+        "cites": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "directory": {
+          "type": "string"
+        },
+        "issue": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "pull_request": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "review": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/round"
+          }
+        },
+        "tasks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "done",
+            "total"
+          ],
+          "properties": {
+            "done": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "pullRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artefacts",
+        "author",
+        "branch",
+        "checks",
+        "created_at",
+        "draft",
+        "files",
+        "issue",
+        "item",
+        "number",
+        "path",
+        "review",
+        "spec",
+        "specs",
+        "title",
+        "updated_at",
+        "url"
+      ],
+      "properties": {
+        "artefacts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/artefacts"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "author": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "checks": {
+          "enum": [
+            "success",
+            "failure",
+            "pending",
+            "none"
+          ]
+        },
+        "created_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "draft": {
+          "type": "boolean"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "issue": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "item": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "path": {
+          "enum": [
+            "full",
+            "lean"
+          ]
+        },
+        "review": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "gate",
+                "round",
+                "verdict"
+              ],
+              "properties": {
+                "gate": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "round": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                },
+                "verdict": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "spec": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "specs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "title": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "issueRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "number",
+        "title",
+        "url"
+      ],
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "collision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "files",
+        "issue",
+        "item",
+        "kind",
+        "pull_requests",
+        "specs",
+        "union_files"
+      ],
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "issue": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "item": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "conflict",
+            "union",
+            "same-item"
+          ]
+        },
+        "pull_requests": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "specs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "union_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "horizons",
+        "id",
+        "label",
+        "path",
+        "status",
+        "title",
+        "type",
+        "url"
+      ],
+      "properties": {
+        "horizons": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "Now",
+              "Next",
+              "Later",
+              "Done"
+            ]
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "enum": [
+            "requirement",
+            "change",
+            "adr",
+            "item",
+            "spec",
+            "issue",
+            "pull-request",
+            "file"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "source",
+        "target"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "cites",
+            "after",
+            "issue",
+            "pull-request",
+            "file"
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

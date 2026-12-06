@@ -25,7 +25,7 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | US-08 | Per-rule scope of guardrail rules in the generator (ADR-0058) | FR-03 | – | ready | #186 | vault: F1.21 |
 | US-09 | Generated policies index `.factory/policies.md` in products (ADR-0058) | FR-03 | US-08 | planned | #187 | vault: F1.21 |
 | US-07 | CI `Review record` rejects unknown `GR-` IDs in Cites (ADR-0058) | FR-30 | US-09 | planned | #188 | vault: F1.21 |
-| T-03 | `policies/README.md`: guardrails explained for people and agents (ADR-0058) | – | – | ready | #189 | vault: F1.21 |
+| T-03 | `policies/README.md`: guardrails explained for people and agents (ADR-0058) | – | – | done | #189 | vault: F1.21 |
 | US-16 | `af-roadmap` makes an item ready only when its context is in the repository | FR-31 | – | ready | #205 | – |
 | T-05 | Visual baselines current before a review round with the `ui` axis (ADR-0053) | FR-24 | – | ready | #144 | vault: F2.10 |
 | US-10 | Rest of the UI skill set on stack `react`, motion included | FR-20, FR-23 | – | ready | #197 | vault: F2.2 |
@@ -34,7 +34,7 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | T-17 | Decide release versioning: ADR-0060 and CR-006 (FR-32, NFR-08 → NFR-10) | FR-32 | – | done | #218 | grilling of #198 2026-12-05 |
 | US-12 | Release versioning: the version from the commits (git-cliff), `CHANGELOG.md` from a release-prep pull request, the annotated tag with the notes and the GitHub Release with a list of assets, empty until US-17; the root `CHANGELOG.md` on the lean path, NFR-08 deprecated (→ NFR-10) (ADR-0060) | FR-32 | T-17, T-19 | done | #198 | vault: F2.6 |
 | US-13 | Sync pull requests from core tags to products (ADR-0021); a sync to a tag whose Release is still a draft stops and names the unpublished Release (ADR-0060) | FR-07 | US-12 | planned | #199 | vault: F2.3 |
-| US-14 | Dashboard contract `dashboard.json`: a standard-library script with a versioned schema and its test, GitHub reported as unavailable instead of failing, the graph's typed nodes and edges from cited IDs (ADR-0062) | FR-33, FR-34 | T-07 | ready | #200 | scope settled in the grilling of 2026-12-06; split into US-14, US-21 and US-22 in the feature grilling of 2026-12-06; vault: F2.4 |
+| US-14 | Dashboard contract `dashboard.json`: a standard-library script with a versioned schema and its test, GitHub reported as unavailable instead of failing, the graph's typed nodes and edges from cited IDs (ADR-0062) | FR-33, FR-34 | T-07 | in-progress | #200 | scope settled in the grilling of 2026-12-06; split into US-14, US-21 and US-22 in the feature grilling of 2026-12-06; vault: F2.4 |
 | US-21 | Dashboard application on core's design system: overview, plan, work in progress with collisions, registers and my branch; the live local mode `factory dashboard` and the CI snapshot on Pages (ADR-0062) | FR-33 | US-14 | planned | #235 | feature grilling of #200 2026-12-06 |
 | US-22 | Dashboard graph tab: the neighbourhood of a node, filters by type, horizon and status, search, details and the trace view FR → ADR → spec → pull request → files (ADR-0062) | FR-34 | US-21 | planned | #236 | feature grilling of #200 2026-12-06 |
 | US-19 | Delivery metrics on the dashboard: the execution card of an item or pull request, DORA-like aggregates with sample sizes and the AI review metrics (CR-007) | FR-37 | US-21 | planned | #237 | feature grilling of #200 2026-12-06 |

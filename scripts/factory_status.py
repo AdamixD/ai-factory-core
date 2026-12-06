@@ -30,6 +30,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Callable
 
 sys.dont_write_bytecode = True  # never leave __pycache__ in a product's scripts/ci
 sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
@@ -530,7 +531,9 @@ def bugs_step(state: dict) -> list[dict]:
 # --- output ----------------------------------------------------------------
 
 
-def collect(offline: bool) -> dict:
+def collect(offline: bool, github: Callable[[dict, bool], dict] | None = None) -> dict:
+    """The state document. `github` reads the GitHub part (default `read_github`); the dashboard's
+    local mode passes a cached reader so `gh` runs at most once a minute (core ADR-0062)."""
     if not git_ok("rev-parse", "--is-inside-work-tree"):
         raise NotARepository("not a git repository")
     profile = read_profile()
@@ -539,7 +542,7 @@ def collect(offline: bool) -> dict:
     state = {
         "branch": branch,
         "feature": read_feature(branch, context),
-        "github": read_github(branch, offline),
+        "github": (github or read_github)(branch, offline),
         "profile": profile,
         "requirements": read_requirements(),
         "roadmap": roadmap,

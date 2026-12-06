@@ -57,6 +57,8 @@ ai-factory-core/
 │   ├── squash_body.py       squash commit body from the pull request description (FR-30)
 │   ├── factory_status.py    repository state for the router and the dashboard (FR-22, ADR-0033);
 │   │                        managed into products
+│   ├── factory_dashboard.py the dashboard contract `dashboard.json` (FR-33, FR-34, ADR-0062): the repository
+│   │                        state, plan, registers, specs, history, GitHub, collisions and graph
 │   ├── data_model_ddl.py    docs/generated/schema.sql from a product's docs/data-model.md (CI `Data model`,
 │   │                        ADR-0038); managed into products
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
@@ -81,6 +83,7 @@ ai-factory-core/
 │   ├── presets/ai-factory-base/ product constitution template, Sources section in specs
 │   ├── presets/ai-factory-<stack>/  stack sections of the plan and tasks templates (`react`)
 │   └── bundles/ai-factory[-<stack>]/  pinned component sets recorded at install
+├── policies/README.md       guardrails explained for people and agents; not a policy (ADR-0058)
 ├── policies/<domain>/       machine-checkable and security rules: POLICY.md (+ artefacts) (ADR-0016)
 ├── stacks/                  product layers (ADR-0022)
 │   ├── README.md            the stack package contract and the backend contract (ADR-0047)
@@ -114,7 +117,8 @@ ai-factory-core/
 ├── generator/               `factory sync` v0: Claude target (F1.5), `--target` for products;
 │                            `factory init` v0 (`factory_init.py`, F1.6); `stack_smoke.py`
 │                            (template smoke); tests in generator/tests/
-├── dashboard/               status dashboard (planned F2.4)
+└── dashboard/               dashboard v0 (ADR-0062): `dashboard.schema.json` describes the contract written by
+                             `scripts/factory_dashboard.py` (schema 1); the application follows in US-21
 ```
 
 ## Ownership of files
@@ -126,6 +130,7 @@ ai-factory-core/
 | `skills/<name>/` | core maintainers | yes – the source of the skill |
 | `agents/af-<name>.md` | core maintainers | yes – the source of the agent; then run `factory sync` |
 | `policies/<domain>/` | core maintainers | yes – the source of rules; then run `factory sync` |
+| `policies/README.md` | core maintainers | yes – keep it in step with ADR-0016, ADR-0058 and constitution VI |
 | `.claude/skills/af-*`, `.claude/rules/af-*`, `.claude/agents/af-*`, `CLAUDE.md`, `.factory/file-classes.json`, `.factory/capabilities.json` | `factory sync` (`uv run generator/factory_sync.py`) | no – CI `Generated files` fails |
 | `.specify/memory/constitution.md` | core maintainers | yes, through a pull request |
 | `AGENTS.md` | core maintainers (generated part from F2.3) | yes |
