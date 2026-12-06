@@ -386,7 +386,7 @@ a path in no list means the full CI:
 
 | Rule | Where | Change | Skipped |
 |---|---|---|---|
-| 1 | core `ci.yml` | pull request into `develop` touching only `docs/**`, `specs/**`, root `README.md` | `Init smoke`, `Template smoke` |
+| 1 | core `ci.yml` | pull request into `develop` touching only `docs/**`, `specs/**`, root `README.md`, root `CHANGELOG.md` (ADR-0060) | `Init smoke`, `Template smoke` |
 | 2 | core `ci.yml` | only `skills/**`, `policies/**`, `speckit/**`, `agents/**` (and rule 1 paths) | `Template smoke` |
 | 3 | product `react.yml` | pull request into `develop` touching only `docs/**` and `*.md`, not `contracts/**`, `docs/data-model.md`, `docs/generated/**`, `web/**`, `.factory/**` | the work of `Web` |
 | 4 | core `ci.yml`, product `react.yml` | push to `develop` (a merge through the train: the head was tested up to date and green) | `Init smoke`, `Template smoke`; product: the work of `Web` |

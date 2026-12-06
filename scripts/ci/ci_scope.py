@@ -13,6 +13,7 @@ Subcommands, each printing `key=value` lines for $GITHUB_OUTPUT:
   paths --profile core --event E [--target B] [--ref R] [--base REV] [--head REV]
       core CI (.github/workflows/ci.yml): `init` and `template` (run | skip), `reason`
       - rule 1: a pull request into develop that changes only DOCS skips Init and Template smoke
+        (ADR-0060 adds the root CHANGELOG.md)
       - rule 2: one limited to DOCS and INIT_ONLY runs Init smoke and skips Template smoke
       - rule 4: a push to develop (after the merge train) skips both; the full CI runs on the
         nightly schedule, on release pull requests (into main), on main and on workflow_dispatch
@@ -48,7 +49,7 @@ DOCS = (  # rule 1: no Init smoke, no Template smoke
     "docs/**",
     "specs/**",
     "README.md",
-    # TODO(ADR-0060): "CHANGELOG.md" once ADR-0060 adds it to rule 1 and is accepted.
+    "CHANGELOG.md",  # ADR-0060 amends rule 1 (release-prep pull request)
 )
 INIT_ONLY = (  # rule 2: Init smoke, no Template smoke
     "skills/**",
@@ -107,7 +108,8 @@ def decide_core(event: str, target: str, ref: str, paths: list[str]) -> dict[str
         return {**full, "reason": "full CI (no changed paths found)"}
     if all(in_list(p, DOCS) for p in paths):
         return {"init": "skip", "template": "skip",
-                "reason": "ADR-0061 rule 1: the change touches only docs/, specs/ or the root README.md, "
+                "reason": "ADR-0061 rule 1: the change touches only docs/, specs/, the root README.md or "
+                          "CHANGELOG.md (ADR-0060), "
                           "which the generator never reads"}
     if all(in_list(p, DOCS + INIT_ONLY) for p in paths):
         return {"init": "run", "template": "skip",

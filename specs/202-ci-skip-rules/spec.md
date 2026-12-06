@@ -18,7 +18,8 @@ wszystko", #221, PR #222; the six rules: "Tak, wszystkie sześć").
 - Q: Runner? → A: GitHub-hosted runners while the repositories are public; a self-hosted runner
   only when a repository turns private (not in this change).
 - Q: `CHANGELOG.md` in rule 1? → A: Only once ADR-0060 adds it and is accepted (US-12); the list
-  takes it as one line.
+  takes it as one line. ADR-0060 was amended and accepted with it in #225 (2026-12-06), so rule 1
+  lists the root `CHANGELOG.md`.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -34,7 +35,7 @@ for jobs it cannot affect (ADR-0061).
 
 **Acceptance Scenarios**:
 
-1. **Given** a pull request into `develop` touching only rule-1 paths, **When** CI runs, **Then**
+1. **Given** a pull request into `develop` touching only rule-1 paths (`docs/`, `specs/`, root `README.md`, root `CHANGELOG.md`), **When** CI runs, **Then**
    `Init smoke` and `Template smoke` pass in under a minute with a notice naming rule 1, and the
    light checks run as before.
 2. **Given** a pull request limited to `skills/`, `policies/`, `speckit/` or `agents/`, **When**

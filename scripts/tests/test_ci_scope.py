@@ -31,7 +31,7 @@ def product(paths: list[str], event: str = PR, target: str = "develop", ref: str
 class CoreRules(unittest.TestCase):
     def test_rule_1_documentation_skips_both_smokes(self) -> None:
         for paths in (["docs/roadmap.md"], ["docs/adr/ADR-0061-x.md", "docs/requirements/requirements.md"],
-                      ["specs/202-ci-skip-rules/spec.md"], ["README.md"], ["docs/a.md", "specs/x/plan.md", "README.md"]):
+                      ["specs/202-ci-skip-rules/spec.md"], ["README.md"], ["CHANGELOG.md"], ["docs/a.md", "specs/x/plan.md", "README.md"]):
             with self.subTest(paths=paths):
                 self.assertEqual(core(paths), ("skip", "skip"))
         self.assertIn("rule 1", scope.decide_core(PR, "develop", "", ["docs/roadmap.md"])["reason"])
@@ -46,7 +46,7 @@ class CoreRules(unittest.TestCase):
         for paths in (["stacks/react/template/src/main.tsx"], ["stacks/common/managed/ci.yml"], ["generator/factory/init.py"],
                       ["design/DESIGN.md"], [".github/workflows/ci.yml"], ["scripts/ci/ci_scope.py"],
                       [".claude/settings.json"], ["CLAUDE.md"], ["docs/x.md", "scripts/merge-pr.sh"], ["skills/a/SKILL.md", "design/UX.md"],
-                      ["docsx/a.md"], ["README.md.bak"], ["sub/README.md"], []):
+                      ["docsx/a.md"], ["README.md.bak"], ["sub/README.md"], ["docs/x.md", "web/CHANGELOG.md"], []):
             with self.subTest(paths=paths):
                 self.assertEqual(core(paths), ("run", "run"))
 
@@ -102,6 +102,8 @@ class PathLists(unittest.TestCase):
     def test_listed_directories_exist(self) -> None:
         for pattern in scope.DOCS + scope.INIT_ONLY + scope.TEMPLATE:
             with self.subTest(pattern=pattern):
+                if pattern == "CHANGELOG.md":  # written by the first release prep (ADR-0060, US-12)
+                    continue
                 self.assertTrue((ROOT / pattern.removesuffix("/**")).exists(), pattern)
 
     def generator_roots(self) -> set[str]:
