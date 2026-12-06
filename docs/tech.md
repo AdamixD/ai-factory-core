@@ -698,7 +698,8 @@ covers is a requirements change. The lean and full path rule (NFR-10) is unchang
 
 ## Dashboard contract (FR-33, FR-34, ADR-0062)
 `python3 scripts/factory_dashboard.py (--json | --output <file>) [--offline] [--root <dir>]
-[--mode local|snapshot]` (standard library and `gh`) writes `dashboard.json`, schema 1,
+[--mode local|snapshot]` (standard library and `gh`; without `--json` and `--output` it is the
+local mode, below) writes `dashboard.json`, schema 1,
 described by `dashboard/dashboard.schema.json` (JSON Schema 2020-12; every object is closed
 except `status`, whose own format and tests are those of `factory_status.py`, so the schema
 checks only its top-level keys; a breaking change raises `schema`). It holds `status`, the `factory_status.py` document of the

@@ -11,4 +11,4 @@
 - [x] T007 Local mode in `scripts/factory_dashboard.py` and its tests (spec US5, FR-004; plan decision 5)
 - [x] T008 `.github/workflows/dashboard.yml` (spec US6, FR-005; plan decision 6)
 - [x] T009 File class `ui`, `factory sync`, Playwright pin test (spec FR-006; plan decision 7)
-- [x] T010 `docs/tech.md`, `docs/structure.md`, `AGENTS.md`, the baselines runbook, roadmap US-21 in progress (spec FR-007; plan decision 9)
+- [x] T010 `docs/tech.md`, `docs/structure.md`, `AGENTS.md`, the baselines runbook, roadmap US-14 done (merged in #241) and US-21 in progress (spec FR-007; plan decision 9)

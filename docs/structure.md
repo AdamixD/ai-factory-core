@@ -28,6 +28,9 @@ ai-factory-core/
 │   │                        files, sources, data model, init smoke, template smoke,
 │   │                        shell scripts; nightly full run on develop (ADR-0061)
 │   ├── workflows/review.yml review record and the review comment (ADR-0041, ADR-0061 rule 6)
+│   ├── workflows/dashboard.yml  the dashboard (ADR-0062, spec 235): Dashboard app (gates, end-to-end
+│   │                        tests, baselines), Dashboard snapshot (contract-checked build), Dashboard on
+│   │                        Pages (push to develop or main and on demand, public repositories only)
 │   ├── pull_request_template.md  record sections of a lean change (ADR-0019)
 │   ├── PULL_REQUEST_TEMPLATE/release.md  release pull request develop → main, rendered by
 │   │                        `scripts/release.py pr-body` (ADR-0060)
