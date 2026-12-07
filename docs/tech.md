@@ -350,8 +350,9 @@ Run from a core checkout at a release tag against a product clone (steps:
   difference), pushes with force-with-lease and creates or edits the pull request into
   `develop`: `Closes #<N>`, the Release link, the changed, adopted, removed and conflicting
   files, and for a product whose merge base has no exemption helper, the checks that may fail
-  once (`Spec artefacts`, `Review record`, and `Catalogue` when the product has it), which the
-  maintainer overrides once after a local `--check` (ADR-0064).
+  once (`Spec artefacts`, `Review record`, and `Catalogue` when the merge base has
+  `scripts/ci/check_catalogue_changes.py`), which the maintainer overrides once after a local
+  `--check` (ADR-0064; the line depends only on the helper, #268 R4-7).
 - **Output and exit codes**: one line per file `changed|adopted|removed|conflict <path>` and
   `[ok] product sync vX.Y.Z (N change(s), M conflict(s))` or `[FAIL] …`; `--check` prints
   `<path>: differs|mode differs|missing|not regenerated|conflict` (a symlinked managed file is a
@@ -655,6 +656,21 @@ bash cannot import it and product CI runs the last two from the merge base. The 
 `develop` with the subject `<title> (#<pr>)`. Merge commits are skipped (the train's
 branch update creates them). A tool such as npm commitlint was not adopted: one
 regular expression does not justify Node in core.
+
+`scripts/ci/process_rules.py` (standard library, managed) is also the one answer to "a pull
+request of issue N into `develop` is merged (or open)" for the merge train and the router
+(ADR-0065; #275 R3-1, R3-2): `develop_pull_request(issue, state="merged", repo=None,
+timeout=20)` and the command `process_rules.py develop-pr --issue <N> [--state merged|open]
+[--repo OWNER/NAME]` run `gh pr list --base develop --state <state>` (at most 200 pull requests,
+20 s timeout, the current repository without `--repo`) and print `<number>\t<head branch>` of the
+first pull request whose head is a work branch of issue N (any type and slug). Exit `0` found,
+`1` none, `2` a usage error or a `gh` problem (missing, failing, timed out or unexpected output;
+named on stderr). `merge-pr.sh --hotfix` runs the command with `--repo "$repo"`; the router asks
+for `merged` (then `branch.target` is `main`) and else for `open`: an open pull request makes
+step `hotfix-develop` name `af-merge` on it, and a `gh` error is named in the step's `why`.
+Importing the module has side effects: it sets `sys.dont_write_bytecode`, puts its directory on
+`sys.path` and imports `sync_exemption` when that file is present; it reads no file and calls no
+program.
 
 CI `Issue type` (pull requests only, `issues: read`; core and, managed, products) runs
 `scripts/ci/check_issue_type.py --head-branch <head> --repo <owner/name>`: it reads the
