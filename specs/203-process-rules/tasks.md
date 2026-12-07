@@ -53,8 +53,8 @@ Tests first in each phase: write them, see them fail, then implement. Skills are
 **Goal**: `sync/<N>-core-vX.Y.Z` wherever the name appears.
 **Independent test**: `git grep 'sync/core-'` finds only accepted ADRs and specs.
 
-- [ ] T020 [P] [US4] `scripts/tests/test_check_catalogue_changes.py` non-exempt sync head of the decided form; `scripts/tests/test_check_commits.sh` accepts `sync/57-core-v0.2.0` (spec FR-009; plan D8)
-- [ ] T021 [P] [US4] `docs/GLOSSARY.md` row "sync pull request"; `policies/git/POLICY.md` GR-GIT-003 sentence; regenerate `.claude/rules/af-git.md` (spec FR-009; plan D8)
+- [x] T020 [P] [US4] `scripts/tests/test_check_catalogue_changes.py` non-exempt sync head of the decided form; `scripts/tests/test_check_commits.sh` accepts `sync/57-core-v0.2.0` (spec FR-009; plan D8)
+- [x] T021 [P] [US4] `docs/GLOSSARY.md` row "sync pull request"; `policies/git/POLICY.md` GR-GIT-003 sentence; regenerate `.claude/rules/af-git.md` (spec FR-009; plan D8)
 
 ## Phase 7: User Story 5 – the review comment of a pull request into `main` (P2)
 

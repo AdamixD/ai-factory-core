@@ -117,7 +117,7 @@ expect 1 "file directly in specs/" "not in a spec directory"
 
 new_repo; echo b > scripts/x.sh; commit_all
 expect 0 "target main is skipped" "skipped" --target-branch main
-expect 1 "sync/ head is checked (issue #96)" "need a new spec directory" --head-branch sync/core-1.2.0
+expect 1 "sync/ head is checked (issue #96)" "need a new spec directory" --head-branch sync/12-core-v1.2.0
 expect 2 "unknown base revision" "" --head no-such-revision
 
 # Sync pull request from core (ADR-0064): exempt only on sync/<issue>-core-vX.Y.Z with the
