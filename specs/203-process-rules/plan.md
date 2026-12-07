@@ -1,0 +1,247 @@
+# Implementation Plan: One source of process rules, hotfix through the merge train, sync branch name
+
+**Branch**: `feat/203-process-rules` | **Date**: 2026-12-07 | **Spec**: [spec.md](spec.md)
+
+## Summary
+
+A standard-library module `scripts/ci/process_rules.py` becomes the one definition of the
+process rules; the checks, the review summary and the router import it, and tests pin the
+three copies that must stay outside it (the catalogue check, the sync exemption helper, the
+bash branch script). A new CI check compares the issue's type with the branch type. The merge
+train gets `--hotfix` for a hotfix's second pull request into `main`; the router and the
+process skills lead there. The sync branch name `sync/<N>-core-vX.Y.Z` (ADR-0064) replaces the
+old one where it survives. The review comment names a hotfix into `main`. ADR-0065
+(`proposed`) records the hotfix route and the review comment of a pull request into `main`.
+
+## Technical Context
+
+Python 3 standard library for scripts and `unittest` tests in `scripts/tests/` (CI `Sources`
+runs `python3 -m unittest discover -s scripts/tests`); bash with a fake `gh` for the merge
+train (CI `Shell scripts` lists each test). GitHub Actions workflows pinned by SHA as today.
+Skills are edited in `skills/` and policies in `policies/`; `uv run generator/factory_sync.py`
+regenerates `.claude/skills/af-*` and `.claude/rules/af-git.md` (CI `Generated files`). The
+Spec Kit extension is edited in `speckit/extensions/ai-factory/` and reinstalled into
+`.specify/extensions/ai-factory/` (`docs/tech.md`, "Work branches"; drift test). No unknowns
+remain.
+
+## Constitution Check
+
+| Principle | Result |
+|---|---|
+| I. Spec Kit path | Pass – full path, this spec |
+| II. `docs/` living state | Pass – `docs/tech.md`, `docs/structure.md`, `docs/GLOSSARY.md`, ADR index in this pull request |
+| III. Stable IDs | Pass – new ADR-0065; no FR change; GR-GIT-003 keeps its ID |
+| IV. No fork of Spec Kit | Pass – only core's own extension script |
+| V. One source, two agents | Pass – skills edited in `skills/`, regenerated |
+| VI. Guardrails are checks | Pass – issue type and hotfix route become checks; drift tests for copies |
+| VII. Decisions recorded | Pass – ADR-0065 (`proposed`); ADR-0006 and ADR-0041 bodies untouched |
+| VIII. English, attributed | Pass |
+
+Post-design re-check: unchanged; D5's re-created branch is a decision of the new ADR, not a
+silent change.
+
+## Project Structure
+
+```text
+specs/203-process-rules/                       spec.md, plan.md, tasks.md
+scripts/ci/process_rules.py                    new: the rules (D1)
+scripts/ci/check_issue_type.py                 new: issue type vs branch type (D3)
+scripts/ci/check_spec_artifacts.py             imports the module
+scripts/ci/check_review_record.py              imports the module
+scripts/ci/review_summary.py                   imports the module; hotfix line (D6)
+scripts/ci/check_commits.py                    branch rules from the module
+scripts/ci/check_catalogue_changes.py          standalone; docstring names the exception
+scripts/ci/sync_exemption.py                   standalone SYNC_BRANCH; docstring names the exception
+scripts/factory_status.py                      imports the module; branch.target; hotfix steps (D4)
+scripts/merge-pr.sh                            --hotfix (D5)
+speckit/extensions/ai-factory/scripts/bash/create-feature-branch.sh   comment points to the module
+.specify/extensions/ai-factory/                reinstalled copy
+.github/workflows/ci.yml, review.yml           Issue type job; --head-branch for the summary
+stacks/common/managed/ci.yml, review.yml, stack.yaml   the same for products; module copied
+policies/git/POLICY.md                         GR-GIT-003 names the sync form
+skills/af-pr, af-code-review, af-merge, af-triage, af-factory   (+ regenerated .claude/ copies)
+.specify/memory/constitution.md                Branching and Delivery: the hotfix route
+docs/GLOSSARY.md, docs/tech.md, docs/structure.md
+docs/adr/ADR-0065-….md, docs/adr/README.md     new ADR (D7)
+specs/001-merge-train/contracts/merge-pr-cli.md is history (constitution II): not edited; docs/tech.md carries the option
+scripts/tests/test_process_rules.py            new
+scripts/tests/test_check_issue_type.py         new
+scripts/tests/test_merge_pr_hotfix.sh          new
+scripts/tests/test_factory_status.py, test_review_summary.py, test_check_catalogue_changes.py,
+test_check_commits.sh, test_create_feature_branch.sh, test_sync_exemption.py   extended
+```
+
+## Design
+
+### D1. `scripts/ci/process_rules.py`
+
+Standard library only, no side effects at import, `sys.dont_write_bytecode` as its importers.
+Public names:
+
+| Name | Value / behaviour |
+|---|---|
+| `INTEGRATION`, `PRODUCTION` | `"develop"`, `"main"` |
+| `RELEASE_HEAD` | `"develop"` (head of the release pull request into `main`) |
+| `BRANCH_TYPES` | `("feat", "fix", "chore", "docs", "refactor", "spike", "hotfix", "sync")` |
+| `CREATED_TYPES` | `BRANCH_TYPES` without `sync` (made by `create-feature-branch.sh`; sync branches come from product sync) |
+| `SEGMENT`, `BRANCH` | `SEGMENT` of `check_commits.py` moved here; `BRANCH = ^(<types>)/([1-9][0-9]*)-(SEGMENT(-SEGMENT)*)$` with groups type, issue, slug |
+| `SYNC_BRANCH` | `^sync/([1-9][0-9]*)-core-v(\d+\.\d+\.\d+)$` (ADR-0064) |
+| `parse_branch(name)` | `(type, issue)` or `None` |
+| `branch_base(type)` | the branch it is made from: `main` for `hotfix`, else `develop` |
+| `ALLOWED_TYPES` | moved from `factory_status.py` unchanged |
+| `existing_spec_dirs(rev)`, `new_spec_dirs(changed, existing)` | `specs/<name>` directories of the changed paths (a path with at least `specs/<name>/<file>`) not on the merge base; `classify` and `check_review_record.new_spec_dirs` call it |
+| `skip_reason(base, head, target, head_branch)` | `"target <t>"` when `target != INTEGRATION`; `"sync pull request from core, ADR-0064"` when `sync_exemption` is importable and finds the pull request exempt; else `None` |
+
+The `sync_exemption` import with its `ImportError` fallback moves into this module; the
+three importers drop theirs. `check_spec_artifacts.py`, `check_review_record.py` and
+`review_summary.py` print the reason with their own prefix, so their output does not change.
+
+Decision on `sync_exemption.py`: it keeps its own `SYNC_BRANCH`. Product CI copies it from
+the merge base into a directory next to checks copied from the head; importing the module from
+there would read the head's module (the pull request could change the rule for itself) or
+fail when the merge base predates the module. `test_process_rules.py` asserts
+`sync_exemption.SYNC_BRANCH.pattern == process_rules.SYNC_BRANCH.pattern`. The module does not
+import `SYNC_BRANCH` from the helper either: the helper may be absent.
+
+`check_catalogue_changes.py` keeps `RELEASE_HEAD`, `SYNC_TARGET` and its own predicate
+(release `develop` → `main` skipped; a hotfix into `main` checked; exempt sync into `develop`
+skipped). The test asserts `RELEASE_HEAD == process_rules.RELEASE_HEAD` and `SYNC_TARGET ==
+process_rules.INTEGRATION`, and runs both predicates on a table of (target, head) pairs. Its
+docstring names the exception (product CI runs it from the merge base, ADR-0064).
+
+Product CI (`stacks/common/managed/ci.yml` job `Spec artefacts`, `review.yml` jobs `Review
+record` and `Review summary`) copies `scripts/ci/process_rules.py` from the checkout next to the
+check it already copies from the checkout; `sync_exemption.py` still comes from the merge base.
+`stacks/common/stack.yaml` manages `process_rules.py` and `check_issue_type.py`.
+
+### D2. Consumers
+
+- `check_commits.py`: `BRANCH_TYPES`, `SEGMENT`, `BRANCH`, `RELEASE_HEAD` from the module;
+  `TYPES` (commit types) stays (not a branch rule). Messages unchanged.
+- `check_spec_artifacts.py`, `check_review_record.py`: `CHECKED_TARGET` becomes
+  `process_rules.INTEGRATION`; the skip goes through `skip_reason`; spec directories through
+  `new_spec_dirs`.
+- `factory_status.py`: `BRANCH`, `ALLOWED_TYPES`, `branch_base` from the module; a sync branch
+  is recognised by `process_rules.BRANCH` (type `sync`), so `chore/204-release-v0.2.0` and
+  `sync/57-core-v0.2.0` are work branches. `sync_exemption` is no longer imported by the
+  router.
+- `create-feature-branch.sh`: keeps `TYPES` (bash cannot import Python); its comment names the
+  module. `test_process_rules.py` reads the script and asserts `TYPES` equals `CREATED_TYPES`
+  and that the `hotfix` → `main` line matches `branch_base`.
+
+### D3. `scripts/ci/check_issue_type.py`
+
+```text
+check_issue_type.py --head-branch NAME [--repo OWNER/NAME]
+```
+- Head `develop` (release) or a name `parse_branch` rejects: prints "not applicable", exit 0
+  (`Commit messages` owns the name).
+- Otherwise `gh api repos/<repo>/issues/<N> --jq '.type.name // ""'` (`GH_TOKEN` from the
+  job). Non-zero exit, timeout or unparsable output: exit 1 naming the error (the check fails,
+  maintainer decision). Empty type: exit 0, "issue #N has no type (ADR-0043)". A type in
+  `ALLOWED_TYPES[type]`: exit 0. Else exit 1 with the router's wording of
+  `issue-type-mismatch` (issue, type, allowed types, `gh issue edit N --type …`).
+- Exit 2 on usage errors. Tests inject a fake `gh` on `PATH`.
+- CI: new job `Issue type` in `.github/workflows/ci.yml` and `stacks/common/managed/ci.yml`,
+  `if: github.event_name == 'pull_request'`, job permissions `contents: read`, `issues: read`,
+  head ref through `env`, `GH_TOKEN: ${{ github.token }}`, `--repo ${{ github.repository }}`
+  through `env`. The router's gate keeps its id and wording.
+
+### D4. Router (`factory_status.py`, `af-factory`)
+
+- `branch.base` stays the branch the work is made from (`main` for `hotfix`), used for the
+  merge base and the path.
+- New `branch.target`: the base of the branch's next or open pull request. `develop` for every
+  merged type; `null` for `spike`; for `hotfix`: `main` when GitHub shows a merged pull request
+  from this head into `develop` (`gh pr list --head <name> --base develop --state merged
+  --limit 1`), else `develop` (also offline). Additive key; schema stays 1.
+- `github.pull_request` gains `base`. For a `hotfix/` branch whose latest pull request is the
+  merged one into `develop` and with no pull request into `main` yet, step `hotfix-main`:
+  next `af-pr` ("re-create the branch on main and open the pull request into main") and
+  `af-merge` ("`--hotfix`"). After the merge into `main`, step `done`.
+- `references/status.md`: `target`, `pull_request.base`, step `hotfix-main`.
+  `references/paths.md` row hotfix: the route of D5.
+
+### D5. Merge train `--hotfix`
+
+```text
+scripts/merge-pr.sh <pr> [--release | --hotfix] [--dry-run] [--yes] [--max-rounds N]
+```
+Validation, before step 2:
+1. `--release` with `--hotfix`: usage error (64).
+2. head matches `^hotfix/([1-9][0-9]*)-` and base is `main`, else exit 1.
+3. title matches `^fix(\([a-z0-9][a-z0-9-]*\))?!?: #<N> \S` with the head's `N`, else exit 1.
+4. `gh pr list --head <head> --base develop --state merged --json number --limit 1` is
+   non-empty, else exit 1 ("merge the hotfix into develop first (ADR-0006)").
+5. In the local clone (the train already needs one, with the remote that points at the
+   repository): `git fetch <remote> main develop <head>`; when
+   `git rev-list <head_sha> ^<remote>/main` and `git rev-list <remote>/develop ^<remote>/main`
+   share a commit, refuse with exit 1 ("re-create hotfix/<N>-<slug> from main with the
+   hotfix's own commits (ADR-0065)").
+Then as a pull request into `develop`: local update with `main` (`update-pr-branch.sh`),
+checks, squash, squash body from the description and trailers. The `Core sync` rule
+(ADR-0064) does not apply (into `main`). Without an option, a pull request into `main` is
+refused naming `--release` (develop → main) and `--hotfix` (hotfix/<N>-<slug> → main). The
+usage text and `docs/tech.md` describe it; the contract file of spec 001 is history and is not
+edited.
+
+The second pull request's branch (`af-pr`): `git fetch origin main develop`; the hotfix's own
+commits are the non-merge commits of the merged develop pull request that `develop` and `main`
+lack (`git rev-list --reverse --no-merges <old head> ^origin/main ^origin/develop`, the old
+head from `refs/pull/<develop pr>/head`); `git switch -C hotfix/<N>-<slug> origin/main`, cherry-pick them, push
+(never a force push, `af-pr` rule; when the remote branch still exists because "delete
+branch on merge" is off, stop and ask the maintainer to delete it), open the pull request into `main` titled `fix: #N …`, body `Refs #N` plus the develop
+pull request's number. Its CI: `Spec artefacts`, `Review record` skip (target `main`),
+`Catalogue` checks (hotfix into `main`), `Issue type` checks.
+
+### D6. Review summary (#231 R2-2)
+
+`render`: target `main` and `head_branch` starting `hotfix/` → `HOTFIX_LINE` "Hotfix pull
+request into main: no review round; the change was reviewed in its pull request into
+develop."; any other head into `main` keeps `RELEASE_LINE` byte for byte. Core's `review.yml`
+passes `--head-branch "$HEAD_REF"` (the managed one already does). Docstring updated.
+
+### D7. ADR-0065
+
+Title: "A hotfix reaches main through the merge train after its pull request into develop, and
+a pull request into main gets no gate line". `supersedes:` empty (the
+repository marks partial changes in the text, as ADR-0034 does for ADR-0006): "Replaces in
+ADR-0041 ('Review comment') the item 'the result of Review record' for pull requests into
+`main`; the rest of ADR-0041 stands. Refines ADR-0006 (how the hotfix's second pull request is
+made and merged) and ADR-0002 (the train merges into `main` a release or a hotfix)." Options:
+(1) develop first, second pull request from the re-created branch through `--hotfix` (chosen);
+(2) the same branch as it is (carries develop into main, GR-GIT-005); (3) `main` first, then a
+back-merge into `develop` (changes ADR-0006's order; rejected by the maintainer); (4) exempt
+hotfix heads from GR-GIT-005 (weakens a MUST). Confirmation: `test_merge_pr_hotfix.sh`,
+`test_review_summary.py`, and ADR-0006's confirmation at the first real hotfix. Known limit: a
+second hotfix before the next release (spec Edge Cases). Index row `proposed`;
+`check_doc_ids.py` passes.
+
+### D8. Sync name and wording
+
+- `docs/GLOSSARY.md:13` → `sync/<N>-core-vX.Y.Z` (ADR-0064).
+- GR-GIT-003: one sentence "a sync branch is `sync/<issue>-core-vX.Y.Z` (core ADR-0064)"; its
+  example list unchanged; regenerate `.claude/rules/af-git.md`.
+- `check_commits.py` docstring names the sync form; `test_check_commits.sh` accepts
+  `sync/57-core-v0.2.0`.
+- `test_check_catalogue_changes.py::test_sync_branch_is_checked` uses `sync/12-core-v0.2.0`
+  without a sync commit (not exempt: no lock), so it still tests "a name alone exempts nothing".
+- Constitution "Branching and Delivery": "Hotfixes branch from `main`, land in `develop` first,
+  then in `main` through the merge train's `--hotfix` (core ADR-0065)." PATCH version bump and
+  Sync Impact Report line.
+- `af-pr`: base from `factory_status --json` (`branch.target`, or the open pull request's
+  base); the hotfix's second pull request (D5); title `fix: #N …`. `af-code-review`: base = the
+  pull request's base, else `branch.target`. `af-merge`: `--hotfix` beside `--release`.
+  `af-triage` and `references/defect-spec.md`: two pull requests, the second through
+  `--hotfix` (ADR-0065). `af-triage/evals/evals.json` expectation keeps ADR-0006 and adds
+  `--hotfix`.
+- `docs/tech.md` (merge train, Commit messages, Spec artefacts, Review comment),
+  `docs/structure.md` (new files).
+
+## Risks and checks
+
+- Two hotfixes between releases (spec Edge Cases): not solved here; ADR-0065 lists it.
+- `gh pr list --base` and `.type.name` behave as documented (checked 2026-12-07); the fake
+  `gh` in tests follows that shape.
+- Generator tests that list managed files: run `uv run --with pytest pytest generator/tests -q`
+  after `stack.yaml` changes; a failure there is reported, not fixed (generator out of scope).
