@@ -95,6 +95,11 @@ elif args[0] == "api" and args[-3].endswith("/assets"):
     tag = by_id(args[-3].split("/")[-2])
     for name, digest in state["releases"][tag]["assets"].items():
         print(f"{name}\t{digest}")
+elif args[:2] == ["pr", "view"]:
+    pr = os.environ.get("FAKE_GH_PR")
+    if pr is None:
+        print("pull request not found", file=sys.stderr); sys.exit(1)
+    print(pr)
 elif args[:2] == ["release", "edit"]:
     tag, rel = args[2], state["releases"].get(args[2])
     if rel is None:
@@ -324,6 +329,7 @@ class PublishCase(ReleaseCase):
     """A merged release pull request for v0.2.0 on main, its section on main."""
 
     NOTES = "### Added\n\n- New skill (#7, #8)\n\n### Fixed\n\n- A bug (#9, #10)"
+    MERGE_SUBJECT = "chore(release): #204 v0.2.0 (#232)"
 
     def setUp(self) -> None:
         super().setUp()
@@ -331,7 +337,7 @@ class PublishCase(ReleaseCase):
             CHANGELOG_010, f"## [0.2.0] - 2026-12-10\n\n{self.NOTES}\n",
             "[0.2.0]: https://github.com/example/repo/compare/v0.1.0...v0.2.0"))
         self.repo.git("commit", "-q", "-am", "chore(release): #204 v0.2.0 (#231)")
-        self.repo.release_merge("chore(release): #204 v0.2.0 (#232)")
+        self.repo.release_merge(self.MERGE_SUBJECT)
         self.repo.push()
         self.target = self.repo.git("rev-parse", "main")
         self.repo.git("switch", "-q", "develop")
@@ -514,6 +520,53 @@ class BodyAndNotes(PublishCase):
         result = self.run_release("notes", "--version", "0.1.0", "--repo", "example/repo")
         self.assertEqual(result.returncode, 1)
         self.assertEqual(self.releases()["v0.1.0"]["notes"], "by hand\n")
+
+
+class PublishAfterDefaultMerge(PublishCase):
+    """#290: a release pull request merged with GitHub's default merge subject is accepted only when it is one."""
+
+    MERGE_SUBJECT = "Merge pull request #232 from example/develop"
+
+    def pr(self, **fields: str) -> str:
+        pr = {"title": "chore(release): #204 v0.2.0", "baseRefName": "main", "headRefName": "develop",
+              "state": "MERGED", "mergeCommit": {"oid": self.target}}
+        pr.update(fields)
+        return json.dumps(pr)
+
+    def test_default_subject_of_the_release_pull_request_is_accepted(self) -> None:
+        result = self.publish("--yes", FAKE_GH_PR=self.pr())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.repo.git("rev-parse", "v0.2.0^{commit}"), self.target)
+        self.assertFalse(self.releases()["v0.2.0"]["draft"])
+        self.assertIn("pr view 232 --repo example/repo", self.gh_calls())
+
+    def test_default_subject_of_another_pull_request_is_refused(self) -> None:
+        for fields in ({"title": "feat: #7 something else"}, {"title": "chore(release): #204 v0.3.0"},
+                       {"baseRefName": "develop"}, {"state": "OPEN"}, {"mergeCommit": {"oid": "0" * 40}}):
+            with self.subTest(fields=fields):
+                result = self.publish("--yes", FAKE_GH_PR=self.pr(**fields))
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("is not the merge commit of the release pull request", result.stderr)
+                self.assert_nothing_created()
+
+    def test_unreadable_pull_request_is_refused(self) -> None:
+        result = self.publish("--yes")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("gh pr view 232 failed", result.stderr)
+        self.assert_nothing_created()
+
+
+class PublishAfterUnrelatedMerge(PublishCase):
+    """An unrelated merge on main is refused without asking GitHub."""
+
+    MERGE_SUBJECT = "Merge branch 'develop'"
+
+    def test_unrelated_subject_is_refused(self) -> None:
+        result = self.publish("--yes")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("is not the merge commit of the release pull request", result.stderr)
+        self.assertNotIn("pr view", self.gh_calls())
+        self.assert_nothing_created()
 
 
 @unittest.skipUnless(IN_CI or (HAVE_UV and subprocess.run(["git", "rev-parse", "-q", "--verify", "refs/tags/v0.1.0"],

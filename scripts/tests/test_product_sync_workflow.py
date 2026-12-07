@@ -105,9 +105,9 @@ class ProductSyncWorkflow(unittest.TestCase):
         self.assertIn("matrix: ${{ fromJSON(needs.preflight.outputs.matrix) }}", self.sync_job)
         token = next(s for s in self.sync if APP_TOKEN in s)
         self.assertIn("repositories: ${{ matrix.name }}", token)
-        for permission in ("contents", "pull-requests", "issues"):
+        for permission in ("contents", "pull-requests", "issues", "workflows"):
             self.assertIn(f"permission-{permission}: write", token)
-        self.assertEqual(len(re.findall(r"permission-[a-z-]+:", token)), 3)
+        self.assertEqual(len(re.findall(r"permission-[a-z-]+:", token)), 4)
 
     def test_core_is_the_tag_without_credentials(self) -> None:
         core = self.step(self.sync, "Core at the release tag")

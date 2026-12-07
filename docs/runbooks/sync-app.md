@@ -14,7 +14,9 @@ checked 2026-12-06). Settings → Developer settings → GitHub Apps → New Git
 - Name `ai-factory-sync`; homepage: the core repository; webhook off.
 - Repository permissions: **Contents** read and write, **Pull requests** read and write,
   **Issues** read and write (each sync creates or reuses the product's sync issue,
-  ADR-0064), **Metadata** read. No other permission.
+  ADR-0064), **Workflows** read and write (a sync that changes a file in the product's
+  `.github/workflows/` is pushed only with it; the first sync of `v0.2.0` failed without
+  it, #290), **Metadata** read. No other permission.
 - Where can it be installed: only on this account.
 
 Then generate one private key (a `.pem` file) and note the **Client ID**.
@@ -32,7 +34,7 @@ In `AdamixD/ai-factory-core` → Settings → Secrets and variables → Actions:
 
 The workflow uses the key only in its two token steps (`actions/create-github-app-token`):
 one for the installation's repository list (metadata read) and one per product, scoped to that
-repository with contents, pull requests and issues write. Commits are authored by the App's
+repository with contents, pull requests, issues and workflows write. Commits are authored by the App's
 bot user (`<slug>[bot]`).
 
 ## 4. Add a product
@@ -55,6 +57,6 @@ A listed repository without the installation fails the whole run in its prefligh
 | Message | Cause | What to do |
 |---|---|---|
 | the App is not installed on `<repo>` (preflight) | the installation lacks a listed product | install the App there, or remove the entry |
-| token step: permission not granted (`issues`, `contents`, `pull_requests`) | the App or its installation lacks a permission of section 1 | add it on the App and accept it on the installation |
+| token step: permission not granted (`issues`, `contents`, `pull_requests`, `workflows`) | the App or its installation lacks a permission of section 1 | add it on the App and accept it on the installation |
 | token step: bad credentials or missing key | `SYNC_APP_CLIENT_ID` or `SYNC_APP_PRIVATE_KEY` is wrong or empty | correct the variable or secret (section 3) |
 | sync refused: no GitHub Release | the Release is not published yet | publish it (`docs/runbooks/release.md`); `Product sync` then runs by itself |
