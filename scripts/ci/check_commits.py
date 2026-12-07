@@ -12,8 +12,9 @@ from the commit.
 
 `--head-branch` checks the pull request branch (GR-GIT-003): `<type>/<issue>-<slug>`
 with a branch type, the issue number not padded and a lowercase kebab-case slug in
-which a version keeps its dots (`chore/204-release-v0.2.0`). `develop` is accepted as
-the head of the release pull request into `main`.
+which a version keeps its dots (`chore/204-release-v0.2.0`); a sync branch from core is
+`sync/<issue>-core-vX.Y.Z` (core ADR-0064). `develop` is accepted as the head of the release
+pull request into `main`. The branch rules come from scripts/ci/process_rules.py.
 
 Usage: check_commits.py [--title TEXT] [--range BASE..HEAD] [--head-branch NAME]
 Exit code 0 = ok, 1 = problems found, 2 = usage or git error. Standard library only.
@@ -25,14 +26,14 @@ import argparse
 import re
 import subprocess
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from process_rules import BRANCH, BRANCH_TYPES, RELEASE_HEAD  # noqa: E402
 
 TYPES = ("build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test")
 SUBJECT = re.compile(rf"^(?:{'|'.join(TYPES)})(?:\([a-z0-9][a-z0-9-]*\))?!?: #[1-9][0-9]* \S")
 EXAMPLE = "feat: #12 add router"
-BRANCH_TYPES = ("feat", "fix", "chore", "docs", "refactor", "spike", "hotfix", "sync")
-SEGMENT = r"(?:[a-z0-9]+|v?[0-9]+(?:\.[0-9]+)+)"  # a kebab-case word, or a version that keeps its dots
-BRANCH = re.compile(rf"^(?:{'|'.join(BRANCH_TYPES)})/[1-9][0-9]*-{SEGMENT}(?:-{SEGMENT})*$")
-RELEASE_HEAD = "develop"
 
 
 def check_subject(subject: str) -> str | None:

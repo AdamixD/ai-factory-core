@@ -11,7 +11,8 @@ skipped. A sync pull request from core is skipped when scripts/ci/sync_exemption
 finds it exempt (branch sync/<issue>-core-vX.Y.Z, the lock's tag, only files owned by sync;
 ADR-0064; the required job `Core sync` checks their content; product CI puts the merge
 base's helper next to this script, and without one nothing is exempt); any other sync/ head
-is checked like any other (core ADR-0042).
+is checked like any other (core ADR-0042). The skip and the new spec directories are the
+rules of scripts/ci/process_rules.py (core ADR-0065).
 
 Changed paths come from `git diff --name-only --no-renames <merge base> <head>`,
 so a rename counts at its old and its new path.
@@ -30,15 +31,12 @@ from pathlib import Path
 from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-try:
-    import sync_exemption  # noqa: E402
-except ImportError:  # no helper next to this copy (the merge base has none, ADR-0064): nothing is exempt
-    sync_exemption = None
+import process_rules  # noqa: E402
 
 REQUIRED = ("spec.md", "plan.md", "tasks.md")
 LEAN_PREFIX = "docs/"
 LEAN_FILES = frozenset({"CHANGELOG.md"})  # root only (NFR-10, ADR-0060)
-CHECKED_TARGET = "develop"
+CHECKED_TARGET = process_rules.INTEGRATION
 MAX_LISTED = 10
 PREFIX = "Spec artefacts:"
 SOURCES_HEADING = re.compile(r"^## Sources(\s+\*\(mandatory\)\*)?\s*$")
@@ -78,9 +76,7 @@ def sources_problem(text: str) -> str | None:
     return "the Sources section is empty or still the template placeholder (add a row or 'None – <reason>')"
 
 
-def existing_spec_dirs(rev: str) -> set[str]:
-    """Spec directories `specs/<name>` on a revision (the merge base): immutable for the branch."""
-    return set(git("ls-tree", "-d", "--name-only", rev, "specs/").splitlines())
+existing_spec_dirs = process_rules.existing_spec_dirs  # the merge base's specs/<name>: immutable for the branch
 
 
 def classify(changed: list[str], existing: set[str]) -> tuple[list[str], set[str], list[str]]:
@@ -95,7 +91,7 @@ def classify(changed: list[str], existing: set[str]) -> tuple[list[str], set[str
     """
     problems: list[str] = []
     outside: list[str] = []
-    new_dirs: set[str] = set()
+    new_dirs = process_rules.new_spec_dirs(changed, existing)
     for path in changed:
         if path.startswith(LEAN_PREFIX) or path in LEAN_FILES:
             continue
@@ -106,11 +102,8 @@ def classify(changed: list[str], existing: set[str]) -> tuple[list[str], set[str
         if len(parts) < 3:
             problems.append(f"{path}: not in a spec directory specs/<name>/")
             continue
-        directory = "/".join(parts[:2])
-        if directory in existing:
+        if "/".join(parts[:2]) in existing:
             problems.append(f"{path}: spec directory exists on the base; specs are immutable (constitution II)")
-        else:
-            new_dirs.add(directory)
     return outside, new_dirs, problems
 
 
@@ -164,13 +157,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--head-branch", default="", help="pull request branch")
     args = parser.parse_args(argv)
 
-    if args.target_branch != CHECKED_TARGET:
-        print(f"{PREFIX} skipped (target {args.target_branch})")
-        return 0
-
     try:
-        if sync_exemption and sync_exemption.exemption(args.base, args.head, args.head_branch)[0]:
-            print(f"{PREFIX} skipped (sync pull request from core, ADR-0064)")
+        reason = process_rules.skip_reason(args.base, args.head, args.target_branch, args.head_branch)
+        if reason:
+            print(f"{PREFIX} skipped ({reason})")
             return 0
         problems, summary = check(args.base, args.head)
     except subprocess.CalledProcessError as exc:

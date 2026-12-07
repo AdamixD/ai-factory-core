@@ -11,21 +11,21 @@ Tests first in each phase: write them, see them fail, then implement. Skills are
 
 ## Phase 2: Foundational – the module (blocks every story)
 
-- [ ] T002 Tests first: `scripts/tests/test_process_rules.py` – `BRANCH` accepts `chore/204-release-v0.2.0`, `sync/57-core-v0.2.0`, rejects padded issues, upper case, unknown types; `parse_branch`; `branch_base`; `SYNC_BRANCH`; `new_spec_dirs` (new, existing, `specs/x` without a file); `skip_reason` (target `main`, exempt sync, none, no `sync_exemption` importable) (spec FR-001; plan D1)
-- [ ] T003 `scripts/ci/process_rules.py` per plan D1 (spec FR-001)
+- [x] T002 Tests first: `scripts/tests/test_process_rules.py` – `BRANCH` accepts `chore/204-release-v0.2.0`, `sync/57-core-v0.2.0`, rejects padded issues, upper case, unknown types; `parse_branch`; `branch_base`; `SYNC_BRANCH`; `new_spec_dirs` (new, existing, `specs/x` without a file); `skip_reason` (target `main`, exempt sync, none, no `sync_exemption` importable) (spec FR-001; plan D1)
+- [x] T003 `scripts/ci/process_rules.py` per plan D1 (spec FR-001)
 
 ## Phase 3: User Story 1 – one source of process rules (P1)
 
 **Goal**: every consumer imports the module; the three standalone copies are pinned by tests.
 **Independent test**: existing check and router tests pass unchanged; the drift tests of T004 fail on a changed copy.
 
-- [ ] T004 [US1] Tests first in `scripts/tests/test_process_rules.py`: `sync_exemption.SYNC_BRANCH` equals the module's; `check_catalogue_changes` `RELEASE_HEAD`/`SYNC_TARGET` and its skip on a (target, head) table agree with the module; `create-feature-branch.sh` `TYPES` equals `CREATED_TYPES` and its hotfix base equals `branch_base("hotfix")` (spec FR-003, FR-004; plan D1, D2)
-- [ ] T005 [US1] Tests first: `scripts/tests/test_factory_status.py` – `chore/204-release-v0.2.0` is a work branch of type `chore`, issue 204; `sync/57-core-v0.2.0` type `sync` (spec US1 scenarios 1–2)
-- [ ] T006 [P] [US1] `scripts/ci/check_commits.py`: branch rules from the module; docstring names the sync form (plan D2, D8)
-- [ ] T007 [P] [US1] `scripts/ci/check_spec_artifacts.py` and `scripts/ci/check_review_record.py`: `INTEGRATION`, `skip_reason`, `new_spec_dirs` from the module; output unchanged; `scripts/ci/review_summary.py` takes the target and the skip from the module instead of `record.CHECKED_TARGET` and its own `sync_exemption` import (plan D1, D2)
-- [ ] T008 [US1] `scripts/factory_status.py`: `BRANCH`, `ALLOWED_TYPES`, `branch_base` from the module; no `sync_exemption` import (plan D2)
-- [ ] T009 [P] [US1] Docstrings of `scripts/ci/check_catalogue_changes.py` and `scripts/ci/sync_exemption.py` name why each stays standalone; comment in `speckit/extensions/ai-factory/scripts/bash/create-feature-branch.sh` names the module; reinstall `.specify/extensions/ai-factory/` (plan D1, D2)
-- [ ] T010 [US1] Product CI: `stacks/common/managed/ci.yml` (`Spec artefacts`) and `stacks/common/managed/review.yml` (`Review record`, `Review summary`) copy `scripts/ci/process_rules.py` next to the copied check; `stacks/common/stack.yaml` manages `process_rules.py` (plan D1)
+- [x] T004 [US1] Tests first in `scripts/tests/test_process_rules.py`: `sync_exemption.SYNC_BRANCH` equals the module's; `check_catalogue_changes` `RELEASE_HEAD`/`SYNC_TARGET` and its skip on a (target, head) table agree with the module; `create-feature-branch.sh` `TYPES` equals `CREATED_TYPES` and its hotfix base equals `branch_base("hotfix")` (spec FR-003, FR-004; plan D1, D2)
+- [x] T005 [US1] Tests first: `scripts/tests/test_factory_status.py` – `chore/204-release-v0.2.0` is a work branch of type `chore`, issue 204; `sync/57-core-v0.2.0` type `sync` (spec US1 scenarios 1–2)
+- [x] T006 [P] [US1] `scripts/ci/check_commits.py`: branch rules from the module; docstring names the sync form (plan D2, D8)
+- [x] T007 [P] [US1] `scripts/ci/check_spec_artifacts.py` and `scripts/ci/check_review_record.py`: `INTEGRATION`, `skip_reason`, `new_spec_dirs` from the module; output unchanged; `scripts/ci/review_summary.py` takes the target and the skip from the module instead of `record.CHECKED_TARGET` and its own `sync_exemption` import (plan D1, D2)
+- [x] T008 [US1] `scripts/factory_status.py`: `BRANCH`, `ALLOWED_TYPES`, `branch_base` from the module; no `sync_exemption` import (plan D2)
+- [x] T009 [P] [US1] Docstrings of `scripts/ci/check_catalogue_changes.py` and `scripts/ci/sync_exemption.py` name why each stays standalone; comment in `speckit/extensions/ai-factory/scripts/bash/create-feature-branch.sh` names the module; reinstall `.specify/extensions/ai-factory/` (plan D1, D2)
+- [x] T010 [US1] Product CI: `stacks/common/managed/ci.yml` (`Spec artefacts`) and `stacks/common/managed/review.yml` (`Review record`, `Review summary`) copy `scripts/ci/process_rules.py` next to the copied check; `stacks/common/stack.yaml` manages `process_rules.py` (plan D1)
 
 ## Phase 4: User Story 2 – CI refuses an issue of the wrong type (P1)
 

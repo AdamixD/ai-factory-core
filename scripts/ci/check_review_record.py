@@ -37,7 +37,8 @@ Pull requests into another branch (main) are skipped, as in the spec artefacts c
 pull request from core is skipped when scripts/ci/sync_exemption.py finds it exempt (ADR-0064;
 the required job `Core sync` checks its content; product CI puts the merge base's helper next
 to this script, and without one nothing is exempt); any other sync/ head is checked like any
-other (core ADR-0042).
+other (core ADR-0042). The skip and the new spec directories are the rules of
+scripts/ci/process_rules.py (core ADR-0065).
 
 Usage: check_review_record.py --base REV [--head REV] [--target-branch NAME] [--head-branch NAME]
 Exit code 0 = ok, 1 = problems found, 2 = usage or git error. Standard library only.
@@ -56,12 +57,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-try:
-    import sync_exemption  # noqa: E402
-except ImportError:  # no helper next to this copy (the merge base has none, ADR-0064): nothing is exempt
-    sync_exemption = None
+import process_rules  # noqa: E402
 
-CHECKED_TARGET = "develop"
+CHECKED_TARGET = process_rules.INTEGRATION
 PREFIX = "Review record:"
 RECORD = "review.md"
 BODY_VARIABLE = "PR_BODY"
@@ -104,10 +102,7 @@ def changed_paths(start: str, end: str) -> list[str]:
 
 
 def new_spec_dirs(merge_base: str, head: str) -> list[str]:
-    changed = changed_paths(merge_base, head)
-    existing = set(git("ls-tree", "-d", "--name-only", merge_base, "specs/").splitlines())
-    found = {"/".join(path.split("/")[:2]) for path in changed if path.startswith("specs/") and path.count("/") >= 2}
-    return sorted(found - existing)
+    return sorted(process_rules.new_spec_dirs(changed_paths(merge_base, head), process_rules.existing_spec_dirs(merge_base)))
 
 
 # --- record parsing ----------------------------------------------------------
@@ -514,12 +509,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--head-branch", default="", help="pull request branch")
     args = parser.parse_args(argv)
 
-    if args.target_branch != CHECKED_TARGET:
-        print(f"{PREFIX} skipped (target {args.target_branch})")
-        return 0
     try:
-        if sync_exemption and sync_exemption.exemption(args.base, args.head, args.head_branch)[0]:
-            print(f"{PREFIX} skipped (sync pull request from core, ADR-0064)")
+        reason = process_rules.skip_reason(args.base, args.head, args.target_branch, args.head_branch)
+        if reason:
+            print(f"{PREFIX} skipped ({reason})")
             return 0
         merge_base = git("merge-base", args.base, args.head).strip()
         directories = new_spec_dirs(merge_base, args.head)

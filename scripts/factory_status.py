@@ -17,8 +17,9 @@ Never writes. Deterministic: the same repository and the same GitHub answers
 give the same output. Exit code 0 when the state was read (closed gates are
 data, not errors), 2 when DIR is not a git repository with a profile.
 Standard library only; products receive this file as a managed copy and import
-check_roadmap.py, check_review_record.py, check_spec_artifacts.py and sync_exemption.py
-from scripts/ci/ next to it (all managed), so the router and CI share their rules.
+process_rules.py, check_roadmap.py, check_review_record.py and check_spec_artifacts.py
+from scripts/ci/ next to it (all managed), so the router and CI share their rules
+(core ADR-0065).
 """
 
 from __future__ import annotations
@@ -38,15 +39,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
 import check_review_record as review_rules  # noqa: E402
 import check_roadmap as roadmap_rules  # noqa: E402
 import check_spec_artifacts as path_rules  # noqa: E402
-import sync_exemption  # noqa: E402
+import process_rules  # noqa: E402
+from process_rules import ALLOWED_TYPES, BRANCH  # noqa: E402,F401  (one table with CI Issue type; BRANCH: the dashboard)
 
 SCHEMA = 1
 PROFILE = Path(".factory/factory.yaml")
 SOURCES = Path("docs/sources/README.md")
 INCOMING = Path("docs/sources/incoming")
 BOOTSTRAP = Path("docs/runbooks/bootstrap.md")  # product template; the maintainer follows it once
-BRANCH = re.compile(r"^(feat|fix|chore|docs|refactor|spike|hotfix|sync)/([1-9]\d*)-([a-z0-9][a-z0-9-]*)$")
-PROTECTED = ("develop", "main")
+PROTECTED = (process_rules.INTEGRATION, process_rules.PRODUCTION)
 ACCEPTED = ("accepted", "implemented", "verified")
 TASK = re.compile(r"^\s*- \[([ xX])\] ")
 FAILED = ("FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR")
@@ -54,18 +55,6 @@ PASSED = ("SUCCESS", "NEUTRAL", "SKIPPED")
 GH_TIMEOUT = 20
 # The title af-pr gives the issue of a pull request's deferred review findings (core ADR-0041, ADR-0054).
 DEFERRED_PREFIX = "Deferred review findings of"
-# Issue types a branch type may carry (core ADR-0040, core ADR-0043); an issue without a type
-# passes (the owner may lack it). One source for the router's gate and the later CI check.
-ALLOWED_TYPES = {
-    "feat": ("User Story", "Task"),
-    "fix": ("Bug",),
-    "hotfix": ("Bug",),
-    "chore": ("Task",),
-    "docs": ("Task",),
-    "refactor": ("Task",),
-    "spike": ("Task",),
-    "sync": ("Task",),
-}
 
 
 class NotARepository(Exception):
@@ -181,13 +170,10 @@ def read_branch() -> tuple[dict, BranchContext]:
               "origin": git_ok("remote", "get-url", "origin"), "path": None, "type": None,
               "uncommitted": len([line for line in git("status", "--porcelain").splitlines() if line])}
     context = BranchContext()
-    match = BRANCH.match(name or "")
-    synced = sync_exemption.SYNC_BRANCH.match(name or "")  # sync/<issue>-core-vX.Y.Z (ADR-0064)
-    if match:
-        branch["type"], branch["issue"] = match.group(1), int(match.group(2))
-        branch["base"] = "main" if branch["type"] == "hotfix" else "develop"
-    elif synced:
-        branch["type"], branch["issue"], branch["base"] = "sync", int(synced.group(1)), "develop"
+    parsed = process_rules.parse_branch(name)  # sync/<issue>-core-vX.Y.Z is a sync branch too (ADR-0064)
+    if parsed:
+        branch["type"], branch["issue"] = parsed
+        branch["base"] = process_rules.branch_base(branch["type"])
     if branch["type"] and branch["type"] not in ("spike", "sync"):
         # without a base ref or a merge base the changed paths, the path and the review are unknown:
         # say so (gate base-missing, step no-base) instead of guessing

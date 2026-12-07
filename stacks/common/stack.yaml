@@ -22,6 +22,7 @@ managed:
   - {from: stacks/common/managed/core-sync.yml, to: .github/workflows/core-sync.yml}
   - {from: scripts/ci/check_doc_ids.py, to: scripts/ci/check_doc_ids.py}
   - {from: scripts/ci/check_commits.py, to: scripts/ci/check_commits.py}
+  - {from: scripts/ci/process_rules.py, to: scripts/ci/process_rules.py}
   - {from: scripts/ci/check_pushed_via_pr.py, to: scripts/ci/check_pushed_via_pr.py}
   - {from: scripts/ci/check_spec_artifacts.py, to: scripts/ci/check_spec_artifacts.py}
   - {from: scripts/ci/check_sources.py, to: scripts/ci/check_sources.py}

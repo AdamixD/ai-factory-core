@@ -227,6 +227,8 @@ class ReviewRecord(RecordRepo):
         with tempfile.TemporaryDirectory() as temp:
             alone = Path(temp) / CHECK.name
             alone.write_text(CHECK.read_text(encoding="utf-8"), encoding="utf-8")
+            rules = CHECK.parent / "process_rules.py"  # product CI copies it from the head (ADR-0065)
+            (Path(temp) / rules.name).write_text(rules.read_text(encoding="utf-8"), encoding="utf-8")
             result = subprocess.run([sys.executable, str(alone), "--base", "develop", "--head-branch",
                                      "sync/57-core-v0.2.0"], cwd=self.root, capture_output=True, text=True,
                                     env={k: v for k, v in os.environ.items() if k != "PR_BODY"})

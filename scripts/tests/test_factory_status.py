@@ -832,6 +832,21 @@ class OtherBranches(Base):
         self.assertEqual({k: state["branch"][k] for k in ("type", "issue", "base")}, {"type": "sync", "issue": 57, "base": "develop"})
         self.assertEqual((state["step"], self.runs(state)), ("sync", ["af-merge"]))
 
+    def test_versioned_chore_branch_is_a_work_branch(self) -> None:
+        """spec 203 US1: a slug with a version keeps its dots, as in the commit check."""
+        self.p1()
+        self.feature_branch("chore/204-release-v0.2.0")
+        state = self.state()
+        self.assertEqual({k: state["branch"][k] for k in ("type", "issue", "base")}, {"type": "chore", "issue": 204, "base": "develop"})
+        self.assertNotEqual(state["step"], "no-feature")
+
+    def test_sync_branch_of_another_form_is_a_sync_branch(self) -> None:
+        """spec 203 Edge Cases: `sync/12-x` is a valid sync branch name (GR-GIT-003), never exempt."""
+        self.p1()
+        self.feature_branch("sync/12-x")
+        state = self.state()
+        self.assertEqual({k: state["branch"][k] for k in ("type", "issue")}, {"type": "sync", "issue": 12})
+
     def test_hotfix_base_is_main(self) -> None:
         self.p1()
         self.git("branch", "main")

@@ -38,6 +38,11 @@ skipped: its changes were checked on their way into develop. The protected paths
 here, not read from a file the pull request could change; product CI runs this script as it
 is at the merge base.
 
+Standalone on purpose: product CI runs this script from the merge base, where
+scripts/ci/process_rules.py may be absent or older, so it keeps its own RELEASE_HEAD, SYNC_TARGET
+and skip_reason (core ADR-0064, ADR-0065); scripts/tests/test_process_rules.py fails when they
+differ from the module.
+
 Usage: check_catalogue_changes.py --base REV [--head REV] [--target-branch NAME] [--head-branch NAME]
 Exit code 0 = ok, 1 = protected files changed, 2 = usage or git error. Standard library only.
 """
@@ -127,6 +132,16 @@ def script_problems(head: str) -> list[str]:
     return problems
 
 
+def skip_reason(base: str, head: str, target: str, head_branch: str) -> str | None:
+    """Why this check skips the pull request, or None: the release into main, an exempt sync
+    pull request into develop. A hotfix into main is checked."""
+    if target == "main" and head_branch == RELEASE_HEAD:
+        return f"release {RELEASE_HEAD} into main"
+    if target == SYNC_TARGET and sync_exemption and sync_exemption.exemption(base, head, head_branch)[0]:
+        return "sync pull request from core, ADR-0064"
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", required=True, help="base revision, e.g. origin/develop")
@@ -135,14 +150,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--head-branch", default="", help="pull request branch")
     args = parser.parse_args(argv)
 
-    if args.target_branch == "main" and args.head_branch == RELEASE_HEAD:
-        print(f"{PREFIX} skipped (release {RELEASE_HEAD} into main)")
-        return 0
     try:
-        if args.target_branch == SYNC_TARGET:
-            if sync_exemption and sync_exemption.exemption(args.base, args.head, args.head_branch)[0]:
-                print(f"{PREFIX} skipped (sync pull request from core, ADR-0064)")
-                return 0
+        reason = skip_reason(args.base, args.head, args.target_branch, args.head_branch)
+        if reason:
+            print(f"{PREFIX} skipped ({reason})")
+            return 0
         merge_base = git("merge-base", args.base, args.head).strip()
         changed = git("-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", merge_base,
                       args.head).splitlines()
