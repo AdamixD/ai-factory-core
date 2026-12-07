@@ -14,6 +14,8 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
+from app.authz import ensure
+from app.core.auth import Principal
 from app.core.db import get_session
 from app.core.problems import DomainError
 from app.items import repository
@@ -42,10 +44,11 @@ class ItemService:
         self.session.commit()
         return item
 
-    def get(self, item_id: uuid.UUID) -> Item:
+    def get(self, item_id: uuid.UUID, principal: Principal) -> Item:
         item = repository.get(self.session, item_id)
         if item is None:
             raise DomainError("item-not-found", "The item does not exist.", HTTPStatus.NOT_FOUND)
+        ensure(principal, "read", item)
         return item
 
     def list_all(self) -> list[Item]:

@@ -44,3 +44,38 @@ from fastapi.security import HTTPBasic
 from app.core.auth import current_principal
 ```
 Rationale: one inbound model (ADR-0045) keeps authentication and its audit in one place; a consumer outside the identity provider needs its own ADR (ADR-0049).
+
+### GR-AUTH-004
+**MUST** – Every `/v1` operation declares the application role it requires, named `<Object>.<Role>` with a noun for the role (`Report.Reader`, `Report.Writer`, `Item.Author`), through `require_role`; an operation without one is refused by the checks (deny by default). A role comes only from the token's roles claim, for users and applications (client credentials) alike; scopes only narrow a delegated token and never grant a role; an `oauth2` client-credentials scheme of the canon lists role names as its scopes.
+
+```python
+# Incorrect
+@router.post("", dependencies=[Depends(current_principal)])
+@router.post("", dependencies=[require_role("reports:write")])
+# Correct
+@router.post("", dependencies=[require_role("Report.Writer")])
+```
+Rationale: roles assigned in the identity provider are the one permission model for users and services, and a forgotten endpoint stays closed (ADR-0045, OWASP API1 and API5).
+
+### GR-AUTH-005
+**MUST** – Production accepts tokens only from its identity provider's issuer: a local profile (`local-entra`, `local-ping`) refuses to start when `ENVIRONMENT=production`, and the production issuer matches its profile's allowlist; no setting turns authentication off.
+
+```bash
+# Incorrect
+ENVIRONMENT=production OIDC_PROFILE=local-entra OIDC_ISSUER=http://localhost:8080/local-entra
+# Correct
+ENVIRONMENT=production OIDC_PROFILE=entra OIDC_ISSUER=https://login.microsoftonline.com/<tenant-id>/v2.0
+```
+Rationale: a development issuer mints any role for anyone; it must never be trusted in production (ADR-0045).
+
+### GR-AUTH-006
+**MUST** – Application code uses no identity provider's SDK and no provider-specific claim name (`oid`, `scp`, `tid`, `azp`, …); the claims are read only through the IdP profile (`app/core/oidc.py`) and the `Principal` it gives.
+
+```python
+# Incorrect
+import msal
+owner = claims["oid"]
+# Correct
+owner = principal.subject
+```
+Rationale: the provider is configuration – moving from Entra ID to PingFederate changes the profile, not the product (ADR-0045).

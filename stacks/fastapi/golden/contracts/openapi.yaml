@@ -23,6 +23,8 @@ paths:
                   $ref: "#/components/schemas/Item"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
     post:
       operationId: create_item
       summary: Create an item
@@ -43,6 +45,8 @@ paths:
                 $ref: "#/components/schemas/Item"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -71,6 +75,8 @@ paths:
                 $ref: "#/components/schemas/Item"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "422":
@@ -83,6 +89,12 @@ components:
   responses:
     Unauthorized:
       description: Unauthorized
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: Forbidden
       content:
         application/problem+json:
           schema:

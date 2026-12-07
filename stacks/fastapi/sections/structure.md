@@ -7,16 +7,19 @@ api/
 ├── app/
 │   ├── main.py              create_app(): problems, trace middleware, /health, router v1
 │   ├── routes.py            v1 = APIRouter("/v1") with the principal; include each domain router
+│   ├── authz.py             authorize(principal, action, resource): per-object rules, deny by default
 │   ├── invariants.py        INVARIANTS: the registry of the invariant vectors (one entry per
 │   │                        tests/vectors/<invariant>.json of the product root)
-│   ├── core/                settings (the only reader of the environment), logging, problems,
-│   │                        db (engine, session, Base), auth (extension point), upstream
+│   ├── core/                settings (the environment; oidc reads only OIDC_*), logging, problems,
+│   │                        db (engine, session, Base), auth and oidc (managed: tokens, roles), upstream
 │   │                        (client factory), adapters (fail-fast source records), migrations,
 │   │                        decimals (DecimalString, Percent3), invariants (pydantic_check)
 │   ├── integrations/<name>/ the client of one upstream of contracts/upstreams.yaml
 │   └── <domain>/            router.py → service.py → repository.py, schemas.py (Pydantic,
 │                            named like the canon's schemas), models.py (SQLAlchemy)
-├── scripts/                 check_licenses, baseline_migration, schema_compare, db_checks
+├── idp/local.json           personas of the local OIDC issuer (service idp of compose.yaml)
+├── scripts/                 check_licenses, baseline_migration, schema_compare, db_checks,
+│                            dev_token (a persona's token from the local issuer)
 └── tests/
     ├── conftest.py          app, client, database (a throwaway database migrated to head)
     ├── vectors.py           the runner of the invariant vectors (test_vector_runner.py proves it)

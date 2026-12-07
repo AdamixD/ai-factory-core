@@ -20,7 +20,7 @@ Evidence (ADR-0058): a check covers a rule when its name contains the ID –
 - a CI step `name:` in the layer's workflows (core: `.github/workflows/*.yml`; common layer and
   stack: the `managed:` entries of `stack.yaml` copied to `.github/workflows/`);
 - a test name in the layer's tests (core: `scripts/tests/`, `generator/tests/`; common layer and
-  stack: `template/`): a Python `def test…` or `class` whose name holds `gr_<dom>_<nnn>`
+  stack: `template/` and its managed test files, spec 303): a Python `def test…` or `class` whose name holds `gr_<dom>_<nnn>`
   (any case) when neither it nor an enclosing class has a decorator naming `skip` (read with
   `ast`), or the title of a TypeScript `it`, `test` or `describe` call in code (not in a comment
   or a string), optionally `.only`, `.concurrent` or `.sequential`, never `.skip`, `.todo` or
@@ -44,7 +44,7 @@ import yaml
 CORE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(CORE / "generator"))
 
-from factory.evidence import ID, Check, test_file_checks, test_files, workflow_checks  # noqa: E402
+from factory.evidence import ID, Check, is_test_file, test_file_checks, test_files, workflow_checks  # noqa: E402
 from factory.policies import Policy, Rule, load_policies  # noqa: E402
 
 PREFIX = "MUST coverage:"
@@ -116,7 +116,13 @@ def load_layers(root: Path, errors: list[str]) -> tuple[Layer, Layer, list[Layer
         layer = common if name == "common" else Layer(name, "product", (name,), tuple(spec.get("provides") or ()))
         layer.classes = frozenset((spec.get("file-classes") or {}).keys())
         layer.workflows = workflows
-        layer.tests = test_files(root, f"stacks/{name}/template")
+        managed_code = [
+            root / entry["from"]
+            for entry in spec.get("managed") or []
+            if isinstance(entry, dict) and "from" in entry and not str(entry.get("to", "")).startswith(WORKFLOWS)
+            and is_test_file(Path(str(entry["from"])).name) and (root / entry["from"]).is_file()
+        ]
+        layer.tests = test_files(root, f"stacks/{name}/template") + managed_code
         if layer is not common:
             stacks.append(layer)
     return core, common, stacks

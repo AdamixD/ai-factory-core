@@ -17,6 +17,11 @@ permissions:
 
 env:
   UV_PYTHON_DOWNLOADS: automatic
+  # The app refuses to start without an OIDC configuration (GR-AUTH-005); tests issue their
+  # tokens in process (tests/oidc_issuer.py), so this issuer is never called.
+  OIDC_PROFILE: local-entra
+  OIDC_ISSUER: https://issuer.test/local-entra
+  OIDC_AUDIENCE: api://test-api
 
 jobs:
   # Whether the change can affect the backend (core ADR-0061 rules 3 and 4; the lists are in
