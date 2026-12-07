@@ -39,7 +39,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P2 | spec | specs/203-process-rules/plan.md:80 | FR-001 | R2-1 is still partly open: plan.md D1 still says "no side effects at import" (the module sets `sys.dont_write_bytecode`, changes `sys.path` and imports `sync_exemption`); D4 does not describe the open `develop` pull request case (`hotfix-develop` pointing to `af-merge`) or the `gh` error in the step's `why`; docs/tech.md names `develop_pull_request` but not the `develop-pr` command. | open |
-| R3-2 | P3 | spec | specs/203-process-rules/plan.md:118 | – | The plan gives `develop_pull_request(issue, state="merged")` and `develop-pr --issue <N> [--state merged or open]`, but the code also takes `repo` and `timeout` (`--repo OWNER/NAME`) with exit codes 0/1/2, and D5 step 4 leaves out the `--repo "$repo"` that `merge-pr.sh` passes. | open |
+| R3-1 | P2 | spec | specs/203-process-rules/plan.md:80 | FR-001 | R2-1 is still partly open: plan.md D1 still says "no side effects at import" (the module sets `sys.dont_write_bytecode`, changes `sys.path` and imports `sync_exemption`); D4 does not describe the open `develop` pull request case (`hotfix-develop` pointing to `af-merge`) or the `gh` error in the step's `why`; docs/tech.md names `develop_pull_request` but not the `develop-pr` command. | deferred: #275 |
+| R3-2 | P3 | spec | specs/203-process-rules/plan.md:118 | – | The plan gives `develop_pull_request(issue, state="merged")` and `develop-pr --issue <N> [--state merged or open]`, but the code also takes `repo` and `timeout` (`--repo OWNER/NAME`) with exit codes 0/1/2, and D5 step 4 leaves out the `--repo "$repo"` that `merge-pr.sh` passes. | deferred: #275 |
 
 Verdict: pass with remarks
