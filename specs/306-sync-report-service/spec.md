@@ -42,6 +42,7 @@
 ### Measurable Outcomes
 
 - **SC-001**: `python3 scripts/ci/sync_products.py check` passes and `matrix` has two entries.
+- **SC-002**: the preflight of `Product sync` passes with the new list: a dry-run dispatch for report-service after the merge (`docs/runbooks/sync-app.md` §4 step 3), or the run of the next core release.
 
 ## Sources *(mandatory)*
 
@@ -50,3 +51,4 @@
 | Issue #306 | body, 2026-12-07 | the change and its done condition |
 | Maintainer | confirmation relayed by the coordinating session, 2026-12-07 | the App installation on report-service |
 | Runbook | `docs/runbooks/sync-app.md` §2, §4 | the order: install the App, then add the entry |
+| Local run | `sync_products.py check` and `matrix` on `d714416`, 2026-12-07: `Product list: ok (2 product(s))`; the matrix lists formula-maker and report-service | SC-001 |
