@@ -26,6 +26,7 @@ case "$args" in
   "pr view"*"--json commits"*) printf 'change\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n' ;;
   "pr view"*"--json headRefOid"*) echo "1111111111111111111111111111111111111111" ;;
   "pr view"*) printf 'OPEN\tfalse\t%s\t%s\tfalse\t%s\n' "$FAKE_BASE" "$FAKE_HEAD" "${FAKE_TITLE:-feat: #1 change}" ;;
+  "api repos/example/repo/contents/.github/workflows/core-sync.yml"*) echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;;  # no Core sync rule (test_merge_pr_core_sync.sh)
   "api repos/example/repo/commits/"*"/check-runs"*) printf 'completed\tsuccess\tci\n' ;;
   "api repos/example/repo/commits/"*) echo "2222222222222222222222222222222222222222" ;;
   "api repos/example/repo/compare/"*) echo 0 ;;

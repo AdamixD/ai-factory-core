@@ -238,6 +238,8 @@ jobs:
           enable-cache: false   # git-cliff is pinned in scripts/release.py; no lock file to key a cache
       - name: Source materials match their register (FR-12, ADR-0023)
         run: python3 scripts/ci/check_sources.py
+      - name: Product list of the Product sync workflow (ADR-0021, spec 266)
+        run: python3 scripts/ci/sync_products.py check
       - name: Tests of the Python checks (Sources, Roadmap, Contract, Data model, Review record, Review summary), the squash body, the release script (FR-32, git-cliff through uv), the af-intake scripts and the af-code-review eval fixture
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
@@ -729,5 +731,7 @@ jobs:
         run: bash scripts/tests/test_merge_pr_body.sh
       - name: Merge train counts the latest run of each check (ADR-0041)
         run: bash scripts/tests/test_checks_state.sh
+      - name: Merge train trusts only the base's Core sync (ADR-0064, #268 R4-1)
+        run: bash scripts/tests/test_merge_pr_core_sync.sh
       - name: Secret scan range for each event (GR-SEC-001, ADR-0057)
         run: bash scripts/tests/test_scan_secrets.sh
