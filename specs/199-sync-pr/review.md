@@ -103,3 +103,18 @@ Reviewers: subagent, claude-opus-5-5
 | R4-8 | P3 | spec | specs/199-sync-pr/spec.md:106 | II | The bullet "Design after review round 1 (coordinator, within ADR-0064)" sits under the heading of the maintainer's re-answer session, presenting a coordinator design choice as a maintainer clarification. | deferred: #268 |
 
 Verdict: pass with remarks
+
+## Round 5 – 2026-12-07 – `54601f8`
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R5-1 | P2 | standards | generator/tests/test_product_sync.py:875 | ADR-0064, FR-007 | The new test covers a link replaced by a regular file with equal content and two equal links, but not a product link whose target differs from the install or escapes the product (`..` or absolute), a dangling link, or a link where Spec Kit installs a regular file; those branches of `same()` and `owned()` have no regression test. | deferred: #268 |
+| R5-2 | P3 | standards | generator/factory/speckit.py:62 | ADR-0064, FR-007 | `owned()` records a symlink under a base directory but follows a base that is itself a symlink (`.specify`, `.claude/skills/speckit-*`): a sync pull request can replace a Spec Kit skill directory with a link to an identical product-owned directory, exempt and green in `Core sync`; later edits there surface only as drift on the next `--check`. | deferred: #268 |
+
+Verdict: pass with remarks
