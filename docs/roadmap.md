@@ -39,7 +39,7 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 ## Later
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E6 | GitHub Copilot target in `factory sync` | FR-03 | – | planned | – | returned from `deferred` 2026-12-07: the maintainer has Copilot access (#293); open: which Claude artefacts Copilot reads as they are and which need a generated target, answered by the portability smoke test in Copilot; vault: F2.5 |
+| E6 | GitHub Copilot target in `factory sync` | FR-03 | – | planned | – | returned from `deferred` 2026-12-07: the maintainer has Copilot access (#293); open: which Claude artefacts Copilot reads as they are and which need a generated target, answered by the portability smoke test in Copilot (checks S1–S7 in the vault's F2.5); the result sets the scope of the generated target, an ADR if it changes ADR-0008; vault: F2.5 |
 | US-10 | Rest of the UI skill set on stack `react`, motion included | FR-20, FR-23 | – | deferred | #197 | vault: F2.2; moved out of v0.2.0 to Later (maintainer 2026-12-07); returns after the closing pilot |
 
 ## Done
