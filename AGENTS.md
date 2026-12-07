@@ -36,8 +36,8 @@ through `af-triage` (ADR-0034).
   product (`skills/<name>/evals/evals.json`).
 - A stack package follows `stacks/README.md` (ADR-0047): it declares `provides:` and never
   names another package; glue between packages lives in `stacks/common/`.
-- Files under `stacks/` reach products through `factory init` (ADR-0022): `template/`
-  once; the `managed:` list, the catalogue and the generated files again with every product
+- Files under `stacks/` reach products through `factory init` (ADR-0022), or `factory_stack.py add`
+  for a stack added later (FR-41): `template/` once; the `managed:` list, the catalogue and the generated files again with every product
   sync from a release tag (`docs/runbooks/product-sync.md`, ADR-0021, ADR-0064). Test init with the `Init smoke`
   steps in `.github/workflows/ci.yml`; a change to a stack package also needs the
   template smoke (below, ADR-0024).
