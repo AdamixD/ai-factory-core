@@ -149,7 +149,8 @@ ai-factory-core/
 │   └── tokens/              DTCG sidecars for dark mode and motion (durations, curves, springs)
 ├── generator/               `factory sync` v0: Claude target (F1.5), `--target` for products, product
 │                            mode `--product` from a release tag (`factory/product.py`, `factory/speckit.py`;
-│                            FR-07, ADR-0021); `factory init` v0 (`factory_init.py`, F1.6); `stack_smoke.py`
+│                            FR-07, ADR-0021); `factory init` v0 (`factory_init.py`, F1.6); adding a stack
+│                            to a product (`factory_stack.py`, `factory/stack.py`; FR-41); `stack_smoke.py`
 │                            (template smoke); tests in generator/tests/
 └── dashboard/               dashboard v0 (ADR-0062): `dashboard.schema.json` describes the contract written by
     │                        `scripts/factory_dashboard.py` (schema 1); a Vite React application shaped like a

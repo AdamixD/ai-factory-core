@@ -21,7 +21,7 @@
 | Router and triage | `af-factory` (state from `scripts/factory_status.py`, paths, gates), `af-triage` (defect or requirements change, defect grounded input) | FR-04, FR-22, FR-27; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
 | Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`) and is `factory dashboard`, the local mode; `dashboard/` is a React application on the catalogue with the template's gates; `.github/workflows/dashboard.yml` tests it and publishes the snapshot to Pages; the graph tab follows in US-22 | FR-33, FR-34; ADR-0062 |
 | Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage; also core's roadmap with core's stages, FR-31, ADR-0044), `af-prototype` (P1 build, P2 acceptance; scope `provides:ui`, ADR-0047), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; scope `provides:ui`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5), `af-fastapi` (the backend's domain slices, migrations, upstream clients and gate failures; scope `stack:fastapi`, evals in two arms, ADR-0052) | FR-12, FR-15, FR-20, FR-23, FR-31, FR-28, FR-29; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
-| Product creation | `factory init` v0 (`uv run generator/factory_init.py`) | FR-35; ADR-0022, ADR-0024, ADR-0047 |
+| Product creation | `factory init` v0 (`uv run generator/factory_init.py`); adding a stack to a product: `factory_stack.py add` (`uv run generator/factory_stack.py`) | FR-35, FR-41; ADR-0022, ADR-0024, ADR-0047 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins | FR-36, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
 | Stack `fastapi` (in products) | Python 3.14, FastAPI (sync endpoints, native OpenTelemetry opt-in), Pydantic 2 schemas apart from SQLAlchemy 2 typed models, pg8000 (behind SQLAlchemy only), Alembic, httpx2 (upstream factory, `TestClient`), PostgreSQL 16 (`postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a`, managed `api/compose.yaml` and job `db`); `Percent3` and the pytest runner of the invariant vectors (spec 196); ruff with `--ignore-noqa`, mypy strict, ty non-blocking, import-linter, Squawk, Schemathesis, oasdiff; uv with `uv.lock` | FR-39, FR-40, NFR-11; ADR-0048, ADR-0049, ADR-0050, ADR-0052, ADR-0055; template in `stacks/fastapi/template/`, exact pins in its `pyproject.toml` and `uv.lock` (chosen in `specs/195-fastapi-stack/plan.md`); one digest kept by `scripts/tests/test_backend_packages.py` |
 | Glue `[ui, api]` (in products with both) | root `compose.yaml` including `api/compose.yaml` (Docker Compose 2.20+ for `include:`), root `.env.example` (`API_ORIGIN`, `API_PATHS`, default `/v1`) read by the `react` dev proxy, `VITE_API_BASE_URL` for the web client's base URL (same origin by default), `docs/runbooks/local-development.md` | FR-29, FR-36; ADR-0047, ADR-0055; `stacks/common/glue/ui-api/`, switched on by `glue:` of `stacks/common/stack.yaml` (spec 196) |
@@ -415,6 +415,38 @@ Run from a core checkout at a release tag against a product clone (steps:
   v0.2.0. Tests: `generator/tests/test_product_sync.py`, `scripts/tests/test_sync_exemption.py`,
   `scripts/tests/test_core_sync_job.py`, `scripts/tests/test_sync_products.py`,
   `scripts/tests/test_product_sync_workflow.py`, `scripts/tests/test_merge_pr_core_sync.sh`.
+
+## Adding a stack to a product (FR-41, ADR-0047 rule 7)
+```text
+uv run generator/factory_stack.py add <stack> --root <core> --product <dir> [--unreleased] [--skip-speckit]
+```
+Run from a core checkout at the release tag the product's `.factory/factory.lock` names
+(`docs/runbooks/product-sync.md`, "Adding a stack after a sync"). Code:
+`generator/factory/stack.py`; product sync (`factory_sync.py`) does not change.
+
+- **What it writes** (spec 194 FR-003, FR-004): the one-time files init writes for the stack
+  and a product with the old stacks lacks – its `template/` in its directory, its sections
+  appended to `docs/tech.md` and `docs/structure.md` under `## Stack <name> (`<directory>/`)`
+  (`section_text()`, the format of init) and the files of every glue entry the new stacks
+  newly enable, filled as init fills them (for `[ui, api]`: `compose.yaml`, `.env.example`,
+  `docs/runbooks/local-development.md`); then it rewrites the one-line `stacks: [..]` of the
+  profile (comments and other keys kept) and runs product sync's apply in-process, which
+  writes the managed files, the catalogue, the Spec Kit pin and layers, the generated files,
+  the `AGENTS.md` block, the manifest and the lock (core repository, tag, commit). Nothing is
+  committed: the product's own feature pull request carries the change (not exempt under
+  ADR-0064). Init `[a]` + add `b` gives the files of init `[a, b]` (`test_add_stack.py`).
+- **Refusals** (FR-002; exit 2, nothing written): profile not `kind: product`; the stack
+  unknown, `common` or already listed; the new list fails init's validation (a second `api`,
+  a directory clash); the stack's directory or a newly enabled glue file exists (ADR-0013);
+  `docs/tech.md` or `docs/structure.md` missing; `stacks:` not a one-line flow list; the
+  Release guard of product sync; the lock not naming the checkout's tag ("sync it to vX.Y.Z
+  first"); any difference product sync's `--check` reports. `--unreleased` skips the guard and
+  the tag comparison and records `tag: null` (fixtures, core tests).
+- **Output and exit codes**: `added <path>`, `appended docs/<doc>`, `changed
+  .factory/factory.yaml`, product sync's report, then `[ok] stack <name> added from
+  ai-factory-core vX.Y.Z` or `[FAIL] …`. `0` added; `1` invalid sources or conflicts in the
+  sync step; `2` refused, or a failure after the first write (it names the written files:
+  restore the working tree with git); `64` usage.
 
 ## Invariant vectors (FR-29, ADR-0016, ADR-0047, ADR-0051)
 A product's business rules travel from the prototype to the backend as data: one file per
