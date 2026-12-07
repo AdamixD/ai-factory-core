@@ -1,6 +1,6 @@
 ---
 name: af-merge
-description: "Merge a pull request through the merge train (scripts/merge-pr.sh). Use when asked to merge or land a pull request, or to release develop into main."
+description: "Merge a pull request through the merge train (scripts/merge-pr.sh). Use when asked to merge or land a pull request, to release develop into main, or to land a hotfix in main."
 ---
 
 # af-merge
@@ -16,7 +16,11 @@ or the ADR index is expected to update cleanly.
 ## Steps
 
 1. **Identify** the pull request number. A `develop → main` pull request is a
-   release: add `--release` to every command below.
+   release: add `--release` to every command below. A `hotfix/<N>-<slug> → main`
+   pull request (title `fix: #<N> …`) is a hotfix's second pull request: add
+   `--hotfix`; the train refuses it until a pull request of issue N into `develop`
+   is merged (through `fix/<N>-<slug>`) and while the head holds a `develop` commit
+   that `main` lacks (core ADR-0006, core ADR-0065).
 2. **Preview**: run `scripts/merge-pr.sh <pr> --dry-run`. Done when it exits 0;
    on any other exit code, report its error line to the maintainer and stop.
 3. **Confirm**: show the maintainer the preview (base, head, behind-by, merge

@@ -21,6 +21,9 @@ core at the lock's tag and runs `factory_sync.py --product <product> --check` (A
 other `sync/` head is checked like a `feat/` head (ADR-0042). The three checks import this
 file as a sibling module; product CI puts the merge base's copy next to them, so a pull
 request cannot change the rule for itself (none at the merge base: nothing is exempt).
+Standalone on purpose: next to a check copied from the head it must work without
+scripts/ci/process_rules.py, so it keeps its own SYNC_BRANCH; scripts/tests/test_process_rules.py
+fails when it differs from the module's (core ADR-0065).
 
 Usage: sync_exemption.py --base REV [--head REV] --head-branch NAME
   stdout: exempt=true|false

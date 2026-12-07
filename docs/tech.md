@@ -563,7 +563,7 @@ organisation. Protection is by convention plus checks:
 
 | Layer | What it does | Limit |
 |---|---|---|
-| `scripts/merge-pr.sh <pr> [--release] [--dry-run] [--yes]` | refuses unless the base tip is green; updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release`: `gh pr update-branch`); waits for check runs of that exact head (a cancelled run that a newer run of the same name supersedes does not count – an edited description re-runs the review workflow and cancels the older run, ADR-0041; every other run counts); re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop` with the pull request description, without HTML comments, and the branch commits' `Co-Authored-By` trailers as the commit body – `scripts/squash_body.py`, FR-30; merge commit for `develop → main`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
+| `scripts/merge-pr.sh <pr> [--release \| --hotfix] [--dry-run] [--yes]` | refuses unless the base tip is green; updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release`: `gh pr update-branch`); waits for check runs of that exact head (a cancelled run that a newer run of the same name supersedes does not count – an edited description re-runs the review workflow and cancels the older run, ADR-0041; every other run counts); re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop` with the pull request description, without HTML comments, and the branch commits' `Co-Authored-By` trailers as the commit body – `scripts/squash_body.py`, FR-30; merge commit for `develop → main`). `--hotfix` (ADR-0065) takes the second pull request of a hotfix, `hotfix/<N>-<slug> → main` titled `fix: #<N> …`, only when a pull request of issue N into `develop` is merged (normally from `fix/<N>-<slug>`, the hotfix plus a merge of `develop`; any head of issue N by the rule of `scripts/ci/process_rules.py`) and the head holds no commit of `develop` that `main` lacks; it updates the branch locally with `main` and squashes like a pull request into `develop`, without the `Core sync` rule. Without an option a pull request into `main` is refused, naming `--release` and `--hotfix`; the two options exclude each other (`scripts/tests/test_merge_pr_hotfix.sh`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
 | CI `Base is current` | fails a pull request whose **head** lacks the base tip (checks out the head, not the merge ref, which always contains the base) | runs only on pull request events, so a green result goes stale when the base moves |
 | `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop`; lets a push create them on a remote that lacks them (a new product's first push, `docs/runbooks/bootstrap.md` of the product template) | must be enabled per clone; bypassed by `--no-verify`; a deleted remote branch could be recreated |
 | `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code | prefix rules; a bare `git push` on `develop` is caught only by the hook |
@@ -639,10 +639,22 @@ release-prep branch); `develop` is accepted as the head of the release pull requ
 Conventional Commits type (`build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
 `refactor`, `revert`, `style`, `test`); branch types such as `spike`, `hotfix` and
 `sync` are not commit types; product sync's branch `sync/<N>-core-vX.Y.Z` and commit
-`chore: #<N> sync ai-factory-core vX.Y.Z` pass unchanged (ADR-0064). The title matters most: the merge train squashes into
+`chore: #<N> sync ai-factory-core vX.Y.Z` pass unchanged (ADR-0064). The branch rules (types,
+pattern, the sync name) come from `scripts/ci/process_rules.py`, the one definition of the
+process rules (ADR-0065); `create-feature-branch.sh`, `check_catalogue_changes.py` and
+`sync_exemption.py` keep copies that `scripts/tests/test_process_rules.py` pins to it, because
+bash cannot import it and product CI runs the last two from the merge base. The title matters most: the merge train squashes into
 `develop` with the subject `<title> (#<pr>)`. Merge commits are skipped (the train's
 branch update creates them). A tool such as npm commitlint was not adopted: one
 regular expression does not justify Node in core.
+
+CI `Issue type` (pull requests only, `issues: read`; core and, managed, products) runs
+`scripts/ci/check_issue_type.py --head-branch <head> --repo <owner/name>`: it reads the
+branch issue's type (`gh api repos/<repo>/issues/<N>`, `type.name`) and fails when the
+branch type does not take it (`ALLOWED_TYPES` of `process_rules.py`, the table of the
+router's gate `issue-type-mismatch`, ADR-0040), and on any GitHub error, timeout or
+unexpected answer. An issue without a type passes (ADR-0043); the release head `develop`
+and a name that is not a work branch are not applicable (`scripts/tests/test_check_issue_type.py`).
 
 Not checked, by decision of the maintainer (issue #16, ADR-0018):
 - `Co-Authored-By`: whether an agent contributed cannot be read from a commit. It
@@ -710,9 +722,11 @@ paths) and applies ADR-0019 and ADR-0060:
   `specs/<name>/` with `spec.md`, `plan.md` and `tasks.md`;
 - a spec directory that exists on the merge base is never changed (constitution II).
 
-Pull requests into `main` (releases, the second half of a hotfix) are skipped, and so is
+Pull requests into `main` (releases, the second pull request of a hotfix) are skipped, and so is
 an exempt sync pull request ("Product sync", ADR-0064); any other `sync/` head is checked
-like any other (ADR-0042). Clarify and analyze leave no file of their own, so
+like any other (ADR-0042). The skip and the new spec directories are `skip_reason` and
+`new_spec_dirs` of `scripts/ci/process_rules.py`, shared with `Review record`, `Review summary`
+and the router (ADR-0065); product CI copies the module from the head next to the check. Clarify and analyze leave no file of their own, so
 review checks that they ran. The check does not compare the spec directory's name
 with the branch's issue number: the core extension's script names it (NFR-06).
 
@@ -786,10 +800,11 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   declared model, open, deferred, overridden and moved-to-a-Bug findings, the gate
   result, earlier rounds folded, a link to `review.md` at the head SHA; "AI review
   (advisory)", never "approved". Only this job has `pull-requests: write`; it skips
-  forks. A pull request into `main` (a release) has no review round: its comment is
-  one line, "Release pull request into main: no review round; each change was reviewed
-  in its own pull request into develop.", and the footer, without a gate line
-  (`--target-branch`, Bug #217).
+  forks. A pull request into `main` has no review round: its comment is
+  one line and the footer, without a gate line (`--target-branch`, Bug #217, ADR-0065) –
+  for a release "Release pull request into main: no review round; each change was reviewed
+  in its own pull request into develop."; for a `hotfix/` head (`--head-branch`) "Hotfix pull
+  request into main: no review round; the change was reviewed in its pull request into develop."
 - **`af-pr`**: path, title (NFR-07), description drafted from
   `.github/pull_request_template.md` (products get their copy from the common
   template) before the review, so a lean review checks it against the diff; review
@@ -847,7 +862,11 @@ library, managed into products) prints the repository state; the document,
 schema 1, is defined in `skills/af-factory/references/status.md`. It reads the
 profile, `docs/roadmap.md` (through `check_roadmap.py`), the source register and
 `docs/sources/incoming/`, the requirements register, the branch
-`<type>/<issue>-<slug>` (and `sync/<N>-core-vX.Y.Z`, type `sync`, ADR-0064) and the spec
+`<type>/<issue>-<slug>` (the rules of `scripts/ci/process_rules.py`; `sync/<N>-core-vX.Y.Z`
+is type `sync`, ADR-0064), the base of its next pull request (`branch.target`: for a hotfix
+`develop` until GitHub shows a merged pull request into `develop` for its issue, then `main`,
+found by `process_rules.develop_pull_request`, the helper `merge-pr.sh --hotfix` calls too;
+the steps `hotfix-develop` and `hotfix-main`, ADR-0065) and the spec
 directory it adds, the paths the branch's
 commits change (lean when only `docs/` and the root `CHANGELOG.md` change: `classify` of
 `check_spec_artifacts.py`, ADR-0019, NFR-10 – never the branch type or uncommitted
@@ -859,7 +878,7 @@ gate `deferred-findings` blocks a stage move, in a product and in core, until ea
 finding is resolved, ADR-0054, ADR-0059), and the branch issue's type and parent, which the gates
 `issue-type-mismatch` and `issue-parent-mismatch` compare with the branch type and
 the current epic (`ALLOWED_TYPES`, ADR-0040, ADR-0043).
-In products it needs those three checks beside it in `scripts/ci/`
+In products it needs `process_rules.py` and those three checks beside it in `scripts/ci/`
 (all managed). From these it computes `step`, `next`
 and `gates` by fixed rules. It never writes; exit 0 when the state was read,
 2 outside a repository with a profile; `gh` missing, unauthenticated or failing

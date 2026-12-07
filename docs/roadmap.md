@@ -45,7 +45,11 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | T-08 | Implement the CI hosting decision: the skip rules and slimmer CI in core and in the managed product workflows (ADR-0061; rule 1 also lists the root `CHANGELOG.md`, ADR-0060); the runner only when a repository turns private | – | T-07 | done | #202 | vault: F2.13 |
 | T-09 | Skip the end-to-end work of the `react` Web job for documentation-only changes (ADR-0061 rule 3) | – | – | done | #164 | vault: F2.13 |
 | T-10 | Bootstrap runbook: repository visibility per ADR-0046 | – | – | ready | #127 | – |
-| T-11 | Process fixes from the PoC-readiness review: one module of process rules, `hotfix/` in the train, sync branch name, ADR and FR hygiene | – | – | ready | #203 | vault: F1.20 |
+| T-11 | Process fixes, Part 1: one module of process rules `scripts/ci/process_rules.py`, issue type vs branch type in CI, `hotfix/` in the merge train, the sync branch name; the review comment of a pull request into `main` (#231) | – | – | in-progress | #203 | vault: F1.20; split at feature grilling 2026-12-07: Parts 2–5 → T-22 to T-25 |
+| T-22 | Process fixes, Part 2: router across sessions – C-6 on `docs/` branches, ID allocation on parallel branches, ADR `proposed` visibility, C-7 `docs/product.md` (#203 Part 2) | – | T-11 | planned | – | split from T-11 2026-12-07 |
+| T-23 | Process fixes, Part 3: review rules – A-8 scope-creep severity, R8-1 cancelled-run match in `scripts/merge-pr.sh` (beside #227), base merge with conflict resolution, technical rounds (#203 Part 3) | – | T-11 | planned | – | split from T-11 2026-12-07 |
+| T-24 | Process fixes, Part 4: ADR and FR hygiene – D-6 "Refined by", D-7 `check_doc_ids.py`, D-8 FR statuses, D-9 rest in `docs/product.md` (#203 Part 4) | – | T-11 | planned | – | split from T-11 2026-12-07 |
+| T-25 | Process fixes, Part 5: robustness – E-3 one `core.quotepath=off` helper, E-4 `generator/factory/init.py` from a dirty tree (#203 Part 5) | – | T-11 | planned | – | split from T-11 2026-12-07 |
 | T-12 | Release `v0.2.0` | – | US-02, US-03, T-04, US-04, US-05, US-06, US-07, US-08, US-09, T-03, T-05, US-10, US-12, US-13, US-25, US-14, US-16, US-21, US-22, T-07, T-08, T-11, T-06, US-11, T-10, T-18 | planned | #204 | vault: F2.11 |
 
 ## Next

@@ -1,0 +1,120 @@
+"""CI check `Issue type`: the issue's type against the branch type (spec 203 US2, FR-005; plan D3).
+
+Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+CHECK = Path(__file__).resolve().parents[1] / "ci" / "check_issue_type.py"
+
+
+class IssueType(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.bin = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def gh(self, out: str = "", code: int = 0, err: str = "", sleep: float = 0) -> None:
+        """A fake `gh` that records its arguments and answers with `out`."""
+        stub = self.bin / "gh"
+        stub.write_text(
+            f"#!{sys.executable}\n"
+            "import json, sys, time\n"
+            f"open({str(self.bin / 'args.json')!r}, 'w').write(json.dumps(sys.argv[1:]))\n"
+            f"time.sleep({sleep})\n"
+            f"sys.stdout.write({out!r})\n"
+            f"sys.stderr.write({err!r})\n"
+            f"sys.exit({code})\n",
+            encoding="utf-8")
+        stub.chmod(0o755)
+
+    def run_check(self, *args: str, timeout: str | None = None) -> subprocess.CompletedProcess[str]:
+        env = {k: v for k, v in os.environ.items() if k != "GITHUB_REPOSITORY"}
+        env["PATH"] = f"{self.bin}{os.pathsep}{os.environ['PATH']}"
+        if timeout:
+            env["ISSUE_TYPE_TIMEOUT"] = timeout
+        return subprocess.run([sys.executable, str(CHECK), *args], env=env, capture_output=True, text=True)
+
+    def args(self) -> list[str]:
+        return json.loads((self.bin / "args.json").read_text(encoding="utf-8"))
+
+    def test_bug_on_fix_passes(self) -> None:
+        self.gh("Bug\n")
+        done = self.run_check("--head-branch", "fix/42-crash", "--repo", "o/r")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("ok", done.stdout)
+        self.assertEqual(self.args()[:2], ["api", "repos/o/r/issues/42"])
+
+    def test_user_story_on_fix_fails(self) -> None:
+        self.gh("User Story\n")
+        done = self.run_check("--head-branch", "fix/42-crash", "--repo", "o/r")
+        self.assertEqual(done.returncode, 1)
+        for part in ("#42", "User Story", "fix/", "Bug", "gh issue edit 42 --type"):
+            self.assertIn(part, done.stdout + done.stderr)
+
+    def test_feat_takes_user_story_or_task(self) -> None:
+        for name in ("User Story", "Task"):
+            with self.subTest(name=name):
+                self.gh(f"{name}\n")
+                self.assertEqual(self.run_check("--head-branch", "feat/4-x", "--repo", "o/r").returncode, 0)
+
+    def test_untyped_issue_passes(self) -> None:
+        self.gh("\n")
+        done = self.run_check("--head-branch", "fix/42-crash", "--repo", "o/r")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("issue #42 has no type (ADR-0043)", done.stdout)
+
+    def test_gh_error_fails(self) -> None:
+        self.gh(code=1, err="gh: Not Found (HTTP 404)\n")
+        done = self.run_check("--head-branch", "fix/42-crash", "--repo", "o/r")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("Not Found", done.stdout + done.stderr)
+
+    def test_missing_gh_fails(self) -> None:
+        env = {**os.environ, "PATH": str(self.bin)}
+        done = subprocess.run([sys.executable, str(CHECK), "--head-branch", "fix/42-crash", "--repo", "o/r"],
+                              env=env, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 1)
+
+    def test_timeout_fails(self) -> None:
+        self.gh("Bug\n", sleep=5)
+        done = self.run_check("--head-branch", "fix/42-crash", "--repo", "o/r", timeout="1")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("did not answer", done.stdout + done.stderr)
+
+    def test_bad_output_fails(self) -> None:
+        self.gh("Bug\nTask\n")
+        done = self.run_check("--head-branch", "fix/42-crash", "--repo", "o/r")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("unexpected", done.stdout + done.stderr)
+
+    def test_release_head_is_not_applicable(self) -> None:
+        self.gh(code=1)
+        done = self.run_check("--head-branch", "develop", "--repo", "o/r")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("not applicable", done.stdout)
+        self.assertFalse((self.bin / "args.json").exists())
+
+    def test_invalid_name_is_not_applicable(self) -> None:
+        self.gh(code=1)
+        done = self.run_check("--head-branch", "feature/x", "--repo", "o/r")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("not applicable", done.stdout)
+
+    def test_usage_error(self) -> None:
+        self.assertEqual(self.run_check().returncode, 2)
+        self.assertEqual(self.run_check("--head-branch", "fix/42-crash").returncode, 2)  # no --repo, no GITHUB_REPOSITORY
+
+
+if __name__ == "__main__":
+    unittest.main()

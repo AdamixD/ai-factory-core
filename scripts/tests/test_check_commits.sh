@@ -37,7 +37,8 @@ expect 2 "no arguments" --
 expect 0 "work branch" -- --head-branch feat/42-formula-versions
 expect 0 "release-prep branch keeps the version's dots" -- --head-branch chore/204-release-v0.2.0
 expect 0 "release pull request head" -- --head-branch develop
-expect 0 "sync branch" -- --head-branch sync/57-core-v0.2.0
+expect 0 "sync branch sync/<issue>-core-vX.Y.Z (ADR-0064)" -- --head-branch sync/57-core-v0.2.0
+expect 1 "the old sync name without an issue" -- --head-branch sync/core-v0.2.0
 expect 1 "unknown branch type" -- --head-branch feature/42-formula-versions
 expect 1 "padded issue number" -- --head-branch feat/042-formula-versions
 expect 1 "upper case and underscore in the slug" -- --head-branch feat/42_Formula-Versions

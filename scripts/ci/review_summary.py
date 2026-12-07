@@ -12,8 +12,9 @@ The review is advisory (ADR-0010 L4): the comment says "AI review (advisory)" an
 "gate passed" or "gate failed", never that the change is approved.
 
 Only a pull request into develop has a review record (FR-30, ADR-0041); a pull request into main
-(--target-branch main: a release, or a hotfix's second half) gets one short line and the footer,
-with no gate line (Bug #217). So does a sync pull request from core that
+(--target-branch main) gets one short line and the footer, with no gate line (Bug #217, ADR-0065):
+the hotfix line for a `hotfix/` head (--head-branch; the hotfix's second pull request, reviewed in
+its pull request into develop), else the release line. So does a sync pull request from core that
 scripts/ci/sync_exemption.py finds exempt (--head-branch; ADR-0064).
 
 Usage: review_summary.py --base REV [--head REV] [--target-branch NAME] [--head-branch NAME]
@@ -34,10 +35,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_review_record as record  # noqa: E402
-try:
-    import sync_exemption  # noqa: E402
-except ImportError:  # no helper next to this copy (the merge base has none, ADR-0064): nothing is exempt
-    sync_exemption = None
+import process_rules  # noqa: E402
 
 MARKER = "<!-- af-review -->"
 TITLE = "### AI review (advisory)"
@@ -160,9 +158,12 @@ def render_lean(body: str | None, gate: str) -> str:
     return "\n".join(out)
 
 
-RELEASE = "main"  # the merge train merges only into develop and main (ADR-0002)
+RELEASE = process_rules.PRODUCTION  # the merge train merges only into develop and main (ADR-0002)
 RELEASE_LINE = ("Release pull request into main: no review round; each change was reviewed in its own "
                 "pull request into develop.")
+
+HOTFIX_LINE = ("Hotfix pull request into main: no review round; the change was reviewed in its pull request "
+               "into develop.")
 
 SYNC_LINE = "Sync pull request from core: review not required (ADR-0064)."
 
@@ -170,9 +171,10 @@ SYNC_LINE = "Sync pull request from core: review not required (ADR-0064)."
 def render(base: str, head: str, gate: str, repo: str, server: str, body: str | None,
            target: str | None = None, head_branch: str = "") -> str:
     if target == RELEASE:
-        return "\n".join([MARKER, TITLE, "", RELEASE_LINE, "", FOOTER, ""])
-    if (target in (None, record.CHECKED_TARGET) and sync_exemption
-            and sync_exemption.exemption(base, head, head_branch)[0]):
+        parsed = process_rules.parse_branch(head_branch)
+        line = HOTFIX_LINE if parsed and parsed[0] == "hotfix" else RELEASE_LINE
+        return "\n".join([MARKER, TITLE, "", line, "", FOOTER, ""])
+    if process_rules.skip_reason(base, head, target or process_rules.INTEGRATION, head_branch) == process_rules.SYNC_REASON:
         return "\n".join([MARKER, TITLE, "", SYNC_LINE, "", FOOTER, ""])
     merge_base = record.git("merge-base", base, head).strip()
     directories = record.new_spec_dirs(merge_base, head)
@@ -203,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", required=True, help="base revision, e.g. origin/develop")
     parser.add_argument("--head", default="HEAD", help="head revision (default HEAD)")
-    parser.add_argument("--target-branch", default=record.CHECKED_TARGET,
+    parser.add_argument("--target-branch", default=process_rules.INTEGRATION,
                         help="branch the pull request merges into (default develop; main gets the short comment)")
     parser.add_argument("--head-branch", default="", help="pull request branch (an exempt sync pull request, ADR-0064)")
     parser.add_argument("--gate", default="", help="result of the Review record job (success, failure, ...)")

@@ -1,6 +1,11 @@
 <!--
 Sync Impact Report
-- Version: 1.3.0 → 1.4.0 (MINOR: principle VI says where the check of a `MUST` rule
+- Version: 1.4.0 → 1.4.1 (PATCH: "Branching and Delivery" says how a hotfix lands: a
+  `fix/` branch (the hotfix plus a merge of `develop`) into `develop` first, then the
+  hotfix branch into `main` through the merge train's `--hotfix`; ADR-0006, ADR-0065, #203)
+- Modified sections: Branching and Delivery (no principle changes)
+- Templates requiring updates: none (Spec Kit templates unchanged)
+- Earlier: 1.3.0 → 1.4.0 (MINOR: principle VI says where the check of a `MUST` rule
   lives and how it cites the rule, what blocks a merge and what "advisory" means for
   review; ADR-0016, ADR-0058, issue #167)
 - Modified principles: VI (a `MUST` check lives in each layer where the rule applies and
@@ -107,8 +112,10 @@ All changes reach `develop` and `main` through pull requests.
 `develop` is the integration branch and `main` is production. Work branches are
 `<type>/<issue>-<slug>` (`feat`, `fix`, `chore`, `docs`, `refactor`, `spike`,
 `hotfix`, `sync`), squash-merged into `develop`. Releases merge `develop` into
-`main` with a merge commit and a tag. Hotfixes branch from `main` and land in
-`develop` first, then `main`. `spike/` branches are never merged; only their
+`main` with a merge commit and a tag. Hotfixes branch from `main`; a `fix/`
+branch (the hotfix plus a merge of `develop`) lands the change in `develop` first,
+then the hotfix branch lands in `main` through the merge train's `--hotfix`
+(core ADR-0065). `spike/` branches are never merged; only their
 decision (ADR or requirement) is.
 
 ## Quality Gates
@@ -123,4 +130,4 @@ and bump the version: MAJOR for removed or redefined principles, MINOR for new
 principles or sections, PATCH for wording. Reviewers verify compliance on every
 pull request.
 
-**Version**: 1.4.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-06
+**Version**: 1.4.1 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-07

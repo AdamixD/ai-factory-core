@@ -10,7 +10,7 @@
 | bundle | Spec Kit primitive that names a set of presets and extensions with pinned versions; a local bundle (`speckit/bundles/`) carries no payloads and records the set after its components are installed (ADR-0027). | – |
 | pin | The exact Spec Kit version and commit recorded in `.factory/speckit.lock.json`. | – |
 | drift | A difference between installed Spec Kit files and the pinned upstream. | – |
-| sync pull request | Pull request `sync/core-<version>` that brings a core release into a product. | – |
+| sync pull request | Pull request from the branch `sync/<N>-core-vX.Y.Z` (N: its issue) that brings a core release into a product (core ADR-0064). | – |
 | managed layer | Files a product receives from core (prefix `af-`, tracked by hashes); not edited locally. | – |
 | local layer | `.factory/local/`; product-specific customisation that sync never touches. | – |
 | profile | `.factory/factory.yaml`; describes a repository (kind, stacks); the shape of a product follows from what its stacks provide (ADR-0047). | – |

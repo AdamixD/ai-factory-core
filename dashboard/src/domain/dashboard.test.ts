@@ -13,6 +13,11 @@ describe("specKitPosition", () => {
     expect(specKitPosition("done")).toEqual({ index: 7, done: true });
   });
 
+  it("places a reviewed hotfix's pull request steps at Merge (ADR-0065)", () => {
+    expect(specKitPosition("hotfix-develop")).toEqual({ index: 6, done: false });
+    expect(specKitPosition("hotfix-main")).toEqual({ index: 6, done: false });
+  });
+
   it("has no position off the full path", () => {
     for (const step of ["no-feature", "lean", "spike", "sync", "no-base", "bootstrap"]) expect(specKitPosition(step)).toBeNull();
   });

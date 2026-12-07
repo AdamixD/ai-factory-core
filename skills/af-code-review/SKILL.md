@@ -82,8 +82,9 @@ One table row per finding, the same for every reviewer and for the record:
 
 ## Steps
 
-1. **Range.** The base is the pull request's base when one exists, else `develop`
-   (`main` for a `hotfix/` branch). Run `git fetch origin <base>`. Find the
+1. **Range.** The base is the pull request's base when one exists, else `branch.base`
+   of `python3 scripts/factory_status.py --json` (the review of a hotfix runs on its
+   `hotfix/` branch against `main`). Run `git fetch origin <base>`. Find the
    previous round: full path, the last round of `specs/<feature>/review.md`; lean
    path, the line `Review: round <n> at <sha>, verdict <verdict>` of the pull
    request description (or its draft). Without one this is round 1 on the range

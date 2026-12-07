@@ -185,7 +185,9 @@ class Base(unittest.TestCase):
 
     def gh_stub(self, pr: dict | None = None, prs: int = 0, issues: int = 0, fail: str | None = None,
                 head_error: str | None = None, raw: str | None = None, bugs: int = 0, deferred: int = 0,
-                view: dict | None = None, untyped: bool = False, view_error: str | None = None) -> str:
+                view: dict | None = None, untyped: bool = False, view_error: str | None = None,
+                merged: list[dict] | None = None, open_develop: list[dict] | None = None,
+                base_error: str | None = None) -> str:
         """A `gh` on PATH that answers the calls of the script; returns PATH.
 
         Of `issues`, the first `bugs` are Bugs and the next `deferred` are Tasks titled
@@ -196,7 +198,8 @@ class Base(unittest.TestCase):
                   for n in range(1, issues + 1)]
         data = {"pr": pr, "prs": [{"number": n} for n in range(1, prs + 1)],
                 "issues": listed, "fail": fail, "head_error": head_error, "raw": raw, "view": view,
-                "untyped": untyped, "view_error": view_error}
+                "untyped": untyped, "view_error": view_error, "merged": merged or [],
+                "open_develop": open_develop or [], "base_error": base_error}
         (self.bin / "data.json").write_text(json.dumps(data), encoding="utf-8")
         stub = self.bin / "gh"
         stub.write_text(
@@ -215,6 +218,11 @@ class Base(unittest.TestCase):
             "    pr = data['pr']\n"
             "    match = pr is not None and (wanted == 'all' or pr['state'].lower() == wanted)\n"
             "    print(json.dumps([pr] if match else []))\n"
+            "elif args[:2] == ['pr', 'list'] and '--base' in args:\n"
+            "    if data.get('base_error'):\n"
+            "        print(data['base_error'], file=sys.stderr); sys.exit(1)\n"
+            "    wanted = args[args.index('--state') + 1]\n"
+            "    print(json.dumps(data['merged'] if wanted == 'merged' else data['open_develop']))\n"
             "elif args[:2] == ['pr', 'list']:\n"
             "    print(json.dumps(data['prs']))\n"
             "elif args[:2] == ['issue', 'list']:\n"
@@ -456,8 +464,8 @@ class FeatureSteps(Base):
 
     def test_branch_facts(self) -> None:
         state = self.state()
-        self.assertEqual({k: state["branch"][k] for k in ("name", "type", "issue", "base")},
-                         {"name": "feat/4-edit-formulas", "type": "feat", "issue": 4, "base": "develop"})
+        self.assertEqual({k: state["branch"][k] for k in ("name", "type", "issue", "base", "target")},
+                         {"name": "feat/4-edit-formulas", "type": "feat", "issue": 4, "base": "develop", "target": "develop"})
 
     def test_specify(self) -> None:
         state = self.assertStep("specify", ["af-grilling", "speckit-specify"])
@@ -580,12 +588,13 @@ class FeatureSteps(Base):
     def pr(self, state: str, *conclusions: tuple[str, str]) -> dict:
         self.review()
         rollup = [{"status": status, "conclusion": conclusion} for status, conclusion in conclusions]
-        return self.state(offline=False, path=self.gh_stub(pr={"number": 70, "state": state, "statusCheckRollup": rollup}))
+        return self.state(offline=False, path=self.gh_stub(pr={"number": 70, "state": state, "statusCheckRollup": rollup,
+                                                             "baseRefName": "develop"}))
 
     def test_ci_failing(self) -> None:
         state = self.pr("OPEN", ("COMPLETED", "SUCCESS"), ("COMPLETED", "FAILURE"))
         self.assertEqual(state["step"], "ci")
-        self.assertEqual(state["github"]["pull_request"], {"checks": "failure", "number": 70, "state": "open"})
+        self.assertEqual(state["github"]["pull_request"], {"base": "develop", "checks": "failure", "number": 70, "state": "open"})
         self.assertEqual(self.gates(state), {"checks-failing": "merge"})
 
     def test_ci_pending(self) -> None:
@@ -832,6 +841,21 @@ class OtherBranches(Base):
         self.assertEqual({k: state["branch"][k] for k in ("type", "issue", "base")}, {"type": "sync", "issue": 57, "base": "develop"})
         self.assertEqual((state["step"], self.runs(state)), ("sync", ["af-merge"]))
 
+    def test_versioned_chore_branch_is_a_work_branch(self) -> None:
+        """spec 203 US1: a slug with a version keeps its dots, as in the commit check."""
+        self.p1()
+        self.feature_branch("chore/204-release-v0.2.0")
+        state = self.state()
+        self.assertEqual({k: state["branch"][k] for k in ("type", "issue", "base")}, {"type": "chore", "issue": 204, "base": "develop"})
+        self.assertNotEqual(state["step"], "no-feature")
+
+    def test_sync_branch_of_another_form_is_a_sync_branch(self) -> None:
+        """spec 203 Edge Cases: `sync/12-x` is a valid sync branch name (GR-GIT-003), never exempt."""
+        self.p1()
+        self.feature_branch("sync/12-x")
+        state = self.state()
+        self.assertEqual({k: state["branch"][k] for k in ("type", "issue")}, {"type": "sync", "issue": 12})
+
     def test_hotfix_base_is_main(self) -> None:
         self.p1()
         self.git("branch", "main")
@@ -929,6 +953,98 @@ class OtherBranches(Base):
         self.assertEqual(self.gates(self.state()), {"not-in-roadmap": "specify"})
         self.git("switch", "-q", "-c", "feat/189-policies-readme")
         self.assertEqual(self.state()["gates"], [])
+
+
+class Hotfix(Base):
+    """spec 203 US3 scenarios 6–8, FR-007; plan D4; ADR-0065: two branches, develop first."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.p1()
+        self.git("branch", "main")
+        self.write("docs/later.md", "develop moved on\n")
+        self.commit("docs: #3 develop only")
+        self.git("switch", "-q", "-c", "hotfix/9-crash", "main")
+
+    def reviewed(self) -> str:
+        self.spec("spec.md", "plan.md", "tasks.md", tasks="- [x] T001 a\n", directory="specs/009-crash")
+        self.write("src/a.py", "x = 9\n")
+        sha = self.commit("fix: #9 stop the crash")
+        self.write("specs/009-crash/review.md",
+                   f"# Review record\n\n## Round 1 – 2026-12-07 – `{sha}`\n\nAxes: spec, standards\n\nNo findings.\n\nVerdict: pass\n")
+        self.commit("chore: #9 record review round 1")
+        return sha
+
+    def test_target_of_each_type(self) -> None:
+        for name, target in (("feat/4-x", "develop"), ("fix/5-x", "develop"), ("chore/6-x", "develop"),
+                             ("docs/7-x", "develop"), ("refactor/8-x", "develop"), ("spike/10-x", None),
+                             ("sync/57-core-v0.2.0", "develop"), ("hotfix/11-x", "develop")):
+            with self.subTest(name=name):
+                self.git("switch", "-q", "-c", name, "develop")
+                self.assertEqual(self.state()["branch"]["target"], target)
+        self.git("switch", "-q", "develop")
+        self.assertIsNone(self.state()["branch"]["target"])
+
+    def test_reviewed_hotfix_offline_goes_to_develop_first(self) -> None:
+        self.reviewed()
+        state = self.state()
+        self.assertEqual((state["branch"]["base"], state["branch"]["target"]), ("main", "develop"))
+        self.assertEqual(state["step"], "hotfix-develop")
+        self.assertEqual(self.runs(state), ["git switch -c fix/9-crash && git merge origin/develop", "af-pr"])
+        self.assertIn("never takes develop", state["next"][0]["why"])
+
+    def test_reviewed_hotfix_without_a_merged_develop_pull_request(self) -> None:
+        self.reviewed()
+        merged = [{"number": 40, "headRefName": "fix/10-crash"}, {"number": 41, "headRefName": "hotfix/9"}]
+        state = self.state(offline=False, path=self.gh_stub(merged=merged))
+        self.assertEqual((state["branch"]["target"], state["step"]), ("develop", "hotfix-develop"))
+
+    def test_reviewed_hotfix_after_the_develop_merge_goes_to_main(self) -> None:
+        self.reviewed()
+        state = self.state(offline=False, path=self.gh_stub(merged=[{"number": 41, "headRefName": "fix/9-crash"}]))
+        self.assertEqual((state["branch"]["target"], state["step"]), ("main", "hotfix-main"))
+        self.assertEqual(self.runs(state), ["af-pr", "af-merge"])
+        self.assertIn("--hotfix", state["next"][1]["why"])
+
+    def test_open_develop_pull_request_is_named(self) -> None:
+        """R1-2: fix/<N>-<slug> already has an open pull request into develop: merge it, do not create the branch."""
+        self.reviewed()
+        state = self.state(offline=False, path=self.gh_stub(open_develop=[{"number": 40, "headRefName": "fix/10-x"},
+                                                                         {"number": 41, "headRefName": "fix/9-crash"}]))
+        self.assertEqual((state["branch"]["target"], state["step"], self.runs(state)), ("develop", "hotfix-develop", ["af-merge"]))
+        self.assertIn("#41 (fix/9-crash)", state["next"][0]["why"])
+
+    def test_gh_failure_is_named_in_the_step(self) -> None:
+        """R1-8: GitHub cannot say whether the develop pull request is merged: the step says why."""
+        self.reviewed()
+        state = self.state(offline=False, path=self.gh_stub(base_error="gh: Server Error (HTTP 502)"))
+        self.assertEqual((state["branch"]["target"], state["step"]), ("develop", "hotfix-develop"))
+        self.assertIn("HTTP 502", state["next"][0]["why"])
+
+    def test_open_pull_request_into_main_is_merged_with_hotfix(self) -> None:
+        self.reviewed()
+        pr = {"number": 50, "state": "OPEN", "baseRefName": "main",
+              "statusCheckRollup": [{"status": "COMPLETED", "conclusion": "SUCCESS"}]}
+        state = self.state(offline=False, path=self.gh_stub(pr=pr, merged=[{"number": 41, "headRefName": "fix/9-crash"}]))
+        self.assertEqual((state["step"], self.runs(state)), ("merge", ["af-merge"]))
+        self.assertEqual(state["github"]["pull_request"]["base"], "main")
+        self.assertIn("--hotfix", state["next"][0]["why"])
+
+    def test_done_after_the_merge_into_main(self) -> None:
+        self.reviewed()
+        pr = {"number": 50, "state": "MERGED", "baseRefName": "main", "statusCheckRollup": []}
+        state = self.state(offline=False, path=self.gh_stub(pr=pr, merged=[{"number": 41, "headRefName": "fix/9-crash"}]))
+        self.assertEqual(state["step"], "done")
+
+    def test_fix_branch_with_a_merge_of_develop_is_covered(self) -> None:
+        self.reviewed()
+        self.git("switch", "-q", "-c", "fix/9-crash")
+        self.git("merge", "-q", "--no-edit", "develop")
+        state = self.state()
+        self.assertEqual((state["branch"]["type"], state["branch"]["target"]), ("fix", "develop"))
+        self.assertEqual(state["feature"]["directory"], "specs/009-crash")
+        self.assertTrue(state["feature"]["review"]["covers_head"])
+        self.assertEqual(state["step"], "pr")
 
 
 class CommandBehaviour(Base):

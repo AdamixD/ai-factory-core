@@ -218,6 +218,8 @@ export function specKitPosition(step: string): { index: number; done: boolean } 
     implement: 4,
     review: 5,
     pr: 6,
+    "hotfix-develop": 6, // a reviewed hotfix: its pull request into develop, then into main (ADR-0065)
+    "hotfix-main": 6,
     ci: 6,
     merge: 6,
   };

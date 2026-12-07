@@ -172,9 +172,10 @@ class CatalogueChanges(unittest.TestCase):
                 self.assertIn(f"the script `{name}` must be", done.stderr)
 
     def test_sync_branch_is_checked(self) -> None:
-        # a branch name alone exempts nothing: only an exempt sync pull request does (ADR-0042, ADR-0064)
+        # a branch name alone exempts nothing: only an exempt sync pull request does (ADR-0042, ADR-0064);
+        # the decided name sync/<issue>-core-vX.Y.Z without a sync commit (no manifest, no lock)
         self.change("web/src/components/ui/button.tsx", ".factory/ui.lock.json")
-        done = self.run_check("--head-branch", "sync/core-abc123")
+        done = self.run_check("--head-branch", "sync/12-core-v0.2.0")
         self.assertEqual(done.returncode, 1)
         self.assertIn("web/src/components/ui/button.tsx", done.stderr)
 

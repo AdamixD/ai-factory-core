@@ -10,8 +10,9 @@
 # git failure), 2 usage error.
 set -euo pipefail
 
-# No `sync`: product sync (F2.3) creates its own branches; until then a sync/ head
-# gets no exemption from CI (core ADR-0042).
+# The types and the base per type are scripts/ci/process_rules.py's CREATED_TYPES and
+# branch_base (bash cannot import Python); scripts/tests/test_process_rules.py fails
+# when they differ. No `sync`: product sync creates sync/<issue>-core-vX.Y.Z (ADR-0064).
 TYPES="feat fix chore docs refactor spike hotfix"
 TYPE="" ISSUE="" SLUG="" BASE="" JSON=false DRY_RUN=false
 
