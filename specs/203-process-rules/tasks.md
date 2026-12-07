@@ -66,7 +66,7 @@ Tests first in each phase: write them, see them fail, then implement. Skills are
 
 ## Phase 8: Polish
 
-- [ ] T024 `docs/tech.md` (merge train `--hotfix`, Commit messages, Issue type, Spec artefacts, review comment) and `docs/structure.md` (new files) (constitution II; plan D8)
+- [x] T024 `docs/tech.md` (merge train `--hotfix`, Commit messages, Issue type, Spec artefacts, review comment) and `docs/structure.md` (new files) (constitution II; plan D8)
 - [ ] T025 Run every check and test: `python3 -m unittest discover -s scripts/tests`, the bash tests of CI `Shell scripts`, `python3 scripts/ci/check_doc_ids.py`, `python3 scripts/ci/check_spec_artifacts.py --base origin/develop`, `uv run generator/factory_sync.py --check`, Spec Kit drift; `uv run --with pytest pytest generator/tests -q` reported, not fixed (plan Risks)
 
 ## Dependencies
