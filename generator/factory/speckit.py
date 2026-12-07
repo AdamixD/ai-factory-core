@@ -13,6 +13,7 @@ from __future__ import annotations
 import fnmatch
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -63,7 +64,7 @@ def owned(root: Path) -> dict[str, Path]:
             continue
         for path in sorted(base.rglob("*")):
             rel = path.relative_to(root).as_posix()
-            if path.is_file() and is_speckit(rel) and rel not in skip:
+            if (path.is_file() or path.is_symlink()) and is_speckit(rel) and rel not in skip:
                 found[rel] = path
     return found
 
@@ -85,6 +86,18 @@ def content_hash(path: Path) -> str:
         except (json.JSONDecodeError, UnicodeDecodeError):
             pass
     return hashlib.sha256(data).hexdigest()
+
+
+def same(ours: Path, theirs: Path) -> str | None:
+    """None when equal, else differs or mode differs. Spec Kit installs some files as relative
+    symbolic links (`specify extension add --dev` links the extension's skills): a link equals
+    a link with the same target; a link never equals a regular file."""
+    if ours.is_symlink() or theirs.is_symlink():
+        equal = ours.is_symlink() and theirs.is_symlink() and os.readlink(ours) == os.readlink(theirs)
+        return None if equal else "differs"
+    if content_hash(ours) != content_hash(theirs):
+        return "differs"
+    return None if mode(ours) == mode(theirs) else "mode differs"
 
 
 def mode(path: Path) -> bool:
@@ -119,10 +132,8 @@ def compare(product: Path, installed: Path, skip: set[str]) -> list[tuple[str, s
             found.append((rel, "missing"))
         elif rel not in theirs:
             found.append((rel, "not installed by Spec Kit"))
-        elif ours[rel].is_symlink() or content_hash(ours[rel]) != content_hash(theirs[rel]):
-            found.append((rel, "differs"))
-        elif mode(ours[rel]) != mode(theirs[rel]):
-            found.append((rel, "mode differs"))
+        elif (what := same(ours[rel], theirs[rel])) is not None:
+            found.append((rel, what))
     return found
 
 
@@ -132,15 +143,17 @@ def apply(product: Path, installed: Path, skip: set[str]) -> tuple[list[str], li
     changed: list[str] = []
     removed: list[str] = []
     for rel, source in sorted(theirs.items()):
-        if rel in ours and (rel in skip or (not ours[rel].is_symlink() and content_hash(ours[rel]) == content_hash(source)
-                                            and mode(ours[rel]) == mode(source))):
+        if rel in ours and (rel in skip or same(ours[rel], source) is None):
             continue
         target = product / rel
-        if target.is_symlink():
+        if target.is_symlink() or target.exists():
             target.unlink()
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, target)
-        target.chmod(source.stat().st_mode & 0o777)
+        if source.is_symlink():
+            target.symlink_to(os.readlink(source))  # relative, as Spec Kit wrote it
+        else:
+            shutil.copyfile(source, target)
+            target.chmod(source.stat().st_mode & 0o777)
         changed.append(rel)
     for rel in sorted(set(ours) - set(theirs) - skip):
         remove(product, rel)

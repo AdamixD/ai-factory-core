@@ -777,6 +777,13 @@ class SpecKit(ProductCase):
             path = cwd / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
+        # `specify extension add --dev` links the extension's skill (Spec Kit 1.4.5)
+        dev = cwd / ".specify/extensions/ai-factory/.specify-dev/agent-commands/claude/speckit-ai-factory-feature/SKILL.md"
+        dev.parent.mkdir(parents=True, exist_ok=True)
+        dev.write_text("feature\n", encoding="utf-8")
+        link = cwd / ".claude/skills/speckit-ai-factory-feature/SKILL.md"
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.symlink_to(Path("../../..") / dev.relative_to(cwd))
 
     def sync_speckit(self, **options) -> tuple[int, str]:
         return self.sync(skip_speckit=False, speckit_runner=self.runner, **options)
@@ -864,6 +871,26 @@ class SpecKit(ProductCase):
         self.assertIn("Spec Kit install at core's pin failed", out)
         self.assertEqual(git(self.product, "branch", "--show-current"), "develop")
         self.assertEqual(self.status(), "")
+
+    def test_symlinks_of_the_install_match(self) -> None:
+        # the CI Init smoke regression: init with Spec Kit, then --check reinstalls and compares
+        product_dir = self.work / "with-speckit"
+        self.assertEqual(init(self.root, Request("demo", ("ui",), product_dir), run=self.runner), [])
+        link = product_dir / ".claude/skills/speckit-ai-factory-feature/SKILL.md"
+        self.assertTrue(link.is_symlink())
+        lines: list[str] = []
+        code = product.run(self.root, product_dir, check=True, speckit_runner=self.runner, out=lines.append)
+        self.assertEqual(code, 0, "\n".join(lines))
+        link.unlink()
+        link.write_text("feature\n", encoding="utf-8")  # same content, but not the link
+        lines.clear()
+        code = product.run(self.root, product_dir, check=True, speckit_runner=self.runner, out=lines.append)
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("  .claude/skills/speckit-ai-factory-feature/SKILL.md: differs", lines)
+        code = product.run(self.root, product_dir, speckit_runner=self.runner, out=lines.append)
+        self.assertEqual(code, 0, "\n".join(lines))
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(link.read_text(encoding="utf-8"), "feature\n")
 
     def test_paths(self) -> None:
         self.assertTrue(speckit.is_speckit(".specify/templates/spec-template.md"))
