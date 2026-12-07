@@ -105,7 +105,7 @@ Paths: catalogue = `stacks/react/catalogue/`, template = `stacks/react/template/
 ## Phase 6: Polish and cross-cutting
 
 - [x] T021 Run `python3 -m unittest scripts/tests/test_design_rules.py`, `python3 -m unittest discover -s scripts/tests -p 'test_*.py'`, `uv run generator/factory_sync.py --check`, the generator tests, `python3 scripts/ci/check_sources.py`, `check_spec_artifacts.py` and the Template smoke (`factory_init` + `stack_smoke.py --stack react`) per `AGENTS.md` › Checks and quickstart.md §1, §4
-- [ ] T022 Commit the implementation; with the maintainer's yes push `feat/151-short-table-selection`, run `gh workflow run ci.yml --ref feat/151-short-table-selection`, then in `stacks/react/template/` `npm run e2e:accept -- <run id>`; review and commit the new `stacks/react/template/e2e/__screenshots__/catalogue.spec.ts/at-rest-short-table-{light,dark}.png`, `short-table-at-the-maximum-{light,dark}.png` and any changed capture (ADR-0053, plan design 13, quickstart.md §3)
+- [x] T022 Commit the implementation; with the maintainer's yes push `feat/151-short-table-selection`, run `gh workflow run ci.yml --ref feat/151-short-table-selection`, then in `stacks/react/template/` `npm run e2e:accept -- <run id>`; review and commit the new `stacks/react/template/e2e/__screenshots__/catalogue.spec.ts/at-rest-short-table-{light,dark}.png`, `short-table-at-the-maximum-{light,dark}.png` and any changed capture (ADR-0053, plan design 13, quickstart.md §3)
 - [ ] T023 Review the branch with `af-code-review` (axes incl. `ui` on the accepted baselines) and record the round in `specs/151-short-table-selection/review.md`
 
 ---
