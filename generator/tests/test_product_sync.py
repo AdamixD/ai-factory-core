@@ -532,6 +532,16 @@ class Check(ProductCase):
         self.assertEqual(self.sync()[0], 0)
         self.assertTrue(os.access(self.product / "scripts/hooks/pre-push", os.X_OK))
 
+    def test_mode_bits_other_than_executable_are_ignored(self) -> None:
+        """Only the executable bit is compared, as git records it (R3-1): a group-writable file is no difference."""
+        files = json.loads((self.product / ".factory/manifest.json").read_text(encoding="utf-8"))["files"]
+        plain = next(self.product / rel for rel in sorted(files) if rel != "AGENTS.md" and not os.access(self.product / rel, os.X_OK))
+        plain.chmod(0o664)
+        (self.product / "scripts/hooks/pre-push").chmod(0o775)
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("mode differs", out)
+
     def test_symlink(self) -> None:
         self.pwrite("ci-copy.yml", self.pout(CI))
         (self.product / CI).unlink()
