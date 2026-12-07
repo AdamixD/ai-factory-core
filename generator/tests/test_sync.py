@@ -3,17 +3,21 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from factory import compare, sync
+from factory import build, compare, index, sync
+from factory.policies import load_policies
+from factory.profile import load_profile
 
 from .helpers import SKILL, RepoCase, policy
 
 GENERATOR = Path(__file__).resolve().parents[1] / "factory_sync.py"
+CORE = Path(__file__).resolve().parents[2]
 
 
 class ClaudeTarget(RepoCase):
@@ -40,13 +44,13 @@ class ClaudeTarget(RepoCase):
 
     def test_several_classes_and_stacks_merge_globs(self) -> None:
         self.write(".factory/factory.yaml", "stacks: [py, ts]\n")
-        self.write("stacks/ts/stack.yaml", 'schema: 1\ndirectory: web\nfile-classes:\n  source: ["src/**/*.{ts,tsx}", "src/**/*.py"]\n')
+        self.write("stacks/ts/stack.yaml", 'schema: 1\ndirectory: web\nfile-classes:\n  source: ["src/**/*.{ts,tsx}", "src/**/*.js"]\n')
         self.write("policies/errors/POLICY.md", policy("errors", "[source, contract]", [("GR-ERR-001", "MUST", "A.")]))
         sync(self.root)
         text = self.read(".claude/rules/af-errors.md")
         self.assertTrue(
             text.startswith(
-                '---\npaths:\n  - "py/src/**/*.py"\n  - "web/src/**/*.{ts,tsx}"\n  - "web/src/**/*.py"\n'
+                '---\npaths:\n  - "py/src/**/*.py"\n  - "web/src/**/*.{ts,tsx}"\n  - "web/src/**/*.js"\n'
                 '  - "py/contracts/**/*.yaml"\n---\n'
             ),
             text,
@@ -68,6 +72,30 @@ class ClaudeTarget(RepoCase):
         self.write(".factory/factory.yaml", "type: service\nstacks: [py]\n")
         sync(self.root)
         self.assertTrue((self.root / ".claude/rules/af-api.md").exists())
+
+    def scoped_logging(self) -> None:
+        text = policy("logging", "[source]", [("GR-LOG-001", "MUST", "Log JSON."), ("GR-LOG-002", "SHOULD", "Name events.")])
+        self.write("policies/logging/POLICY.md", text.replace("**MUST** – Log JSON.", "**MUST** (scope: type:service) – Log JSON."))
+
+    def test_scope_note_filters_rules(self) -> None:
+        """ADR-0058, per-rule scope: a rule reaches a repository only when its note selects it."""
+        self.scoped_logging()
+        sync(self.root)
+        text = self.read(".claude/rules/af-logging.md")
+        self.assertNotIn("GR-LOG-001", text)
+        self.assertIn("- GR-LOG-002 SHOULD: Name events.", text)
+        self.write(".factory/factory.yaml", "type: service\nstacks: [py]\n")
+        sync(self.root)
+        text = self.read(".claude/rules/af-logging.md")
+        self.assertIn("- GR-LOG-001 MUST: Log JSON.", text)
+        self.assertNotIn("scope:", text)
+
+    def test_policy_without_applicable_rules_is_not_written(self) -> None:
+        text = policy("api", "[source]", [("GR-API-001", "MUST", "A.")]).replace("**MUST** – A.", "**MUST** (scope: type:service) – A.")
+        self.write("policies/api/POLICY.md", text)
+        sync(self.root)
+        self.assertFalse((self.root / ".claude/rules/af-api.md").exists())
+        self.assertEqual(compare(self.root)[0].changes, [])
 
     def test_unknown_stack_is_an_error(self) -> None:
         self.write(".factory/factory.yaml", "stacks: [go]\n")
@@ -107,7 +135,7 @@ class SkillSelection(RepoCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.write("stacks/react/stack.yaml", "schema: 1\ndirectory: web\nui: true\n")
+        self.write("stacks/react/stack.yaml", "schema: 1\ndirectory: web\nprovides: [ui]\n")
         self.write("skills/af-product/SKILL.md", scoped_skill("af-product", "kind:product"))
         self.write("skills/af-ui/SKILL.md", scoped_skill("af-ui", "stack:react"))
 
@@ -191,7 +219,6 @@ class CheckAndOrphans(RepoCase):
         self.assertEqual(bad.returncode, 1)
         self.assertIn(".claude/rules/af-secrets.md: differs", bad.stdout)
         self.assertIn("run: uv run generator/factory_sync.py", bad.stdout)
-
 
 
 class Layers(RepoCase):
@@ -322,7 +349,7 @@ class UiFileClass(RepoCase):
         self.write("stacks/common/stack.yaml", "schema: 1\n")
         self.write(
             "stacks/web/stack.yaml",
-            'schema: 1\ndirectory: web\nui: true\nfile-classes:\n  source: ["src/**"]\n  ui: ["src/**", "e2e/**", "index.html"]\n',
+            'schema: 1\ndirectory: web\nprovides: [ui]\nfile-classes:\n  source: ["src/**"]\n  ui: ["src/**", "e2e/**", "index.html"]\n',
         )
         self.write("stacks/api/stack.yaml", 'schema: 1\ndirectory: api\nfile-classes:\n  source: ["src/**"]\n')
 
@@ -339,10 +366,10 @@ class UiFileClass(RepoCase):
         self.assertEqual(sync(self.root).errors, [])
         self.assertEqual(self.classes()["ui"], [])
 
-    def test_ui_class_refused_without_ui_true(self) -> None:
+    def test_ui_class_refused_without_provides_ui(self) -> None:
         self.write("stacks/api/stack.yaml", 'schema: 1\ndirectory: api\nfile-classes:\n  ui: ["src/**"]\n')
         self.write(".factory/factory.yaml", "kind: product\nstacks: [api]\n")
-        self.assertTrue(any("file class 'ui' needs ui: true" in e for e in sync(self.root).errors))
+        self.assertTrue(any("file class 'ui' needs provides: [ui]" in e for e in sync(self.root).errors))
 
     def test_core_publishes_its_own_globs(self) -> None:
         self.write(".factory/factory.yaml", 'kind: core\nstacks: []\nfile-classes:\n  ui: ["stacks/web/catalogue/**", "design/**"]\n')
@@ -356,6 +383,116 @@ class UiFileClass(RepoCase):
     def test_core_unknown_class_fails(self) -> None:
         self.write(".factory/factory.yaml", 'kind: core\nstacks: []\nfile-classes:\n  schema: ["db/**"]\n')
         self.assertTrue(any("unknown file class 'schema'" in e for e in sync(self.root).errors))
+
+
+class CorePolicyScope(unittest.TestCase):
+    """Core's policies for product profiles (ADR-0058 "Confirmation", US-08 #186)."""
+
+    def rules(self, stacks: str) -> dict[str, str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            product = Path(tmp)
+            (product / ".factory").mkdir()
+            (product / ".factory/factory.yaml").write_text(f"kind: product\nstacks: [{stacks}]\n", encoding="utf-8")
+            expected, _, errors = build(CORE, product)
+        self.assertEqual(errors, [])
+        return {rel: content.decode() for rel, content in expected.items() if rel.startswith(".claude/rules/")}
+
+    def test_react_product_gets_no_api_error_rules(self) -> None:
+        rules = self.rules("react")
+        errors = rules[".claude/rules/af-errors.md"]
+        self.assertIn("- GR-ERR-001 MUST:", errors)
+        self.assertIn("- GR-ERR-002 MUST:", errors)
+        self.assertNotIn("GR-ERR-003", errors)
+        self.assertNotIn("GR-ERR-004", errors)
+        self.assertNotIn(".claude/rules/af-logging.md", rules)
+
+    def test_api_product_gets_the_api_error_rules_without_the_note(self) -> None:
+        errors = self.rules("fastapi")[".claude/rules/af-errors.md"]
+        for rule in ("GR-ERR-001", "GR-ERR-002", "GR-ERR-003", "GR-ERR-004"):
+            self.assertIn(f"- {rule} MUST:", errors)
+        self.assertNotIn("scope:", errors)
+
+
+class CorePoliciesIndex(unittest.TestCase):
+    """`.factory/policies.md` from core's policies (ADR-0058 "Confirmation", spec 187 SC-001)."""
+
+    def setUp(self) -> None:
+        self._product = tempfile.TemporaryDirectory()
+        self.product = Path(self._product.name)
+        (self.product / ".factory").mkdir()
+
+    def tearDown(self) -> None:
+        self._product.cleanup()
+
+    def profile(self, stacks: str) -> None:
+        (self.product / ".factory/factory.yaml").write_text(f"kind: product\nstacks: [{stacks}]\n", encoding="utf-8")
+
+    def index(self, stacks: str) -> str:
+        self.profile(stacks)
+        expected, _, errors = build(CORE, self.product)
+        self.assertEqual(errors, [])
+        return expected[index.INDEX].decode()
+
+    def test_every_rule_that_applies_is_listed_with_its_checks(self) -> None:
+        policies, errors = load_policies(CORE)
+        self.assertEqual(errors, [])
+        for stacks in ("react", "fastapi", "react, fastapi"):
+            with self.subTest(stacks=stacks):
+                text = self.index(stacks)
+                profile, found = load_profile(CORE, self.product)
+                self.assertEqual(found, [])
+                applicable = {rule.id: rule for p in profile.policies(policies) if profile.paths(p) != () for rule in p.rules}
+                self.assertEqual(set(re.findall(r"^### (GR-[A-Z]+-\d{3})$", text, re.MULTILINE)), set(applicable))
+                for rule_id, rule in applicable.items():
+                    entry = text[text.index(f"### {rule_id}\n") :].split("\n### ", 1)[0].split("\n## ", 1)[0]
+                    self.assertIn(f"**{rule.severity}** – {rule.sentence}", entry)
+                    self.assertIn(f"Rationale: {rule.rationale}", entry)
+                    if rule.severity == "MUST":  # CI `MUST coverage` guarantees a check in the layers a product receives
+                        self.assertIn("Checks:\n- ", entry, rule_id)
+
+    def test_us2_1_standards_axis_reads_the_index_in_a_product(self) -> None:
+        """Spec 187 US2/1: without generated rules the axis reads the file the generator writes."""
+        source = CORE / "skills/af-code-review/references/axis-standards.md"
+        text = source.read_text(encoding="utf-8")
+        step = text[text.index("In a tool\n   without generated rules") :].split("\n3. ", 1)[0]
+        self.assertIn(f"in a product, read `{index.INDEX}`", step)
+        self.assertIn("in core, read `policies/<domain>/POLICY.md`", step)
+        copy = CORE / ".claude/skills/af-code-review/references/axis-standards.md"
+        self.assertEqual(copy.read_bytes(), source.read_bytes())
+
+    def test_react_product_has_no_api_error_rules(self) -> None:
+        text = self.index("react")
+        self.assertIn("### GR-ERR-001", text)
+        self.assertNotIn("### GR-ERR-003", text)
+        self.assertNotIn("### GR-ERR-004", text)
+        self.assertNotIn("## logging", text)
+
+    def test_api_product_lists_the_logging_checks_and_artefact(self) -> None:
+        text = self.index("fastapi")
+        entry = text[text.index("### GR-LOG-001\n") :].split("\n### ", 1)[0]
+        self.assertIn("`api/tests/rules/test_logging_rules.py:", entry)
+        self.assertIn("(policies/logging/log-entry.schema.json)", text)
+
+    def test_core_sync_writes_no_index(self) -> None:
+        expected, existing, errors = build(CORE)
+        self.assertEqual(errors, [])
+        self.assertFalse(any(rel.startswith(".factory/policies") for rel in set(expected) | existing))
+
+    def test_orphaned_artefact_is_removed_and_check_reports_the_index(self) -> None:
+        self.profile("fastapi")
+        self.assertEqual(sync(CORE, self.product).errors, [])
+        schema = self.product / ".factory/policies/logging/log-entry.schema.json"
+        self.assertEqual(schema.read_bytes(), (CORE / "policies/logging/log-entry.schema.json").read_bytes())
+        (self.product / index.INDEX).write_text("edited\n", encoding="utf-8")
+        run = [sys.executable, str(GENERATOR), "--check", "--root", str(CORE), "--target", str(self.product)]
+        bad = subprocess.run(run, capture_output=True, text=True)
+        self.assertEqual(bad.returncode, 1)
+        self.assertIn(".factory/policies.md: differs", bad.stdout)
+        self.profile("react")
+        self.assertIn(".factory/policies/logging/log-entry.schema.json", compare(CORE, self.product)[0].orphaned)
+        sync(CORE, self.product)
+        self.assertFalse((self.product / ".factory/policies").exists())
+        self.assertEqual(subprocess.run(run, capture_output=True, text=True).returncode, 0)
 
 
 if __name__ == "__main__":

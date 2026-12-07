@@ -110,8 +110,8 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 ### UX-ACT-01 One primary action, named by its verb
 **Rule:** A screen MUST have at most one primary button; buttons MUST say what happens with a verb ("Create task", not "OK").
 **Source:** GOV.UK Design System – Button (adapted, OGL v3.0): https://design-system.service.gov.uk/components/button/; Carbon Design System – Common actions (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/common-actions
-**Implemented by:** `PageHeader` action slot (page block), `Button`
-**Checked by:** review (ui)
+**Implemented by:** `PageHeader` action slot (page block), `Button`; the action of the data table's short mode is secondary (outline) unless `primary` is set
+**Checked by:** unit: web/src/components/blocks/data-table/short-table.test.tsx › draws the action as a secondary button unless it is the page's one primary action (UX-ACT-01); review (ui)
 
 ### UX-ACT-02 Destructive actions look destructive
 **Rule:** Destructive actions MUST use the destructive style and come last among their peers.
@@ -128,14 +128,14 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 ### UX-ACT-04 Links go, buttons do
 **Rule:** Controls that navigate MUST be links (`Link`, `ButtonLink`); controls that change data MUST be buttons.
 **Source:** AI Factory
-**Implemented by:** `Link`, `ButtonLink` (navigation block)
-**Checked by:** e2e: web/e2e/shell.spec.ts › navigation, breadcrumbs and the title follow the route; review (ui)
+**Implemented by:** `Link`, `ButtonLink` (navigation block); the action of the short mode of `DataTable` (`ButtonLink`)
+**Checked by:** e2e: web/e2e/shell.spec.ts › navigation, breadcrumbs and the title follow the route; unit: web/src/components/blocks/data-table/short-table.test.tsx › opens the action's link with the ticked rows in table order; review (ui)
 
 ### UX-ACT-05 Explain disabled controls
 **Rule:** Controls SHOULD stay enabled and explain a problem when used; a control that MUST be disabled has its reason visible nearby.
 **Source:** Carbon Design System – Disabled states (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/disabled-states
-**Implemented by:** form-page and data-table blocks
-**Checked by:** review (ui)
+**Implemented by:** form-page and data-table blocks, including the short mode (the disabled action and checkboxes at the maximum, with the hint next to the action)
+**Checked by:** unit: web/src/components/blocks/data-table/short-table.test.tsx › disables the unticked rows at the maximum and says why next to the action; review (ui)
 
 ### UX-ACT-06 Show read-only values as text
 **Rule:** Values the user cannot change MUST be shown as text, not as disabled fields.
@@ -194,14 +194,14 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 ### UX-TABLE-01 Lists of records use the data table
 **Rule:** A list of records MUST use the data-table block: the naming column first in strong text, codes in the monospace face, row actions in one menu at the end.
 **Source:** Carbon Design System – Data table (paraphrased): https://carbondesignsystem.com/building-blocks/core/components/data-table
-**Implemented by:** `DataTable` and its column helpers (data-table block)
+**Implemented by:** `DataTable` and its column helpers (data-table block); `mode: "short"` for short lists of one parent record
 **Checked by:** review (ui)
 
 ### UX-TABLE-02 Page long lists
-**Rule:** Lists MUST be paged with 25 rows by default (10, 25, 50, 100), showing the number of rows and the page of all pages.
+**Rule:** Lists MUST be paged with 25 rows by default (10, 25, 50, 100), showing the number of rows and the page of all pages; a list of at most 25 records of one parent record MAY use the short mode of the data table instead, which is not paged.
 **Source:** Carbon Design System – Pagination (paraphrased): https://carbondesignsystem.com/building-blocks/core/components/pagination
-**Implemented by:** pagination of `DataTable` (shown once the data is known)
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the first page of 25 rows and the total; unit: web/src/components/blocks/data-table/data-table.test.tsx › shows no row count and no paging until the page arrives (UX-STATE-03, UX-TABLE-02)
+**Implemented by:** pagination of `DataTable` (shown once the data is known); `mode: "short"` and `SHORT_MODE_LIMIT` (data-table block)
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows the first page of 25 rows and the total; unit: web/src/components/blocks/data-table/data-table.test.tsx › shows no row count and no paging until the page arrives (UX-STATE-03, UX-TABLE-02); unit: web/src/components/blocks/data-table/short-table.test.tsx › shows every row of a short table without a toolbar, selection or paging; unit: web/src/components/blocks/data-table/short-table.test.tsx › reports a short table above the limit in development and still shows every row
 
 ### UX-TABLE-03 Align numbers
 **Rule:** Numbers and amounts MUST align to the end with tabular figures and be formatted for the locale.
@@ -222,16 +222,16 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 **Checked by:** review (ui)
 
 ### UX-TABLE-06 Act only on visible selections
-**Rule:** Row selection MUST be opt-in; bulk actions MUST act only on rows selected in the current view, and a new search, filter, sort or page MUST clear the selection.
+**Rule:** Row selection MUST be opt-in; bulk actions MUST act only on rows selected in the current view, and a new search, filter, sort or page MUST clear the selection; in the short mode every row stays visible, so a sort keeps it.
 **Source:** Carbon Design System – Data table (paraphrased): https://carbondesignsystem.com/building-blocks/core/components/data-table
-**Implemented by:** `selection` of `DataTable`, `BulkActionBar`
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › selects the whole page and clears the selection on a new query
+**Implemented by:** `selection` of `DataTable`, `BulkActionBar`; `selection` of the short mode
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › selects the whole page and clears the selection on a new query; unit: web/src/components/blocks/data-table/short-table.test.tsx › keeps the selection of a short table when it is sorted
 
 ### UX-TABLE-07 Sort by one column
 **Rule:** Sorting MUST be chosen in the column header, by one column at a time, ascending first, and announced with `aria-sort`.
 **Source:** Carbon Design System – Data table (paraphrased): https://carbondesignsystem.com/building-blocks/core/components/data-table
-**Implemented by:** `SortHeader` (data-table block)
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › sorts every column ascending first, then descending; unit: web/src/components/blocks/data-table/data-table.test.tsx › restores filters, sorting and the page from the URL
+**Implemented by:** `SortHeader` (data-table block); local sorting of the short mode
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › sorts every column ascending first, then descending; unit: web/src/components/blocks/data-table/data-table.test.tsx › restores filters, sorting and the page from the URL; unit: web/src/components/blocks/data-table/short-table.test.tsx › sorts a short table ascending first without changing the address
 
 ## Filtering and search
 

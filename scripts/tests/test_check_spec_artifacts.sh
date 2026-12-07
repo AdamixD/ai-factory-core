@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test scripts/ci/check_spec_artifacts.py (NFR-08, ADR-0019, ADR-0027) on throwaway repositories.
+# Test scripts/ci/check_spec_artifacts.py (NFR-10, ADR-0019, ADR-0027, ADR-0060) on throwaway repositories.
 # Usage: bash scripts/tests/test_check_spec_artifacts.sh   (exit 0 = all cases pass)
 set -euo pipefail
 
@@ -87,6 +87,19 @@ expect 1 "two new spec directories" "more than one new spec directory"
 new_repo; echo b > docs/adr/ADR-0001.md; echo c > docs/adr/ADR-0002.md; commit_all
 expect 0 "docs only" "lean path"
 
+# The root CHANGELOG.md is lean (NFR-10, ADR-0060); a CHANGELOG.md elsewhere is not.
+new_repo; echo '# Changelog' > CHANGELOG.md; commit_all
+expect 0 "root CHANGELOG.md only" "lean path"
+
+new_repo; echo '# Changelog' > CHANGELOG.md; echo b > docs/adr/ADR-0001.md; commit_all
+expect 0 "root CHANGELOG.md and docs/" "lean path"
+
+new_repo; echo '# Changelog' > CHANGELOG.md; echo b > scripts/x.sh; commit_all
+expect 1 "root CHANGELOG.md and code without a spec" "scripts/x.sh"
+
+new_repo; mkdir -p stacks/x; echo '# Changelog' > stacks/x/CHANGELOG.md; commit_all
+expect 1 "CHANGELOG.md below the root is not lean" "stacks/x/CHANGELOG.md"
+
 new_repo; echo b > specs/016-old/spec.md; commit_all
 expect 1 "edit of an existing spec directory" "specs/016-old/spec.md"
 
@@ -104,8 +117,44 @@ expect 1 "file directly in specs/" "not in a spec directory"
 
 new_repo; echo b > scripts/x.sh; commit_all
 expect 0 "target main is skipped" "skipped" --target-branch main
-expect 1 "sync/ head is checked (issue #96)" "need a new spec directory" --head-branch sync/core-1.2.0
+expect 1 "sync/ head is checked (issue #96)" "need a new spec directory" --head-branch sync/12-core-v1.2.0
 expect 2 "unknown base revision" "" --head no-such-revision
+
+# Sync pull request from core (ADR-0064): exempt only on sync/<issue>-core-vX.Y.Z with the
+# lock's tag and changes limited to the manifest's files, the manifest, the lock and Spec Kit.
+sync_commit() { # sync_commit <lock tag> [extra paths...]: a sync commit changing scripts/x.sh
+    local tag="$1"
+    shift
+    mkdir -p .factory .specify/scripts
+    printf '{"schema": 1, "core": {"tag": "%s", "commit": "%s"}, "files": {"scripts/x.sh": "%s"}}\n' \
+        "$tag" "$(printf '0%.0s' {1..40})" "$(printf 'a%.0s' {1..64})" > .factory/manifest.json
+    printf '{"schema": 1, "core": {"repository": "o/ai-factory-core", "tag": "%s", "commit": "%s"}}\n' \
+        "$tag" "$(printf '0%.0s' {1..40})" > .factory/factory.lock
+    echo b > scripts/x.sh
+    echo b > .specify/scripts/a.sh
+    for f in "$@"; do mkdir -p "$(dirname "$f")"; echo b > "$f"; done
+    commit_all
+}
+
+new_repo; sync_commit v0.2.0
+expect 0 "exempt sync pull request is skipped" "skipped (sync pull request from core, ADR-0064)" --head-branch sync/57-core-v0.2.0
+expect 1 "same change on another sync/ head is checked" "need a new spec directory" --head-branch sync/57-x
+expect 1 "same change on a feat/ head is checked" "need a new spec directory" --head-branch feat/57-core-v0.2.0
+expect 0 "sync pull request into main is skipped for the target" "skipped (target main)" --target-branch main --head-branch sync/57-core-v0.2.0
+
+# R2-5: product CI copies the merge base's helper next to the check (and the head's process_rules.py,
+# ADR-0065); without a helper nothing is exempt
+mkdir -p "$work/alone" && cp "$check" "$(dirname "$check")/process_rules.py" "$work/alone/"
+got=0
+python3 "$work/alone/check_spec_artifacts.py" --base develop --head-branch sync/57-core-v0.2.0 > "$work/out" 2>&1 || got=$?
+if [ "$got" = 1 ] && grep -qF "need a new spec directory" "$work/out"; then pass "copy without a helper exempts nothing"
+else fail "copy without a helper exempts nothing: exit $got: $(cat "$work/out")"; fi
+
+new_repo; sync_commit v0.2.0 src/app.py
+expect 1 "sync pull request with an extra file is checked" "src/app.py" --head-branch sync/57-core-v0.2.0
+
+new_repo; sync_commit v0.3.0
+expect 1 "sync pull request whose lock names another tag is checked" "need a new spec directory" --head-branch sync/57-core-v0.2.0
 
 new_repo
 expect 0 "no changes" "lean path"

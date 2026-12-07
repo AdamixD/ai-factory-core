@@ -1,4 +1,4 @@
-"""`factory init` v0: create a product repository from core (F1.6, FR-11, ADR-0022).
+"""`factory init` v0: create a product repository from core (F1.6, FR-35, ADR-0022).
 
 Layers are copied once (kind: template): `stacks/common/template/` to the root and
 each stack's `template/` to its `directory`; each stack's `sections/tech.md` and
@@ -8,7 +8,14 @@ selected stack's `stack.yaml` are copied until product sync owns them (F2.3).
 Spec Kit is installed at core's pin with the core extensions, presets and bundles
 from the lock plus each stack's `ai-factory-<stack>` preset and bundle; the base
 preset's constitution template becomes the product constitution (ADR-0027).
-Everything is validated before anything is written.
+The shape of the product follows from its stacks' `provides:` (ADR-0047): there is no
+`ui` value, at most one package provides `api`, and the glue entries of the common
+layer (`glue:` in `stacks/common/stack.yaml`) are copied to the root when the product
+provides every capability they need, filled from the providing packages.
+Everything is validated before anything is written. After `factory sync`, init writes the
+generated `AGENTS.md` block, `.factory/manifest.json` and `.factory/factory.lock` through
+product sync's functions (`product.record`, spec 199 FR-003), so a product starts as synced
+to the core revision it was made from.
 """
 
 from __future__ import annotations
@@ -23,11 +30,13 @@ from typing import Callable
 
 from . import sync
 from .catalogue import INDEX, LOCK as UI_LOCK, OWNED, load_catalogue, render_index, render_lock
-from .profile import COMMON, STACKS, StackOptions, load_stack, read_yaml, stack_options
-from .skills import IGNORED
+from .profile import API, CAPABILITIES, COMMON, STACKS, StackOptions, load_stack, one_backend, read_yaml, stack_options
+from .skills import IGNORED, PYTHON_TOOL_OUTPUT
+
+NOT_COPIED = IGNORED | PYTHON_TOOL_OUTPUT
 
 PRODUCT = re.compile(r"[a-z][a-z0-9-]*")
-UIS = ("none", "web")
+GLUE_VALUE = re.compile(r"\{\{([a-z][a-z0-9-]*)\.([a-z][a-z0-9-]*)\}\}")  # {{<capability>.<key>}} in glue files
 PROFILE = ".factory/factory.yaml"
 LOCK = ".factory/speckit.lock.json"
 EXTENSIONS = Path("speckit/extensions")
@@ -40,6 +49,7 @@ CONSTITUTION_TEMPLATE = PRESETS / BASE_PRESET / "templates" / "constitution-temp
 PLACEHOLDER = re.compile(r"\[[A-Z][A-Z0-9_]*\]")
 DEFAULT_PRIORITY = 10
 STACK_PRIORITY = 5  # a stack preset wins over the base preset (lower = higher precedence)
+AGENTS_BLOCK = STACKS / COMMON / "agents-block.md"  # core source of the generated AGENTS.md block (spec 199)
 
 Runner = Callable[[list[str], Path], None]
 
@@ -47,7 +57,6 @@ Runner = Callable[[list[str], Path], None]
 @dataclass(frozen=True)
 class Request:
     product: str
-    ui: str
     stacks: tuple[str, ...]
     target: Path
     skip_speckit: bool = False
@@ -78,7 +87,7 @@ def layer_files(directory: Path) -> dict[str, Path]:
     return {
         path.relative_to(directory).as_posix(): path
         for path in sorted(directory.rglob("*"))
-        if path.is_file() and not IGNORED.intersection(path.relative_to(directory).parts)
+        if path.is_file() and not NOT_COPIED.intersection(path.relative_to(directory).parts)
     }
 
 
@@ -90,7 +99,6 @@ def core_commit(core: Path) -> str:
 def render_profile(text: str, request: Request, commit: str) -> str:
     values = {
         "product": request.product,
-        "ui": request.ui,
         "stacks": "[" + ", ".join(request.stacks) + "]",
         "core-commit": commit,
     }
@@ -101,22 +109,32 @@ def render_profile(text: str, request: Request, commit: str) -> str:
 
 def plan(core: Path, request: Request) -> Plan:
     """Every file init writes, or the reasons it must not write anything."""
+    result = layers(core, request)
+    target = request.target
+    if target.exists() and (not target.is_dir() or any(target.iterdir())):
+        result.errors.insert(0, f"{target}: the target must be a new or empty directory")
+    return result
+
+
+def layers(core: Path, request: Request) -> Plan:
+    """Every file of every layer for `request`, each with its `layer`, without looking at the target.
+
+    Product sync re-applies from it the layers it owns (`managed …`, `catalogue …`, `Spec Kit
+    pin`; spec 199 FR-001) and never the template, glue, sections or constitution.
+    """
     result = Plan()
     errors = result.errors
     if not PRODUCT.fullmatch(request.product):
         errors.append(f"product name {request.product!r}: lower-case letters, digits and hyphens, starting with a letter")
-    if request.ui not in UIS:
-        errors.append(f"ui {request.ui!r}: one of {', '.join(UIS)}")
-    target = request.target
-    if target.exists() and (not target.is_dir() or any(target.iterdir())):
-        errors.append(f"{target}: the target must be a new or empty directory")
 
     common_path = STACKS / COMMON / "stack.yaml"
-    common = stack_options(read_yaml(core, common_path, errors), common_path, errors)
+    common_spec = read_yaml(core, common_path, errors)
+    common = stack_options(common_spec, common_path, errors, common=True)
     common_files = layer_files(core / STACKS / COMMON / "template")
     top_level = {rel.split("/", 1)[0] for rel in common_files}
 
     stacks: list[tuple[str, str, StackOptions]] = []  # (name, directory, options)
+    provides: dict[str, tuple[str, ...]] = {}
     seen_dirs: dict[str, str] = {}
     for name in request.stacks:
         if name == COMMON:
@@ -128,7 +146,11 @@ def plan(core: Path, request: Request) -> Plan:
         spec = load_stack(core, name, errors)
         if spec is None:
             continue
+        options = stack_options(spec, STACKS / name / "stack.yaml", errors)
+        provides[name] = options.provides
         directory = spec["directory"]
+        if API in options.provides and any(API in provides[other] for other in seen_dirs.values()):
+            continue  # both use directory `api`: one_backend below names the cause (ADR-0047 rule 5)
         if directory in seen_dirs:
             errors.append(f"stacks {seen_dirs[directory]!r} and {name!r} both use directory {directory!r}")
             continue
@@ -136,13 +158,10 @@ def plan(core: Path, request: Request) -> Plan:
             errors.append(f"stack {name!r}: directory {directory!r} is used by the common layer")
             continue
         seen_dirs[directory] = name
-        stacks.append((name, directory, stack_options(spec, STACKS / name / "stack.yaml", errors)))
-
-    ui_stacks = [name for name, _, options in stacks if options.ui]
-    if request.ui == "web" and not ui_stacks:
-        errors.append("ui 'web' needs a stack with a user interface (ui: true in its stack.yaml), for example --stack react")
-    if request.ui == "none" and ui_stacks:
-        errors.append(f"stack {ui_stacks[0]!r} is a user interface; use --ui web")
+        stacks.append((name, directory, options))
+    one_backend(provides, errors)
+    if not (core / AGENTS_BLOCK).is_file():
+        errors.append(f"{AGENTS_BLOCK} is missing in core: it is the generated block of the product's AGENTS.md")
 
     commit = core_commit(core)
     for rel, path in common_files.items():
@@ -154,9 +173,13 @@ def plan(core: Path, request: Request) -> Plan:
         for rel, path in layer_files(core / STACKS / name / "template").items():
             result.add(f"{directory}/{rel}", FileOut(path.read_bytes(), path.stat().st_mode & 0o777, f"stack {name}"))
     add_sections(core, stacks, result)
+    add_glue(core, common_spec, stacks, result)
 
     for entry in common.managed + tuple(m for _, _, options in stacks for m in options.managed):
         source = core / entry.source
+        if source.exists() and not source.resolve().is_relative_to(core.resolve()):
+            errors.append(f"managed file {entry.source} resolves outside core")
+            continue
         if not source.is_file():
             errors.append(f"managed file {entry.source} is missing in core")
             continue
@@ -258,13 +281,73 @@ def add_sections(core: Path, stacks: list[tuple[str, str, StackOptions]], result
             continue
         text = base.content.decode("utf-8").rstrip("\n") + "\n"
         for name, directory, _ in stacks:
-            fragment = core / STACKS / name / "sections" / doc
-            if not fragment.is_file():
-                result.errors.append(f"{STACKS / name / 'sections' / doc} is missing")
-                continue
-            body = fragment.read_text(encoding="utf-8").strip("\n")
-            text += f"\n## Stack {name} (`{directory}/`)\n\n{body}\n"
+            text += section_text(core, name, directory, doc, result.errors)
         base.content = text.encode("utf-8")
+
+
+def section_text(core: Path, name: str, directory: str, doc: str, errors: list[str]) -> str:
+    """The section of stack `name` for `docs/<doc>`, appended after the text with one trailing newline
+    (ADR-0024); init and `factory_stack.py add` share it (spec 194 FR-003, FR-006). "" when missing."""
+    fragment = core / STACKS / name / "sections" / doc
+    if not fragment.is_file():
+        errors.append(f"{STACKS / name / 'sections' / doc} is missing")
+        return ""
+    body = fragment.read_text(encoding="utf-8").strip("\n")
+    return f"\n## Stack {name} (`{directory}/`)\n\n{body}\n"
+
+
+def glue_values(stacks: list[tuple[str, str, StackOptions]]) -> dict[str, dict[str, str]]:
+    """Values a glue file may use, by capability: the `directory` and `dev-port` of the first package
+    (in profile order) that provides it, both from that one package."""
+    values: dict[str, dict[str, str]] = {}
+    for _, directory, options in stacks:
+        for cap in options.provides:
+            if cap in values:
+                continue
+            values[cap] = {"directory": directory}
+            if options.dev_port is not None:
+                values[cap]["dev-port"] = str(options.dev_port)
+    return values
+
+
+def add_glue(core: Path, spec: dict, stacks: list[tuple[str, str, StackOptions]], result: Plan) -> None:
+    """Copy each glue entry of the common layer whose capabilities the product provides (ADR-0047 rule 4)."""
+    path = STACKS / COMMON / "stack.yaml"
+    entries = spec.get("glue") or []
+    if not isinstance(entries, list):
+        result.errors.append(f"{path}: glue must be a list of {{needs: [<capability>...], template: <directory>}}")
+        return
+    values = glue_values(stacks)
+    for entry in entries:
+        needs = entry.get("needs") if isinstance(entry, dict) else None
+        template = entry.get("template") if isinstance(entry, dict) else None
+        if (not isinstance(needs, list) or not needs or not all(cap in CAPABILITIES for cap in needs)
+                or not isinstance(template, str) or not (core / STACKS / COMMON / template).is_dir()):
+            result.errors.append(f"{path}: glue entry {entry!r} needs a non-empty list of capabilities "
+                                 f"({', '.join(CAPABILITIES)}) and an existing template directory under stacks/{COMMON}/")
+            continue
+        if not all(cap in values for cap in needs):
+            continue
+        layer = f"glue {template}"
+        for rel, source in layer_files(core / STACKS / COMMON / template).items():
+            content = source.read_bytes()
+            try:
+                text = content.decode("utf-8")
+            except UnicodeDecodeError:
+                result.add(rel, FileOut(content, source.stat().st_mode & 0o777, layer))
+                continue
+
+            def fill(match: re.Match[str], rel: str = rel) -> str:
+                cap, key = match.groups()
+                value = values.get(cap, {}).get(key) if cap in needs else None
+                if value is None:
+                    result.errors.append(f"stacks/{COMMON}/{template}/{rel}: {match.group(0)} is not declared by the packages "
+                                         f"that provide {', '.join(needs)} (directory, dev-port)")
+                    return match.group(0)
+                return value
+
+            text = GLUE_VALUE.sub(fill, text)
+            result.add(rel, FileOut(text.encode("utf-8"), source.stat().st_mode & 0o777, layer))
 
 
 def subprocess_runner(cmd: list[str], cwd: Path) -> None:
@@ -311,6 +394,11 @@ def init(core: Path, request: Request, run: Runner = subprocess_runner) -> list[
         synced = sync(core, target)
         if synced.errors:
             return [f"factory sync: {error}" for error in synced.errors]
+        from .product import record  # product sync imports this module
+
+        recorded = record(core, target)
+        if recorded:
+            return [f"product sync record: {error}" for error in recorded]
         run(["git", "init", "--quiet", "-b", "develop"], target)
         run(["git", "config", "core.hooksPath", "scripts/hooks"], target)
     except (RuntimeError, OSError) as exc:

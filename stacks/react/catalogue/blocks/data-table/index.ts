@@ -14,6 +14,7 @@ export {
 } from "./columns";
 export { DataTable, type DataTableFilter, type DataTableProps } from "./data-table";
 export type { DataColumn } from "./features";
+export type { ShortAction, ShortSelection, ShortTableProps } from "./short-table";
 export {
   CLIENT_MODE_LIMIT,
   DEFAULT_PAGE_SIZE,
@@ -21,6 +22,7 @@ export {
   PAGE_SIZES,
   type PageSize,
   SEARCH_MAX_LENGTH,
+  SHORT_MODE_LIMIT,
   type TablePage,
   type TableQuery,
   type TableSearch,

@@ -1,4 +1,4 @@
-"""CI check `Review record` (spec 057 FR-014, SC-007; spec 091; FR-30, ADR-0030, ADR-0041).
+"""CI check `Review record` (spec 057 FR-014, SC-007; spec 091; spec 188; FR-30, ADR-0030, ADR-0041, ADR-0058).
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 """
@@ -81,7 +81,7 @@ class Repo(unittest.TestCase):
         return result.stderr
 
 
-class ReviewRecord(Repo):
+class RecordRepo(Repo):
     def feature(self) -> str:
         self.write("specs/002-x/spec.md", "spec\n")
         self.write("scripts/x.py", "print(1)\n")
@@ -100,6 +100,27 @@ class ReviewRecord(Repo):
         self.record(round_text(1, sha1, first.replace("{fix}", sha2)) + round_text(2, sha2, second, **kw))
         return sha1, sha2
 
+
+class HotfixDevelopBranch(Repo):
+    """spec 203 US3 scenario 8, ADR-0065: fix/<N>-<slug> = the reviewed hotfix plus a merge of develop."""
+
+    def test_fix_branch_after_a_merge_of_develop_needs_no_new_round(self) -> None:
+        self.git("switch", "-q", "develop")
+        self.git("branch", "main")
+        self.write("docs/later.md", "develop moved on\n")
+        self.commit("docs: #3 develop only")
+        self.git("switch", "-q", "-c", "hotfix/9-crash", "main")
+        self.write("specs/009-crash/spec.md", "spec\n")
+        self.write("scripts/x.py", "print(9)\n")
+        sha = self.commit("fix: #9 stop the crash")
+        self.write("specs/009-crash/review.md", f"# Review record: 009-crash\n\n{round_text(1, sha)}")
+        self.commit("chore: #9 record review round")
+        self.git("switch", "-q", "-c", "fix/9-crash")
+        self.git("merge", "-q", "--no-edit", "develop")
+        self.assertIn("specs/009-crash/review.md", self.assertPasses("--head-branch", "fix/9-crash"))
+
+
+class ReviewRecord(RecordRepo):
     # --- ADR-0030 rules, unchanged ---
 
     def test_missing_record(self) -> None:
@@ -190,6 +211,52 @@ class ReviewRecord(Repo):
         result = self.run_check("--head-branch", "sync/1-x")  # checked like any head (issue #96)
         self.assertEqual(result.returncode, 1)
         self.assertNotIn("skipped", result.stdout)
+
+    # --- ADR-0064: the sync pull request from core ---
+
+    def sync_commit(self, *extra: str, tag: str = "v0.2.0") -> None:
+        self.git("switch", "-q", "-c", "sync/57-core-v0.2.0", "develop")
+        files = {"scripts/ci/check_commits.py": "a" * 64}
+        self.write(".factory/manifest.json", json.dumps({"schema": 1, "core": {"tag": tag, "commit": "0" * 40},
+                                                         "files": files}) + "\n")
+        self.write(".factory/factory.lock", json.dumps({"schema": 1, "core": {
+            "repository": "o/ai-factory-core", "tag": tag, "commit": "0" * 40}}) + "\n")
+        for rel in ("scripts/ci/check_commits.py", ".claude/skills/speckit-plan/SKILL.md", *extra):
+            self.write(rel, "v2\n")
+        self.commit("chore: #57 sync ai-factory-core v0.2.0")
+
+    def test_exempt_sync_pull_request_is_skipped(self) -> None:
+        self.sync_commit()
+        out = self.assertPasses("--head-branch", "sync/57-core-v0.2.0")
+        self.assertIn("skipped (sync pull request from core, ADR-0064)", out)
+
+    def test_sync_pull_request_with_an_extra_file_is_checked(self) -> None:
+        self.sync_commit("src/app.py")
+        result = self.run_check("--head-branch", "sync/57-core-v0.2.0")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertNotIn("skipped", result.stdout)
+
+    def test_sync_pull_request_with_another_lock_tag_is_checked(self) -> None:
+        self.sync_commit(tag="v0.3.0")
+        self.assertEqual(self.run_check("--head-branch", "sync/57-core-v0.2.0").returncode, 1)
+
+    def test_copy_without_a_helper_exempts_nothing(self) -> None:
+        # R2-5: product CI copies the merge base's helper next to the check; none there, none exempt
+        self.sync_commit()
+        with tempfile.TemporaryDirectory() as temp:
+            alone = Path(temp) / CHECK.name
+            alone.write_text(CHECK.read_text(encoding="utf-8"), encoding="utf-8")
+            rules = CHECK.parent / "process_rules.py"  # product CI copies it from the head (ADR-0065)
+            (Path(temp) / rules.name).write_text(rules.read_text(encoding="utf-8"), encoding="utf-8")
+            result = subprocess.run([sys.executable, str(alone), "--base", "develop", "--head-branch",
+                                     "sync/57-core-v0.2.0"], cwd=self.root, capture_output=True, text=True,
+                                    env={k: v for k, v in os.environ.items() if k != "PR_BODY"})
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertNotIn("skipped", result.stdout)
+
+    def test_exempt_change_on_another_head_is_checked(self) -> None:
+        self.sync_commit()
+        self.assertEqual(self.run_check("--head-branch", "sync/57-x").returncode, 1)
 
     # --- ADR-0041: statuses of the last round ---
 
@@ -456,6 +523,73 @@ class ReviewRecord(Repo):
         self.assertPasses()
 
 
+def cited(ident: str, severity: str, status: str, cites: str) -> str:
+    return f"| {ident} | {severity} | standards | x.py:1 | {cites} | finding | {status} |\n"
+
+
+class CitedRules(RecordRepo):
+    """ADR-0058: a `GR-` ID in Cites must be a rule of the policies at the head (spec 188)."""
+
+    def core_policies(self) -> None:
+        self.write("policies/errors/POLICY.md", "# Errors\n\n### GR-ERR-001\n\n**must** – x\n\n### GR-ERR-002\n")
+
+    def product_index(self) -> None:
+        self.write(".factory/policies.md", "# Policies\n\n## errors 1.0.0\n\n### GR-ERR-001\n\n**must** – x\n")
+
+    def cite(self, cites: str) -> None:
+        self.record(round_text(1, self.feature(), TABLE + cited("R1-1", "P3", "open", cites)))
+
+    def test_adr_0058_unknown_core_rule_fails(self) -> None:
+        self.core_policies()
+        self.cite("GR-ERR-999")
+        self.assertFails("round 1: R1-1: Cites GR-ERR-999, which no rule of policies/ defines (ADR-0058)")
+
+    def test_adr_0058_known_core_rule_passes(self) -> None:
+        self.core_policies()
+        self.cite("GR-ERR-001")
+        self.assertPasses()
+
+    def test_several_values_in_one_cell_are_checked_per_rule(self) -> None:
+        self.core_policies()
+        sha = self.feature()
+        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "open", "GR-ERR-001, ADR-0058")))
+        self.assertPasses()
+        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "open", "ADR-0058, GR-ERR-999")))
+        self.assertFails("R1-1: Cites GR-ERR-999")
+
+    def test_a_table_without_a_cites_column_has_nothing_to_check(self) -> None:
+        self.core_policies()
+        table = "| ID | Severity | Axis | Location | Finding | Status |\n|---|---|---|---|---|---|\n"
+        self.record(round_text(1, self.feature(), table + "| R1-1 | P3 | standards | x.py:1 | breaks GR-ERR-999 | open |\n"))
+        self.assertPasses()
+
+    def test_unknown_rule_in_an_earlier_round_fails(self) -> None:
+        self.core_policies()
+        self.two_rounds(TABLE + cited("R1-1", "P1", "fixed in {fix}", "GR-ERR-999"))
+        self.assertFails("round 1: R1-1: Cites GR-ERR-999, which no rule of policies/ defines")
+
+    def test_product_index_defines_the_known_rules(self) -> None:
+        self.product_index()
+        sha = self.feature()
+        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "open", "GR-ERR-003")))
+        self.assertFails("R1-1: Cites GR-ERR-003, which no rule of .factory/policies.md defines (ADR-0058)")
+        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "open", "GR-ERR-001")))
+        self.assertPasses()
+
+    def test_cited_rule_without_policies_names_factory_sync(self) -> None:
+        self.cite("GR-ERR-001")
+        self.assertFails("run factory sync")
+
+    def test_no_rule_cited_without_policies_passes(self) -> None:
+        self.cite("FR-30, ADR-0058")
+        self.assertPasses()
+
+    def test_malformed_rule_id_is_ignored(self) -> None:
+        self.core_policies()
+        self.cite("GR-ERR-1, GR-err-001")
+        self.assertPasses()
+
+
 class LeanPath(Repo):
     def change(self) -> str:
         self.write("docs/a.md", "b\n")
@@ -521,6 +655,16 @@ class LeanPath(Repo):
         line = f"\nReview: round 1 at {sha}, verdict blocked\n"
         self.assertPasses(body=TABLE + row("R1-1", "P1", "bug: #31: osobno") + line)
         self.assertFails("R1-1: a bug: status is only for a P1 finding", body=TABLE + row("R1-1", "P0", "bug: #31: osobno") + line)
+
+    def test_unknown_rule_in_the_description_table_fails_whatever_the_verdict(self) -> None:
+        self.write("policies/errors/POLICY.md", "### GR-ERR-001\n")
+        sha = self.change()
+        for verdict in ("pass", "pass with remarks", "blocked"):
+            with self.subTest(verdict=verdict):
+                line = f"\nReview: round 1 at {sha}, verdict {verdict}\n"
+                self.assertFails("pull request description: R1-1: Cites GR-ERR-999, which no rule of policies/ defines",
+                                 body=TABLE + cited("R1-1", "P1", "overridden: tak", "GR-ERR-999") + line)
+                self.assertPasses(body=TABLE + cited("R1-1", "P1", "overridden: tak", "GR-ERR-001") + line)
 
 
 class OpenBlocking(unittest.TestCase):

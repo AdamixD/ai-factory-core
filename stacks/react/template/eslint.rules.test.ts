@@ -444,3 +444,40 @@ describe("end-to-end gates (spec 061 FR-008)", () => {
     expect(await rulesFor("e2e/state.ts", code)).toEqual([]);
   });
 });
+
+// Guardrails of ai-factory-core's errors policy (constitution VI, ADR-0058): each test is named with
+// the rule ID, checks the effective configuration of every kind of linted file and the behaviour.
+describe("guardrails of the errors policy", () => {
+  const linted = ["src/features/tasks/Load.ts", "src/components/ui/Probe.tsx", "e2e/probe.spec.ts", "scripts/probe.mjs"];
+
+  async function effective(rule: string): Promise<unknown[]> {
+    const severities: unknown[] = [];
+    for (const file of linted) {
+      const config = (await eslint.calculateConfigForFile(file)) as { rules?: Record<string, unknown[]> };
+      severities.push(config.rules?.[rule]);
+    }
+    return severities;
+  }
+
+  it("GR-ERR-001: an empty catch block is an error in every linted file", async () => {
+    for (const setting of await effective("no-empty")) {
+      expect(setting).toEqual([2, expect.objectContaining({ allowEmptyCatch: false })]);
+    }
+    const swallowed = "export function load(read: () => void) {\n  try {\n    read();\n  } catch {}\n}\n";
+    expect(await rulesFor("src/features/tasks/Load.ts", swallowed)).toContain("no-empty");
+    const handled = "export function load(read: () => void) {\n  try {\n    read();\n  } catch (error) {\n    throw new Error(\"load failed\", { cause: error });\n  }\n}\n";
+    expect(await rulesFor("src/features/tasks/Load.ts", handled)).not.toContain("no-empty");
+  });
+
+  it("GR-ERR-002: an error thrown while handling another keeps it as the cause", async () => {
+    for (const setting of await effective("preserve-caught-error")) {
+      expect(setting).toEqual([2, expect.objectContaining({ requireCatchParameter: true })]);
+    }
+    const lost = "export function load(read: () => void) {\n  try {\n    read();\n  } catch (error) {\n    throw new Error(\"load failed\");\n  }\n}\n";
+    expect(await rulesFor("src/features/tasks/Load.ts", lost)).toContain("preserve-caught-error");
+    const unnamed = "export function load(read: () => void) {\n  try {\n    read();\n  } catch {\n    throw new Error(\"load failed\");\n  }\n}\n";
+    expect(await rulesFor("src/features/tasks/Load.ts", unnamed)).toContain("preserve-caught-error");
+    const kept = "export function load(read: () => void) {\n  try {\n    read();\n  } catch (error) {\n    throw new Error(\"load failed\", { cause: error });\n  }\n}\n";
+    expect(await rulesFor("src/features/tasks/Load.ts", kept)).not.toContain("preserve-caught-error");
+  });
+});

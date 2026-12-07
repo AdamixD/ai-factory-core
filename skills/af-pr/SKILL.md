@@ -5,24 +5,38 @@ description: "Prepare and, on the maintainer's yes, open a pull request: review 
 
 # af-pr
 
-Every change reaches `develop` (or `main` for a hotfix) through a pull request
-(core ADR-0002). This skill prepares it so CI passes and the record is complete
-(core NFR-07, core NFR-08, core ADR-0019, core FR-30). It opens the pull request only on an explicit
+Every change reaches `develop` (and a hotfix then `main`) through a pull request
+(core ADR-0002, core ADR-0065). This skill prepares it so CI passes and the record is complete
+(core NFR-07, core NFR-10, core ADR-0019, core FR-30). It opens the pull request only on an explicit
 yes and never merges: merging is a separate approval through `af-merge`.
 
 ## Steps
 
-1. **Branch and base.** Read the branch name `<type>/<issue>-<slug>` (GR-GIT-003);
-   the base is `develop`, or `main` for `hotfix/`. On `develop` or `main` itself,
-   stop: the change needs a work branch. Run `git fetch origin <base>`.
+1. **Branch and base.** Read the branch name `<type>/<issue>-<slug>` (GR-GIT-003)
+   and the base from `python3 scripts/factory_status.py --json`: the open pull
+   request's `github.pull_request.base`, else `branch.target`; do not restate it.
+   On `develop` or `main` itself, stop: the change needs a work branch. Run
+   `git fetch origin <base>`. A `hotfix/<N>-<slug>` branch takes two pull requests,
+   `develop` first (core ADR-0006, core ADR-0065):
+   - `branch.target` `develop`: the hotfix branch never takes `develop`. Create
+     `git switch -c fix/<N>-<slug> hotfix/<N>-<slug> && git merge origin/develop`
+     (resolve conflicts in that merge commit; it needs no new review round) and
+     run this skill on `fix/<N>-<slug>`: base `develop`, `Closes #<N>`.
+   - `branch.target` `main` (a pull request into `develop` for issue N is merged):
+     the pull request from `hotfix/<N>-<slug>` into `main`, `Refs #<N>` and the
+     merged `develop` pull request named; `af-merge` merges it with `--hotfix`.
 2. **Path.** Lean when the range `origin/<base>...HEAD` changes only `docs/`
-   (core ADR-0019); full otherwise, with the spec directory `specs/<feature>/` the
+   (core ADR-0019; in core also the root `CHANGELOG.md`, core NFR-10); full otherwise, with the spec directory `specs/<feature>/` the
    branch adds.
 3. **Title.** `<type>: #<issue> <description>` from the branch (core NFR-07,
    GR-GIT-001): the type and issue from the branch name, the description in the
    imperative, lowercase, without a trailing period, at most about 70 characters.
+   The release-prep pull request of core (on `chore/<issue>-release-vX.Y.Z`)
+   is titled `chore(release): #<issue> vX.Y.Z` (core ADR-0060). Both pull requests
+   of a hotfix are titled `fix: #<N> <description>` (`hotfix:` is no commit type).
 4. **Description** from `.github/pull_request_template.md`: start with
-   `Closes #<issue>`, drop the HTML comments, keep the headings. Draft it before
+   `Closes #<issue>` (a release prep of core: `Refs #<issue>`, because the release
+   issue closes after the tag, `docs/runbooks/release.md`; a hotfix into `main`: `Refs #<N>`), drop the HTML comments, keep the headings. Draft it before
    the review: on the lean path the review checks it against the diff (core spec 057 FR-003).
    - Full path: `Spec: \`specs/<feature>/\``, then one or two sentences per
      section; "How it was checked" names the checks run and, after step 5, the

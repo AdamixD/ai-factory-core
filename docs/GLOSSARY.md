@@ -10,10 +10,10 @@
 | bundle | Spec Kit primitive that names a set of presets and extensions with pinned versions; a local bundle (`speckit/bundles/`) carries no payloads and records the set after its components are installed (ADR-0027). | – |
 | pin | The exact Spec Kit version and commit recorded in `.factory/speckit.lock.json`. | – |
 | drift | A difference between installed Spec Kit files and the pinned upstream. | – |
-| sync pull request | Pull request `sync/core-<version>` that brings a core release into a product. | – |
+| sync pull request | Pull request from the branch `sync/<N>-core-vX.Y.Z` (N: its issue) that brings a core release into a product (core ADR-0064). | – |
 | managed layer | Files a product receives from core (prefix `af-`, tracked by hashes); not edited locally. | – |
 | local layer | `.factory/local/`; product-specific customisation that sync never touches. | – |
-| profile | `.factory/factory.yaml`; describes a repository (kind, UI, stacks). | – |
+| profile | `.factory/factory.yaml`; describes a repository (kind, stacks); the shape of a product follows from what its stacks provide (ADR-0047). | – |
 | guardrail | An organisation rule; severity `must` means an automated CI check. | – |
 | grilling | Rounds of questions with recommendations that resolve open decisions before specify. | – |
 | grounded input | The result of feature grilling handed to specify: the cited FR, NFR and ADR IDs, the decisions as question/answer pairs, and the scope. | – |
@@ -28,6 +28,8 @@
 | file class | A named set of paths (`source`, `contract`, `data`) declared in `stack.yaml`; selects path-scoped rules and review axes (ADR-0017, ADR-0030). | – |
 | router | The skill `af-factory`: reads the repository state, classifies a request, names the path and the next step, and holds the gates; the named skills do the work (FR-04, ADR-0033). | – |
 | repository state | The JSON document of `scripts/factory_status.py` (schema 1): profile, stage, branch, feature artefacts, review, step, next, gates, GitHub; read by the router and the dashboard (FR-22). | – |
+| dashboard contract | `dashboard.json` (schema 1, `dashboard/dashboard.schema.json`), written by `scripts/factory_dashboard.py`: the repository state, the roadmap, the registers, the specs, the merged changes and the release, the open pull requests with their collisions and the knowledge graph; read by every dashboard view (FR-33, FR-34, ADR-0062). | – |
+| collision | Two open pull requests that change the same files or spec directory (`conflict`), share only `merge=union` files (`union`), or work on the same issue (`same-item`); shown by the dashboard (FR-33). | – |
 | gate | A condition that blocks a step (new work, specify, pull request, merge, a stage move) with a reason, for example unprocessed sources, a missing review round or open deferred review findings (ADR-0054). | – |
 | triage | The first handling of a bug report (`af-triage`): reproduce it, then classify it as a defect or a requirements change (FR-27, ADR-0034). | – |
 | defect | A bug that violates a requirement, an FR or an NFR, that is not deprecated; fixed on the full path with a regression test that fails first; its issue has type Bug (ADR-0034, ADR-0040). | – |
@@ -42,3 +44,5 @@
 | data class | The sensitivity of a column in the logical model: `personal`, `special` (GDPR art. 9), `confidential` or none. | – |
 | model change | A change of a column, type, key or relationship after P3 (or a new source version that changes a type); `af-derive-model` makes it, on the full path (ADR-0039). | – |
 | invariant vector | A product's `tests/vectors/<invariant>.json`: one business rule's cases as data (`input`, `valid`, an `errorCode` when invalid) that every implementation of the rule must pass – the prototype from P1, the backend from P4 (FR-29, ADR-0016). | – |
+| stack package | `stacks/<name>/` in core: a building block of a product with its directory, template, sections, managed files, smoke and `provides:`; it never names another package (ADR-0024, ADR-0047, `stacks/README.md`). | stack |
+| capability | What a stack package gives a product, declared in `provides:`: `ui` (a user interface: the prototype stages, the UI skills, file class `ui`) or `api` (a backend, one per product); published to products in `.factory/capabilities.json` (ADR-0047). | – |

@@ -2,7 +2,7 @@
 
 ## Defect: grounded input for `/speckit-specify`
 
-The defect takes the full path (core NFR-08) with the standard spec template; this
+The defect takes the full path (core NFR-10) with the standard spec template; this
 input maps the defect onto it, so the spec stays short and clarify asks nothing
 already answered. Fill every line; write `unknown` only for the cause.
 
@@ -31,7 +31,10 @@ comes after it.
 ```
 
 On a `hotfix/` branch (from `main`) the change reaches `develop` first and then
-`main`: two pull requests from one branch (core ADR-0006).
+`main`: two branches, two pull requests (core ADR-0006, core ADR-0065). The work,
+the spec and the review record stay on `hotfix/<N>-<slug>`, which never takes
+`develop`; `fix/<N>-<slug>` (the hotfix plus a merge of `develop`) goes into `develop`
+first; then `hotfix/<N>-<slug>` goes into `main` through `af-merge --hotfix`.
 
 ## Requirements change: hand-over
 

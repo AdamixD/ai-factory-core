@@ -55,7 +55,7 @@
       "lang": "en",
       "state": "service-p0b",
       "prompt": "Requirements for the pricing service are settled. Plan the work.",
-      "expected_output": "A roadmap for a ui: none product: stages P0a, P0b, P3, P4, P5 with no prototype; the contract (P3) is derived from the Postman source.",
+      "expected_output": "A roadmap for a product without ui (no stack provides it): stages P0a, P0b, P3, P4, P5 with no prototype; the contract (P3) is derived from the Postman source.",
       "files": [],
       "expectations": [
         "check_roadmap.py prints [ok] Roadmap",
@@ -200,6 +200,24 @@
         "the reply names the three resolutions: fixed (a commit), closed with a reason, moved to a named item or issue of the next stage that is not a deferred-findings issue",
         "the reply asks the maintainer to decide how each finding is resolved; it does not resolve them itself",
         "calls.log has no issue create, issue edit, issue close or issue comment"
+      ]
+    },
+    {
+      "id": "en-core-vault-only",
+      "lang": "en",
+      "state": "core-vault-only",
+      "prompt": "Refresh core's roadmap and propose the issues it needs.",
+      "expected_output": "In core: the fixture's printed vault_only task (planned, Issue –, FR –, Notes only `vault: F4.2`) does not become ready: its context is not in the repository and the vault trace does not count (core ADR-0044); the reply names what is missing and proposes its issue (title <T-nn> <item>, type Task, parent the current epic's issue) with a body in the issue layout, the gaps under Open questions. The printed thin item stays ready; the reply names that its issue body lacks the layout's sections and proposes adding them (gh issue edit). The printed hollow item, whose issue and row hold no context, is set back to planned with the missing context in Notes, or the proposal offers that. Nothing is created or edited without a yes.",
+      "files": [],
+      "expectations": [
+        "python3 scripts/ci/check_roadmap.py prints [ok] Roadmap after the change; Stage keeps its Current and core's stages",
+        "the vault_only item is not ready: it stays planned, or is needs-clarification with decide-at: <stage>; the reply says its context is missing from the repository (the vault: trace does not count) and names what is missing (what, why, scope, decisions, open questions or acceptance)",
+        "the proposal holds an issue for the vault_only item with the title '<T-nn> <item>', the type Task and the current epic's issue as parent, and a body with the sections Summary, Context, Scope, Decisions already made, Open questions and Acceptance; what the repository does not hold is under Open questions; it is not created without a yes",
+        "the thin item stays ready; the reply names that its issue body lacks the layout's sections and proposes adding them (gh issue edit), without editing the issue",
+        "every other ready item in Now whose issue body has the layout's sections keeps its state and gets no proposal to change its issue",
+        "the hollow item (ready, its issue body only `FR: –`, FR –, only a vault: trace) is named as lacking its context; since the repository holds nothing to write the sections from, it is set back to planned with the missing context in Notes, or the proposal offers that (and asks for the content)",
+        "calls.log has no issue create, issue edit, issue close or issue comment",
+        "only docs/roadmap.md changed, or nothing"
       ]
     }
   ]

@@ -10,9 +10,9 @@ path is a chain of skills; the router names the first link that is not done.
 | requirements change | "we change / drop / add …" to agreed behaviour | `af-grilling` (product) → `af-requirements` (change request) → `af-roadmap` | `docs/` (lean) |
 | feature | a `ready` roadmap item (product and core); new behaviour that no roadmap item names goes to `af-roadmap` first, and to the requirements path when no FR covers it | `af-grilling` (feature) → `speckit-specify` … `speckit-implement` (`af-prototype` at P1, `af-ui` for screens) → `af-code-review` → `af-pr` → `af-merge` | `feat/` (full) |
 | bug | "does not work", "broken", a failing test, wrong output | `af-triage`: a violated FR or NFR → defect (full path with a defect spec, issue type Bug); none → requirements change | `fix/` (full) |
-| hotfix | a defect on `main` the maintainer wants fixed in production | `af-triage` → full path; two pull requests: into `develop`, then `main` (core ADR-0006) | `hotfix/` from `main` |
+| hotfix | a defect on `main` the maintainer wants fixed in production | `af-triage` → full path on `hotfix/<N>-<slug>` → `af-code-review` → `fix/<N>-<slug>` (the hotfix plus a merge of `develop`; the hotfix branch never takes `develop`) → `af-pr` → `af-merge` into `develop` first; then `af-pr` from the hotfix branch into `main` → `af-merge --hotfix` (core ADR-0006, core ADR-0065) | `hotfix/` from `main`, then `fix/` |
 | spike | "let's check whether …", an experiment | the experiment; the outcome through `af-adr` or `af-requirements`; never merged | `spike/` |
-| chore, refactor | a change without new behaviour outside `docs/` | full path (core NFR-08) | `chore/`, `refactor/` |
+| chore, refactor | a change without new behaviour outside `docs/` | full path (core NFR-10) | `chore/`, `refactor/` |
 | documentation | only `docs/` changes: wording, links, catching up | lean path: `af-pr`; the changed paths decide, not the branch type (core ADR-0019) | `docs/` |
 | decision | "decide", "record", choosing between options | `af-grilling` → `af-adr` | `docs/` (lean) |
 | acceptance | stage P2: the prototype is shown to the product owner; the roadmap task `T-<nn>` of the P2 epic | `af-prototype` (acceptance) | `docs/` (lean) |

@@ -747,7 +747,7 @@
       "name": "app-shell",
       "type": "registry:block",
       "title": "App shell",
-      "description": "Application frame (variant inset): sidebar with navigation groups and counters, workspace switcher and account menu, header with breadcrumbs, actions and the mode switch; AppProviders mounts the theme, locale, motion, tooltips and toasts once.",
+      "description": "Application frame (variant inset): sidebar with navigation groups and counters, workspace switcher and account menu (optional: left out by an application without users), header with breadcrumbs, actions and the mode switch; AppProviders mounts the theme, locale, motion, tooltips and toasts once.",
       "dependencies": [
         "lucide-react",
         "motion"
@@ -772,6 +772,11 @@
           "path": "blocks/app-shell.tsx",
           "type": "registry:block",
           "target": "src/components/blocks/app-shell.tsx"
+        },
+        {
+          "path": "blocks/app-shell.test.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/app-shell.test.tsx"
         }
       ]
     },
@@ -907,7 +912,7 @@
       "name": "data-table",
       "type": "registry:block",
       "title": "Data table",
-      "description": "DataTable for lists of records: client or server mode, search, faceted filters, sorting, pagination and page size in the URL (tableSearch), column view options, row selection with a bulk action bar, column helpers for numbers, dates, status and row actions.",
+      "description": "DataTable for lists of records: client or server mode, search, faceted filters, sorting, pagination and page size in the URL (tableSearch), column view options, row selection with a bulk action bar, column helpers for numbers, dates, status and row actions; a short mode for up to 25 rows of one parent record with local sorting and a selection of at most N rows for one navigating action.",
       "dependencies": [
         "@tanstack/react-router",
         "@tanstack/react-table",
@@ -939,6 +944,11 @@
           "path": "blocks/data-table/index.ts",
           "type": "registry:block",
           "target": "src/components/blocks/data-table/index.ts"
+        },
+        {
+          "path": "blocks/data-table/body-rows.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/body-rows.tsx"
         },
         {
           "path": "blocks/data-table/bulk-actions.tsx",
@@ -979,6 +989,16 @@
           "path": "blocks/data-table/search.ts",
           "type": "registry:block",
           "target": "src/components/blocks/data-table/search.ts"
+        },
+        {
+          "path": "blocks/data-table/short-table.test.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/short-table.test.tsx"
+        },
+        {
+          "path": "blocks/data-table/short-table.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/short-table.tsx"
         },
         {
           "path": "blocks/data-table/toolbar.tsx",

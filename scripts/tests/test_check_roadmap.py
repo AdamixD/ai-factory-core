@@ -5,6 +5,7 @@ Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -36,7 +37,8 @@ class RoadmapCase(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
-        self.write(".factory/factory.yaml", "schema: 1\nproduct: demo\nkind: product\nui: web\nstacks: [react]\n")
+        self.write(".factory/factory.yaml", "schema: 1\nproduct: demo\nkind: product\nstacks: [react]\n")
+        self.capabilities("ui")
         self.write("docs/requirements/requirements.md", REGISTER)
         self.stages = "P0a, P0b, P1, P2, P3, P4, P5"
         self.current = "P1"
@@ -51,6 +53,10 @@ class RoadmapCase(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
 
+    def capabilities(self, *provides: str) -> None:
+        """`.factory/capabilities.json` as factory sync writes it (core ADR-0047)."""
+        self.write(".factory/capabilities.json", json.dumps({"schema": 1, "provides": list(provides), "stacks": {}}) + "\n")
+
     def roadmap(self) -> None:
         text = (
             "# Roadmap – demo\n\n## Stage\n"
@@ -63,6 +69,12 @@ class RoadmapCase(unittest.TestCase):
         for name, rows in sections:
             text += f"## {name}\n{HEADER}" + "".join(row + "\n" for row in rows) + "\n"
         self.write("docs/roadmap.md", text)
+
+    def core(self) -> None:
+        """Core's profile and stages (ADR-0044): KM2 … KM5 instead of P0a … P5."""
+        self.write(".factory/factory.yaml", "schema: 1\nproduct: ai-factory-core\nkind: core\nstacks: []\n")
+        self.stages = "KM2, KM3, KM3b, KM4, KM5"
+        self.current = "KM2"
 
     def run_check(self) -> subprocess.CompletedProcess[str]:
         return subprocess.run([sys.executable, str(CHECK), str(self.root)], capture_output=True, text=True)
@@ -84,14 +96,8 @@ class Roadmap(RoadmapCase):
 
     def test_absent_roadmap_passes(self) -> None:
         self.assertIn("no roadmap", self.run_check().stdout)
-        self.write(".factory/factory.yaml", "schema: 1\nkind: core\nui: none\n")
+        self.write(".factory/factory.yaml", "schema: 1\nkind: core\n")
         self.assertEqual(self.run_check().returncode, 0)
-
-    def core(self) -> None:
-        """Core's profile and stages (ADR-0044): KM2 … KM5 instead of P0a … P5."""
-        self.write(".factory/factory.yaml", "schema: 1\nproduct: ai-factory-core\nkind: core\nui: none\nstacks: []\n")
-        self.stages = "KM2, KM3, KM3b, KM4, KM5"
-        self.current = "KM2"
 
     def test_core_roadmap_is_checked_with_core_stages(self) -> None:
         self.core()
@@ -114,14 +120,25 @@ class Roadmap(RoadmapCase):
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn("missing section '## Stage'", result.stdout)
 
-    def test_unknown_or_missing_ui_takes_the_web_stages(self) -> None:
-        for profile in ("schema: 1\nkind: product\nui: core\n", "schema: 1\nkind: product\n"):
-            self.write(".factory/factory.yaml", profile)
-            self.roadmap()
-            result = self.run_check()
-            self.assertEqual(result.returncode, 0, result.stdout)
+    def test_unknown_capabilities_take_the_full_list(self) -> None:
+        # a product before its first sync with core ADR-0047: the stage list of a UI
+        for content in (None, "{}\n", "not json\n", '{"provides": "ui"}\n'):
+            with self.subTest(content=content):
+                path = self.root / ".factory/capabilities.json"
+                if content is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    self.write(".factory/capabilities.json", content)
+                self.roadmap()
+                result = self.run_check()
+                self.assertEqual(result.returncode, 0, result.stdout)
         self.stages = "KM2, KM3, KM3b, KM4, KM5"
-        self.assertFails("Stages must be P0a, P0b, P1, P2, P3, P4, P5 for ui: web")
+        self.assertFails("Stages must be P0a, P0b, P1, P2, P3, P4, P5 for provides: unknown (no valid .factory/capabilities.json; run factory sync)")
+
+    def test_ui_with_api_keeps_the_prototype(self) -> None:
+        self.capabilities("ui", "api")
+        self.roadmap()
+        self.assertEqual(self.run_check().returncode, 0)
 
     def test_decide_at_takes_the_stages_of_the_repository(self) -> None:
         self.next[0] = "| E3 | Gate in core | FR-02 | – | needs-clarification | – | which gate? decide-at: KM3 |"
@@ -167,8 +184,9 @@ class Roadmap(RoadmapCase):
         self.assertFails("FR-04 is in no roadmap item")
 
     def test_stage_list_follows_the_profile(self) -> None:
-        self.write(".factory/factory.yaml", "schema: 1\nkind: product\nui: none\nstacks: []\n")
-        self.assertFails("Stages must be P0a, P0b, P3, P4, P5 for ui: none", "Current 'P1' is not one of")
+        self.write(".factory/factory.yaml", "schema: 1\nkind: product\nstacks: [fastapi]\n")
+        self.capabilities("api")
+        self.assertFails("Stages must be P0a, P0b, P3, P4, P5 for provides: [api]", "Current 'P1' is not one of")
         self.stages, self.current = "P0a, P0b, P3, P4, P5", "P3"
         self.roadmap()
         self.assertEqual(self.run_check().returncode, 0)
@@ -224,7 +242,7 @@ class Roadmap(RoadmapCase):
         epic, us1, us2 = self.now
         self.done = [epic.replace("| in-progress |", "| done |"), us1, us2.replace("| ready |", "| done |").replace("| – | – |", "| #4 | – |")]
         self.now = ["| E2 | Acceptance of prototype v1 | FR-01, FR-02 | E1 | in-progress | #5 | – |",
-                    "| T-01 | Accept prototype v1 with the product owner | – | US-02 | ready | – | – |"]
+                    "| T-01 | Accept prototype v1 with the product owner | – | US-02 | ready | #6 | – |"]
         self.next = []
         self.later[0] = self.later[0].replace("| E2 |", "| E1 |")
         self.roadmap()
@@ -232,6 +250,70 @@ class Roadmap(RoadmapCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         self.done.append("| US-07 | Left over | FR-01 | – | planned | – | – |")
         self.assertFails("Done holds only done or dropped items; US-07 is planned")
+
+
+class ReadyContext(RoadmapCase):
+    """Rule 11: a ready item without an issue cites its context in the repository (ADR-0044)."""
+
+    MESSAGE = ("US-03 is ready without an issue and cites no context in the repository "
+               "(an FR, an existing ADR, or a path under docs/ or specs/); a vault trace or URL is not context")
+
+    def ready(self, item: str = "Story", notes: str = "–", issue: str = "–", state: str = "ready") -> None:
+        self.now.append(f"| US-03 | {item} | – | US-01 | {state} | {issue} | {notes} |")
+
+    def assertPasses(self) -> None:
+        self.roadmap()
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_vault_trace_or_url_is_not_context(self) -> None:
+        for notes in ("vault: F2.3", "https://example.com/docs/adr/ADR-0044.md"):
+            with self.subTest(notes=notes):
+                self.now = list(NOW)
+                self.ready(notes=notes)
+                self.assertFails(self.MESSAGE, "docs/roadmap.md:")
+
+    def test_existing_adr_is_context(self) -> None:
+        self.ready(item="Apply ADR-0044")
+        self.assertFails(self.MESSAGE)
+        self.write("docs/adr/ADR-0044-roadmap.md", "# ADR-0044\n")
+        self.assertPasses()
+
+    def test_core_adr_counts_only_in_core(self) -> None:
+        self.write("docs/adr/ADR-0044-roadmap.md", "# ADR-0044\n")
+        self.ready(notes="per core ADR-0044")
+        self.assertFails(self.MESSAGE)
+        self.core()
+        self.assertPasses()
+        self.now[-1] = self.now[-1].replace("per core ADR-0044", "ADR-0044")
+        self.assertPasses()
+
+    def test_repository_path_is_context(self) -> None:
+        self.ready(notes="see `docs/design/flow.md#steps`.")
+        self.assertFails(self.MESSAGE)
+        self.write("docs/design/flow.md", "# Flow\n")
+        self.assertPasses()
+        self.now[-1] = self.now[-1].replace("`docs/design/flow.md#steps`.", "(specs/042-export/)")
+        self.assertFails(self.MESSAGE)
+        (self.root / "specs/042-export").mkdir(parents=True)
+        self.assertPasses()
+
+    def test_bare_directory_or_parent_path_is_not_context(self) -> None:
+        self.write("docs/design/flow.md", "# Flow\n")
+        for notes in ("see `docs/`", "see `docs/../docs/design/flow.md`"):
+            with self.subTest(notes=notes):
+                self.now = list(NOW)
+                self.ready(notes=notes)
+                self.assertFails(self.MESSAGE)
+        self.now = list(NOW)
+        self.ready(notes="see `docs/design/flow.md`")
+        self.assertPasses()
+
+    def test_issue_or_other_state_is_not_checked(self) -> None:
+        self.ready(issue="#7")
+        self.assertPasses()
+        self.now[-1] = self.now[-1].replace("| ready | #7 |", "| planned | – |")
+        self.assertPasses()
 
 
 if __name__ == "__main__":

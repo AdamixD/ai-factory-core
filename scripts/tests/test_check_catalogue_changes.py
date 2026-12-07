@@ -172,11 +172,62 @@ class CatalogueChanges(unittest.TestCase):
                 self.assertIn(f"the script `{name}` must be", done.stderr)
 
     def test_sync_branch_is_checked(self) -> None:
-        # no branch name exempts a pull request until product sync (F2.3) defines one (issue #96)
+        # a branch name alone exempts nothing: only an exempt sync pull request does (ADR-0042, ADR-0064);
+        # the decided name sync/<issue>-core-vX.Y.Z without a sync commit (no manifest, no lock)
         self.change("web/src/components/ui/button.tsx", ".factory/ui.lock.json")
-        done = self.run_check("--head-branch", "sync/core-abc123")
+        done = self.run_check("--head-branch", "sync/12-core-v0.2.0")
         self.assertEqual(done.returncode, 1)
         self.assertIn("web/src/components/ui/button.tsx", done.stderr)
+
+    def sync_commit(self, *extra: str, tag: str = "v0.2.0") -> None:
+        self.git("switch", "-q", "-c", "sync/57-core-v0.2.0", "develop")
+        files = {rel: "a" * 64 for rel in ("web/src/components/ui/button.tsx", ".factory/ui.lock.json")}
+        self.write(".factory/manifest.json", json.dumps({"schema": 1, "core": {"tag": tag, "commit": "0" * 40},
+                                                         "files": files}) + "\n")
+        self.write(".factory/factory.lock", json.dumps({"schema": 1, "core": {
+            "repository": "o/ai-factory-core", "tag": tag, "commit": "0" * 40}}) + "\n")
+        self.change(*files, *extra)
+
+    def test_exempt_sync_pull_request_is_skipped(self) -> None:
+        self.sync_commit()
+        done = self.run_check("--head-branch", "sync/57-core-v0.2.0")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("skipped (sync pull request from core, ADR-0064)", done.stdout)
+
+    def test_sync_pull_request_with_an_extra_file_is_checked(self) -> None:
+        self.sync_commit("web/src/styles/globals.css")
+        done = self.run_check("--head-branch", "sync/57-core-v0.2.0")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("web/src/styles/globals.css", done.stderr)
+
+    def test_sync_pull_request_with_another_lock_tag_is_checked(self) -> None:
+        self.sync_commit(tag="v0.3.0")
+        self.assertEqual(self.run_check("--head-branch", "sync/57-core-v0.2.0").returncode, 1)
+
+    def test_exempt_change_on_another_head_is_checked(self) -> None:
+        self.sync_commit()
+        self.assertEqual(self.run_check("--head-branch", "sync/57-x").returncode, 1)
+
+    def test_check_copied_without_a_helper_exempts_nothing(self) -> None:
+        # a merge base without sync_exemption.py (the first sync): the one-time override (ADR-0064)
+        self.sync_commit()
+        with tempfile.TemporaryDirectory() as temp:
+            (Path(temp) / CHECK.name).write_text(CHECK.read_text(encoding="utf-8"), encoding="utf-8")
+            done = subprocess.run([sys.executable, str(Path(temp) / CHECK.name), "--base", "develop", "--head-branch",
+                                   "sync/57-core-v0.2.0"], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("web/src/components/ui/button.tsx", done.stderr)
+
+    def test_check_copied_with_the_helper_runs_outside_the_repository(self) -> None:
+        # product CI copies the merge-base check and the helper next to each other into $RUNNER_TEMP
+        self.sync_commit()
+        with tempfile.TemporaryDirectory() as temp:
+            for script in (CHECK, CHECK.parent / "sync_exemption.py"):
+                (Path(temp) / script.name).write_text(script.read_text(encoding="utf-8"), encoding="utf-8")
+            done = subprocess.run([sys.executable, str(Path(temp) / CHECK.name), "--base", "develop", "--head-branch",
+                                   "sync/57-core-v0.2.0"], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("skipped", done.stdout)
 
     def test_release_into_main_skipped(self) -> None:
         self.change("web/src/components/ui/button.tsx")

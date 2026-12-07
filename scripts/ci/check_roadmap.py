@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the roadmap `docs/roadmap.md` of a product or of core (CI `Roadmap`, FR-31, ADR-0025, ADR-0040, ADR-0044).
+"""Check the roadmap `docs/roadmap.md` of a product or of core (CI `Roadmap`, FR-31, ADR-0025, ADR-0040, ADR-0044, ADR-0047).
 
 The format is owned by the `af-roadmap` skill (`references/roadmap-format.md`):
 a `## Stage` list (`- Current: <stage>`, `- Stages: <stage>, …`, `- Gate: …`,
@@ -9,9 +9,10 @@ and, once an epic is finished, an optional `## Done` with the same table.
 
 Errors:
 1. the Stage list is missing an item, `Stages` differs from the repository's list
-   (a product by its `ui` – `web`: P0a, P0b, P1, P2, P3, P4, P5; `none`: P0a, P0b,
-   P3, P4, P5; core, `kind: core`: KM2, KM3, KM3b, KM4, KM5, ADR-0044) or `Current`
-   is not one of them;
+   (a product by what its stacks provide, from `.factory/capabilities.json` written
+   by factory sync – with `ui`, or when the file is missing: P0a, P0b, P1, P2, P3,
+   P4, P5; without `ui`: P0a, P0b, P3, P4, P5; core, `kind: core`: KM2, KM3, KM3b,
+   KM4, KM5, ADR-0044) or `Current` is not one of them;
 2. a horizon section or its table header is missing, or a row is malformed (ID
    `E<n>`, `US-<nn>` or `T-<nn>`, unique; a known state; Issue `#<n>` or `–`);
 3. `After` names an unknown ID or the `after` links form a cycle;
@@ -25,7 +26,11 @@ Errors:
 9. Now's epic state disagrees with its items: `done` while an item is not done,
    or not `in-progress` while some item has started (`in-progress` or `done`) and
    not all are done; `dropped` and `deferred` items do not count;
-10. a row of `## Done` is neither `done` nor `dropped`.
+10. a row of `## Done` is neither `done` nor `dropped`;
+11. a `ready` item without an issue cites no context in the repository: no FR,
+    no `ADR-NNNN` with a file `docs/adr/ADR-NNNN*.md` (in a product `core ADR-NNNN`
+    does not count) and no existing path under `docs/` or `specs/` in Item or
+    Notes; a vault trace or URL is not context (ADR-0044).
 
 Without `docs/roadmap.md` the check passes (a product makes its plan at the P0 → P1
 gate). Core's roadmap follows the same format and rules with core's stages.
@@ -36,6 +41,7 @@ python3.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from dataclasses import dataclass
@@ -44,12 +50,13 @@ from pathlib import Path
 ROADMAP = Path("docs/roadmap.md")
 REGISTER = Path("docs/requirements/requirements.md")
 PROFILE = Path(".factory/factory.yaml")
+CAPABILITIES = Path(".factory/capabilities.json")  # written by factory sync (ADR-0047)
 HORIZONS = ("Now", "Next", "Later")
 OPTIONAL_HORIZONS = ("Done",)
 COLUMNS = ("ID", "Item", "FR", "After", "State", "Issue", "Notes")
 STAGES = {
-    "web": ("P0a", "P0b", "P1", "P2", "P3", "P4", "P5"),
-    "none": ("P0a", "P0b", "P3", "P4", "P5"),
+    "ui": ("P0a", "P0b", "P1", "P2", "P3", "P4", "P5"),  # a UI: the prototype stages P1 and P2
+    "no-ui": ("P0a", "P0b", "P3", "P4", "P5"),  # no UI: P3 derives the contract from the sources
     "core": ("KM2", "KM3", "KM3b", "KM4", "KM5"),  # core's milestones (ADR-0044)
 }
 STAGE_KEYS = ("Current", "Stages", "Gate", "Done when")
@@ -58,6 +65,8 @@ ITEM_ID = re.compile(r"E[1-9]\d*|US-\d{2,}|T-\d{2,}")
 EPIC_ID = re.compile(r"E[1-9]\d*")
 FR_ID = re.compile(r"FR-\d{2,}")
 ISSUE = re.compile(r"#[1-9]\d*")
+ADR_REF = re.compile(r"(core\s+)?\bADR-(\d{4})\b")
+REPO_PATH = re.compile(r"(?<![\w/.:-])((?:docs|specs)/[^\s`)]*)")
 DECIDE_AT = re.compile(r"decide-at:\s*([A-Za-z0-9]+)")
 NONE = ("–", "-", "")
 
@@ -72,6 +81,7 @@ class Item:
     notes: str
     issue: int | None = None
     horizon: str = ""
+    text: str = ""
 
 
 def cells(line: str) -> list[str]:
@@ -82,14 +92,16 @@ def id_list(value: str) -> list[str]:
     return [] if value in NONE else [part.strip() for part in value.split(",")]
 
 
-def profile_ui(root: Path) -> str:
-    """`ui` of `.factory/factory.yaml` (written by init); `web` when it cannot be read."""
-    path = root / PROFILE
-    if path.is_file():
-        match = re.search(r"^ui:\s*([a-z]+)", path.read_text(encoding="utf-8"), re.MULTILINE)
-        if match and match.group(1) in ("web", "none"):
-            return match.group(1)
-    return "web"
+def profile_provides(root: Path) -> list[str] | None:
+    """What the repository's stacks provide (`.factory/capabilities.json`); None when it cannot be read."""
+    path = root / CAPABILITIES
+    try:
+        provides = json.loads(path.read_text(encoding="utf-8")).get("provides")
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not isinstance(provides, list) or not all(isinstance(cap, str) for cap in provides):
+        return None
+    return provides
 
 
 def is_core(root: Path) -> bool:
@@ -97,17 +109,19 @@ def is_core(root: Path) -> bool:
     return path.is_file() and bool(re.search(r"^kind:\s*core\b", path.read_text(encoding="utf-8"), re.MULTILINE))
 
 
-def stages_for(kind: str, ui: str) -> tuple[str, tuple[str, ...]]:
-    """(what decides the list, the stages): `kind: core` for core, else `ui: <web|none>` (`web` when unknown)."""
+def stages_for(kind: str, provides: list[str] | None) -> tuple[str, tuple[str, ...]]:
+    """(what decides the list, the stages): `kind: core` for core, else what the stacks provide
+    (`ui` gives the prototype stages; unknown keeps the full list)."""
     if kind == "core":
         return "kind: core", STAGES["core"]
-    ui = ui if ui in ("web", "none") else "web"
-    return f"ui: {ui}", STAGES[ui]
+    if provides is None:
+        return f"provides: unknown (no valid {CAPABILITIES}; run factory sync)", STAGES["ui"]
+    return f"provides: [{', '.join(provides)}]", STAGES["ui" if "ui" in provides else "no-ui"]
 
 
 def stage_list(root: Path) -> tuple[str, tuple[str, ...]]:
     """The stage list of the repository at `root`, from its profile."""
-    return stages_for("core" if is_core(root) else "product", profile_ui(root))
+    return stages_for("core" if is_core(root) else "product", profile_provides(root))
 
 
 def sections(lines: list[str]) -> dict[str, list[tuple[int, str]]]:
@@ -163,7 +177,7 @@ def parse_items(found: dict[str, list[tuple[int, str]]]) -> tuple[list[Item], li
             if len(row) != len(COLUMNS):
                 errors.append(f"{where}: expected {len(COLUMNS)} columns, found {len(row)}")
                 continue
-            item_id, _, fr, after, state, issue, notes = row
+            item_id, text, fr, after, state, issue, notes = row
             if not ITEM_ID.fullmatch(item_id):
                 errors.append(f"{where}: ID {item_id!r} must be E<n>, US-<nn> or T-<nn>")
             frs = id_list(fr)
@@ -176,7 +190,7 @@ def parse_items(found: dict[str, list[tuple[int, str]]]) -> tuple[list[Item], li
                 errors.append(f"{where}: Issue {issue!r} must be #<number> or –")
             number_of_issue = int(issue[1:]) if ISSUE.fullmatch(issue) else None
             items.append(Item(number, item_id, tuple(frs), tuple(id_list(after)), state, "" if notes in NONE else notes,
-                              number_of_issue, horizon))
+                              number_of_issue, horizon, "" if text in NONE else text))
     return items, errors
 
 
@@ -299,6 +313,32 @@ def check_requirements(items: list[Item], rows: dict[str, str]) -> list[str]:
     return errors
 
 
+def has_context(item: Item, root: Path, core: bool) -> bool:
+    """Whether the item cites context in the repository: an FR, an existing ADR, or a path under docs/ or specs/."""
+    if item.fr:
+        return True
+    text = f"{item.text} {item.notes}"
+    for match in ADR_REF.finditer(text):
+        if match.group(1) and not core:
+            continue  # `core ADR-NNNN` in a product lives in core's repository
+        if any((root / "docs/adr").glob(f"ADR-{match.group(2)}*.md")):
+            return True
+    for match in REPO_PATH.finditer(text):
+        path = match.group(1).split("#", 1)[0].rstrip(".,;:!?'\"")
+        parts = Path(path).parts
+        if len(parts) > 1 and ".." not in parts and (root / path).exists():
+            return True
+    return False
+
+
+def check_ready_context(items: list[Item], root: Path, core: bool) -> list[str]:
+    return [f"{ROADMAP}:{item.line}: {item.id} is ready without an issue and cites no context in the repository "
+            "(an FR, an existing ADR, or a path under docs/ or specs/); a vault trace or URL is not context – "
+            "open an issue that carries it or set the item to planned (ADR-0044)"
+            for item in items
+            if item.state == "ready" and item.issue is None and not has_context(item, root, core)]
+
+
 def check(root: Path) -> list[str] | None:
     """Errors, or None when the repository has no roadmap yet."""
     path = root / ROADMAP
@@ -312,6 +352,7 @@ def check(root: Path) -> list[str] | None:
     errors += check_items(items, stages)
     errors += check_epic(items)
     errors += check_requirements(items, register(root))
+    errors += check_ready_context(items, root, is_core(root))
     return errors
 
 

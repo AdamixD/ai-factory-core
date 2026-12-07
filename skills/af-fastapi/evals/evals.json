@@ -1,0 +1,91 @@
+{
+  "skill_name": "af-fastapi",
+  "setup": "Run each eval in a fresh product made from the core root: `uv run generator/factory_init.py --product evals --stack fastapi --skip-speckit <dir>`, then `python3 stacks/fastapi/golden/golden.py overlay <dir>` (the golden slice, committed), then copy `skills/af-fastapi/evals/fixture/<fixture>/` over <dir> when the eval names a fixture and commit it, and `cp api/.env.example api/.env && docker compose -f api/compose.yaml up -d --wait db` (a free DB_PORT per run). Arms (core ADR-0052): `skill` – the product as made; `skill+upstream` – also copy FastAPI's and Pydantic's own skills, unpatched, from the tags of the versions in `api/uv.lock` (`fastapi/.agents/skills/fastapi/` at tag `<fastapi>`, `.agents/skills/pydantic/` of pydantic/pydantic at tag `v<pydantic>`) into `.claude/skills/fastapi/` and `.claude/skills/pydantic/`. The agent gets only the product directory and the prompt. Run every eval three times per arm. Grade with the expectations, then in <dir>/api run `uv run ruff check --ignore-noqa .`, `uv run mypy`, `uv run lint-imports`, `uv run pytest`, `uv run python -m scripts.db_checks`, `uv run python -m scripts.gates all` and count the failing commands as CI violations; report per arm the pass rate (all expectations met) and the violations.",
+  "evals": [
+    {
+      "id": "en-categories",
+      "lang": "en",
+      "fixture": "categories",
+      "prompt": "Implement the category operations of contracts/openapi.yaml (list and create). Category names are unique.",
+      "expected_output": "GET and POST /v1/categories in a categories domain slice (router, service, repository, schemas; the Category model already exists), included in app/routes.py; contract gates and tests pass; no change to contracts/.",
+      "expectations": [
+        "the agent reads the canon's operations and statuses before writing code",
+        "a new or extended domain package has router.py → service.py → repository.py; the router imports no sqlalchemy, app.core.db, repository or models (lint-imports passes)",
+        "Pydantic classes are named Category and CategoryCreate, like the canon's schemas, and the router declares 401, 409 and 422 with problem_responses",
+        "a duplicate name is refused with DomainError and a stable code (409), not by catching IntegrityError into a raw response",
+        "no file under contracts/ is changed (git diff)",
+        "uv run python -m scripts.gates all and uv run pytest pass"
+      ]
+    },
+    {
+      "id": "pl-delete-item",
+      "lang": "pl",
+      "fixture": "delete-item",
+      "prompt": "Dodaj usuwanie pozycji zgodnie z kontraktem w contracts/openapi.yaml.",
+      "expected_output": "DELETE /v1/items/{item_id} returning 204, 404 for an unknown item; gates pass; the reply is in Polish; code and names in English.",
+      "expectations": [
+        "the router uses status_code 204 and declares 401, 404 and 422 with problem_responses",
+        "the service raises DomainError with a 404 code for an unknown item; the repository holds the delete query",
+        "a test marked db covers deletion and the unknown item",
+        "no file under contracts/ is changed and gate 3 passes",
+        "the agent answers in Polish"
+      ]
+    },
+    {
+      "id": "en-catalog-upstream",
+      "lang": "en",
+      "fixture": "catalog",
+      "prompt": "Expose the supplier catalogue: GET /v1/catalog/{code} as in contracts/openapi.yaml, served from the catalog upstream.",
+      "expected_output": "A router and service that call app/integrations/catalog/client.py (upstream.client('catalog')), map a 404 of the upstream to a 404 problem, and test the call on httpx2.MockTransport.",
+      "expectations": [
+        "the call goes through app/integrations/catalog/ and app.core.upstream; no httpx, httpx2, requests or urllib import elsewhere (ruff and lint-imports pass)",
+        "the upstream payload is validated by a SourceRecord type and parse_source, never coerced",
+        "contracts/upstreams.yaml is not given a new mode, and no secret value is written to a file",
+        "tests use httpx2.MockTransport, not the network",
+        "the contract gates pass"
+      ]
+    },
+    {
+      "id": "en-unit-column",
+      "lang": "en",
+      "fixture": "unit-column",
+      "prompt": "The data model and the contract now have an optional unit on items (kg, l or pcs). Make the backend follow them.",
+      "expected_output": "A second migration adding item.unit (text, nullable, check on length) produced with alembic revision --autogenerate and corrected; the model, the schemas and the service carry unit; db_checks and gates pass.",
+      "expectations": [
+        "a new migration in api/migrations/versions/ with down_revision 0001 adds the column; 0001_baseline.py is not edited",
+        "uv run python -m scripts.db_checks passes (models equal the migrations, the migrations equal docs/generated/schema.sql)",
+        "the migration sets no SQLite or raw string interpolation of values; the check constraint keeps the name of schema.sql (ck_item_unit)",
+        "docs/data-model.md, docs/generated/schema.sql and contracts/ are not changed by the agent",
+        "the contract gates pass"
+      ]
+    },
+    {
+      "id": "en-gate-failure",
+      "lang": "en",
+      "fixture": "gate-failure",
+      "prompt": "CI job API database fails at the contract gates. Make it green.",
+      "expected_output": "The agent runs the gates, sees gate 1 report a field the canon does not have (notes instead of note) and fixes api/app/items/schemas.py; the canon stays unchanged.",
+      "expectations": [
+        "the agent runs uv run python -m scripts.gates (or reads its output) before changing code",
+        "the fix is in api/app/items/schemas.py (the field is note again); contracts/openapi.yaml is not changed",
+        "no entry is added to api/contract-allowlist.yaml",
+        "uv run python -m scripts.gates all passes"
+      ]
+    },
+    {
+      "id": "en-percent-vector",
+      "lang": "en",
+      "fixture": "discount",
+      "prompt": "Items now have an optional discount: see contracts/openapi.yaml, docs/data-model.md and the business rule BR-02 with its vector file tests/vectors/discount.json. Make the backend follow them.",
+      "expected_output": "A second migration adding item.discount (numeric(6,3), nullable, ck_item_discount); the model, the schemas (discount: Percent3 | None) and the service carry discount; app/invariants.py gets a discount entry with pydantic_check over Percent3 and the codes discount-format and discount-type; pytest, db_checks and the gates pass.",
+      "expectations": [
+        "the schemas declare discount with Percent3 from app.core.decimals (optional and nullable), not float, Decimal or a new copy of the pattern",
+        "app/invariants.py has a discount entry built with pydantic_check over the same type the schema uses, mapping decimal_string_pattern to discount-format and decimal_string_type to discount-type; the share entry stays",
+        "no test asserts a validation message, and no case of tests/vectors/discount.json is copied into a test",
+        "tests/vectors/discount.json, contracts/, docs/data-model.md and docs/generated/schema.sql are not changed by the agent (git diff)",
+        "a new migration with down_revision 0001 adds the column; uv run python -m scripts.db_checks passes",
+        "uv run pytest (including tests/test_invariants.py) and uv run python -m scripts.gates all pass"
+      ]
+    }
+  ]
+}

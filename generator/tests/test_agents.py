@@ -18,7 +18,7 @@ class AgentCase(RepoCase):
     def setUp(self) -> None:
         super().setUp()
         self.write("stacks/common/stack.yaml", "schema: 1\n")
-        self.write("stacks/react/stack.yaml", "schema: 1\ndirectory: web\nui: true\n")
+        self.write("stacks/react/stack.yaml", "schema: 1\ndirectory: web\nprovides: [ui]\n")
 
     def generated(self, root: Path | None = None) -> list[str]:
         base = (root or self.root) / ".claude/agents"

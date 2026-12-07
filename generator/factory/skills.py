@@ -12,6 +12,8 @@ from .scope import known_stacks, parse_scope
 SKILLS = Path("skills")
 PREFIX = "af-"
 IGNORED = {".DS_Store", "__pycache__"}
+# Local output of Python tools in a stack template, never copied or distributed (spec 195).
+PYTHON_TOOL_OUTPUT = {".venv", ".mypy_cache", ".ruff_cache", ".pytest_cache", ".hypothesis", ".import_linter_cache"}
 NOT_DISTRIBUTED = "evals"  # a skill's evals test it in core; products do not get them (F1.6)
 
 

@@ -5,7 +5,9 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
+from factory import sync
 from factory.policies import load_policies
+from factory.scope import GRAMMAR
 
 from .helpers import RepoCase, policy
 
@@ -16,7 +18,7 @@ class CorePolicies(unittest.TestCase):
     def test_exported_policies_are_valid(self) -> None:
         policies, errors = load_policies(CORE)
         self.assertEqual(errors, [])
-        self.assertEqual([p.domain for p in policies], ["errors", "git", "logging", "secrets"])
+        self.assertEqual([p.domain for p in policies], ["api", "auth", "errors", "git", "logging", "secrets"])
         self.assertEqual({p.domain for p in policies if p.always}, {"git", "secrets"})
 
 
@@ -94,15 +96,31 @@ class PolicyDefects(RepoCase):
         self.write("policies/logging/POLICY.md", policy("logging", "[source]", [("GR-LOG-001", "MUST", "A.")], scope="stack:vue"))
         self.assertReported("unknown stack")
 
+    def note(self, note: str) -> None:
+        text = policy("logging", "[source]", [("GR-LOG-001", "MUST", "A."), ("GR-LOG-002", "SHOULD", "B.")])
+        self.write("policies/logging/POLICY.md", text.replace("**MUST** – A.", f"**MUST** ({note}) – A."))
+
     def test_scope_note_is_parsed(self) -> None:
-        text = policy("logging", "[source]", [("GR-LOG-001", "MUST", "A.")]).replace(
-            "**MUST** – A.", "**MUST** (scope: type `service`) – A."
-        )
-        self.write("policies/logging/POLICY.md", text)
+        self.note("scope: provides:api stack:py")
         policies, errors = load_policies(self.root)
         self.assertEqual(errors, [])
-        rule = next(p for p in policies if p.domain == "logging").rules[0]
-        self.assertEqual((rule.scope_note, rule.sentence), ("scope: type `service`", "A."))
+        first, second = next(p for p in policies if p.domain == "logging").rules
+        self.assertEqual((first.scope_note, first.scope, first.sentence), ("scope: provides:api stack:py", ("provides:api", "stack:py"), "A."))
+        self.assertEqual((second.scope_note, second.scope), (None, ()))
+
+    def test_free_text_scope_note_fails(self) -> None:
+        self.note("scope: type `service`")
+        self.assertReported(f"GR-LOG-001: scope selector '`service`' must be {GRAMMAR}")
+
+    def test_broken_scope_note_writes_nothing(self) -> None:
+        self.note("scope: provides:cli")
+        result = sync(self.root)
+        self.assertTrue(any("GR-LOG-001" in e for e in result.errors), result.errors)
+        self.assertFalse((self.root / ".claude/rules").exists())
+
+    def test_unknown_selector_in_scope_note_fails(self) -> None:
+        self.note("scope: provides:cli")
+        self.assertReported("GR-LOG-001: scope selector 'provides:cli' names an unknown capability")
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
 Usage (from the core root):
   python3 skills/af-factory/evals/fixture.py --state <state> <target>
 
-Product `formula-maker` (`ui: web`, stack `react`) from the af-roadmap fixture:
+Product `formula-maker` (stack `react`, which provides `ui`) from the af-roadmap fixture:
   p0b          sources and accepted requirements, no roadmap (on develop)
   p1           roadmap at P1: US-01 done, US-02 ready without an issue (on develop)
   p1-plan      p1 + US-02 in-progress with issue #<n>; branch

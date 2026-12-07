@@ -2,8 +2,7 @@
 schema: 1
 product: {{product}}
 kind: product
-ui: {{ui}}                  # none | web (ai-factory-core ADR-0011)
-stacks: {{stacks}}          # stack packages from core; the common layer is always applied
+stacks: {{stacks}}          # stack packages from core; the common layer is always applied; the product's shape follows from what they provide (ai-factory-core ADR-0047)
 core-commit: {{core-commit}}  # core revision this repository was created from
 speckit-lock: .factory/speckit.lock.json
 branches:

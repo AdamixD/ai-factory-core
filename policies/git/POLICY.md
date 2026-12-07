@@ -2,7 +2,7 @@
 domain: git
 scope: org
 applies-to: always
-version: 0.1.0
+version: 0.1.2
 ---
 # Policy: git
 
@@ -34,7 +34,7 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Rationale: reviewers and audits need to see which changes an agent wrote.
 
 ### GR-GIT-003
-**MUST** – A work branch is named `<type>/<issue>-<slug>`: type is one of `feat`, `fix`, `chore`, `docs`, `refactor`, `spike`, `hotfix`, `sync`; the issue number is not padded; the slug is lowercase kebab-case.
+**MUST** – A work branch is named `<type>/<issue>-<slug>`: type is one of `feat`, `fix`, `chore`, `docs`, `refactor`, `spike`, `hotfix`, `sync`; the issue number is not padded; the slug is lowercase kebab-case, and a version in it keeps its dots (`chore/204-release-v0.2.0`). A sync branch is `sync/<issue>-core-vX.Y.Z` (core ADR-0064).
 
 ```text
 # Incorrect

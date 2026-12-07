@@ -60,7 +60,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Head contains the tip of the base branch
+      - name: Head contains the tip of the base branch (GR-GIT-005)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -82,11 +82,56 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Title and commits follow Conventional Commits with the issue number
+      - name: Title and commits follow Conventional Commits with the issue number (GR-GIT-001)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD"
+      - name: The branch is named <type>/<issue>-<slug> (GR-GIT-003)
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: python3 scripts/ci/check_commits.py --head-branch "$HEAD_REF"
+
+  # The branch's issue has a type its branch type takes (core ADR-0040, ADR-0043, ADR-0065);
+  # an untyped issue passes, a GitHub error fails. One table with the router's gate.
+  issue-type:
+    name: Issue type
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: The issue type fits the branch type (core ADR-0040)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          REPO: ${{ github.repository }}
+        run: python3 scripts/ci/check_issue_type.py --head-branch "$HEAD_REF" --repo "$REPO"
+
+  # GR-GIT-004: on a push to develop or main, every first-parent commit is the merge result of a
+  # pull request into that branch (ai-factory-core ADR-0002); the first push of a repository is the exception.
+  through-pull-request:
+    name: Through a pull request
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Every commit pushed to develop or main came from a merged pull request (GR-GIT-004)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: python3 scripts/ci/check_pushed_via_pr.py --repo "$GITHUB_REPOSITORY" --branch "$BRANCH" --before "$BEFORE" --after "$AFTER"
 
   spec-artifacts:
     name: Spec artefacts
@@ -97,11 +142,22 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
+      # The sync exemption (ADR-0064) is decided by sync_exemption.py as it is at the merge base,
+      # copied next to the check; without one nothing is exempt. The process rules
+      # (process_rules.py, core ADR-0065) come from the head with the check.
       - name: Lean path (docs/ only) or a complete new spec directory
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: python3 scripts/ci/check_spec_artifacts.py --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
+        run: |
+          dir="$RUNNER_TEMP/checks"
+          mkdir -p "$dir"
+          cp scripts/ci/check_spec_artifacts.py scripts/ci/process_rules.py "$dir/"
+          base="$(git merge-base "origin/$BASE_REF" HEAD)"
+          if git cat-file -e "$base:scripts/ci/sync_exemption.py" 2>/dev/null; then
+            git show "$base:scripts/ci/sync_exemption.py" > "$dir/sync_exemption.py"
+          fi
+          python3 "$dir/check_spec_artifacts.py" --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
 
   sources:
     name: Sources
@@ -127,7 +183,7 @@ jobs:
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-      - name: contracts/openapi.yaml is the only API canon and is valid (ADR-0024)
+      - name: contracts/openapi.yaml is the only API canon, is valid, changes only with its spec and holds decimals as strings (ADR-0024, ADR-0050, GR-API-001)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
@@ -138,6 +194,8 @@ jobs:
           fi
       - name: tests/vectors/ follow the invariant vector format and match the contract's x-invariants (ai-factory-core FR-29)
         run: python3 scripts/ci/check_vectors.py
+      - name: GR-AUTH-002 contracts/upstreams.yaml - basic and api-key only outside the identity provider, secrets named not given (ai-factory-core ADR-0049)
+        run: python3 scripts/ci/check_upstreams.py
 
   data-model:
     name: Data model

@@ -5,12 +5,57 @@ on:
     branches: [develop, main]
   push:
     branches: [develop, main]
+  schedule:
+    - cron: "17 3 * * *"   # the full CI nightly on develop, the default branch (ADR-0061 rule 4)
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A newer push to a pull request cancels the older run; the merge train counts only the newest
+# run of each check (ADR-0041, spec 227), so the cancelled one does not block. Other events never cancel.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # Which heavy jobs the change can affect (ADR-0061, "CI that skips only what a change cannot
+  # affect"). The path lists live in scripts/ci/ci_scope.py only. A skipped job still runs and
+  # reports its check as passed with a notice naming the rule, so the merge train never waits
+  # for a check that did not start; never `paths:` under `on:`.
+  scope:
+    name: CI scope
+    runs-on: ubuntu-latest
+    outputs:
+      init: ${{ steps.scope.outputs.init }}
+      template: ${{ steps.scope.outputs.template }}
+      reason: ${{ steps.scope.outputs.reason }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: ${{ github.event_name != 'pull_request' && 1 || 0 }}   # all history for the merge base of a pull request
+      - name: Init smoke and Template smoke run unless a rule of ADR-0061 skips them
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -o pipefail
+          script=scripts/ci/ci_scope.py
+          set -- paths --profile core --event "$EVENT" --ref "$GITHUB_REF"
+          if [ "$EVENT" = pull_request ]; then
+            # The lists as they are at the merge base, so a pull request cannot widen its own skip
+            # (a change to ci_scope.py is in no list: the full CI).
+            base="$(git merge-base "origin/$BASE_REF" HEAD)"
+            if git cat-file -e "$base:$script" 2>/dev/null; then
+              git show "$base:$script" > "$RUNNER_TEMP/ci_scope.py"
+              script="$RUNNER_TEMP/ci_scope.py"
+            fi
+            set -- "$@" --target "$BASE_REF" --base "origin/$BASE_REF"
+          fi
+          python3 "$script" "$@" | tee -a "$GITHUB_OUTPUT"
+
   doc-ids:
     name: Document IDs
     runs-on: ubuntu-latest
@@ -96,7 +141,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Head contains the tip of the base branch
+      - name: Head contains the tip of the base branch (GR-GIT-005)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -118,11 +163,56 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Title and commits follow Conventional Commits with the issue number (NFR-07)
+      - name: Title and commits follow Conventional Commits with the issue number (GR-GIT-001, NFR-07)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD"
+      - name: The branch is named <type>/<issue>-<slug> (GR-GIT-003)
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: python3 scripts/ci/check_commits.py --head-branch "$HEAD_REF"
+
+  # The branch's issue has a type its branch type takes (core ADR-0040, ADR-0043, ADR-0065);
+  # an untyped issue passes, a GitHub error fails. One table with the router's gate.
+  issue-type:
+    name: Issue type
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: The issue type fits the branch type (core ADR-0040)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          REPO: ${{ github.repository }}
+        run: python3 scripts/ci/check_issue_type.py --head-branch "$HEAD_REF" --repo "$REPO"
+
+  # GR-GIT-004: on a push to develop or main, every first-parent commit is the merge result of a
+  # pull request into that branch (core ADR-0002); the first push of a repository is the exception.
+  through-pull-request:
+    name: Through a pull request
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Every commit pushed to develop or main came from a merged pull request (GR-GIT-004)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: python3 scripts/ci/check_pushed_via_pr.py --repo "$GITHUB_REPOSITORY" --branch "$BRANCH" --before "$BEFORE" --after "$AFTER"
 
   spec-artifacts:
     name: Spec artefacts
@@ -133,7 +223,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Lean path (docs/ only) or a complete new spec directory (NFR-08, ADR-0019)
+      - name: Lean path (docs/ and the root CHANGELOG.md only) or a complete new spec directory (NFR-10, ADR-0019)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
@@ -151,15 +241,26 @@ jobs:
         run: uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest discover -s generator/tests -t generator
       - name: Agent files match policies and skills (factory sync --check, ADR-0017)
         run: uv run generator/factory_sync.py --check
+      - name: Every MUST guardrail has a check citing its ID in each layer where it applies (MUST coverage, constitution VI, ADR-0058)
+        run: |
+          uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest scripts/tests/test_check_must_coverage.py
+          uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python scripts/ci/check_must_coverage.py --list
 
   sources:
     name: Sources
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # the tags: test_release.py compares CHANGELOG.md [0.1.0] with git-cliff up to v0.1.0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false   # git-cliff is pinned in scripts/release.py; no lock file to key a cache
       - name: Source materials match their register (FR-12, ADR-0023)
         run: python3 scripts/ci/check_sources.py
-      - name: Tests of the Python checks (Sources, Roadmap, Contract, Data model, Review record, Review summary), the squash body, the af-intake scripts and the af-code-review eval fixture
+      - name: Product list of the Product sync workflow (ADR-0021, spec 266)
+        run: python3 scripts/ci/sync_products.py check
+      - name: Tests of the Python checks (Sources, Roadmap, Contract, Data model, Review record, Review summary), the squash body, the release script (FR-32, git-cliff through uv), the af-intake scripts and the af-code-review eval fixture
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
   data-model:
@@ -204,15 +305,25 @@ jobs:
 
   init-smoke:
     name: Init smoke
+    needs: scope
     runs-on: ubuntu-latest
     steps:
+      - name: Skipped by ADR-0061
+        if: needs.scope.outputs.init == 'skip'
+        env:
+          REASON: ${{ needs.scope.outputs.reason }}
+        run: echo "::notice title=Init smoke skipped::$REASON"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.scope.outputs.init != 'skip'
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: needs.scope.outputs.init != 'skip'
         with:
           enable-cache: false   # dependencies are pinned in `uv run --with`; no lock file to key a cache
-      - name: factory init creates a product with Spec Kit at the pin (FR-11)
-        run: uv run generator/factory_init.py --product smoke --ui none "$RUNNER_TEMP/ai-factory-smoke"
+      - name: factory init creates a product with Spec Kit at the pin (FR-35)
+        if: needs.scope.outputs.init != 'skip'
+        run: uv run generator/factory_init.py --product smoke "$RUNNER_TEMP/ai-factory-smoke"
       - name: The product passes its own checks
+        if: needs.scope.outputs.init != 'skip'
         working-directory: ${{ runner.temp }}/ai-factory-smoke
         run: |
           # bootstrap (docs/runbooks/bootstrap.md, ADR-0042): the router holds step bootstrap until the
@@ -258,12 +369,14 @@ jobs:
           python3 scripts/ci/check_commits.py --title "docs: #2 add the first requirement" --range develop..HEAD
           python3 scripts/ci/check_spec_artifacts.py --base develop --head-branch docs/2-first-requirement
           test -f .github/workflows/review.yml && grep -q 'name: Review summary' .github/workflows/review.yml
+          grep -q 'review --action "$ACTION"' .github/workflows/review.yml && test -f scripts/ci/ci_scope.py   # ADR-0061 rule 6
           export PR_BODY="Review: round 1 at $(git rev-parse --short HEAD), verdict pass"
           python3 scripts/ci/check_review_record.py --base develop --head-branch docs/2-first-requirement
           python3 scripts/ci/review_summary.py --base develop --gate success | grep -q 'AI review (advisory)'
           unset PR_BODY
           printf '<!-- hint -->\nCloses #2\n' | python3 scripts/squash_body.py | grep -qx 'Closes #2'
       - name: The product reports its state for the router (FR-22, ADR-0033)
+        if: needs.scope.outputs.init != 'skip'
         working-directory: ${{ runner.temp }}/ai-factory-smoke
         run: |
           test -f .claude/skills/af-factory/references/status.md
@@ -282,6 +395,7 @@ jobs:
           PY
           test -z "$(git status --porcelain)"
       - name: The product has its constitution, the Sources section and bundle ai-factory (ADR-0027)
+        if: needs.scope.outputs.init != 'skip'
         working-directory: ${{ runner.temp }}/ai-factory-smoke
         env:
           SPECKIT_PYTHON_EXECUTABLE: scripts/speckit-python
@@ -293,9 +407,22 @@ jobs:
           plan="$(.specify/scripts/bash/resolve-template.sh plan-template --json)"
           if grep -qF 'Stack react' <<< "$plan"; then echo "react section in a product without the stack"; exit 1; fi
           grep -q '"bundle_id": "ai-factory"' .specify/bundle-records.json
+      # Product sync (FR-07, ADR-0021, ADR-0064): product-mode --check from this unreleased core
+      # (init wrote the lock with `tag: null` and this commit) finds nothing to change, Spec Kit
+      # reinstalled at the pin included; the product has the job Core sync and the exemption helper.
+      - name: Product-mode factory sync --check --unreleased matches the product init made (FR-07, ADR-0064)
+        if: needs.scope.outputs.init != 'skip'
+        env:
+          PRODUCT: ${{ runner.temp }}/ai-factory-smoke
+        run: |
+          test -f "$PRODUCT/.factory/manifest.json" && test -f "$PRODUCT/.factory/factory.lock"
+          test -f "$PRODUCT/scripts/ci/sync_exemption.py" && grep -q 'name: Core sync' "$PRODUCT/.github/workflows/core-sync.yml"
+          uv run generator/factory_sync.py --root . --product "$PRODUCT" --check --unreleased
       - name: factory init with the react stack installs its preset and bundle (FR-02, ADR-0027)
-        run: uv run generator/factory_init.py --product smoke-web --ui web --stack react "$RUNNER_TEMP/ai-factory-smoke-web"
+        if: needs.scope.outputs.init != 'skip'
+        run: uv run generator/factory_init.py --product smoke-web --stack react "$RUNNER_TEMP/ai-factory-smoke-web"
       - name: The react product resolves the stack sections and records both bundles
+        if: needs.scope.outputs.init != 'skip'
         working-directory: ${{ runner.temp }}/ai-factory-smoke-web
         env:
           SPECKIT_PYTHON_EXECUTABLE: scripts/speckit-python
@@ -306,6 +433,7 @@ jobs:
           grep -q '"bundle_id": "ai-factory-react"' .specify/bundle-records.json
           grep -q '"bundle_id": "ai-factory"' .specify/bundle-records.json
       - name: The react product has the UI catalogue with its blocks, its index and lock, the organisation tokens and the UX standard (FR-20, FR-23, ADR-0031, ADR-0036)
+        if: needs.scope.outputs.init != 'skip'
         working-directory: ${{ runner.temp }}/ai-factory-smoke-web
         run: |
           test -f web/src/components/ui/button.tsx
@@ -321,6 +449,9 @@ jobs:
           test -f .factory/design/DESIGN.md
           test -f .factory/design/tokens/dark.tokens.json && test -f .factory/design/tokens/motion.tokens.json
           test -f scripts/ci/check_catalogue_changes.py && grep -q 'name: Catalogue' .github/workflows/react.yml
+          # Web skips its work for a documentation-only pull request (ADR-0061 rule 3, #164)
+          grep -q 'name: CI scope' .github/workflows/react.yml
+          python3 scripts/ci/ci_scope.py paths --profile product --event push | grep -qx 'web=run'
           test -f .claude/skills/af-ui/SKILL.md
           # file class `ui` selects axis `ui` of af-code-review (spec 061 FR-001)
           python3 -c 'import json; c = json.load(open(".factory/file-classes.json"))["classes"]; assert c["ui"] == ["web/src/**", "web/e2e/**", "web/index.html", "web/playwright.config.ts"], c'
@@ -340,37 +471,70 @@ jobs:
           assert not bad, bad
           print(f"ui.lock.json: {len(owned)} files match")
           PY
+      - name: factory init with the fastapi stack installs its preset and bundle (FR-02, FR-39, ADR-0027)
+        if: needs.scope.outputs.init != 'skip'
+        run: uv run generator/factory_init.py --product smoke-api --stack fastapi "$RUNNER_TEMP/ai-factory-smoke-api"
+      - name: The fastapi product resolves the stack sections, records both bundles and has its managed files
+        if: needs.scope.outputs.init != 'skip'
+        working-directory: ${{ runner.temp }}/ai-factory-smoke-api
+        env:
+          SPECKIT_PYTHON_EXECUTABLE: scripts/speckit-python
+        run: |
+          .specify/scripts/bash/resolve-template.sh plan-template --json | grep -qF 'Stack fastapi'
+          .specify/scripts/bash/resolve-template.sh tasks-template --json | grep -qF 'Stack fastapi: tasks per user story'
+          grep -q '"bundle_id": "ai-factory-fastapi"' .specify/bundle-records.json
+          test -f api/compose.yaml && grep -q 'name: API database' .github/workflows/fastapi.yml
+          python3 scripts/ci/ci_scope.py paths --profile product --event push | grep -qx 'api=run'
+          python3 -c 'import json; c = json.load(open(".factory/capabilities.json")); assert c["provides"] == ["api"], c'
+          test ! -e web && test ! -e .factory/ui.lock.json
 
   template-smoke:
     name: Template smoke
+    needs: scope
     runs-on: ubuntu-latest
     # In the Playwright container pinned by digest, like the product job Web, so the catalogue
     # showcase and the reference application are compared with their Linux baselines
-    # (stacks/react/template/e2e/__screenshots__/; spec 061, ADR-0037).
+    # (stacks/react/template/e2e/__screenshots__/; spec 061, ADR-0037). A skipped run gets an
+    # empty image, which the runner reads as no container, so it does not pull the image.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      image: ${{ needs.scope.outputs.template != 'skip' && 'mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579' || '' }}
       options: --ipc=host --init
     env:
       AF_BASELINES: "1"
     steps:
+      - name: Skipped by ADR-0061
+        if: needs.scope.outputs.template == 'skip'
+        env:
+          REASON: ${{ needs.scope.outputs.reason }}
+        run: echo "::notice title=Template smoke skipped::$REASON"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.scope.outputs.template != 'skip'
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: needs.scope.outputs.template != 'skip'
         with:
           enable-cache: false   # dependencies are pinned in `uv run --with`; no lock file to key a cache
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: needs.scope.outputs.template != 'skip'
         with:
           node-version-file: stacks/react/template/.nvmrc
           cache: npm
           cache-dependency-path: stacks/react/template/package-lock.json
-      - name: factory init with the react stack (FR-11, FR-13; Spec Kit is covered by Init smoke)
-        run: uv run generator/factory_init.py --product smoke --ui web --stack react --skip-speckit "$RUNNER_TEMP/react-smoke"
+      - name: factory init with the react stack (FR-35, FR-36; Spec Kit is covered by Init smoke)
+        if: needs.scope.outputs.template != 'skip'
+        run: uv run generator/factory_init.py --product smoke --stack react --skip-speckit "$RUNNER_TEMP/react-smoke"
       - name: The stack's smoke commands pass in web/ (ADR-0024)
+        if: needs.scope.outputs.template != 'skip'
         id: smoke
         run: uv run generator/stack_smoke.py --stack react "$RUNNER_TEMP/react-smoke"
+      - name: A ui-only product gets no [ui, api] glue (spec 196 FR-008)
+        if: needs.scope.outputs.template != 'skip'
+        run: test ! -e "$RUNNER_TEMP/react-smoke/compose.yaml" && test ! -e "$RUNNER_TEMP/react-smoke/.env.example"
       - name: Export the organisation tokens in the DTCG format (ADR-0031)
+        if: needs.scope.outputs.template != 'skip'
         working-directory: ${{ runner.temp }}/react-smoke/web
         run: npm run tokens -- --dtcg "$RUNNER_TEMP/design-tokens.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: needs.scope.outputs.template != 'skip'
         with:
           name: design-tokens-dtcg
           path: ${{ runner.temp }}/design-tokens.json
@@ -437,6 +601,135 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  template-smoke-api:
+    name: Template smoke (fastapi)
+    needs: scope
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The combinations products use (ADR-0047 rule 8): report-service and blade-maker.
+        stacks: ["fastapi", "react fastapi"]
+    steps:
+      - name: Skipped by ADR-0061
+        if: needs.scope.outputs.template == 'skip'
+        env:
+          REASON: ${{ needs.scope.outputs.reason }}
+        run: echo "::notice title=Template smoke (fastapi) skipped::$REASON"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.scope.outputs.template != 'skip'
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: needs.scope.outputs.template != 'skip'
+        with:
+          enable-cache: false   # dependencies are pinned in `uv run --with` and the template's uv.lock
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: needs.scope.outputs.template != 'skip' && contains(matrix.stacks, 'react')
+        with:
+          node-version-file: stacks/react/template/.nvmrc
+          cache: npm
+          cache-dependency-path: stacks/react/template/package-lock.json
+      - name: factory init with the stacks (FR-35, FR-39; Spec Kit is covered by Init smoke)
+        if: needs.scope.outputs.template != 'skip'
+        env:
+          STACKS: ${{ matrix.stacks }}
+        run: |
+          set --
+          for stack in $STACKS; do set -- "$@" --stack "$stack"; done
+          uv run generator/factory_init.py --product smoke "$@" --skip-speckit "$RUNNER_TEMP/api-smoke"
+      - name: The fastapi stack's smoke commands pass in api/ (lint, types, layers, licences, MUST checks, PostgreSQL 16, database checks, contract gates skipped without a canon; ADR-0047 rule 6)
+        if: needs.scope.outputs.template != 'skip'
+        run: uv run generator/stack_smoke.py --stack fastapi "$RUNNER_TEMP/api-smoke"
+      - name: An api-only product gets no [ui, api] glue (spec 196 FR-008)
+        if: needs.scope.outputs.template != 'skip' && !contains(matrix.stacks, 'react')
+        working-directory: ${{ runner.temp }}/api-smoke
+        run: test ! -e compose.yaml && test ! -e .env.example && test ! -e docs/runbooks/local-development.md
+      - name: The react stack's smoke commands pass in web/ (no visual baselines outside the Playwright container)
+        if: needs.scope.outputs.template != 'skip' && contains(matrix.stacks, 'react')
+        run: uv run generator/stack_smoke.py --stack react "$RUNNER_TEMP/api-smoke"
+      # After the react smoke, whose Playwright run has stopped its server on 5173.
+      - name: The [ui, api] glue runs the database from the root and proxies /v1 to the API, and no API_ value reaches the bundle (ADR-0047, spec 196 FR-008)
+        if: needs.scope.outputs.template != 'skip' && contains(matrix.stacks, 'react')
+        working-directory: ${{ runner.temp }}/api-smoke
+        run: |
+          set -m   # each server in its own process group, so one kill stops npm, vite, uv and uvicorn
+          test -f compose.yaml && test -f .env.example && test -f docs/runbooks/local-development.md
+          grep -qx 'API_ORIGIN=http://localhost:8000' .env.example
+          test -f api/.env || cp api/.env.example api/.env
+          docker compose config --services | grep -qx db
+          cp .env.example .env
+          (cd api && exec uv run uvicorn app.main:app --port 8000) > "$RUNNER_TEMP/glue-api.log" 2>&1 &
+          api=$!
+          (cd web && exec npm run dev) > "$RUNNER_TEMP/glue-web.log" 2>&1 &
+          web=$!
+          trap 'kill -- -"$api" -"$web" 2>/dev/null || true' EXIT
+          up() { curl -s -o /dev/null --max-time 2 "$1"; }
+          for _ in $(seq 60); do
+            up http://localhost:8000/health && up http://localhost:5173/ && break
+            sleep 1
+          done
+          if ! up http://localhost:8000/health || ! up http://localhost:5173/; then
+            echo "::error title=[ui, api] glue::the API or the dev server did not answer within 60 s"
+            cat "$RUNNER_TEMP/glue-api.log" "$RUNNER_TEMP/glue-web.log"
+            exit 1
+          fi
+          proxied=$(curl -s -o /dev/null -w '%{content_type}' http://localhost:5173/v1/proxy-check)
+          outside=$(curl -s -o /dev/null -w '%{content_type}' http://localhost:5173/proxy-check)
+          echo "/v1/proxy-check: $proxied; /proxy-check: $outside"
+          case "$proxied" in application/problem+json*) ;; *) echo "::error title=[ui, api] glue::/v1 is not proxied to the API"; exit 1 ;; esac
+          case "$outside" in text/html*) ;; *) echo "::error title=[ui, api] glue::a path outside /v1 left the dev server"; exit 1 ;; esac
+          kill -- -"$api" -"$web" 2>/dev/null || true
+          trap - EXIT
+          (cd web && npm run build)
+          if grep -rqF localhost:8000 web/dist; then
+            echo "::error title=[ui, api] glue::an API_ value reached the bundle in web/dist"
+            exit 1
+          fi
+      - name: The golden slice passes every gate and each mutation fails the gate that should catch it (ADR-0050, ADR-0039, GR-API-001)
+        if: needs.scope.outputs.template != 'skip'
+        run: python3 stacks/fastapi/golden/golden.py run "$RUNNER_TEMP/api-smoke"
+      # Only core's CI names both packages: the golden slice's tests/vectors/share.json (the API's
+      # Percent3) must pass in vitest too, with the pattern of PERCENT3_PATTERN (spec 196 FR-008).
+      - name: The golden share vectors pass in vitest against a zod entry with the Percent3 pattern (FR-29, ADR-0016)
+        if: needs.scope.outputs.template != 'skip' && contains(matrix.stacks, 'react')
+        working-directory: ${{ runner.temp }}/api-smoke/web
+        run: |
+          registry=src/domain/invariants.ts
+          grep -qx 'import type { z } from "zod";' "$registry"
+          grep -qx 'export const invariants: Record<string, Check> = {};' "$registry"
+          {
+            echo 'import { z } from "zod";'
+            grep -vx -e 'import type { z } from "zod";' -e 'export const invariants: Record<string, Check> = {};' "$registry"
+            cat <<'TS'
+          export const invariants: Record<string, Check> = {
+            share: zodCheck(z.string().regex(/^(100(\.0{1,3})?|[0-9]{1,2}(\.[0-9]{1,3})?)$/), {
+              invalid_format: "share-format",
+              invalid_type: "share-type",
+            }),
+          };
+          TS
+          } > "$RUNNER_TEMP/invariants.ts"
+          mv "$RUNNER_TEMP/invariants.ts" "$registry"
+          npm test -- --run src/domain/invariants.test.ts
+
+  skill-drift:
+    name: Upstream skill drift (fastapi)
+    # After a merge into develop that moved FastAPI or Pydantic in the template's lock file:
+    # one issue with the diff of their agent skills (ADR-0052, spec 195).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - name: Diff the upstream skills of FastAPI and Pydantic when the template bumps them
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: python3 scripts/fastapi_skill_drift.py --base "$BEFORE" --open-issue
+
   shell-scripts:
     name: Shell scripts
     runs-on: ubuntu-latest
@@ -444,19 +737,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: ShellCheck
         run: shellcheck scripts/merge-pr.sh scripts/update-pr-branch.sh scripts/ci/scan_secrets.sh scripts/speckit-python scripts/hooks/pre-push scripts/tests/*.sh speckit/extensions/*/scripts/bash/*.sh
-      - name: Pre-push hook rejects pushes to main and develop
+      - name: Pre-push hook rejects pushes to main and develop (GR-GIT-004)
         run: bash scripts/tests/test_pre_push.sh
       - name: Local branch update keeps parallel register appends (ADR-0003)
         run: bash scripts/tests/test_update_branch.sh
       - name: Work branch and spec directory from the issue (ADR-0004)
         run: bash scripts/tests/test_create_feature_branch.sh
-      - name: Commit message check (NFR-07)
+      - name: Commit message and branch name check (GR-GIT-001, GR-GIT-003, NFR-07)
         run: bash scripts/tests/test_check_commits.sh
-      - name: Spec artefacts check (NFR-08)
+      - name: Spec artefacts check (NFR-10)
         run: bash scripts/tests/test_check_spec_artifacts.sh
       - name: Merge train squash body from the description (FR-30)
         run: bash scripts/tests/test_merge_pr_body.sh
       - name: Merge train counts the latest run of each check (ADR-0041)
         run: bash scripts/tests/test_checks_state.sh
+      - name: Merge train trusts only the base's Core sync (ADR-0064, #268 R4-1)
+        run: bash scripts/tests/test_merge_pr_core_sync.sh
+      - name: Merge train merges a hotfix into main after its develop pull request (ADR-0065)
+        run: bash scripts/tests/test_merge_pr_hotfix.sh
       - name: Secret scan range for each event (GR-SEC-001, ADR-0057)
         run: bash scripts/tests/test_scan_secrets.sh

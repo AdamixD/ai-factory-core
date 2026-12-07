@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""Spec artefacts check: lean path or full Spec Kit path (NFR-08, ADR-0019).
+"""Spec artefacts check: lean path or full Spec Kit path (NFR-10, ADR-0019, ADR-0060).
 
-A pull request into develop that changes only docs/ takes the lean path. Any
-other change must add exactly one new spec directory specs/<name>/ with
+A pull request into develop that changes only docs/ and the root CHANGELOG.md
+(the release-prep pull request, ADR-0060) takes the lean path. Any other change must add exactly one new spec directory specs/<name>/ with
 spec.md, plan.md and tasks.md. Spec directories that exist on the merge base are
 immutable. The spec.md of a new spec directory has a non-empty `## Sources`
 section: a table row other than the template placeholder, or a line
 `None – <reason>` (ADR-0027). Pull requests into another branch (main) are
-skipped. A sync/ head is checked like any other until product sync (F2.3) defines
-its exception (core ADR-0042).
+skipped. A sync pull request from core is skipped when scripts/ci/sync_exemption.py
+finds it exempt (branch sync/<issue>-core-vX.Y.Z, the lock's tag, only files owned by sync;
+ADR-0064; the required job `Core sync` checks their content; product CI puts the merge
+base's helper next to this script, and without one nothing is exempt); any other sync/ head
+is checked like any other (core ADR-0042). The skip and the new spec directories are the
+rules of scripts/ci/process_rules.py (core ADR-0065).
 
 Changed paths come from `git diff --name-only --no-renames <merge base> <head>`,
 so a rename counts at its old and its new path.
@@ -23,11 +27,16 @@ import argparse
 import re
 import subprocess
 import sys
+from pathlib import Path
 from typing import Callable
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import process_rules  # noqa: E402
 
 REQUIRED = ("spec.md", "plan.md", "tasks.md")
 LEAN_PREFIX = "docs/"
-CHECKED_TARGET = "develop"
+LEAN_FILES = frozenset({"CHANGELOG.md"})  # root only (NFR-10, ADR-0060)
+CHECKED_TARGET = process_rules.INTEGRATION
 MAX_LISTED = 10
 PREFIX = "Spec artefacts:"
 SOURCES_HEADING = re.compile(r"^## Sources(\s+\*\(mandatory\)\*)?\s*$")
@@ -67,24 +76,24 @@ def sources_problem(text: str) -> str | None:
     return "the Sources section is empty or still the template placeholder (add a row or 'None – <reason>')"
 
 
-def existing_spec_dirs(rev: str) -> set[str]:
-    """Spec directories `specs/<name>` on a revision (the merge base): immutable for the branch."""
-    return set(git("ls-tree", "-d", "--name-only", rev, "specs/").splitlines())
+existing_spec_dirs = process_rules.existing_spec_dirs  # the merge base's specs/<name>: immutable for the branch
 
 
 def classify(changed: list[str], existing: set[str]) -> tuple[list[str], set[str], list[str]]:
-    """(paths outside docs/ and specs/, new spec directories, problems) of a branch's changed paths.
+    """(paths outside docs/, specs/ and the root CHANGELOG.md, new spec directories, problems)
+    of a branch's changed paths.
 
-    The lean path (ADR-0019) is a branch whose changes are all under docs/: no outside paths,
+    The lean path (ADR-0019, ADR-0060) is a branch whose changes are all under docs/ or the root
+    CHANGELOG.md: no outside paths,
     no new spec directory and no problem. `check` reports the problems; `scripts/factory_status.py`
     uses the same function and counts any of the three as the full path, so the router and this
     check agree on what fails.
     """
     problems: list[str] = []
     outside: list[str] = []
-    new_dirs: set[str] = set()
+    new_dirs = process_rules.new_spec_dirs(changed, existing)
     for path in changed:
-        if path.startswith(LEAN_PREFIX):
+        if path.startswith(LEAN_PREFIX) or path in LEAN_FILES:
             continue
         if not path.startswith("specs/"):
             outside.append(path)
@@ -93,11 +102,8 @@ def classify(changed: list[str], existing: set[str]) -> tuple[list[str], set[str
         if len(parts) < 3:
             problems.append(f"{path}: not in a spec directory specs/<name>/")
             continue
-        directory = "/".join(parts[:2])
-        if directory in existing:
+        if "/".join(parts[:2]) in existing:
             problems.append(f"{path}: spec directory exists on the base; specs are immutable (constitution II)")
-        else:
-            new_dirs.add(directory)
     return outside, new_dirs, problems
 
 
@@ -132,14 +138,14 @@ def check(base: str, head: str) -> tuple[list[str], str]:
         listed = outside[:MAX_LISTED]
         more = f" … and {len(outside) - MAX_LISTED} more" if len(outside) > MAX_LISTED else ""
         problems.append(
-            "changes outside docs/ need a new spec directory with "
-            f"{', '.join(REQUIRED)} (core ADR-0019): {', '.join(listed)}{more}"
+            "changes outside docs/ and the root CHANGELOG.md need a new spec directory with "
+            f"{', '.join(REQUIRED)} (core ADR-0019, NFR-10): {', '.join(listed)}{more}"
         )
 
     if new_dirs:
         summary = f"full path ({', '.join(sorted(new_dirs))})"
     else:
-        summary = f"lean path (docs/ only, {len(changed)} files)"
+        summary = f"lean path (docs/ and the root CHANGELOG.md only, {len(changed)} files)"
     return problems, summary
 
 
@@ -151,11 +157,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--head-branch", default="", help="pull request branch")
     args = parser.parse_args(argv)
 
-    if args.target_branch != CHECKED_TARGET:
-        print(f"{PREFIX} skipped (target {args.target_branch})")
-        return 0
-
     try:
+        reason = process_rules.skip_reason(args.base, args.head, args.target_branch, args.head_branch)
+        if reason:
+            print(f"{PREFIX} skipped ({reason})")
+            return 0
         problems, summary = check(args.base, args.head)
     except subprocess.CalledProcessError as exc:
         print(f"{PREFIX} git {' '.join(exc.cmd[1:])} failed: {exc.stderr.strip()}", file=sys.stderr)

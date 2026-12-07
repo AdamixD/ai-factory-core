@@ -1,0 +1,84 @@
+# Runbook – release of core
+
+A release of ai-factory-core takes two pull requests and one yes of the maintainer
+(FR-32, ADR-0060): a release-prep pull request writes the version's section of the root
+`CHANGELOG.md` into `develop`, the release pull request merges `develop` into `main`, and
+on the yes `scripts/release.py publish` creates the annotated tag and the GitHub Release
+with the same notes. Nothing is tagged by hand; products sync only from annotated tags
+(ADR-0021). The tool details and limits are in `docs/tech.md` ("Release versioning").
+
+## Before
+- The release has a Task issue in `docs/roadmap.md` (for example T-12 #204 for `v0.2.0`);
+  every item the stage gate names is done and `develop` is green.
+- A clone with push access, `gh` signed in, `uv` installed (git-cliff runs through it),
+  `git config core.hooksPath scripts/hooks`, and a clean working tree.
+- Assets: none today. From US-17 the dashboard's static bundle (ADR-0062); its build
+  command and file name are added here.
+
+## 1. Prepare the notes (pull request into `develop`)
+```bash
+python3 scripts/release.py prepare --issue <issue>
+```
+It prints the last release, the computed version and the branch
+`chore/<issue>-release-vX.Y.Z` with one commit `chore(release): #<issue> vX.Y.Z` that
+changes only `CHANGELOG.md`. The maintainer confirms the version or raises it
+(`--version X.Y.Z`, never lower, below `1.0.0`); a raise is rerun from `develop`
+(`git switch develop && git branch -D chore/<issue>-release-vX.Y.Z`).
+
+Read the section and edit it by hand where the generated lines need it (wording, a
+missing decision worth naming, a warning about an empty section); keep the headings and
+the compare link. Then the lean path: `af-code-review` (axis `spec`, the notes), `af-pr`
+with the title `chore(release): #<issue> vX.Y.Z` and `Refs #<issue>` (the release issue
+closes after the tag), and `af-merge`.
+
+## 2. Release pull request (`develop` → `main`)
+```bash
+git fetch origin
+body="$(mktemp)"
+python3 scripts/release.py pr-body --issue <issue> --version X.Y.Z > "$body"
+gh pr create --base main --head develop --title "chore(release): #<issue> vX.Y.Z" --body-file "$body"
+```
+Opening it needs the maintainer's approval like any pull request. Merge it with
+`af-merge --release` (`scripts/merge-pr.sh <pr> --release`); its last line names the next
+step.
+
+## 3. Tag and Release (one yes)
+`af-merge` asks once. On the maintainer's yes, from the same clone:
+```bash
+python3 scripts/release.py publish --version X.Y.Z --yes   # add --asset <file> per asset
+```
+Done when it prints `published the Release vX.Y.Z`. Check:
+```bash
+git fetch origin --tags && git cat-file -t vX.Y.Z     # prints: tag
+gh release view vX.Y.Z --json isDraft,tagName,assets
+```
+Then close the release issue and move the stage with `af-roadmap` when the release
+closes it.
+
+## When it stops
+- Exit 1 (refused): nothing was created. The message names the cause: an existing tag or
+  Release, a missing asset file, `main` not at the release merge commit, no `--yes`.
+- Exit 2 (failed and cleaned up): a failed create, a digest mismatch (the message names
+  the asset) or a failed push. The draft and the local tag were deleted; fix the cause
+  and rerun the same command from the beginning. If the message says a draft could not
+  be deleted, delete it on the Releases page first.
+- Exit 3 (publication failed): the annotated tag is pushed and the draft Release exists.
+  Do not rerun `publish` (the tag now exists); publish the draft by hand, below. Until
+  then a product sync to that tag (US-13) stops and names the unpublished Release.
+
+### Publish a draft by hand
+```bash
+gh release edit vX.Y.Z --draft=false --verify-tag
+gh release view vX.Y.Z --json isDraft,tagName      # isDraft: false, tagName: vX.Y.Z
+```
+or open the draft on the repository's Releases page, check that it points at the tag
+`vX.Y.Z`, and press "Publish release".
+
+## Notes of an earlier Release (`v0.1.0`)
+`v0.1.0` was tagged by hand before this runbook; its section `[0.1.0]` reaches `main`
+with the first release after it. At that release's step 3, with the same yes:
+```bash
+python3 scripts/release.py notes --version 0.1.0 --yes
+```
+It replaces the notes of the Release `v0.1.0` with its `CHANGELOG.md` section on `main`;
+the tag `v0.1.0` is not re-created.

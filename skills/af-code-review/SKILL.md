@@ -45,7 +45,8 @@ One table row per finding, the same for every reviewer and for the record:
 - **Cites**: the rule, requirement, ADR or principle the finding rests on
   (`GR-GIT-001`, `FR-03`, `ADR-0019`, `II` for a constitution principle, `AC US1/2`
   for acceptance scenario 2 of User Story 1). A finding with nothing to cite is
-  at most P2.
+  at most P2. A finding that matches a guardrail rule cites its `GR-…` ID, and the
+  rule's level sets the severity: MUST P0, SHOULD P2 (core ADR-0058).
 - **Status**: `open`, `fixed in <sha>`, `overridden: <reason>`, `carried: R<n>-<m>`
   (the next round still finds it, as that row), `deferred: #<issue>` (P2 and P3
   only, set by `af-pr`) or `bug: #<issue>: <the maintainer's words>` (P1 only, see
@@ -81,8 +82,9 @@ One table row per finding, the same for every reviewer and for the record:
 
 ## Steps
 
-1. **Range.** The base is the pull request's base when one exists, else `develop`
-   (`main` for a `hotfix/` branch). Run `git fetch origin <base>`. Find the
+1. **Range.** The base is the pull request's base when one exists, else `branch.base`
+   of `python3 scripts/factory_status.py --json` (the review of a hotfix runs on its
+   `hotfix/` branch against `main`). Run `git fetch origin <base>`. Find the
    previous round: full path, the last round of `specs/<feature>/review.md`; lean
    path, the line `Review: round <n> at <sha>, verdict <verdict>` of the pull
    request description (or its draft). Without one this is round 1 on the range
@@ -98,7 +100,8 @@ One table row per finding, the same for every reviewer and for the record:
    With no commits in the range, report "nothing to review" and stop.
 2. **Path and inputs.** Full path: the range adds a spec directory
    `specs/<feature>/`; the inputs are the range and that directory's `spec.md`,
-   `plan.md` and `tasks.md`. Lean path (only `docs/` changed, core ADR-0019): the
+   `plan.md` and `tasks.md`. Lean path (only `docs/` changed, core ADR-0019; in core also the root
+   `CHANGELOG.md`, core NFR-10): the
    range and the pull request description (or its draft). Nothing else goes to
    a reviewer: not your own reasoning, not the author's explanations, not the
    conversation (core spec 057 FR-003). A reviewer reads the repository's rules and registers
@@ -117,7 +120,7 @@ One table row per finding, the same for every reviewer and for the record:
      `npm run e2e:shots -- <shots>` (the end-to-end tests run and save one image
      per checked state, in light and dark mode).
    - Core: make a scratch product from the working tree,
-     `uv run generator/factory_init.py --product review --ui web --stack react --skip-speckit <scratch>`,
+     `uv run generator/factory_init.py --product review --stack react --skip-speckit <scratch>`,
      then in `<scratch>/web` run `npm ci`, `npx playwright install chromium` and
      `npm run e2e:shots -- <shots>`.
    - Changed baselines: for each changed `…/e2e/__screenshots__/**.png` in the

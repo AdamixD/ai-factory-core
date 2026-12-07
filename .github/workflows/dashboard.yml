@@ -1,0 +1,180 @@
+name: dashboard
+
+# Dashboard v0 (ADR-0062, FR-33; US-21). Its own workflow, beside ci.yml:
+# - App: lint, typecheck, unit tests, build, end-to-end tests with axe and the visual baselines in
+#   the pinned Playwright container (FR-24, ADR-0037), on every pull request and on demand.
+# - Snapshot: builds `dashboard.json` (scripts/factory_dashboard.py), checks it against the
+#   contract (dashboard/dashboard.schema.json) and builds the application with it – on a pull
+#   request (opened, updated, reopened, closed: an artefact) and on a push to develop or main and
+#   on demand (the Pages site).
+# - Pages: publishes the snapshot of develop only on a push to develop or main and on demand, and
+#   only when the repository is public (ADR-0062). Pull requests never run with a write token:
+#   no pull_request_target, no workflow_run (the maintainer's choice of 2026-12-06, spec 235).
+
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, synchronize, reopened, closed]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Dashboard app
+    if: github.event_name != 'push' && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      options: --ipc=host --init
+    env:
+      AF_BASELINES: "1"
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: dashboard/.nvmrc
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - name: Install from the lockfile
+        run: npm ci --no-audit --no-fund
+      - name: Lint (import boundaries, catalogue rules, anti-slop, end-to-end gates, licences)
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests (views, refresh, the contract of the test document)
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: End-to-end tests with axe and the visual baselines
+        id: e2e
+        run: npm run e2e
+      - name: Upload the differences
+        if: failure() && steps.e2e.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-results
+          path: dashboard/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Render the new baselines
+        id: render
+        if: failure() && steps.e2e.outcome == 'failure'
+        continue-on-error: true
+        run: |
+          marker="$RUNNER_TEMP/render-start"
+          touch "$marker"
+          if [ ! -d test-results ]; then
+            reason="No new baselines: the tests stopped before a screenshot comparison (no test-results); see the failed step's log."
+            echo "::error title=Render the new baselines::$reason"
+            { echo "### Visual baselines"; echo "$reason"; } >> "$GITHUB_STEP_SUMMARY"
+            echo "images=0" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          set +e
+          env -u CI npx playwright test --update-snapshots=changed --reporter=list
+          status=$?
+          set -e
+          images=0
+          if [ -d e2e/__screenshots__ ]; then
+            images=$(find e2e/__screenshots__ -name '*.png' -newer "$marker" | wc -l | tr -d ' ')
+          fi
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+          if [ "$status" -ne 0 ]; then
+            reason="The re-render failed (exit $status): tests fail for another reason than a screenshot; see this step's log. $images new or changed images were rendered before it stopped."
+            echo "::error title=Render the new baselines::$reason"
+          elif [ "$images" -eq 0 ]; then
+            reason="No new baselines: the re-render passed without changing an image, so the end-to-end failure was not a screenshot difference; see the end-to-end step's log."
+          else
+            reason="New baselines: $images images in the artefact \`baselines\`; review them and run \`npm run e2e:accept -- $GITHUB_RUN_ID\` in dashboard/ (docs/runbooks/visual-baselines.md)."
+          fi
+          echo "### Visual baselines" >> "$GITHUB_STEP_SUMMARY"
+          echo "$reason" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Upload the new baselines
+        if: failure() && fromJSON(steps.render.outputs.images || '0') > 0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baselines
+          path: dashboard/e2e/__screenshots__
+          retention-days: 7
+          if-no-files-found: error
+
+  snapshot:
+    name: Dashboard snapshot
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    concurrency:
+      group: dashboard-snapshot-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    steps:
+      # A pull request: its own state (the merge ref). Otherwise develop, the integration branch,
+      # whatever branch triggered the run: the Pages site shows where the work is.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name != 'pull_request' && 'develop' || '' }}
+          fetch-depth: 0   # the history and the tags: merged changes, the release, spec pull requests
+          persist-credentials: false
+      - name: Build dashboard.json (GitHub unavailable is data, not a failure; FR-22)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/factory_dashboard.py --mode snapshot --output dashboard/public/dashboard.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: dashboard/.nvmrc
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - name: Install from the lockfile
+        working-directory: dashboard
+        run: npm ci --no-audit --no-fund
+      - name: The document follows the contract the application reads (ADR-0062 Confirmation)
+        working-directory: dashboard
+        run: node scripts/check-contract.mjs public/dashboard.json
+      - name: Build the application with the snapshot
+        working-directory: dashboard
+        run: npm run build
+      - name: Upload the snapshot
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dashboard-snapshot
+          path: dashboard/dist
+          retention-days: 7
+      - name: Upload the Pages artefact
+        if: github.event_name != 'pull_request' && !github.event.repository.private
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dashboard/dist
+
+  pages:
+    name: Dashboard on Pages
+    needs: snapshot
+    # Only from a public repository (ADR-0062: a private repository never publishes to Pages)
+    # and never from a pull request event.
+    if: github.event_name != 'pull_request' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: dashboard-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Publish
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

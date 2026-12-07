@@ -1,8 +1,10 @@
 # AGENTS.md
 
 > Hand-written part, created by `factory init` from ai-factory-core. `CLAUDE.md`,
-> `.claude/rules/af-*` and `.claude/skills/af-*` are generated from core; a
-> generated part of this file comes with product sync.
+> `.claude/rules/af-*` and `.claude/skills/af-*` are generated from core; the block
+> between the `AI-FACTORY:BEGIN` and `AI-FACTORY:END` markers at the end of this file
+> is generated too and replaced by product sync – edit only outside it. The full text
+> of the guardrail rules that apply here, with their checks, is `.factory/policies.md`.
 
 ## What this repository is
 A product built with the AI Factory process (spec-driven development on
@@ -41,11 +43,12 @@ first) and a requirements change.
   `docs/sources/` by hand.
 - Never edit generated or installed files: `CLAUDE.md`, `.claude/rules/af-*`,
   `.claude/skills/af-*`, `.claude/agents/af-*`, `.factory/file-classes.json`,
+  `.factory/policies.md`, `.factory/policies/`,
   `.claude/skills/speckit-*`, `.specify/` (except
   `memory/constitution.md`). Files copied from core as managed
   (`.github/workflows/ci.yml`, `.github/workflows/review.yml`, `scripts/`,
-  `.claude/settings.json`) change only
-  through core.
+  `.claude/settings.json`; all listed in `.factory/manifest.json`) change only
+  through core and reach this repository by product sync.
 - Spec Kit's template resolution needs Python with PyYAML: Claude Code gets it from
   `.claude/settings.json`; other agents and terminals run
   `export SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python` in the repository root.
@@ -106,7 +109,7 @@ python3 scripts/ci/check_roadmap.py
 python3 scripts/ci/check_contract.py --base origin/develop   # needs uv (uvx) when contracts/openapi.yaml exists
 python3 scripts/ci/check_vectors.py   # needs uv (uvx) when tests/vectors/ has files
 python3 scripts/data_model_ddl.py --check   # without --check it regenerates docs/generated/schema.sql
-python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD
+python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
 ```

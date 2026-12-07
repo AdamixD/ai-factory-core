@@ -26,12 +26,22 @@ token check, the catalogue check and the licence gate; and no other script (such
 `prelint` or an install lifecycle script) can run before them in CI. Other build
 configuration (dependencies) is left to review (ADR-0031).
 
-Changing the files and the lock together does not help, and no branch name exempts a pull
-request: updates from core will arrive through product sync (F2.3, ADR-0021), which brings
-its own exception (core ADR-0042). A release pull request from `develop` into `main` is
+Changing the files and the lock together does not help, and no branch name alone exempts a
+pull request: updates from core arrive through product sync (ADR-0021), and a pull request
+into develop is skipped only when scripts/ci/sync_exemption.py finds it an exempt sync pull
+request (branch sync/<issue>-core-vX.Y.Z, the lock's tag, only files owned by sync; the
+required job `Core sync` checks their content; ADR-0064). Any other sync/ head is checked like
+any other (core ADR-0042). Product CI copies the helper from the merge base next to this
+script; without one (the first sync of a product made before it) nothing is exempt and the
+maintainer overrides this check once. A release pull request from `develop` into `main` is
 skipped: its changes were checked on their way into develop. The protected paths are fixed
 here, not read from a file the pull request could change; product CI runs this script as it
 is at the merge base.
+
+Standalone on purpose: product CI runs this script from the merge base, where
+scripts/ci/process_rules.py may be absent or older, so it keeps its own RELEASE_HEAD, SYNC_TARGET
+and skip_reason (core ADR-0064, ADR-0065); scripts/tests/test_process_rules.py fails when they
+differ from the module.
 
 Usage: check_catalogue_changes.py --base REV [--head REV] [--target-branch NAME] [--head-branch NAME]
 Exit code 0 = ok, 1 = protected files changed, 2 = usage or git error. Standard library only.
@@ -43,8 +53,16 @@ import argparse
 import json
 import subprocess
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    import sync_exemption  # noqa: E402
+except ImportError:  # no helper next to this copy (the merge base has none, ADR-0064): nothing is exempt
+    sync_exemption = None
 
 RELEASE_HEAD = "develop"
+SYNC_TARGET = "develop"  # sync pull requests merge into develop (ADR-0064)
 PREFIX = "Catalogue:"
 PROTECTED_DIRS = (
     "web/src/components/ui/",
@@ -114,6 +132,16 @@ def script_problems(head: str) -> list[str]:
     return problems
 
 
+def skip_reason(base: str, head: str, target: str, head_branch: str) -> str | None:
+    """Why this check skips the pull request, or None: the release into main, an exempt sync
+    pull request into develop. A hotfix into main is checked."""
+    if target == "main" and head_branch == RELEASE_HEAD:
+        return f"release {RELEASE_HEAD} into main"
+    if target == SYNC_TARGET and sync_exemption and sync_exemption.exemption(base, head, head_branch)[0]:
+        return "sync pull request from core, ADR-0064"
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", required=True, help="base revision, e.g. origin/develop")
@@ -122,10 +150,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--head-branch", default="", help="pull request branch")
     args = parser.parse_args(argv)
 
-    if args.target_branch == "main" and args.head_branch == RELEASE_HEAD:
-        print(f"{PREFIX} skipped (release {RELEASE_HEAD} into main)")
-        return 0
     try:
+        reason = skip_reason(args.base, args.head, args.target_branch, args.head_branch)
+        if reason:
+            print(f"{PREFIX} skipped ({reason})")
+            return 0
         merge_base = git("merge-base", args.base, args.head).strip()
         changed = git("-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", merge_base,
                       args.head).splitlines()

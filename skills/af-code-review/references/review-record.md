@@ -16,7 +16,7 @@ Reviewers: subagent, claude-opus-5-5
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
 | R1-1 | P1 | spec | docs/tech.md:12 | II | The merge train change is not in docs/tech.md. | fixed in `def5678` |
-| R1-2 | P2 | standards | scripts/x.py:3 | GR-LOG-002 | Event name is free text. | carried: R2-1 |
+| R1-2 | P2 | standards | scripts/x.py:3 | GR-LOG-004 | Event name is free text. | carried: R2-1 |
 | R1-3 | P1 | ui | web/src/features/orders/OrdersPage.tsx:20 | UX-ACT-01 | The order screen has two primary actions. | overridden: świadomie, druga akcja zniknie w F2 |
 
 Verdict: blocked
@@ -29,7 +29,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | standards | scripts/x.py:3 | GR-LOG-002 | Event name is free text. | deferred: #88 |
+| R2-1 | P2 | standards | scripts/x.py:3 | GR-LOG-004 | Event name is free text. | deferred: #88 |
 | R2-2 | P3 | spec | docs/tech.md:14 | – | "train" and "merge train" are mixed. | open |
 
 Verdict: pass with remarks
@@ -84,6 +84,9 @@ Rules (CI `Review record`, `scripts/ci/check_review_record.py`, core ADR-0030, c
   - A round after the third holds no P2 other than `deferred: #<issue>` and no P3 other
     than `deferred: #<issue>` or `open` (core ADR-0056): its remarks are neither fixed,
     carried nor overridden, and `af-pr` defers them in their own round.
+- `Cites`: every `GR-<DOM>-NNN` names a rule at the head – in `policies/` in core, in
+  `.factory/policies.md` in a product, which lists only the rules that apply to it
+  (core ADR-0058). This holds for every round and for a findings table in a lean description.
 - `Verdict:` `pass` (no findings), `pass with remarks` (only P2 or P3) or `blocked` (any
   P0 or P1), as set when the round ran; it is not rewritten when statuses change
   later. The last round may be `blocked` only when each of its P0 findings is overridden

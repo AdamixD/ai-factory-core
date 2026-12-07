@@ -1,0 +1,269 @@
+# Evals fixture of af-fastapi (core spec 195): the golden canon with this task's operations.
+openapi: 3.1.0
+info:
+  title: golden
+  version: 1.1.0
+  description: 'The golden slice of the ai-factory-core stack package `fastapi` (core spec 195): one resource
+    that passes every contract gate. Not a product''s API.'
+paths:
+  /v1/items:
+    get:
+      operationId: list_items
+      summary: List items
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: The items, oldest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Item'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: create_item
+      summary: Create an item
+      security:
+      - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemCreate'
+      responses:
+        '201':
+          description: The created item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+  /v1/items/{item_id}:
+    get:
+      operationId: get_item
+      summary: Get an item
+      security:
+      - bearer: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: The item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+  /v1/categories:
+    get:
+      operationId: list_categories
+      summary: List categories
+      security: &id001
+      - bearer: []
+      responses:
+        '200':
+          description: The categories by name.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: create_category
+      summary: Create a category
+      security: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryCreate'
+      responses:
+        '201':
+          description: The created category.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  responses:
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Not Found
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Conflict
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UnprocessableContent:
+      description: Unprocessable Content
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Item:
+      type: object
+      required:
+      - id
+      - category_id
+      - name
+      - note
+      - share
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        category_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        note:
+          type:
+          - string
+          - 'null'
+        share:
+          type: string
+          format: decimal
+          pattern: ^(100(\.0{1,3})?|[0-9]{1,2}(\.[0-9]{1,3})?)$
+        created_at:
+          type: string
+          format: date-time
+    ItemCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - category_id
+      - name
+      - share
+      properties:
+        category_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        note:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          maxLength: 500
+        share:
+          type: string
+          format: decimal
+          pattern: ^(100(\.0{1,3})?|[0-9]{1,2}(\.[0-9]{1,3})?)$
+          x-invariants:
+          - share
+    Problem:
+      type: object
+      required:
+      - type
+      - title
+      - status
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type:
+          - string
+          - 'null'
+        code:
+          type:
+          - string
+          - 'null'
+        errors:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/ProblemError'
+        trace_id:
+          type:
+          - string
+          - 'null'
+    ProblemError:
+      type: object
+      required:
+      - pointer
+      - code
+      - detail
+      properties:
+        pointer:
+          type: string
+        code:
+          type: string
+        detail:
+          type: string
+    Category:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    CategoryCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100

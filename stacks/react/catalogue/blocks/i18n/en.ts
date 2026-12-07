@@ -53,6 +53,10 @@ export const en = {
     selectedOf: (n: number, total: number) => `${n.toLocaleString("en")} of ${count(total, "row", "rows")} selected`,
     selectAll: "Select all rows on this page",
     selectRow: (label: string) => `Select ${label}`,
+    selectCount: (min: number, max: number) =>
+      min === max ? `Select ${min.toLocaleString("en")}` : `Select ${min.toLocaleString("en")} to ${max.toLocaleString("en")}`,
+    selectedOfMax: (n: number, max: number) => `${n.toLocaleString("en")} of ${max.toLocaleString("en")} selected`,
+    selection: "Selection",
     clearSelection: "Clear selection",
     bulkActions: "Actions for the selected rows",
     rowActions: (label: string) => `Actions for ${label}`,

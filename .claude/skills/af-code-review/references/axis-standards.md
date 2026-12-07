@@ -8,13 +8,21 @@ Read, in this order:
 2. The rules that apply: every `.claude/rules/af-*.md` without `paths` (always
    on) and every one whose `paths` globs match a changed file. Read a changed
    file before judging it, so path-scoped rules load (core ADR-0017). In a tool
-   without generated rules, read `policies/<domain>/POLICY.md` and match its
-   `applies-to` classes against `.factory/file-classes.json`.
+   without generated rules: in a product, read `.factory/policies.md` – it holds
+   only the rules that apply, with rationale and checks, so match nothing further;
+   in core, read `policies/<domain>/POLICY.md` and match each policy's file
+   classes against `.factory/file-classes.json` (core ADR-0058).
 3. The changed files themselves (`git diff <range>`).
 
 Check, citing the rule ID or principle:
 
-1. **Rules.** A violated MUST rule (`GR-…`): P0. A violated SHOULD rule: P2.
+1. **Rules.** A finding that matches a guardrail rule cites its `GR-…` ID in `Cites`,
+   whichever item of this list found it, and the rule's level sets the severity: a
+   violated MUST rule is P0, a violated SHOULD rule P2 (P1 when it is also a
+   user-visible defect, core ADR-0056). Review is never the guarantee of a MUST – its
+   check in CI is – so judge the intent the check cannot see: for example
+   `.catch(() => null)` or `except Exception: return None` handles nothing and breaks
+   GR-ERR-001 although no linter reports it (core ADR-0058).
 2. **Constitution and `AGENTS.md`.** A violated principle or repository rule
    (for example an edited generated or installed file, an ADR whose status an
    agent changed, a new requirement appended out of order): P0 when the rule is
@@ -30,8 +38,9 @@ Check, citing the rule ID or principle:
    as the catalogue's Polish dictionary (core ADR-0036) and the maintainer's reasons
    quoted after `overridden:` in a review record or a pull request description
    (core ADR-0037).
-6. **Maintainability.** Dead code, duplicated logic, unclear names, an error
-   swallowed silently: P2 (P3 for a nit).
+6. **Maintainability.** Dead code, duplicated logic, unclear names: P2 (P3 for a
+   nit). When a guardrail rule covers the problem – an error swallowed silently is
+   GR-ERR-001 – item 1 decides the citation and the severity (core ADR-0058).
 
 Do not repeat what CI checks: document IDs, commit messages, spec artefacts,
 generated files in sync, sources, test results. Not this axis: whether the

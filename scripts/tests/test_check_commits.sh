@@ -33,6 +33,22 @@ expect 1 "missing space after colon" -- --title "feat:#12 add router"
 expect 1 "upper-case type" -- --title "Feat: #12 add router"
 expect 2 "no arguments" --
 
+# Branch names (GR-GIT-003)
+expect 0 "work branch" -- --head-branch feat/42-formula-versions
+expect 0 "release-prep branch keeps the version's dots" -- --head-branch chore/204-release-v0.2.0
+expect 0 "release pull request head" -- --head-branch develop
+expect 0 "sync branch sync/<issue>-core-vX.Y.Z (ADR-0064)" -- --head-branch sync/57-core-v0.2.0
+expect 1 "the old sync name without an issue" -- --head-branch sync/core-v0.2.0
+expect 1 "unknown branch type" -- --head-branch feature/42-formula-versions
+expect 1 "padded issue number" -- --head-branch feat/042-formula-versions
+expect 1 "upper case and underscore in the slug" -- --head-branch feat/42_Formula-Versions
+expect 1 "no issue number" -- --head-branch feat/formula-versions
+expect 1 "main is not a head" -- --head-branch main
+if grep -q "GR-GIT-003" "$work/out"; then pass "a branch error cites GR-GIT-003"; else fail "a branch error cites GR-GIT-003: $(cat "$work/out")"; fi
+expect 1 "valid title, bad branch" -- --title "feat: #12 add router" --head-branch Feat/12-x
+expect 1 "a dot outside a version" -- --head-branch feat/42-formula.versions
+expect 0 "a version without v keeps its dots" -- --head-branch chore/9-bump-node-26.13.0
+
 git init -q -b develop "$work/repo"
 cd "$work/repo"
 git config user.email test@example.invalid
@@ -52,6 +68,14 @@ git commit -q --allow-empty -m "wip"
 expect 1 "range with a bad commit" -- --range develop..chore/12-x
 if grep -q "wip" "$work/out"; then pass "error names the bad commit"; else fail "error names the bad commit: $(cat "$work/out")"; fi
 expect 2 "unknown revision" -- --range nope..chore/12-x
+
+# The sync pull request from core (spec 199 US5/1, ADR-0064): title, commit and branch as
+# factory sync --pr writes them pass unchanged.
+git switch -q -c sync/57-core-v0.2.0 develop
+git commit -q --allow-empty -m "chore: #57 sync ai-factory-core v0.2.0"
+expect 0 "sync pull request title, commit and branch" -- --title "chore: #57 sync ai-factory-core v0.2.0" \
+    --range develop..sync/57-core-v0.2.0 --head-branch sync/57-core-v0.2.0
+expect 1 "sync title without the issue" -- --title "chore: sync ai-factory-core v0.2.0"
 
 echo
 if [ "$failures" -eq 0 ]; then echo "all cases pass"; else echo "$failures case(s) failed"; exit 1; fi

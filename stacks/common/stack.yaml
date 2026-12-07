@@ -1,7 +1,16 @@
 # Common layer of every product (ADR-0022). Always applied to `kind: product`,
 # never listed in `stacks:`; `template/` is copied once to the product root by
-# `factory init`.
+# `factory init`. It provides no capability; the glue between stack packages lives
+# here (ADR-0047 rule 4): `glue:` lists {needs: [<capability>...], template: <directory
+# under stacks/common/>}, copied to the root by init when the product provides every
+# capability needed, with {{<capability>.directory}} and {{<capability>.dev-port}} filled
+# from the providing package (stacks/README.md rule 3).
 schema: 1
+# Glue between packages (ADR-0047 rule 4): [ui, api] writes the root compose.yaml (it includes
+# the API's compose.yaml), the root .env.example with API_ORIGIN for the UI's dev proxy and
+# docs/runbooks/local-development.md.
+glue:
+  - {needs: [ui, api], template: glue/ui-api}
 file-classes:
   contract: ["contracts/**"]
   data: ["docs/data-model.md", "docs/domain-model.md", "docs/generated/schema.sql"]
@@ -10,18 +19,26 @@ file-classes:
 managed:
   - {from: stacks/common/managed/ci.yml, to: .github/workflows/ci.yml}
   - {from: stacks/common/managed/review.yml, to: .github/workflows/review.yml}
+  - {from: stacks/common/managed/core-sync.yml, to: .github/workflows/core-sync.yml}
   - {from: scripts/ci/check_doc_ids.py, to: scripts/ci/check_doc_ids.py}
   - {from: scripts/ci/check_commits.py, to: scripts/ci/check_commits.py}
+  - {from: scripts/ci/process_rules.py, to: scripts/ci/process_rules.py}
+  - {from: scripts/ci/check_issue_type.py, to: scripts/ci/check_issue_type.py}
+  - {from: scripts/ci/check_pushed_via_pr.py, to: scripts/ci/check_pushed_via_pr.py}
   - {from: scripts/ci/check_spec_artifacts.py, to: scripts/ci/check_spec_artifacts.py}
   - {from: scripts/ci/check_sources.py, to: scripts/ci/check_sources.py}
   - {from: scripts/ci/check_roadmap.py, to: scripts/ci/check_roadmap.py}
   - {from: scripts/ci/check_contract.py, to: scripts/ci/check_contract.py}
   - {from: scripts/ci/check_vectors.py, to: scripts/ci/check_vectors.py}
+  - {from: scripts/ci/check_upstreams.py, to: scripts/ci/check_upstreams.py}
   - {from: scripts/ci/check_env_files.py, to: scripts/ci/check_env_files.py}
+  - {from: scripts/ci/ci_scope.py, to: scripts/ci/ci_scope.py}
   - {from: scripts/ci/scan_secrets.sh, to: scripts/ci/scan_secrets.sh}
   - {from: stacks/common/managed/invariant-vectors.schema.json, to: .factory/schemas/invariant-vectors.schema.json}
+  - {from: stacks/common/managed/upstreams.schema.json, to: .factory/schemas/upstreams.schema.json}
   - {from: scripts/data_model_ddl.py, to: scripts/data_model_ddl.py}
   - {from: scripts/ci/check_review_record.py, to: scripts/ci/check_review_record.py}
+  - {from: scripts/ci/sync_exemption.py, to: scripts/ci/sync_exemption.py}
   - {from: scripts/ci/review_summary.py, to: scripts/ci/review_summary.py}
   - {from: scripts/squash_body.py, to: scripts/squash_body.py}
   - {from: scripts/factory_status.py, to: scripts/factory_status.py}

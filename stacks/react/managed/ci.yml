@@ -8,6 +8,8 @@ on:
     branches: [develop, main]
   push:
     branches: [develop, main]
+  schedule:
+    - cron: "37 3 * * *"   # the full run nightly on develop, the default branch (core ADR-0061 rule 4)
   workflow_dispatch:
 
 permissions:
@@ -24,28 +26,73 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       # The check runs as it is at the merge base, so a pull request cannot weaken it
-      # (a product made before the check exists runs the pull request's copy).
-      - name: The UI catalogue, the organisation tokens and the lock are unchanged (FR-20, ADR-0031)
+      # (a product made before the check exists runs the pull request's copy). Its helper
+      # sync_exemption.py (ADR-0064) is copied next to it from the merge base only: without one
+      # nothing is exempt (the first sync's one-time override, docs/runbooks/product-sync.md).
+      - name: The UI catalogue, the organisation tokens and the lock are unchanged (FR-20, ADR-0031, ADR-0064)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           check=scripts/ci/check_catalogue_changes.py
+          dir="$RUNNER_TEMP/catalogue"
+          mkdir -p "$dir"
           base="$(git merge-base "origin/$BASE_REF" HEAD)"
           if git cat-file -e "$base:$check" 2>/dev/null; then
-            git show "$base:$check" > "$RUNNER_TEMP/check_catalogue_changes.py"
-            check="$RUNNER_TEMP/check_catalogue_changes.py"
+            git show "$base:$check" > "$dir/check_catalogue_changes.py"
+          else
+            cp "$check" "$dir/check_catalogue_changes.py"
           fi
+          if git cat-file -e "$base:scripts/ci/sync_exemption.py" 2>/dev/null; then
+            git show "$base:scripts/ci/sync_exemption.py" > "$dir/sync_exemption.py"
+          fi
+          check="$dir/check_catalogue_changes.py"
           python3 "$check" --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
+
+  # Whether the change can affect the application (core ADR-0061 rules 3 and 4; the lists are in
+  # scripts/ci/ci_scope.py, managed by core). A skipped Web still runs and reports its check as
+  # passed with a notice, so the merge train never waits for it; never `paths:` under `on:`.
+  scope:
+    name: CI scope
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.scope.outputs.web }}
+      reason: ${{ steps.scope.outputs.reason }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: ${{ github.event_name != 'pull_request' && 1 || 0 }}   # all history for the merge base of a pull request
+      - name: Web runs unless the change touches only documentation or is the push after the merge train (core ADR-0061 rules 3, 4)
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -o pipefail
+          script=scripts/ci/ci_scope.py
+          set -- paths --profile product --event "$EVENT" --ref "$GITHUB_REF"
+          if [ "$EVENT" = pull_request ]; then
+            # The lists as they are at the merge base, so a pull request cannot widen its own skip
+            base="$(git merge-base "origin/$BASE_REF" HEAD)"
+            if git cat-file -e "$base:$script" 2>/dev/null; then
+              git show "$base:$script" > "$RUNNER_TEMP/ci_scope.py"
+              script="$RUNNER_TEMP/ci_scope.py"
+            fi
+            set -- "$@" --target "$BASE_REF" --base "origin/$BASE_REF"
+          fi
+          python3 "$script" "$@" | tee -a "$GITHUB_OUTPUT"
 
   web:
     name: Web
+    needs: scope
     runs-on: ubuntu-latest
     # The end-to-end tests compare screenshots with Linux baselines, so the job runs in the
     # Playwright container pinned by digest (spec 061, ADR-0037); the same digest is in
-    # web/scripts/baselines.mjs (npm run e2e:update).
+    # web/scripts/baselines.mjs (npm run e2e:update). A skipped run gets an empty image, which
+    # the runner reads as no container, so it does not pull the image.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      image: ${{ needs.scope.outputs.web != 'skip' && 'mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579' || '' }}
       options: --ipc=host --init
     env:
       AF_BASELINES: "1"
@@ -53,25 +100,40 @@ jobs:
       run:
         working-directory: web
     steps:
+      - name: Skipped by core ADR-0061
+        if: needs.scope.outputs.web == 'skip'
+        working-directory: .
+        env:
+          REASON: ${{ needs.scope.outputs.reason }}
+        run: echo "::notice title=Web skipped::$REASON"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.scope.outputs.web != 'skip'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: needs.scope.outputs.web != 'skip'
         with:
           node-version-file: web/.nvmrc
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Install from the lockfile
+        if: needs.scope.outputs.web != 'skip'
         run: npm ci --no-audit --no-fund
       - name: Lint (import boundaries, catalogue and tokens, anti-slop, end-to-end gates, licences)
+        if: needs.scope.outputs.web != 'skip'
         run: npm run lint
       - name: Typecheck
+        if: needs.scope.outputs.web != 'skip'
         run: npm run typecheck
       - name: Unit tests
+        if: needs.scope.outputs.web != 'skip'
         run: npm test
       - name: Build
+        if: needs.scope.outputs.web != 'skip'
         run: npm run build
       - name: Playwright browser
+        if: needs.scope.outputs.web != 'skip'
         run: npx playwright install --with-deps chromium
       - name: End-to-end tests with axe and the visual baselines
+        if: needs.scope.outputs.web != 'skip'
         id: e2e
         run: npm run e2e
       # On a difference or a missing baseline: the expected, actual and difference images, then

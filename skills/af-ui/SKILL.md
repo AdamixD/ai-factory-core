@@ -3,7 +3,7 @@ name: af-ui
 description: "Build or change screens in web/ from the blocks and components of the UI catalogue owned by ai-factory-core, following the UX standard, and turn a missing block, component, icon or token into a request to core. Use when writing or changing UI in a react product: a list or table, a form, a settings page, a dialog, navigation or routes, styling, colours, motion, or a component the catalogue lacks."
 metadata:
   author: ai-factory-core
-  scope: "stack:react"
+  scope: "provides:ui"
 ---
 
 # af-ui
@@ -22,7 +22,8 @@ and any colour or size outside the tokens.
 1. **Read the index and the standard.** Open `web/src/components/ui/README.md` (blocks first,
    then components, each with its import path) and the rules of `.factory/design/UX.md` for
    the kind of screen. Map the screen to a block: a list of records → `DataTable`
-   (`@/components/blocks/data-table`); a create or edit form → `FormPage`; settings →
+   (`@/components/blocks/data-table`); a short list of one parent record (≤ 25 rows,
+   optionally tick N rows for one action that opens a page) → `DataTable` `mode: "short"`; a create or edit form → `FormPage`; settings →
    `SettingsPage` (`@/components/blocks/form-page`); a page → `PageContainer`, `PageHeader`
    (`@/components/blocks/page`); empty, loading, error → `@/components/blocks/states` (a form or settings page loads with `FormPageLoading` from `@/components/blocks/form-page`);
    an irreversible action → `ConfirmDialog`. Components only fill what a block leaves to the

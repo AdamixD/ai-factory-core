@@ -1,0 +1,209 @@
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { DashboardProvider } from "@/api/provider";
+import { useDashboard } from "@/api/dashboard";
+import type { Dashboard } from "@/domain/dashboard";
+import { fixture } from "@/test/fixture";
+import { App } from "./App";
+
+// The views of ADR-0062 on a dashboard.json built by the contract script (src/test/fixture.ts).
+
+function show(path: string, dashboard: Dashboard = fixture()) {
+  return render(<App initialPath={path} load={() => Promise.resolve(dashboard)} />);
+}
+
+describe("Overview", () => {
+  it("shows where we are, what blocks and what comes next", async () => {
+    show("/");
+    expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+    expect(screen.getByText("KM3")).toHaveAttribute("aria-current", "step");
+    expect(screen.getByText("Core v0.2.0")).toBeInTheDocument();
+    expect(screen.getByText("1 of 4 items done")).toBeInTheDocument();
+    expect(screen.getByText("clarification-due")).toBeInTheDocument();
+    expect(screen.getByText("deferred-findings")).toBeInTheDocument();
+    expect(screen.getByText("Checks of 2 pull requests fail")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "2 collisions between open pull requests" })).toBeInTheDocument();
+    expect(screen.getByText("T-10")).toBeInTheDocument();
+    expect(screen.getByText(/v0\.1\.0/)).toBeInTheDocument();
+    expect(screen.getByText("4 changes since")).toBeInTheDocument();
+  });
+
+  it("shows the current branch's step locally", async () => {
+    const { container } = show("/");
+    expect(await screen.findByText("feat/4-edit-formulas")).toBeInTheDocument();
+    expect(container.ownerDocument.querySelector('[data-sidebar="footer"]')).toBeNull(); // no made-up account
+    expect(screen.getByRole("link", { name: "Open my branch" })).toBeInTheDocument();
+  });
+
+  it("names a missing GitHub instead of failing", async () => {
+    show("/", fixture((d) => Object.assign(d.github, { available: false, reason: "offline", pull_requests: [] })));
+    expect(await screen.findByText("GitHub data is unavailable")).toBeInTheDocument();
+    expect(screen.getByText(/offline/)).toBeInTheDocument();
+  });
+});
+
+describe("Plan", () => {
+  it("shows the Now board with its columns and links", async () => {
+    show("/plan");
+    const ready = await screen.findByRole("region", { name: /^Ready/ });
+    expect(within(ready).getByText("Document the formulas")).toBeInTheDocument();
+    const done = screen.getByRole("region", { name: /^Done/ });
+    expect(within(done).getByText("dropped")).toBeInTheDocument();
+    const inProgress = screen.getByRole("region", { name: /^In progress/ });
+    expect(within(inProgress).getByRole("link", { name: "PR #30" })).toHaveAttribute("href", "https://github.com/acme/demo-core/pull/30");
+  });
+
+  it("switches the horizon in the URL", async () => {
+    show("/plan?horizon=Next");
+    const planned = await screen.findByRole("region", { name: /^Planned/ });
+    expect(within(planned).getByText("Export formulas")).toBeInTheDocument();
+    expect(within(planned).getByText("needs-clarification")).toBeInTheDocument();
+  });
+});
+
+describe("Work in progress", () => {
+  it("lists the open pull requests and their collisions", async () => {
+    show("/work");
+    expect(await screen.findByText("#30 and #31 change the same files")).toBeInTheDocument();
+    expect(screen.getByText("#30 and #33 work on US-04")).toBeInTheDocument();
+    expect(screen.getByText("#31 and #32 share only union files")).toBeInTheDocument();
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("pass with remarks, round 2")).toBeInTheDocument();
+    expect(within(table).getByText("spec, plan, tasks")).toBeInTheDocument();
+    expect(within(table).getByText("Lean path")).toBeInTheDocument();
+    expect(within(table).getAllByText("Failing")).toHaveLength(2);
+  });
+});
+
+describe("Registers", () => {
+  it("lists requirements, decisions, change requests and deferred findings", async () => {
+    const { unmount } = show("/requirements");
+    expect(await screen.findByText("Formulas")).toBeInTheDocument();
+    expect(screen.getByText("deprecated (→ FR-90)")).toBeInTheDocument();
+    unmount();
+    const decisions = show("/decisions");
+    expect(await screen.findByText("Formulas as data")).toBeInTheDocument();
+    decisions.unmount();
+    const changes = show("/changes");
+    expect(await screen.findByText("Formulas replace old formulas")).toBeInTheDocument();
+    changes.unmount();
+    show("/findings");
+    expect(await screen.findByText("Deferred review findings of #10")).toBeInTheDocument();
+  });
+});
+
+describe("My branch", () => {
+  it("shows the Spec Kit step, the artefacts and the next command", async () => {
+    show("/branch");
+    const current = await screen.findByText("Implement");
+    expect(current.closest("li")).toHaveAttribute("aria-current", "step");
+    expect(screen.getByText("spec.md: present")).toBeInTheDocument();
+    expect(screen.getByText("review.md: missing")).toBeInTheDocument();
+    expect(screen.getAllByText("2 of 3 tasks done").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("speckit-implement").length).toBeGreaterThan(0);
+  });
+
+  it("shows the review round and its open blocking findings", async () => {
+    show(
+      "/branch",
+      fixture((d) => {
+        if (d.status.feature) d.status.feature.review = { round: 2, covers_head: false, blocking: ["R2-1"] };
+      }),
+    );
+    expect(await screen.findByText("Review round 2")).toBeInTheDocument();
+    expect(screen.getByText("does not cover HEAD")).toBeInTheDocument();
+    expect(screen.getByText("Open P0/P1: R2-1")).toBeInTheDocument();
+  });
+
+  it("is only in the local mode", async () => {
+    show("/branch", fixture((d) => (d.generated.mode = "snapshot")));
+    expect(await screen.findByText("Only in the local mode")).toBeInTheDocument();
+    expect(screen.queryAllByRole("link", { name: "My branch" }).filter((link) => link.tagName === "A")).toHaveLength(0);
+  });
+});
+
+describe("states", () => {
+  it("offers a retry when the document cannot be read", async () => {
+    const load = vi.fn<() => Promise<Dashboard>>().mockRejectedValueOnce(new Error("HTTP 404")).mockResolvedValue(fixture());
+    render(<App initialPath="/" load={load} />);
+    expect(await screen.findByText("The dashboard could not be loaded")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+    expect(screen.getByText(/start/)).toHaveTextContent("Locally, start factory dashboard again in the repository.");
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+  });
+
+  it("keeps the last state and says so when a refresh fails", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const load = vi.fn<() => Promise<Dashboard>>().mockResolvedValueOnce(fixture()).mockRejectedValue(new Error("HTTP 500"));
+      render(<App initialPath="/" load={load} />);
+      expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+      await act(async () => vi.advanceTimersByTime(5_000));
+      expect(await screen.findByText("The latest refresh failed")).toBeInTheDocument();
+      expect(screen.getByText(/the page keeps trying/)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows an unknown address inside the app", async () => {
+    show("/nowhere");
+    expect(await screen.findByText("Page not found")).toBeInTheDocument();
+  });
+
+  it("switches to Polish and remembers it", async () => {
+    show("/");
+    await userEvent.click(await screen.findByRole("button", { name: "PL, Polski" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Przegląd" })).toBeInTheDocument();
+    expect(window.localStorage.getItem("locale")).toBe("pl");
+  });
+});
+
+describe("refresh", () => {
+  function Probe() {
+    const { data } = useDashboard();
+    return <p>{data?.generated.head}</p>;
+  }
+
+  it("reloads every interval in the local mode while the tab is visible", async () => {
+    vi.useFakeTimers();
+    try {
+      const load = vi.fn(() => Promise.resolve(fixture()));
+      render(
+        <DashboardProvider load={load} interval={5_000}>
+          <Probe />
+        </DashboardProvider>,
+      );
+      await act(async () => undefined);
+      expect(load).toHaveBeenCalledTimes(1);
+      await act(async () => vi.advanceTimersByTime(5_000));
+      expect(load).toHaveBeenCalledTimes(2);
+      expect(screen.getByText(fixture().generated.head ?? "")).toBeInTheDocument();
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      await act(async () => vi.advanceTimersByTime(15_000));
+      expect(load).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reads a snapshot once", async () => {
+    vi.useFakeTimers();
+    try {
+      const load = vi.fn(() => Promise.resolve(fixture((d) => (d.generated.mode = "snapshot"))));
+      render(
+        <DashboardProvider load={load} interval={5_000}>
+          <Probe />
+        </DashboardProvider>,
+      );
+      await act(async () => undefined);
+      await act(async () => vi.advanceTimersByTime(20_000));
+      expect(load).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

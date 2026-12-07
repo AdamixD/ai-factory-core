@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 # Merge train (ADR-0002): the only way to merge a pull request into develop or main.
 #
-#   scripts/merge-pr.sh <pr> [--release] [--dry-run] [--yes] [--max-rounds N]
+#   scripts/merge-pr.sh <pr> [--release | --hotfix] [--dry-run] [--yes] [--max-rounds N]
 #
-# 1. refuse unless the pull request is open, not a draft and has an allowed base
+# 1. refuse unless the pull request is open, not a draft and has an allowed base;
+#    --hotfix (ADR-0065): head hotfix/<N>-<slug>, base main, title fix: #<N> ..., a merged
+#    pull request into develop for issue N, and no develop commit that main lacks in the head
 # 2. refuse unless the tip of the base branch has green CI
 # 3. round: update the branch with the base tip if it is behind, wait for the checks
 #    of that exact head, re-read base and head; repeat if either moved.
-#    Into develop the update is local (scripts/update-pr-branch.sh), because GitHub's
-#    server-side update ignores merge=union (ADR-0003); --release uses gh pr update-branch.
-# 4. confirm (unless --yes), then merge only that head (--match-head-commit):
-#    squash into develop, merge commit for develop -> main (--release); a squash
+#    Into develop (and --hotfix) the update is local (scripts/update-pr-branch.sh), because
+#    GitHub's server-side update ignores merge=union (ADR-0003); --release uses gh pr update-branch.
+# 4. into develop: when the base has .github/workflows/core-sync.yml, refuse unless every
+#    `Core sync` check run of the head comes from its pull_request_target run (ADR-0064)
+# 5. confirm (unless --yes), then merge only that head (--match-head-commit):
+#    squash into develop and for --hotfix, merge commit for develop -> main (--release); a squash
 #    commit's body is the pull request description without HTML comments, followed
 #    by the branch commits' Co-Authored-By trailers (scripts/squash_body.py, FR-30)
 #
@@ -26,14 +30,15 @@ NO_CHECKS_GRACE_SECONDS="${MERGE_PR_NO_CHECKS_GRACE_SECONDS:-90}"
 log() { echo "merge-pr: $*"; }
 die() { local code="$1"; shift; echo "merge-pr: error: $*" >&2; exit "$code"; }
 usage() {
-  sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
   exit 64
 }
 
-pr="" release=0 dry_run=0 assume_yes=0 max_rounds=5
+pr="" release=0 hotfix=0 dry_run=0 assume_yes=0 max_rounds=5
 while [ $# -gt 0 ]; do
   case "$1" in
     --release) release=1 ;;
+    --hotfix) hotfix=1 ;;
     --dry-run) dry_run=1 ;;
     --yes) assume_yes=1 ;;
     --max-rounds) shift; max_rounds="${1:-}" ;;
@@ -45,8 +50,13 @@ while [ $# -gt 0 ]; do
 done
 [[ "$pr" =~ ^[0-9]+$ ]] || usage
 [[ "$max_rounds" =~ ^[1-9][0-9]*$ ]] || usage
+if [ "$release" -eq 1 ] && [ "$hotfix" -eq 1 ]; then
+  echo "merge-pr: --release and --hotfix exclude each other" >&2
+  usage
+fi
 
 command -v gh >/dev/null || die 1 "GitHub CLI 'gh' is not installed"
+command -v jq >/dev/null || die 1 "jq is not installed (the check-run filter, #227)"
 repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)" || die 1 "cannot resolve the repository (gh auth status?)"
 
 # --- GitHub reads ---------------------------------------------------------------
@@ -54,17 +64,27 @@ pr_field() { gh pr view "$pr" --repo "$repo" --json "$1" --jq ".$1"; }
 branch_sha() { gh api "repos/$repo/commits/$1" --jq .sha; }
 behind_by() { gh api "repos/$repo/compare/$1...$2" --jq .behind_by; }
 
-# Check runs of a commit as "<status>\t<conclusion>\t<name>" lines, without a cancelled run
-# that a newer run of the same name supersedes (a newer event on the same commit, such as an
-# edited description, cancels the older review run, ADR-0041). Every other run counts, also
-# when another check shares its name. Tested by scripts/tests/test_checks_state.sh.
-# shellcheck disable=SC2016  # $runs and $c are jq variables
-CHECK_RUNS_JQ='.check_runs as $runs | $runs[] | . as $c | select($c.conclusion != "cancelled" or ([$runs[] | select(.name == $c.name and .id > $c.id)] | length) == 0) | "\(.status)\t\(.conclusion // "none")\t\(.name)"'
+# Check runs of a commit as "<status>\t<conclusion>\t<name>" lines (#227). Input: the commit's
+# check runs; $wf: its workflow runs (`actions/runs?head_sha=`), which name the event and the file
+# of each GitHub Actions check suite. A GitHub Actions check run counts only when its workflow run
+# came from a `push`, `pull_request` or `pull_request_target` event: a manual `workflow_dispatch`, a
+# `schedule` or a `release` run on the same commit does not (a dry run of product-sync.yml on
+# develop, 2026-12-07). Of the runs of one check – same app, workflow file, event and name – only
+# the newest (highest id) counts: a job rerun or a newer event of the same kind (an edited
+# description re-runs the review workflow, ADR-0041) supersedes an older failed or cancelled run,
+# while a check of the same name from another workflow or app still counts (spec 227). A check
+# suite with no workflow run, or another app's check run, counts by app and name.
+# Tested by scripts/tests/test_checks_state.sh.
+# shellcheck disable=SC2016  # $wf, $suites and $c are jq variables
+CHECK_RUNS_JQ='($wf.workflow_runs // [] | map({key: (.check_suite_id | tostring), value: {event, path: ((.path // "") | sub("@.*$"; ""))}}) | from_entries) as $suites | [.check_runs[] | . as $c | ($suites[($c.check_suite.id // "none") | tostring]) as $w | select(($c.app.slug // "none") != "github-actions" or $w == null or ($w.event | IN("push", "pull_request", "pull_request_target"))) | {key: [($c.app.slug // "none"), ($w.path // ""), ($w.event // ""), $c.name], c: $c}] | group_by(.key)[] | max_by(.c.id).c | "\(.status)\t\(.conclusion // "none")\t\(.name)"'
 
 # Summarise check runs of one commit: prints "none", "pending", "failure <names>" or "success".
 checks_state() {
   local sha="$1" lines failed="" pending=0 total=0 status conclusion name
-  lines="$(gh api "repos/$repo/commits/$sha/check-runs?per_page=100" --jq "$CHECK_RUNS_JQ")"
+  local checks runs
+  checks="$(gh api "repos/$repo/commits/$sha/check-runs?per_page=100")"
+  runs="$(gh api "repos/$repo/actions/runs?head_sha=$sha&per_page=100")"
+  lines="$(jq -r --argjson wf "$runs" "$CHECK_RUNS_JQ" <<< "$checks")"
   while IFS=$'\t' read -r status conclusion name; do
     [ -n "${status:-}" ] || continue
     total=$((total + 1))
@@ -81,6 +101,48 @@ checks_state() {
   elif [ -n "$failed" ]; then echo "failure $failed"
   elif [ "$pending" -gt 0 ]; then echo pending
   else echo success
+  fi
+}
+
+# The source of `Core sync` (ADR-0064, spec 266, #268 R4-1): the sync exemption is safe only when
+# `Core sync` runs as on the base branch. When the base has CORE_SYNC_WORKFLOW, every check run named
+# `Core sync` on the head must come from the GitHub Actions app in a `pull_request_target` run of that
+# file, and there must be one; a job of that name in a head-run workflow, or another app's check
+# run, does not count. Prints "ok", "absent" (the base has no such workflow) or "refused <reason>".
+# Tested by scripts/tests/test_merge_pr_core_sync.sh.
+CORE_SYNC_WORKFLOW=".github/workflows/core-sync.yml"
+core_sync_source() {
+  local sha="$1" out runs id app suite event path bad=""
+  if ! out="$(gh api "repos/$repo/contents/$CORE_SYNC_WORKFLOW?ref=$base" --jq .type 2>&1)"; then
+    case "$out" in *"HTTP 404"*) echo absent; return ;; esac
+    echo "refused cannot read whether $base has $CORE_SYNC_WORKFLOW: ${out//$'\n'/ }"
+    return
+  fi
+  runs="$(gh api "repos/$repo/commits/$sha/check-runs?check_name=Core%20sync&per_page=100" \
+    --jq '.check_runs[] | select(.name == "Core sync") | "\(.id)\t\(.app.slug // "none")\t\(.check_suite.id // "none")"')" \
+    || { echo "refused cannot read the Core sync check runs of ${sha:0:7}"; return; }
+  if [ -z "$runs" ]; then
+    echo "refused no Core sync check run on ${sha:0:7}, but $base has $CORE_SYNC_WORKFLOW"
+    return
+  fi
+  while IFS=$'\t' read -r id app suite; do
+    [ -n "${id:-}" ] || continue
+    if [ "$app" != github-actions ]; then
+      bad="$bad${bad:+; }check run $id is from the app $app"
+      continue
+    fi
+    out="$(gh api "repos/$repo/actions/runs?check_suite_id=$suite&per_page=1" \
+      --jq '.workflow_runs[] | "\(.event)\t\(.path)"')" \
+      || { bad="$bad${bad:+; }check run $id: cannot read its workflow run"; continue; }
+    IFS=$'\t' read -r event path <<< "$out"
+    if [ "${event:-}" != pull_request_target ] || [ "${path%%@*}" != "$CORE_SYNC_WORKFLOW" ]; then
+      bad="$bad${bad:+; }check run $id is from ${event:-no workflow run} ${path:-}"
+    fi
+  done <<< "$runs"
+  if [ -n "$bad" ]; then
+    echo "refused Core sync must come only from a pull_request_target run of $CORE_SYNC_WORKFLOW (ADR-0064): $bad"
+  else
+    echo ok
   fi
 }
 
@@ -122,9 +184,16 @@ log "#$pr \"$title\" ($head -> $base) in $repo"
 if [ "$release" -eq 1 ]; then
   [ "$base" = "main" ] && [ "$head" = "develop" ] || die 1 "--release is only for develop -> main"
   method="--merge" method_name="merge commit"
+elif [ "$hotfix" -eq 1 ]; then
+  [[ "$head" =~ ^hotfix/([1-9][0-9]*)- ]] && [ "$base" = "main" ] \
+    || die 1 "--hotfix is only for hotfix/<N>-<slug> -> main, got $head -> $base (ADR-0065)"
+  issue="${BASH_REMATCH[1]}"
+  title_re="^fix(\([a-z0-9][a-z0-9-]*\))?!?: #$issue [^[:space:]]"
+  [[ "$title" =~ $title_re ]] || die 1 "a hotfix into main is titled 'fix: #$issue <description>', got '$title' (ADR-0065)"
+  method="--squash" method_name="squash"
 else
-  [ "$base" != "main" ] || die 1 "a pull request into main is a release; use --release (develop -> main only)"
-  [ "$base" = "develop" ] || die 1 "base must be develop (or main with --release), got $base"
+  [ "$base" != "main" ] || die 1 "a pull request into main needs --release (develop -> main) or --hotfix (hotfix/<N>-<slug> -> main, ADR-0065)"
+  [ "$base" = "develop" ] || die 1 "base must be develop (or main with --release or --hotfix), got $base"
   method="--squash" method_name="squash"
 fi
 if [ "$release" -eq 0 ]; then
@@ -140,6 +209,26 @@ if [ "$release" -eq 0 ]; then
   update_name="local merge via $remote, scripts/update-pr-branch.sh"
 else
   update_name="gh pr update-branch $pr"
+fi
+if [ "$hotfix" -eq 1 ]; then
+  # ADR-0006, ADR-0065: the change reaches develop first, through fix/<N>-<slug> (any head of issue N
+  # counts); the rule is scripts/ci/process_rules.py's, which the router shares.
+  rc=0
+  found="$(python3 -B "$(cd "$(dirname "$0")" && pwd)/ci/process_rules.py" develop-pr --repo "$repo" --issue "$issue")" || rc=$?
+  case "$rc" in
+    0) ;;
+    1) die 1 "no merged pull request into develop for issue #$issue: merge fix/$issue-<slug> into develop first (ADR-0006, ADR-0065)" ;;
+    *) die 1 "cannot read the merged pull requests into develop (see the error above)" ;;
+  esac
+  develop_pr="#${found%%$'\t'*} (${found#*$'\t'})"
+  log "hotfix: issue #$issue reached develop in $develop_pr"
+  # The hotfix branch never takes develop: a commit of develop that main lacks must not reach main.
+  git fetch -q "$remote" "+refs/heads/main:refs/remotes/$remote/main" "+refs/heads/develop:refs/remotes/$remote/develop" \
+    "+refs/heads/$head:refs/remotes/$remote/$head" || die 1 "cannot fetch main, develop and $head from $remote"
+  shared="$(comm -12 <(git rev-list "$remote/$head" "^$remote/main" | sort) \
+    <(git rev-list "$remote/develop" "^$remote/main" | sort))"
+  shared="${shared%%$'\n'*}"
+  [ -z "$shared" ] || die 1 "$head contains develop (commit ${shared:0:7} is on develop, not on main); develop belongs on fix/$issue-<slug>, not on the hotfix branch (ADR-0065)"
 fi
 
 # --- 2. the base branch must be green -----------------------------------------------
@@ -165,6 +254,7 @@ while :; do
     else
       log "dry run: head checks $(checks_state "$head_sha")"
     fi
+    [ "$base" != "develop" ] || log "dry run: Core sync source: $(core_sync_source "$head_sha")"
     log "dry run: would ask for confirmation, then: gh pr merge $pr $method --match-head-commit <head>$([ "$release" -eq 0 ] && echo " --body-file <description without HTML comments>")"
     log "dry run: no changes made"
     exit 0
@@ -207,7 +297,17 @@ while :; do
   break
 done
 
-# --- 4. confirm and merge -------------------------------------------------------------
+# --- 4. Core sync from the base branch (pull requests into develop, ADR-0064) ------------
+if [ "$base" = "develop" ]; then
+  core_sync="$(core_sync_source "$head_sha")"
+  case "$core_sync" in
+    ok) log "Core sync of ${head_sha:0:7} comes from the base's $CORE_SYNC_WORKFLOW" ;;
+    absent) ;;
+    *) die 1 "${core_sync#refused }; not merging" ;;
+  esac
+fi
+
+# --- 5. confirm and merge -------------------------------------------------------------
 if [ "$assume_yes" -ne 1 ]; then
   [ -t 0 ] || die 1 "no terminal to confirm; re-run with --yes after the maintainer confirmed"
   printf 'merge-pr: merge #%s into %s (%s) at %s? [y/N] ' "$pr" "$base" "$method_name" "${head_sha:0:7}"
@@ -232,3 +332,8 @@ gh pr merge "$pr" --repo "$repo" "$method" --match-head-commit "$head_sha" \
   --subject "$title (#$pr)" ${body_args[@]+"${body_args[@]}"} \
   || die 3 "merge rejected (head changed or GitHub refused); run again"
 log "merged #$pr into $base; locally: git switch $base && git pull --ff-only"
+if [ "$release" -eq 1 ]; then
+  # FR-32, ADR-0060: the tag and the GitHub Release follow on the maintainer's one yes.
+  version="$(printf '%s' "$title" | sed -nE 's/^chore\(release\): #[0-9]+ v([0-9]+\.[0-9]+\.[0-9]+)$/\1/p')"
+  log "next, on the maintainer's yes: scripts/release.py publish --version ${version:-<X.Y.Z>} (docs/runbooks/release.md)"
+fi
