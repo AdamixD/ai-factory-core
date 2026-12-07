@@ -16,7 +16,7 @@
   workflow file, event and name, only the newest (highest id). A job rerun (same check suite)
   or a newer event of the same kind (an edited description re-runs `review.yml`) supersedes an
   older failed or cancelled run. A check of the same name from another workflow, event or app
-  is another check and still counts (the concern of R8-1 in spec 203); the workflow file and
+  is another check and still counts (finding R8-1 of spec 091's review, out of scope in spec 203); the workflow file and
   event come from the commit's workflow runs (`actions/runs?head_sha=`, one call), keyed by
   check suite. The event is in the key so that a newer `push` run whose jobs skip cannot hide a
   `pull_request` failure of the same workflow.
@@ -75,4 +75,4 @@ real check runs of #225's head f23e71b show no failure.
 |---|---|---|
 | Issue #227 | body (#225, run 47622188314 then 47622526824) and comment of 2026-12-07 (run 47766125624 on develop 4e250c0) | the two cases and the expected rule |
 | GitHub REST API | [check runs for a Git reference](https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference), [workflow runs](https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-repository) (`head_sha`, `check_suite_id`, `event`, `path`), checked 2026-12-07 | the join of check runs to workflow runs |
-| Spec 203 | `specs/203-process-rules/spec.md` (R8-1 out of scope) | same-name checks of another workflow |
+| Review of spec 091 | `specs/091-review-gate-and-comment/review.md`, R8-1 (spec 203 lists it as out of scope) | same-name checks of another workflow |
