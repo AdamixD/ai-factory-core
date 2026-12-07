@@ -2,7 +2,7 @@
 domain: git
 scope: org
 applies-to: always
-version: 0.1.2
+version: 0.1.3
 ---
 # Policy: git
 
@@ -56,13 +56,14 @@ git push origin feat/42-formula-versions   # then open a pull request
 Rationale: the pull request is where CI, review and the merge order are enforced.
 
 ### GR-GIT-005
-**MUST** – A pull request merges only when its head contains the current tip of its base branch and its checks on that head are green.
+**MUST** – A pull request merges only when its head contains the current tip of its base branch and its checks on that head are green. The release pull request `develop → main` may instead hold the base tip's content: merging the base tip into the head gives the head's tree (core ADR-0066).
 
 ```text
 # Incorrect
 PR #57: head is 3 commits behind develop, checks green on the old head -> merge
 # Correct
 PR #57: branch updated with develop, checks green on the new head -> merge
+PR #12 develop -> main: main ahead only by its release merge commit, merge gives develop's tree, checks green on develop -> merge
 ```
 Rationale: green checks on an outdated head say nothing about the code that lands after merge.
 

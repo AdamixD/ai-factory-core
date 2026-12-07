@@ -213,21 +213,13 @@ fi
 
 # --release (#290, ADR-0066): the train never updates develop with main, because only a merged pull
 # request may move develop (GR-GIT-004). Main is ahead of develop after every release by its
-# release merge commit (develop takes squash commits, so main's merge commits never reach it);
-# such commits add nothing develop lacks. Prints "same" when merging main and develop gives
-# develop's tree, "differs" when main adds content (or the merge conflicts).
-release_content() {
-  local main_sha="$1" develop_sha="$2" tree
+# release merge commit (develop takes squash commits); scripts/ci/check_base_is_current.py, the
+# check of CI `Base is current`, accepts it when it adds nothing develop lacks (GR-GIT-005).
+release_current() {
   git fetch -q "$remote" "+refs/heads/main:refs/remotes/$remote/main" "+refs/heads/develop:refs/remotes/$remote/develop" \
     || die 1 "cannot fetch main and develop from $remote"
-  git cat-file -e "$main_sha^{commit}" 2>/dev/null && git cat-file -e "$develop_sha^{commit}" 2>/dev/null \
-    || die 1 "main ${main_sha:0:7} or develop ${develop_sha:0:7} is not in $remote after the fetch; run again"
-  if tree="$(git merge-tree --write-tree "$develop_sha" "$main_sha" 2>/dev/null | head -n 1)" \
-    && [ "$tree" = "$(git rev-parse "$develop_sha^{tree}")" ]; then
-    echo same
-  else
-    echo differs
-  fi
+  python3 -B "$(cd "$(dirname "$0")" && pwd)/ci/check_base_is_current.py" \
+    --base-ref main --head-ref develop --base "$1" --head "$2" --pr "$pr"
 }
 if [ "$hotfix" -eq 1 ]; then
   # ADR-0006, ADR-0065: the change reaches develop first, through fix/<N>-<slug> (any head of issue N
@@ -267,9 +259,12 @@ while :; do
   behind="$(behind_by "$base_sha" "$head_sha")"
   log "round $round: $base ${base_sha:0:7}, head ${head_sha:0:7}, behind by $behind"
   if [ "$release" -eq 1 ] && [ "$behind" -gt 0 ]; then
-    [ "$(release_content "$base_sha" "$head_sha")" = same ] \
-      || die 1 "main ${base_sha:0:7} has changes develop lacks; bring them to develop through a pull request (fix/<N>-<slug> from develop that merges main, through the train), then run again; the train never pushes to develop (#290, docs/runbooks/release.md)"
-    log "main is ahead by $behind commit(s) that add nothing develop lacks (release merge commits); merging without an update (#290)"
+    rc=0; current="$(release_current "$base_sha" "$head_sha")" || rc=$?
+    case "$rc" in
+      0) log "${current#::notice::}"; log "merging without an update (#290)" ;;
+      1) die 1 "${current#::error::}" ;;
+      *) die 1 "cannot compare main and develop (see the error above)" ;;
+    esac
     behind=0
   fi
 

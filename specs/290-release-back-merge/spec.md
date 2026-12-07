@@ -18,6 +18,14 @@
   already on `develop`) it merges the release pull request as it is; otherwise it refuses and
   names the back-merge pull request into `develop`. Chosen by the maintainer over a back-merge
   pull request after every release and a GR-GIT-004 exception (ADR-0066, proposed).
+- Q: GR-GIT-005 (the head contains the base tip) and CI `Base is current` would fail every
+  release pull request after the first? → A: the rule is restated by its purpose, the checked
+  tree is the tree that lands: the release pull request `develop → main` may hold the base
+  tip's content instead of its commit. One script, `scripts/ci/check_base_is_current.py`,
+  decides for the train and for CI (core and products). Kept over a back-merge pull request
+  after every release (merge commits on `develop`, process-check exemptions) after a second
+  look at the model; a branch model without `main` (releases as tags only) is a separate
+  decision, not this fix.
 - Q: How does `main` 66db350 reach `develop`? → A: this branch merges `origin/main`; the pull
   request carries it into `develop`. Its tree adds nothing `develop` lacks.
 - Q: `scripts/release.py publish` after a release pull request merged with GitHub's default
@@ -55,6 +63,7 @@
 - **FR-001**: `scripts/merge-pr.sh --release` never updates the head (`develop`); with `main` ahead it merges only when `main` adds nothing `develop` lacks, and otherwise refuses with the way out.
 - **FR-002**: `scripts/release.py publish` accepts GitHub's default merge subject of the release pull request as the release merge commit.
 - **FR-003**: the product sync's App token requests contents, pull requests, issues and workflows write.
+- **FR-005**: CI `Base is current` (core and products) passes the release pull request `develop → main` when merging `main` into `develop` gives `develop`'s tree, through the same script as the train; its failure never suggests "Update branch" for the release pull request.
 - **FR-004**: `docs/runbooks/release.md` describes the back-merge; `docs/runbooks/sync-app.md` lists the Workflows permission.
 
 ## Success Criteria *(mandatory)*
@@ -62,7 +71,7 @@
 ### Measurable Outcomes
 
 - **SC-001**: `scripts/tests/test_merge_pr_release.sh` passes; `test_merge_pr_body.sh`, `test_merge_pr_core_sync.sh`, `test_merge_pr_hotfix.sh` and `test_checks_state.sh` still pass.
-- **SC-002**: `scripts/tests/test_release.py` and `scripts/tests/test_product_sync_workflow.py` pass.
+- **SC-002**: `scripts/tests/test_check_base_is_current.py`, `scripts/tests/test_release.py` and `scripts/tests/test_product_sync_workflow.py` pass.
 
 ## Sources *(mandatory)*
 

@@ -2,7 +2,7 @@
 
 **Input**: [spec.md](spec.md), [plan.md](plan.md)
 
-- [x] T001 `release_content` and no update in `--release` of `scripts/merge-pr.sh`; `scripts/tests/test_merge_pr_release.sh` and its CI step (spec FR-001, SC-001)
+- [x] T001 no update in `--release` of `scripts/merge-pr.sh`; `scripts/ci/check_base_is_current.py` shared by the train and CI `Base is current` of core and of products (`stacks/common/managed/ci.yml`, `stacks/common/stack.yaml`); `scripts/tests/test_merge_pr_release.sh` and its CI step, `scripts/tests/test_check_base_is_current.py` (spec FR-001, FR-005, SC-001, SC-002)
 - [x] T002 default merge subject in `scripts/release.py publish`, `scripts/tests/test_release.py` (spec FR-002, SC-002)
 - [x] T003 `permission-workflows: write` in `.github/workflows/product-sync.yml`, `scripts/tests/test_product_sync_workflow.py` (spec FR-003, SC-002)
-- [x] T004 `docs/runbooks/release.md`, `docs/runbooks/sync-app.md`, `docs/tech.md`, the train contract, ADR-0066 (spec FR-004)
+- [x] T004 `docs/runbooks/release.md`, `docs/runbooks/sync-app.md`, `docs/tech.md`, `policies/git/POLICY.md` GR-GIT-005, ADR-0066; spec 001's contract is immutable, this spec amends its `--release` row (spec FR-004)

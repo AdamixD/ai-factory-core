@@ -16,7 +16,9 @@ The release mode of the merge train ran `gh pr update-branch`, which pushed a me
 
 ## Design
 
-- `merge-pr.sh`: the remote lookup runs for every mode; `release_content` fetches `main` and `develop`, runs `git merge-tree --write-tree <develop> <main>` and compares the tree with `develop`'s. In a release round with `behind > 0`: `same` → log and treat as not behind; `differs` → exit 1. The `gh pr update-branch` call is gone. Dry run reports the same refusal.
+- `merge-pr.sh`: the remote lookup runs for every mode; `release_current` fetches `main` and `develop` and runs `scripts/ci/check_base_is_current.py`. In a release round with `behind > 0`: exit 0 → log and treat as not behind; otherwise exit 1. The `gh pr update-branch` call is gone. Dry run reports the same refusal.
 - `release.py`: `publish` accepts `Merge pull request #<n> from <owner>/develop` as the subject of the release merge commit.
 - `product-sync.yml`: `permission-workflows: write` on the per-product token; the workflow test counts four permissions.
+- `scripts/ci/check_base_is_current.py` (stdlib, managed copy for products): ancestor → current; else for `develop → main` only, `git merge-tree --write-tree` equal to the head's tree → current; a conflict or other content → exit 1 with the back-merge way out; a git error (git < 2.38) → exit 2. CI `Base is current` in `.github/workflows/ci.yml` and `stacks/common/managed/ci.yml` calls it; the train calls it in a release round.
+- GR-GIT-005 restated (`policies/git/POLICY.md` 0.1.3).
 - Not changed: GR-GIT-004, squash into `develop`, the merge commit into `main`.

@@ -25,6 +25,7 @@ managed:
   - {from: scripts/ci/process_rules.py, to: scripts/ci/process_rules.py}
   - {from: scripts/ci/check_issue_type.py, to: scripts/ci/check_issue_type.py}
   - {from: scripts/ci/check_pushed_via_pr.py, to: scripts/ci/check_pushed_via_pr.py}
+  - {from: scripts/ci/check_base_is_current.py, to: scripts/ci/check_base_is_current.py}
   - {from: scripts/ci/check_spec_artifacts.py, to: scripts/ci/check_spec_artifacts.py}
   - {from: scripts/ci/check_sources.py, to: scripts/ci/check_sources.py}
   - {from: scripts/ci/check_roadmap.py, to: scripts/ci/check_roadmap.py}

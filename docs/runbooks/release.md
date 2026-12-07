@@ -47,7 +47,8 @@ After every release `main` holds its release merge commit, which `develop` never
 (pull requests into `develop` are squashed), so the next release pull request shows
 `develop` behind `main`. The train never updates `develop` with `main`: only a merged pull
 request moves `develop` (GR-GIT-004). With `--release` it merges `main` and `develop`
-locally (`git merge-tree`) and:
+locally (`git merge-tree`, `scripts/ci/check_base_is_current.py`, the same check as CI
+`Base is current`, GR-GIT-005) and:
 - the result is `develop`'s tree (main's extra commits are release merges, or hotfixes
   already in `develop`, ADR-0065): it logs `merging without an update` and merges the
   release pull request as it is;

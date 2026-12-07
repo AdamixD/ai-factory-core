@@ -73,8 +73,10 @@ run_train() { # run_train <expected exit | dry> <description> <main ref> <behind
   (cd "$work/clone" && env PATH="$work/bin:$PATH" FAKE_LOG="$work/merge.log" FAKE_UPDATE_LOG="$work/update.log" \
     MERGE_PR_POLL_SECONDS=0 FAKE_MAIN="$(sha "$main_ref")" FAKE_DEVELOP="$(sha develop)" FAKE_BEHIND="$behind" \
     "$train" 12 --release --yes "$@") > "$work/out" 2>&1 || rc=$?
-  if [ "$rc" -eq "$expected" ] && [ ! -f "$work/update.log" ] \
-    && { [ "$expected" -eq 0 ] && [ "$merged" -eq 1 ] && [ -f "$work/merge.log" ] || [ ! -f "$work/merge.log" ]; }; then
+  local did_merge=0
+  [ ! -f "$work/merge.log" ] || did_merge=1
+  if [ "$expected" -ne 0 ]; then merged=0; fi
+  if [ "$rc" -eq "$expected" ] && [ ! -f "$work/update.log" ] && [ "$did_merge" -eq "$merged" ]; then
     pass "$name"
   else
     fail "$name (exit $rc, expected $expected)"; cat "$work/out"; cat "$work/update.log" 2>/dev/null || true
@@ -94,7 +96,8 @@ else
 fi
 run_train 0 "develop not behind main: merges" main 0
 run_train 1 "main ahead with content develop lacks: refused, nothing pushed" hotfixed 2
-says "the refusal names the back-merge pull request" "bring them to develop through a pull request"
+says "the refusal names the back-merge pull request" "Bring them to develop through a pull request"
+says "the refusal warns against Update branch" "never 'Update branch' here"
 run_train 1 "dry run with content develop lacks: refused" hotfixed 2 --dry-run
 run_train dry "dry run of a release merge commit ahead: ok, nothing merged" main 1 --dry-run
 
