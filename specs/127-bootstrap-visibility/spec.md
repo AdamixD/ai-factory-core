@@ -24,3 +24,10 @@ not change.
 ## Success Criteria
 
 - **SC-001**: A maintainer bootstrapping a pilot runs `--public`; a real product, `--private`.
+
+## Sources *(mandatory)*
+
+| Source | Reference | Used for |
+|---|---|---|
+| #127 | issue (Task, v0.2.0) | scope |
+| ADR-0046, ADR-0042, ADR-0057 | `docs/adr/` | visibility by product type, bootstrap path, secret scanning |
