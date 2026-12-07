@@ -88,6 +88,20 @@ test("every catalogue component and block passes axe in each state", async ({ pa
   await page.getByRole("checkbox", { name: "Select Version 2" }).click();
   await expect(page.getByRole("button", { name: "Compare" })).toBeDisabled();
 
+  // The short mode without a selection and its states (spec 151 US2): no toolbar, checkboxes or
+  // footer; skeleton rows while loading; the error with a retry; the product's empty state.
+  await page.getByRole("heading", { level: 2, name: "Short table states", exact: true }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+  const plain = page.getByRole("table", { name: "Versions of FM-1041" });
+  await expect(plain.locator("tbody tr")).toHaveCount(4);
+  await expect(plain.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByRole("table", { name: "Versions of FM-1043" })).toHaveAttribute("aria-busy", "true");
+  const failed = page.getByRole("table", { name: "Versions of FM-1044" });
+  await expect(failed.getByRole("alert").filter({ hasText: "Something went wrong" })).toBeVisible();
+  await expect(failed.getByRole("alert")).not.toContainText("filters");
+  await expect(failed.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Versions of FM-1045" }).getByText("No versions of FM-1045 yet")).toBeVisible();
+  await checkState(page, "short table without a selection, loading, failed and empty");
+
   await page.getByRole("button", { name: "Save formula" }).click();
   await expect(page.getByRole("link", { name: "Enter the formula name" })).toBeVisible();
   await checkState(page, "form page with the error summary");

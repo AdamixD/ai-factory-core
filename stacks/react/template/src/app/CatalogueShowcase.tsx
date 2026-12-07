@@ -582,6 +582,49 @@ export function CatalogueShowcase() {
         />
       </Section>
 
+      <Section title="Short table states" description="The short mode without a selection, and while it loads, when loading fails and without any rows.">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <DataTable
+            mode="short"
+            label="Versions of FM-1041"
+            data={formulaVersions}
+            columns={versionColumns}
+            getRowId={(row) => row.id}
+            rowLabel={(row) => row.version}
+            empty={<EmptyState title="No versions yet" />}
+          />
+          <DataTable
+            mode="short"
+            label="Versions of FM-1043"
+            data={undefined}
+            columns={versionColumns}
+            getRowId={(row) => row.id}
+            rowLabel={(row) => row.version}
+            empty={<EmptyState title="No versions yet" />}
+          />
+          <DataTable
+            mode="short"
+            label="Versions of FM-1044"
+            data={undefined}
+            error
+            onRetry={() => undefined}
+            columns={versionColumns}
+            getRowId={(row) => row.id}
+            rowLabel={(row) => row.version}
+            empty={<EmptyState title="No versions yet" />}
+          />
+          <DataTable
+            mode="short"
+            label="Versions of FM-1045"
+            data={[]}
+            columns={versionColumns}
+            getRowId={(row) => row.id}
+            rowLabel={(row) => row.version}
+            empty={<EmptyState title="No versions of FM-1045 yet" description="Versions appear here once the formula is saved." />}
+          />
+        </div>
+      </Section>
+
       <Section title="Form page" description="The form-page block: sections, the error summary on submit, a sticky footer.">
         <FormPage
           schema={sampleForm}

@@ -159,9 +159,14 @@ data-table block (research R1); products import it only through `DataTable` and 
    one action."; four versions of FM-1042 with `textColumn` (strong), `statusColumn` and
    `textColumn`; `selection={{ max: 2, action: { label: "Compare", icon: GitCompareIcon, min: 2,
    href: (rows) => \`/catalogue?compare=${rows.map((row) => row.id).join(",")}\` } }}`.
+   Section "Short table states" after it: four short tables of versions without a selection –
+   at rest, loading (`data` undefined), failed (`error`, `onRetry`) and empty (`data` []).
 10. **End-to-end** (`catalogue.spec.ts`): add "Short table" to the at-rest loop; after the data
     table steps, scroll to the section, tick two versions, expect the link "Compare" and two
     disabled checkboxes, `checkState(page, "short table at the maximum")`, untick both.
+    Then scroll to "Short table states", expect no checkbox in the table at rest, `aria-busy`
+    on the loading one, the alert with "Try again" (no mention of filters) and the empty state,
+    and `checkState(page, "short table without a selection, loading, failed and empty")`.
 11. **Reference application**: unchanged (R8 – no screen of it is a short list of one parent
     record; a new detail screen would widen the template beyond this item).
 12. **Agent guidance**: `skills/af-ui/SKILL.md` step 2 maps "a short list of one parent record
@@ -170,7 +175,8 @@ data-table block (research R1); products import it only through `DataTable` and 
     commit and the maintainer's yes for a push of the branch, `gh workflow run ci.yml --ref
     feat/151-short-table-selection`; the `Template smoke` job uploads `baselines`; in
     `stacks/react/template/` run `npm run e2e:accept -- <run id>`, review and commit. Expected
-    new: `at-rest-short-table-{light,dark}.png`, `short-table-at-the-maximum-{light,dark}.png`;
+    new: `at-rest-short-table-{light,dark}.png`, `short-table-at-the-maximum-{light,dark}.png`,
+    `short-table-without-a-selection-loading-failed-and-empty-{light,dark}.png`;
     possibly changed: captures whose viewport now reaches the new section.
 
 ## Out of scope
