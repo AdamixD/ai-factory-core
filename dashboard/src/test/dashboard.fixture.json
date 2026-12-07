@@ -1169,6 +1169,7 @@
       "name": "feat/4-edit-formulas",
       "origin": true,
       "path": "full",
+      "target": "develop",
       "type": "feat",
       "uncommitted": 0
     },

@@ -38,7 +38,10 @@ test that is **red** before the fix; core NFR-10 applies as to any change.
    one. When two rows conflict, say so: that is a requirements change.
 4. **Choose the branch** (defect only): `fix/` from `develop`; `hotfix/` from
    `main` only when the defect is on `main` and the maintainer wants it fixed in
-   production (two pull requests, core ADR-0006). Ask when the report does not say.
+   production. A hotfix takes two branches and two pull requests, `develop` first:
+   `fix/<N>-<slug>` (the hotfix plus a merge of `develop`) into `develop`, then
+   `hotfix/<N>-<slug>` into `main` through `af-merge --hotfix` (core ADR-0006,
+   core ADR-0065). Ask when the report does not say.
 5. **Hand over** in the user's language:
    - defect: the grounded input for `/speckit-specify` from
      [references/defect-spec.md](references/defect-spec.md), filled in; the first

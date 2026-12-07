@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 # Merge train (ADR-0002): the only way to merge a pull request into develop or main.
 #
-#   scripts/merge-pr.sh <pr> [--release] [--dry-run] [--yes] [--max-rounds N]
+#   scripts/merge-pr.sh <pr> [--release | --hotfix] [--dry-run] [--yes] [--max-rounds N]
 #
-# 1. refuse unless the pull request is open, not a draft and has an allowed base
+# 1. refuse unless the pull request is open, not a draft and has an allowed base;
+#    --hotfix (ADR-0065): head hotfix/<N>-<slug>, base main, title fix: #<N> ..., a merged
+#    pull request into develop for issue N, and no develop commit that main lacks in the head
 # 2. refuse unless the tip of the base branch has green CI
 # 3. round: update the branch with the base tip if it is behind, wait for the checks
 #    of that exact head, re-read base and head; repeat if either moved.
-#    Into develop the update is local (scripts/update-pr-branch.sh), because GitHub's
-#    server-side update ignores merge=union (ADR-0003); --release uses gh pr update-branch.
+#    Into develop (and --hotfix) the update is local (scripts/update-pr-branch.sh), because
+#    GitHub's server-side update ignores merge=union (ADR-0003); --release uses gh pr update-branch.
 # 4. into develop: when the base has .github/workflows/core-sync.yml, refuse unless every
 #    `Core sync` check run of the head comes from its pull_request_target run (ADR-0064)
 # 5. confirm (unless --yes), then merge only that head (--match-head-commit):
-#    squash into develop, merge commit for develop -> main (--release); a squash
+#    squash into develop and for --hotfix, merge commit for develop -> main (--release); a squash
 #    commit's body is the pull request description without HTML comments, followed
 #    by the branch commits' Co-Authored-By trailers (scripts/squash_body.py, FR-30)
 #
@@ -28,14 +30,15 @@ NO_CHECKS_GRACE_SECONDS="${MERGE_PR_NO_CHECKS_GRACE_SECONDS:-90}"
 log() { echo "merge-pr: $*"; }
 die() { local code="$1"; shift; echo "merge-pr: error: $*" >&2; exit "$code"; }
 usage() {
-  sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
   exit 64
 }
 
-pr="" release=0 dry_run=0 assume_yes=0 max_rounds=5
+pr="" release=0 hotfix=0 dry_run=0 assume_yes=0 max_rounds=5
 while [ $# -gt 0 ]; do
   case "$1" in
     --release) release=1 ;;
+    --hotfix) hotfix=1 ;;
     --dry-run) dry_run=1 ;;
     --yes) assume_yes=1 ;;
     --max-rounds) shift; max_rounds="${1:-}" ;;
@@ -47,6 +50,10 @@ while [ $# -gt 0 ]; do
 done
 [[ "$pr" =~ ^[0-9]+$ ]] || usage
 [[ "$max_rounds" =~ ^[1-9][0-9]*$ ]] || usage
+if [ "$release" -eq 1 ] && [ "$hotfix" -eq 1 ]; then
+  echo "merge-pr: --release and --hotfix exclude each other" >&2
+  usage
+fi
 
 command -v gh >/dev/null || die 1 "GitHub CLI 'gh' is not installed"
 repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)" || die 1 "cannot resolve the repository (gh auth status?)"
@@ -166,9 +173,16 @@ log "#$pr \"$title\" ($head -> $base) in $repo"
 if [ "$release" -eq 1 ]; then
   [ "$base" = "main" ] && [ "$head" = "develop" ] || die 1 "--release is only for develop -> main"
   method="--merge" method_name="merge commit"
+elif [ "$hotfix" -eq 1 ]; then
+  [[ "$head" =~ ^hotfix/([1-9][0-9]*)- ]] && [ "$base" = "main" ] \
+    || die 1 "--hotfix is only for hotfix/<N>-<slug> -> main, got $head -> $base (ADR-0065)"
+  issue="${BASH_REMATCH[1]}"
+  title_re="^fix(\([a-z0-9][a-z0-9-]*\))?!?: #$issue [^[:space:]]"
+  [[ "$title" =~ $title_re ]] || die 1 "a hotfix into main is titled 'fix: #$issue <description>', got '$title' (ADR-0065)"
+  method="--squash" method_name="squash"
 else
-  [ "$base" != "main" ] || die 1 "a pull request into main is a release; use --release (develop -> main only)"
-  [ "$base" = "develop" ] || die 1 "base must be develop (or main with --release), got $base"
+  [ "$base" != "main" ] || die 1 "a pull request into main needs --release (develop -> main) or --hotfix (hotfix/<N>-<slug> -> main, ADR-0065)"
+  [ "$base" = "develop" ] || die 1 "base must be develop (or main with --release or --hotfix), got $base"
   method="--squash" method_name="squash"
 fi
 if [ "$release" -eq 0 ]; then
@@ -184,6 +198,32 @@ if [ "$release" -eq 0 ]; then
   update_name="local merge via $remote, scripts/update-pr-branch.sh"
 else
   update_name="gh pr update-branch $pr"
+fi
+if [ "$hotfix" -eq 1 ]; then
+  # ADR-0006, ADR-0065: the change reaches develop first, through fix/<N>-<slug> (any head of issue N
+  # counts; the branch rule is scripts/ci/process_rules.py's).
+  merged="$(gh pr list --repo "$repo" --base develop --state merged --json number,headRefName --limit 200 \
+    --jq '.[] | "\(.number)\t\(.headRefName)"')" || die 1 "cannot list the merged pull requests into develop"
+  develop_pr="$(printf '%s\n' "$merged" | python3 -B -c '
+import sys
+sys.path.insert(0, sys.argv[1])
+import process_rules
+for line in sys.stdin:
+    number, _, name = line.rstrip("\n").partition("\t")
+    parsed = process_rules.parse_branch(name)
+    if parsed and parsed[1] == int(sys.argv[2]):
+        print(f"#{number} ({name})")
+        break
+' "$(cd "$(dirname "$0")" && pwd)/ci" "$issue")" || die 1 "cannot read the merged pull requests into develop"
+  [ -n "$develop_pr" ] || die 1 "no merged pull request into develop for issue #$issue: merge fix/$issue-<slug> into develop first (ADR-0006, ADR-0065)"
+  log "hotfix: issue #$issue reached develop in $develop_pr"
+  # The hotfix branch never takes develop: a commit of develop that main lacks must not reach main.
+  git fetch -q "$remote" "+refs/heads/main:refs/remotes/$remote/main" "+refs/heads/develop:refs/remotes/$remote/develop" \
+    "+refs/heads/$head:refs/remotes/$remote/$head" || die 1 "cannot fetch main, develop and $head from $remote"
+  shared="$(comm -12 <(git rev-list "$remote/$head" "^$remote/main" | sort) \
+    <(git rev-list "$remote/develop" "^$remote/main" | sort))"
+  shared="${shared%%$'\n'*}"
+  [ -z "$shared" ] || die 1 "$head contains develop (commit ${shared:0:7} is on develop, not on main); develop belongs on fix/$issue-<slug>, not on the hotfix branch (ADR-0065)"
 fi
 
 # --- 2. the base branch must be green -----------------------------------------------
@@ -209,7 +249,7 @@ while :; do
     else
       log "dry run: head checks $(checks_state "$head_sha")"
     fi
-    [ "$release" -eq 1 ] || log "dry run: Core sync source: $(core_sync_source "$head_sha")"
+    [ "$base" != "develop" ] || log "dry run: Core sync source: $(core_sync_source "$head_sha")"
     log "dry run: would ask for confirmation, then: gh pr merge $pr $method --match-head-commit <head>$([ "$release" -eq 0 ] && echo " --body-file <description without HTML comments>")"
     log "dry run: no changes made"
     exit 0
@@ -253,7 +293,7 @@ while :; do
 done
 
 # --- 4. Core sync from the base branch (pull requests into develop, ADR-0064) ------------
-if [ "$release" -eq 0 ]; then
+if [ "$base" = "develop" ]; then
   core_sync="$(core_sync_source "$head_sha")"
   case "$core_sync" in
     ok) log "Core sync of ${head_sha:0:7} comes from the base's $CORE_SYNC_WORKFLOW" ;;

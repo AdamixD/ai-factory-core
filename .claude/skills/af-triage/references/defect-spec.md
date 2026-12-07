@@ -31,7 +31,10 @@ comes after it.
 ```
 
 On a `hotfix/` branch (from `main`) the change reaches `develop` first and then
-`main`: two pull requests from one branch (core ADR-0006).
+`main`: two branches, two pull requests (core ADR-0006, core ADR-0065). The work,
+the spec and the review record stay on `hotfix/<N>-<slug>`, which never takes
+`develop`; `fix/<N>-<slug>` (the hotfix plus a merge of `develop`) goes into `develop`
+first; then `hotfix/<N>-<slug>` goes into `main` through `af-merge --hotfix`.
 
 ## Requirements change: hand-over
 

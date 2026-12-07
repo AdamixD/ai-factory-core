@@ -101,6 +101,25 @@ class RecordRepo(Repo):
         return sha1, sha2
 
 
+class HotfixDevelopBranch(Repo):
+    """spec 203 US3 scenario 8, ADR-0065: fix/<N>-<slug> = the reviewed hotfix plus a merge of develop."""
+
+    def test_fix_branch_after_a_merge_of_develop_needs_no_new_round(self) -> None:
+        self.git("switch", "-q", "develop")
+        self.git("branch", "main")
+        self.write("docs/later.md", "develop moved on\n")
+        self.commit("docs: #3 develop only")
+        self.git("switch", "-q", "-c", "hotfix/9-crash", "main")
+        self.write("specs/009-crash/spec.md", "spec\n")
+        self.write("scripts/x.py", "print(9)\n")
+        sha = self.commit("fix: #9 stop the crash")
+        self.write("specs/009-crash/review.md", f"# Review record: 009-crash\n\n{round_text(1, sha)}")
+        self.commit("chore: #9 record review round")
+        self.git("switch", "-q", "-c", "fix/9-crash")
+        self.git("merge", "-q", "--no-edit", "develop")
+        self.assertIn("specs/009-crash/review.md", self.assertPasses("--head-branch", "fix/9-crash"))
+
+
 class ReviewRecord(RecordRepo):
     # --- ADR-0030 rules, unchanged ---
 

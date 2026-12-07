@@ -753,5 +753,7 @@ jobs:
         run: bash scripts/tests/test_checks_state.sh
       - name: Merge train trusts only the base's Core sync (ADR-0064, #268 R4-1)
         run: bash scripts/tests/test_merge_pr_core_sync.sh
+      - name: Merge train merges a hotfix into main after its develop pull request (ADR-0065)
+        run: bash scripts/tests/test_merge_pr_hotfix.sh
       - name: Secret scan range for each event (GR-SEC-001, ADR-0057)
         run: bash scripts/tests/test_scan_secrets.sh
