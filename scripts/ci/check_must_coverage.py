@@ -46,7 +46,6 @@ sys.path.insert(0, str(CORE / "generator"))
 
 from factory.evidence import ID, Check, test_file_checks, test_files, workflow_checks  # noqa: E402
 from factory.policies import Policy, Rule, load_policies  # noqa: E402
-from factory.scope import known_stacks, parse_scope  # noqa: E402
 
 PREFIX = "MUST coverage:"
 WORKFLOWS = ".github/workflows/"
@@ -79,13 +78,9 @@ def selects(selectors: tuple[str, ...], layer: Layer) -> bool:
     return False
 
 
-def rule_scope(policy: Policy, rule: Rule, stacks: set[str], errors: list[str]) -> tuple[str, ...]:
-    if rule.scope_note is None:
-        return ("org",)
-    where = f"{policy.path.parent.name}/POLICY.md: {rule.id}"
-    selectors, found = parse_scope(rule.scope_note[len("scope: ") :], stacks, where)
-    errors.extend(found)
-    return selectors
+def rule_scope(rule: Rule) -> tuple[str, ...]:
+    """The rule's selectors as policies.py parsed them; a rule without a scope note applies to the organisation."""
+    return rule.scope or ("org",)
 
 
 def applies(policy: Policy, scope: tuple[str, ...], layer: Layer, common: Layer) -> bool:
@@ -140,7 +135,6 @@ def coverage(root: Path) -> tuple[dict[tuple[str, str], list[Check]], list[str]]
     policies, errors = load_policies(root)
     core, common, stacks = load_layers(root, errors)
     layers = [core, common, *stacks]
-    names = known_stacks(root)
     checks = [c for layer in layers for c in step_checks(root, layer, errors) + test_checks(root, layer, errors)]
     defined = {rule.id for policy in policies for rule in policy.rules}
     for check in checks:
@@ -149,7 +143,7 @@ def coverage(root: Path) -> tuple[dict[tuple[str, str], list[Check]], list[str]]
     result: dict[tuple[str, str], list[Check]] = {}
     for policy in policies:
         for rule in policy.rules:
-            scope = rule_scope(policy, rule, names, errors)
+            scope = rule_scope(rule)
             if rule.severity != "MUST":
                 continue
             for layer in layers:
