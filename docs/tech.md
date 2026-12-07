@@ -13,7 +13,7 @@
 | Generator `factory sync` | Python 3.11+, PyYAML 6.0.4, skills-ref 0.1.1, declared inline (PEP 723), run with `uv run` | `generator/`; ADR-0020 |
 | CI | GitHub Actions | actions pinned by commit SHA |
 | Release versioning | git-cliff 2.14.2 (MIT OR Apache-2.0) from PyPI through `uv tool run`, configured by the root `cliff.toml`; `scripts/release.py` (standard library) | FR-32; ADR-0060; pin and section below |
-| Secret scanning | gitleaks 8.30.1 (MIT) release binary in CI `Secrets` (core and products) through `scripts/ci/scan_secrets.sh` (the scanned range per event), `scripts/ci/check_env_files.py` (standard library); GitHub secret scanning with push protection on public repositories | GR-SEC-001, GR-SEC-002; ADR-0057; pin below |
+| Secret scanning | gitleaks 8.30.1 (MIT) release binary in CI `Secrets` (core and products) through `scripts/ci/scan_secrets.sh` (the scanned range per event) with the managed `.gitleaks.toml`, `scripts/ci/check_env_files.py` (standard library); GitHub secret scanning with push protection on public repositories | GR-SEC-001, GR-SEC-002; ADR-0057, ADR-0067; pin below |
 | Tracker | GitHub Issues | branch names use issue numbers |
 | Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-10; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
@@ -42,8 +42,10 @@
   `gitleaks_8.30.1_checksums.txt` (https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1,
   checked 2026-12-05). An upgrade changes both files and runs a full scan of core's history
   (`gitleaks git .`); the job's self-test proves the new version still finds a key. Default
-  rules, no allowlist in core; a false positive gets a `.gitleaksignore` fingerprint in its
-  repository.
+  rules with the managed `.gitleaks.toml` (ADR-0067): its one allowlist passes the 64-hex file
+  digests of `.factory/manifest.json` for rule `generic-api-key` (#296), tested by
+  `scripts/tests/test_gitleaks_config.sh` in the job; any other false positive gets a
+  `.gitleaksignore` fingerprint in its repository.
 - git-cliff (release versioning, ADR-0060): `git-cliff==2.14.2` in `GIT_CLIFF` of
   `scripts/release.py`, run with `uv tool run --from git-cliff==2.14.2 git-cliff`; PyPI
   2026-09-18, wheels `git_cliff-2.14.2-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl`
