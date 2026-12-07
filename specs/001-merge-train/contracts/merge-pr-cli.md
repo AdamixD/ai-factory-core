@@ -7,7 +7,7 @@ scripts/merge-pr.sh <pr-number> [--release] [--dry-run] [--yes] [--max-rounds N]
 | Option | Meaning |
 |---|---|
 | `<pr-number>` | pull request in the current repository (`gh repo view`) |
-| `--release` | `develop → main` with a merge commit; required for that pair, refused for any other. Never updates the head (`develop`): when `main` is ahead it merges only if `main` adds nothing `develop` lacks (`git merge-tree`), else refuses (#290, ADR-0066) |
+| `--release` | `develop → main` with a merge commit; required for that pair, refused for any other |
 | `--dry-run` | read-only: validates and reports; never updates, waits or merges |
 | `--yes` | skip the interactive confirmation (the caller already confirmed) |
 | `--max-rounds N` | maximum update rounds, default 5 |
