@@ -1,0 +1,196 @@
+name: Product sync
+
+# Core-to-product sync on a core release (FR-07, ADR-0021, spec 266): for every product of
+# .github/sync-products.json, check out core at the release tag and the product, and run US-13's
+# `factory sync --pr` with a short-lived installation token of the sync GitHub App scoped to that
+# one product (docs/runbooks/product-sync.md, docs/runbooks/sync-app.md).
+# - `release: published`, not a tag push: scripts/release.py pushes the tag before it publishes
+#   the Release, and the sync refuses a tag without a published Release (ADR-0060).
+# - `workflow_dispatch` is a dry run by default: sync writes only the runner's product checkout
+#   and the summary shows the diff stat; with dry_run false it is the rerun path.
+# - GITHUB_TOKEN reads only; the App key is used only by the token steps; event and input values
+#   reach scripts through `env`, never inside a `run:` block; core is the tag, the list is read
+#   from this workflow's revision, and no product code runs (uv runs core's script with
+#   --no-project from outside the product).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Core release tag vX.Y.Z (its GitHub Release must be published)
+        required: true
+        type: string
+      dry_run:
+        description: Dry run – write only the runner's checkout, push nothing, open nothing
+        required: false
+        type: boolean
+        default: true
+      product:
+        description: One repository of .github/sync-products.json (empty = all)
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+# One run per tag at a time (a release and a dispatch for the same tag queue); never cancelled.
+concurrency:
+  group: product-sync-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Preflight
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      dry_run: ${{ steps.release.outputs.dry_run }}
+      owner: ${{ steps.list.outputs.owner }}
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Resolve the release
+        id: release
+        env:
+          EVENT: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
+          RELEASE_DRAFT: ${{ github.event.release.draft }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = release ]; then
+            tag="$RELEASE_TAG" dry_run=false
+            prerelease="$RELEASE_PRERELEASE" draft="$RELEASE_DRAFT"
+          else
+            tag="$INPUT_TAG" dry_run="$INPUT_DRY_RUN"
+          fi
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error title=Product sync::the tag is not vX.Y.Z: product sync runs only from a release (ADR-0060)"
+            exit 1
+          fi
+          if [ "$EVENT" != release ]; then
+            state="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '"\(.isPrerelease) \(.isDraft)"')" || {
+              echo "::error title=Product sync::no GitHub Release $tag: publish it first (docs/runbooks/release.md)"
+              exit 1
+            }
+            read -r prerelease draft <<< "$state"
+          fi
+          if [ "$prerelease" = true ] || [ "$draft" = true ]; then
+            echo "::error title=Product sync::Release $tag is a prerelease or a draft: products sync only from a published release"
+            exit 1
+          fi
+          case "$dry_run" in true|false) ;; *) echo "::error title=Product sync::dry_run must be true or false"; exit 1 ;; esac
+          { echo "tag=$tag"; echo "dry_run=$dry_run"; } >> "$GITHUB_OUTPUT"
+          echo "Product sync: ai-factory-core $tag (dry run: $dry_run)"
+      - name: Product list
+        id: list
+        env:
+          PRODUCT: ${{ inputs.product }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/sync_products.py check
+          python3 scripts/ci/sync_products.py matrix --product "$PRODUCT" | tee -a "$GITHUB_OUTPUT"
+      - name: App token for the installation (metadata only)
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.SYNC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
+          owner: ${{ steps.list.outputs.owner }}
+          permission-metadata: read
+      - name: The sync App is installed on every listed product
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate --slurp /installation/repositories > "$RUNNER_TEMP/installed.json"
+          python3 scripts/ci/sync_products.py preflight --installed "$RUNNER_TEMP/installed.json"
+
+  sync:
+    name: Sync ${{ matrix.repository }}
+    needs: preflight
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.preflight.outputs.matrix) }}
+    steps:
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false   # dependencies are pinned in the script's metadata; no lock file to key a cache
+      - name: Core at the release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.preflight.outputs.tag }}
+          path: core
+          fetch-depth: 0   # origin/main and the tag for the sync's Release guard
+          persist-credentials: false
+      # The guard needs the annotated tag object as on origin (public core, no token).
+      - name: Keep the release tag annotated
+        env:
+          TAG: ${{ needs.preflight.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git -C core fetch --quiet --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          test "$(git -C core cat-file -t "refs/tags/$TAG")" = tag
+      - name: App token for this product
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.SYNC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
+          owner: ${{ needs.preflight.outputs.owner }}
+          repositories: ${{ matrix.name }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+      - name: Product develop
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ matrix.repository }}
+          ref: develop
+          path: product
+          token: ${{ steps.app.outputs.token }}
+          fetch-depth: 0   # the remote sync branch for the sync's force-with-lease push
+      - name: Commit as the sync App
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          set -euo pipefail
+          id="$(gh api "/users/${SLUG}[bot]" --jq .id)"
+          git -C product config user.name "${SLUG}[bot]"
+          git -C product config user.email "${id}+${SLUG}[bot]@users.noreply.github.com"
+      - name: factory sync
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PRODUCT: ${{ matrix.repository }}
+          TAG: ${{ needs.preflight.outputs.tag }}
+          DRY_RUN: ${{ needs.preflight.outputs.dry_run }}
+        run: |
+          set -uo pipefail
+          args=(--root core --product product)
+          if [ "$DRY_RUN" = true ]; then mode="dry run"; else mode="pull request"; args+=(--pr); fi
+          log="$RUNNER_TEMP/sync.log"
+          uv run --no-project core/generator/factory_sync.py "${args[@]}" 2>&1 | tee "$log"
+          rc="${PIPESTATUS[0]}"
+          {
+            echo "### $PRODUCT – ai-factory-core $TAG ($mode, exit $rc)"
+            if [ "$DRY_RUN" = true ]; then
+              git -C product add --all && echo '```text' && git -C product diff --cached --stat && echo '```'
+            fi
+            echo '```text'; tail -n 200 "$log"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$rc" in
+            0) ;;
+            1) echo "::error title=Product sync::$PRODUCT: conflicts or invalid sources (exit 1); the pull request is opened anyway – resolve per docs/runbooks/product-sync.md" ;;
+            2) echo "::error title=Product sync::$PRODUCT: refused (exit 2) – see the sync output; rerun per docs/runbooks/product-sync.md" ;;
+            *) echo "::error title=Product sync::$PRODUCT: sync failed (exit $rc)" ;;
+          esac
+          exit "$rc"
