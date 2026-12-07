@@ -56,7 +56,7 @@ test("every catalogue component and block passes axe in each state", async ({ pa
   }
 
   await page.getByRole("button", { name: "Open popover" }).click();
-  await expect(page.getByText("Raw materials at the prices of 2026-12-01, without packaging.")).toBeVisible();
+  await expect(page.getByText("A version you can still change. It goes for approval only when you submit it.")).toBeVisible();
   await checkState(page, "popover open");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Open popover" })).toBeFocused();
