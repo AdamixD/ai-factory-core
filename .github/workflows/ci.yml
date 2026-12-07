@@ -173,6 +173,26 @@ jobs:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: python3 scripts/ci/check_commits.py --head-branch "$HEAD_REF"
 
+  # The branch's issue has a type its branch type takes (core ADR-0040, ADR-0043, ADR-0065);
+  # an untyped issue passes, a GitHub error fails. One table with the router's gate.
+  issue-type:
+    name: Issue type
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: The issue type fits the branch type (core ADR-0040)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          REPO: ${{ github.repository }}
+        run: python3 scripts/ci/check_issue_type.py --head-branch "$HEAD_REF" --repo "$REPO"
+
   # GR-GIT-004: on a push to develop or main, every first-parent commit is the merge result of a
   # pull request into that branch (core ADR-0002); the first push of a repository is the exception.
   through-pull-request:

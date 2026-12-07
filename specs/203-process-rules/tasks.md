@@ -32,9 +32,9 @@ Tests first in each phase: write them, see them fail, then implement. Skills are
 **Goal**: a CI check with the router's table.
 **Independent test**: `scripts/tests/test_check_issue_type.py` with a fake `gh`.
 
-- [ ] T011 [US2] Tests first: `scripts/tests/test_check_issue_type.py` – Bug on `fix/` passes, User Story on `fix/` fails naming issue, type and allowed types; untyped passes; `gh` error, timeout and bad output fail; head `develop` and an invalid name are not applicable; usage error exits 2 (spec US2, FR-005; plan D3)
-- [ ] T012 [US2] `scripts/ci/check_issue_type.py` per plan D3
-- [ ] T013 [US2] Job `Issue type` in `.github/workflows/ci.yml` and `stacks/common/managed/ci.yml` (`issues: read`, inputs through `env`); `stacks/common/stack.yaml` manages the script (spec FR-005; plan D3)
+- [x] T011 [US2] Tests first: `scripts/tests/test_check_issue_type.py` – Bug on `fix/` passes, User Story on `fix/` fails naming issue, type and allowed types; untyped passes; `gh` error, timeout and bad output fail; head `develop` and an invalid name are not applicable; usage error exits 2 (spec US2, FR-005; plan D3)
+- [x] T012 [US2] `scripts/ci/check_issue_type.py` per plan D3
+- [x] T013 [US2] Job `Issue type` in `.github/workflows/ci.yml` and `stacks/common/managed/ci.yml` (`issues: read`, inputs through `env`); `stacks/common/stack.yaml` manages the script (spec FR-005; plan D3)
 
 ## Phase 5: User Story 3 – a hotfix reaches `main` through the train (P1)
 
