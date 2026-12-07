@@ -224,8 +224,9 @@ check that names their rule.
   golden slice with the module, the local issuer and the new rules, with no product code
   written for authentication.
 - **SC-002**: Every negative case of FR-001 and FR-002 (at least 8) is a test that answers 401.
-- **SC-003**: Each of GR-AUTH-004, GR-AUTH-005 and GR-AUTH-006 has a check citing its ID and a
-  golden mutation that fails it.
+- **SC-003**: Each of GR-AUTH-004, GR-AUTH-005 and GR-AUTH-006 has a check citing its ID;
+  GR-AUTH-004 and GR-AUTH-006, which product code can break, each have a golden mutation that
+  fails their check.
 - **SC-004**: A developer gets a persona's token and makes an authorised call within one
   minute of starting the compose services.
 
