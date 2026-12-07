@@ -55,11 +55,19 @@ def ignored(root: Path) -> set[str]:
 
 
 def owned(root: Path) -> dict[str, Path]:
-    """Spec Kit files present under `root`, by POSIX path, without git-ignored and machine-local ones."""
+    """Spec Kit files present under `root`, by POSIX path, without git-ignored and machine-local ones.
+    Symbolic links are never followed (#268 R5-2): a linked base (`.specify`,
+    `.claude/skills/speckit-*`) is recorded as the link itself, so it never equals an install of
+    directories, and a linked `.claude` or `.claude/skills` hides the skills (reported missing)."""
     found: dict[str, Path] = {}
     skip = ignored(root) | MACHINE_LOCAL
-    bases = [root / ".specify", *sorted((root / ".claude/skills").glob("speckit-*"))]
+    skills = root / ".claude/skills"
+    linked_skills = (root / ".claude").is_symlink() or skills.is_symlink()
+    bases = [root / ".specify", *([] if linked_skills else sorted(skills.glob("speckit-*")))]
     for base in bases:
+        if base.is_symlink():
+            found[base.relative_to(root).as_posix()] = base
+            continue
         if not base.is_dir():
             continue
         for path in sorted(base.rglob("*")):
@@ -67,6 +75,27 @@ def owned(root: Path) -> dict[str, Path]:
             if (path.is_file() or path.is_symlink()) and is_speckit(rel) and rel not in skip:
                 found[rel] = path
     return found
+
+
+def linked_parents(product: Path, installed: Path) -> list[str]:
+    """Directories under `product` that are symbolic links and hold a path of the install:
+    writing there would write through the link, possibly outside the product (#268 R4-6)."""
+    linked: set[str] = set()
+    for rel in owned(installed):
+        parent = Path(rel).parent
+        while parent != Path("."):
+            if (product / parent).is_symlink():
+                linked.add(parent.as_posix())
+            parent = parent.parent
+    return sorted(linked)
+
+
+def refuse_linked_parents(product: Path, installed: Path) -> None:
+    """Raise ValueError when a Spec Kit directory of the product is a symbolic link."""
+    linked = linked_parents(product, installed)
+    if linked:
+        raise ValueError(f"Spec Kit directories are symbolic links: {', '.join(linked)} "
+                         "(replace each by a directory; sync writes only inside the product)")
 
 
 def _strip_volatile(value):
@@ -138,7 +167,9 @@ def compare(product: Path, installed: Path, skip: set[str]) -> list[tuple[str, s
 
 
 def apply(product: Path, installed: Path, skip: set[str]) -> tuple[list[str], list[str]]:
-    """Replace the product's Spec Kit paths with the install; returns (changed, removed)."""
+    """Replace the product's Spec Kit paths with the install; returns (changed, removed).
+    Raises ValueError, before writing anything, when a Spec Kit directory is a symbolic link."""
+    refuse_linked_parents(product, installed)
     ours, theirs = owned(product), owned(installed)
     changed: list[str] = []
     removed: list[str] = []

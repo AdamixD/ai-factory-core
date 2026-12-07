@@ -359,6 +359,9 @@ Run from a core checkout at a release tag against a product clone (steps:
   ai-factory-core vX.Y.Z`. `0` done or no difference; `1` invalid sources, differences or
   conflicts (with `--pr` the pull request is still opened or edited); `2` refused: the Release
   guard, a dirty core or product tree, a missing `origin/develop`, a failed Spec Kit install, a
+  Spec Kit directory of the product that is a symbolic link (checked before anything is written;
+  `--check` follows no link and reports a linked `.specify` or `.claude/skills/speckit-*` as not
+  installed by Spec Kit, #268 R4-6, R5-2), a
   failed `git add`, commit or push, or a failed `gh` step; after any refusal the product is
   switched back to its original branch with nothing staged, and a pushed sync branch stays for
   the rerun; `64` usage.

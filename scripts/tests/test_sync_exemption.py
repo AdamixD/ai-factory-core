@@ -344,6 +344,21 @@ class SyncExemption(Repo):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.splitlines()[0], "exempt=false")
 
+    def test_speckit_base_replaced_by_a_link_is_not_exempt(self) -> None:
+        # R5-2 of #268: a sync pull request cannot swap a Spec Kit base directory (`.specify`,
+        # `.claude/skills/speckit-*`) for a link to a product-owned copy.
+        for base, target in ((".claude/skills/speckit-plan", "../../tools/speckit-plan"), (".specify", "tools/specify")):
+            with self.subTest(base=base):
+                self.on_base(f"{base}/templates/a.md", "a\n")
+                self.on_base(f"tools/{Path(base).name.lstrip('.')}/templates/a.md", "a\n")
+                self.git("rm", "-rq", base)
+                (self.root / base).parent.mkdir(parents=True, exist_ok=True)
+                (self.root / base).symlink_to(target)
+                self.sync()
+                exempt, reason = self.decide()
+                self.assertFalse(exempt)
+                self.assertIn(base, reason)
+
     def test_not_exempt_covers_what_check_skips(self) -> None:
         import ast
         root = HELPER.parents[2]
