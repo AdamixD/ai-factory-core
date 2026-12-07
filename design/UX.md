@@ -134,7 +134,7 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 ### UX-ACT-05 Explain disabled controls
 **Rule:** Controls SHOULD stay enabled and explain a problem when used; a control that MUST be disabled has its reason visible nearby.
 **Source:** Carbon Design System – Disabled states (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/disabled-states
-**Implemented by:** form-page and data-table blocks
+**Implemented by:** form-page and data-table blocks, including the short mode (the disabled action and checkboxes at the maximum, with the hint next to the action)
 **Checked by:** unit: web/src/components/blocks/data-table/short-table.test.tsx › disables the unticked rows at the maximum and says why next to the action; review (ui)
 
 ### UX-ACT-06 Show read-only values as text

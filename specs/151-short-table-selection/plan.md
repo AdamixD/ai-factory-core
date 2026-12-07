@@ -151,8 +151,8 @@ data-table block (research R1); products import it only through `DataTable` and 
    - UX-ACT-01 › Implemented by: add "the action of the short mode is secondary (outline) unless
      `primary` is set"; Checked by: add "draws the action as a secondary button unless it is the
      page's one primary action (UX-ACT-01)"; keep `review (ui)`.
-   - UX-ACT-05 › Checked by: add "disables the unticked rows at the maximum and says why next
-     to the action"; keep `review (ui)`.
+   - UX-ACT-05 › Implemented by: name the short mode; Checked by: add "disables the unticked
+     rows at the maximum and says why next to the action"; keep `review (ui)`.
    Check lines use `unit: web/src/components/blocks/data-table/short-table.test.tsx › <title>`.
 9. **Showcase** (R8): section "Short table" after "Data table" with the description "The
    data-table block in short mode: every row, local sorting, at most two ticked versions for
