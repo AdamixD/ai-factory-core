@@ -3,12 +3,12 @@ import { checkState, expect, test } from "./state";
 // The catalogue showcase (/catalogue) in light and dark mode (the two projects): every component
 // and block and every overlay state passes the axe scan (ai-factory-core ADR-0032, ADR-0036).
 test("every catalogue component and block passes axe in each state", async ({ page }) => {
-  test.setTimeout(180_000); // about twenty-five states, each settled, scanned and compared
+  test.setTimeout(180_000); // about twenty-seven states, each settled, scanned and compared
   await page.goto("/catalogue");
   await expect(page.getByRole("heading", { level: 1, name: "UI catalogue" })).toBeVisible();
   await checkState(page, "at rest, with an invalid field");
   // The page is taller than the viewport that checkState captures: each lower section at rest.
-  for (const section of ["Form", "Navigation", "Page states", "Data table", "Form page", "Page sections"]) {
+  for (const section of ["Form", "Navigation", "Page states", "Data table", "Short table", "Form page", "Page sections"]) {
     await page.getByRole("heading", { level: 2, name: section, exact: true }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
     await checkState(page, `at rest, ${section}`);
   }
@@ -72,6 +72,21 @@ test("every catalogue component and block passes axe in each state", async ({ pa
   await expect(page.getByRole("toolbar", { name: "Actions for the selected rows" })).toBeVisible();
   await checkState(page, "data table with a selection");
   await page.getByRole("button", { name: "Clear selection" }).click();
+
+  // The short table at its maximum: two ticked versions, the other checkboxes disabled and the
+  // action a link (UX-ACT-04, UX-ACT-05).
+  await page.getByRole("heading", { level: 2, name: "Short table", exact: true }).evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+  await expect(page.getByRole("button", { name: "Compare" })).toBeDisabled();
+  await page.getByRole("checkbox", { name: "Select Version 3" }).click();
+  await page.getByRole("checkbox", { name: "Select Version 2" }).click();
+  await expect(page.getByRole("link", { name: "Compare" })).toBeVisible();
+  await expect(page.getByText("Select 2 · 2 of 2 selected")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Select Version 4" })).toBeDisabled();
+  await expect(page.getByRole("checkbox", { name: "Select Version 1" })).toBeDisabled();
+  await checkState(page, "short table at the maximum");
+  await page.getByRole("checkbox", { name: "Select Version 3" }).click();
+  await page.getByRole("checkbox", { name: "Select Version 2" }).click();
+  await expect(page.getByRole("button", { name: "Compare" })).toBeDisabled();
 
   await page.getByRole("button", { name: "Save formula" }).click();
   await expect(page.getByRole("link", { name: "Enter the formula name" })).toBeVisible();

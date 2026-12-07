@@ -1,6 +1,7 @@
 import {
   BoldIcon,
   ChevronsUpDownIcon,
+  GitCompareIcon,
   InfoIcon,
   ItalicIcon,
   ListIcon,
@@ -17,6 +18,7 @@ import { ConfirmDialog } from "@/components/blocks/confirm-dialog";
 import {
   DataTable,
   numberColumn,
+  type ShortSelection,
   type StatusOptions,
   StatusBadge,
   statusColumn,
@@ -142,6 +144,33 @@ const ingredientColumns = [
   statusColumn<Ingredient, Phase>("phase", "Limit", { options: LIMITS }),
   numberColumn<Ingredient>("share", "% w/w"),
 ];
+type VersionStatus = "draft" | "review" | "approved";
+interface FormulaVersion {
+  id: string;
+  version: string;
+  status: VersionStatus;
+  author: string;
+}
+const VERSION_STATUSES: StatusOptions<VersionStatus> = {
+  draft: { label: "Draft", tone: "neutral" },
+  review: { label: "In review", tone: "info" },
+  approved: { label: "Approved", tone: "success" },
+};
+const formulaVersions: FormulaVersion[] = [
+  { id: "4", version: "Version 4", status: "draft", author: "Adam Nowak" },
+  { id: "3", version: "Version 3", status: "review", author: "Ewa Wiśniewska" },
+  { id: "2", version: "Version 2", status: "approved", author: "Ewa Wiśniewska" },
+  { id: "1", version: "Version 1", status: "approved", author: "Jan Kowalski" },
+];
+const versionColumns = [
+  textColumn<FormulaVersion>("version", "Version", { variant: "strong" }),
+  statusColumn<FormulaVersion, VersionStatus>("status", "Status", { options: VERSION_STATUSES }),
+  textColumn<FormulaVersion>("author", "Changed by"),
+];
+const compareVersions: ShortSelection<FormulaVersion> = {
+  max: 2,
+  action: { label: "Compare", icon: GitCompareIcon, min: 2, href: (rows) => `/catalogue?compare=${rows.map((row) => row.id).join(",")}` },
+};
 const sampleForm = z.object({ name: z.string().trim().min(1, "Enter the formula name"), draft: z.boolean() });
 
 function ConfirmExample() {
@@ -537,6 +566,19 @@ export function CatalogueShowcase() {
           filters={{ phase: { title: "Limit", options: Object.entries(LIMITS).map(([value, { label }]) => ({ value, label })) } }}
           selection={{ actions: [{ label: "Export", run: (rows) => `${rows.length} ingredients exported` }] }}
           empty={<EmptyState title="No ingredients yet" />}
+        />
+      </Section>
+
+      <Section title="Short table" description="The data-table block in short mode: every row, local sorting, at most two ticked versions for one action.">
+        <DataTable
+          mode="short"
+          label="Versions of FM-1042"
+          data={formulaVersions}
+          columns={versionColumns}
+          getRowId={(row) => row.id}
+          rowLabel={(row) => row.version}
+          selection={compareVersions}
+          empty={<EmptyState title="No versions yet" />}
         />
       </Section>
 
