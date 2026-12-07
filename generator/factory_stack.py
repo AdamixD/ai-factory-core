@@ -16,7 +16,8 @@ product's own feature pull request carries the change. Refused, with nothing wri
 stack is listed or unknown, a second backend, its directory or a glue file exists, the core
 fails the Release guard, the lock names another tag, or the product differs from its lock.
 `--unreleased` skips the guard and the tag comparison (fixtures; records tag null).
-Exit codes: 0 added, 1 invalid sources or conflicts in the sync step, 2 refused, 64 usage.
+Exit codes: 0 added, 1 invalid sources or conflicts in the sync step, 2 refused (nothing written) or a
+failure after the first write (restore the working tree with git), 64 usage.
 """
 
 from __future__ import annotations

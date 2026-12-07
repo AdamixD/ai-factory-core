@@ -38,6 +38,14 @@ def snapshot(root: Path) -> dict[str, tuple[bytes, int]]:
     return found
 
 
+def assert_same_files(case: unittest.TestCase, grown: Path, made: Path) -> None:
+    """FR-006: the grown product has exactly the files (content and mode) of the product made with all stacks."""
+    got, want = snapshot(grown), snapshot(made)
+    case.assertEqual(sorted(got), sorted(want))
+    for rel in want:
+        case.assertEqual(got[rel], want[rel], rel)
+
+
 class AddCase(ProductCase):
     def extra_core(self) -> None:
         self.write("stacks/common/stack.yaml", COMMON + "glue:\n  - {needs: [ui, api], template: glue/ui-api}\n")
@@ -67,10 +75,7 @@ class AddCase(ProductCase):
         self.assertEqual(code, 0, "\n".join(lines))
 
     def assertEquivalent(self, grown: Path, made: Path) -> None:
-        got, want = snapshot(grown), snapshot(made)
-        self.assertEqual(sorted(got), sorted(want))
-        for rel in want:
-            self.assertEqual(got[rel], want[rel], rel)
+        assert_same_files(self, grown, made)
 
 
 class Adds(AddCase):
@@ -140,6 +145,13 @@ class Adds(AddCase):
         self.assertEqual(code, 2, out)
         self.assertIn("  added api/main.py", out)
         self.assertIn("disk full", out)
+        self.assertIn("restore the working tree with git", out)
+
+    def test_invalid_sources_in_the_sync_step_exit_1(self) -> None:
+        with mock.patch.object(product.ProductSync, "apply", return_value=None):
+            code, out = self.add("be")
+        self.assertEqual(code, 1, out)
+        self.assertIn("[FAIL] stack be: product sync found invalid sources", out)
         self.assertIn("restore the working tree with git", out)
 
     def test_conflicts_from_sync_exit_1(self) -> None:
@@ -251,10 +263,7 @@ class RealCore(unittest.TestCase):
                 code = stack.run(CORE, grown, second, unreleased=True, skip_speckit=True, out=lines.append)
                 self.assertEqual(code, 0, "\n".join(lines))
                 self.assertEqual(init(CORE, Request("demo", (first, second), made, skip_speckit=True)), [])
-                got, want = snapshot(grown), snapshot(made)
-                self.assertEqual(sorted(got), sorted(want))
-                for rel in want:
-                    self.assertEqual(got[rel], want[rel], rel)
+                assert_same_files(self, grown, made)
                 lines.clear()
                 self.assertEqual(product.run(CORE, grown, check=True, unreleased=True, skip_speckit=True, out=lines.append), 0,
                                  "\n".join(lines))

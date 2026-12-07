@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Callable
 
 from .init import SECTIONS, FileOut, Request, Runner, layers, section_text, subprocess_runner
-from .product import CORE_LOCK, FAILED, OK, REFUSED, RUNBOOK, ProductSync, Refused, Shell, subprocess_shell
+from .product import CORE_LOCK, FAILED, OK, REFUSED, RUNBOOK, ProductSync, Refused, Shell, Source, subprocess_shell
 from .profile import COMMON, PROFILE, load_stack, read_yaml
 
 STACKS_LINE = re.compile(r"^stacks:[ \t]*\[([^\]\n]*)\](.*)$", re.MULTILINE)  # one-line flow list; group 2 keeps the comment
@@ -118,7 +118,7 @@ class StackAdd:
         result.profile = new
         return result
 
-    def ready(self, sync: ProductSync):
+    def ready(self, sync: ProductSync) -> Source:
         """The Release guard, the lock's tag and product sync's comparison (spec FR-002)."""
         source = sync.source()
         if not self.unreleased:
