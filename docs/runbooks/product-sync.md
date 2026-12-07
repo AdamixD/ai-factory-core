@@ -3,10 +3,10 @@
 Product sync brings a core release into an `ai-factory-<product>` repository as one pull
 request (FR-07, ADR-0021, ADR-0064): the managed files, the UI catalogue, the generated
 agent files and indexes, the `AGENTS.md` block and the Spec Kit layers of a release tag,
-recorded in `.factory/manifest.json` and `.factory/factory.lock`. Until US-25 (#266) runs
-it on every tag with a GitHub App, the maintainer runs it locally; afterwards the local run
-stays the recovery path (ADR-0014, ADR-0021). The command, the formats and the exit codes
-are in `docs/tech.md` ("Product sync").
+recorded in `.factory/manifest.json` and `.factory/factory.lock`. The core workflow
+`Product sync` runs it for every listed product when a core Release is published (section 5);
+the local run below stays the recovery path (ADR-0014, ADR-0021). The command, the formats
+and the exit codes are in `docs/tech.md` ("Product sync").
 
 ## Before
 - The release is published: an annotated tag `vX.Y.Z` on `main` and a published (not
@@ -81,7 +81,11 @@ helper as it is at the merge base, and `Core sync` (workflow `core-sync.yml`) ru
 for itself. Any other file on the
 branch removes the exemption: put a product change after a breaking core change in a
 separate `feat/` or `fix/` pull request after the sync. Merge with `af-merge` when every
-check is green.
+check is green. Because branch protection is not enforced (ADR-0002), the merge train
+carries the rule: when `develop` has `.github/workflows/core-sync.yml`, it refuses (exit 1) a
+pull request whose `Core sync` check run is missing or does not come from a
+`pull_request_target` run of that file, or that has another check run named `Core sync` from
+another workflow or app (ADR-0064; #268 R4-1).
 
 ### First sync of a product created before US-13
 Such a product has no manifest and no lock: every file is written with the tag's version
@@ -99,7 +103,26 @@ release have the helper, the workflow and the lock from the start.
 from an untagged core), passes with the notice "not synced yet" until the first sync. It
 always checks against `AdamixD/ai-factory-core`; the lock's `repository` is not used by CI.
 
-## For US-25
-The sync GitHub App of US-25 needs `issues: write` besides `contents: write` and
-`pull_requests: write`, because each sync creates or reuses the product's sync issue
-(ADR-0064, beyond ADR-0021's list).
+## 5. Automatic sync on a core release
+Core's workflow `.github/workflows/product-sync.yml` (`Product sync`, spec 266, ADR-0021)
+runs section 1 in CI for every product of `.github/sync-products.json`, with installation
+tokens of the sync GitHub App (`docs/runbooks/sync-app.md`).
+- **Trigger**: a published core Release (`release: published`; not the tag push, because
+  `scripts/release.py publish` pushes the tag before it publishes the Release, ADR-0060). A
+  prerelease, a draft or a tag that is not `vX.Y.Z` stops the run. Also `workflow_dispatch`
+  with `tag`, `dry_run` and `product`.
+- **Preflight**: checks the list and that the App is installed on every listed repository;
+  otherwise the whole run fails before any sync and names each missing one.
+- **One job per product** (a failure does not stop the others): core at the tag, the product's
+  `develop`, `factory sync --pr` as the App's bot user with a token for that product only.
+  The job summary shows the pull request line and the sync output.
+- **Dry run**: a dispatch is a dry run unless `dry_run` is false: sync writes only the
+  runner's product checkout, nothing is pushed, no issue or pull request is made, and the
+  summary shows the diff stat. Use it after setting up the App or adding a product.
+- **Failures**: exit 1 (conflicts, or invalid sources) fails the job with an annotation naming
+  the product; with `--pr` the pull request is still opened – resolve per section 3. Exit 2
+  (refused) fails the job naming the product; the causes are in section 2 (for the App: a
+  missing installation or permission, see `docs/runbooks/sync-app.md`).
+- **Rerun**: rerun the failed job, or dispatch with the tag, `dry_run` false and `product`; the
+  sync reuses the issue, the branch and the pull request. The local run of section 1 stays
+  the fallback.
