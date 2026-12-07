@@ -34,7 +34,8 @@ smoke:
   - uv run python -m scripts.check_licenses
   - test -f .env || cp .env.example .env
   - docker compose -f compose.yaml up -d --wait db idp
-  - OIDC_SMOKE=1 uv run pytest
+  - uv run pytest
+  - OIDC_SMOKE=1 uv run pytest tests/test_oidc_smoke.py
   - uv run python -m scripts.db_checks
   - uv run python -m scripts.gates all
   - docker compose -f compose.yaml down --volumes
@@ -46,5 +47,5 @@ backend-contract:
   log-format: {file: template/tests/rules/test_logging_rules.py, step: uv run pytest}
   upstream-factory: {file: template/app/core/upstream.py, step: uv run pytest}
   auth-extension-point: {file: managed/api/app/core/auth.py, step: uv run pytest}
-  compose-db: {file: managed/compose.yaml, step: docker compose -f compose.yaml up -d --wait db}
+  compose-db: {file: managed/compose.yaml, step: docker compose -f compose.yaml up -d --wait db idp}
   api-paths: {file: template/app/main.py, step: uv run pytest}   # dev-port 8000; /v1 and /health (tests/test_app.py)
