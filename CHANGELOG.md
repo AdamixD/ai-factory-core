@@ -10,6 +10,13 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 before 1.0.0 a feature or a breaking change raises the minor version and anything else
 the patch version.
 
+## [0.2.1] - 2026-12-07
+
+### Fixed
+
+- Release train never updates develop; sync token can push workflows (#290, #292)
+- Allow the file digests of the sync manifest in the secret scan (#296, #297)
+
 ## [0.2.0] - 2026-12-07
 
 ### Added
@@ -75,5 +82,6 @@ the patch version.
 - Render summary without screenshots, Polish block, whole footer (#76, #123)
 - Run the react template's end-to-end tests on their own server and port (#142, #143)
 
+[0.2.1]: https://github.com/AdamixD/ai-factory-core/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/AdamixD/ai-factory-core/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/AdamixD/ai-factory-core/releases/tag/v0.1.0
