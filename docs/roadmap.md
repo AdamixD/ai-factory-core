@@ -26,7 +26,7 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | US-09 | Generated policies index `.factory/policies.md` in products (ADR-0058) | FR-03 | US-08 | done | #187 | vault: F1.21 |
 | US-07 | CI `Review record` rejects unknown `GR-` IDs in Cites (ADR-0058) | FR-30 | US-09 | done | #188 | vault: F1.21 |
 | T-03 | `policies/README.md`: guardrails explained for people and agents (ADR-0058) | – | – | done | #189 | vault: F1.21 |
-| US-16 | `af-roadmap` makes an item ready only when its context is in the repository | FR-31 | – | in-progress | #205 | – |
+| US-16 | `af-roadmap` makes an item ready only when its context is in the repository | FR-31 | – | done | #205 | – |
 | T-06 | Neutral example in the catalogue showcase popover | FR-20 | – | done | #147 | – |
 | US-11 | Data table: short-table selection with a maximum number of rows | FR-20 | – | done | #151 | – |
 | T-17 | Decide release versioning: ADR-0060 and CR-006 (FR-32, NFR-08 → NFR-10) | FR-32 | – | done | #218 | grilling of #198 2026-12-05 |
@@ -35,21 +35,21 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | US-25 | Core workflow on a release tag opens the sync pull request in every registered product with a GitHub App installation token; the product list and the App runbook (ADR-0021) | FR-07 | US-13 | done | #266 | split from US-13 2026-12-06; the owner registers the App |
 | US-14 | Dashboard contract `dashboard.json`: a standard-library script with a versioned schema and its test, GitHub reported as unavailable instead of failing, the graph's typed nodes and edges from cited IDs (ADR-0062) | FR-33, FR-34 | T-07 | done | #200 | scope settled in the grilling of 2026-12-06; split into US-14, US-21 and US-22 in the feature grilling of 2026-12-06; vault: F2.4 |
 | US-21 | Dashboard application on core's design system: overview, plan, work in progress with collisions, registers and my branch; the live local mode `factory dashboard` and the CI snapshot on Pages (ADR-0062) | FR-33 | US-14 | done | #235 | feature grilling of #200 2026-12-06 |
-| US-22 | Dashboard graph tab: the neighbourhood of a node, filters by type, horizon and status, search, details and the trace view FR → ADR → spec → pull request → files (ADR-0062) | FR-34 | US-21 | in-progress | #236 | feature grilling of #200 2026-12-06 |
+| US-22 | Dashboard graph tab: the neighbourhood of a node, filters by type, horizon and status, search, details and the trace view FR → ADR → spec → pull request → files (ADR-0062) | FR-34 | US-21 | done | #236 | feature grilling of #200 2026-12-06 |
 | T-07 | Decide CI hosting and cost for private repositories: ADR-0061, ADR-0062 and FR-33, FR-34 replacing FR-08, FR-09 | – | – | done | #135 | grilling of #135 and #200 2026-12-06; vault: F2.8 |
 | T-18 | Accept ADR-0061, ADR-0062 and FR-33, FR-34 | FR-33, FR-34 | T-07 | done | #221 | – |
 | T-19 | Amend ADR-0060 (release assets, the root `CHANGELOG.md` in ADR-0061 rule 1) and accept it with CR-006 | FR-32 | – | done | #223 | after ADR-0061 and ADR-0062 were accepted |
 | T-20 | Record the dashboard split and the delivery metrics: US-19 to US-22, FR-37, FR-38 and CR-007 | – | – | done | #234 | feature grilling of #200 2026-12-06 |
 | T-08 | Implement the CI hosting decision: the skip rules and slimmer CI in core and in the managed product workflows (ADR-0061; rule 1 also lists the root `CHANGELOG.md`, ADR-0060); the runner only when a repository turns private | – | T-07 | done | #202 | vault: F2.13 |
 | T-09 | Skip the end-to-end work of the `react` Web job for documentation-only changes (ADR-0061 rule 3) | – | – | done | #164 | vault: F2.13 |
-| T-10 | Bootstrap runbook: repository visibility per ADR-0046 | – | – | ready | #127 | – |
+| T-10 | Bootstrap runbook: repository visibility per ADR-0046 | – | – | done | #127 | – |
 | T-11 | Process fixes, Part 1: one module of process rules `scripts/ci/process_rules.py`, issue type vs branch type in CI, `hotfix/` in the merge train, the sync branch name; the review comment of a pull request into `main` (#231) | – | – | done | #203 | vault: F1.20; split at feature grilling 2026-12-07: Parts 2–5 → T-22 to T-25 |
 | T-22 | Process fixes, Part 2: router across sessions – C-6 on `docs/` branches, ID allocation on parallel branches, ADR `proposed` visibility, C-7 `docs/product.md` (#203 Part 2) | – | T-11 | planned | – | split from T-11 2026-12-07 |
 | T-23 | Process fixes, Part 3: review rules – A-8 scope-creep severity, base merge with conflict resolution, technical rounds (#203 Part 3) | – | T-11 | planned | – | split from T-11 2026-12-07; R8-1 (cancelled-run match in `scripts/merge-pr.sh`) closed by #227 (#282 R2-1) |
 | T-24 | Process fixes, Part 4: ADR and FR hygiene – D-6 "Refined by", D-7 `check_doc_ids.py`, D-8 FR statuses, D-9 rest in `docs/product.md` (#203 Part 4) | – | T-11 | planned | – | split from T-11 2026-12-07 |
 | T-25 | Process fixes, Part 5: robustness – E-3 one `core.quotepath=off` helper, E-4 `generator/factory/init.py` from a dirty tree (#203 Part 5) | – | T-11 | planned | – | split from T-11 2026-12-07 |
-| T-26 | Record the scope decisions of 2026-12-07 in the roadmap: T-05 and US-10 out of v0.2.0, the order and US-26 of v0.3.0 | – | – | in-progress | #279 | maintainer 2026-12-07, strategy "service before UI cosmetics" |
-| T-12 | Release `v0.2.0` | – | US-02, US-03, T-04, US-04, US-05, US-06, US-07, US-08, US-09, T-03, US-12, US-13, US-25, US-14, US-16, US-21, US-22, T-07, T-08, T-11, T-06, US-11, T-10, T-18, T-26 | planned | #204 | vault: F2.11 |
+| T-26 | Record the scope decisions of 2026-12-07 in the roadmap: T-05 and US-10 out of v0.2.0, the order and US-26 of v0.3.0 | – | – | done | #279 | maintainer 2026-12-07, strategy "service before UI cosmetics" |
+| T-12 | Release `v0.2.0` | – | US-02, US-03, T-04, US-04, US-05, US-06, US-07, US-08, US-09, T-03, US-12, US-13, US-25, US-14, US-16, US-21, US-22, T-07, T-08, T-11, T-06, US-11, T-10, T-18, T-26 | ready | #204 | vault: F2.11 |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
