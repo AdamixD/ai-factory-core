@@ -214,6 +214,28 @@ class ReviewSummary(Repo):
         self.assertIn("specs/003-y/review.md", develop)
         self.assertEqual(develop, self.summary("success"))
 
+    RELEASE_TEXT = ("<!-- af-review -->\n### AI review (advisory)\n\n"
+                    "Release pull request into main: no review round; each change was reviewed in its own "
+                    "pull request into develop.\n\n"
+                    "_The AI review is advisory (ADR-0010, ADR-0041): it judges what CI cannot check; "
+                    "the maintainer decides the merge._\n")
+
+    def test_hotfix_pull_request_into_main(self) -> None:
+        """spec 203 US5, #231 R2-2, ADR-0065: a hotfix into main says hotfix, with no gate line."""
+        self.full()
+        text = self.summary("failure", None, "--target-branch", "main", "--head-branch", "hotfix/9-crash")
+        self.assertEqual(text, "<!-- af-review -->\n### AI review (advisory)\n\n"
+                               "Hotfix pull request into main: no review round; the change was reviewed in its pull "
+                               "request into develop.\n\n"
+                               "_The AI review is advisory (ADR-0010, ADR-0041): it judges what CI cannot check; "
+                               "the maintainer decides the merge._\n")
+        self.assertNotIn("gate", text)
+
+    def test_release_from_develop_keeps_its_text(self) -> None:
+        self.full()
+        self.assertEqual(self.summary("success", None, "--target-branch", "main", "--head-branch", "develop"),
+                         self.RELEASE_TEXT)
+
 
 if __name__ == "__main__":
     unittest.main()

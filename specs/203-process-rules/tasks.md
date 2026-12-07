@@ -61,8 +61,8 @@ Tests first in each phase: write them, see them fail, then implement. Skills are
 **Goal**: a hotfix line; the release line unchanged.
 **Independent test**: `scripts/tests/test_review_summary.py`.
 
-- [ ] T022 [US5] Tests first: `scripts/tests/test_review_summary.py` – `--target-branch main --head-branch hotfix/9-crash` gives the hotfix line without a gate line; head `develop` gives today's release text byte for byte (spec US5, FR-010; plan D6)
-- [ ] T023 [US5] `scripts/ci/review_summary.py` `HOTFIX_LINE` and docstring; `.github/workflows/review.yml` passes `--head-branch` (plan D6)
+- [x] T022 [US5] Tests first: `scripts/tests/test_review_summary.py` – `--target-branch main --head-branch hotfix/9-crash` gives the hotfix line without a gate line; head `develop` gives today's release text byte for byte (spec US5, FR-010; plan D6)
+- [x] T023 [US5] `scripts/ci/review_summary.py` `HOTFIX_LINE` and docstring; `.github/workflows/review.yml` passes `--head-branch` (plan D6)
 
 ## Phase 8: Polish
 
