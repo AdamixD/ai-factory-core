@@ -17,7 +17,7 @@
   `git merge-tree`; when the result is `develop`'s tree (the release merge commits, hotfixes
   already on `develop`) it merges the release pull request as it is; otherwise it refuses and
   names the back-merge pull request into `develop`. Chosen by the maintainer over a back-merge
-  pull request after every release and a GR-GIT-004 exception (ADR-0066, proposed).
+  pull request after every release and a GR-GIT-004 exception (ADR-0066).
 - Q: GR-GIT-005 (the head contains the base tip) and CI `Base is current` would fail every
   release pull request after the first? → A: the rule is restated by its purpose, the checked
   tree is the tree that lands: the release pull request `develop → main` may hold the base

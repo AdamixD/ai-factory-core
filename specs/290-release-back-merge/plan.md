@@ -4,7 +4,7 @@
 
 ## Summary
 
-The release mode of the merge train ran `gh pr update-branch`, which pushed a merge of `main` straight to `develop` (GR-GIT-004 failed, #290). It now never updates `develop` and checks instead that `main` adds nothing `develop` lacks (ADR-0066, proposed). `release.py publish` accepts GitHub's default merge subject, and the product sync token gets `workflows: write`.
+The release mode of the merge train ran `gh pr update-branch`, which pushed a merge of `main` straight to `develop` (GR-GIT-004 failed, #290). It now never updates `develop` and checks instead that `main` adds nothing `develop` lacks (ADR-0066). `release.py publish` accepts GitHub's default merge subject, and the product sync token gets `workflows: write`.
 
 ## Constitution Check
 
@@ -12,7 +12,7 @@ The release mode of the merge train ran `gh pr update-branch`, which pushed a me
 |---|---|
 | I. Spec Kit path | Pass – full path (`fix/`, `scripts/`, `.github/`) |
 | II. `docs/` living state | Pass – `docs/tech.md`, `docs/runbooks/release.md`, `docs/runbooks/sync-app.md`, ADR-0066 |
-| III. Stable IDs | Pass – ADR-0066 (proposed) |
+| III. Stable IDs | Pass – ADR-0066 |
 
 ## Design
 
