@@ -10,6 +10,37 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 before 1.0.0 a feature or a breaking change raises the minor version and anything else
 the patch version.
 
+## [0.2.0] - 2026-12-07
+
+### Added
+
+- Release versioning with git-cliff, CHANGELOG.md, the annotated tag and the GitHub Release (#198, #230)
+- Stacks as building blocks in the generator (ADR-0047) (#193, #233)
+- Dashboard contract dashboard.json with its schema, collisions and knowledge graph (#200, #241)
+- Review cites guardrail rules and weighs them by level (#185, #243)
+- Stack package fastapi (#195, #244)
+- Dashboard application on the catalogue, factory dashboard and the Pages snapshot (#235, #247)
+- Filter guardrail rules by their scope note in the generator (#186, #258)
+- Generated policies index .factory/policies.md in products (#187, #261)
+- Add pytest invariant vectors, Percent3 and the ui-api glue (#196, #262)
+- Reject unknown GR- IDs in review Cites (#188, #263)
+- Dashboard graph tab with neighbourhood, filters, search, details and trace (#236, #260)
+- Make an item ready only with its context in the repository (#205, #267)
+- Product sync pull requests from core tags (#199, #269)
+- Open product sync pull requests on a core release (#266, #271)
+- Add a stack to an existing product (#194, #272)
+- Short mode of the data table with a capped selection (#151, #274)
+- One module of process rules, hotfix through the merge train (#203, #276)
+- Bootstrap runbook names the repository visibility (#127, #280)
+
+### Fixed
+
+- One short review comment on a release pull request into main (#217, #232)
+- List files with NUL split and survive a missing git binary (#245, #253)
+- Golden mutations also run the cheap checks (#248, #256)
+- Neutral example in the catalogue showcase popover (#147, #270)
+- Count only the newest run of each check in the merge train (#227, #283)
+
 ## [0.1.0] - 2026-12-05
 
 ### Added
@@ -44,4 +75,5 @@ the patch version.
 - Render summary without screenshots, Polish block, whole footer (#76, #123)
 - Run the react template's end-to-end tests on their own server and port (#142, #143)
 
+[0.2.0]: https://github.com/AdamixD/ai-factory-core/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/AdamixD/ai-factory-core/releases/tag/v0.1.0
