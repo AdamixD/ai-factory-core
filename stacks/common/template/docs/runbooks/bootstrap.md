@@ -23,8 +23,8 @@ the only direct change to `develop` and `main` (GR-GIT-004, ai-factory-core ADR-
    gh repo create <owner>/<repository> --private   # any other product
    git remote add origin "$(gh repo view <owner>/<repository> --json sshUrl --jq .sshUrl)"
    ```
-   Nothing is pushed yet, so the repository holds no history; scan any history you add
-   before it is public (ADR-0046). **Secret scanning** (ai-factory-core ADR-0057): a
+   The repository is empty; the history that step 5 pushes is only the first commit of
+   `factory init`, so there is nothing older to scan (ADR-0046). **Secret scanning** (ai-factory-core ADR-0057): a
    public repository turns on secret scanning and push protection before any push, so
    GitHub refuses a push that carries a known provider key. A private repository on
    GitHub Free has neither; the CI job `Secrets` (GR-SEC-001, GR-SEC-002) is then its only
