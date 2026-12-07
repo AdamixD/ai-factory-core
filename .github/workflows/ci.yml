@@ -116,10 +116,8 @@ jobs:
             exit 1
           fi
           grep -Eq 'RuleID: +aws-access-token' "$RUNNER_TEMP/leak.log"
-      - name: The managed allowlist passes manifest digests and nothing else (#296, ADR-0067)
-        env:
-          GITLEAKS: ${{ runner.temp }}/gitleaks
-        run: bash scripts/tests/test_gitleaks_config.sh
+          # the managed allowlist passes manifest digests and nothing else (#296, ADR-0067)
+          GITLEAKS="$RUNNER_TEMP/gitleaks" bash scripts/tests/test_gitleaks_config.sh
       - name: Only .env.example is committed (GR-SEC-002)
         run: python3 scripts/ci/check_env_files.py
 

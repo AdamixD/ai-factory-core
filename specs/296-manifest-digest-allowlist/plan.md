@@ -22,5 +22,5 @@ gitleaks' `generic-api-key` reads the SHA-256 digests of `.factory/manifest.json
 - `scripts/ci/scan_secrets.sh`: `--config=.gitleaks.toml`; missing file → `::error::` and exit 1.
 - `scripts/tests/test_scan_secrets.sh` (stub): the argument and the missing-file case.
 - `scripts/tests/test_gitleaks_config.sh` (real gitleaks, `GITLEAKS`): runs `scan_secrets.sh` in fresh repositories with core's configuration; secret-shaped values are assembled at run time.
-- `.github/workflows/ci.yml`: the self-test uses `--config .gitleaks.toml`; a new step runs the test; `Init smoke` checks the file.
+- `.github/workflows/ci.yml`: the self-test uses `--config .gitleaks.toml` and runs the test (the product job stays core's job without the self-test, `scripts/tests/test_secrets_job.py`); `Init smoke` checks the file.
 - Not changed: the pin, the managed product `ci.yml`, `.factory/factory.lock`.

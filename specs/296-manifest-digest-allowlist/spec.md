@@ -51,7 +51,7 @@
 - **FR-001**: `.gitleaks.toml` extends the default rules with one allowlist: path `.factory/manifest.json`, rule `generic-api-key`, secret of 64 lowercase hex digits, all together.
 - **FR-002**: `.gitleaks.toml` is a managed file of `stacks/common/stack.yaml`.
 - **FR-003**: `scripts/ci/scan_secrets.sh` passes `--config=.gitleaks.toml` and fails with an error naming the file when it is missing.
-- **FR-004**: core CI `Secrets` runs its self-test with the configuration and runs `scripts/tests/test_gitleaks_config.sh`.
+- **FR-004**: core CI `Secrets` runs its self-test with the configuration, and the self-test runs `scripts/tests/test_gitleaks_config.sh`.
 - **FR-005**: `docs/tech.md`, `docs/structure.md`, `AGENTS.md` and ADR-0067 describe the allowlist.
 
 ## Success Criteria *(mandatory)*
