@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain – two, for `/speckit-clarify` (application tokens, migration of existing products)
+- [x] No [NEEDS CLARIFICATION] markers remain – resolved by clarify 2026-12-07
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,4 +31,4 @@
 
 ## Notes
 
-- The two markers are the open questions sent to the coordinating session (maintainer's proxy); clarify records the answers.
+- Clarify 2026-12-07 recorded the coordinating session's answers on application tokens and on the migration of existing products.

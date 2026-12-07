@@ -41,6 +41,18 @@ through an identity-provider profile, denies by default, offers one per-object
   token for a persona from the local issuer; tests use the in-process issuer.
 - Q: Issues? → A: #201 stays the umbrella; #303 is this part (roadmap US-15), #304 part b
   (US-27), #305 part c (US-28).
+- Q: How do application tokens (client credentials, no `scp` in Entra ID) map onto
+  `<Object>.<Role>`? → A: a permission is always a role `<Object>.<Role>` from the profile's
+  roles claim, for user and application tokens alike (Entra ID: app roles in `roles`); role
+  names are noun forms (`Report.Writer`, `Report.Reader`, `Item.Author`) – the core convention;
+  `scp` / `scope` only narrow a delegated token and never replace a role; an `oauth2`
+  client-credentials scheme in the canon lists role names as its scopes. Written in GR-AUTH-004
+  and `af-fastapi`; ADR-0045 is unchanged.
+- Q: What happens to products created before this feature, whose extension point is the
+  v0.2.0 stub in their own file? → A: the first sync that carries the managed module takes the
+  file over when its content equals the v0.2.0 template stub; otherwise it reports a conflict
+  as for a managed file changed by hand. A note in the product-sync runbook and a test;
+  report-service is the first such product.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -147,11 +159,9 @@ check that names their rule.
   role check), never an error.
 - Roles are never read from a groups claim (ADR-0045).
 - A token is never logged, also not in an error.
-- Application tokens (client credentials) carry no scopes in Entra ID:
-  [NEEDS CLARIFICATION: how do application tokens map onto `<Object>.<Role>` – recommendation:
-  the permission is always a role from the profile's roles claim, for user and application
-  tokens; scopes only narrow delegated tokens; the canon's `oauth2` scheme lists role names
-  as its scopes]
+- Application tokens (client credentials) carry no scopes in Entra ID: their permission is the
+  role `<Object>.<Role>` in the roles claim, as for a user; a token with scopes but without the
+  role answers 403.
 
 ## Requirements *(mandatory)*
 
@@ -185,10 +195,13 @@ check that names their rule.
 - **FR-011**: The stack's tests MUST include an in-process issuer and the negatives of FR-001
   and FR-002 without Docker, and one smoke step against the local issuer.
 - **FR-012**: The core part of the module MUST be a managed file set of the stack, refreshed by
-  product sync; the product's `authorize()` lives in a template file.
-  [NEEDS CLARIFICATION: products created before this feature hold the v0.2.0 stub of the
-  extension point as their own file – recommendation: sync replaces it when it is the
-  unchanged stub and reports a conflict otherwise, with a note in the product-sync runbook]
+  product sync; the product's `authorize()` lives in a template file. Product sync MUST take
+  over a product's extension-point file when its content equals the v0.2.0 template stub and
+  report a conflict otherwise; the product-sync runbook says so.
+- **FR-016**: Role names MUST follow `<Object>.<Role>` in noun form (`Report.Writer`,
+  `Report.Reader`); a role comes only from the profile's roles claim, for user and application
+  tokens; scopes never grant a role; an `oauth2` client-credentials scheme of the canon lists
+  role names as its scopes.
 - **FR-013**: Policy `auth` MUST gain GR-AUTH-004, GR-AUTH-005 and GR-AUTH-006, each with a
   check in the stack's rule tests, and `af-fastapi` MUST describe declaring roles and writing
   `authorize()`.
