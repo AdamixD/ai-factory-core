@@ -37,8 +37,8 @@ remain.
 | VII. Decisions recorded | Pass – ADR-0065 (`proposed`); ADR-0006 and ADR-0041 bodies untouched |
 | VIII. English, attributed | Pass |
 
-Post-design re-check: unchanged; D5's re-created branch is a decision of the new ADR, not a
-silent change.
+Post-design re-check: unchanged; D5's two branches are the maintainer's decision, recorded in
+the new ADR, not a silent change.
 
 ## Project Structure
 
@@ -153,14 +153,23 @@ check_issue_type.py --head-branch NAME [--repo OWNER/NAME]
   merge base and the path.
 - New `branch.target`: the base of the branch's next or open pull request. `develop` for every
   merged type; `null` for `spike`; for `hotfix`: `main` when GitHub shows a merged pull request
-  from this head into `develop` (`gh pr list --head <name> --base develop --state merged
-  --limit 1`), else `develop` (also offline). Additive key; schema stays 1.
-- `github.pull_request` gains `base`. For a `hotfix/` branch whose latest pull request is the
-  merged one into `develop` and with no pull request into `main` yet, step `hotfix-main`:
-  next `af-pr` ("re-create the branch on main and open the pull request into main") and
-  `af-merge` ("`--hotfix`"). After the merge into `main`, step `done`.
-- `references/status.md`: `target`, `pull_request.base`, step `hotfix-main`.
-  `references/paths.md` row hotfix: the route of D5.
+  into `develop` for the same issue N (`gh pr list --base develop --state merged --json
+  number,headRefName --limit 200`, kept when `process_rules.parse_branch(headRefName)` gives
+  issue N; the same rule as the train), else `develop` (also offline), reached through
+  `fix/<N>-<slug>`. Additive key; schema stays 1.
+- `github.pull_request` gains `base`. Steps for a `hotfix/` branch, after the review passes
+  (the review gates stay as for any full-path branch):
+  - target `develop`: step `hotfix-develop`, next `git switch -c fix/<N>-<slug> &&
+    git merge origin/develop` ("the hotfix's pull request into develop comes from fix/; the
+    hotfix branch never takes develop") and `af-pr` (on `fix/<N>-<slug>`);
+  - target `main` and no open pull request into `main`: step `hotfix-main`, next `af-pr` (into
+    `main`, title `fix: #N …`) and `af-merge` (`--hotfix`); with one open, `af-merge`;
+  - after the merge into `main`: step `done`.
+- A `fix/<N>-<slug>` branch is an ordinary `fix/` branch: its new spec directory and record
+  come from the hotfix branch; the merge of `develop` after the last round needs no new round
+  (merge commits are exempt, ADR-0041), so `covers_head` holds.
+- `references/status.md`: `target`, `pull_request.base`, steps `hotfix-develop` and
+  `hotfix-main`. `references/paths.md` row hotfix: the route of D5.
 
 ### D5. Merge train `--hotfix`
 
@@ -171,13 +180,15 @@ Validation, before step 2:
 1. `--release` with `--hotfix`: usage error (64).
 2. head matches `^hotfix/([1-9][0-9]*)-` and base is `main`, else exit 1.
 3. title matches `^fix(\([a-z0-9][a-z0-9-]*\))?!?: #<N> \S` with the head's `N`, else exit 1.
-4. `gh pr list --head <head> --base develop --state merged --json number --limit 1` is
-   non-empty, else exit 1 ("merge the hotfix into develop first (ADR-0006)").
+4. `gh pr list --base develop --state merged --json number,headRefName --limit 200` has an
+   entry whose head is `<type>/<N>-<slug>` for the same N (any slug; normally
+   `fix/<N>-<slug>`), else exit 1 ("merge fix/<N>-<slug> into develop first (ADR-0006,
+   ADR-0065)").
 5. In the local clone (the train already needs one, with the remote that points at the
    repository): `git fetch <remote> main develop <head>`; when
    `git rev-list <head_sha> ^<remote>/main` and `git rev-list <remote>/develop ^<remote>/main`
-   share a commit, refuse with exit 1 ("re-create hotfix/<N>-<slug> from main with the
-   hotfix's own commits (ADR-0065)").
+   share a commit, refuse with exit 1 ("hotfix/<N>-<slug> contains develop; develop belongs on
+   fix/<N>-<slug> (ADR-0065)").
 Then as a pull request into `develop`: local update with `main` (`update-pr-branch.sh`),
 checks, squash, squash body from the description and trailers. The `Core sync` rule
 (ADR-0064) does not apply (into `main`). Without an option, a pull request into `main` is
@@ -185,14 +196,19 @@ refused naming `--release` (develop → main) and `--hotfix` (hotfix/<N>-<slug> 
 usage text and `docs/tech.md` describe it; the contract file of spec 001 is history and is not
 edited.
 
-The second pull request's branch (`af-pr`): `git fetch origin main develop`; the hotfix's own
-commits are the non-merge commits of the merged develop pull request that `develop` and `main`
-lack (`git rev-list --reverse --no-merges <old head> ^origin/main ^origin/develop`, the old
-head from `refs/pull/<develop pr>/head`); `git switch -C hotfix/<N>-<slug> origin/main`, cherry-pick them, push
-(never a force push, `af-pr` rule; when the remote branch still exists because "delete
-branch on merge" is off, stop and ask the maintainer to delete it), open the pull request into `main` titled `fix: #N …`, body `Refs #N` plus the develop
-pull request's number. Its CI: `Spec artefacts`, `Review record` skip (target `main`),
-`Catalogue` checks (hotfix into `main`), `Issue type` checks.
+The two branches (`af-pr`, `af-triage`, `paths.md`):
+- `hotfix/<N>-<slug>` from `main` holds the work, the spec directory, `review.md` and every
+  review round; it never merges `develop`. The train updates it only with `main`.
+- `fix/<N>-<slug>` = `git switch -c fix/<N>-<slug> hotfix/<N>-<slug>` then
+  `git merge origin/develop` (conflicts resolved in that merge commit). Its pull request into
+  `develop` (title `fix: #N …`, `Closes #N`: `develop` is the default branch, so the issue
+  closes here; the router finds the second step by the merged pull request, not the issue's
+  state) meets GR-GIT-005 and passes `Spec artefacts` and `Review record` with the
+  hotfix's spec directory and record; it merges first through the normal train (squash).
+- Then the pull request `hotfix/<N>-<slug>` → `main` (title `fix: #N …`, `Refs #N`, naming the
+  merged `develop` pull request) merges with `--hotfix`. Its CI: `Spec artefacts`, `Review
+  record` skip (target `main`); `Catalogue` (hotfix into `main`), `Issue type` and the rest run.
+- No history is rewritten and nothing depends on "delete branch on merge".
 
 ### D6. Review summary (#231 R2-2)
 
@@ -209,13 +225,15 @@ repository marks partial changes in the text, as ADR-0034 does for ADR-0006): "R
 ADR-0041 ('Review comment') the item 'the result of Review record' for pull requests into
 `main`; the rest of ADR-0041 stands. Refines ADR-0006 (how the hotfix's second pull request is
 made and merged) and ADR-0002 (the train merges into `main` a release or a hotfix)." Options:
-(1) develop first, second pull request from the re-created branch through `--hotfix` (chosen);
-(2) the same branch as it is (carries develop into main, GR-GIT-005); (3) `main` first, then a
-back-merge into `develop` (changes ADR-0006's order; rejected by the maintainer); (4) exempt
-hotfix heads from GR-GIT-005 (weakens a MUST). Confirmation: `test_merge_pr_hotfix.sh`,
-`test_review_summary.py`, and ADR-0006's confirmation at the first real hotfix. Known limit: a
-second hotfix before the next release (spec Edge Cases). Index row `proposed`;
-`check_doc_ids.py` passes.
+(1) two branches – `hotfix/` into `main` through `--hotfix`, `fix/` (hotfix plus a merge of
+`develop`) into `develop` first (chosen, maintainer 2026-12-07); (2) one branch as it is
+(carries develop into main, GR-GIT-005); (3) re-create the hotfix branch on `main` with
+cherry-picks after the develop merge (rewrites history: the record's round SHAs leave the
+branch, and it depends on "delete branch on merge"); (4) `main` first, then a back-merge into
+`develop` (changes ADR-0006's order); (5) exempt hotfix heads from GR-GIT-005 (weakens a
+MUST). Confirmation: `test_merge_pr_hotfix.sh`, `test_review_summary.py`,
+`test_factory_status.py`, and ADR-0006's confirmation at the first real hotfix. Index row
+`proposed`; `check_doc_ids.py` passes.
 
 ### D8. Sync name and wording
 
@@ -226,21 +244,29 @@ second hotfix before the next release (spec Edge Cases). Index row `proposed`;
   `sync/57-core-v0.2.0`.
 - `test_check_catalogue_changes.py::test_sync_branch_is_checked` uses `sync/12-core-v0.2.0`
   without a sync commit (not exempt: no lock), so it still tests "a name alone exempts nothing".
-- Constitution "Branching and Delivery": "Hotfixes branch from `main`, land in `develop` first,
-  then in `main` through the merge train's `--hotfix` (core ADR-0065)." PATCH version bump and
-  Sync Impact Report line.
+- Constitution "Branching and Delivery": "Hotfixes branch from `main`; a `fix/` branch (the
+  hotfix plus a merge of `develop`) lands the change in `develop` first, then the hotfix branch
+  lands in `main` through the merge train's `--hotfix` (core ADR-0065)." PATCH version bump
+  and Sync Impact Report line.
 - `af-pr`: base from `factory_status --json` (`branch.target`, or the open pull request's
-  base); the hotfix's second pull request (D5); title `fix: #N …`. `af-code-review`: base = the
-  pull request's base, else `branch.target`. `af-merge`: `--hotfix` beside `--release`.
-  `af-triage` and `references/defect-spec.md`: two pull requests, the second through
-  `--hotfix` (ADR-0065). `af-triage/evals/evals.json` expectation keeps ADR-0006 and adds
-  `--hotfix`.
+  base); on a `hotfix/` branch with target `develop` it creates `fix/<N>-<slug>` (D5) and opens
+  that pull request; with target `main` the pull request from the hotfix branch; titles
+  `fix: #N …`. `af-code-review`: base = the pull request's base, else `branch.base` (the review
+  of a hotfix runs on the hotfix branch against `main`). `af-merge`: `--hotfix` beside
+  `--release`. `af-triage` and `references/defect-spec.md`: the two branches and two pull
+  requests, `develop` first (ADR-0006, ADR-0065). `af-triage/evals/evals.json` expectation
+  keeps ADR-0006 and names the two branches and `--hotfix`. `af-factory` `references/paths.md`
+  row hotfix the same.
 - `docs/tech.md` (merge train, Commit messages, Spec artefacts, Review comment),
   `docs/structure.md` (new files).
 
 ## Risks and checks
 
-- Two hotfixes between releases (spec Edge Cases): not solved here; ADR-0065 lists it.
+- Two hotfixes between releases: the second `fix/` branch merges `develop`, which already has
+  the first, so its diff against `develop` is its own change (spec Edge Cases); the first real
+  case confirms it.
+- `Review record` must accept the `fix/` branch: the record's last round names a hotfix commit
+  and only a merge of `develop` follows it (`commits_after` skips merge commits); T016 tests it.
 - `gh pr list --base` and `.type.name` behave as documented (checked 2026-12-07); the fake
   `gh` in tests follows that shape.
 - Generator tests that list managed files: run `uv run --with pytest pytest generator/tests -q`

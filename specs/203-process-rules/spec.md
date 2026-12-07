@@ -47,7 +47,7 @@ is not a release. Parts 2–5 of #203 are roadmap items T-22 to T-25.
   `hotfix/<N>-<slug>`, the base `main` and an already merged pull request from the same head
   branch into `develop`; squash; the title `fix: #N …` (no new commit type; `hotfix:` stays
   invalid). The router, `af-pr`, `af-triage`, `af-factory`'s `references/paths.md` and the
-  constitution follow it.
+  constitution follow it. (Refined by the second session below.)
 - Q: Sync branch name (B-6)? → A: `sync/<N>-core-vX.Y.Z`, decided by ADR-0064. The router,
   GR-GIT-003, the commit check, the glossary and the catalogue check's tests agree on it.
 - Q: #231 R2-1? → A: one new ADR (status `proposed`) records both the hotfix through the train
@@ -57,14 +57,21 @@ is not a release. Parts 2–5 of #203 are roadmap items T-22 to T-25.
 - Q: #231 R2-2? → A: the review comment of a hotfix's second pull request (a `hotfix/` head
   into `main`) says hotfix, not release.
 
+### Session 2026-12-07 (maintainer, hotfix branches)
+
+- Q: GR-GIT-005 makes the pull request into `develop` contain `develop`'s tip, so one branch
+  would carry `develop` into `main`. Which branches? → A: two. `hotfix/<N>-<slug>` from `main`
+  stays clean: the work, the spec, the review record and the review rounds live there, and its
+  pull request into `main` goes through `merge-pr.sh --hotfix`. Into `develop` goes a second
+  branch `fix/<N>-<slug>`: the hotfix branch plus a merge of `develop` (its pull request meets
+  GR-GIT-005; a merge commit needs no review round). `--hotfix` requires a merged pull request
+  into `develop` for the same issue N (not the same head) and refuses a head that contains a
+  commit of `develop` that `main` lacks. No history is rewritten; nothing depends on the
+  "delete branch on merge" setting. Re-creating the hotfix branch with cherry-picks is rejected
+  (ADR-0065).
+
 ### Design decisions (coordinator, within the answers above)
 
-- The second pull request of a hotfix comes from the branch `hotfix/<N>-<slug>` re-created
-  from the tip of `main` with the hotfix's own commits: GR-GIT-005 makes the first pull request
-  contain `develop`'s tip, so the same branch as it is would carry `develop` into `main`.
-  GitHub deletes the head branch after the merge into `develop` (repository setting), so the
-  name is free. `--hotfix` refuses a head that contains a commit of `develop` that `main` lacks.
-  Recorded in the new ADR (plan D5).
 - `scripts/ci/sync_exemption.py` keeps its own `SYNC_BRANCH`, tied to the module by a test:
   product CI copies it from the merge base next to a check copied from the head, so it must work
   without the module (plan D1).
@@ -122,10 +129,11 @@ same table.
 
 ### User Story 3 - A hotfix reaches `main` through the merge train (Priority: P1)
 
-After the hotfix's pull request into `develop` is merged through the full path, the
-maintainer opens the second pull request (title `fix: #N …`) from `hotfix/<N>-<slug>`
-re-created on `main` and merges it with `scripts/merge-pr.sh <pr> --hotfix`. The router and
-`af-pr` lead there; the train refuses anything that is not that case.
+The maintainer does the work, the spec and the review on `hotfix/<N>-<slug>` from `main`.
+`fix/<N>-<slug>` (the hotfix branch plus a merge of `develop`) goes into `develop` first through
+the normal train. Then the pull request from `hotfix/<N>-<slug>` into `main` (title
+`fix: #N …`) is merged with `scripts/merge-pr.sh <pr> --hotfix`. The router and `af-pr` lead
+there; the train refuses anything that is not that case.
 
 **Why this priority**: today no hotfix can reach production without bypassing the train.
 
@@ -134,19 +142,24 @@ re-created on `main` and merges it with `scripts/merge-pr.sh <pr> --hotfix`. The
 **Acceptance Scenarios**:
 
 1. **Given** an open pull request `hotfix/9-crash` → `main` titled `fix: #9 stop the crash`,
-   a merged pull request `hotfix/9-crash` → `develop`, and a head without `develop`-only
+   a merged pull request `fix/9-crash` → `develop`, and a head without `develop`-only
    commits, **When** `merge-pr.sh <pr> --hotfix` runs, **Then** it squash-merges into `main`.
-2. **Given** no merged pull request from that head into `develop` (none, or only open or
-   closed ones), **Then** it refuses (exit 1) and names the missing step.
+2. **Given** no merged pull request into `develop` for issue 9 (none, or only open or closed
+   ones), **Then** it refuses (exit 1) and names the missing step.
 3. **Given** a head that is not `hotfix/<N>-<slug>`, a base that is not `main`, or a title
    that is not `fix: #<N> …` with the branch's issue, **Then** it refuses (exit 1).
 4. **Given** a pull request into `main` without `--hotfix` or `--release`, **Then** the refusal
    names both options.
 5. **Given** a hotfix head that contains a commit of `develop` absent from `main`, **Then** it
-   refuses (exit 1) and says to re-create the branch from `main`.
-6. **Given** a `hotfix/` branch whose pull request into `develop` is merged, **When** the router
-   runs online, **Then** it reports the next pull request's base `main` and leads to `af-pr`
-   and then `af-merge` with `--hotfix`, not to "done".
+   refuses (exit 1) and says that `develop` belongs on `fix/9-…`, not on the hotfix branch.
+6. **Given** a reviewed `hotfix/9-crash` and no merged pull request into `develop` for issue 9,
+   **When** the router runs, **Then** it reports the target `develop` and leads to creating
+   `fix/9-crash` (the hotfix branch plus a merge of `develop`) and `af-pr` on it.
+7. **Given** a `hotfix/9-crash` branch and a merged pull request into `develop` for issue 9,
+   **When** the router runs online, **Then** it reports the target `main` and leads to `af-pr`
+   and then `af-merge` with `--hotfix`.
+8. **Given** `fix/9-crash` with the review record's last round on the hotfix commit and then a
+   merge of `develop`, **Then** `Review record` passes without a new round.
 
 ---
 
@@ -194,11 +207,12 @@ a comment on a pull request into `main` has no gate line (#231 R2-1, R2-2).
 - Product CI whose merge base has no `sync_exemption.py`: nothing is exempt, as today.
 - The hotfix's develop pull request was merged, but the router runs `--offline`: it cannot see
   the merge and reports the base `develop`; online it reports `main`.
-- A second hotfix before the next release: its develop pull request sees the first hotfix's
-  files against an older merge base. Out of scope; the new ADR lists it as a known limit to
-  confirm at the first real hotfix.
-- A hotfix whose own commits do not apply on the tip of `main`: the re-creation stops with a
-  conflict; the maintainer resolves it on the re-created branch.
+- The merge of `develop` into `fix/<N>-<slug>` conflicts: the maintainer resolves it in that
+  merge commit; the resolution stays on `fix/`, never on the hotfix branch.
+- `main` moved while the hotfix waited: the train updates `hotfix/<N>-<slug>` with `main` (no
+  `develop` commit enters).
+- A second hotfix before the next release: its `fix/` branch merges `develop`, which already
+  has the first hotfix, so its pull request into `develop` shows only its own change.
 - The issue-type check on a sync pull request: its issue is a Task or untyped; both pass.
 
 ## Requirements *(mandatory)*
@@ -223,16 +237,17 @@ a comment on a pull request into `main` has no gate line (#231 R2-1, R2-2).
   product CI.
 - **FR-006**: `scripts/merge-pr.sh --hotfix` MUST merge (squash) only a pull request with head
   `hotfix/<N>-<slug>`, base `main`, title `fix[(scope)][!]: #<N> …`, at least one merged pull
-  request from the same head branch into `develop`, and no commit of `develop` absent from
+  request into `develop` from a head of the same issue N, and no commit of `develop` absent from
   `main` in the head; otherwise it MUST refuse with exit 1. `--hotfix` and `--release` MUST
   exclude each other; every other pull request into `main` MUST still be refused.
 - **FR-007**: The router MUST report, for a `hotfix/` branch, the base of its next pull request
-  (`develop` until its pull request into `develop` is merged, then `main`) and lead to the
-  second pull request and `--hotfix` after that merge.
+  (`develop`, through a `fix/<N>-<slug>` branch, until a pull request into `develop` for issue
+  N is merged; then `main`), lead to creating `fix/<N>-<slug>` before that merge and to
+  `--hotfix` after it.
 - **FR-008**: `af-pr` and `af-code-review` MUST take the base from
   `python3 scripts/factory_status.py --json`; `af-pr`, `af-merge`, `af-triage`,
   `af-factory`'s `references/paths.md` and `references/status.md`, and the constitution MUST
-  describe the hotfix route of FR-006 and the re-created branch.
+  describe the hotfix route of FR-006 with its two branches.
 - **FR-009**: The sync branch name MUST be `sync/<N>-core-vX.Y.Z` in the module, the router,
   GR-GIT-003, the commit check's documentation, `docs/GLOSSARY.md` and
   `scripts/tests/test_check_catalogue_changes.py`.
@@ -249,8 +264,10 @@ a comment on a pull request into `main` has no gate line (#231 R2-1, R2-2).
   products with the checks.
 - **Issue-type check** `scripts/ci/check_issue_type.py`: branch name and repository in, one
   verdict line out.
-- **Hotfix pull request into `main`**: head `hotfix/<N>-<slug>` (re-created on `main`), title
-  `fix: #N …`, merged with `--hotfix` after the merged pull request into `develop`.
+- **Hotfix branch** `hotfix/<N>-<slug>` from `main`: the work, spec and review record; its pull
+  request into `main` (title `fix: #N …`) merges with `--hotfix`.
+- **Develop branch of a hotfix** `fix/<N>-<slug>`: the hotfix branch plus a merge of `develop`;
+  its pull request into `develop` merges first, through the normal train.
 
 ## Success Criteria *(mandatory)*
 
@@ -269,9 +286,6 @@ a comment on a pull request into `main` has no gate line (#231 R2-1, R2-2).
 
 ## Assumptions
 
-- The repository setting "delete branch on merge" is on in core (checked 2026-12-07); in a
-  repository where it is off, `af-pr` stops and asks the maintainer to
-  delete the merged remote branch (it never force pushes).
 - GitHub's REST issue resource carries the issue type as `type.name`; `GITHUB_TOKEN` with
   `issues: read` can read it in a public repository and in a private one of the same owner.
 - ADR-0064 (`proposed`) decides the sync branch name; this feature follows it.
@@ -282,9 +296,9 @@ a comment on a pull request into `main` has no gate line (#231 R2-1, R2-2).
 
 | Source | Reference | Used for |
 |---|---|---|
-| Maintainer | feature grilling of #203, 2026-12-07 | every Clarification of the first session |
+| Maintainer | feature grilling of #203 and the hotfix-branches decision, 2026-12-07 | every Clarification |
 | #203, #231, #217 | issues (T-11 Part 1; deferred findings R2-1, R2-2) | scope, B-3, B-4, B-6, R2-1, R2-2 |
 | ADR-0002, ADR-0006, ADR-0034, ADR-0040, ADR-0041, ADR-0042, ADR-0043, ADR-0064 | `docs/adr/` | train, hotfix order, defect path, issue types, review comment, sync exemption and name |
 | GR-GIT-003, GR-GIT-005 | `policies/git/POLICY.md` | branch name, head contains the base tip |
 | `scripts/ci/*.py`, `scripts/factory_status.py`, `scripts/merge-pr.sh`, `create-feature-branch.sh`, `.github/workflows/ci.yml`, `review.yml`, `stacks/common/managed/` | `develop` at 7ed873d | the duplicated rules and where CI runs them |
-| GitHub REST: issues, repository | https://docs.github.com/en/rest/issues/issues (checked 2026-12-07); `gh api repos/AdamixD/ai-factory-core` `delete_branch_on_merge: true` (2026-12-07) | issue `type`; head branch deleted after merge |
+| GitHub REST: issues | https://docs.github.com/en/rest/issues/issues (checked 2026-12-07) | issue `type` |
