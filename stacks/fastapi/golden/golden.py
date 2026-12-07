@@ -238,8 +238,8 @@ def mutations(product: Path) -> list[Mutation]:
             "a provider claim name in application code",
             lambda p: edit(
                 api / "app/items/service.py",
-                "from app.authz import ensure\n",
-                'from app.authz import ensure\n\nOWNER_CLAIM = "oid"\n',
+                "        return repository.list_all(self.session)\n",
+                '        return repository.list_all(self.session)\n\n\nOWNER_CLAIM = "oid"\n',
             ),
             ["uv", "run", "pytest", "-q", "-p", "no:cacheprovider", "tests/rules/test_oidc_rules.py"],
             "GR-AUTH-006",
