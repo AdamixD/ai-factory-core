@@ -374,7 +374,7 @@ Run from a core checkout at a release tag against a product clone (steps:
   and runs `uv run --no-project core/generator/factory_sync.py --root core --product product
   --check`. Token `contents: read`, no secret. Without a lock or with `tag: null` it passes with
   the notice "not synced yet" – unless the merge base has a released lock: a pull request that
-  removes it or nulls its tag fails. The workflow itself, `ci.yml`, `review.yml` and `scripts/ci/*` are
+  removes it or nulls its tag fails, and so does one over a merge-base lock that is not valid JSON (#268 R4-5). The workflow itself, `ci.yml`, `review.yml` and `scripts/ci/*` are
   manifest keys, so a sync pull request that weakens them fails `Core sync` (run from the base).
 - **Exemption** (ADR-0064): `scripts/ci/sync_exemption.py` (standard library, managed)
   decides that a pull request into `develop` is an exempt sync pull request: head

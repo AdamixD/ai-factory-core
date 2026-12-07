@@ -201,6 +201,19 @@ class CoreSyncWorkflow(unittest.TestCase):
         code, _, out = self.read_lock(lock(None), "pull_request_target")
         self.assertNotEqual(code, 0, out)
 
+    def test_pull_request_over_an_invalid_base_lock_fails(self) -> None:
+        # R4-5 of #268: an invalid base lock used to count as no released tag.
+        for base in ("{not json\n", json.dumps({"schema": 1})):
+            with self.subTest(base=base):
+                for path in (self.root / "product").iterdir():
+                    if path.name != ".factory":
+                        subprocess.run(["rm", "-rf", str(path)], check=True)
+                self.product_repo(base)
+                code, values, out = self.read_lock(None, "pull_request_target")
+                self.assertNotEqual(code, 0, out)
+                self.assertIn("merge base is not valid", out)
+                self.assertNotIn("synced", values)
+
     def test_pull_request_without_a_lock_on_either_side_passes(self) -> None:
         for base in (None, lock(None)):
             with self.subTest(base=base):
