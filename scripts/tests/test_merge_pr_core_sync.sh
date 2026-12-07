@@ -41,7 +41,9 @@ case "$args" in
       read -r id app suite <<< "$run"
       printf '%s\t%s\t%s\n' "$id" "$app" "$suite"
     done ;;
-  "api repos/example/repo/commits/"*"/check-runs"*) printf 'completed\tsuccess\tCore sync\n' ;;
+  "api repos/example/repo/commits/"*"/check-runs"*)  # merge-pr.sh filters them with jq (spec 227)
+    echo '{"check_runs": [{"id": 1, "name": "Core sync", "status": "completed", "conclusion": "success", "app": {"slug": "github-actions"}, "check_suite": {"id": 1}}]}' ;;
+  "api repos/example/repo/actions/runs?head_sha="*) echo '{"workflow_runs": [{"check_suite_id": 1, "event": "pull_request", "path": ".github/workflows/ci.yml"}]}' ;;
   "api repos/example/repo/commits/"*) echo "2222222222222222222222222222222222222222" ;;
   "api repos/example/repo/compare/"*) echo 0 ;;
   "api repos/example/repo/actions/runs?check_suite_id="*)
