@@ -281,13 +281,19 @@ def add_sections(core: Path, stacks: list[tuple[str, str, StackOptions]], result
             continue
         text = base.content.decode("utf-8").rstrip("\n") + "\n"
         for name, directory, _ in stacks:
-            fragment = core / STACKS / name / "sections" / doc
-            if not fragment.is_file():
-                result.errors.append(f"{STACKS / name / 'sections' / doc} is missing")
-                continue
-            body = fragment.read_text(encoding="utf-8").strip("\n")
-            text += f"\n## Stack {name} (`{directory}/`)\n\n{body}\n"
+            text += section_text(core, name, directory, doc, result.errors)
         base.content = text.encode("utf-8")
+
+
+def section_text(core: Path, name: str, directory: str, doc: str, errors: list[str]) -> str:
+    """The section of stack `name` for `docs/<doc>`, appended after the text with one trailing newline
+    (ADR-0024); init and `factory_stack.py add` share it (spec 194 FR-003, FR-006). "" when missing."""
+    fragment = core / STACKS / name / "sections" / doc
+    if not fragment.is_file():
+        errors.append(f"{STACKS / name / 'sections' / doc} is missing")
+        return ""
+    body = fragment.read_text(encoding="utf-8").strip("\n")
+    return f"\n## Stack {name} (`{directory}/`)\n\n{body}\n"
 
 
 def glue_values(stacks: list[tuple[str, str, StackOptions]]) -> dict[str, dict[str, str]]:
