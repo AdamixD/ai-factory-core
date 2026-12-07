@@ -131,13 +131,14 @@ script and calls a `/v1` operation with it successfully.
 ### User Story 4 - Rules guard the module in every product (Priority: P2)
 
 Core's policy `auth` gains rules GR-AUTH-004 to GR-AUTH-006, each with a check in the product's
-rule tests; `af-fastapi` tells an agent how to declare roles and write `authorize()`.
+rule tests (GR-AUTH-005 lives in managed code only, so product code cannot break it and it has no
+golden mutation); `af-fastapi` tells an agent how to declare roles and write `authorize()`.
 
 **Why this priority**: security rules are policies with checks (ADR-0016, ADR-0058).
 
 **Independent Test**: the golden slice's mutations (an operation without a role, a provider
-claim name outside a profile, a production configuration with a local issuer) each fail the
-check that names their rule.
+claim name outside a profile) each fail the check that names their rule; the rule tests refuse a
+production configuration with a local issuer.
 
 **Acceptance Scenarios**:
 
@@ -206,7 +207,8 @@ check that names their rule.
   check in the stack's rule tests, and `af-fastapi` MUST describe declaring roles and writing
   `authorize()`.
 - **FR-014**: The golden slice MUST require roles on its operations, hold one per-object rule
-  and add a mutation per new rule that fails the check naming it.
+  and add a mutation, failing the check naming it, per new rule that product code can break
+  (GR-AUTH-004, GR-AUTH-006; GR-AUTH-005 is managed code, checked by its rule tests).
 - **FR-015**: No switch MAY turn authentication off in any environment.
 
 ### Key Entities

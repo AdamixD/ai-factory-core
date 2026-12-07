@@ -127,8 +127,10 @@ ai-factory-core/
 │   │   │                    `provides: [api]`, `dev-port`, `backend-contract`)
 │   │   ├── sections/        tech.md and structure.md appended to the product's docs/
 │   │   ├── managed/         `fastapi.yml` (CI scope, API lint, types, test, database with the
-│   │   │                    contract gates; nightly audit) and `compose.yaml` (`api/compose.yaml`,
-│   │   │                    PostgreSQL 16 by digest, ADR-0055)
+│   │   │                    contract gates; nightly audit), `compose.yaml` (`api/compose.yaml`,
+│   │   │                    PostgreSQL 16 by digest, ADR-0055, and the local OIDC issuer `idp`)
+│   │   │                    and `api/` – the core-owned OIDC module (spec 303, ADR-0045):
+│   │   │                    app/core/{auth,oidc}.py, scripts/dev_token.py, its tests and rule tests
 │   │   ├── template/        backend copied to `api/` (uv project with its lock file): app/core,
 │   │   │                    scripts (gates, schema comparison, baseline migration, licences),
 │   │   │                    tests/rules (MUST checks by ID), tests/contract (gate 3), the

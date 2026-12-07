@@ -27,7 +27,7 @@ cp .env.example .env   # once; then set DB_PASSWORD
 uv sync --locked
 uv run ruff check --ignore-noqa . && uv run ruff format --check . && uv run mypy && uv run lint-imports
 uv run python -m scripts.check_licenses
-docker compose -f compose.yaml up -d --wait db   # PostgreSQL 16 (managed); stop with `down`
+docker compose -f compose.yaml up -d --wait db idp   # PostgreSQL 16, local OIDC issuer (managed); stop with `down`
 uv run pytest
 uv run python -m scripts.db_checks
 uv run python -m scripts.gates all

@@ -223,7 +223,7 @@ run needs network.
   "stacks": {<stack>: [...]}}`), which CI `Roadmap` and the router read (ADR-0047). In a
   product (`kind: product`, never in core) sync also writes `.factory/policies.md` – per rule
   that applies: ID, level, sentence, rationale and the checks that cite the ID (CI steps of the
-  managed workflows and tests of the templates of the common layer and the selected stacks, at
+  managed workflows, managed test files and tests of the templates of the common layer and the selected stacks, at
   their product paths, found by `generator/factory/evidence.py`, the finders of CI `MUST
   coverage`) – and copies the files beside each `POLICY.md` that reaches the product to
   `.factory/policies/<domain>/` (ADR-0058, US-09). A
@@ -706,7 +706,7 @@ reads each rule's scope: the policy's `scope:` and the rule's note
 |---|---|---|
 | `core` | its policy is `always` and the scopes select `kind:core` | step names in `.github/workflows/*.yml`; test names in `scripts/tests/`, `generator/tests/` |
 | `common` | its policy is `always`, or its file classes are all common-layer classes (`contract`, `data`), and the scopes select a product | step names of the workflows the common layer manages into `.github/workflows/`; test names in `stacks/common/template/` |
-| `<stack>` | its policy's file classes meet the stack's or the common layer's classes and the scopes select a product with this stack (`stack:<name>`, its `provides:`; `type:<name>` selects every stack) | step names of the workflows the stack manages; test names in `stacks/<stack>/template/` |
+| `<stack>` | its policy's file classes meet the stack's or the common layer's classes and the scopes select a product with this stack (`stack:<name>`, its `provides:`; `type:<name>` selects every stack) | step names of the workflows the stack manages; test names in `stacks/<stack>/template/` and in the test files (`test_*.py`) it manages, spec 303 |
 
 A test name is a Python `def test…` or `class` with `gr_<dom>_<nnn>` in it (any case) and no
 skip decorator on it or an enclosing class (read with `ast`), or the title of a TypeScript `it`,

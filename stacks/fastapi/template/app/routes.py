@@ -2,7 +2,8 @@
 
 Every operation also declares the role it needs, deny by default (GR-AUTH-004):
 `@router.get("", dependencies=[require_role("Item.Reader")])` with
-`from app.core.auth import require_role`; per-object rules go to `app/authz.py`. Add a domain: `from app.<domain>.router import router as <domain>` and
+`from app.core.auth import require_role`; per-object rules go to `app/authz.py`.
+Add a domain: `from app.<domain>.router import router as <domain>` and
 `v1.include_router(<domain>)`. Paths, schemas and statuses follow `contracts/openapi.yaml`.
 """
 

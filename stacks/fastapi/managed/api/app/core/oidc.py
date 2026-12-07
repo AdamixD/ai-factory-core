@@ -64,7 +64,16 @@ class Profile:
 ENTRA_ISSUER = re.compile(r"https://login\.microsoftonline\.com/[0-9a-f-]{36}/v2\.0")
 
 PROFILES: dict[str, Profile] = {
-    "entra": Profile("entra", "oid", "roles", "scp", "azp", ("RS256",), issuer=ENTRA_ISSUER),
+    "entra": Profile(
+        "entra",
+        "oid",
+        "roles",
+        "scp",
+        "azp",
+        ("RS256",),
+        issuer=ENTRA_ISSUER,
+        unconfirmed=("subject", "roles", "scopes", "client", "algorithms", "issuer"),  # no test tenant yet
+    ),
     "ping": Profile(
         "ping",
         "sub",

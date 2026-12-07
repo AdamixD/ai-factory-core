@@ -5,7 +5,7 @@ Every call to another system goes through `client(<name>)`, built from the produ
 
 - `basic` (`httpx2.BasicAuth`) and `api-key` (`ApiKeyAuth`, a header, or a query parameter with
   a reason in the list) only for upstreams with `in-idp: false`; the OIDC modes arrive with
-  ai-factory-core US-15;
+  ai-factory-core US-27;
 - secrets are read by the names the list gives, held as `SecretStr` and never logged;
 - a timeout on every call, `traceparent` from the current request, HTTPS outside
   development hosts.
@@ -126,7 +126,7 @@ def auth(upstream: Upstream) -> httpx2.Auth:
             raise UpstreamError(f"{upstream.name}: api-key needs the header (or parameter) name")
         return ApiKeyAuth(upstream.header, secret(upstream, "api-key"), location=upstream.location)
     if upstream.mode in OIDC_MODES:
-        raise UpstreamError(f"{upstream.name}: {upstream.mode} arrives with ai-factory-core US-15 (ADR-0045)")
+        raise UpstreamError(f"{upstream.name}: {upstream.mode} arrives with ai-factory-core US-27 (ADR-0045)")
     raise UpstreamError(f"{upstream.name}: unknown mode {upstream.mode!r}")
 
 

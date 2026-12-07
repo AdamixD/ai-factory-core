@@ -67,7 +67,7 @@ the local issuer and PostgreSQL; core tooling in Python 3 (generator, `uv`).
    and a step `uv run python -m scripts.dev_token service` feeding one authorised call
    (`tests/test_oidc_smoke.py`, skipped unless `OIDC_SMOKE=1`); `backend-contract`
    `auth-extension-point` points at `managed/api/app/core/auth.py`.
-4. **Generator**: `generator/factory/stack.py` parses `adopts:` (list of 64-hex); product sync
+4. **Generator**: `generator/factory/profile.py` parses `adopts:` (list of 64-hex); product sync
    (`generator/factory/product.py`) treats a disk hash in `adopts` as the recorded hash (write,
    no conflict); `generator/tests` cover adopt, conflict on other content, and init unchanged.
 5. **Policy** `policies/auth/POLICY.md`: GR-AUTH-004 (every `/v1` operation requires a role

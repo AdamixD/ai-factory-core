@@ -30,3 +30,8 @@ services:
       - ./idp/local.json:/config/local.json:ro
     ports:
       - "${IDP_PORT:-8080}:8080"
+    healthcheck:  # the image has no shell; its wget answers /isalive
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/isalive"]
+      interval: 2s
+      timeout: 5s
+      retries: 60

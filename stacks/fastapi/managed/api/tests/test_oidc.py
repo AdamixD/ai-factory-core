@@ -6,6 +6,7 @@ Managed by ai-factory-core (stack package `fastapi`): do not edit.
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 from collections.abc import Iterator
 from typing import Annotated
@@ -14,7 +15,7 @@ import pytest
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.testclient import TestClient
 from joserfc import jwt
-from joserfc.jwk import OctKey, RSAKey
+from joserfc.jwk import ECKey, OctKey, RSAKey
 
 from app.core.auth import Principal, current_principal, get_validator, require_role
 from app.core.oidc import InvalidToken, Validator
@@ -182,3 +183,21 @@ def test_a_role_must_be_object_dot_role() -> None:
     for wrong in ("reports:write", "Reader", "report.reader", "Report.Reader.Extra"):
         with pytest.raises(ValueError, match="GR-AUTH-004"):
             require_role(wrong)
+
+
+def test_a_refusal_logs_its_reason_without_the_token(
+    api: TestClient, issuer: Issuer, caplog: pytest.LogCaptureFixture
+) -> None:
+    token = issuer.token(roles=["Probe.Reader"], aud="api://other")
+    with caplog.at_level(logging.INFO, logger="app.core.auth"):
+        assert api.get("/v1/probe", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+    messages = [record.getMessage() for record in caplog.records]
+    assert any(message.startswith("token_refused: ") for message in messages), messages
+    assert all(token not in message and token.split(".")[1] not in message for message in messages)
+
+
+def test_a_key_of_another_type_under_a_known_kid_is_refused() -> None:
+    ping = Issuer(issuer="https://issuer.test/ping", profile="ping")  # RS256 and ES256 allowed
+    token = jwt.encode({"alg": "ES256", "kid": ping.key.kid}, ping.claims(), ECKey.generate_key("P-256"))
+    with pytest.raises(InvalidToken):
+        validate(ping.validator(), token)

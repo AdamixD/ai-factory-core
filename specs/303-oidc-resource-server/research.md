@@ -50,4 +50,5 @@ Checked 2026-12-07 (PyPI, GitHub Container Registry, GitHub releases).
 | algorithms | RS256 | RS256, ES256 (unconfirmed) | RS256 | RS256 |
 | issuer in production | `https://login.microsoftonline.com/<tenant>/v2.0` | any `https://` non-loopback | refused | refused |
 
-Unconfirmed values wait for the compatibility matrix of US-27.
+Every value of `entra` and `ping` is unconfirmed (from documentation, no tenant yet) and marked so in
+the profile; they wait for the compatibility matrix of US-27.

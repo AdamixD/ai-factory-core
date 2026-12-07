@@ -110,6 +110,18 @@ class Index(RepoCase):
         self.assertIn("- GR-SEC-001 (test_gr_sec_001_env_example) – `tests/test_common.py:1`", secrets)
         self.assertNotIn("docs/notes.yml", self.text())
 
+    def test_managed_test_files_are_checks_at_their_product_paths(self) -> None:
+        # spec 303: a core-owned test reaches the product as a managed file, not from template/
+        stack = (self.root / "stacks/common/stack.yaml").read_text(encoding="utf-8")
+        self.write("stacks/common/stack.yaml", stack
+                   + "  - {from: stacks/common/managed/tests/test_rules.py, to: tests/rules/test_rules.py}\n"
+                   + "  - {from: stacks/common/managed/tests/helper.py, to: tests/helper.py}\n")
+        self.write("stacks/common/managed/tests/test_rules.py", "def test_gr_sec_001_managed():\n    pass\n")
+        self.write("stacks/common/managed/tests/helper.py", "def test_gr_sec_001_not_a_test_file():\n    pass\n")
+        secrets = self.entry("GR-SEC-001")
+        self.assertIn("- GR-SEC-001 (test_gr_sec_001_managed) – `tests/rules/test_rules.py:1`", secrets)
+        self.assertNotIn("not_a_test_file", secrets)
+
     def test_template_tests_are_the_files_init_copies(self) -> None:
         """Not the git state of core's checkout: a git-ignored template test still counts (review R1-3)."""
         self.write(".gitignore", "local_*/\n")
