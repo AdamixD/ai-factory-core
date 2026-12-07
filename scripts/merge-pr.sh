@@ -56,6 +56,7 @@ if [ "$release" -eq 1 ] && [ "$hotfix" -eq 1 ]; then
 fi
 
 command -v gh >/dev/null || die 1 "GitHub CLI 'gh' is not installed"
+command -v jq >/dev/null || die 1 "jq is not installed (the check-run filter, #227)"
 repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)" || die 1 "cannot resolve the repository (gh auth status?)"
 
 # --- GitHub reads ---------------------------------------------------------------
@@ -63,17 +64,27 @@ pr_field() { gh pr view "$pr" --repo "$repo" --json "$1" --jq ".$1"; }
 branch_sha() { gh api "repos/$repo/commits/$1" --jq .sha; }
 behind_by() { gh api "repos/$repo/compare/$1...$2" --jq .behind_by; }
 
-# Check runs of a commit as "<status>\t<conclusion>\t<name>" lines, without a cancelled run
-# that a newer run of the same name supersedes (a newer event on the same commit, such as an
-# edited description, cancels the older review run, ADR-0041). Every other run counts, also
-# when another check shares its name. Tested by scripts/tests/test_checks_state.sh.
-# shellcheck disable=SC2016  # $runs and $c are jq variables
-CHECK_RUNS_JQ='.check_runs as $runs | $runs[] | . as $c | select($c.conclusion != "cancelled" or ([$runs[] | select(.name == $c.name and .id > $c.id)] | length) == 0) | "\(.status)\t\(.conclusion // "none")\t\(.name)"'
+# Check runs of a commit as "<status>\t<conclusion>\t<name>" lines (#227). Input: the commit's
+# check runs; $wf: its workflow runs (`actions/runs?head_sha=`), which name the event and the file
+# of each GitHub Actions check suite. A GitHub Actions check run counts only when its workflow run
+# came from a `push`, `pull_request` or `pull_request_target` event: a manual `workflow_dispatch`, a
+# `schedule` or a `release` run on the same commit does not (a dry run of product-sync.yml on
+# develop, 2026-12-07). Of the runs of one check – same app, workflow file, event and name – only
+# the newest (highest id) counts: a job rerun or a newer event of the same kind (an edited
+# description re-runs the review workflow, ADR-0041) supersedes an older failed or cancelled run,
+# while a check of the same name from another workflow or app still counts (spec 227). A check
+# suite with no workflow run, or another app's check run, counts by app and name.
+# Tested by scripts/tests/test_checks_state.sh.
+# shellcheck disable=SC2016  # $wf, $suites and $c are jq variables
+CHECK_RUNS_JQ='($wf.workflow_runs // [] | map({key: (.check_suite_id | tostring), value: {event, path: ((.path // "") | sub("@.*$"; ""))}}) | from_entries) as $suites | [.check_runs[] | . as $c | ($suites[($c.check_suite.id // "none") | tostring]) as $w | select(($c.app.slug // "none") != "github-actions" or $w == null or ($w.event | IN("push", "pull_request", "pull_request_target"))) | {key: [($c.app.slug // "none"), ($w.path // ""), ($w.event // ""), $c.name], c: $c}] | group_by(.key)[] | max_by(.c.id).c | "\(.status)\t\(.conclusion // "none")\t\(.name)"'
 
 # Summarise check runs of one commit: prints "none", "pending", "failure <names>" or "success".
 checks_state() {
   local sha="$1" lines failed="" pending=0 total=0 status conclusion name
-  lines="$(gh api "repos/$repo/commits/$sha/check-runs?per_page=100" --jq "$CHECK_RUNS_JQ")"
+  local checks runs
+  checks="$(gh api "repos/$repo/commits/$sha/check-runs?per_page=100")"
+  runs="$(gh api "repos/$repo/actions/runs?head_sha=$sha&per_page=100")"
+  lines="$(jq -r --argjson wf "$runs" "$CHECK_RUNS_JQ" <<< "$checks")"
   while IFS=$'\t' read -r status conclusion name; do
     [ -n "${status:-}" ] || continue
     total=$((total + 1))

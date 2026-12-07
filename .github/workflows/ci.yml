@@ -12,8 +12,8 @@ on:
 permissions:
   contents: read
 
-# A newer push to a pull request cancels the older run; the merge train drops a cancelled run
-# that a newer run of the same check supersedes (ADR-0041). Other events never cancel.
+# A newer push to a pull request cancels the older run; the merge train counts only the newest
+# run of each check (ADR-0041, spec 227), so the cancelled one does not block. Other events never cancel.
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
