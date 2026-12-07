@@ -24,7 +24,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | standards | stacks/react/catalogue/blocks/data-table/short-table.tsx:158 | – | The data-row motion rendering and the header with `aria-sort` are copied from `PagedTable` in data-table.tsx instead of being shared through body-rows.tsx; the copy has already lost the comment on why `x` returns to 0. | open |
-| R2-2 | P3 | spec | stacks/react/catalogue/blocks/data-table/short-table.tsx:109 | T010 | Ticked IDs that leave `data` are pruned only on the next selection change, so a removed row that returns (for example after a refetch) comes back ticked. | open |
+| R2-1 | P2 | standards | stacks/react/catalogue/blocks/data-table/short-table.tsx:158 | – | The data-row motion rendering and the header with `aria-sort` are copied from `PagedTable` in data-table.tsx instead of being shared through body-rows.tsx; the copy has already lost the comment on why `x` returns to 0. | deferred: #273 |
+| R2-2 | P3 | spec | stacks/react/catalogue/blocks/data-table/short-table.tsx:109 | T010 | Ticked IDs that leave `data` are pruned only on the next selection change, so a removed row that returns (for example after a refetch) comes back ticked. | deferred: #273 |
 
 Verdict: pass with remarks
