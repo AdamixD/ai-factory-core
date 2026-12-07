@@ -21,7 +21,8 @@ Files (plan I2):
 
 Conflict rule per path: without an old manifest every file is adopted (written); a file
 missing on disk, equal to its old manifest hash or already equal to the new content is
-written; otherwise it is a conflict – kept, its old hash stays in the manifest, and the
+written, and so is a managed file whose disk content is one its `adopts:` lists (an earlier
+core-shipped content, spec 303); otherwise it is a conflict – kept, its old hash stays in the manifest, and the
 command and `--check` fail. A path of the old manifest that core no longer produces is
 removed when unchanged and a conflict when changed.
 """
@@ -126,6 +127,7 @@ def with_block(text: str | None, block: str) -> str:
 class Wanted:
     content: bytes
     mode: int | None  # permission bits of a core file; None for generated output
+    adopts: tuple[str, ...] = ()  # earlier core-shipped contents sync replaces without a conflict
 
 
 @dataclass
@@ -161,7 +163,7 @@ def expected(core: Path, product: Path) -> Expected:
     result.presets, result.bundles = plan.presets, plan.bundles
     for rel, out in plan.files.items():
         if out.layer.startswith(SYNCED_LAYERS) or out.layer == PIN_LAYER:
-            result.files[rel] = Wanted(out.content, out.mode)
+            result.files[rel] = Wanted(out.content, out.mode, out.adopts)
     generated, existing, found = build(core, product)
     errors += [e for e in found if e not in errors]
     result.profile = generated.pop(PROFILE.as_posix(), None)
@@ -416,7 +418,8 @@ class ProductSync:
             manifest: dict[str, str] = {}
             for rel, new in wanted.items():
                 disk = self.disk_hash(rel)
-                keep = recorded is not None and disk is not None and disk not in (recorded.get(rel), new)
+                adopted = exp.files[rel].adopts if rel in exp.files else ()
+                keep = recorded is not None and disk is not None and disk not in (recorded.get(rel), new, *adopted)
                 if not keep:
                     try:
                         written = self.write_agents(exp.block) if rel == AGENTS else self.write(rel, exp.files[rel])

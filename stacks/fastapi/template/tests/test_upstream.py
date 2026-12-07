@@ -139,7 +139,7 @@ def test_GR_AUTH_002_basic_on_an_upstream_in_the_identity_provider_is_refused() 
 
 
 def test_oidc_modes_wait_for_the_identity_provider_module() -> None:
-    with pytest.raises(upstream.UpstreamError, match="US-15"):
+    with pytest.raises(upstream.UpstreamError, match="US-27"):
         upstream.client("billing")
 
 

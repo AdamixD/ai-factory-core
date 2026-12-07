@@ -67,6 +67,32 @@ product changed. Resolve each conflict in one of two ways:
 - **Keep the change**: request it in core (an issue in ai-factory-core); the product keeps
   the conflict, and its sync pull request waits, until a core release carries the change.
 
+### A product file that core now manages
+A file core starts to manage (a new `managed:` entry) that the product already holds from the
+template is a conflict ("exists and is not from core") unless its content is one the entry's
+`adopts:` lists – an earlier version core itself shipped (`stacks/README.md`). Then sync
+takes it over and writes core's version. Example: v0.3.0 manages `api/app/core/auth.py` (core
+US-15, spec 303) and adopts its v0.2.0 template stub; a product that edited the stub resolves
+the conflict as above.
+
+**Stack `fastapi`, first sync to v0.3.0 or later** (a product made from v0.2.0, such as
+report-service). Sync brings the OIDC module (`api/app/core/auth.py`, `api/app/core/oidc.py`,
+`api/scripts/dev_token.py`, its tests and the service `idp` of `api/compose.yaml`); the
+template files stay the product's, so in the same pull request:
+- `api/pyproject.toml`: the dependency `"joserfc==1.8.0"`; in the import-linter contract
+  `GR-AUTH-001 …` the ignore `"app.core.oidc -> httpx2"`; the ruff bans of `msal`,
+  `azure.identity` and `fastapi_azure_auth` (GR-AUTH-006); then `uv lock`.
+- `api/.env.example` and `api/.env`: `OIDC_PROFILE`, `OIDC_ISSUER`, `OIDC_AUDIENCE` and
+  `IDP_PORT` (copy them from core's `stacks/fastapi/template/.env.example`).
+- `api/idp/local.json`: the personas and their roles `<Object>.<Role>` (start from core's
+  template).
+- `api/app/main.py`: `auth.configure(app)` after `problems.install(app)`, so a forbidden
+  configuration refuses to start (without it the first request refuses).
+- `api/app/authz.py` and `api/tests/test_authz.py` from core's template, and a role
+  `require_role("<Object>.<Role>")` on every `/v1` operation (GR-AUTH-004; the rule tests fail
+  until each has one); gate 3's `tests/contract/conftest.py` gives the test token every
+  declared role (core's template).
+
 Local customisation lives in `.factory/local/` and outside the `AGENTS.md` block; sync
 never touches either. Spec Kit files edited by hand are replaced, not reported; template
 changes go through `.specify/templates/overrides/` (constitution IV).

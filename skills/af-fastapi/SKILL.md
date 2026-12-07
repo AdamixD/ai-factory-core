@@ -33,8 +33,11 @@ fastapi", before the first change.
    the transaction and every refusal as `DomainError(code, detail[, status])`.
 5. **Schemas and router** (`schemas.py`, `router.py`): Pydantic classes named exactly like the
    canon's schemas; the router validates and maps only, declares every error status with
-   `problem_responses(...)`, and is included in `api/app/routes.py` (under `/v1`, behind
-   `current_principal`). Done when `uv run python -m scripts.gates all` passes.
+   `problem_responses(...)` (401 and 403 included), declares on each operation the role it
+   requires with `require_role("<Object>.<Role>")`, and is included in `api/app/routes.py`
+   (under `/v1`, behind `current_principal`). Per-object rules go to `authorize()` in
+   `api/app/authz.py`, which the service calls ("Authentication and roles"). Done when
+   `uv run python -m scripts.gates all` passes.
 6. **Tests.** Service tests without a database; repository and end-to-end tests marked `db`
    (PostgreSQL from `api/compose.yaml`; never SQLite). A field the canon marks `x-invariants`
    gets its registry entry ("Invariant vectors"). Done when `uv run pytest` passes.
@@ -126,13 +129,39 @@ with upstream.client("rates") as client:
     rates = parse_source("rates", RatesRecord, client.get("/rates").json())
 ```
 
-`basic` and `api-key` only for `in-idp: false`; the OIDC modes arrive with core US-15. Never
+`basic` and `api-key` only for `in-idp: false`; the OIDC modes arrive with core US-27. Never
 add an inbound Basic or API-key scheme (GR-AUTH-003). Map an upstream's answers only to the
 statuses the canon lists for the operation (its 404 to the canon's 404); never invent one such as
 502 – a failure the canon does not name stays a 500 until the canon names it (core ADR-0063,
 proposed; core US-24, issue #246).
 Gate 3 needs a fake of the upstream: override the integration's dependency in
 `tests/contract/conftest.py`, never set real URLs or secrets there.
+
+**Authentication and roles** (GR-AUTH-004, GR-AUTH-005, GR-AUTH-006; core ADR-0045). `app/core/auth.py`
+and `app/core/oidc.py` come from core (managed: never edit them). Every `/v1` operation needs a
+role named `<Object>.<Role>` with a noun for the role: `Report.Reader`, `Report.Writer`,
+`Item.Author` – read from the token's roles claim for users and applications (client
+credentials) alike; scopes never grant a role, and a client-credentials scheme in the canon lists
+role names as its scopes. Read the caller through `Principal`, never a provider claim such as
+`oid` or an identity-provider SDK.
+
+```python
+# Incorrect
+@router.post("", dependencies=[require_role("reports:write")])
+def create(claims: dict = Depends(token_claims)) -> Report: owner = claims["oid"]
+# Correct
+@router.post("", dependencies=[require_role("Report.Writer")])
+def create(body: ReportCreate, service: Service, principal: Annotated[Principal, Depends(current_principal)]) -> Report:
+    return Report.model_validate(service.create(body, owner=principal.subject))
+```
+
+Per-object rules (ownership, state, four-eyes) live in `authorize(principal, action, resource)`
+of `app/authz.py`, deny by default, each rule with a unit test; the service calls
+`ensure(principal, action, obj)` before it returns or changes the object (403). Locally the
+service `idp` of `compose.yaml` issues tokens for the personas of `api/idp/local.json`:
+`uv run python -m scripts.dev_token viewer`. Tests issue tokens in process
+(`tests/oidc_issuer.py`: `app.dependency_overrides[get_validator] = issuer.validator`,
+`headers=issuer.bearer(roles=["Item.Reader"])`). Nothing turns authentication off.
 
 **After production, change a type by expand/contract** (core ADR-0039): add the new column, write
 both and backfill, switch reads, drop the old column in a later release. A narrowing change

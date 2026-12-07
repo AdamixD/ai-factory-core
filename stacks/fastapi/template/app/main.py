@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import FastAPI, Request, Response
 from fastapi.routing import APIRoute
 
-from app.core import problems
+from app.core import auth, problems
 from app.core.logging import configure_logging, trace_id_from, trace_id_var
 from app.core.settings import get_settings
 from app.routes import v1
@@ -31,6 +31,7 @@ def create_app() -> FastAPI:
         generate_unique_id_function=operation_id,
     )
     problems.install(app)
+    auth.configure(app)  # refuses a missing or forbidden OIDC configuration (GR-AUTH-005)
 
     @app.middleware("http")
     async def trace(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:

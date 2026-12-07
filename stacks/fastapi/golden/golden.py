@@ -21,6 +21,8 @@ green except the one it names:
 | `import sqlmodel` | ruff (ADR-0052) |
 | `HTTPBasic` in application code | ruff (GR-AUTH-003) |
 | `basic` on an upstream with `in-idp: true` | the list check (GR-AUTH-002) |
+| a `/v1` operation without a role | the rule tests (GR-AUTH-004) |
+| a provider claim name (`oid`) in application code | the rule tests (GR-AUTH-006) |
 | a wrong vector case (`12.3456` marked valid) | the vector runner (pytest, FR-29) |
 
 PostgreSQL runs from the product's managed `api/compose.yaml` (DB_PORT and
@@ -119,8 +121,9 @@ def mutations(product: Path) -> list[Mutation]:
             "an operation answering a status the canon does not list",
             lambda p: edit(
                 api / "app/items/router.py",
-                '@router.get("", responses=problem_responses(401))',
-                '@router.get("", status_code=status.HTTP_202_ACCEPTED, responses=problem_responses(401))',
+                'dependencies=[require_role("Item.Reader")], responses=problem_responses(401, 403)',
+                'dependencies=[require_role("Item.Reader")], status_code=status.HTTP_202_ACCEPTED, '
+                "responses=problem_responses(401, 403)",
             ),
             [*gates, "behaviour"],
             "gate 3 (behaviour)",
@@ -220,6 +223,26 @@ def mutations(product: Path) -> list[Mutation]:
             ["python3", "scripts/ci/check_upstreams.py"],
             "GR-AUTH-002",
             cwd=".",
+        ),
+        Mutation(
+            "a /v1 operation without a role",
+            lambda p: edit(
+                api / "app/items/router.py",
+                'dependencies=[require_role("Item.Reader")], responses=problem_responses(401, 403)',
+                "responses=problem_responses(401, 403)",
+            ),
+            ["uv", "run", "pytest", "-q", "-p", "no:cacheprovider", "tests/rules/test_oidc_rules.py"],
+            "GR-AUTH-004",
+        ),
+        Mutation(
+            "a provider claim name in application code",
+            lambda p: edit(
+                api / "app/items/service.py",
+                "        return repository.list_all(self.session)\n",
+                '        return repository.list_all(self.session)\n\n\nOWNER_CLAIM = "oid"\n',
+            ),
+            ["uv", "run", "pytest", "-q", "-p", "no:cacheprovider", "tests/rules/test_oidc_rules.py"],
+            "GR-AUTH-006",
         ),
         Mutation(
             "a wrong vector case",

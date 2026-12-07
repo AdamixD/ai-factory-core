@@ -19,7 +19,9 @@ A package is `stacks/<name>/` with:
 
 Init and sync refuse a `stack.yaml` that breaks its shape (generator/factory/profile.py, ADR-0064):
 the package name (`<name>`) and `directory` match `[a-z][a-z0-9-]*`; each `managed:` entry is
-`{from: <core path>, to: <product path>}`, both relative POSIX paths without `..`, `\`, a leading
+`{from: <core path>, to: <product path>}` with an optional `adopts: [<sha256>, …]` – earlier
+contents core shipped at `to` (for example a template stub) that product sync replaces without a
+conflict (spec 303) – both paths relative POSIX paths without `..`, `\`, a leading
 `/` or an empty or `.` segment; and a `from` that exists must resolve inside core (a symlink out of
 core is refused).
 

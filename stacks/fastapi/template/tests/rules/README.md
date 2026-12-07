@@ -8,3 +8,6 @@ fail it and `fixtures/<ID>/valid.py` must pass it; for a rule checked by behavio
 responses, log entries, redaction, `.gitignore`, decimals, upstreams, security schemes), both
 cases are in the test itself. A comment with the ID is not evidence. Do not weaken a test to make a change pass: change the code, or ask for an
 exception through a product ADR.
+
+The tests of rules whose code core owns (`test_oidc_rules.py`, GR-AUTH-004 to GR-AUTH-006, and
+their fixtures) are managed files: product sync refreshes them, so never edit them.
