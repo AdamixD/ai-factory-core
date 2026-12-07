@@ -10,6 +10,7 @@ import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ci"))
 import check_base_is_current as cbc  # noqa: E402
@@ -27,7 +28,9 @@ class BaseIsCurrentTest(unittest.TestCase):
         self.old = os.getcwd()
         os.chdir(self.tmp.name)
         self.addCleanup(os.chdir, self.old)
-        os.environ.update(ENV)
+        patcher = mock.patch.dict(os.environ, ENV)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.git("init", "-q", "-b", "main")
         self.commit("a.txt", "a", "seed")
         self.git("switch", "-q", "-c", "develop")

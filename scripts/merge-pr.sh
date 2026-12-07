@@ -261,7 +261,7 @@ while :; do
   if [ "$release" -eq 1 ] && [ "$behind" -gt 0 ]; then
     rc=0; current="$(release_current "$base_sha" "$head_sha")" || rc=$?
     case "$rc" in
-      0) log "${current#::notice::}"; log "merging without an update (#290)" ;;
+      0) log "$current"; log "merging without an update (#290)" ;;
       1) die 1 "${current#::error::}" ;;
       *) die 1 "cannot compare main and develop (see the error above)" ;;
     esac

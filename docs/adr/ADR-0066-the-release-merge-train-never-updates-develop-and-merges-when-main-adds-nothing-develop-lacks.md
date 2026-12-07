@@ -87,6 +87,9 @@ and only when `main` adds nothing.
   `develop`.
 
 ## More Information
+- Overrides, for the release pull request only: ADR-0065's driver "GR-GIT-005 … stays a MUST
+  without exceptions" and ADR-0002's "a pull request with a stale base has a red `Base is
+  current` check"; both still hold for every other pull request. NFR-03 changes by CR-008.
 - Issue #290; release `v0.2.0`, PR #289; ADR-0002, ADR-0003 (its release update row), ADR-0021,
   ADR-0065; GR-GIT-004, GR-GIT-005.
 - Decided with the maintainer at grilling on 2026-12-07 (option 1); after the review found the
