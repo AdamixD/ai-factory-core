@@ -39,7 +39,9 @@ case "$args" in
     echo "[$out]"
     exit 0 ;;
   "api repos/example/repo/contents/"*) echo "fake gh: Core sync is not read for a pull request into main" >&2; exit 1 ;;
-  "api repos/example/repo/commits/"*"/check-runs"*) printf 'completed\tsuccess\tci\n' ;;
+  "api repos/example/repo/commits/"*"/check-runs"*)  # merge-pr.sh filters them with jq (spec 227)
+    echo '{"check_runs": [{"id": 1, "name": "ci", "status": "completed", "conclusion": "success", "app": {"slug": "github-actions"}, "check_suite": {"id": 1}}]}' ;;
+  "api repos/example/repo/actions/runs?head_sha="*) echo '{"workflow_runs": [{"check_suite_id": 1, "event": "pull_request", "path": ".github/workflows/ci.yml"}]}' ;;
   "api repos/example/repo/commits/"*) echo "2222222222222222222222222222222222222222" ;;
   "api repos/example/repo/compare/"*) echo 0 ;;
   "pr merge"*) printf '%s\n' "$args" > "$FAKE_LOG" ;;
