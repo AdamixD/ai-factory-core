@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-06
-decision-date:
+decision-date: 2026-12-07
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
