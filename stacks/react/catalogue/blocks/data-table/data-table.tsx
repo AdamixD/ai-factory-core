@@ -11,16 +11,15 @@ import {
 } from "@tanstack/react-table";
 import { cn } from "cn";
 import { AnimatePresence, useReducedMotion } from "motion/react";
-import * as m from "motion/react-m";
-import { type ComponentProps, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MotionProvider, useMove } from "@/components/ui/motion";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { exit, spring } from "@/styles/motion";
 import { useMessages } from "../i18n";
 import { useUrlState } from "../navigation";
 import { ErrorState, NoResults } from "../states";
+import { LoadingRows, MotionRow, StateRow, fade } from "./body-rows";
 import { type BulkAction, BulkActionBar } from "./bulk-actions";
 import { FacetedFilter, type FilterOption } from "./faceted-filter";
 import { type DataColumn, type Features, features } from "./features";
@@ -34,6 +33,7 @@ import {
   type TableSearch,
   type TableUrlState,
 } from "./search";
+import { ShortTable, type ShortTableProps } from "./short-table";
 import { Toolbar } from "./toolbar";
 import { ViewOptions } from "./view-options";
 
@@ -42,9 +42,9 @@ import { ViewOptions } from "./view-options";
 // the URL (a copied link opens the same view; invalid values fall back to defaults), optional
 // row selection with bulk actions, and the states of the UX standard (loading, error with
 // retry, empty data set, no results). Client mode processes up to 1,000 rows in the browser;
-// server mode asks the product's `fetchPage` for one page.
-
-const MotionRow = m.create(TableRow);
+// server mode asks the product's `fetchPage` for one page. Short mode (`mode: "short"`, in
+// short-table.tsx) shows a short list of one parent record whole: no URL state, search, filters
+// or paging, local sorting, and an optional selection of at most N rows for one link.
 
 export interface DataTableFilter {
   title: string;
@@ -93,7 +93,12 @@ export interface ServerTableProps<TData extends RowData, TFilter extends string>
   fetchPage: (query: TableQuery) => Promise<TablePage<TData>>;
 }
 
-export type DataTableProps<TData extends RowData, TFilter extends string> = ClientTableProps<TData, TFilter> | ServerTableProps<TData, TFilter>;
+export type DataTableProps<TData extends RowData, TFilter extends string> =
+  | ClientTableProps<TData, TFilter>
+  | ServerTableProps<TData, TFilter>
+  | ShortTableProps<TData>;
+
+type PagedTableProps<TData extends RowData, TFilter extends string> = ClientTableProps<TData, TFilter> | ServerTableProps<TData, TFilter>;
 
 function defaultSearchText(row: unknown): string {
   return Object.values(row as Record<string, unknown>)
@@ -133,6 +138,12 @@ function useServerPage<TData extends RowData>(fetchPage: ((query: TableQuery) =>
 }
 
 export function DataTable<TData extends RowData, TFilter extends string = never>(props: DataTableProps<TData, TFilter>) {
+  // The modes have different state (the URL or the table's own), so each is its own component.
+  return props.mode === "short" ? <ShortTable {...props} /> : <PagedTable {...props} />;
+}
+
+/** Client and server mode: search, filters, sorting and paging in the URL. */
+function PagedTable<TData extends RowData, TFilter extends string>(props: PagedTableProps<TData, TFilter>) {
   const { label, columns, search, getRowId, rowLabel, filters, searchPlaceholder, selection, empty, actions } = props;
   const t = useMessages();
   const move = useMove();
@@ -263,7 +274,6 @@ export function DataTable<TData extends RowData, TFilter extends string = never>
   // AnimatePresence, so a state gives way to the rows with motion (FR-006): a state view fades in
   // and leaves at once (nothing stale stays on screen or in the DOM), and the rows enter on the
   // small spring; only the first view after mounting is still.
-  const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: { duration: 0 } }, transition: spring.small };
   let body: ReactNode;
   if (failed) {
     body = (
@@ -371,40 +381,6 @@ export function DataTable<TData extends RowData, TFilter extends string = never>
       )}
       {selection ? <BulkActionBar rows={selectedRows} actions={selection.actions} onClear={() => setRowSelection({})} /> : null}
     </div>
-  );
-}
-
-type RowMotion = Pick<ComponentProps<typeof MotionRow>, "initial" | "animate" | "exit" | "transition">;
-
-function StateRow({ columns, children, motion }: { columns: number; children: ReactNode; motion: RowMotion }) {
-  return (
-    <MotionRow className="hover:bg-transparent" {...motion}>
-      <TableCell colSpan={columns} className="p-0 whitespace-normal">
-        {children}
-      </TableCell>
-    </MotionRow>
-  );
-}
-
-/** Skeleton rows in the shape of the table; the first cell announces the loading once. */
-function LoadingRows({ columns, rows, label, motion }: { columns: number; rows: number; label: string; motion: RowMotion }) {
-  return (
-    <>
-      {Array.from({ length: rows }, (_, index) => (
-        <MotionRow key={`loading-${index}`} className="hover:bg-transparent" {...motion}>
-          {Array.from({ length: columns }, (_, cell) => (
-            <TableCell key={cell}>
-              {index === 0 && cell === 0 ? (
-                <span className="sr-only" role="status">
-                  {label}
-                </span>
-              ) : null}
-              <Skeleton className="h-4 w-full max-w-32" />
-            </TableCell>
-          ))}
-        </MotionRow>
-      ))}
-    </>
   );
 }
 

@@ -65,6 +65,11 @@ records the technical decisions the plan adds, read from the code at `4e250c0`.
   implement: if TanStack Router 1.170.46 already resolves a query string inside `to`, keep
   `ButtonLink` unchanged and pass the string as `to`. A unit test covers a `href` with a query
   (`/versions/compare?left=2&right=4`) either way.
+- **Verified (T001, 2026-12-07)**: in a scratch product (`factory_init`, `npm ci`, TanStack Router
+  1.170.46) `ButtonLink to="/a?b=1&c=x%20y#h"` renders `href="/a?b=1&c=x%20y#h"` and a click
+  lands on path `/a` with search `{ b: 1, c: "x y" }` and hash `h`. The router resolves a query
+  string and a hash inside `to`, so `ButtonLink` stays unchanged and `ShortTable` passes the
+  string from `href` as `to` (no `search` / `hash` properties, no split with `new URL`).
 - **Rationale**: The pilot's comparison page takes the versions as parameters; the property
   stays a plain string the product builds, and the router adapter stays the only place that
   knows the router (ADR-0035).
