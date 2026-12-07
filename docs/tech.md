@@ -864,7 +864,8 @@ profile, `docs/roadmap.md` (through `check_roadmap.py`), the source register and
 `docs/sources/incoming/`, the requirements register, the branch
 `<type>/<issue>-<slug>` (the rules of `scripts/ci/process_rules.py`; `sync/<N>-core-vX.Y.Z`
 is type `sync`, ADR-0064), the base of its next pull request (`branch.target`: for a hotfix
-`develop` until GitHub shows a merged pull request into `develop` for its issue, then `main`;
+`develop` until GitHub shows a merged pull request into `develop` for its issue, then `main`,
+found by `process_rules.develop_pull_request`, the helper `merge-pr.sh --hotfix` calls too;
 the steps `hotfix-develop` and `hotfix-main`, ADR-0065) and the spec
 directory it adds, the paths the branch's
 commits change (lean when only `docs/` and the root `CHANGELOG.md` change: `classify` of

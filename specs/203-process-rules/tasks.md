@@ -68,6 +68,7 @@ Tests first in each phase: write them, see them fail, then implement. Skills are
 
 - [x] T024 `docs/tech.md` (merge train `--hotfix`, Commit messages, Issue type, Spec artefacts, review comment) and `docs/structure.md` (new files) (constitution II; plan D8)
 - [x] T025 Run every check and test: `python3 -m unittest discover -s scripts/tests`, the bash tests of CI `Shell scripts`, `python3 scripts/ci/check_doc_ids.py`, `python3 scripts/ci/check_spec_artifacts.py --base origin/develop`, `uv run generator/factory_sync.py --check`, Spec Kit drift; `uv run --with pytest pytest generator/tests -q` reported, not fixed (plan Risks)
+- [x] T026 Review round 1 fixes: one helper `process_rules.develop_pull_request` with its CLI `develop-pr` for `scripts/merge-pr.sh --hotfix` and the router (R1-4), the open develop pull request in `hotfix-develop` (R1-2), the `gh` failure in the step (R1-8), `specKitPosition` for the hotfix steps in `dashboard/src/domain/dashboard.ts` (R1-1) (plan D1, D4, D5)
 
 ## Dependencies
 

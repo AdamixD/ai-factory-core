@@ -115,6 +115,12 @@ Product CI (`stacks/common/managed/ci.yml` job `Spec artefacts`, `review.yml` jo
 record` and `Review summary`) copies `scripts/ci/process_rules.py` from the checkout next to the
 check it already copies from the checkout; `sync_exemption.py` still comes from the merge base.
 `stacks/common/stack.yaml` manages `process_rules.py` and `check_issue_type.py`.
+- `develop_pull_request(issue, state="merged")`: `(number, head)` of the first pull request
+  into `develop` in that state whose head is a work branch of the issue (`gh pr list --base
+  develop --json number,headRefName --limit 200`, filtered with `parse_branch`); a `gh`
+  failure raises `RuntimeError` with the reason. Its CLI `process_rules.py develop-pr --issue <N>
+  [--state merged|open]` serves `merge-pr.sh --hotfix`; the router imports the function (round 1,
+  R1-4).
 
 ### D2. Consumers
 
@@ -155,9 +161,8 @@ check_issue_type.py --head-branch NAME [--repo OWNER/NAME]
   merge base and the path.
 - New `branch.target`: the base of the branch's next or open pull request. `develop` for every
   merged type; `null` for `spike`; for `hotfix`: `main` when GitHub shows a merged pull request
-  into `develop` for the same issue N (`gh pr list --base develop --state merged --json
-  number,headRefName --limit 200`, kept when `process_rules.parse_branch(headRefName)` gives
-  issue N; the same rule as the train), else `develop` (also offline), reached through
+  into `develop` for the same issue N (`process_rules.develop_pull_request(N)`, the one helper
+  the train also uses, see D1 and D5), else `develop` (also offline), reached through
   `fix/<N>-<slug>`. Additive key; schema stays 1.
 - `github.pull_request` gains `base`. Steps for a `hotfix/` branch, after the review passes
   (the review gates stay as for any full-path branch):
@@ -187,9 +192,9 @@ Validation, before step 2:
 1. `--release` with `--hotfix`: usage error (64).
 2. head matches `^hotfix/([1-9][0-9]*)-` and base is `main`, else exit 1.
 3. title matches `^fix(\([a-z0-9][a-z0-9-]*\))?!?: #<N> \S` with the head's `N`, else exit 1.
-4. `gh pr list --base develop --state merged --json number,headRefName --limit 200` has an
-   entry whose head is `<type>/<N>-<slug>` for the same N (any slug; normally
-   `fix/<N>-<slug>`), else exit 1 ("merge fix/<N>-<slug> into develop first (ADR-0006,
+4. `python3 scripts/ci/process_rules.py develop-pr --issue <N>` (the CLI of `develop_pull_request`,
+   D1) names a merged pull request into `develop` whose head is `<type>/<N>-<slug>` for the
+   same N (any slug; normally `fix/<N>-<slug>`); none → exit 1 ("merge fix/<N>-<slug> into develop first (ADR-0006,
    ADR-0065)").
 5. In the local clone (the train already needs one, with the remote that points at the
    repository): `git fetch <remote> main develop <head>`; when
