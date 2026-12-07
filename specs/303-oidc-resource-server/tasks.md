@@ -1,0 +1,17 @@
+# Tasks: OIDC resource server in the `fastapi` stack (US-15a)
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md)
+
+- [ ] T001 Generator: `adopts:` on a managed entry (parse, validate 64-hex) and product sync adopting a listed disk hash; tests for adopt, conflict on other content, init unchanged (spec FR-012; plan 3, 4)
+- [ ] T002 Managed `app/core/oidc.py`: settings, profiles, start-up check, key-set cache, validator (spec FR-001..005, FR-015; plan 1)
+- [ ] T003 Managed `app/core/auth.py`: principal, `current_principal`, `require_role`, `configure(app)`, problems 401/403 (spec FR-005, FR-006, FR-008, FR-016; plan 1)
+- [ ] T004 Managed `tests/oidc_issuer.py` and `tests/test_oidc.py` with the negatives (spec FR-011, SC-002; plan 1)
+- [ ] T005 Managed `tests/rules/test_oidc_rules.py` with fixtures for GR-AUTH-006 (spec FR-013; plan 1)
+- [ ] T006 Template: remove `app/core/auth.py`; `app/authz.py` with its test; `main.py`, `routes.py`, `conftest.py`; `.env.example`; `pyproject.toml` (joserfc, bans, import exception) and `uv.lock`; `tests/rules/README.md` (spec FR-007, FR-013; plan 2)
+- [ ] T007 Local issuer: `idp` service in managed `compose.yaml`, template `idp/local.json`, managed `scripts/dev_token.py`, smoke test `tests/test_oidc_smoke.py` (spec FR-009, FR-010; plan 1, 3)
+- [ ] T008 `stack.yaml`: managed entries, `adopts:` hash of the v0.2.0 stub, smoke steps, `backend-contract` path (spec FR-012; plan 3)
+- [ ] T009 Policy `auth`: GR-AUTH-004..006; `factory_sync.py`; must-coverage (spec FR-013, FR-016; plan 5)
+- [ ] T010 `af-fastapi`: roles, `authorize()`, local issuer, `dev_token` (spec FR-013; plan 6)
+- [ ] T011 Golden slice: roles and a per-object rule on items, tokens from the in-process issuer, mutations for GR-AUTH-004 and GR-AUTH-006 (spec FR-014, SC-003; plan 7)
+- [ ] T012 Docs: product-sync runbook (adoption, manual steps for older products), `docs/tech.md`, `stacks/README.md` (spec FR-012; plan 8)
+- [ ] T013 Run the checks of `AGENTS.md`, the template smoke and the golden run (quickstart)
