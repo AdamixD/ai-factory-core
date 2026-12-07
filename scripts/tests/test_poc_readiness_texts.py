@@ -58,6 +58,12 @@ class PocReadinessTexts(unittest.TestCase):
         self.assertRegex(runbook, r'git commit -m "chore: #<n> ')
         self.assertTrue(re.search(r"gh issue create", runbook))
 
+    def test_bootstrap_names_the_visibility(self) -> None:  # ADR-0046
+        runbook = text("stacks/common/template/docs/runbooks/bootstrap.md")
+        self.assertIn("ADR-0046", runbook)
+        self.assertRegex(runbook, r"gh repo create <owner>/<repository> --public")
+        self.assertRegex(runbook, r"gh repo create <owner>/<repository> --private")
+
 
 if __name__ == "__main__":
     unittest.main()

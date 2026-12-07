@@ -9,21 +9,31 @@ the only direct change to `develop` and `main` (GR-GIT-004, ai-factory-core ADR-
 
 1. **Review** what init wrote: `git status`, `.factory/factory.yaml` (product, `ui`,
    stacks), `.specify/memory/constitution.md`.
-2. **GitHub repository**, private and empty, as the remote `origin`:
+2. **GitHub repository**, empty, as the remote `origin`. Choose the visibility first
+   (ai-factory-core ADR-0046): read it from the product profile (`docs/product.md`,
+   `.factory/factory.yaml`); if neither names it, **ask the maintainer**, do not assume.
+   - `--public`: a pilot, which holds fictitious data only (no real customer, supplier,
+     recipe or personal data in sources, fixtures or issues). Public repositories run
+     GitHub Actions without a monthly cap.
+   - `--private`: every other product (a real product decides on its own; ADR-0046 does
+     not apply). Private repositories of a free account share a monthly quota of
+     Actions minutes.
    ```bash
-   gh repo create <owner>/<repository> --private
+   gh repo create <owner>/<repository> --public    # pilot, fictitious data only
+   gh repo create <owner>/<repository> --private   # any other product
    git remote add origin "$(gh repo view <owner>/<repository> --json sshUrl --jq .sshUrl)"
    ```
-   **Secret scanning** (ai-factory-core ADR-0057): a public repository (pilots,
-   ai-factory-core ADR-0046) turns on secret scanning and push protection before any push,
-   so GitHub refuses a push that carries a known provider key. A private repository on
+   Nothing is pushed yet, so the repository holds no history; scan any history you add
+   before it is public (ADR-0046). **Secret scanning** (ai-factory-core ADR-0057): a
+   public repository turns on secret scanning and push protection before any push, so
+   GitHub refuses a push that carries a known provider key. A private repository on
    GitHub Free has neither; the CI job `Secrets` (GR-SEC-001, GR-SEC-002) is then its only
    check.
    ```bash
-   gh repo edit <owner>/<repository> --visibility public --accept-visibility-change-consequences   # pilots only
    gh api -X PATCH repos/<owner>/<repository> --input - <<'JSON'
    {"security_and_analysis": {"secret_scanning": {"status": "enabled"}, "secret_scanning_push_protection": {"status": "enabled"}}}
    JSON
+   gh repo view <owner>/<repository> --json visibility --jq .visibility   # PUBLIC for a pilot
    ```
 3. **Bootstrap issue**, so the first commit carries an issue number (GR-GIT-001):
    ```bash
