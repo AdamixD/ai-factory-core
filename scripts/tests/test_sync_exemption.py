@@ -300,6 +300,72 @@ class SyncExemption(Repo):
         self.assertFalse(exempt)
         self.assertIn(".specify/local.md", reason)
 
+    def on_base(self, rel: str, text: str) -> None:
+        """Commit `text` at `rel` on develop and restart the sync branch from it."""
+        self.git("switch", "-q", "develop")
+        self.write(rel, text)
+        self.commit("chore: #50 base file")
+        self.git("switch", "-q", BRANCH)
+        self.git("reset", "-q", "--hard", "develop")
+
+    def test_unreadable_pin_fails_closed(self) -> None:
+        # R4-2 of #268: an unreadable pin at the head and the base used to exempt its drift-excluded files.
+        for text in ("{not json\n", "[]\n", json.dumps({"owned_files_excluded_from_drift": ".specify/local.md"}),
+                     json.dumps({"owned_files_excluded_from_drift": [1]})):
+            with self.subTest(text=text):
+                self.on_base(".factory/speckit.lock.json", text)
+                self.sync()
+                exempt, reason = self.decide()
+                self.assertFalse(exempt)
+                self.assertIn(".factory/speckit.lock.json at the", reason)
+
+    def test_unreadable_pin_at_the_head_only_fails_closed(self) -> None:
+        self.sync()
+        self.write(".factory/speckit.lock.json", "{not json\n")
+        self.commit()
+        exempt, reason = self.decide()
+        self.assertFalse(exempt)
+        self.assertIn(".factory/speckit.lock.json at the head", reason)
+
+    def test_unreadable_base_lock_fails_closed(self) -> None:
+        # R4-2 of #268: an unreadable base lock used to skip the downgrade check.
+        for text in ("{not json\n", json.dumps({"schema": 1, "core": {}}), json.dumps({"schema": 1, "core": {"tag": 1}})):
+            with self.subTest(text=text):
+                self.on_base(".factory/factory.lock", text)
+                self.sync()
+                exempt, reason = self.decide()
+                self.assertFalse(exempt)
+                self.assertIn(".factory/factory.lock at the merge base is not valid", reason)
+
+    def test_base_lock_with_a_null_tag_allows_the_first_sync(self) -> None:
+        # R1-1 of the #268 review: `tag: null` (a product made from an unreleased core) is a valid lock.
+        self.on_base(".factory/factory.lock", lock(None))
+        self.sync()
+        exempt, reason = self.decide()
+        self.assertTrue(exempt, reason)
+
+    def test_unreadable_lock_or_pin_prints_exempt_false(self) -> None:
+        self.on_base(".factory/factory.lock", "{not json\n")
+        self.sync()
+        result = self.run_helper()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines()[0], "exempt=false")
+
+    def test_speckit_base_replaced_by_a_link_is_not_exempt(self) -> None:
+        # R5-2 of #268: a sync pull request cannot swap a Spec Kit base directory (`.specify`,
+        # `.claude/skills/speckit-*`) for a link to a product-owned copy.
+        for base, target in ((".claude/skills/speckit-plan", "../../tools/speckit-plan"), (".specify", "tools/specify")):
+            with self.subTest(base=base):
+                self.on_base(f"{base}/templates/a.md", "a\n")
+                self.on_base(f"tools/{Path(base).name.lstrip('.')}/templates/a.md", "a\n")
+                self.git("rm", "-rq", base)
+                (self.root / base).parent.mkdir(parents=True, exist_ok=True)
+                (self.root / base).symlink_to(target)
+                self.sync()
+                exempt, reason = self.decide()
+                self.assertFalse(exempt)
+                self.assertIn(base, reason)
+
     def test_not_exempt_covers_what_check_skips(self) -> None:
         import ast
         root = HELPER.parents[2]

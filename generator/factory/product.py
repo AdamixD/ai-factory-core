@@ -408,6 +408,10 @@ class ProductSync:
             installed = Path(tmp) / "speckit"
             if not self.skip_speckit:
                 self.install_speckit(exp, installed)  # before anything is written
+                try:
+                    speckit.refuse_linked_parents(self.product, installed)
+                except ValueError as exc:
+                    raise Refused(str(exc)) from exc
             wanted = exp.hashes()
             manifest: dict[str, str] = {}
             for rel, new in wanted.items():

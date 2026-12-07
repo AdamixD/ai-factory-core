@@ -892,6 +892,125 @@ class SpecKit(ProductCase):
         self.assertTrue(link.is_symlink())
         self.assertEqual(link.read_text(encoding="utf-8"), "feature\n")
 
+    # --- #268 R5-1: the branches of same() and owned() for links ---
+
+    def test_same_for_links(self) -> None:
+        ours, theirs = self.work / "ours", self.work / "theirs"
+        for base in (ours, theirs):
+            base.mkdir()
+            (base / "file.md").write_text("x\n", encoding="utf-8")
+        (theirs / "link").symlink_to("file.md")
+        cases = {
+            "same target": ("file.md", None),
+            "different target": ("other.md", "differs"),
+            "escaping with ..": ("../theirs/file.md", "differs"),
+            "absolute": (str(theirs / "file.md"), "differs"),
+            "dangling": ("missing.md", "differs"),
+        }
+        for name, (target, expected) in cases.items():
+            with self.subTest(name):
+                link = ours / "link"
+                if link.is_symlink():
+                    link.unlink()
+                link.symlink_to(target)
+                self.assertEqual(speckit.same(link, theirs / "link"), expected)
+        self.assertEqual(speckit.same(ours / "link", theirs / "file.md"), "differs")  # Spec Kit installs a file
+        self.assertEqual(speckit.same(ours / "file.md", theirs / "link"), "differs")  # Spec Kit installs a link
+
+    def test_owned_records_links_without_following_them(self) -> None:
+        root = self.work / "tree"
+        (self.work / "outside").mkdir()
+        (self.work / "outside/secret.md").write_text("x\n", encoding="utf-8")
+        templates = root / ".specify/templates"
+        templates.mkdir(parents=True)
+        (templates / "dangling.md").symlink_to("missing.md")
+        (templates / "escaping.md").symlink_to("../../../outside/secret.md")
+        (templates / "absolute.md").symlink_to(self.work / "outside/secret.md")
+        (root / ".specify/scripts").symlink_to(self.work / "outside")
+        found = speckit.owned(root)
+        for rel in ("dangling.md", "escaping.md", "absolute.md"):
+            self.assertIn(f".specify/templates/{rel}", found)
+        self.assertIn(".specify/scripts", found)
+        self.assertNotIn(".specify/scripts/secret.md", found)
+
+    def test_product_links_that_differ_from_the_install_are_replaced(self) -> None:
+        self.assertEqual(self.sync_speckit()[0], 0)
+        rel = ".claude/skills/speckit-ai-factory-feature/SKILL.md"
+        link = self.product / rel
+        original = os.readlink(link)
+        outside = self.work / "outside.md"
+        outside.write_text("feature\n", encoding="utf-8")
+        self.pwrite("copy.md", "feature\n")
+        for target in ("../../../copy.md", os.path.relpath(outside, link.parent), str(outside), "missing.md"):
+            with self.subTest(target=target):
+                link.unlink()
+                link.symlink_to(target)
+                code, out = self.sync_speckit(check=True)
+                self.assertEqual(code, 1, out)
+                self.assertIn(f"  {rel}: differs", out)
+                code, out = self.sync_speckit()
+                self.assertEqual(code, 0, out)
+                self.assertEqual(os.readlink(link), original)
+                self.assertEqual(outside.read_text(encoding="utf-8"), "feature\n")
+
+    def test_product_link_where_speckit_installs_a_file_is_replaced(self) -> None:
+        self.assertEqual(self.sync_speckit()[0], 0)
+        target = self.product / ".specify/templates/spec-template.md"
+        self.pwrite("copy.md", target.read_text(encoding="utf-8"))
+        target.unlink()
+        target.symlink_to("../../copy.md")  # relative, same content
+        code, out = self.sync_speckit(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("  .specify/templates/spec-template.md: differs", out)
+        self.assertEqual(self.sync_speckit()[0], 0)
+        self.assertFalse(target.is_symlink())
+
+    # --- #268 R5-2 and R4-6: linked Spec Kit directories ---
+
+    def test_linked_skill_directory_is_not_followed(self) -> None:
+        self.assertEqual(self.sync_speckit()[0], 0)
+        skill = self.product / ".claude/skills/speckit-plan"
+        self.pwrite("tools/speckit-plan/SKILL.md", "plan\n")  # identical, product-owned
+        shutil.rmtree(skill)
+        skill.symlink_to("../../tools/speckit-plan")
+        code, out = self.sync_speckit(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("  .claude/skills/speckit-plan: not installed by Spec Kit", out)
+        self.assertIn("  .claude/skills/speckit-plan/SKILL.md: missing", out)
+        code, out = self.sync_speckit()
+        self.assertEqual(code, 2, out)
+        self.assertIn("Spec Kit directories are symbolic links: .claude/skills/speckit-plan", out)
+
+    def test_linked_specify_directory_is_not_followed(self) -> None:
+        self.assertEqual(self.sync_speckit()[0], 0)
+        shutil.move(str(self.product / ".specify"), str(self.work / "specify-elsewhere"))
+        (self.product / ".specify").symlink_to(self.work / "specify-elsewhere")
+        code, out = self.sync_speckit(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("  .specify: not installed by Spec Kit", out)
+
+    def test_sync_refuses_a_linked_parent_directory(self) -> None:
+        self.assertEqual(self.sync_speckit()[0], 0)
+        outside = self.work / "outside-templates"
+        outside.mkdir()
+        shutil.rmtree(self.product / ".specify/templates")
+        (self.product / ".specify/templates").symlink_to(outside)
+        before = self.manifest()
+        code, out = self.sync_speckit()
+        self.assertEqual(code, 2, out)
+        self.assertIn("Spec Kit directories are symbolic links: .specify/templates", out)
+        self.assertEqual(list(outside.iterdir()), [])  # nothing written outside the product
+        self.assertEqual(self.manifest(), before)
+        with self.assertRaisesRegex(ValueError, ".specify/templates"):
+            speckit.apply(self.product, self.product_install(), set())
+
+    def product_install(self) -> Path:
+        """A fake Spec Kit install in a fresh directory."""
+        into = self.work / "fresh-install"
+        into.mkdir()
+        self.runner(["uvx", "--from", "x", "specify", "init"], into)
+        return into
+
     def test_paths(self) -> None:
         self.assertTrue(speckit.is_speckit(".specify/templates/spec-template.md"))
         self.assertTrue(speckit.is_speckit(".claude/skills/speckit-plan/SKILL.md"))

@@ -34,8 +34,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 0   # the merge base's lock (read with git show, never checked out)
       # No lock or `tag: null` (made from an unreleased core): pass with a notice until the first
-      # sync – unless the merge base has a released lock, which a pull request cannot drop. The
-      # tag must be vX.Y.Z; the values are never echoed into a workflow command.
+      # sync – unless the merge base has a released lock, which a pull request cannot drop (an
+      # invalid lock at the merge base fails too). The tag must be vX.Y.Z; the values are never
+      # echoed into a workflow command.
       - name: Read the core release from .factory/factory.lock
         id: lock
         env:
@@ -54,10 +55,15 @@ jobs:
           fi
           if [ -z "$tag" ] && [ "$EVENT" = pull_request_target ]; then
             base="$(git -C product merge-base "origin/$BASE_REF" HEAD)"
-            if git -C product cat-file -e "$base:.factory/factory.lock" 2>/dev/null \
-              && [ -n "$(git -C product show "$base:.factory/factory.lock" | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["core"]["tag"] or "")' 2>/dev/null || true)" ]; then
-              echo "::error title=Core sync::the merge base has a released .factory/factory.lock; a pull request cannot remove it or its tag"
-              exit 1
+            if git -C product cat-file -e "$base:.factory/factory.lock" 2>/dev/null; then
+              if ! base_tag="$(git -C product show "$base:.factory/factory.lock" | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["core"]["tag"] or "")' 2>/dev/null)"; then
+                echo "::error title=Core sync::.factory/factory.lock at the merge base is not valid (schema 1)"
+                exit 1
+              fi
+              if [ -n "$base_tag" ]; then
+                echo "::error title=Core sync::the merge base has a released .factory/factory.lock; a pull request cannot remove it or its tag"
+                exit 1
+              fi
             fi
           fi
           if [ -z "$tag" ]; then

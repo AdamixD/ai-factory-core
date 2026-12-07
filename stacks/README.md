@@ -17,6 +17,12 @@ A package is `stacks/<name>/` with:
 | `sections/tech.md`, `sections/structure.md` | appended to the product's `docs/` files by init (or `factory_stack.py add`) |
 | `managed/` | files listed under `managed:`, copied by init until product sync owns them |
 
+Init and sync refuse a `stack.yaml` that breaks its shape (generator/factory/profile.py, ADR-0064):
+the package name (`<name>`) and `directory` match `[a-z][a-z0-9-]*`; each `managed:` entry is
+`{from: <core path>, to: <product path>}`, both relative POSIX paths without `..`, `\`, a leading
+`/` or an empty or `.` segment; and a `from` that exists must resolve inside core (a symlink out of
+core is refused).
+
 Rules:
 
 1. **Capabilities.** `provides:` lists what the package gives a product:

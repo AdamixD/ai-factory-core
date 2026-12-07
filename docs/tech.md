@@ -288,7 +288,10 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
 
 Stacks (ADR-0024, ADR-0047; contract in `stacks/README.md`): init refuses a stack with
 the old key `ui`, an unknown capability, `provides: [api]` outside directory `api` and
-two stacks providing `api` ("two packages provide `api`"), copies each selected stack's
+two stacks providing `api` ("two packages provide `api`"), a stack name or `directory` outside
+`[a-z][a-z0-9-]*`, a `managed:` `from` or `to` that is not a relative POSIX path (no `..`, `\`,
+leading `/`, or empty or `.` segment) and a managed source that resolves outside core (#268 R4-3),
+copies each selected stack's
 `managed:` files, and appends
 each stack's `sections/` to the common `docs/tech.md` and `docs/structure.md`. A stack
 with `catalogue:` (ADR-0031, ADR-0036) also gets its catalogue items in `src/components/ui/`,
@@ -347,8 +350,9 @@ Run from a core checkout at a release tag against a product clone (steps:
   difference), pushes with force-with-lease and creates or edits the pull request into
   `develop`: `Closes #<N>`, the Release link, the changed, adopted, removed and conflicting
   files, and for a product whose merge base has no exemption helper, the checks that may fail
-  once (`Spec artefacts`, `Review record`, and `Catalogue` when the product has it), which the
-  maintainer overrides once after a local `--check` (ADR-0064).
+  once (`Spec artefacts`, `Review record`, and `Catalogue` when the merge base has
+  `scripts/ci/check_catalogue_changes.py`), which the maintainer overrides once after a local
+  `--check` (ADR-0064; the line depends only on the helper, #268 R4-7).
 - **Output and exit codes**: one line per file `changed|adopted|removed|conflict <path>` and
   `[ok] product sync vX.Y.Z (N change(s), M conflict(s))` or `[FAIL] …`; `--check` prints
   `<path>: differs|mode differs|missing|not regenerated|conflict` (a symlinked managed file is a
@@ -356,6 +360,9 @@ Run from a core checkout at a release tag against a product clone (steps:
   ai-factory-core vX.Y.Z`. `0` done or no difference; `1` invalid sources, differences or
   conflicts (with `--pr` the pull request is still opened or edited); `2` refused: the Release
   guard, a dirty core or product tree, a missing `origin/develop`, a failed Spec Kit install, a
+  Spec Kit directory of the product that is a symbolic link (checked before anything is written;
+  `--check` follows no link and reports a linked `.specify` or `.claude/skills/speckit-*` as not
+  installed by Spec Kit, #268 R4-6, R5-2), a
   failed `git add`, commit or push, or a failed `gh` step; after any refusal the product is
   switched back to its original branch with nothing staged, and a pushed sync branch stays for
   the rerun; `64` usage.
@@ -371,7 +378,7 @@ Run from a core checkout at a release tag against a product clone (steps:
   and runs `uv run --no-project core/generator/factory_sync.py --root core --product product
   --check`. Token `contents: read`, no secret. Without a lock or with `tag: null` it passes with
   the notice "not synced yet" – unless the merge base has a released lock: a pull request that
-  removes it or nulls its tag fails. The workflow itself, `ci.yml`, `review.yml` and `scripts/ci/*` are
+  removes it or nulls its tag fails, and so does one over a merge-base lock that is not valid JSON (#268 R4-5). The workflow itself, `ci.yml`, `review.yml` and `scripts/ci/*` are
   manifest keys, so a sync pull request that weakens them fails `Core sync` (run from the base).
 - **Exemption** (ADR-0064): `scripts/ci/sync_exemption.py` (standard library, managed)
   decides that a pull request into `develop` is an exempt sync pull request: head
@@ -380,7 +387,9 @@ Run from a core checkout at a release tag against a product clone (steps:
   manifest, the lock or a Spec Kit path that `--check` compares (not a path with a `.cache`
   component, not `.specify/init-options.json` or `.specify/feature.json`, not a file the pin's
   `owned_files_excluded_from_drift` lists); the lock's tag is not older than the merge base
-  lock's; `AGENTS.md` keeps its text outside the block as at the merge base. `Spec artefacts`, `Review record` and `Catalogue` then
+  lock's; `AGENTS.md` keeps its text outside the block as at the merge base. A lock or pin that
+  exists at the head or the merge base but cannot be parsed refuses the exemption (fail closed,
+  #268 R4-2). `Spec artefacts`, `Review record` and `Catalogue` then
   pass as skipped and `Review summary` writes one line; `Commit messages` and every other check
   run, and the exemption is safe only with `Core sync`. Product CI copies the merge base's
   `sync_exemption.py` next to each of these checks; without one (the first sync of an older
@@ -647,6 +656,21 @@ bash cannot import it and product CI runs the last two from the merge base. The 
 `develop` with the subject `<title> (#<pr>)`. Merge commits are skipped (the train's
 branch update creates them). A tool such as npm commitlint was not adopted: one
 regular expression does not justify Node in core.
+
+`scripts/ci/process_rules.py` (standard library, managed) is also the one answer to "a pull
+request of issue N into `develop` is merged (or open)" for the merge train and the router
+(ADR-0065; #275 R3-1, R3-2): `develop_pull_request(issue, state="merged", repo=None,
+timeout=20)` and the command `process_rules.py develop-pr --issue <N> [--state merged|open]
+[--repo OWNER/NAME]` run `gh pr list --base develop --state <state>` (at most 200 pull requests,
+20 s timeout, the current repository without `--repo`) and print `<number>\t<head branch>` of the
+first pull request whose head is a work branch of issue N (any type and slug). Exit `0` found,
+`1` none, `2` a usage error or a `gh` problem (missing, failing, timed out or unexpected output;
+named on stderr). `merge-pr.sh --hotfix` runs the command with `--repo "$repo"`; the router asks
+for `merged` (then `branch.target` is `main`) and else for `open`: an open pull request makes
+step `hotfix-develop` name `af-merge` on it, and a `gh` error is named in the step's `why`.
+Importing the module has side effects: it sets `sys.dont_write_bytecode`, puts its directory on
+`sys.path` and imports `sync_exemption` when that file is present; it reads no file and calls no
+program.
 
 CI `Issue type` (pull requests only, `issues: read`; core and, managed, products) runs
 `scripts/ci/check_issue_type.py --head-branch <head> --repo <owner/name>`: it reads the
