@@ -10,6 +10,12 @@ export type PageSize = (typeof PAGE_SIZES)[number];
 export const DEFAULT_PAGE_SIZE: PageSize = 25;
 /** Above this many rows a table uses server mode (UX standard UX-TABLE-05). */
 export const CLIENT_MODE_LIMIT = 1_000;
+/**
+ * The most rows of a short table (`mode: "short"`): a short list of one parent record shown
+ * whole, without paging (UX standard UX-TABLE-02). Above it a short table reports an error in
+ * development and still shows every row; a longer list uses client or server mode.
+ */
+export const SHORT_MODE_LIMIT = 25;
 /** The longest search text the URL keeps; the search field stops there. */
 export const SEARCH_MAX_LENGTH = 200;
 
