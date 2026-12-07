@@ -42,6 +42,25 @@ Opening it needs the maintainer's approval like any pull request. Merge it with
 `af-merge --release` (`scripts/merge-pr.sh <pr> --release`); its last line names the next
 step.
 
+### `main` ahead of `develop` (the back-merge, #290, ADR-0066)
+After every release `main` holds its release merge commit, which `develop` never gets
+(pull requests into `develop` are squashed), so the next release pull request shows
+`develop` behind `main`. The train never updates `develop` with `main`: only a merged pull
+request moves `develop` (GR-GIT-004). With `--release` it merges `main` and `develop`
+locally (`git merge-tree`) and:
+- the result is `develop`'s tree (main's extra commits are release merges, or hotfixes
+  already in `develop`, ADR-0065): it logs `merging without an update` and merges the
+  release pull request as it is;
+- `main` adds content (a hotfix whose change on `develop` differs, a merge conflict): it
+  refuses (exit 1) and merges nothing. Back-merge through a pull request: an issue of type
+  Bug, a branch `fix/<N>-back-merge-main` from `develop`, `git merge origin/main` on it
+  (resolve conflicts in favour of what `main` runs), `af-code-review`, `af-pr`, `af-merge`
+  (squash into `develop`). Then rerun `af-merge --release`.
+
+Never run `gh pr update-branch` or the "Update branch" button on the release pull request:
+both push a merge commit straight to `develop`, and `Through a pull request` then fails on
+`develop`, which stops the train for every pull request (v0.2.0, #290).
+
 ## 3. Tag and Release (one yes)
 `af-merge` asks once. On the maintainer's yes, from the same clone:
 ```bash
