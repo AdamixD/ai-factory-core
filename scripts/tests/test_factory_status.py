@@ -186,7 +186,8 @@ class Base(unittest.TestCase):
     def gh_stub(self, pr: dict | None = None, prs: int = 0, issues: int = 0, fail: str | None = None,
                 head_error: str | None = None, raw: str | None = None, bugs: int = 0, deferred: int = 0,
                 view: dict | None = None, untyped: bool = False, view_error: str | None = None,
-                merged: list[dict] | None = None) -> str:
+                merged: list[dict] | None = None, open_develop: list[dict] | None = None,
+                base_error: str | None = None) -> str:
         """A `gh` on PATH that answers the calls of the script; returns PATH.
 
         Of `issues`, the first `bugs` are Bugs and the next `deferred` are Tasks titled
@@ -197,7 +198,8 @@ class Base(unittest.TestCase):
                   for n in range(1, issues + 1)]
         data = {"pr": pr, "prs": [{"number": n} for n in range(1, prs + 1)],
                 "issues": listed, "fail": fail, "head_error": head_error, "raw": raw, "view": view,
-                "untyped": untyped, "view_error": view_error, "merged": merged or []}
+                "untyped": untyped, "view_error": view_error, "merged": merged or [],
+                "open_develop": open_develop or [], "base_error": base_error}
         (self.bin / "data.json").write_text(json.dumps(data), encoding="utf-8")
         stub = self.bin / "gh"
         stub.write_text(
@@ -217,7 +219,10 @@ class Base(unittest.TestCase):
             "    match = pr is not None and (wanted == 'all' or pr['state'].lower() == wanted)\n"
             "    print(json.dumps([pr] if match else []))\n"
             "elif args[:2] == ['pr', 'list'] and '--base' in args:\n"
-            "    print(json.dumps(data['merged']))\n"
+            "    if data.get('base_error'):\n"
+            "        print(data['base_error'], file=sys.stderr); sys.exit(1)\n"
+            "    wanted = args[args.index('--state') + 1]\n"
+            "    print(json.dumps(data['merged'] if wanted == 'merged' else data['open_develop']))\n"
             "elif args[:2] == ['pr', 'list']:\n"
             "    print(json.dumps(data['prs']))\n"
             "elif args[:2] == ['issue', 'list']:\n"
@@ -1000,6 +1005,21 @@ class Hotfix(Base):
         self.assertEqual((state["branch"]["target"], state["step"]), ("main", "hotfix-main"))
         self.assertEqual(self.runs(state), ["af-pr", "af-merge"])
         self.assertIn("--hotfix", state["next"][1]["why"])
+
+    def test_open_develop_pull_request_is_named(self) -> None:
+        """R1-2: fix/<N>-<slug> already has an open pull request into develop: merge it, do not create the branch."""
+        self.reviewed()
+        state = self.state(offline=False, path=self.gh_stub(open_develop=[{"number": 40, "headRefName": "fix/10-x"},
+                                                                         {"number": 41, "headRefName": "fix/9-crash"}]))
+        self.assertEqual((state["branch"]["target"], state["step"], self.runs(state)), ("develop", "hotfix-develop", ["af-merge"]))
+        self.assertIn("#41 (fix/9-crash)", state["next"][0]["why"])
+
+    def test_gh_failure_is_named_in_the_step(self) -> None:
+        """R1-8: GitHub cannot say whether the develop pull request is merged: the step says why."""
+        self.reviewed()
+        state = self.state(offline=False, path=self.gh_stub(base_error="gh: Server Error (HTTP 502)"))
+        self.assertEqual((state["branch"]["target"], state["step"]), ("develop", "hotfix-develop"))
+        self.assertIn("HTTP 502", state["next"][0]["why"])
 
     def test_open_pull_request_into_main_is_merged_with_hotfix(self) -> None:
         self.reviewed()

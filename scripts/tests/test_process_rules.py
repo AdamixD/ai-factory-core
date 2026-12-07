@@ -115,6 +115,35 @@ class SkipReason(unittest.TestCase):
             self.assertIsNone(rules.skip_reason("b", "h", "develop", "sync/57-core-v0.2.0"))
 
 
+class DevelopPullRequest(unittest.TestCase):
+    """The one rule of "a pull request of issue N into develop" (merge train --hotfix and the router, ADR-0065)."""
+
+    def run_cli(self, out: str, code: int = 0, *args: str) -> subprocess.CompletedProcess[str]:
+        with tempfile.TemporaryDirectory() as temp:
+            stub = Path(temp) / "gh"
+            stub.write_text(f"#!{sys.executable}\nimport sys\nsys.stdout.write({out!r})\n"
+                            f"sys.stderr.write('gh: Server Error (HTTP 502)' if {code} else '')\nsys.exit({code})\n",
+                            encoding="utf-8")
+            stub.chmod(0o755)
+            env = {**os.environ, "PATH": f"{temp}{os.pathsep}{os.environ['PATH']}", "PYTHONDONTWRITEBYTECODE": "1"}
+            return subprocess.run([sys.executable, str(CI / "process_rules.py"), "develop-pr", *args], env=env,
+                                  capture_output=True, text=True)
+
+    def test_found_by_issue_whatever_the_head(self) -> None:
+        listed = '[{"number": 40, "headRefName": "fix/10-crash"}, {"number": 41, "headRefName": "feat/9-other"}]'
+        done = self.run_cli(listed, 0, "--issue", "9", "--repo", "o/r")
+        self.assertEqual((done.returncode, done.stdout), (0, "41\tfeat/9-other\n"))
+
+    def test_none(self) -> None:
+        self.assertEqual(self.run_cli('[{"number": 40, "headRefName": "hotfix/9"}]', 0, "--issue", "9").returncode, 1)
+
+    def test_gh_error_and_bad_output(self) -> None:
+        done = self.run_cli("", 1, "--issue", "9")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("HTTP 502", done.stderr)
+        self.assertEqual(self.run_cli("not json", 0, "--issue", "9").returncode, 2)
+
+
 class PinnedCopies(unittest.TestCase):
     """The copies that stay outside the module (spec 203 FR-003, FR-004)."""
 

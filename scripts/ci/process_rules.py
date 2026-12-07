@@ -17,12 +17,23 @@ Three copies stay outside this module, each pinned to it by scripts/tests/test_p
 `check_catalogue_changes.py` and `sync_exemption.py` (product CI runs them as they are at the
 merge base) and the type list of `create-feature-branch.sh` (bash).
 
-Standard library only, no side effects at import. Products receive it as a managed copy next to
-the checks in scripts/ci/.
+`develop_pull_request` (and its command line, below) is the one answer to "a pull request of
+issue N into develop is merged (or open)": the merge train's `--hotfix` and the router use it
+(core ADR-0065).
+
+Standard library only. Importing it only sets `sys.dont_write_bytecode`, puts this directory on
+`sys.path` and imports `sync_exemption` when present; it reads nothing and calls no program.
+Products receive it as a managed copy next to the checks in scripts/ci/.
+
+Usage: process_rules.py develop-pr --issue N [--state merged|open] [--repo OWNER/NAME]
+  stdout: `<number>\t<head branch>` of the first such pull request
+Exit code 0 = found, 1 = none, 2 = usage error or a gh problem (named on stderr).
 """
 
 from __future__ import annotations
 
+import argparse
+import json
 import re
 import subprocess
 import sys
@@ -92,3 +103,59 @@ def skip_reason(base: str, head: str, target: str | None, head_branch: str) -> s
     if sync_exemption and sync_exemption.exemption(base, head, head_branch)[0]:
         return SYNC_REASON
     return None
+
+
+GH_TIMEOUT = 20
+
+
+def develop_pull_request(issue: int, state: str = "merged", repo: str | None = None,
+                         timeout: float = GH_TIMEOUT) -> tuple[int, str] | None:
+    """(number, head) of the first pull request into develop, in `state`, whose head is a work branch
+    of `issue` (any type and slug: normally fix/<N>-<slug> of a hotfix, ADR-0065), or None.
+
+    Raises RuntimeError naming the problem when gh is missing, fails, times out or answers
+    something unexpected."""
+    args = ["gh", "pr", "list", "--base", INTEGRATION, "--state", state, "--json", "number,headRefName", "--limit", "200"]
+    if repo:
+        args += ["--repo", repo]
+    try:
+        done = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+    except FileNotFoundError:
+        raise RuntimeError("gh (GitHub CLI) is not installed") from None
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"gh did not answer within {timeout:g} s") from None
+    if done.returncode != 0:
+        detail = next((line.strip() for line in done.stderr.splitlines() if line.strip()), "")
+        raise RuntimeError(f"gh pr list --base {INTEGRATION} --state {state} failed: {detail or f'exit {done.returncode}'}")
+    try:
+        listed = json.loads(done.stdout or "[]")
+        for pr in listed:
+            parsed = parse_branch(pr.get("headRefName"))
+            if parsed and parsed[1] == issue:
+                return int(pr["number"]), pr["headRefName"]
+    except (json.JSONDecodeError, AttributeError, KeyError, TypeError, ValueError) as error:
+        raise RuntimeError(f"unexpected gh output: {error}") from None
+    return None
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="process rules: a pull request of an issue into develop")
+    sub = parser.add_subparsers(dest="command", required=True)
+    develop = sub.add_parser("develop-pr", help="the first pull request into develop of an issue")
+    develop.add_argument("--issue", type=int, required=True)
+    develop.add_argument("--state", choices=("merged", "open"), default="merged")
+    develop.add_argument("--repo", default=None, help="OWNER/NAME (default: the current repository)")
+    args = parser.parse_args(argv)
+    try:
+        found = develop_pull_request(args.issue, args.state, args.repo)
+    except RuntimeError as error:
+        print(f"process_rules: {error}", file=sys.stderr)
+        return 2
+    if found is None:
+        return 1
+    print(f"{found[0]}\t{found[1]}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

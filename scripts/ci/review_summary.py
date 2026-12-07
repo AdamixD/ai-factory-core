@@ -171,7 +171,8 @@ SYNC_LINE = "Sync pull request from core: review not required (ADR-0064)."
 def render(base: str, head: str, gate: str, repo: str, server: str, body: str | None,
            target: str | None = None, head_branch: str = "") -> str:
     if target == RELEASE:
-        line = HOTFIX_LINE if head_branch.startswith("hotfix/") else RELEASE_LINE
+        parsed = process_rules.parse_branch(head_branch)
+        line = HOTFIX_LINE if parsed and parsed[0] == "hotfix" else RELEASE_LINE
         return "\n".join([MARKER, TITLE, "", line, "", FOOTER, ""])
     if process_rules.skip_reason(base, head, target or process_rules.INTEGRATION, head_branch) == process_rules.SYNC_REASON:
         return "\n".join([MARKER, TITLE, "", SYNC_LINE, "", FOOTER, ""])

@@ -201,21 +201,15 @@ else
 fi
 if [ "$hotfix" -eq 1 ]; then
   # ADR-0006, ADR-0065: the change reaches develop first, through fix/<N>-<slug> (any head of issue N
-  # counts; the branch rule is scripts/ci/process_rules.py's).
-  merged="$(gh pr list --repo "$repo" --base develop --state merged --json number,headRefName --limit 200 \
-    --jq '.[] | "\(.number)\t\(.headRefName)"')" || die 1 "cannot list the merged pull requests into develop"
-  develop_pr="$(printf '%s\n' "$merged" | python3 -B -c '
-import sys
-sys.path.insert(0, sys.argv[1])
-import process_rules
-for line in sys.stdin:
-    number, _, name = line.rstrip("\n").partition("\t")
-    parsed = process_rules.parse_branch(name)
-    if parsed and parsed[1] == int(sys.argv[2]):
-        print(f"#{number} ({name})")
-        break
-' "$(cd "$(dirname "$0")" && pwd)/ci" "$issue")" || die 1 "cannot read the merged pull requests into develop"
-  [ -n "$develop_pr" ] || die 1 "no merged pull request into develop for issue #$issue: merge fix/$issue-<slug> into develop first (ADR-0006, ADR-0065)"
+  # counts); the rule is scripts/ci/process_rules.py's, which the router shares.
+  rc=0
+  found="$(python3 -B "$(cd "$(dirname "$0")" && pwd)/ci/process_rules.py" develop-pr --repo "$repo" --issue "$issue")" || rc=$?
+  case "$rc" in
+    0) ;;
+    1) die 1 "no merged pull request into develop for issue #$issue: merge fix/$issue-<slug> into develop first (ADR-0006, ADR-0065)" ;;
+    *) die 1 "cannot read the merged pull requests into develop (see the error above)" ;;
+  esac
+  develop_pr="#${found%%$'\t'*} (${found#*$'\t'})"
   log "hotfix: issue #$issue reached develop in $develop_pr"
   # The hotfix branch never takes develop: a commit of develop that main lacks must not reach main.
   git fetch -q "$remote" "+refs/heads/main:refs/remotes/$remote/main" "+refs/heads/develop:refs/remotes/$remote/develop" \

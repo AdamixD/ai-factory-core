@@ -50,7 +50,7 @@ the changed paths do (core ADR-0019).
 | `analyze-implement` | no task checked | `speckit-analyze`, `speckit-implement` |
 | `implement` | a task open | `speckit-implement` |
 | `review` | no round covers HEAD, or it has open P0/P1 | `af-code-review` |
-| `hotfix-develop` | `hotfix/`, review passes, `branch.target` `develop`, no open pull request | `git switch -c fix/<N>-<slug> && git merge origin/develop`, then `af-pr` on `fix/<N>-<slug>` (the hotfix branch never takes `develop`, core ADR-0065) |
+| `hotfix-develop` | `hotfix/`, review passes, `branch.target` `develop`, no open pull request | `git switch -c fix/<N>-<slug> && git merge origin/develop`, then `af-pr` on `fix/<N>-<slug>` (the hotfix branch never takes `develop`, core ADR-0065); when a pull request of issue N into `develop` is open, `af-merge` on it; when GitHub cannot answer, the `why` names the error |
 | `hotfix-main` | `hotfix/`, review passes, `branch.target` `main`, no open pull request | `af-pr` (into `main`, title `fix: #N …`), then `af-merge` with `--hotfix` |
 | `pr` | no open pull request (or GitHub unavailable) | `af-pr` |
 | `merge` | open, checks `success` | `af-merge` (`--hotfix` for a `hotfix/` branch) |

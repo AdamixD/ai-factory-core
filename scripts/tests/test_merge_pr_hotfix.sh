@@ -29,11 +29,14 @@ case "$args" in
   "pr view"*"--json headRefOid"*) echo "1111111111111111111111111111111111111111" ;;
   "pr view"*) printf 'OPEN\tfalse\t%s\t%s\tfalse\t%s\n' "$FAKE_BASE" "$FAKE_HEAD" "$FAKE_TITLE" ;;
   "pr list"*"--base develop"*"--state merged"*)
+    [ "${FAKE_LIST_FAILS:-0}" = 1 ] && { echo "gh: Server Error (HTTP 502)" >&2; exit 1; }
     IFS=';' read -ra prs <<< "${FAKE_PRS:-}"
+    out="" sep=""
     for entry in ${prs[@]+"${prs[@]}"}; do
       read -r number state name <<< "$entry"
-      [ "$state" = merged ] && printf '%s\t%s\n' "$number" "$name"
+      [ "$state" = merged ] && { out="$out$sep{\"number\": $number, \"headRefName\": \"$name\"}"; sep=", "; }
     done
+    echo "[$out]"
     exit 0 ;;
   "api repos/example/repo/contents/"*) echo "fake gh: Core sync is not read for a pull request into main" >&2; exit 1 ;;
   "api repos/example/repo/commits/"*"/check-runs"*) printf 'completed\tsuccess\tci\n' ;;
@@ -103,6 +106,8 @@ run_train 1 "only an open pull request into develop: refused" FAKE_PRS="41 open 
 run_train 1 "only a closed pull request into develop: refused" FAKE_PRS="41 closed fix/9-crash" -- --hotfix
 run_train 1 "a merged pull request of another issue: refused" FAKE_PRS="41 merged fix/10-crash;42 merged fix/90-crash" -- --hotfix
 
+run_train 1 "the merged pull requests cannot be read: refused" FAKE_LIST_FAILS=1 -- --hotfix
+says "the refusal names the gh error" "HTTP 502"
 run_train 1 "a head that is not hotfix/<N>-<slug>: refused" FAKE_HEAD=fix/9-crash -- --hotfix
 run_train 1 "a base that is not main: refused" FAKE_BASE=develop -- --hotfix
 run_train 1 "a title that is not fix: refused" FAKE_TITLE="feat: #9 stop the crash" -- --hotfix

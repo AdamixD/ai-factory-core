@@ -68,7 +68,9 @@ scripts/tests/test_process_rules.py            new
 scripts/tests/test_check_issue_type.py         new
 scripts/tests/test_merge_pr_hotfix.sh          new
 scripts/tests/test_factory_status.py, test_review_summary.py, test_check_catalogue_changes.py,
-test_check_commits.sh, test_create_feature_branch.sh, test_sync_exemption.py   extended
+test_check_commits.sh, test_check_review_record.py, test_check_spec_artifacts.sh   extended
+(the drift tests of create-feature-branch.sh and sync_exemption.py are in test_process_rules.py)
+dashboard/src/domain/dashboard.ts             specKitPosition maps hotfix-develop and hotfix-main
 ```
 
 ## Design
@@ -169,7 +171,12 @@ check_issue_type.py --head-branch NAME [--repo OWNER/NAME]
   come from the hotfix branch; the merge of `develop` after the last round needs no new round
   (merge commits are exempt, ADR-0041), so `covers_head` holds.
 - `references/status.md`: `target`, `pull_request.base`, steps `hotfix-develop` and
-  `hotfix-main`. `references/paths.md` row hotfix: the route of D5.
+  `hotfix-main`.
+- The dashboard (ADR-0062) places `hotfix-develop` and `hotfix-main` at the Spec Kit step
+  Merge, like `pr` (review round 1, R1-1). It does not show `branch.target` or
+  `pull_request.base`: the "My branch" page already shows the step and its `next` entries,
+  which name the target branch and the pull request; a new field there would change the page's
+  visual baselines for a fact the next step already states. `references/paths.md` row hotfix: the route of D5.
 
 ### D5. Merge train `--hotfix`
 

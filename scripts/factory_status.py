@@ -160,6 +160,8 @@ class BranchContext:
         self.problems: list[str] = []
         self.missing: str | None = None  # why the base cannot be used, when it cannot
         self.fetch: str | None = None  # the command that makes it usable
+        self.develop_pr: tuple[int, str] | None = None  # a hotfix's open pull request into develop
+        self.develop_error: str | None = None  # why GitHub could not say whether it reached develop
 
 
 def read_branch() -> tuple[dict, BranchContext]:
@@ -328,21 +330,19 @@ def read_github(branch: dict, offline: bool) -> dict:
     return github
 
 
-def reached_develop(issue: int, offline: bool) -> bool:
-    """Whether a pull request of the issue was merged into develop: the hotfix's first pull request
-    (ADR-0006, ADR-0065; the merge train's rule for --hotfix). False offline or on any gh problem."""
+def read_hotfix(branch: dict, context: "BranchContext", offline: bool) -> None:
+    """The hotfix's pull request into develop (ADR-0006, ADR-0065), by the merge train's rule
+    (`process_rules.develop_pull_request`): merged → `branch.target` is main; open → the step names
+    it; a gh problem → the step says so. Nothing offline."""
     if offline:
-        return False
+        return
     try:
-        listed = subprocess.run(["gh", "pr", "list", "--base", process_rules.INTEGRATION, "--state", "merged",
-                                 "--json", "number,headRefName", "--limit", "200"],
-                                capture_output=True, text=True, timeout=GH_TIMEOUT)
-        if listed.returncode != 0:
-            return False
-        return any((process_rules.parse_branch(pr.get("headRefName")) or (None, None))[1] == issue
-                   for pr in json.loads(listed.stdout or "[]"))
-    except (FileNotFoundError, subprocess.TimeoutExpired, json.JSONDecodeError, AttributeError, TypeError):
-        return False
+        if process_rules.develop_pull_request(branch["issue"], "merged", timeout=GH_TIMEOUT):
+            branch["target"] = process_rules.PRODUCTION  # the second pull request
+            return
+        context.develop_pr = process_rules.develop_pull_request(branch["issue"], "open", timeout=GH_TIMEOUT)
+    except RuntimeError as error:
+        context.develop_error = str(error)
 
 
 def type_name(issue: dict) -> str | None:
@@ -474,7 +474,7 @@ def compute_step(state: dict, context: BranchContext) -> tuple[str, list[dict]]:
     if review["blocking"]:
         return "review", [step("af-code-review", f"fix {', '.join(review['blocking'])}, then review the new HEAD")]
     if branch["type"] == "hotfix" and (not pull or pull["state"] == "closed"):
-        return hotfix_step(branch, review)
+        return hotfix_step(branch, review, context)
     if not pull or pull["state"] == "closed":
         return "pr", [step("af-pr", f"review round {review['round']} covers HEAD with no open P0/P1")]
     if pull["checks"] == "success":
@@ -486,7 +486,7 @@ def compute_step(state: dict, context: BranchContext) -> tuple[str, list[dict]]:
     return "ci", [step(f"gh pr checks {pull['number']} --watch", f"{why}; ask again when they finish")]
 
 
-def hotfix_step(branch: dict, review: dict) -> tuple[str, list[dict]]:
+def hotfix_step(branch: dict, review: dict, context: BranchContext) -> tuple[str, list[dict]]:
     """A reviewed hotfix without an open pull request: develop first through fix/<N>-<slug>, then
     main through the merge train's --hotfix (ADR-0006, ADR-0065)."""
     if branch["target"] == process_rules.PRODUCTION:
@@ -495,10 +495,17 @@ def hotfix_step(branch: dict, review: dict) -> tuple[str, list[dict]]:
                           f"(title fix: #{branch['issue']} …, Refs #{branch['issue']})"),
             step("af-merge", "then merge it with --hotfix when its checks pass (ADR-0065)")]
     fix = "fix/" + branch["name"].split("/", 1)[1]
+    if context.develop_pr:
+        number, head = context.develop_pr
+        return "hotfix-develop", [step("af-merge", f"the hotfix's pull request #{number} ({head}) into develop is open: "
+                                                   "merge it through the train first; then the hotfix branch goes into "
+                                                   "main (ADR-0065)")]
+    unknown = (f" (GitHub could not say whether a pull request of issue #{branch['issue']} reached develop: "
+               f"{context.develop_error})") if context.develop_error else ""
     return "hotfix-develop", [
         step(f"git switch -c {fix} && git merge origin/{process_rules.INTEGRATION}",
              f"review round {review['round']} covers HEAD: the hotfix's pull request into develop comes from {fix} "
-             "(the hotfix plus a merge of develop); the hotfix branch never takes develop (ADR-0065)"),
+             f"(the hotfix plus a merge of develop); the hotfix branch never takes develop (ADR-0065){unknown}"),
         step("af-pr", f"on {fix}: the pull request into develop (title fix: #{branch['issue']} …, Closes #{branch['issue']})")]
 
 
@@ -567,8 +574,8 @@ def collect(offline: bool, github: Callable[[dict, bool], dict] | None = None) -
     profile = read_profile()
     stage, roadmap, items = read_roadmap(profile)
     branch, context = read_branch()
-    if branch["type"] == "hotfix" and reached_develop(branch["issue"], offline):
-        branch["target"] = process_rules.PRODUCTION  # the second pull request (ADR-0065)
+    if branch["type"] == "hotfix":
+        read_hotfix(branch, context, offline)
     state = {
         "branch": branch,
         "feature": read_feature(branch, context),
