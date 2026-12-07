@@ -13,8 +13,8 @@ A package is `stacks/<name>/` with:
 | Part | Content |
 |---|---|
 | `stack.yaml` | `schema: 1`, `directory` (one path segment), `provides`, `file-classes`, `managed`, `smoke`; optional `dev-port`, and `catalogue` for a UI |
-| `template/` | copied once to `<directory>/` by init |
-| `sections/tech.md`, `sections/structure.md` | appended to the product's `docs/` files by init |
+| `template/` | copied once to `<directory>/` by init, or by `factory_stack.py add` for a stack added later |
+| `sections/tech.md`, `sections/structure.md` | appended to the product's `docs/` files by init (or `factory_stack.py add`) |
 | `managed/` | files listed under `managed:`, copied by init until product sync owns them |
 
 Rules:
