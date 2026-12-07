@@ -99,6 +99,21 @@ release have the helper, the workflow and the lock from the start.
 from an untagged core), passes with the notice "not synced yet" until the first sync. It
 always checks against `AdamixD/ai-factory-core`; the lock's `repository` is not used by CI.
 
+## Adding a stack after a sync
+A product grows by a stack package (e.g. `[react]` → `[react, fastapi]`, ADR-0047 rule 7) in
+its own feature branch, from a core checkout at the tag its `.factory/factory.lock` names
+(sync to the latest release first, step 1, and merge that):
+```bash
+git -C <core> checkout vX.Y.Z   # the lock's tag
+uv run <core>/generator/factory_stack.py add fastapi --root <core> --product <product>
+```
+It refuses, writing nothing, when the lock names another tag ("sync it to vX.Y.Z first"),
+the product differs from its lock, or a file it would write exists. Nothing is committed:
+review the working tree and commit it in the feature's pull request, which is checked like
+any `feat/` change (not a sync pull request). After a failure that names written files,
+`git checkout -- . && git clean -fd` restores the product. Details: `docs/tech.md`
+("Adding a stack to a product").
+
 ## For US-25
 The sync GitHub App of US-25 needs `issues: write` besides `contents: write` and
 `pull_requests: write`, because each sync creates or reuses the product's sync issue

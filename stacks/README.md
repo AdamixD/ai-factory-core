@@ -89,3 +89,8 @@ or the stage skills. Interchangeability is proven only once a second backend exi
 2. Add `sections/`, `template/` and, for a backend, the proofs of the table in `smoke:`.
 3. Run `uv run generator/factory_sync.py --check`, the generator tests and the template
    smoke (`AGENTS.md`, "Checks").
+
+A product made by init gets a package later with `uv run generator/factory_stack.py add
+<stack> --root <core> --product <dir>` (ADR-0047 rule 7, `docs/tech.md` "Adding a stack to a
+product"): the template, sections and newly enabled glue once, then product sync. The result
+equals init with the package appended to `stacks:`, so a package needs nothing extra for it.

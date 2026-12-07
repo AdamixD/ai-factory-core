@@ -391,6 +391,38 @@ Run from a core checkout at a release tag against a product clone (steps:
   implemented only after it. Tests: `generator/tests/test_product_sync.py`,
   `scripts/tests/test_sync_exemption.py`, `scripts/tests/test_core_sync_job.py`.
 
+## Adding a stack to a product (FR-41, ADR-0047 rule 7)
+```text
+uv run generator/factory_stack.py add <stack> --root <core> --product <dir> [--unreleased] [--skip-speckit]
+```
+Run from a core checkout at the release tag the product's `.factory/factory.lock` names
+(`docs/runbooks/product-sync.md`, "Adding a stack after a sync"). Code:
+`generator/factory/stack.py`; product sync (`factory_sync.py`) does not change.
+
+- **What it writes** (spec 194 FR-003, FR-004): the one-time files init writes for the stack
+  and a product with the old stacks lacks – its `template/` in its directory, its sections
+  appended to `docs/tech.md` and `docs/structure.md` under `## Stack <name> (`<directory>/`)`
+  (`section_text()`, the format of init) and the files of every glue entry the new stacks
+  newly enable, filled as init fills them (for `[ui, api]`: `compose.yaml`, `.env.example`,
+  `docs/runbooks/local-development.md`); then it rewrites the one-line `stacks: [..]` of the
+  profile (comments and other keys kept) and runs product sync's apply in-process, which
+  writes the managed files, the catalogue, the Spec Kit pin and layers, the generated files,
+  the `AGENTS.md` block, the manifest and the lock (core repository, tag, commit). Nothing is
+  committed: the product's own feature pull request carries the change (not exempt under
+  ADR-0064). Init `[a]` + add `b` gives the files of init `[a, b]` (`test_add_stack.py`).
+- **Refusals** (FR-002; exit 2, nothing written): profile not `kind: product`; the stack
+  unknown, `common` or already listed; the new list fails init's validation (a second `api`,
+  a directory clash); the stack's directory or a newly enabled glue file exists (ADR-0013);
+  `docs/tech.md` or `docs/structure.md` missing; `stacks:` not a one-line flow list; the
+  Release guard of product sync; the lock not naming the checkout's tag ("sync it to vX.Y.Z
+  first"); any difference product sync's `--check` reports. `--unreleased` skips the guard and
+  the tag comparison and records `tag: null` (fixtures, core tests).
+- **Output and exit codes**: `added <path>`, `appended docs/<doc>`, `changed
+  .factory/factory.yaml`, product sync's report, then `[ok] stack <name> added from
+  ai-factory-core vX.Y.Z` or `[FAIL] …`. `0` added; `1` invalid sources or conflicts in the
+  sync step; `2` refused, or a failure after the first write (it names the written files:
+  restore the working tree with git); `64` usage.
+
 ## Invariant vectors (FR-29, ADR-0016, ADR-0047, ADR-0051)
 A product's business rules travel from the prototype to the backend as data: one file per
 invariant, `tests/vectors/<invariant>.json` (`invariant`, `rules` citing `BR-NN` or
