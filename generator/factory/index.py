@@ -5,7 +5,7 @@ reads `policies/` directly). Per policy that reaches the product: its source and
 it applies and its artefacts (the files beside `POLICY.md`, copied to
 `.factory/policies/<domain>/`); per rule that applies (`Profile.policies`): ID, level, sentence,
 rationale and the checks that cite the ID. Checks come from the core layers the product receives
-– CI steps of the managed workflows and tests of the templates of the common layer and the
+– CI steps of the managed workflows, managed test files and tests of the templates of the common layer and the
 selected stacks – found with the evidence rules of CI `MUST coverage` (`evidence.py`) and listed
 at their product paths. The index depends on core's files and the profile only – the template
 tests are the files init copies, whatever their git state – never on the product's own code.
@@ -56,6 +56,10 @@ def layer_checks(core: Path, profile: Profile, errors: list[str]) -> list[Check]
             if entry.target.startswith(WORKFLOWS) and (core / entry.source).is_file():
                 problems: list[str] = []  # reported at the product path; shown at core's
                 checks += workflow_checks(name, core / entry.source, entry.target, problems)
+                found += [e.replace(entry.target, entry.source, 1) for e in problems]
+            elif is_test_file(Path(entry.target).name) and (core / entry.source).is_file():
+                problems = []  # a managed test file (spec 303): evidence at its product path
+                checks += test_file_checks(name, core / entry.source, entry.target, problems)
                 found += [e.replace(entry.target, entry.source, 1) for e in problems]
         template = STACKS / name / "template"
         prefix = "" if common else f"{spec['directory']}/"

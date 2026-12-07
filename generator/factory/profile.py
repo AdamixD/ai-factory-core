@@ -24,6 +24,7 @@ PROFILE = Path(".factory/factory.yaml")
 STACKS = Path("stacks")
 COMMON = "common"
 DIRECTORY = re.compile(r"[a-z][a-z0-9-]*")
+SHA256 = re.compile(r"[0-9a-f]{64}")
 API = "api"  # a backend: directory `api`, one per product (ADR-0047 rule 5)
 
 
@@ -147,6 +148,7 @@ def one_backend(provides: dict[str, tuple[str, ...]], errors: list[str], where: 
 class Managed:
     source: str  # core path
     target: str  # product path
+    adopts: tuple[str, ...] = ()  # SHA-256 of earlier core-shipped contents sync may replace (spec 303)
 
 
 @dataclass(frozen=True)
@@ -192,7 +194,11 @@ def stack_options(spec: dict, path: Path, errors: list[str], *, common: bool = F
         if bad:
             errors.append(f"{path}: managed paths must stay inside core and the product (relative, no '..'): {', '.join(bad)}")
             continue
-        managed.append(Managed(entry["from"], entry["to"]))
+        adopts = entry.get("adopts") or []
+        if not isinstance(adopts, list) or not all(isinstance(h, str) and SHA256.fullmatch(h) for h in adopts):
+            errors.append(f"{path}: adopts of managed {entry['to']} must be a list of SHA-256 hashes (64 lowercase hex)")
+            continue
+        managed.append(Managed(entry["from"], entry["to"], tuple(adopts)))
     smoke = spec.get("smoke") or []
     if not isinstance(smoke, list) or not all(isinstance(c, str) and c.strip() for c in smoke):
         errors.append(f"{path}: smoke must be a list of shell commands")

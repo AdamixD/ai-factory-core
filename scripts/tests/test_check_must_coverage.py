@@ -109,6 +109,19 @@ class MustCoverage(unittest.TestCase):
         out = self.assertFails("GR-ERR-001 applies to layer api")
         self.assertNotIn("layer web", out)
 
+    def test_a_managed_test_file_is_evidence_of_its_stack(self) -> None:
+        # spec 303: a core-owned test reaches products as a managed file, not through template/
+        self.write("stacks/api/template/tests/test_logging.py", "def test_logging():\n    pass\n")
+        self.assertFails("GR-LOG-001 applies to layer api")
+        self.write("stacks/api/stack.yaml", (self.root / "stacks/api/stack.yaml").read_text(encoding="utf-8")
+                   + "  - {from: stacks/api/managed/tests/test_log.py, to: api/tests/test_log.py}\n"
+                   + "  - {from: stacks/api/managed/tests/helper.py, to: api/tests/helper.py}\n")
+        self.write("stacks/api/managed/tests/helper.py", "def test_gr_err_003_not_a_test_file():\n    pass\n")
+        self.write("stacks/api/managed/tests/test_log.py", "def test_gr_log_001_entry_is_json():\n    pass\n")
+        listing = self.assertPasses()
+        self.assertIn("stacks/api/managed/tests/test_log.py", listing)
+        self.assertNotIn("helper.py", listing)
+
     def test_a_comment_is_not_evidence(self) -> None:
         self.write("stacks/web/template/eslint.rules.test.ts", '// GR-ERR-001\nit("an empty catch is an error", () => {});\n')
         self.write("stacks/web/template/eslint.config.js", '"no-empty": "error", // GR-ERR-001\n')

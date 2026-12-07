@@ -11,14 +11,20 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.auth import Principal, current_principal
+from app.core.auth import get_validator
 from app.core.db import get_session
+from tests.oidc_issuer import Issuer
 
 pytestmark = pytest.mark.db
 
 
 @pytest.fixture
-def api(app: FastAPI, db_engine: Engine) -> Iterator[TestClient]:
+def issuer() -> Issuer:
+    return Issuer()
+
+
+@pytest.fixture
+def api(app: FastAPI, db_engine: Engine, issuer: Issuer) -> Iterator[TestClient]:
     factory = sessionmaker(bind=db_engine, expire_on_commit=False)
 
     def session() -> Iterator[Session]:
@@ -26,8 +32,10 @@ def api(app: FastAPI, db_engine: Engine) -> Iterator[TestClient]:
             yield value
 
     app.dependency_overrides[get_session] = session
-    app.dependency_overrides[current_principal] = lambda: Principal(subject="golden")
+    validator = issuer.validator()
+    app.dependency_overrides[get_validator] = lambda: validator
     with TestClient(app, raise_server_exceptions=False) as client:
+        client.headers.update(issuer.bearer(roles=["Item.Author", "Item.Reader"]))
         yield client
 
 
@@ -71,3 +79,29 @@ def test_a_decimal_number_is_refused(api: TestClient, category: uuid.UUID) -> No
     response = api.post("/v1/items", json={"category_id": str(category), "name": "y", "share": 12.5})
     assert response.status_code == 422
     assert response.json()["errors"][0]["pointer"] == "/share"
+
+
+def test_without_a_token_401_and_without_the_role_403(
+    api: TestClient, issuer: Issuer, category: uuid.UUID
+) -> None:
+    assert api.get("/v1/items", headers={"Authorization": ""}).status_code == 401
+    reader = issuer.bearer(roles=["Item.Reader"])
+    body = {"category_id": str(category), "name": f"item-{uuid.uuid4().hex[:8]}", "share": "1"}
+    assert api.post("/v1/items", json=body, headers=reader).status_code == 403
+    assert api.get("/v1/items", headers=issuer.bearer(roles=["Item.Author"])).status_code == 403
+
+
+def test_a_draft_is_read_only_by_an_author(api: TestClient, issuer: Issuer, category: uuid.UUID) -> None:
+    reader = issuer.bearer(roles=["Item.Reader"])
+    draft = api.post(
+        "/v1/items", json={"category_id": str(category), "name": f"d-{uuid.uuid4().hex[:8]}", "share": "1"}
+    )
+    noted = api.post(
+        "/v1/items",
+        json={"category_id": str(category), "name": f"n-{uuid.uuid4().hex[:8]}", "share": "1", "note": "ok"},
+    )
+    assert api.get(f"/v1/items/{draft.json()['id']}").status_code == 200
+    refused = api.get(f"/v1/items/{draft.json()['id']}", headers=reader)
+    assert refused.status_code == 403
+    assert refused.json()["code"] == "forbidden"
+    assert api.get(f"/v1/items/{noted.json()['id']}", headers=reader).status_code == 200
