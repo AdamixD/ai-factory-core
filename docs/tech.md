@@ -288,7 +288,10 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
 
 Stacks (ADR-0024, ADR-0047; contract in `stacks/README.md`): init refuses a stack with
 the old key `ui`, an unknown capability, `provides: [api]` outside directory `api` and
-two stacks providing `api` ("two packages provide `api`"), copies each selected stack's
+two stacks providing `api` ("two packages provide `api`"), a stack name or `directory` outside
+`[a-z][a-z0-9-]*`, a `managed:` `from` or `to` that is not a relative POSIX path (no `..`, `\`,
+leading `/` or empty segment) and a managed source that resolves outside core (#268 R4-3),
+copies each selected stack's
 `managed:` files, and appends
 each stack's `sections/` to the common `docs/tech.md` and `docs/structure.md`. A stack
 with `catalogue:` (ADR-0031, ADR-0036) also gets its catalogue items in `src/components/ui/`,
