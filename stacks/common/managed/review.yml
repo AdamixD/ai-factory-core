@@ -56,13 +56,23 @@ jobs:
           if grep -qx 'skip=true' "$RUNNER_TEMP/scope"; then
             echo "::notice title=Review record skipped::$(sed -n 's/^reason=//p' "$RUNNER_TEMP/scope")"
           fi
+      # The sync exemption (ADR-0064) is decided by sync_exemption.py as it is at the merge base,
+      # copied next to the check; without one nothing is exempt.
       - name: The review record (full path) or the description's review line (lean path) covers the head
         if: steps.scope.outputs.skip != 'true'
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_BODY: ${{ github.event.pull_request.body }}
-        run: python3 scripts/ci/check_review_record.py --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
+        run: |
+          dir="$RUNNER_TEMP/checks"
+          mkdir -p "$dir"
+          cp scripts/ci/check_review_record.py "$dir/"
+          base="$(git merge-base "origin/$BASE_REF" HEAD)"
+          if git cat-file -e "$base:scripts/ci/sync_exemption.py" 2>/dev/null; then
+            git show "$base:scripts/ci/sync_exemption.py" > "$dir/sync_exemption.py"
+          fi
+          python3 "$dir/check_review_record.py" --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
 
   review-summary:
     name: Review summary
@@ -83,8 +93,17 @@ jobs:
       - name: Sticky comment "AI review (advisory)" from the record
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GATE: ${{ needs.review-record.result }}
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/ci/review_summary.py --base "origin/$BASE_REF" --target-branch "$BASE_REF" --gate "$GATE" --post --pr "$PR_NUMBER"
+        run: |
+          dir="$RUNNER_TEMP/checks"
+          mkdir -p "$dir"
+          cp scripts/ci/review_summary.py scripts/ci/check_review_record.py "$dir/"
+          base="$(git merge-base "origin/$BASE_REF" HEAD)"
+          if git cat-file -e "$base:scripts/ci/sync_exemption.py" 2>/dev/null; then
+            git show "$base:scripts/ci/sync_exemption.py" > "$dir/sync_exemption.py"
+          fi
+          python3 "$dir/review_summary.py" --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF" --gate "$GATE" --post --pr "$PR_NUMBER"

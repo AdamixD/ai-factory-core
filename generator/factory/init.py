@@ -12,7 +12,10 @@ The shape of the product follows from its stacks' `provides:` (ADR-0047): there 
 `ui` value, at most one package provides `api`, and the glue entries of the common
 layer (`glue:` in `stacks/common/stack.yaml`) are copied to the root when the product
 provides every capability they need, filled from the providing packages.
-Everything is validated before anything is written.
+Everything is validated before anything is written. After `factory sync`, init writes the
+generated `AGENTS.md` block, `.factory/manifest.json` and `.factory/factory.lock` through
+product sync's functions (`product.record`, spec 199 FR-003), so a product starts as synced
+to the core revision it was made from.
 """
 
 from __future__ import annotations
@@ -46,6 +49,7 @@ CONSTITUTION_TEMPLATE = PRESETS / BASE_PRESET / "templates" / "constitution-temp
 PLACEHOLDER = re.compile(r"\[[A-Z][A-Z0-9_]*\]")
 DEFAULT_PRIORITY = 10
 STACK_PRIORITY = 5  # a stack preset wins over the base preset (lower = higher precedence)
+AGENTS_BLOCK = STACKS / COMMON / "agents-block.md"  # core source of the generated AGENTS.md block (spec 199)
 
 Runner = Callable[[list[str], Path], None]
 
@@ -105,13 +109,23 @@ def render_profile(text: str, request: Request, commit: str) -> str:
 
 def plan(core: Path, request: Request) -> Plan:
     """Every file init writes, or the reasons it must not write anything."""
+    result = layers(core, request)
+    target = request.target
+    if target.exists() and (not target.is_dir() or any(target.iterdir())):
+        result.errors.insert(0, f"{target}: the target must be a new or empty directory")
+    return result
+
+
+def layers(core: Path, request: Request) -> Plan:
+    """Every file of every layer for `request`, each with its `layer`, without looking at the target.
+
+    Product sync re-applies from it the layers it owns (`managed …`, `catalogue …`, `Spec Kit
+    pin`; spec 199 FR-001) and never the template, glue, sections or constitution.
+    """
     result = Plan()
     errors = result.errors
     if not PRODUCT.fullmatch(request.product):
         errors.append(f"product name {request.product!r}: lower-case letters, digits and hyphens, starting with a letter")
-    target = request.target
-    if target.exists() and (not target.is_dir() or any(target.iterdir())):
-        errors.append(f"{target}: the target must be a new or empty directory")
 
     common_path = STACKS / COMMON / "stack.yaml"
     common_spec = read_yaml(core, common_path, errors)
@@ -146,6 +160,8 @@ def plan(core: Path, request: Request) -> Plan:
         seen_dirs[directory] = name
         stacks.append((name, directory, options))
     one_backend(provides, errors)
+    if not (core / AGENTS_BLOCK).is_file():
+        errors.append(f"{AGENTS_BLOCK} is missing in core: it is the generated block of the product's AGENTS.md")
 
     commit = core_commit(core)
     for rel, path in common_files.items():
@@ -161,6 +177,9 @@ def plan(core: Path, request: Request) -> Plan:
 
     for entry in common.managed + tuple(m for _, _, options in stacks for m in options.managed):
         source = core / entry.source
+        if source.exists() and not source.resolve().is_relative_to(core.resolve()):
+            errors.append(f"managed file {entry.source} resolves outside core")
+            continue
         if not source.is_file():
             errors.append(f"managed file {entry.source} is missing in core")
             continue
@@ -369,6 +388,11 @@ def init(core: Path, request: Request, run: Runner = subprocess_runner) -> list[
         synced = sync(core, target)
         if synced.errors:
             return [f"factory sync: {error}" for error in synced.errors]
+        from .product import record  # product sync imports this module
+
+        recorded = record(core, target)
+        if recorded:
+            return [f"product sync record: {error}" for error in recorded]
         run(["git", "init", "--quiet", "-b", "develop"], target)
         run(["git", "config", "core.hooksPath", "scripts/hooks"], target)
     except (RuntimeError, OSError) as exc:

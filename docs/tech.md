@@ -128,8 +128,8 @@ fails while it differs.
   `Catalogue` (`scripts/ci/check_catalogue_changes.py`, run as it is at the merge
   base) fails a pull request that changes the catalogue, the tokens, the lock or
   their checks, or changes the npm scripts (`lint` runs ESLint with `--no-inline-config` and
-  `-c eslint.config.js`, so no comment or nested configuration switches a rule off); no branch name exempts a pull request until product
-  sync (F2.3) brings its own exception (ADR-0042); a release from `develop`
+  `-c eslint.config.js`, so no comment or nested configuration switches a rule off); no branch name alone exempts a pull request: an exempt
+  sync pull request is skipped ("Product sync" below, ADR-0064, refining ADR-0042); a release from `develop`
   into `main` is skipped; a hotfix into `main` is checked.
 - The lock hashes bytes: core's `.gitattributes` keeps `stacks/react/catalogue/` and the
   products' common `.gitattributes` keeps the catalogue files in LF on every platform
@@ -245,8 +245,9 @@ run needs network.
   (core). A stack declares `directory:`; its globs are prefixed with it. For
   `kind: product` the common layer's globs (`stacks/common/stack.yaml`) come first;
   `common` is never listed in `stacks:`. A skill's `evals/` directory is not copied.
-- **Not in v0** (ADR-0020): the manifest of managed files and a generated
-  `AGENTS.md` (product sync, F2.3); the Copilot target (F2.5). The `MUST` coverage
+- **Product mode** (`--product`, FR-07, ADR-0021): "Product sync" below; it brought the
+  manifest and the generated `AGENTS.md` block that v0 deferred (ADR-0020).
+- **Not in v0** (ADR-0020): the Copilot target (F2.5). The `MUST` coverage
   script came with #167 ("Guardrail checks and MUST coverage" below).
 - Tests: `generator/tests/` (`unittest`, fixture repositories in temporary
   directories).
@@ -273,7 +274,10 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
    `stacks/common/glue/ui-api/`: the root `compose.yaml` including `api/compose.yaml`, the
    root `.env.example` with `API_ORIGIN` and `API_PATHS` for the UI's dev proxy, and
    `docs/runbooks/local-development.md`; spec 196).
-4. Run `factory sync` with core as source and the product as target.
+4. Run `factory sync` with core as source and the product as target, insert the
+   `AGENTS.md` block and write `.factory/manifest.json` and `.factory/factory.lock` as product
+   sync does (init records the annotated `vX.Y.Z` tag at core's HEAD (`git tag --points-at
+   HEAD`) as `tag`, else `null`; "Product sync" below).
 5. `git init -b develop`, `core.hooksPath scripts/hooks`; no commit. The maintainer
    then follows the product's `docs/runbooks/bootstrap.md` (from the common
    template): the GitHub repository, a bootstrap issue, the first commit, `main`,
@@ -292,15 +296,100 @@ with `catalogue:` (ADR-0031, ADR-0036) also gets its catalogue items in `src/com
 and `.factory/ui.lock.json`; a template or `managed:` file inside those directories is
 an error.
 
-Not in v0: Spec Kit drift and `Generated files` in products and tracking of managed files
-(product sync, F2.3); only the UI catalogue is tracked, by its lock. CI `Init smoke`
-creates a product (with network) and runs its
+Products check managed files, generated files and Spec Kit drift with CI `Core sync`
+("Product sync" below). CI `Init smoke`
+creates a product (with network) and runs its product-mode `--check --unreleased` and its
 `Document IDs`, `Sources`, `Roadmap`, `Contract` (with `Vectors`), `Data model`, `Commit messages` and
 `Spec artefacts` checks, checks the managed vector schema and `tests/vectors/README.md`, the constitution, the Sources section in the resolved
 spec template, the bundle record and the absence of a catalogue, then creates a
 `react` product and checks its plan and tasks sections, both bundles, the catalogue,
 its index (with the blocks table) and lock (every hash), the blocks, the organisation
 tokens and UX standard, and that no product `DESIGN.md` exists.
+
+## Product sync (FR-07, ADR-0021, ADR-0064)
+```text
+uv run generator/factory_sync.py --root <core> --product <dir> [--check] [--pr] [--unreleased] [--skip-speckit]
+```
+Run from a core checkout at a release tag against a product clone (steps:
+`docs/runbooks/product-sync.md`). `--product` and `--target` exclude each other; `--pr` with
+`--check` or `--unreleased` is a usage error.
+
+- **What it writes** (spec 199 FR-001–FR-003): init's `managed:` files of the common layer and
+  of the profile's stacks, each stack's catalogue with `.factory/ui.lock.json` (the tag's
+  commit), `.factory/speckit.lock.json`, the generated outputs of `build()` (section above)
+  and the `AGENTS.md` block (the text of `stacks/common/agents-block.md` between
+  `<!-- AI-FACTORY:BEGIN -->` and `<!-- AI-FACTORY:END -->`, appended when absent; text outside
+  is never changed). Never a `template/`, `glue/` or `sections/` file, the constitution,
+  `.specify/templates/overrides/` or `.factory/local/` (ADR-0013). Spec Kit is installed at
+  core's pin with init's extensions, presets and bundles into a temporary directory and
+  replaces the product's Spec Kit paths (`.specify/**` except the constitution and the
+  overrides, `.claude/skills/speckit-*/**`); hand edits there are replaced, not reported;
+  `--skip-speckit` skips it.
+- **Formats**: `.factory/factory.lock` = `{"schema": 1, "core": {"repository": "<owner>/<name>",
+  "tag": "vX.Y.Z" | null, "commit": "<sha>"}}` (repository from core's `origin`);
+  `.factory/manifest.json` = `{"schema": 1, "core": {"tag", "commit"}, "files": {"<path>":
+  "<sha256>"}}` – every path sync writes outside the Spec Kit paths (for `AGENTS.md` the hash
+  of the block), not the manifest, the lock or the profile migration.
+- **Conflicts** (spec 199 FR-004, ADR-0013): a file whose SHA-256 differs from the old
+  manifest is neither overwritten nor removed; it is reported as a conflict and keeps its
+  old hash, so `--check` fails. A file core dropped is removed when unchanged, else a
+  conflict. Without an old manifest every file is adopted (written and listed).
+- **Source guard** (ADR-0021, ADR-0060): core's HEAD must be an annotated tag `vX.Y.Z`
+  reachable from `origin/main`, equal to the tag on origin, in a clean working tree, whose
+  GitHub Release is published (`gh release view`); a
+  draft or a missing Release stops with its name. `--unreleased` skips the guard, writes
+  `tag: null` and refuses `--pr` (core CI's `Init smoke`). `--check` instead requires core's
+  HEAD to carry the lock's tag (`vX.Y.Z`, annotated, lightweight or peeled).
+- **`--pr`** (spec 199 FR-006): refuses a dirty tree or a missing `origin/develop`;
+  creates, or reuses by its exact title, the product issue `Sync ai-factory-core vX.Y.Z` (type
+  Task when the owner has issue types), resets `sync/<N>-core-vX.Y.Z` (N = that issue) from
+  `origin/develop`, commits `chore: #<N> sync ai-factory-core vX.Y.Z` (nothing when there is no
+  difference), pushes with force-with-lease and creates or edits the pull request into
+  `develop`: `Closes #<N>`, the Release link, the changed, adopted, removed and conflicting
+  files, and for a product whose merge base has no exemption helper, the checks that may fail
+  once (`Spec artefacts`, `Review record`, and `Catalogue` when the product has it), which the
+  maintainer overrides once after a local `--check` (ADR-0064).
+- **Output and exit codes**: one line per file `changed|adopted|removed|conflict <path>` and
+  `[ok] product sync vX.Y.Z (N change(s), M conflict(s))` or `[FAIL] …`; `--check` prints
+  `<path>: differs|mode differs|missing|not regenerated|conflict` (a symlinked managed file is a
+  conflict) and `[ok] product matches
+  ai-factory-core vX.Y.Z`. `0` done or no difference; `1` invalid sources, differences or
+  conflicts (with `--pr` the pull request is still opened or edited); `2` refused: the Release
+  guard, a dirty core or product tree, a missing `origin/develop`, a failed Spec Kit install, a
+  failed `git add`, commit or push, or a failed `gh` step; after any refusal the product is
+  switched back to its original branch with nothing staged, and a pushed sync branch stays for
+  the rerun; `64` usage.
+- **CI `Core sync`** (products, own workflow `.github/workflows/core-sync.yml` from
+  `stacks/common/managed/core-sync.yml`, spec 199 FR-008, ADR-0064): triggered by
+  `pull_request_target` into `develop` (opened, synchronize, reopened) and `push` to `develop`, so
+  for a pull request GitHub runs the definition of the base branch and the pull request cannot
+  change or drop the check. It checks out the head by SHA into `product/` without credentials and
+  reads it as data only (the lock with `python3 -I -c`; no script, hook or configuration of the
+  head runs), reads the tag from the head's `.factory/factory.lock` (must be `vX.Y.Z`; the values
+  are never echoed into a workflow command), checks out public core (ADR-0046) – the constant
+  repository `AdamixD/ai-factory-core`, never the lock's `repository` – at that tag into `core/`
+  and runs `uv run --no-project core/generator/factory_sync.py --root core --product product
+  --check`. Token `contents: read`, no secret. Without a lock or with `tag: null` it passes with
+  the notice "not synced yet" – unless the merge base has a released lock: a pull request that
+  removes it or nulls its tag fails. The workflow itself, `ci.yml`, `review.yml` and `scripts/ci/*` are
+  manifest keys, so a sync pull request that weakens them fails `Core sync` (run from the base).
+- **Exemption** (ADR-0064): `scripts/ci/sync_exemption.py` (standard library, managed)
+  decides that a pull request into `develop` is an exempt sync pull request: head
+  `sync/<N>-core-vX.Y.Z`, a lock at the head naming `vX.Y.Z`, and every changed path a key of
+  the manifest at the head, a key of the merge-base manifest that the head deletes, the
+  manifest, the lock or a Spec Kit path that `--check` compares (not a path with a `.cache`
+  component, not `.specify/init-options.json` or `.specify/feature.json`, not a file the pin's
+  `owned_files_excluded_from_drift` lists); the lock's tag is not older than the merge base
+  lock's; `AGENTS.md` keeps its text outside the block as at the merge base. `Spec artefacts`, `Review record` and `Catalogue` then
+  pass as skipped and `Review summary` writes one line; `Commit messages` and every other check
+  run, and the exemption is safe only with `Core sync`. Product CI copies the merge base's
+  `sync_exemption.py` next to each of these checks; without one (the first sync of an older
+  product) nothing is exempt and the maintainer overrides the red checks once
+  (`docs/runbooks/product-sync.md`). Anything else on a `sync/` head is checked like `feat/`
+  (ADR-0042).
+- The run on every core tag with a GitHub App over a product list is US-25; FR-07 becomes
+  implemented only after it. Tests: `generator/tests/test_product_sync.py`,
+  `scripts/tests/test_sync_exemption.py`, `scripts/tests/test_core_sync_job.py`.
 
 ## Invariant vectors (FR-29, ADR-0016, ADR-0047, ADR-0051)
 A product's business rules travel from the prototype to the backend as data: one file per
@@ -492,7 +581,8 @@ kebab-case slug in which a version keeps its dots (`chore/204-release-v0.2.0`, t
 release-prep branch); `develop` is accepted as the head of the release pull request. A subject is `<type>[(scope)][!]: #<issue> <description>` with a
 Conventional Commits type (`build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
 `refactor`, `revert`, `style`, `test`); branch types such as `spike`, `hotfix` and
-`sync` are not commit types. The title matters most: the merge train squashes into
+`sync` are not commit types; product sync's branch `sync/<N>-core-vX.Y.Z` and commit
+`chore: #<N> sync ai-factory-core vX.Y.Z` pass unchanged (ADR-0064). The title matters most: the merge train squashes into
 `develop` with the subject `<title> (#<pr>)`. Merge commits are skipped (the train's
 branch update creates them). A tool such as npm commitlint was not adopted: one
 regular expression does not justify Node in core.
@@ -563,9 +653,9 @@ paths) and applies ADR-0019 and ADR-0060:
   `specs/<name>/` with `spec.md`, `plan.md` and `tasks.md`;
 - a spec directory that exists on the merge base is never changed (constitution II).
 
-Pull requests into `main` (releases, the second half of a hotfix) are skipped; a
-`sync/` head is checked like any other until product sync (F2.3) defines its
-exception, limited to managed files (ADR-0042). Clarify and analyze leave no file of their own, so
+Pull requests into `main` (releases, the second half of a hotfix) are skipped, and so is
+an exempt sync pull request ("Product sync", ADR-0064); any other `sync/` head is checked
+like any other (ADR-0042). Clarify and analyze leave no file of their own, so
 review checks that they ran. The check does not compare the spec directory's name
 with the branch's issue number: the core extension's script names it (NFR-06).
 
@@ -630,7 +720,8 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   new spec directory needs the description's `Review:` line (environment variable
   `PR_BODY`), its SHA followed only by merges and base commits, with the same
   `Scope: narrow` and `Escalated:` rules by round number. Like `Spec
-  artefacts`, it skips `main` targets (not `sync/` heads, ADR-0042). It proves that a review was
+  artefacts`, it skips `main` targets and an exempt sync pull request (ADR-0064), not other `sync/`
+  heads (ADR-0042); `Review summary` then writes one line instead of the table. It proves that a review was
   recorded consistently, not its quality (ADR-0010 L4).
 - **CI `Review summary`** (same workflow, `scripts/ci/review_summary.py`): one
   comment marked `<!-- af-review -->`, created or edited in place, rendered
@@ -699,7 +790,8 @@ library, managed into products) prints the repository state; the document,
 schema 1, is defined in `skills/af-factory/references/status.md`. It reads the
 profile, `docs/roadmap.md` (through `check_roadmap.py`), the source register and
 `docs/sources/incoming/`, the requirements register, the branch
-`<type>/<issue>-<slug>` and the spec directory it adds, the paths the branch's
+`<type>/<issue>-<slug>` (and `sync/<N>-core-vX.Y.Z`, type `sync`, ADR-0064) and the spec
+directory it adds, the paths the branch's
 commits change (lean when only `docs/` and the root `CHANGELOG.md` change: `classify` of
 `check_spec_artifacts.py`, ADR-0019, NFR-10 – never the branch type or uncommitted
 files), the task checkboxes and the review record (the covering rule of
@@ -851,6 +943,7 @@ python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$
 bash scripts/tests/test_merge_pr_body.sh
 uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, .claude/agents/af-*, CLAUDE.md, .factory/file-classes.json, .factory/capabilities.json
 uv run generator/factory_sync.py --check
+uv run generator/factory_sync.py --root . --product <product clone> --check   # product sync (docs/runbooks/product-sync.md)
 uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python scripts/ci/check_must_coverage.py --list   # MUST coverage (ADR-0058)
 python3 scripts/ci/check_sources.py
 python3 -m unittest discover -s scripts/tests -p 'test_*.py'

@@ -68,5 +68,13 @@ expect 1 "range with a bad commit" -- --range develop..chore/12-x
 if grep -q "wip" "$work/out"; then pass "error names the bad commit"; else fail "error names the bad commit: $(cat "$work/out")"; fi
 expect 2 "unknown revision" -- --range nope..chore/12-x
 
+# The sync pull request from core (spec 199 US5/1, ADR-0064): title, commit and branch as
+# factory sync --pr writes them pass unchanged.
+git switch -q -c sync/57-core-v0.2.0 develop
+git commit -q --allow-empty -m "chore: #57 sync ai-factory-core v0.2.0"
+expect 0 "sync pull request title, commit and branch" -- --title "chore: #57 sync ai-factory-core v0.2.0" \
+    --range develop..sync/57-core-v0.2.0 --head-branch sync/57-core-v0.2.0
+expect 1 "sync title without the issue" -- --title "chore: sync ai-factory-core v0.2.0"
+
 echo
 if [ "$failures" -eq 0 ]; then echo "all cases pass"; else echo "$failures case(s) failed"; exit 1; fi

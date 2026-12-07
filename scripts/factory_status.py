@@ -17,8 +17,8 @@ Never writes. Deterministic: the same repository and the same GitHub answers
 give the same output. Exit code 0 when the state was read (closed gates are
 data, not errors), 2 when DIR is not a git repository with a profile.
 Standard library only; products receive this file as a managed copy and import
-check_roadmap.py, check_review_record.py and check_spec_artifacts.py from
-scripts/ci/ next to it (all three managed), so the router and CI share their rules.
+check_roadmap.py, check_review_record.py, check_spec_artifacts.py and sync_exemption.py
+from scripts/ci/ next to it (all managed), so the router and CI share their rules.
 """
 
 from __future__ import annotations
@@ -38,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
 import check_review_record as review_rules  # noqa: E402
 import check_roadmap as roadmap_rules  # noqa: E402
 import check_spec_artifacts as path_rules  # noqa: E402
+import sync_exemption  # noqa: E402
 
 SCHEMA = 1
 PROFILE = Path(".factory/factory.yaml")
@@ -181,9 +182,12 @@ def read_branch() -> tuple[dict, BranchContext]:
               "uncommitted": len([line for line in git("status", "--porcelain").splitlines() if line])}
     context = BranchContext()
     match = BRANCH.match(name or "")
+    synced = sync_exemption.SYNC_BRANCH.match(name or "")  # sync/<issue>-core-vX.Y.Z (ADR-0064)
     if match:
         branch["type"], branch["issue"] = match.group(1), int(match.group(2))
         branch["base"] = "main" if branch["type"] == "hotfix" else "develop"
+    elif synced:
+        branch["type"], branch["issue"], branch["base"] = "sync", int(synced.group(1)), "develop"
     if branch["type"] and branch["type"] not in ("spike", "sync"):
         # without a base ref or a merge base the changed paths, the path and the review are unknown:
         # say so (gate base-missing, step no-base) instead of guessing

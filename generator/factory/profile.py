@@ -90,6 +90,9 @@ def read_yaml(root: Path, path: Path, errors: list[str]) -> dict:
 
 def load_stack(source: Path, name: str, errors: list[str], *, common: bool = False) -> dict | None:
     """Validate `stacks/<name>/stack.yaml`; return the mapping or None when it is unusable."""
+    if not isinstance(name, str) or not DIRECTORY.fullmatch(name):
+        errors.append(f"stack name {name!r}: lower-case letters, digits and hyphens only (a stack package in core's stacks/)")
+        return None
     path = STACKS / name / "stack.yaml"
     if not (source / path).is_file():
         errors.append(f"unknown stack {name!r} ({path} is missing)")
@@ -157,6 +160,12 @@ class StackOptions:
     dev_port: int | None = None  # the port of its development server, filled into the glue (ADR-0047 rule 4)
 
 
+def relative_inside(value: str) -> bool:
+    """A relative POSIX path without `..`, `\\` or an empty segment: it stays inside its root."""
+    parts = value.split("/")
+    return bool(value) and "\\" not in value and not value.startswith("/") and all(part not in ("", ".", "..") for part in parts)
+
+
 def stack_options(spec: dict, path: Path, errors: list[str], *, common: bool = False) -> StackOptions:
     provides = () if common else stack_provides(spec, path, errors)
     catalogue = spec.get("catalogue")
@@ -178,6 +187,10 @@ def stack_options(spec: dict, path: Path, errors: list[str], *, common: bool = F
     for entry in entries:
         if not isinstance(entry, dict) or not isinstance(entry.get("from"), str) or not isinstance(entry.get("to"), str):
             errors.append(f"{path}: managed entries are {{from: <core path>, to: <product path>}}")
+            continue
+        bad = [value for value in (entry["from"], entry["to"]) if not relative_inside(value)]
+        if bad:
+            errors.append(f"{path}: managed paths must stay inside core and the product (relative, no '..'): {', '.join(bad)}")
             continue
         managed.append(Managed(entry["from"], entry["to"]))
     smoke = spec.get("smoke") or []

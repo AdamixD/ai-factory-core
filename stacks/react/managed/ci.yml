@@ -26,18 +26,27 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       # The check runs as it is at the merge base, so a pull request cannot weaken it
-      # (a product made before the check exists runs the pull request's copy).
-      - name: The UI catalogue, the organisation tokens and the lock are unchanged (FR-20, ADR-0031)
+      # (a product made before the check exists runs the pull request's copy). Its helper
+      # sync_exemption.py (ADR-0064) is copied next to it from the merge base only: without one
+      # nothing is exempt (the first sync's one-time override, docs/runbooks/product-sync.md).
+      - name: The UI catalogue, the organisation tokens and the lock are unchanged (FR-20, ADR-0031, ADR-0064)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           check=scripts/ci/check_catalogue_changes.py
+          dir="$RUNNER_TEMP/catalogue"
+          mkdir -p "$dir"
           base="$(git merge-base "origin/$BASE_REF" HEAD)"
           if git cat-file -e "$base:$check" 2>/dev/null; then
-            git show "$base:$check" > "$RUNNER_TEMP/check_catalogue_changes.py"
-            check="$RUNNER_TEMP/check_catalogue_changes.py"
+            git show "$base:$check" > "$dir/check_catalogue_changes.py"
+          else
+            cp "$check" "$dir/check_catalogue_changes.py"
           fi
+          if git cat-file -e "$base:scripts/ci/sync_exemption.py" 2>/dev/null; then
+            git show "$base:scripts/ci/sync_exemption.py" > "$dir/sync_exemption.py"
+          fi
+          check="$dir/check_catalogue_changes.py"
           python3 "$check" --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
 
   # Whether the change can affect the application (core ADR-0061 rules 3 and 4; the lists are in

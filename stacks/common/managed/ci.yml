@@ -122,11 +122,21 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
+      # The sync exemption (ADR-0064) is decided by sync_exemption.py as it is at the merge base,
+      # copied next to the check; without one nothing is exempt.
       - name: Lean path (docs/ only) or a complete new spec directory
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: python3 scripts/ci/check_spec_artifacts.py --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
+        run: |
+          dir="$RUNNER_TEMP/checks"
+          mkdir -p "$dir"
+          cp scripts/ci/check_spec_artifacts.py "$dir/"
+          base="$(git merge-base "origin/$BASE_REF" HEAD)"
+          if git cat-file -e "$base:scripts/ci/sync_exemption.py" 2>/dev/null; then
+            git show "$base:scripts/ci/sync_exemption.py" > "$dir/sync_exemption.py"
+          fi
+          python3 "$dir/check_spec_artifacts.py" --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
 
   sources:
     name: Sources

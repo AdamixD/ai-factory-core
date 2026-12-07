@@ -385,6 +385,17 @@ jobs:
           plan="$(.specify/scripts/bash/resolve-template.sh plan-template --json)"
           if grep -qF 'Stack react' <<< "$plan"; then echo "react section in a product without the stack"; exit 1; fi
           grep -q '"bundle_id": "ai-factory"' .specify/bundle-records.json
+      # Product sync (FR-07, ADR-0021, ADR-0064): product-mode --check from this unreleased core
+      # (init wrote the lock with `tag: null` and this commit) finds nothing to change, Spec Kit
+      # reinstalled at the pin included; the product has the job Core sync and the exemption helper.
+      - name: Product-mode factory sync --check --unreleased matches the product init made (FR-07, ADR-0064)
+        if: needs.scope.outputs.init != 'skip'
+        env:
+          PRODUCT: ${{ runner.temp }}/ai-factory-smoke
+        run: |
+          test -f "$PRODUCT/.factory/manifest.json" && test -f "$PRODUCT/.factory/factory.lock"
+          test -f "$PRODUCT/scripts/ci/sync_exemption.py" && grep -q 'name: Core sync' "$PRODUCT/.github/workflows/core-sync.yml"
+          uv run generator/factory_sync.py --root . --product "$PRODUCT" --check --unreleased
       - name: factory init with the react stack installs its preset and bundle (FR-02, ADR-0027)
         if: needs.scope.outputs.init != 'skip'
         run: uv run generator/factory_init.py --product smoke-web --stack react "$RUNNER_TEMP/ai-factory-smoke-web"

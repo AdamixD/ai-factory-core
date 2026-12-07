@@ -36,20 +36,23 @@ flowchart TB
   subgraph core[ai-factory-core]
     sources[skills/, agents/, rules<br/>planned]
     speckitsrc[speckit/: presets, extension, bundles<br/>planned]
-    generator[generator: factory sync<br/>planned]
+    generator[generator: factory sync, factory init<br/>product mode from a release tag]
     ci[CI checks<br/>now: drift, document IDs]
     docs[docs/ and specs/<br/>now]
   end
   subgraph product[ai-factory-&lt;product&gt;]
-    managed[managed layer<br/>.specify, .claude, .github, AGENTS.md]
+    managed[managed layer<br/>.specify, .claude, .github, catalogue, AGENTS.md block]
     local[local layer<br/>.factory/local]
     lock[.factory/factory.lock + manifest.json]
+    coresync[CI Core sync<br/>regenerates from core at the lock's tag]
   end
   sources --> generator
   speckitsrc --> generator
   generator -->|writes per manifest| managed
   generator --> lock
   generator -. never touches .-> local
+  coresync -->|reads| lock
+  coresync -->|compares| managed
 ```
 
 ## 4. Key mechanisms
@@ -62,9 +65,24 @@ flowchart TB
   library, managed into products), names the step and the next skill, and refuses
   steps whose gate is closed; bugs go through `af-triage` first (ADR-0033,
   ADR-0034).
-- **Managed and local layers:** sync writes only managed files listed in the
-  manifest; a locally modified managed file becomes a conflict in the sync
-  pull request instead of being overwritten.
+- **Product sync (FR-07, ADR-0021, ADR-0064):** product-mode `factory sync`, run from a
+  core checkout at a published release tag, re-applies the managed files, the catalogue,
+  the generated files, the `AGENTS.md` block and the Spec Kit layers, records them in
+  `.factory/manifest.json` and the core repository, tag and commit in
+  `.factory/factory.lock`, and opens the pull request `sync/<N>-core-vX.Y.Z` into the
+  product's `develop`. Product CI job `Core sync` (workflow `core-sync.yml`, run as on the
+  base branch through `pull_request_target`) checks out core – always
+  `AdamixD/ai-factory-core` – at the lock's tag and regenerates (`--check`), reading the
+  pull request only as data. Running it on every tag with a GitHub App is US-25; until then
+  the maintainer runs it locally (`docs/runbooks/product-sync.md`), and the local run stays
+  the recovery path after that.
+- **Managed and local layers (ADR-0013):** sync writes only the files of the manifest and
+  the Spec Kit paths; a managed file changed locally (hash differs from the manifest) is
+  not overwritten but listed as a conflict in the sync pull request, and `Core sync` stays
+  red until it is resolved; `.factory/local/` and text outside the `AGENTS.md` block are
+  never touched. A sync pull request whose diff stays within those files skips `Spec
+  artefacts`, `Review record` and `Catalogue` (helper `scripts/ci/sync_exemption.py` as it is
+  at the merge base, ADR-0064); anything else on a `sync/` head is checked like `feat/`.
 
 ## 5. Decisions
 See `docs/adr/README.md`.
@@ -73,6 +91,6 @@ See `docs/adr/README.md`.
 | Risk | Mitigation |
 |---|---|
 | Spec Kit API changes between releases | exact pin, drift test, monthly upgrade PR |
-| A broken HEAD blocks core's own process | recovery from the last tag; fixture product test in CI (planned) |
+| A broken HEAD blocks core's own process | recovery from the last tag; fixture product test in CI (`Init smoke`: init, then product-mode `factory sync --check --unreleased`, ADR-0064) |
 | Claude and Copilot integrations conflict in one repository | PoC F1.2 before the generator is built |
 | No enforced branch protection (available since core became public, ADR-0046, but not enabled) | CI checks, the merge train and review discipline until branch protection is enabled or core moves to an organisation |
