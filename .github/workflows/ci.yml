@@ -106,7 +106,7 @@ jobs:
           printf 'aws_access_key_id = %s\n' "$key" > "$repo/config.ini"
           git -C "$repo" add config.ini
           git -C "$repo" -c user.name=ci -c user.email=ci@example.invalid commit --quiet -m leak
-          if "$RUNNER_TEMP/gitleaks" git --no-banner --no-color --redact --verbose "$repo" > "$RUNNER_TEMP/leak.log" 2>&1; then
+          if "$RUNNER_TEMP/gitleaks" git --no-banner --no-color --redact --verbose --config .gitleaks.toml "$repo" > "$RUNNER_TEMP/leak.log" 2>&1; then
             cat "$RUNNER_TEMP/leak.log"
             echo "::error::the scan missed a committed key"
             exit 1
@@ -116,6 +116,10 @@ jobs:
             exit 1
           fi
           grep -Eq 'RuleID: +aws-access-token' "$RUNNER_TEMP/leak.log"
+      - name: The managed allowlist passes manifest digests and nothing else (#296, ADR-0067)
+        env:
+          GITLEAKS: ${{ runner.temp }}/gitleaks
+        run: bash scripts/tests/test_gitleaks_config.sh
       - name: Only .env.example is committed (GR-SEC-002)
         run: python3 scripts/ci/check_env_files.py
 
@@ -354,7 +358,7 @@ jobs:
           python3 scripts/ci/check_roadmap.py
           # secrets (GR-SEC-001/002, ADR-0057): the job, and .env ignored from the first commit
           grep -q 'name: Secrets' .github/workflows/ci.yml && grep -q 'GITLEAKS_SHA256' .github/workflows/ci.yml
-          test -x scripts/ci/scan_secrets.sh
+          test -x scripts/ci/scan_secrets.sh && grep -q 'ADR-0067' .gitleaks.toml   # the managed allowlist (#296)
           python3 scripts/ci/check_env_files.py
           python3 scripts/ci/check_contract.py --base develop
           # invariant vectors (FR-29): the managed schema, the README and the check in the Contract job
