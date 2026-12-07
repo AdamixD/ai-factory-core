@@ -11,6 +11,8 @@ A pull request is exempt from `Spec artefacts`, `Review record` and `Catalogue` 
    or a Spec Kit path (SPECKIT_PATHS) other than the files `--check` skips: a path with a
    `.cache` component (IGNORED_PARTS), the machine-local files (NOT_EXEMPT) and the pin's
    `owned_files_excluded_from_drift` in `.factory/speckit.lock.json` at the head or the merge base;
+   a lock or pin that exists at the head or the merge base but cannot be parsed refuses the
+   exemption (fail closed);
 4. the lock's tag is not older than the merge base lock's tag (no downgrade of core);
 5. `AGENTS.md`, whose manifest entry covers only the generated block, keeps its text outside
    `<!-- AI-FACTORY:BEGIN -->` … `<!-- AI-FACTORY:END -->` as at the merge base.
@@ -91,21 +93,36 @@ def outside_block(text: str | None) -> str | None:
     return "".join(lines[:begins[0]] + lines[ends[0] + 1:]).rstrip("\n")
 
 
-def drift_excluded(text: str | None) -> set[str]:
-    """`owned_files_excluded_from_drift` of a Spec Kit lock text (empty when unreadable)."""
-    try:
-        listed = json.loads(text or "{}").get("owned_files_excluded_from_drift", [])
-    except (ValueError, AttributeError):
+class Unreadable(ValueError):
+    """An existing lock or pin that cannot be parsed: the exemption fails closed."""
+
+
+def drift_excluded(text: str | None, where: str) -> set[str]:
+    """`owned_files_excluded_from_drift` of a Spec Kit lock text (empty without the file);
+    raises Unreadable when the file exists but is not a JSON object with a list of paths."""
+    if text is None:
         return set()
-    return {p for p in listed if isinstance(p, str)} if isinstance(listed, list) else set()
-
-
-def lock_tag(text: str | None) -> str | None:
     try:
-        tag = json.loads(text or "")["core"]["tag"]
-    except (ValueError, KeyError, TypeError):
+        listed = json.loads(text).get("owned_files_excluded_from_drift", [])
+    except (ValueError, AttributeError):
+        raise Unreadable(f"{SPECKIT_LOCK} at {where} is not valid JSON") from None
+    if not isinstance(listed, list) or not all(isinstance(p, str) for p in listed):
+        raise Unreadable(f"{SPECKIT_LOCK} at {where}: owned_files_excluded_from_drift is not a list of paths")
+    return set(listed)
+
+
+def lock_tag(text: str | None, where: str) -> str | None:
+    """`core.tag` of a lock text (None without the file); raises Unreadable when the file exists
+    but has no string `core.tag`."""
+    if text is None:
         return None
-    return tag if isinstance(tag, str) else None
+    try:
+        tag = json.loads(text)["core"]["tag"]
+    except (ValueError, KeyError, TypeError):
+        tag = None
+    if not isinstance(tag, str):
+        raise Unreadable(f"{LOCK} at {where} is not valid (schema 1)")
+    return tag
 
 
 def git(*args: str) -> str:
@@ -129,6 +146,13 @@ def manifest_files(text: str | None) -> set[str]:
 
 def exemption(base: str, head: str, head_branch: str) -> tuple[bool, str]:
     """(exempt, reason). Raises subprocess.CalledProcessError on a git error."""
+    try:
+        return _exemption(base, head, head_branch)
+    except Unreadable as exc:
+        return False, str(exc)
+
+
+def _exemption(base: str, head: str, head_branch: str) -> tuple[bool, str]:
     match = SYNC_BRANCH.match(head_branch or "")
     if not match:
         return False, f"head branch {head_branch!r} is not sync/<issue>-core-vX.Y.Z"
@@ -141,13 +165,10 @@ def exemption(base: str, head: str, head_branch: str) -> tuple[bool, str]:
     lock_text = read(head_sha, LOCK)
     if lock_text is None:
         return False, f"no {LOCK} at the head"
-    try:
-        locked = json.loads(lock_text)["core"]["tag"]
-    except (ValueError, KeyError, TypeError):
-        return False, f"{LOCK} at the head is not valid (schema 1)"
+    locked = lock_tag(lock_text, "the head")
     if locked != tag:
         return False, f"{LOCK} names core tag {locked} but the branch names {tag}"
-    before = lock_tag(read(merge_base, LOCK))
+    before = lock_tag(read(merge_base, LOCK), "the merge base")
     if before and RELEASE_TAG.match(before) and (
             tuple(map(int, RELEASE_TAG.match(before).groups())) > tuple(map(int, match.group(2).split(".")))):
         return False, f"{tag} is older than {before} at the merge base (a sync never downgrades core)"
@@ -156,7 +177,8 @@ def exemption(base: str, head: str, head_branch: str) -> tuple[bool, str]:
     changed = [p for p in git("-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", merge_base,
                               head_sha).splitlines() if p]
 
-    skipped = NOT_EXEMPT | drift_excluded(read(head_sha, SPECKIT_LOCK)) | drift_excluded(read(merge_base, SPECKIT_LOCK))
+    skipped = (NOT_EXEMPT | drift_excluded(read(head_sha, SPECKIT_LOCK), "the head")
+               | drift_excluded(read(merge_base, SPECKIT_LOCK), "the merge base"))
 
     def owned(path: str) -> bool:
         if path in skipped:

@@ -300,6 +300,50 @@ class SyncExemption(Repo):
         self.assertFalse(exempt)
         self.assertIn(".specify/local.md", reason)
 
+    def on_base(self, rel: str, text: str) -> None:
+        """Commit `text` at `rel` on develop and restart the sync branch from it."""
+        self.git("switch", "-q", "develop")
+        self.write(rel, text)
+        self.commit("chore: #50 base file")
+        self.git("switch", "-q", BRANCH)
+        self.git("reset", "-q", "--hard", "develop")
+
+    def test_unreadable_pin_fails_closed(self) -> None:
+        # R4-2 of #268: an unreadable pin at the head and the base used to exempt its drift-excluded files.
+        for text in ("{not json\n", "[]\n", json.dumps({"owned_files_excluded_from_drift": ".specify/local.md"}),
+                     json.dumps({"owned_files_excluded_from_drift": [1]})):
+            with self.subTest(text=text):
+                self.on_base(".factory/speckit.lock.json", text)
+                self.sync()
+                exempt, reason = self.decide()
+                self.assertFalse(exempt)
+                self.assertIn(".factory/speckit.lock.json at the", reason)
+
+    def test_unreadable_pin_at_the_head_only_fails_closed(self) -> None:
+        self.sync()
+        self.write(".factory/speckit.lock.json", "{not json\n")
+        self.commit()
+        exempt, reason = self.decide()
+        self.assertFalse(exempt)
+        self.assertIn(".factory/speckit.lock.json at the head", reason)
+
+    def test_unreadable_base_lock_fails_closed(self) -> None:
+        # R4-2 of #268: an unreadable base lock used to skip the downgrade check.
+        for text in ("{not json\n", json.dumps({"schema": 1, "core": {}}), lock(None)):
+            with self.subTest(text=text):
+                self.on_base(".factory/factory.lock", text)
+                self.sync()
+                exempt, reason = self.decide()
+                self.assertFalse(exempt)
+                self.assertIn(".factory/factory.lock at the merge base is not valid", reason)
+
+    def test_unreadable_lock_or_pin_prints_exempt_false(self) -> None:
+        self.on_base(".factory/factory.lock", "{not json\n")
+        self.sync()
+        result = self.run_helper()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines()[0], "exempt=false")
+
     def test_not_exempt_covers_what_check_skips(self) -> None:
         import ast
         root = HELPER.parents[2]

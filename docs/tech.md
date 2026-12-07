@@ -380,7 +380,9 @@ Run from a core checkout at a release tag against a product clone (steps:
   manifest, the lock or a Spec Kit path that `--check` compares (not a path with a `.cache`
   component, not `.specify/init-options.json` or `.specify/feature.json`, not a file the pin's
   `owned_files_excluded_from_drift` lists); the lock's tag is not older than the merge base
-  lock's; `AGENTS.md` keeps its text outside the block as at the merge base. `Spec artefacts`, `Review record` and `Catalogue` then
+  lock's; `AGENTS.md` keeps its text outside the block as at the merge base. A lock or pin that
+  exists at the head or the merge base but cannot be parsed refuses the exemption (fail closed,
+  #268 R4-2). `Spec artefacts`, `Review record` and `Catalogue` then
   pass as skipped and `Review summary` writes one line; `Commit messages` and every other check
   run, and the exemption is safe only with `Core sync`. Product CI copies the merge base's
   `sync_exemption.py` next to each of these checks; without one (the first sync of an older
