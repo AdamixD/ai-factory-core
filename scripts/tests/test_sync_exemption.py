@@ -329,13 +329,20 @@ class SyncExemption(Repo):
 
     def test_unreadable_base_lock_fails_closed(self) -> None:
         # R4-2 of #268: an unreadable base lock used to skip the downgrade check.
-        for text in ("{not json\n", json.dumps({"schema": 1, "core": {}}), lock(None)):
+        for text in ("{not json\n", json.dumps({"schema": 1, "core": {}}), json.dumps({"schema": 1, "core": {"tag": 1}})):
             with self.subTest(text=text):
                 self.on_base(".factory/factory.lock", text)
                 self.sync()
                 exempt, reason = self.decide()
                 self.assertFalse(exempt)
                 self.assertIn(".factory/factory.lock at the merge base is not valid", reason)
+
+    def test_base_lock_with_a_null_tag_allows_the_first_sync(self) -> None:
+        # R1-1 of the #268 review: `tag: null` (a product made from an unreleased core) is a valid lock.
+        self.on_base(".factory/factory.lock", lock(None))
+        self.sync()
+        exempt, reason = self.decide()
+        self.assertTrue(exempt, reason)
 
     def test_unreadable_lock_or_pin_prints_exempt_false(self) -> None:
         self.on_base(".factory/factory.lock", "{not json\n")

@@ -112,15 +112,15 @@ def drift_excluded(text: str | None, where: str) -> set[str]:
 
 
 def lock_tag(text: str | None, where: str) -> str | None:
-    """`core.tag` of a lock text (None without the file); raises Unreadable when the file exists
-    but has no string `core.tag`."""
+    """`core.tag` of a lock text: None without the file or with `tag: null` (made from an unreleased
+    core); raises Unreadable when the file exists but is not valid JSON with `core.tag` null or a string."""
     if text is None:
         return None
     try:
         tag = json.loads(text)["core"]["tag"]
     except (ValueError, KeyError, TypeError):
-        tag = None
-    if not isinstance(tag, str):
+        raise Unreadable(f"{LOCK} at {where} is not valid (schema 1)") from None
+    if tag is not None and not isinstance(tag, str):
         raise Unreadable(f"{LOCK} at {where} is not valid (schema 1)")
     return tag
 
