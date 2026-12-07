@@ -221,7 +221,6 @@ class CheckAndOrphans(RepoCase):
         self.assertIn("run: uv run generator/factory_sync.py", bad.stdout)
 
 
-
 class Layers(RepoCase):
     """Stack directories and the common layer (F1.6 PR 1, ADR-0022)."""
 
@@ -494,7 +493,6 @@ class CorePoliciesIndex(unittest.TestCase):
         sync(CORE, self.product)
         self.assertFalse((self.product / ".factory/policies").exists())
         self.assertEqual(subprocess.run(run, capture_output=True, text=True).returncode, 0)
-
 
 
 if __name__ == "__main__":
