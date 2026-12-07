@@ -57,7 +57,7 @@ closes it.
 
 ## When it stops
 - Exit 1 (refused): nothing was created. The message names the cause: an existing tag or
-  Release, a missing asset file, `main` not at the release merge commit, no `--yes`.
+  Release, a missing asset file, `main` not at the release merge commit (the merge train's subject, or GitHub's default merge subject of the merged release pull request `develop` → `main`, #290), no `--yes`.
 - Exit 2 (failed and cleaned up): a failed create, a digest mismatch (the message names
   the asset) or a failed push. The draft and the local tag were deleted; fix the cause
   and rerun the same command from the beginning. If the message says a draft could not

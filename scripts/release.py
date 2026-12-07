@@ -355,6 +355,23 @@ def asset_digests(repo: str, ident: str) -> dict[str, str]:
     return {name: digest for name, digest in pairs}
 
 
+def is_release_merge(subject: str, tag: str, target: str, repo: str) -> bool:
+    """The subject of the merge train, or GitHub's default merge subject of a merged release pull request."""
+    if re.fullmatch(rf"chore\(release\): #\d+ {re.escape(tag)} \(#\d+\)", subject):
+        return True
+    match = re.fullmatch(r"Merge pull request #(\d+) from [^/\s]+/develop", subject)
+    if not match:
+        return False
+    view = gh("pr", "view", match[1], "--repo", repo, "--json", "title,baseRefName,headRefName,state,mergeCommit",
+              check=False)
+    if view.returncode != 0:
+        raise Stop(REFUSED, f"gh pr view {match[1]} failed: {view.stderr.strip()}")
+    pr = json.loads(view.stdout)
+    return (pr.get("state") == "MERGED" and pr.get("baseRefName") == "main" and pr.get("headRefName") == "develop"
+            and (pr.get("mergeCommit") or {}).get("oid") == target
+            and re.fullmatch(rf"chore\(release\): #\d+ {re.escape(tag)}", pr.get("title", "")) is not None)
+
+
 def publish(args: argparse.Namespace) -> int:
     remote, repo = args.remote, gh_repo(args)
     name = fmt(parse_version(args.version))
@@ -363,7 +380,7 @@ def publish(args: argparse.Namespace) -> int:
     target = git("rev-parse", f"{remote}/main")
     subject = git("log", "-1", "--format=%s", target)
     parents = git("rev-list", "--parents", "-n", "1", target).split()[1:]
-    if len(parents) != 2 or not re.fullmatch(rf"chore\(release\): #\d+ {re.escape(tag)} \(#\d+\)", subject):
+    if len(parents) != 2 or not is_release_merge(subject, tag, target, repo):
         raise Stop(REFUSED, f"{remote}/main {target[:7]} is not the merge commit of the release pull request "
                             f"for {tag} ('{subject}'); merge it with af-merge --release first")
     notes = release_notes_at(target, name)
