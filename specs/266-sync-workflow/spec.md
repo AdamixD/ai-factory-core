@@ -159,7 +159,7 @@ that name comes from another workflow or app (#268 R4-1).
 - Two runs for the same tag (release plus a dispatch): the concurrency group queues the second.
 - The App lacks the `issues` permission: the token step fails for each product; the runbook
   lists the permissions.
-- The list is read from the revision the workflow runs from (the default branch for
+- The list is read from the revision the workflow runs from (the release tag's commit for
   `release`, the dispatched ref for `workflow_dispatch`), never from the product.
 
 ## Requirements *(mandatory)*

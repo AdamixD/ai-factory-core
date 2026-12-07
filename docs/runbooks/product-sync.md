@@ -122,7 +122,9 @@ tokens of the sync GitHub App (`docs/runbooks/sync-app.md`).
 - **Failures**: exit 1 (conflicts, or invalid sources) fails the job with an annotation naming
   the product; with `--pr` the pull request is still opened – resolve per section 3. Exit 2
   (refused) fails the job naming the product; the causes are in section 2 (for the App: a
-  missing installation or permission, see `docs/runbooks/sync-app.md`).
+  missing installation or permission, see `docs/runbooks/sync-app.md`). The job summary of a
+  failed sync links this runbook; the preflight and a product job that failed before the sync
+  (for example its App token step) still write a summary naming the cause's runbook.
 - **Rerun**: rerun the failed job, or dispatch with the tag, `dry_run` false and `product`; the
   sync reuses the issue, the branch and the pull request. The local run of section 1 stays
   the fallback.

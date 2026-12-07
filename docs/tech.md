@@ -407,7 +407,9 @@ Run from a core checkout at a release tag against a product clone (steps:
   author, then `uv run --no-project core/generator/factory_sync.py --root core --product
   product --pr` (no `--pr` on a dry run, which writes only the runner's checkout and reports
   its diff stat) from outside the product. Exit 1 or 2 fails the job with an annotation naming
-  the product; the job summary has the output. Event and input values reach scripts only
+  the product; the job summary has the output and, on a failure, links
+  `docs/runbooks/product-sync.md`; the preflight and a job that failed before the sync also
+  write a summary. Event and input values reach scripts only
   through `env`. CI `Sources` runs `sync_products.py check`. Owner set-up:
   `docs/runbooks/sync-app.md`. A real release confirming ADR-0021 (vault F3.6) is due at
   v0.2.0. Tests: `generator/tests/test_product_sync.py`, `scripts/tests/test_sync_exemption.py`,
