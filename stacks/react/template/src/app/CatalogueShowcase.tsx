@@ -488,8 +488,8 @@ export function CatalogueShowcase() {
               <PopoverTrigger render={<Button variant="outline" />}>Open popover</PopoverTrigger>
               <PopoverContent>
                 <PopoverHeader>
-                  <PopoverTitle>Cost per kilogram</PopoverTitle>
-                  <PopoverDescription>Raw materials at the prices of 2026-12-01, without packaging.</PopoverDescription>
+                  <PopoverTitle>Draft</PopoverTitle>
+                  <PopoverDescription>A version you can still change. It goes for approval only when you submit it.</PopoverDescription>
                 </PopoverHeader>
               </PopoverContent>
             </Popover>
