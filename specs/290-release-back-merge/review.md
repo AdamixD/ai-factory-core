@@ -42,6 +42,20 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P1 | spec | docs/requirements/changes.md:22 | af-requirements change-requests.md, AGENTS.md | CR-008 is recorded `accepted` without the maintainer's acceptance; NFR-03 changes on a CR that is not accepted. | open |
+| R3-1 | P1 | spec | docs/requirements/changes.md:22 | af-requirements change-requests.md, AGENTS.md | CR-008 is recorded `accepted` without the maintainer's acceptance; NFR-03 changes on a CR that is not accepted. | fixed in `2b5cf83` |
 
 Verdict: blocked
+
+## Round 4 – 2026-12-07 – `2b5cf83`
+
+Escalated: zgoda na rundy 4–5, tylko poprawki (maintainer, 2026-12-07)
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
