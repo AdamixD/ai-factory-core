@@ -32,6 +32,10 @@ ai-factory-core/
 │   ├── workflows/dashboard.yml  the dashboard (ADR-0062, spec 235): Dashboard app (gates, end-to-end
 │   │                        tests, baselines), Dashboard snapshot (contract-checked build), Dashboard on
 │   │                        Pages (push to develop or main and on demand, public repositories only)
+│   ├── workflows/product-sync.yml  Product sync (ADR-0021, spec 266): on a published core Release
+│   │                        (or on demand, a dry run by default) `factory sync --pr` in every listed
+│   │                        product with the sync App (`docs/runbooks/sync-app.md`)
+│   ├── sync-products.json   the products a core release is synced into (`scripts/ci/sync_products.py`)
 │   ├── pull_request_template.md  record sections of a lean change (ADR-0019)
 │   ├── PULL_REQUEST_TEMPLATE/release.md  release pull request develop → main, rendered by
 │   │                        `scripts/release.py pr-body` (ADR-0060)

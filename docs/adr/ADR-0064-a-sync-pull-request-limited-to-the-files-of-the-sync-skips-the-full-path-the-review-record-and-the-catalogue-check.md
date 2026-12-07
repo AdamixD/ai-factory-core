@@ -119,7 +119,10 @@ pull requests (`develop → main`) does not change.
   breaking change in core) loses the exemption; the fix goes into a separate `feat/` or
   `fix/` pull request after it.
 - Bad: the exemption depends on `Core sync` being a required check; while branch protection
-  is not enforced (ADR-0002), the merge train's rule that every check passes carries it.
+  is not enforced (ADR-0002), the merge train's rule that every check passes carries it. The
+  train also refuses when the base has `core-sync.yml` and the head's `Core sync` check run is
+  missing or not from a `pull_request_target` run of that file, or another check run of that
+  name comes from another workflow or app (added with US-25, #266; #268 R4-1).
 - Bad: a product created before this change fails its first sync pull request's exempting
   checks once (no helper at the merge base, no base `Core sync`); the maintainer overrides them.
 - Bad: `pull_request_target` runs with the base repository's token; the job must keep checking
@@ -142,6 +145,9 @@ pull requests (`develop → main`) does not change.
   is skipped; the ADR-0042 case ("a `sync/` head
   is checked like `feat/`") still fails with one extra file.
 - `generator/tests/test_product_sync.py`: `--check` fails a forged manifest and a hand edit.
+- `scripts/tests/test_merge_pr_core_sync.sh`: the merge train merges with `Core sync` from the
+  base's `pull_request_target` run and refuses a same-named job of a head-run workflow, another
+  app's check run, or none.
 
 ## Pros and Cons of the Options
 

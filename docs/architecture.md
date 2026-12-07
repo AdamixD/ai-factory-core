@@ -73,9 +73,12 @@ flowchart TB
   product's `develop`. Product CI job `Core sync` (workflow `core-sync.yml`, run as on the
   base branch through `pull_request_target`) checks out core – always
   `AdamixD/ai-factory-core` – at the lock's tag and regenerates (`--check`), reading the
-  pull request only as data. Running it on every tag with a GitHub App is US-25; until then
-  the maintainer runs it locally (`docs/runbooks/product-sync.md`), and the local run stays
-  the recovery path after that.
+  pull request only as data. Core's workflow `Product sync` runs it with `--pr` for every
+  product of `.github/sync-products.json` when a core Release is published, with
+  installation tokens of the maintainer's sync GitHub App scoped to one product each
+  (`docs/runbooks/sync-app.md`); the local run stays the recovery path
+  (`docs/runbooks/product-sync.md`). The merge train accepts `Core sync` only from that
+  `pull_request_target` workflow.
 - **Managed and local layers (ADR-0013):** sync writes only the files of the manifest and
   the Spec Kit paths; a managed file changed locally (hash differs from the manifest) is
   not overwritten but listed as a conflict in the sync pull request, and `Core sync` stays

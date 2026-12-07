@@ -387,9 +387,34 @@ Run from a core checkout at a release tag against a product clone (steps:
   product) nothing is exempt and the maintainer overrides the red checks once
   (`docs/runbooks/product-sync.md`). Anything else on a `sync/` head is checked like `feat/`
   (ADR-0042).
-- The run on every core tag with a GitHub App over a product list is US-25; FR-07 becomes
-  implemented only after it. Tests: `generator/tests/test_product_sync.py`,
-  `scripts/tests/test_sync_exemption.py`, `scripts/tests/test_core_sync_job.py`.
+- **Merge train** (ADR-0064, #268 R4-1): into `develop`, when the base has
+  `.github/workflows/core-sync.yml`, `scripts/merge-pr.sh` refuses (exit 1) unless the head has a
+  `Core sync` check run and every one comes from the GitHub Actions app in a
+  `pull_request_target` run of that file (check run `app.slug` and `check_suite.id`, then
+  `actions/runs?check_suite_id=` `event` and `path`); a base it cannot read refuses too.
+- **Core workflow `Product sync`** (`.github/workflows/product-sync.yml`, spec 266, ADR-0021):
+  on `release: published` (the Release must be a non-prerelease `vX.Y.Z`; never a dry run) and
+  `workflow_dispatch` (`tag`, `dry_run` default true, `product`). `GITHUB_TOKEN` `contents:
+  read`; concurrency per tag, never cancelled. Job `Preflight`: `scripts/ci/sync_products.py
+  check` and `matrix` over `.github/sync-products.json` (`{"schema": 1, "products":
+  [{"repository": "<owner>/ai-factory-<name>"}]}`; unique, one owner, never core), an App token
+  for the owner (metadata read) and `sync_products.py preflight` against
+  `/installation/repositories`: a listed product without the installation fails the run. Job
+  `Sync <repo>` per product (`fail-fast: false`): core at `refs/tags/<tag>` without persisted
+  credentials (the annotated tag re-fetched), an App token for that repository only (contents,
+  pull requests, issues write; variable `SYNC_APP_CLIENT_ID`, secret `SYNC_APP_PRIVATE_KEY`
+  only in the token steps), the product's `develop` with that token, the App's bot as git
+  author, then `uv run --no-project core/generator/factory_sync.py --root core --product
+  product --pr` (no `--pr` on a dry run, which writes only the runner's checkout and reports
+  its diff stat) from outside the product. Exit 1 or 2 fails the job with an annotation naming
+  the product; the job summary has the output and, on a failure, links
+  `docs/runbooks/product-sync.md`; the preflight and a job that failed before the sync also
+  write a summary. Event and input values reach scripts only
+  through `env`. CI `Sources` runs `sync_products.py check`. Owner set-up:
+  `docs/runbooks/sync-app.md`. A real release confirming ADR-0021 (vault F3.6) is due at
+  v0.2.0. Tests: `generator/tests/test_product_sync.py`, `scripts/tests/test_sync_exemption.py`,
+  `scripts/tests/test_core_sync_job.py`, `scripts/tests/test_sync_products.py`,
+  `scripts/tests/test_product_sync_workflow.py`, `scripts/tests/test_merge_pr_core_sync.sh`.
 
 ## Adding a stack to a product (FR-41, ADR-0047 rule 7)
 ```text
