@@ -34,6 +34,7 @@ Not accepted in short mode (type error): `search`, `filters`, `searchPlaceholder
 |---|---|
 | `ShortAction.label` | required verb phrase (UX-ACT-01), e.g. "Compare" |
 | `ShortAction.icon` | optional `LucideIcon`, shown before the label |
+| `ShortAction.primary` | optional boolean, default `false`: the action is a secondary (outline) button; `true` draws it in the primary style, only where it is the page's one primary action (UX-ACT-01) |
 | `ShortAction.min` | optional integer, default 1, 1 ≤ `min` ≤ `max`; `min > max` → development error, treated as `max` |
 | `ShortAction.href` | required `(rows: TData[]) => string`; a product path, optionally with a query string and hash; `rows` are the ticked rows in table order, `min ≤ rows.length ≤ max` |
 
@@ -44,7 +45,7 @@ Not accepted in short mode (type error): `search`, `filters`, `searchPlaceholder
 | sorting | one column or none; starts empty (data order); ascending first; not in the URL |
 | row selection | a set of row IDs; only IDs present in `data` count; a sort keeps it; never more than `max` |
 | ticked count `n` | rows of the row model that are selected |
-| action state | link when `min ≤ n ≤ max`, otherwise a disabled button |
+| action state | link when `min ≤ n ≤ max`, otherwise a disabled button; both outline unless `primary` |
 | checkbox state | an unticked row's checkbox is disabled when `n = max`, or while loading or failed (no rows) |
 
 ## SHORT_MODE_LIMIT

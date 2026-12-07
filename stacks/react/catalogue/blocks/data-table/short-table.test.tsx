@@ -143,6 +143,24 @@ describe("DataTable in short mode with a selection", () => {
     expect(href).toHaveBeenLastCalledWith([versions[0], versions[1], versions[2]]);
   });
 
+  it("draws the action as a secondary button unless it is the page's one primary action (UX-ACT-01)", async () => {
+    const user = userEvent.setup();
+    await show(<Short selection={pickTwo} />);
+    expect(screen.getByRole("button", { name: "Compare" })).not.toHaveClass("bg-primary");
+    expect(screen.getByRole("button", { name: "Compare" })).toHaveClass("border-border");
+    await user.click(box("Version 2"));
+    await user.click(box("Version 4"));
+    expect(screen.getByRole("link", { name: "Compare" })).not.toHaveClass("bg-primary");
+    expect(screen.getByRole("link", { name: "Compare" })).toHaveClass("border-border");
+    cleanup();
+
+    await show(<Short selection={{ max: 2, action: { ...pickTwo.action, primary: true } }} />);
+    expect(screen.getByRole("button", { name: "Compare" })).toHaveClass("bg-primary");
+    await user.click(box("Version 2"));
+    await user.click(box("Version 4"));
+    expect(screen.getByRole("link", { name: "Compare" })).toHaveClass("bg-primary");
+  });
+
   it("says the hint, the count and the checkbox names in Polish", async () => {
     const user = userEvent.setup();
     await show(<Short selection={pickTwo} />, "pl");

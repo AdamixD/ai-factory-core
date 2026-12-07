@@ -118,9 +118,10 @@ data-table block (research R1); products import it only through `DataTable` and 
    `aria-label={t.table.selectRow(rowLabel(row))}`, `disabled={!row.getCanSelect()}`,
    `aria-describedby` → hint id when disabled.
 4. **Action row** (with `selection`): `n` = ticked rows in the row model; `min` and `max`
-   normalised (R6). Within [min, max]: `ButtonLink` (`variant` default, `size="sm"`) to the
+   normalised (R6). Within [min, max]: `ButtonLink` (`variant` outline, or default when
+   `action.primary`, UX-ACT-01; `size="sm"`) to the
    split path of `action.href(rows)` (R5), rows in table order; otherwise `Button disabled`
-   with `aria-describedby` → hint. Hint: `<p id aria-live="polite" className="text-muted-foreground
+   in the same variant with `aria-describedby` → hint. Hint: `<p id aria-live="polite" className="text-muted-foreground
    text-sm tabular-nums">{selectCount} · {selectedOfMax}</p>`. While loading or failed: the
    disabled button and the hint with 0.
 5. **Limit and misuse**: one effect reports `console.error` in development for
@@ -147,6 +148,9 @@ data-table block (research R1); products import it only through `DataTable` and 
      "sorts a short table ascending first without changing the address".
    - UX-ACT-04 › Implemented by: add "the action of the short mode (`ButtonLink`)"; Checked by:
      add "opens the action's link with the ticked rows in table order".
+   - UX-ACT-01 › Implemented by: add "the action of the short mode is secondary (outline) unless
+     `primary` is set"; Checked by: add "draws the action as a secondary button unless it is the
+     page's one primary action (UX-ACT-01)"; keep `review (ui)`.
    - UX-ACT-05 › Checked by: add "disables the unticked rows at the maximum and says why next
      to the action"; keep `review (ui)`.
    Check lines use `unit: web/src/components/blocks/data-table/short-table.test.tsx › <title>`.

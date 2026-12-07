@@ -30,6 +30,12 @@ export interface ShortAction<TData> {
   min?: number;
   /** The path to open for the ticked rows, in table order (UX-ACT-04); it may hold a query string and a hash. */
   href: (rows: TData[]) => string;
+  /**
+   * Draw the action as the page's one primary action (UX-ACT-01). Default `false`: a secondary
+   * (outline) button, since a short table usually sits on a detail page whose primary action
+   * lives in its `PageHeader`; set it only where no other primary action is on the page.
+   */
+  primary?: boolean;
 }
 
 export interface ShortSelection<TData> {
@@ -217,7 +223,8 @@ export function ShortTable<TData extends RowData>({ label, columns, data, getRow
 
 /**
  * The one action of a short table: a link that looks like a button while the number of ticked
- * rows is within [min, max] (UX-ACT-04), otherwise a disabled button; the hint next to it says
+ * rows is within [min, max] (UX-ACT-04), otherwise a disabled button, both secondary (outline)
+ * unless `action.primary`; the hint next to it says
  * how many rows to tick and how many are ticked, and describes every disabled control (UX-ACT-05).
  */
 function ShortActionRow<TData>({ action, rows, min, max, hintId }: { action: ShortAction<TData>; rows: TData[]; min: number; max: number; hintId: string }) {
@@ -230,14 +237,16 @@ function ShortActionRow<TData>({ action, rows, min, max, hintId }: { action: Sho
     </>
   );
   const ready = rows.length >= min && rows.length <= max;
+  // Secondary by default: the page's one primary action usually lives elsewhere (UX-ACT-01).
+  const variant = action.primary ? "default" : "outline";
   return (
     <div className="flex flex-wrap items-center gap-3">
       {ready ? (
-        <ButtonLink to={action.href(rows) as LinkTo} size="sm">
+        <ButtonLink to={action.href(rows) as LinkTo} variant={variant} size="sm">
           {content}
         </ButtonLink>
       ) : (
-        <Button size="sm" disabled aria-describedby={hintId}>
+        <Button variant={variant} size="sm" disabled aria-describedby={hintId}>
           {content}
         </Button>
       )}

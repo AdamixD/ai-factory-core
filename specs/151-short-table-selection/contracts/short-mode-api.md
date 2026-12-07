@@ -16,6 +16,8 @@ export interface ShortAction<TData> {
   min?: number;
   /** The path to open for the ticked rows, in table order (UX-ACT-04). */
   href: (rows: TData[]) => string;
+  /** The page's one primary action (UX-ACT-01); default false: a secondary (outline) button. */
+  primary?: boolean;
 }
 
 export interface ShortSelection<TData> {
@@ -63,7 +65,9 @@ hash?: string;
 
 - With `selection`: above the table a group with the action – `link` named `action.label`
   within [min, max], otherwise a disabled `button` with the same name and
-  `aria-describedby` → the hint – and the hint text
+  `aria-describedby` → the hint, both in the outline style unless `action.primary` (a short
+  table usually sits on a detail page whose primary action is in `PageHeader`, UX-ACT-01) –
+  and the hint text
   `"{selectCount(min, max)} · {selectedOfMax(n, max)}"` (`aria-live="polite"`).
 - A first column of checkboxes named `selectRow(rowLabel(row))`; its header has only the
   screen-reader text `table.selection`; no "select all".

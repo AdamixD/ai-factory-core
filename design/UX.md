@@ -110,8 +110,8 @@ Each rule has an ID (`UX-<AREA>-<NN>`, stable: a retired rule keeps its number),
 ### UX-ACT-01 One primary action, named by its verb
 **Rule:** A screen MUST have at most one primary button; buttons MUST say what happens with a verb ("Create task", not "OK").
 **Source:** GOV.UK Design System – Button (adapted, OGL v3.0): https://design-system.service.gov.uk/components/button/; Carbon Design System – Common actions (paraphrased): https://carbondesignsystem.com/building-blocks/core/patterns/common-actions
-**Implemented by:** `PageHeader` action slot (page block), `Button`
-**Checked by:** review (ui)
+**Implemented by:** `PageHeader` action slot (page block), `Button`; the action of the data table's short mode is secondary (outline) unless `primary` is set
+**Checked by:** unit: web/src/components/blocks/data-table/short-table.test.tsx › draws the action as a secondary button unless it is the page's one primary action (UX-ACT-01); review (ui)
 
 ### UX-ACT-02 Destructive actions look destructive
 **Rule:** Destructive actions MUST use the destructive style and come last among their peers.
