@@ -10,6 +10,8 @@ ai-factory-core/
 ├── CHANGELOG.md             release notes, one section per version (Keep a Changelog), written by
 │                            `scripts/release.py prepare` in the release-prep pull request (FR-32, ADR-0060)
 ├── cliff.toml               git-cliff configuration: 0.x bump rules and the sections (ADR-0060)
+├── .gitleaks.toml           gitleaks configuration of CI `Secrets`: default rules and the allowlist of the
+│                            manifest's file digests; managed into products (ADR-0057, ADR-0067)
 ├── .specify/                Spec Kit, installed from the pinned commit (never edited by hand)
 │   ├── memory/constitution.md   owned by core (excluded from the drift test)
 │   ├── extensions/, extensions.yml  installed core extensions (`ai-factory`, ADR-0004)

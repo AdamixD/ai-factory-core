@@ -25,6 +25,7 @@ managed:
   - {from: scripts/ci/process_rules.py, to: scripts/ci/process_rules.py}
   - {from: scripts/ci/check_issue_type.py, to: scripts/ci/check_issue_type.py}
   - {from: scripts/ci/check_pushed_via_pr.py, to: scripts/ci/check_pushed_via_pr.py}
+  - {from: scripts/ci/check_base_is_current.py, to: scripts/ci/check_base_is_current.py}
   - {from: scripts/ci/check_spec_artifacts.py, to: scripts/ci/check_spec_artifacts.py}
   - {from: scripts/ci/check_sources.py, to: scripts/ci/check_sources.py}
   - {from: scripts/ci/check_roadmap.py, to: scripts/ci/check_roadmap.py}
@@ -34,6 +35,7 @@ managed:
   - {from: scripts/ci/check_env_files.py, to: scripts/ci/check_env_files.py}
   - {from: scripts/ci/ci_scope.py, to: scripts/ci/ci_scope.py}
   - {from: scripts/ci/scan_secrets.sh, to: scripts/ci/scan_secrets.sh}
+  - {from: .gitleaks.toml, to: .gitleaks.toml}
   - {from: stacks/common/managed/invariant-vectors.schema.json, to: .factory/schemas/invariant-vectors.schema.json}
   - {from: stacks/common/managed/upstreams.schema.json, to: .factory/schemas/upstreams.schema.json}
   - {from: scripts/data_model_ddl.py, to: scripts/data_model_ddl.py}

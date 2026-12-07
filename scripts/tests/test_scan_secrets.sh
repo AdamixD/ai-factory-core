@@ -25,6 +25,7 @@ git init -q "$work/repo"
 cd "$work/repo"
 git config user.email test@example.invalid
 git config user.name test
+touch .gitleaks.toml   # the managed configuration the scan requires (ADR-0067)
 git commit -q --allow-empty -m one
 first="$(git rev-parse HEAD)"
 git commit -q --allow-empty -m two
@@ -61,6 +62,13 @@ run "a finding fails" 1 none -- EVENT=workflow_dispatch STUB_EXIT=1
 
 if grep -qF '::error::GR-SEC-001' "$work/out"; then pass "a finding cites GR-SEC-001"; else fail "a finding cites GR-SEC-001: $(cat "$work/out")"; fi
 if grep -qx -- '--redact' "$work/args"; then pass "values are redacted"; else fail "values are redacted: $(tr '\n' ' ' < "$work/args")"; fi
+if grep -qx -- '--config=.gitleaks.toml' "$work/args"; then pass "the managed configuration is used"; else fail "the managed configuration is used: $(tr '\n' ' ' < "$work/args")"; fi
+
+mv .gitleaks.toml "$work/saved.toml"
+got=0
+env -i PATH="$PATH" HOME="$HOME" GITLEAKS="$work/gitleaks" STUB_ARGS="$work/args" EVENT=workflow_dispatch bash "$scan" > "$work/out" 2>&1 || got=$?
+if [ "$got" != 0 ] && grep -q '.gitleaks.toml is missing' "$work/out"; then pass "missing configuration fails"; else fail "missing configuration fails: exit $got"; fi
+mv "$work/saved.toml" .gitleaks.toml
 
 got=0
 env -i PATH="$PATH" HOME="$HOME" EVENT=workflow_dispatch bash "$scan" > "$work/out" 2>&1 || got=$?
