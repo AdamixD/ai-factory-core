@@ -31,7 +31,8 @@ const search = tableSearch({ filters: ["status"] });
 const columns = [textColumn<Row>("title", "Title", { variant: "strong" }), statusColumn<Row, Status>("status", "Status", { options: statuses }), numberColumn<Row>("hours", "Hours")];
 const filters = { status: { title: "Status", options: Object.entries(statuses).map(([value, s]) => ({ value, label: s.label })) } };
 
-function common(): Omit<DataTableProps<Row, "status">, "mode" | "data" | "fetchPage"> {
+// The properties every paged mode shares (the short mode has no `search`).
+function common(): Omit<Exclude<DataTableProps<Row, "status">, { mode: "short" }>, "mode" | "data" | "fetchPage"> {
   return { label: "Tasks", columns, search, getRowId: (row) => row.id, rowLabel: (row) => row.title, filters, empty: <EmptyState title="No tasks yet" /> };
 }
 

@@ -56,6 +56,10 @@ export const pl = {
     selectedOf: (n: number, total: number) => `Zaznaczono ${n.toLocaleString("pl")} z ${count(total, "wiersza", "wierszy", "wierszy")}`,
     selectAll: "Zaznacz wszystkie wiersze na tej stronie",
     selectRow: (label: string) => `Zaznacz: ${label}`,
+    selectCount: (min: number, max: number) =>
+      min === max ? `Zaznacz ${min.toLocaleString("pl")}` : `Zaznacz od ${min.toLocaleString("pl")} do ${max.toLocaleString("pl")}`,
+    selectedOfMax: (n: number, max: number) => `Zaznaczono ${n.toLocaleString("pl")} z ${max.toLocaleString("pl")}`,
+    selection: "Zaznaczenie",
     clearSelection: "Wyczyść zaznaczenie",
     bulkActions: "Działania dla zaznaczonych wierszy",
     rowActions: (label: string) => `Działania: ${label}`,
