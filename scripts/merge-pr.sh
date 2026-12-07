@@ -9,7 +9,9 @@
 #    of that exact head, re-read base and head; repeat if either moved.
 #    Into develop the update is local (scripts/update-pr-branch.sh), because GitHub's
 #    server-side update ignores merge=union (ADR-0003); --release uses gh pr update-branch.
-# 4. confirm (unless --yes), then merge only that head (--match-head-commit):
+# 4. into develop: when the base has .github/workflows/core-sync.yml, refuse unless every
+#    `Core sync` check run of the head comes from its pull_request_target run (ADR-0064)
+# 5. confirm (unless --yes), then merge only that head (--match-head-commit):
 #    squash into develop, merge commit for develop -> main (--release); a squash
 #    commit's body is the pull request description without HTML comments, followed
 #    by the branch commits' Co-Authored-By trailers (scripts/squash_body.py, FR-30)
@@ -26,7 +28,7 @@ NO_CHECKS_GRACE_SECONDS="${MERGE_PR_NO_CHECKS_GRACE_SECONDS:-90}"
 log() { echo "merge-pr: $*"; }
 die() { local code="$1"; shift; echo "merge-pr: error: $*" >&2; exit "$code"; }
 usage() {
-  sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
   exit 64
 }
 
@@ -81,6 +83,48 @@ checks_state() {
   elif [ -n "$failed" ]; then echo "failure $failed"
   elif [ "$pending" -gt 0 ]; then echo pending
   else echo success
+  fi
+}
+
+# The source of `Core sync` (ADR-0064, spec 266, #268 R4-1): the sync exemption is safe only when
+# `Core sync` runs as on the base branch. When the base has CORE_SYNC_WORKFLOW, every check run named
+# `Core sync` on the head must come from the GitHub Actions app in a `pull_request_target` run of that
+# file, and there must be one; a job of that name in a head-run workflow, or another app's check
+# run, does not count. Prints "ok", "absent" (the base has no such workflow) or "refused <reason>".
+# Tested by scripts/tests/test_merge_pr_core_sync.sh.
+CORE_SYNC_WORKFLOW=".github/workflows/core-sync.yml"
+core_sync_source() {
+  local sha="$1" out runs id app suite event path bad=""
+  if ! out="$(gh api "repos/$repo/contents/$CORE_SYNC_WORKFLOW?ref=$base" --jq .type 2>&1)"; then
+    case "$out" in *"HTTP 404"*) echo absent; return ;; esac
+    echo "refused cannot read whether $base has $CORE_SYNC_WORKFLOW: ${out//$'\n'/ }"
+    return
+  fi
+  runs="$(gh api "repos/$repo/commits/$sha/check-runs?check_name=Core%20sync&per_page=100" \
+    --jq '.check_runs[] | select(.name == "Core sync") | "\(.id)\t\(.app.slug // "none")\t\(.check_suite.id // "none")"')" \
+    || { echo "refused cannot read the Core sync check runs of ${sha:0:7}"; return; }
+  if [ -z "$runs" ]; then
+    echo "refused no Core sync check run on ${sha:0:7}, but $base has $CORE_SYNC_WORKFLOW"
+    return
+  fi
+  while IFS=$'\t' read -r id app suite; do
+    [ -n "${id:-}" ] || continue
+    if [ "$app" != github-actions ]; then
+      bad="$bad${bad:+; }check run $id is from the app $app"
+      continue
+    fi
+      out="$(gh api "repos/$repo/actions/runs?check_suite_id=$suite&per_page=1" \
+      --jq '.workflow_runs[] | "\(.event)\t\(.path)"')" \
+      || { bad="$bad${bad:+; }check run $id: cannot read its workflow run"; continue; }
+    IFS=$'\t' read -r event path <<< "$out"
+    if [ "${event:-}" != pull_request_target ] || [ "${path%%@*}" != "$CORE_SYNC_WORKFLOW" ]; then
+      bad="$bad${bad:+; }check run $id is from ${event:-no workflow run} ${path:-}"
+    fi
+  done <<< "$runs"
+  if [ -n "$bad" ]; then
+    echo "refused Core sync must come only from a pull_request_target run of $CORE_SYNC_WORKFLOW (ADR-0064): $bad"
+  else
+    echo ok
   fi
 }
 
@@ -165,6 +209,7 @@ while :; do
     else
       log "dry run: head checks $(checks_state "$head_sha")"
     fi
+    [ "$release" -eq 1 ] || log "dry run: Core sync source: $(core_sync_source "$head_sha")"
     log "dry run: would ask for confirmation, then: gh pr merge $pr $method --match-head-commit <head>$([ "$release" -eq 0 ] && echo " --body-file <description without HTML comments>")"
     log "dry run: no changes made"
     exit 0
@@ -207,7 +252,17 @@ while :; do
   break
 done
 
-# --- 4. confirm and merge -------------------------------------------------------------
+# --- 4. Core sync from the base branch (pull requests into develop, ADR-0064) ------------
+if [ "$release" -eq 0 ]; then
+  core_sync="$(core_sync_source "$head_sha")"
+  case "$core_sync" in
+    ok) log "Core sync of ${head_sha:0:7} comes from the base's $CORE_SYNC_WORKFLOW" ;;
+    absent) ;;
+    *) die 1 "${core_sync#refused }; not merging" ;;
+  esac
+fi
+
+# --- 5. confirm and merge -------------------------------------------------------------
 if [ "$assume_yes" -ne 1 ]; then
   [ -t 0 ] || die 1 "no terminal to confirm; re-run with --yes after the maintainer confirmed"
   printf 'merge-pr: merge #%s into %s (%s) at %s? [y/N] ' "$pr" "$base" "$method_name" "${head_sha:0:7}"
