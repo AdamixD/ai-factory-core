@@ -27,7 +27,9 @@ case "$args" in
   "pr view"*"--json headRefOid"*) echo "1111111111111111111111111111111111111111" ;;
   "pr view"*) printf 'OPEN\tfalse\t%s\t%s\tfalse\t%s\n' "$FAKE_BASE" "$FAKE_HEAD" "${FAKE_TITLE:-feat: #1 change}" ;;
   "api repos/example/repo/contents/.github/workflows/core-sync.yml"*) echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;;  # no Core sync rule (test_merge_pr_core_sync.sh)
-  "api repos/example/repo/commits/"*"/check-runs"*) printf 'completed\tsuccess\tci\n' ;;
+  "api repos/example/repo/commits/"*"/check-runs"*)  # merge-pr.sh filters them with jq (spec 227)
+    echo '{"check_runs": [{"id": 1, "name": "ci", "status": "completed", "conclusion": "success", "app": {"slug": "github-actions"}, "check_suite": {"id": 1}}]}' ;;
+  "api repos/example/repo/actions/runs?head_sha="*) echo '{"workflow_runs": [{"check_suite_id": 1, "event": "pull_request", "path": ".github/workflows/ci.yml"}]}' ;;
   "api repos/example/repo/commits/"*) echo "2222222222222222222222222222222222222222" ;;
   "api repos/example/repo/compare/"*) echo 0 ;;
   "pr merge"*)

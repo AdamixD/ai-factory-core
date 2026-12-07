@@ -118,7 +118,8 @@ tokens of the sync GitHub App (`docs/runbooks/sync-app.md`).
   The job summary shows the pull request line and the sync output.
 - **Dry run**: a dispatch is a dry run unless `dry_run` is false: sync writes only the
   runner's product checkout, nothing is pushed, no issue or pull request is made, and the
-  summary shows the diff stat. Use it after setting up the App or adding a product.
+  summary shows the diff stat. Use it after setting up the App or adding a product. A failed
+  dispatch run on `develop` does not block the merge train (`docs/runbooks/merge-train.md`).
 - **Failures**: exit 1 (conflicts, or invalid sources) fails the job with an annotation naming
   the product; with `--pr` the pull request is still opened – resolve per section 3. Exit 2
   (refused) fails the job naming the product; the causes are in section 2 (for the App: a
