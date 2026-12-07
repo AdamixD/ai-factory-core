@@ -67,6 +67,7 @@ class FileOut:
     content: bytes
     mode: int  # permission bits of the source
     layer: str
+    adopts: tuple[str, ...] = ()  # hashes of earlier contents product sync may replace (managed files)
 
 
 @dataclass
@@ -183,7 +184,7 @@ def layers(core: Path, request: Request) -> Plan:
         if not source.is_file():
             errors.append(f"managed file {entry.source} is missing in core")
             continue
-        result.add(entry.target, FileOut(source.read_bytes(), source.stat().st_mode & 0o777, f"managed {entry.source}"))
+        result.add(entry.target, FileOut(source.read_bytes(), source.stat().st_mode & 0o777, f"managed {entry.source}", entry.adopts))
     # after templates and managed files, so that no other layer writes into its directories
     for name, directory, options in stacks:
         if options.catalogue is not None:

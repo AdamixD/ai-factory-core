@@ -14,6 +14,17 @@ file-classes:
 managed:
   - {from: stacks/fastapi/managed/fastapi.yml, to: .github/workflows/fastapi.yml}
   - {from: stacks/fastapi/managed/compose.yaml, to: api/compose.yaml}
+  # The OIDC resource server (core US-15, ADR-0045): core-owned, refreshed by product sync.
+  # auth.py adopts the v0.2.0 template stub, so a product made before it takes the module over.
+  - {from: stacks/fastapi/managed/api/app/core/auth.py, to: api/app/core/auth.py, adopts: [828e8428db4ec743b8de69b3f0852fbf123dab55dafa6f86bcab463c3180ee0b]}
+  - {from: stacks/fastapi/managed/api/app/core/oidc.py, to: api/app/core/oidc.py}
+  - {from: stacks/fastapi/managed/api/scripts/dev_token.py, to: api/scripts/dev_token.py}
+  - {from: stacks/fastapi/managed/api/tests/oidc_issuer.py, to: api/tests/oidc_issuer.py}
+  - {from: stacks/fastapi/managed/api/tests/test_oidc.py, to: api/tests/test_oidc.py}
+  - {from: stacks/fastapi/managed/api/tests/test_oidc_smoke.py, to: api/tests/test_oidc_smoke.py}
+  - {from: stacks/fastapi/managed/api/tests/rules/test_oidc_rules.py, to: api/tests/rules/test_oidc_rules.py}
+  - {from: stacks/fastapi/managed/api/tests/rules/fixtures/GR-AUTH-006/invalid.py, to: api/tests/rules/fixtures/GR-AUTH-006/invalid.py}
+  - {from: stacks/fastapi/managed/api/tests/rules/fixtures/GR-AUTH-006/valid.py, to: api/tests/rules/fixtures/GR-AUTH-006/valid.py}
 smoke:
   - uv sync --locked
   - uv run ruff check --ignore-noqa .
@@ -22,8 +33,8 @@ smoke:
   - uv run lint-imports
   - uv run python -m scripts.check_licenses
   - test -f .env || cp .env.example .env
-  - docker compose -f compose.yaml up -d --wait db
-  - uv run pytest
+  - docker compose -f compose.yaml up -d --wait db idp
+  - OIDC_SMOKE=1 uv run pytest
   - uv run python -m scripts.db_checks
   - uv run python -m scripts.gates all
   - docker compose -f compose.yaml down --volumes
@@ -34,6 +45,6 @@ backend-contract:
   schema-comparison: {file: template/scripts/schema_compare.py, step: uv run python -m scripts.db_checks}
   log-format: {file: template/tests/rules/test_logging_rules.py, step: uv run pytest}
   upstream-factory: {file: template/app/core/upstream.py, step: uv run pytest}
-  auth-extension-point: {file: template/app/core/auth.py, step: uv run pytest}
+  auth-extension-point: {file: managed/api/app/core/auth.py, step: uv run pytest}
   compose-db: {file: managed/compose.yaml, step: docker compose -f compose.yaml up -d --wait db}
   api-paths: {file: template/app/main.py, step: uv run pytest}   # dev-port 8000; /v1 and /health (tests/test_app.py)

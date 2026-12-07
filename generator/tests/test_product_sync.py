@@ -325,6 +325,37 @@ class Applies(ProductCase):
         self.assertEqual(code, 1, out)
         self.assertIn(f"  {CI}: conflict", out)
 
+    def adopting_release(self, disk: str) -> tuple[int, str]:
+        """A product file not from core; v0.3.0 makes it managed and adopts the stub (spec 303)."""
+        stub = "stub\n"
+        self.pwrite("web/auth.ts", disk)
+        self.commit_product()
+        yaml_text = self.read("stacks/ui/stack.yaml")
+        entry = f"  - {{from: stacks/ui/managed/auth.ts, to: web/auth.ts, adopts: [{hashlib.sha256(stub.encode()).hexdigest()}]}}\n"
+        yaml_text = yaml_text.replace("managed:\n", "managed:\n" + entry, 1)
+        self.release("v0.3.0", {"stacks/ui/managed/auth.ts": "module\n", "stacks/ui/stack.yaml": yaml_text})
+        return self.sync()
+
+    def test_managed_file_adopts_the_earlier_stub(self) -> None:
+        code, out = self.adopting_release("stub\n")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.pout("web/auth.ts"), "module\n")
+        self.assertEqual(self.manifest()["files"]["web/auth.ts"], hashlib.sha256(b"module\n").hexdigest())
+        self.assertEqual(self.sync(check=True)[0], 0)
+
+    def test_managed_file_over_other_content_is_a_conflict(self) -> None:
+        code, out = self.adopting_release("stub\n// product change\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("  conflict web/auth.ts (exists and is not from core)", out)
+        self.assertEqual(self.pout("web/auth.ts"), "stub\n// product change\n")
+
+    def test_adopts_must_be_sha256(self) -> None:
+        yaml_text = self.read("stacks/ui/stack.yaml").replace("to: .github/workflows/ui.yml", "to: .github/workflows/ui.yml, adopts: [abc]")
+        self.write("stacks/ui/stack.yaml", yaml_text)
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("SHA-256", out)
+
     def test_dropped_file_unchanged_is_removed(self) -> None:
         self.release("v0.3.0", {"stacks/ui/stack.yaml": "schema: 1\ndirectory: web\nprovides: [ui]\ncatalogue: catalogue/registry.json\n"})
         code, out = self.sync()
