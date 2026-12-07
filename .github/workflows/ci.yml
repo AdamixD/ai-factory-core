@@ -358,7 +358,7 @@ jobs:
           python3 scripts/ci/check_roadmap.py
           # secrets (GR-SEC-001/002, ADR-0057): the job, and .env ignored from the first commit
           grep -q 'name: Secrets' .github/workflows/ci.yml && grep -q 'GITLEAKS_SHA256' .github/workflows/ci.yml
-          test -x scripts/ci/scan_secrets.sh && grep -q 'ADR-0067' .gitleaks.toml   # the managed allowlist (#296)
+          test -x scripts/ci/scan_secrets.sh && grep -q "core ADR-0067" .gitleaks.toml   # the managed allowlist (#296)
           python3 scripts/ci/check_env_files.py
           python3 scripts/ci/check_contract.py --base develop
           # invariant vectors (FR-29): the managed schema, the README and the check in the Contract job

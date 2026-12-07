@@ -66,5 +66,5 @@
 | Source | Reference | Used for |
 |---|---|---|
 | Issue #296 | body, 2026-12-07 | the failure and the expected outcome |
-| formula-maker PR #57 | commit `b0cf0ce`, `.factory/manifest.json`; local gitleaks 8.30.1 scan, 2026-12-07 | the five findings of `generic-api-key` |
+| formula-maker PR #57 | commit `b0cf0ce`, `.factory/manifest.json`; local gitleaks 8.30.1 scan of `b0cf0ce~1..b0cf0ce`, 2026-12-07: 5 findings of `generic-api-key` without `.gitleaks.toml`, none with it (`--config .gitleaks.toml`) | the failure and SC-002 |
 | gitleaks | [README v8.30.1](https://github.com/gitleaks/gitleaks/blob/v8.30.1/README.md), configuration and `[[allowlists]]`, checked 2026-12-07 | `useDefault`, `condition`, `targetRules`, `regexTarget`, the lookup of `.gitleaks.toml` |
