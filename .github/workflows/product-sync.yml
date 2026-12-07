@@ -112,6 +112,23 @@ jobs:
           set -euo pipefail
           gh api --paginate --slurp /installation/repositories > "$RUNNER_TEMP/installed.json"
           python3 scripts/ci/sync_products.py preflight --installed "$RUNNER_TEMP/installed.json"
+      # FR-007: the preflight writes its summary whether it passed or failed.
+      - name: Preflight summary
+        if: always()
+        env:
+          OUTCOME: ${{ job.status }}
+          TAG: ${{ steps.release.outputs.tag }}
+          DRY_RUN: ${{ steps.release.outputs.dry_run }}
+          MATRIX: ${{ steps.list.outputs.matrix }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### Product sync preflight – ai-factory-core ${TAG:-(no tag)} ($OUTCOME)"
+            echo "Dry run: ${DRY_RUN:-unknown}. Products: ${MATRIX:-none resolved}."
+            if [ "$OUTCOME" != success ]; then
+              echo "The preflight failed: see the annotations; set up the App per [docs/runbooks/sync-app.md](docs/runbooks/sync-app.md), rerun per [docs/runbooks/product-sync.md](docs/runbooks/product-sync.md)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
   sync:
     name: Sync ${{ matrix.repository }}
@@ -168,6 +185,7 @@ jobs:
           git -C product config user.name "${SLUG}[bot]"
           git -C product config user.email "${id}+${SLUG}[bot]@users.noreply.github.com"
       - name: factory sync
+        id: sync
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           PRODUCT: ${{ matrix.repository }}
@@ -186,6 +204,12 @@ jobs:
               git -C product add --all && echo '```text' && git -C product diff --cached --stat && echo '```'
             fi
             echo '```text'; tail -n 200 "$log"; echo '```'
+            case "$rc" in
+              0) ;;
+              1) echo "Conflicts or invalid sources: resolve them per [docs/runbooks/product-sync.md](docs/runbooks/product-sync.md)." ;;
+              2) echo "Refused: fix the cause in the output above, then rerun per [docs/runbooks/product-sync.md](docs/runbooks/product-sync.md)." ;;
+              *) echo "Sync failed: see [docs/runbooks/product-sync.md](docs/runbooks/product-sync.md)." ;;
+            esac
           } >> "$GITHUB_STEP_SUMMARY"
           case "$rc" in
             0) ;;
@@ -194,3 +218,15 @@ jobs:
             *) echo "::error title=Product sync::$PRODUCT: sync failed (exit $rc)" ;;
           esac
           exit "$rc"
+      # FR-007: a job that fails before `factory sync` (e.g. the App token step) still writes a summary.
+      - name: Summary when the sync did not run
+        if: failure() && steps.sync.outcome == 'skipped'
+        env:
+          PRODUCT: ${{ matrix.repository }}
+          TAG: ${{ needs.preflight.outputs.tag }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### $PRODUCT – ai-factory-core $TAG (not synced)"
+            echo "A step before \`factory sync\` failed: see the job log. Check the App's permissions per [docs/runbooks/sync-app.md](docs/runbooks/sync-app.md), rerun per [docs/runbooks/product-sync.md](docs/runbooks/product-sync.md)."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -113,7 +113,7 @@ core_sync_source() {
       bad="$bad${bad:+; }check run $id is from the app $app"
       continue
     fi
-      out="$(gh api "repos/$repo/actions/runs?check_suite_id=$suite&per_page=1" \
+    out="$(gh api "repos/$repo/actions/runs?check_suite_id=$suite&per_page=1" \
       --jq '.workflow_runs[] | "\(.event)\t\(.path)"')" \
       || { bad="$bad${bad:+; }check run $id: cannot read its workflow run"; continue; }
     IFS=$'\t' read -r event path <<< "$out"

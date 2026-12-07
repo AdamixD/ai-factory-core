@@ -145,6 +145,20 @@ class ProductSyncWorkflow(unittest.TestCase):
         self.assertRegex(block, r"1\) echo \"::error title=Product sync::\$PRODUCT: conflicts")
         self.assertRegex(block, r"2\) echo \"::error title=Product sync::\$PRODUCT: refused")
         self.assertIn('exit "$rc"', block)
+        summary = block[block.index("{\n"):block.index('} >> "$GITHUB_STEP_SUMMARY"')]
+        for rc in ("1", "2"):
+            self.assertRegex(summary, rf"{rc}\) echo \".*\[docs/runbooks/product-sync\.md\]", f"exit {rc} summary links the runbook")
+
+    def test_every_job_writes_a_summary(self) -> None:
+        pre = self.step(self.preflight, "Preflight summary")
+        self.assertIn("if: always()", pre)
+        self.assertIn("$GITHUB_STEP_SUMMARY", run_block(pre))
+        self.assertIs(self.preflight[-1], pre, "the summary is the preflight's last step")
+        late = self.step(self.sync, "Summary when the sync did not run")
+        self.assertIn("if: failure() && steps.sync.outcome == 'skipped'", late)
+        self.assertIn("$GITHUB_STEP_SUMMARY", run_block(late))
+        self.assertIn("id: sync", self.step(self.sync, "factory sync"))
+        self.assertIs(self.sync[-1], late)
 
     # the resolve step on fixture events
 
