@@ -23,7 +23,7 @@ Name,Definition,Comment`; `M` = the model owner `<Model>,<Model>,Model`.
 | `<Model>_Valid Values.csv` | O + `Display Name` | list value | Owner = rule logical / physical, `Validation Rule`; Name = Physical Name = value; Definition, Comment empty; display name | rule name (case-insensitive, stable), then value order |
 | `model.json` | – | – | [data-model.schema.json](data-model.schema.json); `json.dumps(indent=2, ensure_ascii=False)` + LF | – |
 
-Physical datatype cells (clarify C1, assumed A until the maintainer answers): the type name in
+Physical datatype cells (clarify C1, the maintainer 2026-12-08): the type name in
 upper case without its parameters, length and scale in their own cells (`VARCHAR`,`200`,`N/A`;
 `NUMERIC`,`38`,`18`; `TIMESTAMP WITH TIME ZONE`,`N/A`,`N/A`).
 

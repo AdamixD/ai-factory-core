@@ -77,6 +77,17 @@ convention; a managed generator writes the erwin Web Portal export package (11 C
   documentation-only pull request before it syncs the release; the sync never writes it
   (ADR-0068 point 11; issue #312's scope line is corrected).
 
+### Session 2026-12-08 (clarify; the maintainer, relayed by the coordinating session)
+
+- Q: How is a PostgreSQL physical datatype written in the package's Columns.csv? → A: the type
+  name in upper case as schema.sql writes it, length and scale in their own columns, `N/A` when
+  unused (`VARCHAR`, `200`, `N/A`; `NUMERIC`, `38`, `18`).
+- Q: What does the API call a resource's public identifier? → A: `id` for the resource's own
+  public identifier and `<parent>Id` for a reference; the stack maps `id` to `<table>_uid`; and a
+  check fails when two columns of an exposed table map to the same API name (an Identifier
+  `vendor_id` next to a reference `vendorId`) – folded into GR-DATA-010 to keep the numbering.
+- Q (coordination): the US-29b issue? → A: #336, a sub-issue of #312; US-30 is #337.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A data modelling team receives the model package it publishes (Priority: P1)
