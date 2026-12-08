@@ -65,6 +65,10 @@ convention; a managed generator writes the erwin Web Portal export package (11 C
   the user table named in configuration (`app_user` by default); the `fastapi` stack gets a
   data-layer helper that fills the audit columns from the authenticated principal, in US-29.
 - Q: The `fastapi` golden slice? → A: rewritten in the convention in US-29.
+- Q (coordination, 2026-12-08): one pull request or two? → A: two: this one (#312) for the
+  convention, generator, package, lint, policy and CI; US-29b (a sub-issue of #312) for the
+  `fastapi` stack helper and the golden slice rewrite, with a temporary legacy marker in the
+  golden slice between the two.
 - Q: Which GR-DATA rules, at which level? → A: as proposed: 13 MUSTs (GR-DATA-001 to 013), each
   one deterministic check, and 5 SHOULDs (GR-DATA-014 to 018).
 - Q: Computed values? → A: their field table uses `Domain` instead of `Type`; they stay out of
@@ -196,29 +200,15 @@ example with the marker and see a warning, an unchanged `schema.sql` and no pack
 
 ---
 
-### User Story 5 - The `fastapi` stack runs a model in the convention end to end (Priority: P2)
+### Moved out: the `fastapi` stack and the golden slice (US-29b)
 
-A product with stack `fastapi` writes rows into tables with `bigint` identity keys, `uuid`
-public identifiers and generated audit columns. A data-layer helper resolves the authenticated
-principal to a row of the user table (created on first sight) and fills the audit user
-columns; the baseline migration seeds a system user. The golden slice follows the convention:
-its resources are identified by `_uid` in the contract, and `golden.py run` passes. A `Binary`
-column maps to `bytea` in the migration and to bytes in the ORM (#309).
-
-**Why this priority**: it proves the convention in the stack the products use; until then a
-product on the stack could not insert a row into a table with audit columns.
-
-**Independent Test**: run the golden slice: create a category and an item through the API with
-a token; the rows carry the principal's user key in the audit columns and the API answers with
-`_uid` values only.
-
-**Acceptance Scenarios**:
-
-1. **Given** a token for a subject the product has not seen, **When** the API creates a row,
-   **Then** one user row is created for the subject and the row's create and update user
-   columns reference it.
-2. **Given** the golden slice, **When** `golden.py run` executes, **Then** migrations equal
-   `schema.sql`, the contract passes CI `Contract` including GR-DATA-013, and the tests pass.
+The split agreed with the coordinating session on 2026-12-08 moves the former user story 5 – the
+`fastapi` stack's domain types in ORM and migrations (`bytea`, #309), the data-layer helper that
+fills audit columns from the principal, the seeded system user, and the golden slice rewritten in
+the convention (resources identified by their public identifier) – to the sub-issue US-29b of
+#312, its own spec and pull request. US-29 is done when both pull requests have merged. Until
+US-29b merges, the golden slice's model carries the legacy marker naming US-29b's issue; the
+marker is gone before v0.3.0.
 
 ### Edge Cases
 
@@ -289,7 +279,7 @@ a token; the rows carry the principal's user key in the audit columns and the AP
   the package MUST equal the column's type in `schema.sql`; the check MUST fail naming
   GR-DATA-012 otherwise.
 - **FR-010 (lint)**: The lint MUST report ERRORs, which fail the check, and WARNs, which do not;
-  every message MUST name its GR-DATA rule ID; each GR-DATA MUST rule MUST be guaranteed by
+  every rule message MUST name its GR-DATA rule ID and a format error the format reference; each GR-DATA MUST rule MUST be guaranteed by
   exactly one check with a test named with its ID; the export defects of ADR-0068 point 8 MUST
   be ERRORs.
 - **FR-011 (contract)**: `scripts/ci/check_contract.py` MUST fail, naming GR-DATA-013, when a
@@ -315,10 +305,9 @@ a token; the rows carry the principal's user key in the audit columns and the AP
 - **FR-016 (skills and docs)**: `af-derive-model` (format, steps, handoff checklist), review axis
   `data`, `docs/tech.md`, `docs/structure.md`, `docs/GLOSSARY.md` and `CHANGELOG.md` (a breaking
   change of the generated DDL) MUST describe the convention and cite the GR-DATA IDs.
-- **FR-017 (stack)**: The `fastapi` stack MUST map every domain's physical type in its ORM and
-  migrations (including `bytea`), fill audit columns through a data-layer helper from the
-  principal, seed a system user in the baseline migration, and its golden slice MUST follow the
-  convention and pass `golden.py run`.
+- **FR-017 (golden slice in this pull request)**: The `fastapi` golden slice's model MUST carry the
+  legacy marker naming US-29b's issue, so `golden.py run` and the stack smoke stay green; US-29b
+  rewrites it in the convention and removes the marker.
 
 ### Key Entities
 
@@ -342,12 +331,12 @@ a token; the rows carry the principal's user key in the audit columns and the AP
 - **SC-003**: A product created by `factory init` with the rental-desk example passes
   `scripts/data_model_package.py --check` and `scripts/data_model_ddl.py --check` with no
   `data-model:` block.
-- **SC-004**: 0 occurrences of organisation-specific values in core's files (checked by a test
-  over the managed catalogue, defaults and fixtures).
+- **SC-004**: core's defaults are the neutral ones and its examples and fixtures set only
+  fictitious values (tests over the defaults and the fixtures' configuration; review over the rest).
 - **SC-005**: The old-format rental-desk example with the legacy marker passes `--check` with
   exactly one warning naming FR-42 and an unchanged `schema.sql`.
-- **SC-006**: The golden slice of stack `fastapi` passes `golden.py run` with its model in the
-  convention.
+- **SC-006**: The golden slice of stack `fastapi` still passes `golden.py run` (with the legacy
+  marker; its rewrite is US-29b).
 
 ## Assumptions
 
