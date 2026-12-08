@@ -68,11 +68,13 @@ class Upstreams(unittest.TestCase):
                 self.assertEqual(result.returncode, 1, result.stdout)
                 self.assertIn("False was expected", result.stdout)
                 self.assertIn("GR-AUTH-002", result.stdout)
+                self.assertNotIn("GR-AUTH-007", result.stdout)
 
     def test_a_secret_value_or_a_query_key_without_reason_fails(self) -> None:
         result = self.check(VALID.replace("api-key: RATES_KEY", "api-key: hunter2"))
         self.assertEqual(result.returncode, 1)
         self.assertIn("does not match", result.stdout)
+        self.assertNotIn("GR-AUTH-008", result.stdout)
         result = self.check(VALID.replace("    header: X-Api-Key\n", "    header: key\n    in: query\n"))
         self.assertEqual(result.returncode, 1)
         self.assertIn("'reason' is a required property", result.stdout)
@@ -85,6 +87,7 @@ class Upstreams(unittest.TestCase):
             result = self.check(text)
             self.assertEqual(result.returncode, 1, result.stdout)
             self.assertIn("GR-AUTH-007", result.stdout)
+            self.assertNotIn("GR-AUTH-008", result.stdout)
 
     def test_gr_auth_008_an_oidc_upstream_holds_no_client_secret(self) -> None:
         for secret in ("client-secret", "client-id"):
@@ -95,6 +98,7 @@ class Upstreams(unittest.TestCase):
                 result = self.check(text)
                 self.assertEqual(result.returncode, 1, result.stdout)
                 self.assertIn("GR-AUTH-008", result.stdout)
+                self.assertNotIn("GR-AUTH-007", result.stdout)
 
 
 if __name__ == "__main__":

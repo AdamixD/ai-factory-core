@@ -53,10 +53,16 @@ def check(root: Path, schema: str) -> list[str]:
     details = [line for line in output if not line.startswith("Schema validation errors")]
     hint = (
         "basic and api-key only with in-idp: false (GR-AUTH-002); secrets are variable NAMES; "
-        "an api-key in a query needs a reason (ADR-0049); an OIDC upstream needs in-idp: true and its "
-        "audience (GR-AUTH-007) and holds no secrets, no client-id or client-secret (GR-AUTH-008)"
+        "an api-key in a query needs a reason (ADR-0049)"
     )
-    return [f"{LIST}: {line}" for line in details[:20]] + [f"{LIST}: {hint}"]
+    found = "\n".join(details)
+    oidc = []
+    if "'audience' is a required property" in found or "True was expected" in found:
+        oidc.append("an OIDC upstream needs in-idp: true and its audience (GR-AUTH-007)")
+    if "client-" in found or "['secrets']" in found:  # a client secret, or secrets on an OIDC entry
+        oidc.append("an OIDC upstream holds no secrets: no client-id or client-secret (GR-AUTH-008)")
+    hints = [hint, *oidc]
+    return [f"{LIST}: {line}" for line in details[:20]] + [f"{LIST}: {line}" for line in hints]
 
 
 def main(argv: list[str] | None = None) -> int:

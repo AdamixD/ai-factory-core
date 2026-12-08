@@ -120,32 +120,51 @@ def test_an_unregistered_key_is_refused_and_nothing_is_cached() -> None:
     assert source.cache.get("cc:ledger") is None
 
 
+def unreachable(request: httpx2.Request) -> httpx2.Response:
+    raise httpx2.ConnectError("connection refused", request=request)
+
+
 @pytest.mark.parametrize(
     ("answer", "error"),
     [
-        (None, "HTTPStatusError"),  # the token endpoint is unreachable
-        (httpx2.Response(500, text="<html>down</html>"), "HTTPStatusError"),  # an error page
-        (httpx2.Response(200, json={"token_type": "Bearer"}), "no_access_token"),
+        (unreachable, "ConnectError"),
+        (lambda _: httpx2.Response(500, text="<html>down</html>"), "HTTPStatusError"),
+        (lambda _: httpx2.Response(200, text="<html>not a token answer</html>"), "ValueError"),
+        (lambda _: httpx2.Response(200, json={"token_type": "Bearer"}), "no_access_token"),
     ],
 )
 def test_a_failing_token_endpoint_names_the_upstream_and_caches_nothing(
-    answer: httpx2.Response | None, error: str, caplog: pytest.LogCaptureFixture
+    answer: Callable[[httpx2.Request], httpx2.Response], error: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     issuer = Issuer()
     source = issuer.token_source(issuer.client())
     source.token_endpoint()  # discovery succeeds; then the token endpoint fails
 
     def handler(request: httpx2.Request) -> httpx2.Response:
-        if request.url.path.endswith("/token"):
-            return answer if answer is not None else httpx2.Response(503)
-        return issuer.handle(request)
+        return answer(request) if request.url.path.endswith("/token") else issuer.handle(request)
 
     source.transport = httpx2.MockTransport(handler)
     with caplog.at_level(logging.WARNING), pytest.raises(TokenError, match="ledger") as raised:
         source.client_credentials("ledger", "api://ledger")
     assert raised.value.error == error
     assert source.cache.get("cc:ledger") is None
-    assert "eyJ" not in caplog.text  # no assertion or token in the log
+    logged = " ".join(json.dumps(record.__dict__, default=str) for record in caplog.records)
+    assert "eyJ" not in logged  # no assertion or token in a message or an extra field
+
+
+def test_discovery_without_a_token_endpoint_is_a_token_error() -> None:
+    issuer = Issuer()
+    source = issuer.token_source(issuer.client())
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        if request.url.path.endswith("/.well-known/openid-configuration"):
+            return httpx2.Response(200, json={"issuer": issuer.issuer})
+        return issuer.handle(request)
+
+    source.transport = httpx2.MockTransport(handler)
+    with pytest.raises(TokenError, match="ValueError"):
+        source.client_credentials("ledger", "api://ledger")
+    assert issuer.token_requests == 0
 
 
 # --- the issuer verifies the client assertion (private_key_jwt, RFC 7523)
