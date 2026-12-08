@@ -370,9 +370,11 @@ jobs:
           grep -q '"docs/generated/schema.sql"' .factory/file-classes.json
           grep -q '"docs/generated/data-model/\*\*"' .factory/file-classes.json
           grep -q 'name: Data model' .github/workflows/ci.yml
-          test -f scripts/data_model.py && test -f scripts/data_model_legacy.py && test -f .factory/schemas/data-model.schema.json
+          grep -q '"docs/data-model-layout.json"' .factory/file-classes.json
+          test -f scripts/data_model.py && test -f scripts/data_model_legacy.py && test -f scripts/data_model_diagram.py && test -f .factory/schemas/data-model.schema.json
           python3 scripts/data_model_ddl.py --check   # no data model before P3
           python3 scripts/data_model_package.py --check
+          python3 scripts/data_model_diagram.py --check
           python3 scripts/ci/check_doc_ids.py
           python3 scripts/ci/check_sources.py
           python3 scripts/ci/check_roadmap.py
