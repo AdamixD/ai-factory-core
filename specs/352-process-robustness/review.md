@@ -29,9 +29,21 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | standards | scripts/factory_dashboard.py:746 | AC US2/1 | The dashboard's exit 2 with a `factory dashboard:` line for a quoted name has no test; removing the new `except` would fail none. | open |
-| R2-2 | P3 | standards | generator/factory_init.py:68 | – | `main` and `init()` each call `core_commit`, so git runs twice and the printed and the recorded value come from separate reads. | open |
-| R2-3 | P3 | spec | scripts/factory_status.py:105 | plan.md | No test shows that core's profile has no `core_commit` key; the tests cover only product profiles. | open |
-| R2-4 | P3 | standards | generator/tests/test_init.py:205 | – | `run_cli` imports `contextlib`, `io` and `factory_init` inside the method instead of at the top of the module. | open |
+| R2-1 | P1 | standards | scripts/factory_dashboard.py:746 | AC US2/1 | The dashboard's exit 2 with a `factory dashboard:` line for a quoted name has no test; removing the new `except` would fail none. | fixed in `bcfa871` |
+| R2-2 | P3 | standards | generator/factory_init.py:68 | – | `main` and `init()` each call `core_commit`, so git runs twice and the printed and the recorded value come from separate reads. | carried: R3-1 |
+| R2-3 | P3 | spec | scripts/factory_status.py:105 | plan.md | No test shows that core's profile has no `core_commit` key; the tests cover only product profiles. | fixed in `bcfa871` |
+| R2-4 | P3 | standards | generator/tests/test_init.py:205 | – | `run_cli` imports `contextlib`, `io` and `factory_init` inside the method instead of at the top of the module. | fixed in `bcfa871` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-08 – `bcfa871`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | generator/factory_init.py:68 | – | `main` and `init()` each call `core_commit`, so git runs twice and the printed and the recorded value come from separate reads. | open |
+
+Verdict: pass with remarks
