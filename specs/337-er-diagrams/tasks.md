@@ -54,8 +54,8 @@ the written placement reproduces the automatic diagrams; invalid files fail.
 ## Phase 6: User Story 4 – policy, skill and format (P3; after US-29 PR 1 is on `develop`)
 
 - [x] T017 [US4] `policies/data-model/POLICY.md`: GR-DATA-019 (MUST) and GR-DATA-020 (SHOULD) with examples and rationale, appended after GR-DATA-018; run `uv run generator/factory_sync.py`
-- [ ] T018 [US4] `skills/af-derive-model/SKILL.md`: the diagram command and `--check` in Derive step 5 and Change step 3; `## Handoff checklist` at the end with the visual check citing GR-DATA-020 and the placement file; `skills/af-derive-model/evals/evals.json` if an eval names the steps
-- [ ] T019 [US4] `skills/af-derive-model/references/data-model-format.md`: replace the Mermaid `erDiagram` section and its rental-desk example by links to `generated/data-model/<Model>_logical.svg` and `_physical.svg`; a section on `docs/data-model-layout.json` (contracts/layout-file.md); the fixture's `data-model.md` follows if it carries a Mermaid block (coordinate with US-29 through the coordinator if that file changed meanwhile)
+- [x] T018 [US4] `skills/af-derive-model/SKILL.md`: the diagram command and `--check` in Derive step 5, step 8 and Change step 3; the visual check citing GR-DATA-020 and the placement file in the handoff checklist (US-29 had meanwhile added it as Derive step 10, so the item replaces its Mermaid item there instead of a new section); `skills/af-derive-model/evals/evals.json` if an eval names the steps
+- [x] T019 [US4] `skills/af-derive-model/references/data-model-format.md`: replace the Mermaid `erDiagram` of the rental-desk example and the Parts row by links to `generated/data-model/<Model>_logical.svg` and `_physical.svg`; a section on `docs/data-model-layout.json` (contracts/layout-file.md); the fixture's `data-model.md` follows; `scripts/data_model.py` no longer requires the Mermaid diagram and warns on a leftover one (coordinator 2026-12-08: the direct consequence of Q11; US-29 finished), with its test
 
 ## Phase 7: Hooks (after US-29 PR 1 is on `develop` and this branch updated)
 
