@@ -39,3 +39,17 @@ Reviewers: subagent, claude-opus-5-5
 | R3-1 | P2 | spec | docs/roadmap.md:23 | FR-31, ADR-0044 | T-28 and T-32 are set to `done` in their own unmerged pull request; the roadmap format defines `done` as merged. | deferred: #339 |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-08 – `fe3a0c3`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+Scope: narrow
+
+Escalated: Tak, rundy 4–5 dla #340 i #341 (Recommended)
+
+No findings.
+
+Verdict: pass
