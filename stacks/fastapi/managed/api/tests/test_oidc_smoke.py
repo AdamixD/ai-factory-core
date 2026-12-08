@@ -81,7 +81,7 @@ def upstreams(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]
     """Two upstreams in the identity provider and a fresh client key for the service."""
     path = tmp_path / "upstreams.yaml"
     path.write_text(UPSTREAMS, encoding="utf-8")
-    lines = dict(line.split("=", 1) for line in new_client_key().splitlines())
+    lines = dict(line.split("=", 1) for line in new_client_key()[0].splitlines())
     for name, value in {
         "UPSTREAMS_FILE": str(path),
         "SMOKE_LEDGER_URL": "http://localhost:9",

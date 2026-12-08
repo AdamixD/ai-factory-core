@@ -55,7 +55,7 @@ def problems(manifest: object, schema: dict[str, Any], required: set[str], upstr
     validator = Draft202012Validator(schema)
     for error in sorted(validator.iter_errors(manifest), key=lambda e: list(e.absolute_path)):
         where = "/".join(str(part) for part in error.absolute_path) or "(root)"
-        found.append(f"{MANIFEST}: {where}: {error.message}")
+        found.append(f"{MANIFEST}: {where}: {error.message} (schema {SCHEMA})")
     roles = manifest.get("roles") if isinstance(manifest, dict) else None
     declared = {role.get("name") for role in roles or [] if isinstance(role, dict)}
     found.extend(
@@ -123,7 +123,9 @@ def test_a_role_the_api_requires_must_be_declared(schema: dict[str, Any]) -> Non
     ],
 )
 def test_a_manifest_outside_its_schema_fails(schema: dict[str, Any], overrides: dict[str, object]) -> None:
-    assert problems(manifest(**overrides), schema, set(), None) != []
+    found = problems(manifest(**overrides), schema, set(), None)
+    assert found != []
+    assert all(SCHEMA in line for line in found)
 
 
 def test_an_oidc_upstream_needs_its_audience(schema: dict[str, Any]) -> None:

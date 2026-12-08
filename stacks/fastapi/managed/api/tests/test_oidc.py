@@ -327,3 +327,11 @@ def test_introspection_is_refused_for_a_profile_without_it() -> None:
         check(settings("local-ping"))
     found = check(settings("local-ping", client="service"))
     assert found.introspection
+
+
+def test_introspection_answers_are_bounded_in_memory(ping: Issuer) -> None:
+    introspector = ping.introspector(ping.client())
+    introspector.maxsize = 2
+    for _ in range(3):
+        validate(introspector, ping.reference())
+    assert len(introspector.cache) == 2

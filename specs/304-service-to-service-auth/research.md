@@ -78,8 +78,9 @@ The profile names this as `request: "scope-default" | "audience"` and `delegatio
 - Decision: `OIDC_CLIENT_KEY` holds the private key as a single-line JWK (JSON) or a PEM; the
   key id comes from `OIDC_CLIENT_KEY_ID` (a JWK's own `kid` must equal it). A one-line JWK fits
   `.env` files and secret stores; PEM is accepted for stores that hold certificates' keys.
-- Development: `uv run python -m scripts.dev_token --new-client-key` prints a fresh
-  `OIDC_CLIENT_KEY` / `OIDC_CLIENT_KEY_ID` pair for `.env` (the local issuer accepts any key).
+- Development: `uv run python -m scripts.dev_token --new-client-key .env` appends a fresh
+  `OIDC_CLIENT_KEY` / `OIDC_CLIENT_KEY_ID` pair to `.env` and prints only the public JWK (the local
+  issuer accepts any key; review R1-5, GR-SEC-004).
 
 ## R8 Products created before this feature
 

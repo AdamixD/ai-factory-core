@@ -186,10 +186,11 @@ from the manifest (tests).
   audience mapper `svc`, `ledger` bearer-only, a roles mapper to the top-level `roles` claim, a
   user with a random password) with a fresh key, starts nothing, prints the matrix variables.
 - `.github/workflows/oidc-interop.yml` (new, core only): `factory init --stack fastapi` into a
-  temporary product, `uv sync --locked`, `docker run` Keycloak (R3) with the realm, wait for
-  `/health/ready`, run the matrix test with `OIDC_PROFILE=local-ping`; triggers on pull requests
-  touching `stacks/fastapi/**` or the workflow, and on `workflow_dispatch`. Step names cite
-  GR-AUTH-007 and GR-AUTH-008.
+  temporary product, `uv sync --locked`, `docker run` Keycloak (R3) with the realm, wait for the
+  realm's discovery (the user-token step polls it), run the matrix test with
+  `OIDC_PROFILE=local-ping`; triggers on every pull request into `develop` or `main` (no path
+  filter under `on`, ADR-0061) and on `workflow_dispatch`. The rules' checks are the stack's tests;
+  the job's step names describe the flows, not rule IDs (the rules apply to products, not core).
 
 ### 11. Template, stack and docs
 

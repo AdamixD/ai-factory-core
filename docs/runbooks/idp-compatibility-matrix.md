@@ -26,9 +26,10 @@ and never into product code (ADR-0045 "Compatibility matrix"; core US-27, spec 3
 The key comes from the developer; the private key goes only to the product's secret store, the
 identity team gets the public part:
 
-- PingFederate: `uv run python -m scripts.dev_token --new-client-key` prints `OIDC_CLIENT_KEY` (a
-  private JWK) and `OIDC_CLIENT_KEY_ID`; the public JWKS is the JWK without its private members
-  (`jq '{keys: [del(.d,.p,.q,.dp,.dq,.qi)]}'`).
+- PingFederate: `uv run python -m scripts.dev_token --new-client-key <file>` appends
+  `OIDC_CLIENT_KEY` (a private JWK) and `OIDC_CLIENT_KEY_ID` to a file only its owner can read and
+  prints only the public JWK, which the identity team registers (as `{"keys": [<it>]}`); move the
+  two lines to the secret store and delete the file.
 - Entra ID: a certificate for the key, and its thumbprint as the key id:
 
   ```bash

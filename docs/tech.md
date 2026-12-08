@@ -68,7 +68,7 @@ and runs them (Node from the template's `.nvmrc`) in the Playwright container pi
 `AF_BASELINES=1`, so the end-to-end tests also compare every checked state with its Linux baseline
 (see "UI review and quality gates" below). CI `Template smoke (fastapi)` creates `[fastapi]`
 and `[react, fastapi]` products, runs the `fastapi` smoke in `api/` (PostgreSQL from the
-managed `api/compose.yaml`, and its local OIDC issuer `idp` for one authorised call, `OIDC_SMOKE=1`) and then `stacks/fastapi/golden/golden.py run`: the golden slice
+managed `api/compose.yaml`, and its local OIDC issuer `idp` for one authorised call, one client-credentials and one delegated upstream call with the service's `private_key_jwt` client, `OIDC_SMOKE=1`) and then `stacks/fastapi/golden/golden.py run`: the golden slice
 passes every gate, and each mutation fails the gate that should catch it (spec 195). After a
 merge into `develop` that moves FastAPI or Pydantic in the template's `uv.lock`, CI
 `Upstream skill drift (fastapi)` opens a Task issue with the diff of their agent skills

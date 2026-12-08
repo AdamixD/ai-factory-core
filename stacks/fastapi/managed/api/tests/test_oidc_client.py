@@ -13,6 +13,7 @@ import logging
 import time
 import uuid
 from collections.abc import Callable
+from pathlib import Path
 from urllib.parse import urlencode
 
 import httpx2
@@ -117,6 +118,34 @@ def test_an_unregistered_key_is_refused_and_nothing_is_cached() -> None:
         source.client_credentials("ledger", "api://ledger")
     assert issuer.refusals == ["signature"]
     assert source.cache.get("cc:ledger") is None
+
+
+@pytest.mark.parametrize(
+    ("answer", "error"),
+    [
+        (None, "HTTPStatusError"),  # the token endpoint is unreachable
+        (httpx2.Response(500, text="<html>down</html>"), "HTTPStatusError"),  # an error page
+        (httpx2.Response(200, json={"token_type": "Bearer"}), "no_access_token"),
+    ],
+)
+def test_a_failing_token_endpoint_names_the_upstream_and_caches_nothing(
+    answer: httpx2.Response | None, error: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    issuer = Issuer()
+    source = issuer.token_source(issuer.client())
+    source.token_endpoint()  # discovery succeeds; then the token endpoint fails
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        if request.url.path.endswith("/token"):
+            return answer if answer is not None else httpx2.Response(503)
+        return issuer.handle(request)
+
+    source.transport = httpx2.MockTransport(handler)
+    with caplog.at_level(logging.WARNING), pytest.raises(TokenError, match="ledger") as raised:
+        source.client_credentials("ledger", "api://ledger")
+    assert raised.value.error == error
+    assert source.cache.get("cc:ledger") is None
+    assert "eyJ" not in caplog.text  # no assertion or token in the log
 
 
 # --- the issuer verifies the client assertion (private_key_jwt, RFC 7523)
@@ -327,9 +356,18 @@ def test_a_public_key_is_refused() -> None:
         identity(settings(client_key=public))
 
 
-def test_the_dev_key_script_prints_a_usable_identity() -> None:
-    from scripts.dev_token import new_client_key
+def test_the_dev_key_script_writes_a_usable_identity_and_prints_only_the_public_key(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from scripts.dev_token import main
 
-    lines = dict(line.split("=", 1) for line in new_client_key().splitlines())
+    env = tmp_path / ".env"
+    assert main(["--new-client-key", str(env)]) == 0
+    lines = dict(line.split("=", 1) for line in env.read_text(encoding="utf-8").splitlines())
     found = identity(settings(client_key=lines["OIDC_CLIENT_KEY"], client_key_id=lines["OIDC_CLIENT_KEY_ID"]))
     assert found.key_id == lines["OIDC_CLIENT_KEY_ID"]
+    assert env.stat().st_mode & 0o777 == 0o600
+    printed = capsys.readouterr().out
+    private = json.loads(lines["OIDC_CLIENT_KEY"])
+    assert private["d"] not in printed
+    assert json.loads(printed.splitlines()[-1])["n"] == private["n"]

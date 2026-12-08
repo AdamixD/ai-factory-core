@@ -44,6 +44,8 @@ from app.core.oidc import (
     Principal,
     Profile,
     check,
+    discover,
+    missing_client,
 )
 
 logger = logging.getLogger(__name__)
@@ -80,13 +82,9 @@ class ClientIdentity:
 
 def identity(settings: OidcSettings) -> ClientIdentity:
     """The service's client identity, or OidcConfigError naming the variable (never a value)."""
-    for name, value in (
-        ("OIDC_CLIENT_ID", settings.client_id),
-        ("OIDC_CLIENT_KEY", settings.client_key.get_secret_value()),
-        ("OIDC_CLIENT_KEY_ID", settings.client_key_id),
-    ):
-        if not value:
-            raise OidcConfigError(f"{name} is not set: the service's client at the identity provider")
+    missing = missing_client(settings)
+    if missing:
+        raise OidcConfigError(f"{', '.join(missing)} not set: the service's client at the identity provider")
     text = settings.client_key.get_secret_value().strip()
     key: RSAKey | ECKey
     try:
@@ -174,19 +172,13 @@ class TokenSource:
     def token_endpoint(self) -> str:
         with self.lock:
             if self.metadata is None:
-                with httpx2.Client(transport=self.transport, timeout=TIMEOUT) as client:
-                    found = client.get(f"{self.issuer}/.well-known/openid-configuration")
-                    found.raise_for_status()
-                    value = found.json()
-                if not isinstance(value, dict) or not isinstance(value.get("token_endpoint"), str):
-                    raise ValueError("discovery names no token endpoint")
-                self.metadata = value
-            endpoint = self.metadata["token_endpoint"]
-        assert isinstance(endpoint, str)
+                self.metadata = discover(self.issuer, self.transport)
+            endpoint = self.metadata.get("token_endpoint")
+        if not isinstance(endpoint, str):
+            raise ValueError("discovery names no token endpoint")
         return endpoint
 
-    def oauth(self) -> OAuth2Client:
-        endpoint = self.token_endpoint()
+    def oauth(self, endpoint: str) -> OAuth2Client:
         session = OAuth2Client(
             client_id=self.client.client_id,
             client_secret=self.client.key,  # the private key signs the assertion; it is not sent
@@ -208,8 +200,9 @@ class TokenSource:
         if cached is not None:
             return cached
         try:
-            with self.oauth() as session:
-                answer = session.fetch_token(self.token_endpoint(), **params)
+            endpoint = self.token_endpoint()
+            with self.oauth(endpoint) as session:
+                answer = session.fetch_token(endpoint, **params)
         except OAuthError as exc:
             logger.warning("oidc_token_refused", extra={"upstream": upstream, "error": exc.error})
             raise TokenError(upstream, str(exc.error)) from exc

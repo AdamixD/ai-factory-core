@@ -336,7 +336,7 @@ def mutations(product: Path) -> list[Mutation]:
                 "    audience: api://ledger\n    secrets: {client-secret: LEDGER_CLIENT_SECRET}\n",
             ),
             ["python3", "scripts/ci/check_upstreams.py"],
-            "contracts/upstreams.yaml",
+            "GR-AUTH-008",
             cwd=".",
         ),
         Mutation(

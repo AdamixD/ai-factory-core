@@ -1,4 +1,4 @@
-"""CI check of the list of upstreams (spec 195; ADR-0049, GR-AUTH-002).
+"""CI check of the list of upstreams (spec 195, spec 304; ADR-0049, GR-AUTH-002, GR-AUTH-007, GR-AUTH-008).
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'  (the validator runs through uvx)
 """
@@ -33,6 +33,7 @@ upstreams:
     base-url-env: BILLING_URL
     mode: oidc-client-credentials
     in-idp: true
+    audience: api://billing
 """
 
 
@@ -75,6 +76,25 @@ class Upstreams(unittest.TestCase):
         result = self.check(VALID.replace("    header: X-Api-Key\n", "    header: key\n    in: query\n"))
         self.assertEqual(result.returncode, 1)
         self.assertIn("'reason' is a required property", result.stdout)
+
+    def test_gr_auth_007_an_oidc_upstream_needs_its_audience_in_the_identity_provider(self) -> None:
+        for text in (
+            VALID.replace("    audience: api://billing\n", ""),
+            VALID.replace("    mode: oidc-client-credentials\n    in-idp: true", "    mode: oidc-client-credentials\n    in-idp: false"),
+        ):
+            result = self.check(text)
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertIn("GR-AUTH-007", result.stdout)
+
+    def test_gr_auth_008_an_oidc_upstream_holds_no_client_secret(self) -> None:
+        for secret in ("client-secret", "client-id"):
+            with self.subTest(secret=secret):
+                text = VALID.replace(
+                    "    audience: api://billing\n", f"    audience: api://billing\n    secrets: {{{secret}: BILLING_SECRET}}\n"
+                )
+                result = self.check(text)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn("GR-AUTH-008", result.stdout)
 
 
 if __name__ == "__main__":

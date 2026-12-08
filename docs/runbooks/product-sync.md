@@ -131,7 +131,7 @@ template files stay the product's, so in the same pull request:
     `GR-AUTH-001 …` the ignore `"app.core.oidc_client -> httpx2"`; then `uv lock`.
   - `api/.env.example` and `api/.env`: `OIDC_CLIENT_ID`, `OIDC_CLIENT_KEY`, `OIDC_CLIENT_KEY_ID` and
     the commented `OIDC_TOKEN_MODE` (copy them from core's `stacks/fastapi/template/.env.example`;
-    a local key: `uv run python -m scripts.dev_token --new-client-key`).
+    a local key: `uv run python -m scripts.dev_token --new-client-key .env`).
   - `contracts/idp.yaml` when the API requires roles or calls an upstream in the identity provider
     (`tests/test_idp_manifest.py` fails until it exists): the application and its audience, every
     role of a `require_role` with its members, the delegated scopes, `redirect-uris: []` and the

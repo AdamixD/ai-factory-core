@@ -195,6 +195,21 @@ def test_GR_AUTH_007_a_delegated_call_sends_an_exchanged_token_never_the_callers
     assert sent not in output
 
 
+def test_a_refused_client_assertion_never_reaches_the_upstream(monkeypatch: pytest.MonkeyPatch) -> None:
+    issuer = Issuer()
+    issuer.client("service")
+    from joserfc.jwk import RSAKey
+
+    stranger = oidc_client.ClientIdentity("service", RSAKey.generate_key(2048), "other-key")
+    source = issuer.token_source(stranger)
+    monkeypatch.setattr(oidc_client, "token_source", lambda: source)
+    seen: list[httpx2.Request] = []
+    with upstream.client("billing", transport=fake(seen)) as client, pytest.raises(oidc_client.TokenError):
+        client.get("/invoices")
+    assert seen == []
+    assert issuer.refusals == ["signature"]
+
+
 def test_GR_AUTH_007_a_delegated_upstream_needs_the_callers_principal(issuer: Issuer) -> None:
     with pytest.raises(upstream.UpstreamError, match="on_behalf_of"):
         upstream.client("reports")

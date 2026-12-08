@@ -271,7 +271,8 @@ with upstream.client("reports", on_behalf_of=principal) as client:
 Never read `principal.inbound_token` or the `Authorization` header in application code. The
 service has one client at the identity provider with `private_key_jwt` (GR-AUTH-008):
 `OIDC_CLIENT_ID`, `OIDC_CLIENT_KEY` (a one-line private JWK or a PEM, from a secret store) and
-`OIDC_CLIENT_KEY_ID`; a development key: `uv run python -m scripts.dev_token --new-client-key`.
+`OIDC_CLIENT_KEY_ID`; a development key: `uv run python -m scripts.dev_token --new-client-key .env` (it never prints
+the private key).
 Tests replace the token source with the in-process issuer:
 `monkeypatch.setattr(oidc_client, "token_source", lambda: issuer.token_source(issuer.client()))`.
 Never add an inbound Basic or API-key scheme (GR-AUTH-003). Map an upstream's answers only to the

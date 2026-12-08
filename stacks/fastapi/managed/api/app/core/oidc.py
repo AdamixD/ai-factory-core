@@ -210,18 +210,42 @@ def check(settings: OidcSettings) -> Profile:
             raise OidcConfigError(
                 f"OIDC_TOKEN_MODE=introspection: profile {profile.id} has no introspection endpoint"
             )
-        missing = [
-            name
-            for name, value in (
-                ("OIDC_CLIENT_ID", settings.client_id),
-                ("OIDC_CLIENT_KEY", settings.client_key.get_secret_value()),
-                ("OIDC_CLIENT_KEY_ID", settings.client_key_id),
-            )
-            if not value
-        ]
+        missing = missing_client(settings)
         if missing:
             raise OidcConfigError(f"OIDC_TOKEN_MODE=introspection needs {', '.join(missing)}")
     return profile
+
+
+def missing_client(settings: OidcSettings) -> list[str]:
+    """The unset variables of the service's client identity (GR-AUTH-008)."""
+    return [
+        name
+        for name, value in (
+            ("OIDC_CLIENT_ID", settings.client_id),
+            ("OIDC_CLIENT_KEY", settings.client_key.get_secret_value()),
+            ("OIDC_CLIENT_KEY_ID", settings.client_key_id),
+        )
+        if not value
+    ]
+
+
+def discovery_url(issuer: str) -> str:
+    return f"{issuer.rstrip('/')}/.well-known/openid-configuration"
+
+
+def metadata(found: httpx2.Response) -> dict[str, Any]:
+    """The issuer's metadata from a discovery answer; raises on an error answer or another shape."""
+    found.raise_for_status()
+    value = found.json()
+    if not isinstance(value, dict):
+        raise ValueError("discovery is not an object")
+    return value
+
+
+def discover(issuer: str, transport: httpx2.BaseTransport | None = None) -> dict[str, Any]:
+    """The issuer's metadata, fetched synchronously (the outbound client of app.core.oidc_client)."""
+    with httpx2.Client(transport=transport, timeout=FETCH_TIMEOUT) as client:
+        return metadata(client.get(discovery_url(issuer)))
 
 
 class Discovery:
@@ -238,12 +262,7 @@ class Discovery:
             async with self.lock:
                 if self.metadata is None:
                     async with httpx2.AsyncClient(transport=self.transport, timeout=FETCH_TIMEOUT) as client:
-                        found = await client.get(f"{self.issuer}/.well-known/openid-configuration")
-                        found.raise_for_status()
-                        value = found.json()
-                    if not isinstance(value, dict):
-                        raise ValueError("discovery is not an object")
-                    self.metadata = value
+                        self.metadata = metadata(await client.get(discovery_url(self.issuer)))
         return self.metadata
 
 
@@ -284,9 +303,7 @@ class KeySetCache:
 
     async def fetch(self) -> KeySet:
         async with httpx2.AsyncClient(transport=self.transport, timeout=FETCH_TIMEOUT) as client:
-            discovery = await client.get(f"{self.issuer}/.well-known/openid-configuration")
-            discovery.raise_for_status()
-            found = await client.get(discovery.json()["jwks_uri"])
+            found = await client.get(metadata(await client.get(discovery_url(self.issuer)))["jwks_uri"])
             found.raise_for_status()
             return KeySet.import_key_set(found.json())
 
@@ -399,7 +416,7 @@ class Introspector(Validator):
         try:
             answer = await self.ask(token)
         except IntrospectionFailed as exc:  # an unreachable provider refuses the token, never 500
-            logger.warning("oidc_introspection_failed: %s", type(exc).__name__)
+            logger.warning("oidc_introspection_failed", extra={"cause": str(exc)})
             raise InvalidToken("introspection") from exc
         if not isinstance(answer, dict) or answer.get("active") is not True:
             raise InvalidToken("inactive")

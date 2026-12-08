@@ -7,18 +7,22 @@ carries the persona's claims; the issuer comes from `OIDC_ISSUER` (or `--issuer`
 
 Usage: uv run python -m scripts.dev_token <persona> [--issuer URL] [--wait SECONDS]
   curl -H "Authorization: Bearer $(uv run python -m scripts.dev_token viewer)" localhost:8000/v1/...
-       uv run python -m scripts.dev_token --new-client-key >> .env
-  prints a fresh OIDC_CLIENT_KEY / OIDC_CLIENT_KEY_ID pair for the service's client (core US-27): the
-  local issuer accepts any key; a real provider registers the public part (contracts/idp.yaml).
+       uv run python -m scripts.dev_token --new-client-key .env
+  appends a fresh OIDC_CLIENT_KEY / OIDC_CLIENT_KEY_ID pair for the service's client to the file (core
+  US-27; a new file is readable only by its owner) and prints only the public key: the local issuer
+  accepts any key; a real provider registers the public part (contracts/idp.yaml). The private key
+  is never printed (GR-SEC-004).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import secrets
 import sys
 import time
+from pathlib import Path
 
 import httpx2
 from joserfc.jwk import RSAKey
@@ -56,11 +60,21 @@ def token(issuer: str, persona: str, audience: str, *, wait: float) -> str:
         return value
 
 
-def new_client_key() -> str:
-    """`.env` lines with a fresh private JWK (one line) and its key id; never commit them."""
+def new_client_key() -> tuple[str, str]:
+    """`.env` lines with a fresh private JWK (one line) and its key id, and the public JWK."""
     kid = f"dev-{secrets.token_hex(4)}"
     key = RSAKey.generate_key(2048, parameters={"kid": kid})
-    return f"OIDC_CLIENT_KEY={json.dumps(key.as_dict(private=True), separators=(',', ':'))}\nOIDC_CLIENT_KEY_ID={kid}"
+    private = json.dumps(key.as_dict(private=True), separators=(",", ":"))
+    return f"OIDC_CLIENT_KEY={private}\nOIDC_CLIENT_KEY_ID={kid}\n", json.dumps(key.as_dict(private=False))
+
+
+def write_client_key(path: Path) -> str:
+    """Append a fresh key to `path` (a new file gets mode 0600); the public JWK to register."""
+    lines, public = new_client_key()
+    descriptor = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+    with os.fdopen(descriptor, "a", encoding="utf-8") as handle:
+        handle.write(lines)
+    return public
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -68,10 +82,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("persona", nargs="?")
     parser.add_argument("--issuer", help="defaults to OIDC_ISSUER")
     parser.add_argument("--wait", type=float, default=60.0, help="seconds to wait for the issuer to start")
-    parser.add_argument("--new-client-key", action="store_true", help="print a fresh client key for .env")
+    parser.add_argument(
+        "--new-client-key", metavar="FILE", type=Path, help="append a fresh client key to FILE (e.g. .env)"
+    )
     args = parser.parse_args(argv)
     if args.new_client_key:
-        print(new_client_key())
+        public = write_client_key(args.new_client_key)
+        print(
+            f"dev_token: OIDC_CLIENT_KEY and OIDC_CLIENT_KEY_ID appended to {args.new_client_key}; public key:"
+        )
+        print(public)
         return 0
     if not args.persona:
         parser.error("a persona is required (or --new-client-key)")
