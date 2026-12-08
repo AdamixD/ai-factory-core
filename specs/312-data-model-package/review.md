@@ -33,8 +33,18 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | docs/roadmap.md:51 | I | The maintainer's decisions D1 (one `POLICY.md` for 18 GR-DATA rules, the ten-rule split of `policies/README.md` deferred to T-34) and D2 (the eval fixtures rewritten in this pull request) are cited by the roadmap and T032 but missing from the spec's Clarifications. | open |
-| R2-2 | P2 | standards | scripts/tests/test_data_model_package.py:176 | – | The schema test requires the managed schema to be byte-equal to the spec's contract copy, which turns a feature record into a maintained copy; validate against the managed schema only. | open |
-| R2-3 | P3 | spec | specs/312-data-model-package/tasks.md:44 | – | T001 and T016 still name `scripts/tests/test_data_model_ddl.py`; the files are `test_data_model_legacy.py` and `test_data_model_package.py`. | open |
+| R2-1 | P2 | spec | docs/roadmap.md:51 | I | The maintainer's decisions D1 (one `POLICY.md` for 18 GR-DATA rules, the ten-rule split of `policies/README.md` deferred to T-34) and D2 (the eval fixtures rewritten in this pull request) are cited by the roadmap and T032 but missing from the spec's Clarifications. | fixed in `1db0699` |
+| R2-2 | P2 | standards | scripts/tests/test_data_model_package.py:176 | – | The schema test requires the managed schema to be byte-equal to the spec's contract copy, which turns a feature record into a maintained copy; validate against the managed schema only. | fixed in `1db0699` |
+| R2-3 | P3 | spec | specs/312-data-model-package/tasks.md:44 | – | T001 and T016 still name `scripts/tests/test_data_model_ddl.py`; the files are `test_data_model_legacy.py` and `test_data_model_package.py`. | fixed in `1db0699` |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-08 – `1db0699`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
