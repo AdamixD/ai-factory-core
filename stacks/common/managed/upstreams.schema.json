@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "upstreams.schema.json",
   "title": "List of upstreams (contracts/upstreams.yaml; ai-factory-core ADR-0049, GR-AUTH-002)",
-  "description": "Every system a product's backend calls, with its authentication mode and the NAMES of its variables; never values.",
+  "description": "Every system a product's backend calls, with its authentication mode and the NAMES of its variables; never values. An OIDC upstream names its audience (and scope); the service's client identity is OIDC_CLIENT_ID / OIDC_CLIENT_KEY / OIDC_CLIENT_KEY_ID, never a client secret (GR-AUTH-008).",
   "type": "object",
   "required": ["schema", "upstreams"],
   "additionalProperties": false,
@@ -34,9 +34,7 @@
           "properties": {
             "username": { "$ref": "#/$defs/env" },
             "password": { "$ref": "#/$defs/env" },
-            "api-key": { "$ref": "#/$defs/env" },
-            "client-id": { "$ref": "#/$defs/env" },
-            "client-secret": { "$ref": "#/$defs/env" }
+            "api-key": { "$ref": "#/$defs/env" }
           }
         },
         "audience": { "type": "string" },
@@ -61,6 +59,15 @@
           "$comment": "an API key in a query parameter reaches proxy logs, so it needs a reason (ADR-0049)",
           "if": { "properties": { "in": { "const": "query" } }, "required": ["in"] },
           "then": { "required": ["reason"] }
+        },
+        {
+          "$comment": "GR-AUTH-007, GR-AUTH-008: an OIDC upstream is in the identity provider, names its audience and holds no secret (the service's one client authenticates with private_key_jwt)",
+          "if": { "properties": { "mode": { "enum": ["oidc-delegated", "oidc-client-credentials"] } }, "required": ["mode"] },
+          "then": {
+            "required": ["audience"],
+            "properties": { "in-idp": { "const": true }, "audience": { "minLength": 1 } },
+            "not": { "required": ["secrets"] }
+          }
         }
       ]
     }

@@ -15,15 +15,17 @@ api/
 │   │                        tests/vectors/<invariant>.json of the product root)
 │   ├── core/                settings (the environment; oidc reads only OIDC_*), logging, problems,
 │   │                        db (engine, session, Base, AUDIT_PREFIX, USER_TABLE), auth and oidc (managed:
-│   │                        tokens, roles), audit (managed: the audit columns from the caller), upstream
-│   │                        (client factory), adapters (fail-fast source records), migrations,
+│   │                        tokens, roles, introspection), oidc_client (managed: client credentials,
+│   │                        delegated tokens), audit (managed: the audit columns from the caller),
+│   │                        upstream (managed: the client factory), adapters (fail-fast source records), migrations,
 │   │                        decimals (DecimalString, Percent3), jsontypes (managed: request field
 │   │                        types Moment, Uuid, JsonInt, JsonBool), invariants (pydantic_check),
 │   │                        readiness (managed: /ready, the database and the migration state)
 │   ├── integrations/<name>/ the client of one upstream of contracts/upstreams.yaml
 │   └── <domain>/            router.py → service.py → repository.py, schemas.py (Pydantic,
 │                            named like the canon's schemas), models.py (SQLAlchemy)
-├── idp/local.json           personas of the local OIDC issuer (service idp of compose.yaml)
+├── idp/local.json           personas of the local OIDC issuer (service idp of compose.yaml); the
+│                            product's IdP manifest is contracts/idp.yaml at the root
 ├── licence-exceptions.toml  hand-reviewed licence exceptions (the product's; read by scripts/check_licenses)
 ├── scripts/                 check_licenses, gates and schema_compare (managed: the contract gates and
 │                            the schema comparison), baseline_migration (and the system user's seed),

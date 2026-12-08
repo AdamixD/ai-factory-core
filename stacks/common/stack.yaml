@@ -39,6 +39,7 @@ managed:
   - {from: .gitleaks.toml, to: .gitleaks.toml}
   - {from: stacks/common/managed/invariant-vectors.schema.json, to: .factory/schemas/invariant-vectors.schema.json}
   - {from: stacks/common/managed/upstreams.schema.json, to: .factory/schemas/upstreams.schema.json}
+  - {from: stacks/common/managed/idp.schema.json, to: .factory/schemas/idp.schema.json}
   - {from: scripts/data_model_ddl.py, to: scripts/data_model_ddl.py}
   - {from: scripts/ci/check_review_record.py, to: scripts/ci/check_review_record.py}
   - {from: scripts/ci/sync_exemption.py, to: scripts/ci/sync_exemption.py}

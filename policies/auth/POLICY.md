@@ -2,7 +2,7 @@
 domain: auth
 scope: provides:api
 applies-to: [source, contract]
-version: 0.1.0
+version: 0.2.0
 ---
 # Policy: auth
 
@@ -79,3 +79,33 @@ owner = claims["oid"]
 owner = principal.subject
 ```
 Rationale: the provider is configuration – moving from Entra ID to PingFederate changes the profile, not the product (ADR-0045).
+
+### GR-AUTH-007
+**MUST** – A call to an upstream in the identity provider carries a token issued for that upstream's audience – client credentials without a user, a delegated exchange (on-behalf-of or RFC 8693) with one – through `upstream.client(name)` or `upstream.client(name, on_behalf_of=principal)`; a received token is never forwarded, and application code never reads it.
+
+```python
+# Incorrect
+headers = {"Authorization": request.headers["Authorization"]}
+reports = upstream.client("reports").get("/reports/1", headers=headers)
+# Correct
+with upstream.client("reports", on_behalf_of=principal) as client:
+    report = client.get("/reports/1").json()
+```
+Rationale: a forwarded token is valid for the wrong audience and with the caller's whole scope; an exchanged token is limited to the callee and keeps the user in its audit (ADR-0045, ADR-0049).
+
+### GR-AUTH-008
+**MUST** – The service authenticates to the identity provider as one client with `private_key_jwt` (`OIDC_CLIENT_ID`, `OIDC_CLIENT_KEY`, `OIDC_CLIENT_KEY_ID`); no client secret appears in `contracts/upstreams.yaml`, the settings or `contracts/idp.yaml`.
+
+```yaml
+# Incorrect (contracts/upstreams.yaml)
+- name: ledger
+  mode: oidc-client-credentials
+  in-idp: true
+  secrets: {client-id: LEDGER_CLIENT_ID, client-secret: LEDGER_CLIENT_SECRET}
+# Correct
+- name: ledger
+  mode: oidc-client-credentials
+  in-idp: true
+  audience: api://ledger
+```
+Rationale: a signed assertion proves the client without a shared secret that can leak or be replayed; the identity team registers only the public key (ADR-0045, RFC 7523).

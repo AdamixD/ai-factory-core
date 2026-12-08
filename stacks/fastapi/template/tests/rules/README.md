@@ -9,5 +9,8 @@ responses, log entries, redaction, `.gitignore`, decimals, upstreams, security s
 cases are in the test itself. A comment with the ID is not evidence. Do not weaken a test to make a change pass: change the code, or ask for an
 exception through a product ADR.
 
-The tests of rules whose code core owns (`test_oidc_rules.py`, GR-AUTH-004 to GR-AUTH-006, and
-their fixtures) are managed files: product sync refreshes them, so never edit them.
+The tests of rules whose code core owns (`test_oidc_rules.py`, GR-AUTH-004 to GR-AUTH-008, and
+their fixtures) are managed files: product sync refreshes them, so never edit them. GR-AUTH-007 (a
+received token is never forwarded or read by application code) is also checked by
+`tests/test_upstream.py` and `tests/test_oidc_client.py`; GR-AUTH-008 (`private_key_jwt`, no client
+secret) by the managed schemas of `contracts/upstreams.yaml` and `contracts/idp.yaml`.
