@@ -32,7 +32,7 @@
 
 - [x] T013 ADR-0073 (`refines: ADR-0003`) and its index row; "Refined by" of ADR-0003
 - [x] T014 `docs/tech.md` ("Shared registers", the collisions, local setup), `docs/structure.md`, `docs/GLOSSARY.md`, AGENTS.md (rule on "Update branch", Setup)
-- [x] T015 [US4] Products per D2: managed `scripts/merge_registers.py`; `stacks/common/gitattributes-block`; block files in `generator/factory/product.py` and `init.py`; the template `.gitattributes`; `sync_exemption.py` rule 5; the setup line in `stacks/common/agents-block.md`; tests `GitattributesBlock` (old union lines and own lines, second sync, in-place replacement, conflict) and `test_sync_exemption.py` (block appended exempt, line outside changed not exempt, markers tied); `docs/tech.md`, `docs/runbooks/product-sync.md`, `docs/structure.md`, ADR-0073
+- [x] T015 [US4] Products per D2: managed `scripts/merge_registers.py`; `stacks/common/gitattributes-block`; block files in `generator/factory/product.py` and `init.py`; the template `.gitattributes`; `sync_exemption.py` rule 5; the setup line in `stacks/common/agents-block.md`; tests `GitattributesBlock` (old union lines and own lines, second sync, in-place replacement, conflict) and `test_sync_exemption.py` (block appended exempt, line outside changed not exempt, markers tied); the `Init smoke` assertions in `.github/workflows/ci.yml`; `docs/tech.md`, `docs/runbooks/product-sync.md`, `docs/structure.md`, `docs/architecture.md`, ADR-0073
 - [ ] T016 Run every suite: `scripts/tests` and generator tests, every `scripts/tests/*.sh`, `check_doc_ids.py`, `check_roadmap.py`, `check_sources.py`, `factory_sync.py --check`, `check_must_coverage.py --list`, `check_commits.py`, `check_spec_artifacts.py`, ShellCheck on the changed shell files
 
 ## Dependencies

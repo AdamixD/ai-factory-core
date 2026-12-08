@@ -130,7 +130,8 @@ later on the full path and removes the line (core FR-42). Sync never writes the 
 ## 4. Merge
 The pull request skips `Spec artefacts`, `Review record` and `Catalogue` when its diff
 stays within the manifest's files (a file core dropped only as a deletion), the manifest,
-the lock and the Spec Kit paths, and `AGENTS.md` changes only inside its block (ADR-0064);
+the lock and the Spec Kit paths, and `AGENTS.md` and `.gitattributes` change only inside
+their blocks (ADR-0064, ADR-0073);
 `Commit messages`, `Core sync` and every other check run. The three checks use the exemption
 helper as it is at the merge base, and `Core sync` (workflow `core-sync.yml`) runs on
 `pull_request_target`, that is, as it is on `develop`: the pull request cannot change either

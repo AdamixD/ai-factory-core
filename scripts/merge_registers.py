@@ -328,7 +328,11 @@ def main(argv: list[str]) -> int:
         return 2
     except Fallback as reason:
         print(f"merge-registers: {path}: merged as text ({reason})", file=sys.stderr)
-        text, conflicts = git_merge_file(ours, base, theirs, ("ours", "base", "theirs"))
+        try:
+            text, conflicts = git_merge_file(ours, base, theirs, ("ours", "base", "theirs"))
+        except RuntimeError as error:
+            print(f"merge-registers: {path}: {error}", file=sys.stderr)
+            return 2
         messages = [f"{path}: conflicting text"] if conflicts else []
     with open(ours_path, "w", encoding="utf-8", newline="") as handle:
         handle.write(text.replace("\n", newline) if newline != "\n" else text)

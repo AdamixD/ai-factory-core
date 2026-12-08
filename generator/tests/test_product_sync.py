@@ -288,7 +288,7 @@ class GitattributesBlock(ProductCase):
         self.assertEqual(self.pout(".gitattributes"), self.OLD + self.OWN + "\n" + self.block(self.ATTRS))
         self.assertIn("  changed .gitattributes", out)
         self.assertIn("overridden by the .gitattributes block: docs/requirements/requirements.md merge=union", out)
-        self.assertIn("overridden by the .gitattributes block: docs/sources/README.md merge=union", out)
+        self.assertNotIn("docs/sources/README.md merge=union (the product", out)  # the same value: not overridden
         self.assertNotIn("*.png binary (the product", out)
         self.assertEqual(self.manifest()["files"][".gitattributes"],
                          hashlib.sha256(self.block(self.ATTRS).rstrip("\n").encode()).hexdigest())

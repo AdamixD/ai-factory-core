@@ -354,8 +354,8 @@ Run from a core checkout at a release tag against a product clone (steps:
 - **Formats**: `.factory/factory.lock` = `{"schema": 1, "core": {"repository": "<owner>/<name>",
   "tag": "vX.Y.Z" | null, "commit": "<sha>"}}` (repository from core's `origin`);
   `.factory/manifest.json` = `{"schema": 1, "core": {"tag", "commit"}, "files": {"<path>":
-  "<sha256>"}}` – every path sync writes outside the Spec Kit paths (for `AGENTS.md` the hash
-  of the block), not the manifest, the lock or the profile migration.
+  "<sha256>"}}` – every path sync writes outside the Spec Kit paths (for `AGENTS.md` and `.gitattributes`
+  the hash of the block), not the manifest, the lock or the profile migration.
 - **Conflicts** (spec 199 FR-004, ADR-0013): a file whose SHA-256 differs from the old
   manifest is neither overwritten nor removed; it is reported as a conflict and keeps its
   old hash, so `--check` fails. A file core dropped is removed when unchanged, else a
@@ -416,7 +416,8 @@ Run from a core checkout at a release tag against a product clone (steps:
   CI `Data model` compares, ADR-0068; `docs/generated/schema.sql` is not one) or a Spec Kit path that `--check` compares (not a path with a `.cache`
   component, not `.specify/init-options.json` or `.specify/feature.json`, not a file the pin's
   `owned_files_excluded_from_drift` lists); the lock's tag is not older than the merge base
-  lock's; `AGENTS.md` keeps its text outside the block as at the merge base. A lock or pin that
+  lock's; `AGENTS.md` and `.gitattributes` keep their text outside the block as at the merge base
+  (ADR-0073). A lock or pin that
   exists at the head or the merge base but cannot be parsed refuses the exemption (fail closed,
   #268 R4-2). `Spec artefacts`, `Review record` and `Catalogue` then
   pass as skipped and `Review summary` writes one line; `Commit messages` and every other check

@@ -62,7 +62,8 @@ commits with it; the dashboard counts its files as union files for collisions.
    for the same pattern; the report and the pull request body show them. The template
    `.gitattributes` loses its register section (init appends the block). `sync_exemption.py`
    rule 5 runs for every block file; a test ties its markers to `product.py`'s. The generated
-   `AGENTS.md` block names the setup line.
+   `AGENTS.md` block names the setup line. CI `Init smoke` checks that a new product's
+   `.gitattributes` has the block lines and that `scripts/merge_registers.py` is there.
 
 ## Project Structure
 

@@ -110,6 +110,26 @@ error names the ID; the remote head is unchanged.
 
 ---
 
+### User Story 3 - A session merging develop by hand gets the same result (Priority: P2)
+
+An agent or the maintainer runs `git merge origin/develop` on a work branch in their own clone.
+After a one-time setup, the registers and the roadmap merge the same way as in the train.
+
+**Why this priority**: sessions merge `develop` into their branches during review rounds; a
+different result there would bring back the hand resolutions.
+
+**Independent Test**: a test merges two branches with the setup line applied and gets the same
+file as the train.
+
+**Acceptance Scenarios**:
+
+1. **Given** the setup line of AGENTS.md was run once in the clone, **When** a session merges
+   `develop` into its branch, **Then** the four files merge by ID.
+2. **Given** a clone without the setup, **When** a session merges, **Then** git falls back to its
+   ordinary text merge and reports a conflict instead of keeping both versions.
+
+---
+
 ### User Story 4 - Products merge their registers the same way (Priority: P2)
 
 A product made by `factory init`, or synced from this core release, merges its registers and
@@ -129,26 +149,6 @@ roadmap by ID too, with no step of its own beyond the clone setup line.
 2. **Given** a sync pull request whose `.gitattributes` changes only inside the block, **Then** it
    keeps its review exemption; **When** a line outside the block changes, **Then** it does not.
 3. **Given** a hand edit inside the block, **Then** sync reports a conflict.
-
----
-
-### User Story 3 - A session merging develop by hand gets the same result (Priority: P2)
-
-An agent or the maintainer runs `git merge origin/develop` on a work branch in their own clone.
-After a one-time setup, the registers and the roadmap merge the same way as in the train.
-
-**Why this priority**: sessions merge `develop` into their branches during review rounds; a
-different result there would bring back the hand resolutions.
-
-**Independent Test**: a test merges two branches with the setup line applied and gets the same
-file as the train.
-
-**Acceptance Scenarios**:
-
-1. **Given** the setup line of AGENTS.md was run once in the clone, **When** a session merges
-   `develop` into its branch, **Then** the four files merge by ID.
-2. **Given** a clone without the setup, **When** a session merges, **Then** git falls back to its
-   ordinary text merge and reports a conflict instead of keeping both versions.
 
 ### Edge Cases
 
@@ -186,12 +186,12 @@ file as the train.
   `specs/004-parallel-doc-appends/contracts/update-pr-branch-cli.md`.
 - **FR-007**: A session MUST be able to enable the same merge in its clone with one documented
   setup command.
+- **FR-008**: `.gitattributes`, `docs/tech.md` ("Shared registers"), `docs/structure.md`, AGENTS.md
+  ("Setup") and a new ADR MUST describe the merge; ADR-0003's union for these files is replaced.
 - **FR-009**: Products MUST receive the driver as a managed file and a sync-owned `.gitattributes`
   block (init writes it, sync appends or replaces it, a hand edit inside is a conflict); sync
   MUST NOT change the product's lines outside the block and MUST list those the block overrides;
   the sync exemption MUST treat `.gitattributes` like `AGENTS.md` (rule 5).
-- **FR-008**: `.gitattributes`, `docs/tech.md` ("Shared registers"), `docs/structure.md`, AGENTS.md
-  ("Setup") and a new ADR MUST describe the merge; ADR-0003's union for these files is replaced.
 
 ### Key Entities
 

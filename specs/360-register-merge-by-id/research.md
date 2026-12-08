@@ -42,8 +42,8 @@ the FR-46 row, reported to the coordinator.
 - Products: the same four files exist (`stacks/common/template/docs/`, the roadmap from
   `af-roadmap`); `docs/sources/README.md` has one row per version of a source, so its IDs repeat
   and it must stay `merge=union`.
-- Products' `.gitattributes` is a template file, copied once by `factory init` and never
-  synced (ADR-0022, ADR-0064).
+- Products' `.gitattributes` was a template file, copied once by `factory init` and never
+  synced (ADR-0022, ADR-0064); D2 gives sync a block in it (ADR-0073).
 
 ## Decision
 

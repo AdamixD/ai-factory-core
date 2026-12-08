@@ -211,6 +211,37 @@ class Conflicts(unittest.TestCase):
         self.assertIn("Older", out)
 
 
+class MoreConflicts(unittest.TestCase):  # R1-5
+    LATER = ROADMAP + "\n## Later\n| ID | Item | State | Notes |\n|---|---|---|---|\n| E9 | Later | planned | – |\n"
+
+    def move(self, text: str, to: str) -> str:
+        text = text.replace("| T-01 | One | in-progress | – |\n", "")
+        anchor = "| E1 | Old | done | – |\n" if to == "Done" else "| E9 | Later | planned | – |\n"
+        return text.replace(anchor, anchor + "| T-01 | One | in-progress | – |\n")
+
+    def test_row_moved_to_different_tables_on_both_sides(self):
+        rc, out, err = merge(self.LATER, self.move(self.LATER, "Done"), self.move(self.LATER, "Later"))
+        self.assertEqual(rc, 1)
+        self.assertIn("conflict on T-01", err)
+        self.assertIn("moved to different tables", err)
+
+    def test_cell_count_changed_without_appended_columns(self):
+        ours = ROADMAP.replace("| T-01 | One | in-progress | – |", "| T-01 | One | extra | in-progress | – |")
+        theirs = ROADMAP.replace("| T-01 | One | in-progress | – |", "| T-01 | One | done | – |")
+        rc, out, err = merge(ROADMAP, ours, theirs)
+        self.assertEqual(rc, 1)
+        self.assertIn("conflict on T-01", err)
+        self.assertIn("the number of cells changed", err)
+
+    def test_rows_of_a_table_the_text_merge_removed_fall_back_to_text(self):
+        ours = ROADMAP.replace("| E1 | Old | done | – |\n", "| E1 | Old | done | – |\n| E2 | New | done | – |\n")
+        theirs = ROADMAP[:ROADMAP.index("## Done")]
+        rc, out, err = merge(ROADMAP, ours, theirs)
+        self.assertIn("merged as text", err)
+        self.assertIn("which the merge removed", err)
+        self.assertEqual(rc, 1)
+
+
 class Usage(unittest.TestCase):
     def test_wrong_arguments(self):
         proc = subprocess.run([sys.executable, str(SCRIPT)], capture_output=True, text=True)

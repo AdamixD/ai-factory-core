@@ -62,7 +62,7 @@ ai-factory-core/
 ├── specs/                   immutable feature history (one folder per feature);
 │                            `review.md` is the feature's review record (FR-43)
 ├── .gitattributes           merge=register (rows merged by ID) for the requirements register, change requests,
-│                            ADR index and roadmap (ADR-0003, #360); LF for the UI catalogue (ADR-0031)
+│                            ADR index and roadmap (ADR-0003, ADR-0073); LF for the UI catalogue (ADR-0031)
 ├── scripts/
 │   ├── merge-pr.sh          merge train – the only merge path (ADR-0002); `--release`, `--hotfix` (ADR-0065)
 │   ├── release.py           release versioning: prepare, pr-body, publish, notes (FR-32, ADR-0060)
@@ -84,7 +84,7 @@ ai-factory-core/
 │   │                        the geometry lint GR-DATA-019 and the placement docs/data-model-layout.json (US-30)
 │   ├── data_model_legacy.py the previous format's generator, behind the legacy marker for one release
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
-│   ├── merge_registers.py   git merge driver `merge=register`: register and roadmap rows merged by ID (#360)
+│   ├── merge_registers.py   git merge driver `merge=register`: register and roadmap rows merged by ID (ADR-0073)
 │   ├── hooks/pre-push       rejects pushes to main/develop (`git config core.hooksPath scripts/hooks`)
 │   ├── speckit-python       Python with PyYAML for Spec Kit template resolution (ADR-0027)
 │   ├── tests/               tests of scripts, hooks and the local update
