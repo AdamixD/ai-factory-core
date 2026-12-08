@@ -87,6 +87,16 @@ expect 1 "two new spec directories" "more than one new spec directory"
 new_repo; echo b > docs/adr/ADR-0001.md; echo c > docs/adr/ADR-0002.md; commit_all
 expect 0 "docs only" "lean path"
 
+# A non-ASCII name is read as written (core.quotepath=off, #203 E-3, spec 352), whatever the repository's setting.
+new_repo; git config core.quotepath true; mkdir -p docs/sources; echo b > "docs/sources/Wymagania – wersja ł.md"; commit_all
+expect 0 "non-ASCII name under docs/" "lean path"
+
+new_repo; mkdir -p "narzędzia"; echo b > "narzędzia/zażółć.sh"; commit_all
+expect 1 "non-ASCII name outside docs/, named as written" "narzędzia/zażółć.sh"
+
+new_repo; echo b > 'docs/a"b.md'; commit_all
+expect 2 "a name git still quotes fails closed" 'quoted path "docs/a\"b.md"'
+
 # The root CHANGELOG.md is lean (NFR-10, ADR-0060); a CHANGELOG.md elsewhere is not.
 new_repo; echo '# Changelog' > CHANGELOG.md; commit_all
 expect 0 "root CHANGELOG.md only" "lean path"

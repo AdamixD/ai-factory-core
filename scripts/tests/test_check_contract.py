@@ -190,6 +190,32 @@ class CanonRules(ContractCase):
         self.commit("feat: #50 spec")
         self.assertEqual(self.run_check("--base", "develop").returncode, 0)
 
+    def test_non_ascii_names_are_read_as_written(self) -> None:  # spec 352 US1, #203 E-3
+        self.git("config", "core.quotepath", "true")
+        self.write("contracts/usługi.yaml", "schema: 1\n")
+        self.write("docs/umowa – ł.yaml", CONTRACT)
+        self.commit("feat: #50 contracts")
+        result = self.run_check("--base", "develop")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("contracts/usługi.yaml: changed without its feature's spec", result.stdout)
+        self.assertIn("docs/umowa – ł.yaml: an OpenAPI document outside", result.stdout)
+
+    def test_a_non_ascii_draft_needs_the_canon(self) -> None:  # spec 352 AC US1/3
+        self.git("config", "core.quotepath", "true")
+        self.write("specs/050-zamówienia/contracts/zamówienia.yaml", CONTRACT)
+        self.commit("feat: #50 draft")
+        result = self.run_check("--base", "develop")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("specs/050-zamówienia/contracts/zamówienia.yaml: this OpenAPI draft changed but contracts/openapi.yaml "
+                      "did not", result.stdout)
+
+    def test_a_quoted_name_fails_closed(self) -> None:  # spec 352 US2
+        self.write('contracts/a"b.yaml', "schema: 1\n")
+        self.commit("feat: #50 contract")
+        result = self.run_check("--base", "develop")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('quoted path "contracts/a\\"b.yaml"', result.stdout)
+
     def test_an_existing_spec_does_not_cover_a_new_change(self) -> None:
         self.git("switch", "--quiet", "develop")
         self.write("specs/049-old/spec.md", "Changes `contracts/openapi.yaml`.\n")

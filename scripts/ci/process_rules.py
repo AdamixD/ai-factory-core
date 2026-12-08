@@ -11,11 +11,15 @@
 - the new spec directories of a branch (NFR-10, ADR-0019);
 - when the process checks (`Spec artefacts`, `Review record`, the review comment) skip a pull
   request: a target other than `develop`, or a sync pull request from core that
-  `sync_exemption.py` finds exempt (ADR-0064).
+  `sync_exemption.py` finds exempt (ADR-0064);
+- how a script reads paths from git (#203 E-3, spec 352): `git_paths` and `git_status_paths` run
+  `git -c core.quotepath=off`, decode UTF-8 whatever the locale, and raise `QuotedPath` for a name
+  git still quotes (a control character, `"` or `\\`), so no check decides on an escaped name.
 
-Three copies stay outside this module, each pinned to it by scripts/tests/test_process_rules.py:
+Copies stay outside this module, each pinned to it by scripts/tests/test_process_rules.py:
 `check_catalogue_changes.py` and `sync_exemption.py` (product CI runs them as they are at the
-merge base) and the type list of `create-feature-branch.sh` (bash).
+merge base; they pass `-c core.quotePath=false` inline), the path reader of `ci_scope.py` (CI runs
+it alone from the merge base) and the type list of `create-feature-branch.sh` (bash).
 
 `develop_pull_request` (and its command line, below) is the one answer to "a pull request of
 issue N into develop is merged (or open)": the merge train's `--hotfix` and the router use it
@@ -81,11 +85,45 @@ def branch_base(branch_type: str) -> str:
     return PRODUCTION if branch_type == "hotfix" else INTEGRATION
 
 
+class QuotedPath(ValueError):
+    """Git printed a path in quotes although core.quotepath is off."""
+
+
+def git_text(*args: str, cwd: str | Path | None = None) -> str:
+    """stdout of `git -c core.quotepath=off <args>`, decoded as UTF-8 whatever the locale.
+
+    Raises subprocess.CalledProcessError when git fails."""
+    return subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=cwd, check=True,
+                          capture_output=True, encoding="utf-8").stdout
+
+
+def plain_path(path: str) -> str:
+    """The path as git printed it; QuotedPath when git quoted it (it then starts with `"`)."""
+    if path.startswith('"'):
+        raise QuotedPath(f"git printed the quoted path {path}: a file name with a control character, "
+                         '`"` or `\\` is not supported (core.quotepath=off leaves it quoted)')
+    return path
+
+
+def git_paths(*args: str, cwd: str | Path | None = None) -> list[str]:
+    """The paths of a git command that prints one per line (`diff --name-only`, `ls-files`,
+    `ls-tree --name-only`, `diff-tree --name-only`): non-empty lines, each through plain_path."""
+    return [plain_path(line) for line in git_text(*args, cwd=cwd).splitlines() if line]
+
+
+def git_status_paths(*args: str, cwd: str | Path | None = None) -> list[tuple[str, str]]:
+    """(status, path) of each line of a `--name-status --no-renames` command, the path through plain_path."""
+    pairs = []
+    for line in git_text(*args, cwd=cwd).splitlines():
+        if line:
+            status, _, path = line.partition("\t")
+            pairs.append((status, plain_path(path)))
+    return pairs
+
+
 def existing_spec_dirs(rev: str) -> set[str]:
     """Spec directories `specs/<name>` on a revision (the merge base): immutable for the branch."""
-    out = subprocess.run(["git", "ls-tree", "-d", "--name-only", rev, "specs/"],
-                         check=True, capture_output=True, text=True).stdout
-    return set(out.splitlines())
+    return set(git_paths("ls-tree", "-d", "--name-only", rev, "specs/"))
 
 
 def new_spec_dirs(changed: Iterable[str], existing: set[str]) -> set[str]:

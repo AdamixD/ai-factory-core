@@ -14,8 +14,9 @@ base's helper next to this script, and without one nothing is exempt); any other
 is checked like any other (core ADR-0042). The skip and the new spec directories are the
 rules of scripts/ci/process_rules.py (core ADR-0065).
 
-Changed paths come from `git diff --name-only --no-renames <merge base> <head>`,
-so a rename counts at its old and its new path.
+Changed paths come from `git diff --name-only --no-renames <merge base> <head>`, so a rename counts
+at its old and its new path; they are read through `process_rules.git_paths` (core.quotepath=off,
+UTF-8, #203 E-3).
 
 Usage: check_spec_artifacts.py --base REV [--head REV] [--target-branch NAME] [--head-branch NAME]
 Exit code 0 = ok, 1 = problems found, 2 = usage or git error. Standard library only.
@@ -131,7 +132,7 @@ def spec_problems(new_dirs: set[str], read: Callable[[str], str | None]) -> list
 def check(base: str, head: str) -> tuple[list[str], str]:
     """Return (problems, summary of the path taken)."""
     merge_base = git("merge-base", base, head).strip()
-    changed = git("diff", "--name-only", "--no-renames", merge_base, head).splitlines()
+    changed = process_rules.git_paths("diff", "--name-only", "--no-renames", merge_base, head)
     outside, new_dirs, problems = classify(changed, existing_spec_dirs(merge_base))
     problems += spec_problems(new_dirs, lambda path: git("show", f"{head}:{path}") if exists(head, path) else None)
     if outside and not new_dirs:
@@ -165,6 +166,9 @@ def main(argv: list[str] | None = None) -> int:
         problems, summary = check(args.base, args.head)
     except subprocess.CalledProcessError as exc:
         print(f"{PREFIX} git {' '.join(exc.cmd[1:])} failed: {exc.stderr.strip()}", file=sys.stderr)
+        return 2
+    except process_rules.QuotedPath as exc:
+        print(f"{PREFIX} {exc}", file=sys.stderr)
         return 2
 
     if problems:
