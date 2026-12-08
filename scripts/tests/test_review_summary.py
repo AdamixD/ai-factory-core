@@ -216,7 +216,7 @@ class ReviewSummary(Repo):
         self.assertIn("no review line yet", result.stdout)
 
     def test_release_pull_request_into_main(self) -> None:
-        """Bug #217 (FR-43): a pull request into main has no review round of its own."""
+        """Bug #217 (FR-46): a pull request into main has no review round of its own."""
         self.full()
         self.write("specs/003-y/spec.md", "spec\n")
         self.write("specs/003-y/review.md", "# Review record: 003-y\n")

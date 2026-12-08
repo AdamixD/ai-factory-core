@@ -1,4 +1,4 @@
-"""CI check `Review record` (spec 057 FR-014, SC-007; spec 091; spec 188; FR-43, ADR-0030, ADR-0041, ADR-0058).
+"""CI check `Review record` (spec 057 FR-014, SC-007; spec 091; spec 188; FR-46, ADR-0030, ADR-0041, ADR-0058).
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 """

@@ -22,7 +22,7 @@
 | living docs | `docs/`; the current state of the product, updated in the same pull request as the change. | – |
 | review axis | A named area of a code review (`spec`, `standards`, `contract`, `data`, later `ui`) with a selection condition, a checklist and a reviewer agent (ADR-0030). | – |
 | review round | One review of a branch's HEAD: its SHA, the axes run and the findings with severity P0–P3 and status (ADR-0030). | – |
-| review record | `specs/<feature>/review.md`, the review rounds of one feature, checked by CI `Review record` (FR-43). | – |
+| review record | `specs/<feature>/review.md`, the review rounds of one feature, checked by CI `Review record` (FR-46). | – |
 | narrow round | A round after the third review round, or a technical round: it reviews only the delta, blocks only on a P0 or P1 there (or a new P0 anywhere) and defers new P2 and P3 findings; recorded with `Scope: narrow` (ADR-0056, ADR-0071). | – |
 | technical round | A round of `review.md` (full path only), not a review round, whose whole delta is a CI fix or a resolved merge of the base, after a round that did not block; recorded with `Kind: technical – <ci\|base merge>: …`, always narrow, not counted toward the three review rounds; the third and later need `Escalated:` (ADR-0071). | – |
 | resolved merge | A merge commit whose tree is not git's own merge of its two parents (resolved conflicts or an edit), or that has more parents; after the last round it needs a round of its own (ADR-0071). | – |

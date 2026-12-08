@@ -75,7 +75,7 @@ through `af-triage` (ADR-0034).
 - Before a pull request, review the branch with `af-code-review` (axes, one
   `af-reviewer` per axis; full path: the round in `specs/<feature>/review.md`;
   lean path: the line `Review: round <n> at <sha>, verdict <verdict>` in the
-  description; CI `Review record` and the `Review summary` comment, FR-43, ADR-0030,
+  description; CI `Review record` and the `Review summary` comment, FR-46, ADR-0030,
   ADR-0041) and prepare the pull request with `af-pr`. Round 1 reviews the whole
   branch, later rounds only the delta; a passing round ends the review. After
   round 3 only P0 and P1 fixes are committed, the maintainer allows rounds 4–5

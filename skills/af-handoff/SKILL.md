@@ -11,7 +11,7 @@ metadata:
 # af-handoff
 
 Durable decisions live in the repository; the handoff carries only the transient
-state of the work (core FR-10). It is never committed.
+state of the work (core FR-45). It is never committed.
 
 ## Steps
 
