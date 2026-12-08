@@ -18,7 +18,8 @@ api/
 │   └── <domain>/            router.py → service.py → repository.py, schemas.py (Pydantic,
 │                            named like the canon's schemas), models.py (SQLAlchemy)
 ├── idp/local.json           personas of the local OIDC issuer (service idp of compose.yaml)
-├── scripts/                 check_licenses, baseline_migration, schema_compare, db_checks,
+├── licence-exceptions.toml  hand-reviewed licence exceptions (the product's; read by scripts/check_licenses)
+├── scripts/                 check_licenses (managed), baseline_migration, schema_compare, db_checks,
 │                            dev_token (a persona's token from the local issuer)
 └── tests/
     ├── conftest.py          app, client, database (a throwaway database migrated to head)
