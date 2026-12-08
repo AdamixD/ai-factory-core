@@ -96,13 +96,15 @@ def read_profile() -> dict:
         if match:
             values[match.group(1)] = match.group(2)
     stacks = values.get("stacks", "[]").strip("[]")
-    return {
+    profile = {
         "kind": values.get("kind", "product"),
         "product": values.get("product"),
         "stacks": [part.strip() for part in stacks.split(",") if part.strip()],
         "provides": roadmap_rules.profile_provides(Path(".")),  # read as CI Roadmap reads it: None when unknown (ADR-0047)
-        "core_commit": read_core_commit(),
     }
+    if profile["kind"] == "product":  # only a product has a core lock (core ADR-0021)
+        profile["core_commit"] = read_core_commit()
+    return profile
 
 
 def read_core_commit() -> str | None:
@@ -595,8 +597,8 @@ def beside_next(state: dict) -> list[dict]:
 
 def core_lock_step(state: dict) -> list[dict]:
     """A product whose core lock names a dirty core: the files it got are in no core commit (#203 E-4)."""
-    commit = state["profile"]["core_commit"]
-    if state["profile"]["kind"] != "product" or not (commit or "").endswith("-dirty"):
+    commit = state["profile"].get("core_commit")
+    if not (commit or "").endswith("-dirty"):
         return []
     return [step("factory sync --pr", f"{CORE_LOCK.as_posix()} names core {commit}: it was created or synced from a "
                                       "dirty core working tree; the next product sync from a release tag records a "

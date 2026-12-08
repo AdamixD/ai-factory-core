@@ -72,7 +72,7 @@ router names a `-dirty` core lock in a product (E-4).
    `factory_stack.py add` once (only `--unreleased` can reach it: a release add runs product sync's
    `guard`, which refuses a dirty core, FR-006). `guard` uses `commit[:12]` in its messages, so the
    suffix never shows there.
-5. **Router** (`factory_status.py`): `read_profile` adds `core_commit` from
+5. **Router** (`factory_status.py`): in a product, `read_profile` adds `core_commit` from
    `.factory/factory.lock` (`core.commit`, JSON; `None` when the file is missing or unreadable).
    `beside_next` adds `core_lock_step`: in a product, a `core_commit` ending in `-dirty` gives
    `step("factory sync", "the core lock names <commit>: it was synced or created from a dirty core;

@@ -1226,7 +1226,6 @@
       }
     ],
     "profile": {
-      "core_commit": null,
       "kind": "core",
       "product": "demo-core",
       "provides": null,
