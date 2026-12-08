@@ -195,7 +195,7 @@ files`). uv reads the dependencies from the script header and caches them; the f
 run needs network.
 
 - **Policies** are validated: the four frontmatter keys (`domain` = directory,
-  `scope` `org` | `type:<t>` | `stack:<s>`, `applies-to` `always` or file classes
+  `scope` `org` | `kind:<core|product>` | `type:<t>` | `stack:<s>` | `provides:<capability>` (`generator/factory/scope.py`), `applies-to` `always` or file classes
   `source` / `contract` / `data` / `ui`, semver `version`), `### GR-<DOM>-NNN` rules with one prefix
   per domain and unique IDs, `**MUST**` / `**SHOULD**`, one fenced block with
   `# Incorrect` before `# Correct`, a `Rationale:` line; an `always` policy opens with
