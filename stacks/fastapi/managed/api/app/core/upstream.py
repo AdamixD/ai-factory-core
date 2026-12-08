@@ -1,11 +1,17 @@
-"""Upstream client factory (ADR-0049; GR-AUTH-001, GR-AUTH-002).
+"""Upstream client factory (ADR-0049; GR-AUTH-001, GR-AUTH-002, GR-AUTH-007).
 
-Every call to another system goes through `client(<name>)`, built from the product's list
-`contracts/upstreams.yaml` and from `Settings`:
+Managed by ai-factory-core (stack package `fastapi`, US-27): do not edit; a change comes from core
+with product sync. The product's upstreams are its list `contracts/upstreams.yaml`.
+
+Every call to another system goes through `client(<name>)`, built from that list and from
+`Settings`:
 
 - `basic` (`httpx2.BasicAuth`) and `api-key` (`ApiKeyAuth`, a header, or a query parameter with
-  a reason in the list) only for upstreams with `in-idp: false`; the OIDC modes arrive with
-  ai-factory-core US-27;
+  a reason in the list) only for upstreams with `in-idp: false`;
+- `oidc-client-credentials` (no user) and `oidc-delegated` (`client(name, on_behalf_of=principal)`,
+  the caller's token exchanged for one issued to the upstream) for upstreams in the identity
+  provider, with the entry's `audience` and `scope` (app.core.oidc_client); a received token is
+  never sent on (GR-AUTH-007);
 - secrets are read by the names the list gives, held as `SecretStr` and never logged;
 - a timeout on every call, `traceparent` from the current request, HTTPS outside
   development hosts.
@@ -26,7 +32,9 @@ import httpx2
 import yaml
 from pydantic import SecretStr
 
+from app.core import oidc_client
 from app.core.logging import trace_id_var
+from app.core.oidc import OidcConfigError, Principal
 from app.core.settings import get_settings, upstream_env
 
 logger = logging.getLogger(__name__)
@@ -54,6 +62,8 @@ class Upstream:
     location: str = "header"
     secrets: dict[str, str] = field(default_factory=dict)
     timeout: float = DEFAULT_TIMEOUT
+    audience: str | None = None  # OIDC modes: the audience the upstream's tokens are issued to
+    scope: str | None = None
 
 
 def parse(entries: object) -> dict[str, Upstream]:
@@ -71,11 +81,17 @@ def parse(entries: object) -> dict[str, Upstream]:
             location=str(entry.get("in", "header")),
             secrets={str(k): str(v) for k, v in (entry.get("secrets") or {}).items()},
             timeout=float(entry.get("timeout-seconds", DEFAULT_TIMEOUT)),
+            audience=str(entry["audience"]) if entry.get("audience") else None,
+            scope=str(entry["scope"]) if entry.get("scope") else None,
         )
         if upstream.mode in {"basic", "api-key"} and upstream.in_idp:
             raise UpstreamError(
                 f"{upstream.name}: {upstream.mode} is allowed only with in-idp: false; "
                 "an upstream in the identity provider uses an OIDC mode (GR-AUTH-002)"
+            )
+        if upstream.mode in OIDC_MODES and (not upstream.in_idp or not upstream.audience):
+            raise UpstreamError(
+                f"{upstream.name}: {upstream.mode} needs in-idp: true and its audience (GR-AUTH-007)"
             )
         found[upstream.name] = upstream
     return found
@@ -116,7 +132,9 @@ def secret(upstream: Upstream, role: str) -> SecretStr:
     return SecretStr(value)
 
 
-def auth(upstream: Upstream) -> httpx2.Auth:
+def auth(upstream: Upstream, on_behalf_of: Principal | None = None) -> httpx2.Auth:
+    if on_behalf_of is not None and upstream.mode != "oidc-delegated":
+        raise UpstreamError(f"{upstream.name}: on_behalf_of is only for an oidc-delegated upstream")
     if upstream.mode == "basic":
         return httpx2.BasicAuth(
             secret(upstream, "username").get_secret_value(), secret(upstream, "password").get_secret_value()
@@ -126,8 +144,31 @@ def auth(upstream: Upstream) -> httpx2.Auth:
             raise UpstreamError(f"{upstream.name}: api-key needs the header (or parameter) name")
         return ApiKeyAuth(upstream.header, secret(upstream, "api-key"), location=upstream.location)
     if upstream.mode in OIDC_MODES:
-        raise UpstreamError(f"{upstream.name}: {upstream.mode} arrives with ai-factory-core US-27 (ADR-0045)")
+        return oidc_auth(upstream, on_behalf_of)
     raise UpstreamError(f"{upstream.name}: unknown mode {upstream.mode!r}")
+
+
+def oidc_auth(upstream: Upstream, on_behalf_of: Principal | None) -> httpx2.Auth:
+    """A bearer token issued to the upstream's audience, never the caller's own (GR-AUTH-007)."""
+    audience = upstream.audience
+    if audience is None:
+        raise UpstreamError(f"{upstream.name}: {upstream.mode} needs its audience")
+    try:
+        source = oidc_client.token_source()
+    except OidcConfigError as exc:
+        raise UpstreamError(f"{upstream.name}: {exc}") from exc
+    if upstream.mode == "oidc-client-credentials":
+        return oidc_client.BearerAuth(
+            lambda: source.client_credentials(upstream.name, audience, upstream.scope)
+        )
+    if on_behalf_of is None or not on_behalf_of.inbound_token:
+        raise UpstreamError(
+            f"{upstream.name}: oidc-delegated needs on_behalf_of=<the caller's principal> (GR-AUTH-007)"
+        )
+    principal = on_behalf_of
+    return oidc_client.BearerAuth(
+        lambda: source.delegated(upstream.name, principal, audience, upstream.scope)
+    )
 
 
 def base_url(upstream: Upstream) -> str:
@@ -148,8 +189,16 @@ def _traceparent(request: httpx2.Request) -> None:
     request.headers["traceparent"] = f"00-{trace_id}-{secrets.token_hex(8)}-01"
 
 
-def client(name: str, *, transport: httpx2.BaseTransport | None = None) -> httpx2.Client:
-    """An httpx2 client for the upstream `name` of `contracts/upstreams.yaml`."""
+def client(
+    name: str,
+    *,
+    on_behalf_of: Principal | None = None,
+    transport: httpx2.BaseTransport | None = None,
+) -> httpx2.Client:
+    """An httpx2 client for the upstream `name` of `contracts/upstreams.yaml`.
+
+    `on_behalf_of`: the caller's principal, required by (and only for) an `oidc-delegated` upstream.
+    """
     try:
         upstream = upstreams()[name]
     except KeyError as exc:
@@ -168,7 +217,7 @@ def client(name: str, *, transport: httpx2.BaseTransport | None = None) -> httpx
 
     return httpx2.Client(
         base_url=base_url(upstream),
-        auth=auth(upstream),
+        auth=auth(upstream, on_behalf_of),
         timeout=httpx2.Timeout(upstream.timeout),
         event_hooks={"request": [_traceparent], "response": [log_response]},
         transport=transport,

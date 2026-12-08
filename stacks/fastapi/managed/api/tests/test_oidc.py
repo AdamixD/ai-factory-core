@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, FastAPI
 from fastapi.testclient import TestClient
 from joserfc import jwt
 from joserfc.jwk import ECKey, OctKey, RSAKey
+from pydantic import SecretStr
 
 from app.core.auth import Principal, current_principal, get_validator, require_role
 from app.core.oidc import InvalidToken, Validator
@@ -217,3 +218,112 @@ def test_a_key_of_another_type_under_a_known_kid_is_refused() -> None:
     token = jwt.encode({"alg": "ES256", "kid": ping.key.kid}, ping.claims(), ECKey.generate_key("P-256"))
     with pytest.raises(InvalidToken):
         validate(ping.validator(), token)
+
+
+# --- introspection of reference tokens (RFC 7662, core US-27)
+
+
+@pytest.fixture
+def ping() -> Issuer:
+    return Issuer(issuer="https://issuer.test/local-ping", profile="local-ping")
+
+
+def test_introspection_an_active_reference_token_gives_the_principal(ping: Issuer) -> None:
+    introspector = ping.introspector(ping.client())
+    token = ping.reference(roles=["Report.Reader"], sub="user-1", client_id="web")
+    principal = validate(introspector, token)
+    assert (principal.subject, principal.client) == ("user-1", "web")
+    assert principal.roles == {"Report.Reader"}
+    assert principal.inbound_token == token
+
+
+def test_introspection_through_the_api(ping: Issuer) -> None:
+    app = FastAPI()
+    router = APIRouter(prefix="/v1", dependencies=[Depends(current_principal)])
+
+    @router.get("/probe", dependencies=[require_role("Probe.Reader")])
+    def probe() -> dict[str, str]:
+        return {"status": "ok"}
+
+    app.include_router(router)
+    introspector = ping.introspector(ping.client())
+    app.dependency_overrides[get_validator] = lambda: introspector
+    with TestClient(app) as client:
+        active = ping.reference(roles=["Probe.Reader"])
+        assert client.get("/v1/probe", headers={"Authorization": f"Bearer {active}"}).status_code == 200
+        assert client.get("/v1/probe", headers={"Authorization": "Bearer unknown"}).status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("claims", "reason"),
+    [
+        ({"iss": "https://other.test/local-ping"}, "iss"),
+        ({"aud": "api://other"}, "aud"),
+        ({"exp": None}, "exp"),
+        ({"exp": int(time.time()) - 3600}, "exp"),
+    ],
+)
+def test_introspection_refuses_a_foreign_or_expired_answer(
+    ping: Issuer, claims: dict[str, object], reason: str
+) -> None:
+    introspector = ping.introspector(ping.client())
+    with pytest.raises(InvalidToken, match=reason):
+        validate(introspector, ping.reference(**claims))
+
+
+def test_introspection_refuses_an_inactive_token(ping: Issuer) -> None:
+    introspector = ping.introspector(ping.client())
+    token = ping.reference()
+    ping.revoke(token)
+    with pytest.raises(InvalidToken, match="inactive"):
+        validate(introspector, token)
+    assert ping.introspections == 1
+
+
+def test_introspection_unreachable_or_unauthenticated_is_refused(ping: Issuer) -> None:
+    from app.core.oidc_client import ClientIdentity
+
+    stranger = ClientIdentity("service", RSAKey.generate_key(2048), "other")
+    with pytest.raises(InvalidToken, match="introspection"):
+        validate(ping.introspector(stranger), ping.reference())
+    introspector = ping.introspector(ping.client())
+    ping.online = False
+    with pytest.raises(InvalidToken, match="introspection"):
+        validate(introspector, ping.reference())
+
+
+def test_introspection_answers_are_reused_for_a_short_time(ping: Issuer) -> None:
+    now = [time.time()]
+    introspector = ping.introspector(ping.client())
+    introspector.clock = lambda: now[0]
+    token = ping.reference()
+    validate(introspector, token)
+    validate(introspector, token)
+    assert ping.introspections == 1
+    now[0] += 31
+    validate(introspector, token)
+    assert ping.introspections == 2
+
+
+def test_introspection_is_refused_for_a_profile_without_it() -> None:
+    from app.core.oidc import OidcConfigError, OidcSettings, check
+
+    def settings(profile: str, client: str = "") -> OidcSettings:
+        return OidcSettings(
+            _env_file=None,
+            profile=profile,
+            issuer=f"http://localhost:8080/{profile}",
+            audience="api://local-api",
+            token_mode="introspection",
+            client_id=client,
+            client_key=SecretStr("x" if client else ""),
+            client_key_id="k" if client else "",
+        )
+
+    for profile in ("local-entra", "entra"):
+        with pytest.raises(OidcConfigError, match="no introspection"):
+            check(settings(profile))
+    with pytest.raises(OidcConfigError, match="OIDC_CLIENT_ID, OIDC_CLIENT_KEY, OIDC_CLIENT_KEY_ID"):
+        check(settings("local-ping"))
+    found = check(settings("local-ping", client="service"))
+    assert found.introspection
