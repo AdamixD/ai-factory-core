@@ -44,8 +44,8 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P2 | ui | dashboard/src/test/dashboard.fixture.json:1176 | ADR-0037 | No screenshots were captured (the dashboard's dependencies could not be installed within the disk limit); the axis was reviewed from the code only. No code under `dashboard/src/` reads `status.decisions`, so no screen should change. | open |
-| R3-2 | P3 | standards | scripts/factory_status.py:156 | – | `read_decisions` parses the register's Status column with its own regex, beside `roadmap_rules.register` (FR rows only); two parsers of one column can drift. | open |
-| R3-3 | P3 | spec | skills/af-grilling/evals/evals.json:16 | – | US4/1's "before the requirements are recorded" is not observed: the expectation still accepts the same commit, and the recorded run (before the stricter wording) left everything uncommitted. | open |
+| R3-1 | P2 | ui | dashboard/src/test/dashboard.fixture.json:1176 | ADR-0037 | No screenshots were captured (the dashboard's dependencies could not be installed within the disk limit); the axis was reviewed from the code only. No code under `dashboard/src/` reads `status.decisions`, so no screen should change. | deferred: #338 |
+| R3-2 | P3 | standards | scripts/factory_status.py:156 | – | `read_decisions` parses the register's Status column with its own regex, beside `roadmap_rules.register` (FR rows only); two parsers of one column can drift. | deferred: #338 |
+| R3-3 | P3 | spec | skills/af-grilling/evals/evals.json:16 | – | US4/1's "before the requirements are recorded" is not observed: the expectation still accepts the same commit, and the recorded run (before the stricter wording) left everything uncommitted. | deferred: #338 |
 
 Verdict: pass with remarks
