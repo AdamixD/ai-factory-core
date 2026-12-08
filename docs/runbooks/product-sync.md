@@ -120,6 +120,26 @@ template files stay the product's, so in the same pull request:
   provider's `tokenUrl`, the roles as `scopes`) and `security: [{oauth2: [<role>]}]` on every
   operation (`af-derive-model`'s contract rules), and the allowlist entries for
   `securitySchemes` and `security` go.
+- Service-to-service authentication (core US-27, spec 304, ADR-0045, ADR-0049): sync takes over
+  `api/app/core/upstream.py` and `api/tests/test_upstream.py` when each is the v0.2.x template
+  file (or the develop template before US-27), and adds `api/app/core/oidc_client.py`, its test,
+  `api/tests/test_idp_manifest.py`, `api/tests/test_oidc_matrix.py`, the GR-AUTH-007 fixtures and
+  `.factory/schemas/idp.schema.json`. A product that changed its `upstream.py` resolves the
+  conflict as above: its own code moves to `api/app/integrations/<upstream>/`. In the same pull
+  request:
+  - `api/pyproject.toml`: the dependency `"authlib==1.9.11"`; in the import-linter contract
+    `GR-AUTH-001 …` the ignore `"app.core.oidc_client -> httpx2"`; then `uv lock`.
+  - `api/.env.example` and `api/.env`: `OIDC_CLIENT_ID`, `OIDC_CLIENT_KEY`, `OIDC_CLIENT_KEY_ID` and
+    the commented `OIDC_TOKEN_MODE` (copy them from core's `stacks/fastapi/template/.env.example`;
+    a local key: `uv run python -m scripts.dev_token --new-client-key`).
+  - `contracts/idp.yaml` when the API requires roles or calls an upstream in the identity provider
+    (`tests/test_idp_manifest.py` fails until it exists): the application and its audience, every
+    role of a `require_role` with its members, the delegated scopes, `redirect-uris: []` and the
+    client (`authentication: private_key_jwt`, `key-ids`); start from core's
+    `stacks/fastapi/golden/contracts/idp.yaml`.
+  - `contracts/upstreams.yaml`: an OIDC upstream (`oidc-client-credentials`, `oidc-delegated`)
+    needs `in-idp: true` and `audience`, and no `secrets` (`client-id` and `client-secret` are
+    refused, GR-AUTH-008); the CI step of `check_upstreams.py` fails until then.
 
 Local customisation lives in `.factory/local/` and outside the `AGENTS.md` and
 `.gitattributes` blocks; sync never touches either. The first sync with the `.gitattributes`
