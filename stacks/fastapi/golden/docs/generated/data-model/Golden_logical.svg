@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="456" height="416" viewBox="0 0 456 416" font-family="Calibri, Carlito, sans-serif">
+<title>Golden - logical (golden)</title>
+<rect x="0" y="0" width="456" height="416" fill="#fff"/>
+<g fill="none" stroke="#000" stroke-width="1">
+<path d="M 328 152 L 328 240" stroke-dasharray="15,3"/>
+<path d="M 333 160 L 323 160"/>
+<path d="M 323 240 L 328 229"/>
+<path d="M 333 240 L 328 229"/>
+<circle cx="328" cy="224" r="3" fill="#fff"/>
+</g>
+<text x="34" y="50" font-size="16.08" font-weight="bold">App User</text>
+<rect x="32" y="56" width="168" height="56" fill="#fff" stroke="#000"/>
+<text x="40" y="74" font-size="13.4">App User Key</text>
+<path d="M 32 83 L 200 83" stroke="#000"/>
+<text x="40" y="101" font-size="13.4">Subject Identifier (AK1.1)</text>
+<text x="266" y="50" font-size="16.08" font-weight="bold">Category</text>
+<rect x="264" y="56" width="160" height="96" fill="#fff" stroke="#000"/>
+<text x="272" y="74" font-size="13.4">Category Key</text>
+<path d="M 264 83 L 424 83" stroke="#000"/>
+<text x="272" y="101" font-size="13.4">Category UID (AK2.1)</text>
+<text x="272" y="118" font-size="13.4">Category Name (AK1.1)</text>
+<text x="272" y="135" font-size="13.4">Icon Binary</text>
+<text x="274" y="234" font-size="16.08" font-weight="bold">Item</text>
+<rect x="272" y="240" width="136" height="144" fill="#fff" stroke="#000"/>
+<text x="280" y="258" font-size="13.4">Item Key</text>
+<path d="M 272 267 L 408 267" stroke="#000"/>
+<text x="280" y="285" font-size="13.4">Item UID (AK2.1)</text>
+<text x="280" y="302" font-size="13.4" fill="#0048be">Category Key (FK)</text>
+<text x="280" y="319" font-size="13.4">Item Name (AK1.1)</text>
+<text x="280" y="336" font-size="13.4">Note Description</text>
+<text x="280" y="353" font-size="13.4">Share Percent</text>
+<text x="280" y="370" font-size="13.4">Attribute JSON</text>
+</svg>

@@ -3,9 +3,11 @@
 
 `overlay <product>` only lays the slice over the product and commits it (the base of the evals
 of `af-fastapi`). `run <product>` lays the slice over a product made by `factory init --stack fastapi`
-(`contracts/`, `docs/`, `api/`, `tests/`), then proves that it passes every gate and that each mutation
-fails the step that should catch it, and that it leaves the cheap checks (ruff, import layers)
-green except the one it names:
+(`contracts/`, `docs/`, `api/`, `tests/`, and the `data-model:` block `name: Golden`, `schema: golden`
+in `.factory/factory.yaml`, which names the files of its model package), then proves that it passes
+every gate – the data model checks included (core US-32) – and that each mutation fails the step
+that should catch it, and that it leaves the cheap checks (ruff, import layers) green except the one
+it names:
 
 | Mutation | Must fail |
 |---|---|
@@ -14,6 +16,8 @@ green except the one it names:
 | an operation answering a status the canon does not list | gate 3 (behaviour) |
 | `contracts/` changed without its feature's spec | the canon check (`check_contract.py`) |
 | a decimal declared as `type: number` | GR-API-001 (`check_contract.py`) |
+| a surrogate key in the contract (`itemKey`) | GR-DATA-013 (`check_contract.py`) |
+| a hand-edited file of the model package | GR-DATA-012 (`data_model_package.py --check`) |
 | a drifted column in `schema.sql` | the schema comparison |
 | a model that differs from the migrations | the database checks |
 | a second Alembic head | the database checks |
@@ -42,6 +46,8 @@ from pathlib import Path
 
 GOLDEN = Path(__file__).resolve().parent
 OVERLAY = ("contracts", "docs", "api", "tests")
+# The model's name fixes the file names of its package (docs/generated/data-model/Golden_*.csv).
+DATA_MODEL = "data-model:\n  name: Golden\n  schema: golden\n"
 GIT_ENV = {
     "GIT_AUTHOR_NAME": "golden",
     "GIT_AUTHOR_EMAIL": "golden@example.invalid",
@@ -49,6 +55,9 @@ GIT_ENV = {
     "GIT_COMMITTER_EMAIL": "golden@example.invalid",
 }
 CHECKS = [
+    ("data model", ["python3", "scripts/data_model_ddl.py", "--check"]),
+    ("model package", ["python3", "scripts/data_model_package.py", "--check"]),
+    ("diagrams", ["python3", "scripts/data_model_diagram.py", "--check"]),
     ("ruff", ["uv", "run", "ruff", "check", "--ignore-noqa", "."]),
     ("format", ["uv", "run", "ruff", "format", "--check", "."]),
     ("mypy", ["uv", "run", "mypy"]),
@@ -61,6 +70,7 @@ CHECKS = [
         ["uv", "run", "python", "-m", "scripts.gates", "all", "--base", "HEAD"],
     ),
 ]
+AT_ROOT = ("data model", "model package", "diagrams")  # CHECKS run at the product root, not in api/
 CHEAP = ("ruff", "import layers")  # CHECKS rerun after each mutation: a mutation breaks only its own
 
 
@@ -101,8 +111,8 @@ def mutations(product: Path) -> list[Mutation]:
             "a response field missing from the canon",
             lambda p: edit(
                 api / "app/items/schemas.py",
-                "    created_at: datetime.datetime\n",
-                '    created_at: datetime.datetime\n    owner: str = "golden"\n',
+                "\n    @classmethod\n",
+                '\n    owner: str = "golden"\n\n    @classmethod\n',
             ),
             [*gates, "structure"],
             "gate 1 (structure)",
@@ -111,8 +121,8 @@ def mutations(product: Path) -> list[Mutation]:
             "a required response field removed from a 1.0.0 canon",
             lambda p: edit(
                 p / "contracts/openapi.yaml",
-                "required: [id, category_id, name, note, share, created_at]",
-                "required: [id, category_id, name, note, share]",
+                "required: [id, categoryId, itemName, noteDesc, sharePct]",
+                "required: [id, categoryId, itemName, noteDesc]",
             ),
             [*gates, "breaking", "--base", "HEAD"],
             "gate 2 (breaking)",
@@ -121,9 +131,9 @@ def mutations(product: Path) -> list[Mutation]:
             "an operation answering a status the canon does not list",
             lambda p: edit(
                 api / "app/items/router.py",
-                'dependencies=[require_role("Item.Reader")], responses=problem_responses(401, 403)',
-                'dependencies=[require_role("Item.Reader")], status_code=status.HTTP_202_ACCEPTED, '
-                "responses=problem_responses(401, 403)",
+                '    dependencies=[require_role("Item.Reader")],\n    responses=problem_responses(401, 403),\n',
+                '    dependencies=[require_role("Item.Reader")],\n    status_code=status.HTTP_202_ACCEPTED,\n'
+                "    responses=problem_responses(401, 403),\n",
             ),
             [*gates, "behaviour"],
             "gate 3 (behaviour)",
@@ -152,19 +162,42 @@ def mutations(product: Path) -> list[Mutation]:
             cwd=".",
         ),
         Mutation(
+            "a surrogate key in the contract",
+            lambda p: edit(
+                p / "contracts/openapi.yaml",
+                "        id:\n          type: string\n          format: uuid\n          readOnly: true\n",
+                "        itemKey:\n          type: integer\n"
+                "        id:\n          type: string\n          format: uuid\n          readOnly: true\n",
+            ),
+            ["python3", "scripts/ci/check_contract.py"],
+            "GR-DATA-013",
+            cwd=".",
+        ),
+        Mutation(
+            "a hand-edited file of the model package",
+            lambda p: edit(
+                p / "docs/generated/data-model/Golden_Tables.csv",
+                "A thing stored by the golden slice",
+                "A thing kept by the golden slice",
+            ),
+            ["python3", "scripts/data_model_package.py", "--check"],
+            "GR-DATA-012",
+            cwd=".",
+        ),
+        Mutation(
             "a drifted column in schema.sql",
             lambda p: edit(
                 p / "docs/generated/schema.sql",
-                "share numeric(6,3) NOT NULL",
-                "share numeric(7,3) NOT NULL",
+                "item_name varchar(200) NOT NULL",
+                "item_name varchar(201) NOT NULL",
             ),
             ["uv", "run", "python", "-m", "scripts.schema_compare"],
-            "column share",
+            "column item_name",
         ),
         Mutation(
             "a model that differs from the migrations",
             lambda p: edit(
-                api / "app/items/models.py", "Numeric(6, 3)", "Numeric(7, 3)"
+                api / "app/items/models.py", "Numeric(38, 18)", "Numeric(38, 17)"
             ),
             ["uv", "run", "python", "-m", "scripts.db_checks"],
             "the models differ from the migrations",
@@ -184,8 +217,8 @@ def mutations(product: Path) -> list[Mutation]:
             lambda p: (api / "migrations/versions/0002_note_index.py").write_text(
                 '"""A blocking index (golden mutation)."""\n\nfrom alembic import op\n\n'
                 'revision = "0002"\ndown_revision = "0001"\nbranch_labels = None\ndepends_on = None\n\n\n'
-                'def upgrade() -> None:\n    op.create_index("ix_item_note", "item", ["note"])\n\n\n'
-                'def downgrade() -> None:\n    op.drop_index("ix_item_note", table_name="item")\n',
+                'def upgrade() -> None:\n    op.create_index("ix_item_note_desc", "item", ["note_desc"])\n\n\n'
+                'def downgrade() -> None:\n    op.drop_index("ix_item_note_desc", table_name="item")\n',
                 encoding="utf-8",
             ),
             ["uv", "run", "python", "-m", "scripts.db_checks"],
@@ -206,8 +239,8 @@ def mutations(product: Path) -> list[Mutation]:
             "HTTPBasic in application code",
             lambda p: edit(
                 api / "app/items/router.py",
-                "from fastapi import APIRouter, Depends, status\n",
-                "from fastapi import APIRouter, Depends, status\nfrom fastapi.security import HTTPBasic\n",
+                "from fastapi import APIRouter, Depends, Path, status\n",
+                "from fastapi import APIRouter, Depends, Path, status\nfrom fastapi.security import HTTPBasic\n",
             ),
             ["uv", "run", "ruff", "check", "--ignore-noqa", "."],
             "GR-AUTH-003",
@@ -228,8 +261,8 @@ def mutations(product: Path) -> list[Mutation]:
             "a /v1 operation without a role",
             lambda p: edit(
                 api / "app/items/router.py",
-                'dependencies=[require_role("Item.Reader")], responses=problem_responses(401, 403)',
-                "responses=problem_responses(401, 403)",
+                '    dependencies=[require_role("Item.Reader")],\n    responses=problem_responses(401, 403),\n',
+                "    responses=problem_responses(401, 403),\n",
             ),
             ["uv", "run", "pytest", "-q", "-p", "no:cacheprovider", "tests/rules/test_oidc_rules.py"],
             "GR-AUTH-004",
@@ -260,6 +293,10 @@ def mutations(product: Path) -> list[Mutation]:
 def overlay(product: Path) -> None:
     for part in OVERLAY:
         shutil.copytree(GOLDEN / part, product / part, dirs_exist_ok=True)
+    config = product / ".factory" / "factory.yaml"
+    text = config.read_text(encoding="utf-8")
+    if not any(line.startswith("data-model:") for line in text.splitlines()):
+        config.write_text(text.rstrip("\n") + "\n" + DATA_MODEL, encoding="utf-8")
     env_file = product / "api/.env"
     if not env_file.exists():
         shutil.copy(product / "api/.env.example", env_file)
@@ -319,7 +356,7 @@ def main(argv: list[str]) -> int:
     try:
         run(["uv", "sync", "--locked"], api)
         for name, command in CHECKS:
-            result = run(command, api)
+            result = run(command, product if name in AT_ROOT else api)
             mark = "ok" if result.returncode == 0 else "FAILED"
             print(f"golden {name}: {mark}")
             if result.returncode:

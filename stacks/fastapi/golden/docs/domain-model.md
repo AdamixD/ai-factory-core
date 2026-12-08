@@ -1,8 +1,8 @@
 # Domain model (conceptual) – golden
 
 The business concepts of the golden slice of the ai-factory-core stack package `fastapi`
-(spec 195, spec 196): two concepts that exercise every gate and the invariant vectors. Not a
-product.
+(spec 195, spec 196, core US-32): the concepts that exercise every gate and the invariant vectors.
+Not a product.
 
 ```mermaid
 erDiagram
@@ -13,8 +13,9 @@ erDiagram
 
 | Concept | Definition | System of record | Stored by this product | Lifecycle |
 |---|---|---|---|---|
-| category | A group of items. | golden | yes | – |
-| item | A thing stored by the golden slice, with its share in percent. | golden | yes | – |
+| user | A person or application that calls the golden API with a bearer token. Created by the API on the first write of the subject, by the system user, and never deleted. | identity provider | yes | created on the first write of the subject |
+| category | A group of items, kept by the golden slice while items belong to it. | golden | yes | – |
+| item | A thing stored by the golden slice, with its share in percent; a draft until it has a note. | golden | yes | draft until it has a note |
 
 ## Relationships
 
