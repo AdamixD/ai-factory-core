@@ -44,8 +44,10 @@ router names a `-dirty` core lock in a product (E-4).
      `(status, plain_path(path))` per line.
    The module docstring names the helper; `existing_spec_dirs` uses `git_paths`.
 2. **Call sites**:
-   - `factory_status.changed_paths`, `check_spec_artifacts.check`, `ci_scope.changed_paths` →
+   - `factory_status.changed_paths`, `check_spec_artifacts.check` →
      `process_rules.git_paths("diff", "--name-only", "--no-renames", …)`.
+   - `ci_scope.changed_paths` stays standalone (CI copies it alone from the merge base): inline
+     `-c core.quotepath=off`, UTF-8, and its own fail-closed check; `main` reports it with exit 2.
    - `check_review_record`: `changed_paths`, the two `ls-tree` reads of `policies/`, and the three
      `diff-tree` reads → `git_paths`; the FR-30 citation lines stay untouched (T-36).
    - `check_contract`: `documents` (`ls-files`) → `git_paths(…, cwd=root)`; `check_canon_updated`
@@ -58,7 +60,7 @@ router names a `-dirty` core lock in a product (E-4).
      `CalledProcessError` keeps today's "no ADR on the base" meaning. `next_id.py` adds `scripts/ci`
      to `sys.path` as `factory_status.py` does.
    - `update-pr-branch.sh`: `git -C "$work" -c core.quotepath=off diff --name-only --diff-filter=U`.
-3. **Pins** (`test_process_rules.py`): `check_catalogue_changes.py` and `sync_exemption.py` keep
+3. **Pins** (`test_process_rules.py`): `check_catalogue_changes.py`, `sync_exemption.py` and `ci_scope.py` keep
    `-c core.quotePath=false` on every `--name-only` / `--name-status` call (a source scan); no
    other script of `scripts/` calls `--name-only`, `--name-status`, `ls-files` or `ls-tree
    --name-only` without `-z`, quotepath off or the helper (a source scan as SC-002).

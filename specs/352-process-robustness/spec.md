@@ -119,7 +119,8 @@ claims a core revision that does not contain what it got (#203 E-4).
 - `--check` of product sync compares the lock it would write: a lock recorded `-dirty` differs from
   a check run on a clean tag, which is the intended signal.
 - An empty diff gives an empty list, not `[""]`.
-- `check_catalogue_changes.py` and `sync_exemption.py` keep `-c core.quotePath=false` inline.
+- `check_catalogue_changes.py`, `sync_exemption.py` and `ci_scope.py` keep the option inline
+  (found at implement: CI copies `ci_scope.py` alone from the merge base).
 - A name with a non-ASCII character and `"` is quoted by git and fails closed (User Story 2).
 
 ## Requirements *(mandatory)*
@@ -131,12 +132,13 @@ claims a core revision that does not contain what it got (#203 E-4).
   non-empty lines as paths, and MUST raise an error naming a path that git still quotes.
 - **FR-002**: Every script of core that parses paths from git output MUST read them through that
   helper: `scripts/factory_status.py`, `scripts/factory_dashboard.py`, `scripts/next_id.py`,
-  `scripts/ci/check_spec_artifacts.py`, `scripts/ci/check_contract.py`, `scripts/ci/ci_scope.py`,
+  `scripts/ci/check_spec_artifacts.py`, `scripts/ci/check_contract.py`,
   `scripts/ci/check_review_record.py` and `scripts/ci/process_rules.py` itself; output read with
   `-z` (NUL separated) is already safe and stays as it is.
-- **FR-003**: `scripts/ci/check_catalogue_changes.py` and `scripts/ci/sync_exemption.py` MUST keep
-  their inline option, and `scripts/tests/test_process_rules.py` MUST fail when either reads paths
-  from git without it.
+- **FR-003**: `scripts/ci/check_catalogue_changes.py`, `scripts/ci/sync_exemption.py` and
+  `scripts/ci/ci_scope.py` (CI runs each as it is at the merge base, without the module) MUST pass
+  the option inline (`ci_scope.py` also decodes UTF-8 and fails closed on a quoted name), and
+  `scripts/tests/test_process_rules.py` MUST fail when one reads paths from git without it.
 - **FR-004**: `scripts/update-pr-branch.sh` MUST list conflicted paths with
   `-c core.quotepath=off`.
 - **FR-005**: The core revision that `factory init` and `factory_stack.py add` record MUST be

@@ -181,6 +181,21 @@ class ReviewRecord(RecordRepo):
         self.commit("docs: #2 notes")
         self.assertFails("changes docs/my notes.md;")
 
+    def test_non_ascii_path_is_reported_as_written(self) -> None:  # spec 352 US1, #203 E-3
+        self.git("config", "core.quotepath", "true")
+        self.record(round_text(1, self.feature()))
+        self.write("docs/Wymagania – wersja ł.md", "x\n")
+        self.commit("docs: #2 notes")
+        self.assertFails("changes docs/Wymagania – wersja ł.md;")
+
+    def test_quoted_path_fails_closed(self) -> None:  # spec 352 US2
+        self.record(round_text(1, self.feature()))
+        self.write('docs/a"b.md', "x\n")
+        self.commit("docs: #2 notes")
+        result = self.run_check()
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn('quoted path "docs/a\\"b.md"', result.stderr)
+
     def test_round_not_on_the_branch_fails(self) -> None:
         self.feature()
         self.git("switch", "-q", "develop")

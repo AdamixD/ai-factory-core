@@ -44,6 +44,7 @@ from process_rules import ALLOWED_TYPES, BRANCH  # noqa: E402,F401  (one table w
 
 SCHEMA = 1
 PROFILE = Path(".factory/factory.yaml")
+CORE_LOCK = Path(".factory/factory.lock")  # product sync's record of the core it came from (core ADR-0021)
 SOURCES = Path("docs/sources/README.md")
 INCOMING = Path("docs/sources/incoming")
 BOOTSTRAP = Path("docs/runbooks/bootstrap.md")  # product template; the maintainer follows it once
@@ -100,7 +101,18 @@ def read_profile() -> dict:
         "product": values.get("product"),
         "stacks": [part.strip() for part in stacks.split(",") if part.strip()],
         "provides": roadmap_rules.profile_provides(Path(".")),  # read as CI Roadmap reads it: None when unknown (ADR-0047)
+        "core_commit": read_core_commit(),
     }
+
+
+def read_core_commit() -> str | None:
+    """`core.commit` of .factory/factory.lock: a SHA, `<sha>-dirty` (written from a dirty core, #203 E-4)
+    or `unknown`; None without a readable lock (core has none)."""
+    try:
+        commit = (json.loads(CORE_LOCK.read_text(encoding="utf-8")).get("core") or {}).get("commit")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return commit if isinstance(commit, str) else None
 
 
 def read_roadmap(profile: dict) -> tuple[dict, dict, list]:
@@ -244,7 +256,7 @@ def changed_paths(start: str) -> list[str]:
     Uncommitted files never change the path; spec artefacts and task checkboxes, by contrast,
     are read from the working tree, so the step follows the files an agent has just written.
     """
-    return sorted(path for path in git("diff", "--name-only", "--no-renames", start, "HEAD").splitlines() if path)
+    return sorted(process_rules.git_paths("diff", "--name-only", "--no-renames", start, "HEAD"))
 
 
 def read_text(path: str) -> str | None:
@@ -577,8 +589,18 @@ def start_work(state: dict) -> list[dict]:
 
 def beside_next(state: dict) -> list[dict]:
     """What the maintainer weighs against the next work: open bugs, open deferred findings, decisions
-    waiting for the maintainer and, in a product, a missing docs/product.md."""
-    return bugs_step(state) + deferred_step(state) + decisions_step(state) + product_step(state)
+    waiting for the maintainer and, in a product, a missing docs/product.md and a core lock from a dirty core."""
+    return bugs_step(state) + deferred_step(state) + decisions_step(state) + product_step(state) + core_lock_step(state)
+
+
+def core_lock_step(state: dict) -> list[dict]:
+    """A product whose core lock names a dirty core: the files it got are in no core commit (#203 E-4)."""
+    commit = state["profile"]["core_commit"]
+    if state["profile"]["kind"] != "product" or not (commit or "").endswith("-dirty"):
+        return []
+    return [step("factory sync --pr", f"{CORE_LOCK.as_posix()} names core {commit}: it was created or synced from a "
+                                      "dirty core working tree; the next product sync from a release tag records a "
+                                      "clean revision (core ADR-0021, core docs/runbooks/product-sync.md)")]
 
 
 def decisions_step(state: dict) -> list[dict]:
@@ -677,7 +699,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         state = collect(args.offline)
-    except NotARepository as error:
+    except (NotARepository, process_rules.QuotedPath) as error:
         print(f"factory status: {error}", file=sys.stderr)
         return 2
     except FileNotFoundError as error:

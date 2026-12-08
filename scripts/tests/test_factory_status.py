@@ -249,7 +249,8 @@ class ProductWithoutFeature(Base):
         self.commit("seed")
         state = self.state()
         self.assertEqual(state["schema"], 1)
-        self.assertEqual(state["profile"], {"kind": "product", "product": "demo", "stacks": ["react"], "provides": ["ui"]})
+        self.assertEqual(state["profile"], {"kind": "product", "product": "demo", "stacks": ["react"], "provides": ["ui"],
+                                            "core_commit": None})
         self.assertIsNone(state["stage"]["current"])
         self.assertIn("no docs/roadmap.md", state["stage"]["reason"])
         self.assertEqual(state["step"], "no-feature")
@@ -302,6 +303,31 @@ class ProductWithoutFeature(Base):
         self.assertEqual(self.runs(state), ["af-grilling", "af-grilling"])
         self.assertIn("write docs/product.md", state["next"][1]["why"])
         self.assertEqual(state["gates"], [])
+
+    def core_lock(self, commit: str) -> None:
+        self.write(".factory/factory.lock", json.dumps({"schema": 1, "core": {"repository": "o/core", "tag": "v0.2.0",
+                                                                                "commit": commit}}) + "\n")
+
+    def test_a_core_lock_from_a_dirty_core_is_named_beside_the_next_work(self) -> None:  # spec 352 FR-007, #203 E-4
+        self.p1()
+        self.core_lock("a" * 40 + "-dirty")
+        self.commit("synced from a dirty core")
+        state = self.state()
+        self.assertEqual(state["profile"]["core_commit"], "a" * 40 + "-dirty")
+        self.assertEqual(self.runs(state), ["af-grilling", "factory sync --pr"])
+        self.assertIn("dirty core working tree", state["next"][1]["why"])
+        self.assertEqual(state["gates"], [])
+
+    def test_a_clean_or_unreadable_core_lock_is_not_named(self) -> None:
+        self.p1()
+        self.core_lock("a" * 40)
+        self.commit("synced")
+        state = self.state()
+        self.assertEqual(state["profile"]["core_commit"], "a" * 40)
+        self.assertEqual(self.runs(state), ["af-grilling"])
+        self.write(".factory/factory.lock", "{not json\n")
+        self.commit("broken lock")
+        self.assertIsNone(self.state()["profile"]["core_commit"])
 
     def test_core_is_not_asked_for_a_product_description(self) -> None:
         self.core()
@@ -799,6 +825,15 @@ class OtherBranches(Base):
         state = self.state()
         self.assertEqual((state["branch"]["path"], state["step"]), ("lean", "lean"))
         self.assertIsNone(state["feature"])
+
+    def test_non_ascii_docs_file_keeps_the_lean_path(self) -> None:  # spec 352 US1, #203 E-3
+        self.p1()
+        self.git("config", "core.quotepath", "true")
+        self.feature_branch("docs/5-sources")
+        self.write("docs/sources/Wymagania – wersja ł.md", "x\n")
+        self.commit("docs: #5 x")
+        state = self.state()
+        self.assertEqual((state["branch"]["path"], state["step"]), ("lean", "lean"))
 
     def test_docs_branch_changing_scripts_takes_the_full_path(self) -> None:
         self.p1()
