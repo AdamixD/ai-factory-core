@@ -20,8 +20,9 @@ signals a script can tell, chosen by `kind:`, and fails an unmarked FAIL signal 
 (`test_check_breaking.py`: throwaway repositories per case); `check_must_coverage.py --list`;
 `factory_sync.py --check`; the init smoke of AGENTS.md for the managed file.
 **Constraints**: the script is managed in products, so it must pass on a product's data and read
-no core path there; paths are read with `-z` (`test_process_rules.py` scans for it); CI runs with
-the C locale.
+no core path there; paths and contents are read through `process_rules` (`git_status_paths`,
+`git_paths`, `git_text`: `core.quotepath=off`, UTF-8 whatever the locale; a quoted path exits 2)
+and `git show` decoded as UTF-8; CI runs with the C locale.
 
 ## Constitution Check
 
@@ -35,7 +36,8 @@ the C locale.
 
 ## Design decisions
 
-1. **Diff** (`Diff`): `git merge-base <base> <head>`, then `git diff --no-renames --name-status -z`;
+1. **Diff** (`Diff`): `git merge-base <base> <head>`, then `git diff --no-renames --name-status`
+   through `process_rules.git_status_paths`;
    a rename is a deletion plus an addition, so a moved skill or policy still signals. Contents
    at either side come from `git show <rev>:<path>` (missing → None).
 2. **Core signals**: S1 a modified `schema.sql` whose model (`<dir>/data-model.md`, or

@@ -75,7 +75,7 @@ class Repo(unittest.TestCase):
                 self.git("rm", "-q", name)
                 continue
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text)
+            path.write_text(text, encoding="utf-8")
             self.git("add", name)
         self.git("commit", "-q", "--allow-empty", "-m", message)
 
@@ -226,10 +226,6 @@ class CoreSignals(Repo):
             code = cb.main(["--title", "feat: #1 x", "--base", "develop", "--body-file", "nope.md"])
         self.assertEqual(code, 2)
 
-    def test_non_ascii_contents_under_the_c_locale(self) -> None:
-        self.change({"scripts/tests/fixtures/data-model/f/expected/schema.sql": "-- Zażółć gęślą jaźń\n"})
-        self.assertEqual(self.signals(), [("FAIL", "S1")])
-
     def test_merge_base_ignores_the_base_moving_on(self) -> None:
         self.git("switch", "-q", "develop")
         self.change({"skills/af-x/SKILL.md": None}, "develop drops af-x")
@@ -303,6 +299,18 @@ class ProductSignals(Repo):
         code, out = self.check()
         self.assertEqual(code, 0, out)
         self.assertIn("variable API_KEY goes", out)
+
+    def test_non_ascii_ddl_under_an_ascii_locale(self) -> None:
+        """git output is read as UTF-8 whatever the locale: a Polish comment in the DDL still parses."""
+        polish = DDL.replace("'Depot: A place.'", "'Depot: Miejsce – zażółć gęślą jaźń.'")
+        self.change({"docs/generated/schema.sql": polish}, "polish")
+        self.git("branch", "-f", "develop", "HEAD")
+        self.change({"docs/generated/schema.sql": polish.split("\nCREATE TABLE bay")[0]})
+        env = {**os.environ, "LC_ALL": "C", "LANG": "C", "PYTHONCOERCECLOCALE": "0", "PYTHONUTF8": "0"}
+        done = subprocess.run([sys.executable, "-X", "utf8=0", str(Path(cb.__file__)), "--title", "feat: #1 x",
+                               "--base", "develop"], capture_output=True, text=True, env=env)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("table bay is dropped", done.stdout)
 
     def test_missing_profile_counts_as_product(self) -> None:
         self.change({".factory/factory.yaml": None, "docs/generated/schema.sql": DDL.split("\nCREATE TABLE bay")[0]})
