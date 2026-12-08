@@ -4,31 +4,8 @@ The logical relational model of a fictitious service-desk product that plans and
 servicing of vehicles in depots. Golden fixture of the data model package (core US-29): every table
 kind, a subtype group, exposed tables and every domain of the core catalogue. Not a product.
 
-```mermaid
-erDiagram
-  DEPOT ||--o{ SERVICE_BAY : contains
-  UOM |o--o{ SERVICE_BAY : "measures the load limit of"
-  SERVICE_BAY ||--o{ SERVICE_BAY_TOOL_ASSOC : "is equipped through"
-  TOOL ||--o{ SERVICE_BAY_TOOL_ASSOC : "is assigned through"
-  DEPOT |o--o{ APP_USER : "is preferred by"
-  APP_USER ||--o{ USER_ROLE_ASSOC : "is granted"
-  ROLE ||--o{ USER_ROLE_ASSOC : "is granted through"
-  DEPOT ||--o{ SERVICE_ORDER : executes
-  SERVICE_BAY |o--o{ SERVICE_ORDER : hosts
-  APP_USER |o--o{ SERVICE_ORDER : leads
-  UOM |o--o{ SERVICE_ORDER : "measures the labor of"
-  SERVICE_ORDER ||--|{ SERVICE_TASK : "consists of"
-  APP_USER |o--o{ SERVICE_TASK : completes
-  SERVICE_TASK ||--o| INSPECTION_TASK : "is detailed as"
-  SERVICE_TASK ||--o| PART_REPLACEMENT_TASK : "is detailed as"
-  UOM |o--o{ INSPECTION_TASK : measures
-  PART ||--o{ PART_REPLACEMENT_TASK : "is installed in"
-  UOM ||--o{ PART_REPLACEMENT_TASK : counts
-  UOM ||--o{ PART : "is the stock unit of"
-  SERVICE_ORDER ||--o{ ORDER_SIGNATURE : "is signed by"
-  APP_USER ||--o{ ORDER_SIGNATURE : signs
-  ROLE |o--o{ ORDER_SIGNATURE : qualifies
-```
+![Logical ER diagram](generated/data-model/Service%20Order%20Desk_logical.svg)
+![Physical ER diagram](generated/data-model/Service%20Order%20Desk_physical.svg)
 
 ## Relationships
 

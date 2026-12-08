@@ -29,7 +29,7 @@ REL = ("| Parent | Child | Foreign key | Type | Phrase (parent → child) | Phra
        "| Cardinality (parents per child : children per parent) | On delete |\n|---|---|---|---|---|---|---|---|\n")
 MINI = (
     "# Data model – mini\n\nA minimal model of the tests.\n\n"
-    "```mermaid\nerDiagram\n  ITEM_GROUP ||--o{ ITEM : groups\n```\n\n"
+    "![Logical ER diagram](generated/data-model/Mini_logical.svg)\n\n"
     "## Relationships\n\n" + REL +
     "| item_group | item | item_group_key | non-identifying | groups | belongs to | 1 : 0..n | restrict |\n\n"
     "## app_user\n**App User** – A person who signs in through the identity provider and changes rows.\n"
@@ -77,6 +77,13 @@ class Format(unittest.TestCase):
         model, findings = build()
         self.assertEqual([str(f) for f in findings], [])
         self.assertEqual([t.name for t in model.tables], ["App User", "Item Group", "Item"])
+
+    def test_a_hand_written_mermaid_diagram_is_a_warning(self) -> None:
+        text = MINI.replace("![Logical ER diagram](generated/data-model/Mini_logical.svg)",
+                            "```mermaid\nerDiagram\n  ITEM_GROUP ||--o{ ITEM : groups\n```")
+        _, findings = build(text)
+        self.assertEqual([f.level for f in findings], ["WARN"])
+        self.assertIn("US-30", str(findings[0]))
 
     def test_format_example_is_clean(self) -> None:
         text = FORMAT.read_text(encoding="utf-8")

@@ -23,12 +23,8 @@ The logical relational model of what rental-desk stores. Derived from
 `docs/domain-model.md`, prototype v1 (`docs/ux/acceptance/prototype-v1.md`) and
 the register. Terms: `docs/GLOSSARY.md`.
 
-```mermaid
-erDiagram
-  CUSTOMER ||--o{ RENTAL : places
-  RENTAL ||--|{ RENTAL_LINE : contains
-  RENTAL_LINE ||--o{ DAMAGE_REPORT : "results in"
-```
+![Logical ER diagram](generated/data-model/Rental%20Desk_logical.svg)
+![Physical ER diagram](generated/data-model/Rental%20Desk_physical.svg)
 
 ## Relationships
 
@@ -151,7 +147,7 @@ from `rental.start_date` to `rental.end_date`.
 | Part | Rule |
 |---|---|
 | Header | `# Data model – <product>`, one paragraph naming what it is derived from |
-| Diagram | Mermaid `erDiagram` (crow's foot) with tables and the written relationships only, no attributes; names in upper snake case; label = the phrase parent → child (until the generated diagrams, core US-30) |
+| Diagrams | two image links under the header paragraph to the generated `generated/data-model/<Model>_logical.svg` and `_physical.svg` (a space in the model name as `%20`); no hand-written diagram – a Mermaid `erDiagram` is a WARN (core US-30) |
 | Relationships | `## Relationships`, one row per relationship: Parent, Child, Foreign key (the child's columns, comma-separated, paired in order with the parent's primary key), Type, both phrases, Cardinality, On delete |
 | Type | `identifying` (the foreign key is part of the child's primary key), `non-identifying`, `subtype` (the child is a subtype of the parent and shares its key) |
 | Cardinality | `<parents per child> : <children per parent>` = `1` or `0..1` : `0..n`, `1..n` or `0..1`. Parent `1` → every foreign key column is `Null: no`, `0..1` → `yes`; identifying and subtype relationships have parent `1`; a subtype is `1 : 0..1`. A minimum of `1..n` children is not enforceable in DDL: the application enforces it |
@@ -293,6 +289,44 @@ and Valid Values, in the export's headers, value vocabulary and byte format, and
 fails on a missing, changed or extra file and when a physical datatype differs from `schema.sql`
 (GR-DATA-012). Never edit the package; product sync regenerates it.
 
+`python3 scripts/data_model_diagram.py` then reads `model.json` and writes the logical and
+physical ER diagrams `<Model>_logical.svg` and `<Model>_physical.svg` beside the CSV files, in
+Information Engineering notation: a box per table with its name above it, primary key columns
+above the line, foreign key columns marked `(FK)` in blue; the logical diagram uses logical names
+and key markers `(AKn.m)` and `(IFn,AKn.m)` and leaves out technical tables and audit columns,
+the physical diagram shows every table, column and relationship with physical names.
+Non-identifying lines are dashed; a bar or a bar and a circle at the parent end, a crow's foot
+with a circle or a bar (or a bar and a circle) at the child end; a subtype group is a half circle
+under the supertype, with an X when exclusive. `--check` fails on a stale diagram or on its
+geometry lint (GR-DATA-019); check both by eye before handoff (GR-DATA-020).
+
+### Diagram placement
+
+The diagrams are laid out automatically: subject areas as bands, parents above children, the user
+table at the left edge of the physical diagram. To move tables, write the optional
+`docs/data-model-layout.json` – by hand, or start from the current placement with
+`python3 scripts/data_model_diagram.py --write-layout`:
+
+```json
+{
+  "format": 1,
+  "tables": {
+    "app_user": [0, 1],
+    "rental": [2, 1]
+  },
+  "logical": {},
+  "physical": {
+    "app_user": [0, 3]
+  }
+}
+```
+
+Each entry pins a table to a grid cell `[column, row]`; `tables` holds for both diagrams,
+`logical` and `physical` override it for one (a technical table only in `tables` or `physical`).
+Tables without an entry are placed automatically around the pinned ones; empty columns and rows
+take no space. An unknown table, two tables in one cell or a malformed cell fails the command.
+The file is the product's own: sync never writes it.
+
 Organisation values are configuration, in the `data-model:` block of `.factory/factory.yaml`;
 every key is optional:
 
@@ -340,7 +374,7 @@ the script).
 A value the product returns but does not store (computed on request, from its own tables
 or from other systems) gets a section under `## Computed values` instead of a table; a
 product may have both (the example above). A product that stores nothing writes
-`No stored entities: <reason>.` in place of the diagram and the tables:
+`No stored entities: <reason>.` in place of the diagram links and the tables:
 
 ~~~markdown
 # Data model – late-fee-service
