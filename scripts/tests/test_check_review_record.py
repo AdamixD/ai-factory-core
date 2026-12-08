@@ -63,10 +63,12 @@ class Repo(unittest.TestCase):
         self.git("commit", "-q", "-m", message)
         return self.git("rev-parse", "--short", "HEAD")
 
-    def run_check(self, *extra: str, body: str | None = None) -> subprocess.CompletedProcess[str]:
+    def run_check(self, *extra: str, body: str | None = None, path: Path | None = None) -> subprocess.CompletedProcess[str]:
         env = {k: v for k, v in os.environ.items() if k != "PR_BODY"}
         if body is not None:
             env["PR_BODY"] = body
+        if path is not None:
+            env["PATH"] = f"{path}{os.pathsep}{env['PATH']}"
         return subprocess.run([sys.executable, str(CHECK), "--base", "develop", *extra], cwd=self.root,
                               capture_output=True, text=True, env=env)
 
@@ -75,8 +77,8 @@ class Repo(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result.stdout
 
-    def assertFails(self, text: str, body: str | None = None) -> str:
-        result = self.run_check(body=body)
+    def assertFails(self, text: str, body: str | None = None, path: Path | None = None) -> str:
+        result = self.run_check(body=body, path=path)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn(text, result.stderr)
         return result.stderr
@@ -749,11 +751,7 @@ class ResolvedMerges(RecordRepo):
         real = shutil.which("git")
         (fake / "git").write_text(f'#!/bin/sh\n[ "$1" = merge-tree ] && exit 128\nexec "{real}" "$@"\n', encoding="utf-8")
         (fake / "git").chmod(0o755)
-        env = {k: v for k, v in os.environ.items() if k != "PR_BODY"}
-        env["PATH"] = f"{fake}{os.pathsep}{env['PATH']}"
-        result = subprocess.run([sys.executable, str(CHECK), "--base", "develop"], cwd=self.root, capture_output=True, text=True, env=env)
-        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn("cannot be re-merged to verify it", result.stderr)
+        self.assertFails("cannot be re-merged to verify it", path=fake)
 
     def test_a_base_merge_round_after_the_resolution_passes(self) -> None:
         sha = self.reviewed_then_develop_moves("print(3)\n")

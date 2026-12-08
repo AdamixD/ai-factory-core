@@ -28,7 +28,8 @@ its definition, and a change of meaning bumps `schema`.
 
 A review round **covers HEAD** when its SHA is an ancestor of HEAD and every
 non-merge commit after it that is not on the base changes only `review.md`, and
-every merge after it is git's own merge of its two parents – no resolved merge
+every merge after it that is not on the base is git's own merge of its two
+parents – no resolved merge
 (the rule of CI `Review record`, core ADR-0071).
 
 ## Steps

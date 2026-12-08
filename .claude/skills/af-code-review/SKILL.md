@@ -51,7 +51,7 @@ One table row per finding, the same for every reviewer and for the record:
   (the next round still finds it, as that row), `deferred: #<issue>` (P2 and P3
   only, set by `af-pr`) or `bug: #<issue>: <the maintainer's words>` (P1 only, see
   "Overrides and bugs"). A finding is `open` only in the last round, or as a
-  P2 or P3 of a round after the third, for `af-pr` (a P2 is deferred, a P3
+  P2 or P3 of a narrow round (see "Rounds"), for `af-pr` (a P2 is deferred, a P3
   deferred or left open).
 
 ## Rounds (core ADR-0041, core ADR-0056, core ADR-0071)
@@ -209,10 +209,12 @@ One table row per finding, the same for every reviewer and for the record:
    what comes next: when `blocked`, fix the open P0 and P1 findings as new
    commits, then a delta round (or override them, or move a P1 to a Bug, see
    below); when it passes, the review is complete and `af-pr` defers or fixes
-   the P2 and P3 findings (after round 3 it only defers them). After round 3,
-   name the escalation that covers the next round: review round 5 runs under
-   review round 4's `Escalated:`, review round 6 or later needs a new one, and a
-   third technical round needs its own.
+   the P2 and P3 findings (after a narrow round – after review round 3 or a
+   technical round – it only defers them). Name the escalation that covers the
+   next round when one is due: after review round 3, review round 5 runs under
+   review round 4's `Escalated:` and review round 6 or later needs a new one;
+   after a second technical round, at any point, a third technical round needs
+   its own.
 
 ## Overrides and bugs
 

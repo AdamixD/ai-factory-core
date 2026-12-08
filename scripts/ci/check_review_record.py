@@ -173,11 +173,12 @@ def counts(found: list[Round]) -> list[tuple[int, int]]:
     return out
 
 
-def escalation_problem(where: str, number: int) -> str:
+def escalation_problem(where: str, number: int, label: str = "round", note: str = "") -> str:
+    """`label` is "review round" when technical rounds put the count apart from the heading (ADR-0071)."""
     if number == NARROW_AFTER + 1:
-        return f"{where}: round {number} needs 'Escalated: <the maintainer's words>' (ADR-0041, ADR-0056)"
-    return (f"{where}: round {number} needs its own 'Escalated: <the maintainer's words>'; one escalation covers "
-            "only rounds 4 and 5 (ADR-0056)")
+        return f"{where}: {label} {number} needs 'Escalated: <the maintainer's words>' (ADR-0041, ADR-0056){note}"
+    return (f"{where}: {label} {number} needs its own 'Escalated: <the maintainer's words>'; one escalation covers "
+            f"only rounds 4 and 5 (ADR-0056){note}")
 
 
 def bug_problem(where: str, name: str, severity: str, status: str) -> str | None:
@@ -471,8 +472,7 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
             problems += technical_problems(where, r, found[k - 1] if k else None, technical, escalated, base, path)
         elif escalation_needed(review) and not escalated:
             problems.append(escalation_problem(where, review) if review == r.number else
-                            escalation_problem(where, review).replace(f"round {review} needs", f"review round {review} needs", 1)
-                            + "; technical rounds are not counted (ADR-0071)")
+                            escalation_problem(where, review, "review round", "; technical rounds are not counted (ADR-0071)"))
         if narrow[k]:
             if r.lines.get("Scope", "").removeprefix("Scope:").strip() != "narrow":
                 problems.append(f"{where}: a technical round needs 'Scope: narrow' (ADR-0071)" if r.technical else
