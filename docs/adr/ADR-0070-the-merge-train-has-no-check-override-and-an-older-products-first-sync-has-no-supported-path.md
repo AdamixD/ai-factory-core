@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-08
-decision-date:
+decision-date: 2026-12-08
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -85,3 +85,4 @@ matching "Bad" consequence; the rest of ADR-0064 holds.
 - Replaces, in part: ADR-0064's "First sync of an older product".
 - Issue #298 (closed by this decision), #327 (T-28); PR AdamixD/ai-factory-formula-maker#57,
   commit `7c07dbe`; ADR-0002, ADR-0042, ADR-0064; GR-GIT-004, GR-GIT-005.
+- Merged as `proposed` in #342 and accepted by the maintainer on 2026-12-08 (#346).
