@@ -25,7 +25,17 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | standards | scripts/tests/test_check_breaking.py:229 | FR-46, ADR-0030 | The UTF-8 fix of R1-2 has no test that fails without it: setting `LC_ALL=C` in a running process does not change its decoding, and the core S1 case never decodes the non-ASCII `schema.sql`; only `product_signals` does. The test passes against the pre-fix script. | open |
-| R2-2 | P3 | spec | specs/332-breaking-change/plan.md:23 | plan | The Constraints line says the script reads paths with `-z`; it now reads them through `process_rules.git_status_paths` and `git_paths` (`core.quotepath=off`) and exits 2 on a quoted path. | open |
+| R2-1 | P1 | standards | scripts/tests/test_check_breaking.py:229 | FR-46, ADR-0030 | The UTF-8 fix of R1-2 has no test that fails without it: setting `LC_ALL=C` in a running process does not change its decoding, and the core S1 case never decodes the non-ASCII `schema.sql`; only `product_signals` does. The test passes against the pre-fix script. | fixed in `5e9a769` |
+| R2-2 | P3 | spec | specs/332-breaking-change/plan.md:23 | plan | The Constraints line says the script reads paths with `-z`; it now reads them through `process_rules.git_status_paths` and `git_paths` (`core.quotepath=off`) and exits 2 on a quoted path. | fixed in `5e9a769` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-08 – `5e9a769`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
