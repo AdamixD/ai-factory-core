@@ -5,7 +5,7 @@ api/
 ├── alembic.ini, migrations/ Alembic; versions/0001_baseline.py is the frozen copy of schema.sql
 ├── .env.example             placeholders; .env is git-ignored
 ├── app/
-│   ├── main.py              create_app(): problems, trace middleware, /health, router v1
+│   ├── main.py              create_app(): problems, body limit, trace middleware, /health, router v1
 │   ├── routes.py            v1 = APIRouter("/v1") with the principal; include each domain router
 │   ├── authz.py             authorize(principal, action, resource): per-object rules, deny by default
 │   ├── invariants.py        INVARIANTS: the registry of the invariant vectors (one entry per

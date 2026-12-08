@@ -1,6 +1,8 @@
 Closes #<issue>
 
-<!-- Title: `<type>: #<issue> <description>` (NFR-07); it becomes the squash subject. -->
+<!-- Title: `<type>: #<issue> <description>` (NFR-07); it becomes the squash subject.
+`<type>!:` when the change is breaking for the repository's consumers (core ADR-0074); a signal of
+`check_breaking.py` that is not breaking gets a line `Not breaking: <reason>` here instead. -->
 
 <!--
 Full path (any change outside docs/): the spec directory is the record; name it

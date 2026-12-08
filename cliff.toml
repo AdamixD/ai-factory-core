@@ -50,5 +50,8 @@ commit_parsers = [
 [bump]
 # 0.y.z (SemVer section 4, ADR-0060): a feature or a breaking change raises the minor
 # version, anything else the patch version; 1.0.0 comes only through an ADR.
+# A breaking change never rides a patch release, a fix included (ADR-0074, the definition
+# of a breaking change): a DDL fix after v0.3.0 is released as the next minor version, and
+# a version that the roadmap names for an epic means the release that ships it.
 features_always_bump_minor = true
 breaking_always_bump_major = false

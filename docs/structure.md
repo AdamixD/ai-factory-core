@@ -92,7 +92,7 @@ ai-factory-core/
 │   ├── tests/               tests of scripts, hooks and the local update
 │   └── ci/                  CI checks (`check_sources.py`, `check_roadmap.py`, `check_contract.py`,
 │                            `check_vectors.py`, `check_review_record.py`, `check_env_files.py`,
-│                            `scan_secrets.sh`, `check_commits.py` with the branch name, `check_pushed_via_pr.py`
+│                            `scan_secrets.sh`, `check_commits.py` with the branch name, `check_breaking.py`, `check_pushed_via_pr.py`
 │                            and others also run in products; `ci_scope.py`: the skip rules and path lists of
 │                            ADR-0061; `check_must_coverage.py`: core only, CI `MUST coverage`, ADR-0058;
 │                            `sync_exemption.py`: whether a pull request is an exempt sync pull request,

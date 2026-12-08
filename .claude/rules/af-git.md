@@ -66,3 +66,21 @@
   # Correct
   gh issue create --type Bug --title "Catalogue loading state breaks UX-STATE-03"
   ```
+
+- GR-GIT-008 SHOULD: A change that is breaking for the repository's consumers (core ADR-0074: for core, the products that sync it; for a product, its API clients, its data in production and its operators) carries `!` after the type in the pull request title, and the description says what a consumer does about it.
+
+  ```text
+  # Incorrect
+  feat(api): #57 rename the order field total to amount
+  # Correct
+  feat(api)!: #57 rename the order field total to amount
+  ```
+
+- GR-GIT-009 MUST: A pull request into `develop` whose diff has a failing breaking-change signal of core ADR-0074 carries `!` in its title, or a line `Not breaking: <reason>` in its description.
+
+  ```text
+  # Incorrect (docs/generated/schema.sql drops column work_order.notes_text)
+  fix: #61 drop the unused notes column
+  # Correct
+  fix!: #61 drop the unused notes column
+  ```
