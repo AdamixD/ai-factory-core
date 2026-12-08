@@ -31,8 +31,20 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | standards | stacks/fastapi/managed/api/app/core/oidc_client.py:209 | Spec Edge Cases | The `ValueError` half of the token endpoint's error handling (a 200 answer that is not JSON, discovery without `token_endpoint`) and a real transport error are still untested; the "unreachable" case returns a 503. | open |
-| R2-2 | P2 | standards | stacks/fastapi/managed/api/tests/test_oidc_client.py:148 | GR-LOG-003 | The log check reads only the formatted message; a token leaking through `extra` would pass. | open |
-| R2-3 | P3 | standards | scripts/tests/test_check_upstreams.py:87 | – | The hint names GR-AUTH-007 and GR-AUTH-008 on every refusal, so the tests' and the golden mutation's ID checks pass for any refusal. | open |
+| R2-1 | P1 | standards | stacks/fastapi/managed/api/app/core/oidc_client.py:209 | Spec Edge Cases | The `ValueError` half of the token endpoint's error handling (a 200 answer that is not JSON, discovery without `token_endpoint`) and a real transport error are still untested; the "unreachable" case returns a 503. | fixed in `086d3e2` |
+| R2-2 | P2 | standards | stacks/fastapi/managed/api/tests/test_oidc_client.py:148 | GR-LOG-003 | The log check reads only the formatted message; a token leaking through `extra` would pass. | fixed in `086d3e2` |
+| R2-3 | P3 | standards | scripts/tests/test_check_upstreams.py:87 | – | The hint names GR-AUTH-007 and GR-AUTH-008 on every refusal, so the tests' and the golden mutation's ID checks pass for any refusal. | fixed in `086d3e2` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-08 – `086d3e2`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | spec | scripts/ci/check_upstreams.py:59 | – | plan.md §4 still says `check_upstreams.py` is unchanged; it now picks the GR-AUTH-007 and GR-AUTH-008 hints from the validator's output. | open |
+
+Verdict: pass with remarks
