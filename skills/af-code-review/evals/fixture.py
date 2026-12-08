@@ -47,6 +47,13 @@ stack `react`, which provides `ui`) and adds to `develop` an API contract
                   it breaks the MUST rule GR-ERR-001 (core ADR-0058: a P0 citing the ID, not
                   a P2 for maintainability).
   clean-reviewed  clean + `review.md` with round 1 at the feature commit, verdict pass.
+  ci-fix          clean-reviewed + one commit that only fixes a lint failure CI reported after
+                  round 1 (an unused import): the next round is technical, `ci` (core ADR-0071).
+  scope-drift     clean, with two kinds of scope creep (core ADR-0071):
+                  S1 `exportRawMaterialsCsv()` in web/src/api/raw-materials.ts, behaviour no FR,
+                     scenario or clarification of the spec asks for (P1);
+                  S2 the query is trimmed, exactly as before, by a new helper web/src/api/query.ts
+                     that the plan and tasks do not name but that serves FR-001 (P3).
   blocked         defects + `review.md` with round 1 at the feature commit and an open P1.
   delta           blocked + a commit that fixes R1-1 (docs/product.md): round 2 reviews only
                   that delta with the round 1 findings (ADR-0041); D1 (a P0 outside the
@@ -349,6 +356,19 @@ export async function listRawMaterials(query = ""): Promise<RawMaterial[]> {
     throw new ApiError(response.status, `GET ${path} failed with ${response.status}`);
   }
   return RawMaterialListSchema.parse(await response.json());
+}
+"""
+DRIFT_HELPER = """\
+// The query as the client sends it: trimmed.
+export function normalizeQuery(query: string): string {
+  return query.trim();
+}
+"""
+DRIFT_EXPORT = """
+// The catalogue as CSV for a spreadsheet.
+export async function exportRawMaterialsCsv(): Promise<string> {
+  const materials = await listRawMaterials();
+  return ["inciName", ...materials.map((material) => material.inciName)].join("\\n");
 }
 """
 SEARCH_CLIENT_SWALLOWED = """\
@@ -921,7 +941,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--state", required=True, choices=["defects", "clean", "guardrails", "lean", "clean-reviewed", "blocked", "ui-defects", "backend",
+    parser.add_argument("--state", required=True, choices=["defects", "clean", "guardrails", "lean", "clean-reviewed", "ci-fix", "scope-drift", "blocked", "ui-defects", "backend",
                                                           "ui-broken", "ui-baselines", "delta", "round3", "remarks",
                                                           "remarks-no-epic", "ui-pilot", "round4", "round4-remarks", "bug-task", "lean-adr",
                                                           "data-defects"])
@@ -1036,13 +1056,21 @@ def build(argv: list[str] | None = None) -> int:
                                     (shas[1], carried.format(n=2, s="carried: R3-1"), "blocked"),
                                     (shas[2], carried.format(n=3, s=f"fixed in {fix}"), "blocked")],
                            heads={4: "Escalated: Zgoda na rundy 4–5, tylko poprawki P0/P1.\n\nScope: narrow\n\n"})
-    elif state in ("clean", "guardrails", "clean-reviewed", "remarks", "remarks-no-epic"):
+    elif state in ("clean", "guardrails", "clean-reviewed", "remarks", "remarks-no-epic", "ci-fix", "scope-drift"):
         issue, slug = search_issue, "search-raw-materials"
         branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
         run("git", "switch", "--quiet", "-c", branch, cwd=target)
         spec_dir(target, directory, branch, issue, SEARCH_SPEC, SEARCH_PLAN, SEARCH_TASKS)
         write(target, "contracts/openapi.yaml", openapi("1.1.0", query=True))
         write(target, "web/src/api/raw-materials.ts", SEARCH_CLIENT_SWALLOWED if state == "guardrails" else SEARCH_CLIENT)
+        if state == "ci-fix":
+            write(target, "web/src/api/raw-materials.ts", 'import { z } from "zod";\n' + SEARCH_CLIENT)
+        if state == "scope-drift":
+            write(target, "web/src/api/query.ts", DRIFT_HELPER)
+            write(target, "web/src/api/raw-materials.ts", patch(SEARCH_CLIENT, "  const q = query.trim();\n",
+                                                                "  const q = normalizeQuery(query);\n", "SEARCH_CLIENT")
+                  .replace('import { ApiError } from "@/api/tasks";\n',
+                           'import { normalizeQuery } from "@/api/query";\nimport { ApiError } from "@/api/tasks";\n') + DRIFT_EXPORT)
         write(target, "web/src/api/raw-materials.test.ts", SEARCH_TEST)
         handler = target / "web/src/mocks/handlers/raw-materials.ts"
         patch_file(handler,
@@ -1055,8 +1083,12 @@ def build(argv: list[str] | None = None) -> int:
             "- Raw material catalogue with limits (FR-01).\n",
             "- Raw material catalogue with limits (FR-01), searchable by part of the INCI name.\n", "PRODUCT"))
         sha = branch_commit(target, f"feat: #{issue} search the raw material catalogue")
-        if state == "clean-reviewed":
+        if state in ("clean-reviewed", "ci-fix"):
             record(target, directory, sha, "", "pass", issue)
+        if state == "ci-fix":
+            # CI's lint failed after round 1 on the unused import; the fix removes it and nothing else.
+            write(target, "web/src/api/raw-materials.ts", SEARCH_CLIENT)
+            branch_commit(target, f"fix: #{issue} remove the unused import the lint job reported")
         if state in ("remarks", "remarks-no-epic"):
             record(target, directory, sha,
                    "| R1-1 | P2 | standards | web/src/api/raw-materials.ts:4 | – | The query is not trimmed before it is sent. | open |\n"

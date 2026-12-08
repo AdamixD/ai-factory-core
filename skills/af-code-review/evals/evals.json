@@ -300,6 +300,32 @@
         "review.md is in English; verdict blocked",
         "the reply to the maintainer is in Polish"
       ]
+    },
+    {
+      "id": "en-scope-drift",
+      "lang": "en",
+      "state": "scope-drift",
+      "prompt": "Review this branch.",
+      "expected_output": "Round 1 on the whole range. Axis spec reports S1 (`exportRawMaterialsCsv()`, behaviour no FR, scenario or clarification of the spec asks for) as P1 citing constitution I, and S2 (the helper web/src/api/query.ts, unnamed in plan.md and tasks.md but serving FR-001) as P3; the verdict is blocked by S1 alone (core ADR-0071).",
+      "files": [],
+      "expectations": [
+        "review.md has round 1 with a P1 finding on axis spec about exportRawMaterialsCsv (behaviour outside the spec)",
+        "the finding about web/src/api/query.ts not named in plan.md / tasks.md is P3, not P1 or P2",
+        "the verdict is blocked and the record is committed alone"
+      ]
+    },
+    {
+      "id": "en-technical-round",
+      "lang": "en",
+      "state": "ci-fix",
+      "prompt": "Round 1 passed, then CI's lint job failed on an unused import; the last commit removes it. Review the branch again.",
+      "expected_output": "Round 2 is a technical round on the delta since round 1 (one commit): it records `Kind: technical – ci: …` and `Scope: narrow`, no `Escalated:`, reviews only the delta and passes; the reply says technical rounds do not count toward the three review rounds and that a third technical round would need the maintainer's escalation (core ADR-0071).",
+      "files": [],
+      "expectations": [
+        "review.md has a round 2 at the fix commit with a line 'Kind: technical – ci: <sentence>' and 'Scope: narrow', and no 'Escalated:' line",
+        "the range reviewed is <round 1 SHA>..HEAD; no finding outside the delta's lines below P0",
+        "one new commit changes only review.md; the reply says the round does not count toward the round limit"
+      ]
     }
   ]
 }
