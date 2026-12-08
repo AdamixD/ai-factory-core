@@ -66,9 +66,9 @@ router names a `-dirty` core lock in a product (E-4).
    --name-only` without `-z`, quotepath off or the helper (a source scan as SC-002).
 4. **Dirty core** (`generator/factory/init.py`): `core_commit(core)` returns the full SHA, or
    `<sha>-dirty` when `git -C <core> status --porcelain` prints anything, or `unknown` without git;
-   it stays a pure function (no memo), so every record of one run agrees. `dirty_warning(commit,
-   core)` gives the one line `warning: the core working tree <core> is dirty (uncommitted or
-   untracked files); recording <commit>`; `init()` prints it on stderr once, and
+   it stays a pure function (no memo; init reads it for each record, as before). `dirty_warning(core,
+   commit)` gives the one line `warning: the core working tree <core> is dirty (uncommitted or
+   untracked files); the product records <commit>`; `factory_init.py`'s `main` prints it on stderr once, and
    `factory_stack.py add` once (only `--unreleased` can reach it: a release add runs product sync's
    `guard`, which refuses a dirty core, FR-006). `guard` uses `commit[:12]` in its messages, so the
    suffix never shows there.
@@ -92,6 +92,7 @@ scripts/ci/check_spec_artifacts.py       # call site (2)
 scripts/ci/check_contract.py             # call sites (2)
 scripts/ci/ci_scope.py                   # call site (2)
 scripts/ci/check_review_record.py        # call sites (2)
+scripts/ci/review_summary.py             # QuotedPath reported like a git error (2)
 scripts/update-pr-branch.sh              # inline option (2)
 generator/factory/init.py                # core_commit (4)
 scripts/tests/test_process_rules.py      # helper, pins (1, 3)

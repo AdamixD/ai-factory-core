@@ -16,10 +16,10 @@
   `git -c core.quotepath=off`, decode UTF-8 whatever the locale, and raise `QuotedPath` for a name
   git still quotes (a control character, `"` or `\\`), so no check decides on an escaped name.
 
-Three copies stay outside this module, each pinned to it by scripts/tests/test_process_rules.py:
+Copies stay outside this module, each pinned to it by scripts/tests/test_process_rules.py:
 `check_catalogue_changes.py` and `sync_exemption.py` (product CI runs them as they are at the
-merge base; they pass `-c core.quotePath=false` inline) and the type list of
-`create-feature-branch.sh` (bash).
+merge base; they pass `-c core.quotePath=false` inline), the path reader of `ci_scope.py` (CI runs
+it alone from the merge base) and the type list of `create-feature-branch.sh` (bash).
 
 `develop_pull_request` (and its command line, below) is the one answer to "a pull request of
 issue N into develop is merged (or open)": the merge train's `--hotfix` and the router use it

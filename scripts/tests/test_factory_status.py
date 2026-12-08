@@ -834,6 +834,7 @@ class OtherBranches(Base):
         self.commit("docs: #5 x")
         state = self.state()
         self.assertEqual((state["branch"]["path"], state["step"]), ("lean", "lean"))
+        self.assertEqual(state["branch"]["changed"], 1)
 
     def test_docs_branch_changing_scripts_takes_the_full_path(self) -> None:
         self.p1()

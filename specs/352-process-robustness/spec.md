@@ -55,8 +55,8 @@ repository and run each switched reader.
 
 1. **Given** a `docs/` branch whose only change is a non-ASCII file under `docs/`, **When**
    `Spec artefacts` runs, **Then** it treats the pull request as lean and passes.
-2. **Given** that branch, **When** the router runs, **Then** it lists the path as written and
-   names the lean path.
+2. **Given** that branch, **When** the router runs, **Then** it counts the one changed path and
+   names the lean path (the router lists no changed paths; corrected at review round 1, R1-7).
 3. **Given** a branch that changes a non-ASCII file under `contracts/` or `specs/<feature>/contracts/`,
    **When** `Contract` runs with `--base`, **Then** it sees the change as for an ASCII name.
 4. **Given** a non-ASCII changed path, **When** `ci_scope.py`, `check_review_record.py`, the

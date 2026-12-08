@@ -13,6 +13,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Callable
 from unittest import mock
 
 CI = Path(__file__).resolve().parents[1] / "ci"
@@ -96,7 +97,7 @@ class SpecDirectories(unittest.TestCase):
                 os.chdir(cwd)
 
 
-def repository(temp: str) -> callable:
+def repository(temp: str) -> Callable[..., None]:
     """A git repository in temp with one seed commit; returns its git()."""
     def git(*args: str) -> None:
         subprocess.run(["git", *args], cwd=temp, env=ENV, check=True, capture_output=True)

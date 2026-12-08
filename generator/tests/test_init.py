@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import yaml
@@ -199,11 +200,28 @@ class CoreRevision(InitCase):
         self.write("local/notes.txt", "ignored\n")
         self.assertEqual(self.records(), [self.sha] * 3)
 
-    def test_the_warning_is_one_line_naming_the_record(self) -> None:
+    def run_cli(self) -> tuple[int, str]:
+        """`factory_init.py` in-process with this fixture as core; (exit code, stderr)."""
+        import contextlib
+        import io
+
+        import factory_init
+
+        errors = io.StringIO()
+        with mock.patch.object(factory_init, "CORE", self.root), contextlib.redirect_stderr(errors), \
+                contextlib.redirect_stdout(io.StringIO()):
+            code = factory_init.main(["--product", "demo", "--stack", "ui", "--skip-speckit", str(self.target)])
+        return code, errors.getvalue()
+
+    def test_cli_prints_no_warning_for_a_clean_core(self) -> None:
+        self.assertEqual(self.run_cli(), (0, ""))
+
+    def test_cli_prints_one_warning_line_for_a_dirty_core(self) -> None:
         self.write("stacks/ui/template/new.txt", "untracked\n")
-        warning = dirty_warning(self.root, core_commit(self.root))
-        self.assertEqual(warning.count("\n"), 0)
-        self.assertTrue(warning.startswith("warning: ") and warning.endswith(self.sha + "-dirty"))
+        code, errors = self.run_cli()
+        self.assertEqual(code, 0, errors)
+        self.assertEqual(errors.count("\n"), 1, errors)
+        self.assertRegex(errors, rf"^warning: the core working tree \S+ is dirty .* records {self.sha}-dirty\n$")
 
 
 class Refuses(InitCase):

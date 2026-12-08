@@ -84,6 +84,20 @@ class CatalogueCase(InitCase):
         return self.run_init("ui")
 
 
+class DirtyCore(CatalogueCase):
+    """The catalogue lock records the same core revision as the profile (spec 352 AC US3/2, #203 E-4)."""
+
+    def test_a_dirty_core_records_dirty_in_the_lock(self) -> None:
+        git = lambda *a: subprocess.run(["git", "-C", str(self.root), *a], check=True, capture_output=True,  # noqa: E731
+                                        text=True).stdout.strip()
+        git("init", "--quiet", "-b", "develop")
+        git("add", "-A")
+        git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "--quiet", "-m", "core")
+        self.write("stacks/ui/catalogue/ui/button.tsx", "export const Button = 2\n")
+        self.assertEqual(self.init_ui(), [])
+        self.assertEqual(json.loads(self.out(".factory/ui.lock.json"))["core-commit"], git("rev-parse", "HEAD") + "-dirty")
+
+
 class Materialises(CatalogueCase):
     def test_files_land_in_the_owned_directories_with_their_modes(self) -> None:
         self.assertEqual(self.init_ui(), [])
