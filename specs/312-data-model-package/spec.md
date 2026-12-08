@@ -87,6 +87,14 @@ convention; a managed generator writes the erwin Web Portal export package (11 C
   check fails when two columns of an exposed table map to the same API name (an Identifier
   `vendor_id` next to a reference `vendorId`) – folded into GR-DATA-010 to keep the numbering.
 - Q (coordination): the US-32 issue? → A: #336, a sub-issue of #312; US-30 is #337.
+- Q (D1): `policies/README.md` ("Split") makes a domain of more than ten rules one file per rule,
+  which the generator cannot read yet; what about GR-DATA's 18 rules? → A: one
+  `policies/data-model/POLICY.md` now; a follow-up Task teaches the generator the per-rule
+  layout and splits the domain with unchanged IDs and output (T-34, #344, outside v0.3.0); the
+  deviation is knowingly deferred and named in the pull request.
+- Q (D2): eval fixtures still write a model in the previous format; where do they move? → A: this
+  pull request rewrites the af-roadmap fixture's model and adapts the af-code-review data defects
+  M1 and M2 (T032); the two `af-fastapi` fixtures move with US-32.
 
 ## User Scenarios & Testing *(mandatory)*
 

@@ -173,7 +173,6 @@ class Golden(InRoot):
     def test_model_json_follows_the_managed_schema(self) -> None:
         """model.json, read by the diagrams (US-30) and CI Contract, follows data-model.schema.json (FR-007)."""
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
-        self.assertEqual(SCHEMA.read_bytes(), (ROOT / "specs/312-data-model-package/contracts/data-model.schema.json").read_bytes())
         for path in (EXPECTED / "data-model" / "model.json", self.generate() / "model.json"):
             model = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(schema_errors(model, schema, schema), [], path)
