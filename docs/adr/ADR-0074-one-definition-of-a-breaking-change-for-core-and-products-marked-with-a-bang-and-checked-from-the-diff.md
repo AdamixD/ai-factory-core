@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-08
-decision-date:
+decision-date: 2026-12-08
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -161,3 +161,4 @@ grilling of #332 (Q1–Q6, F1–F4, relayed by the coordinating session).
 - Related: NFR-07, NFR-12, FR-32, CR-013, ADR-0039, ADR-0050, ADR-0058, ADR-0060, ADR-0064,
   ADR-0068, GR-GIT-001, GR-GIT-008, GR-GIT-009; issue #332 (findings R4-2 and R4-3 of #313, the
   scope added on 2026-12-08); spec `specs/332-breaking-change/`.
+- Merged as `proposed` in #365 and accepted by the maintainer on 2026-12-08 with NFR-12 and CR-013 (#374).

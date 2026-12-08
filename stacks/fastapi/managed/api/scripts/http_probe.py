@@ -3,7 +3,8 @@
 Managed by ai-factory-core (stack package `fastapi`): do not edit. An HTTP client library sets
 `Content-Length` itself and sends a body without waiting; this probe sends a declared length or
 a chunked body as asked, so `tests/test_serve.py` and `scripts/image_smoke.py` see what the
-production server answers to a body over the application's limit.
+production server answers to a body over the application's limit. `free_port()` is the one way
+those and `tests/test_readiness.py` pick a port nothing listens on (core #371 R3-1).
 
 A request with a body sends `Expect: 100-continue` and the body only after `100 Continue`: a
 server that answers at once (a 413 for a declared length) never races a reset with the upload.
@@ -19,6 +20,13 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 CHUNK = 64 * 1024
+
+
+def free_port(host: str = "127.0.0.1") -> int:
+    """A TCP port of `host` that nothing listens on right now."""
+    with socket.socket() as probe:
+        probe.bind((host, 0))
+        return int(probe.getsockname()[1])
 
 
 class ProbeError(Exception):

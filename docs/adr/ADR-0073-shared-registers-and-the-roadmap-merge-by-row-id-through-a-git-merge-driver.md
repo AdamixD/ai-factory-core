@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-08
-decision-date:
+decision-date: 2026-12-08
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -99,3 +99,4 @@ is the newer one, and it covers the roadmap, the registers and a column change w
   through sync, with a sync-owned `.gitattributes` block (relayed by the coordinating session).
   The block is appended rather than replacing the product's old lines, because removing lines
   outside the block would end the sync pull request's review exemption (ADR-0064).
+- Merged as `proposed` in #364 and accepted by the maintainer on 2026-12-08 (#374).

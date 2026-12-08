@@ -10,7 +10,6 @@ application; every log line of the server is a JSON entry of the log schema (GR-
 from __future__ import annotations
 
 import json
-import socket
 import subprocess
 import sys
 import time
@@ -23,7 +22,7 @@ import pytest
 
 from app.core.problems import MEDIA_TYPE
 from app.core.settings import get_settings
-from scripts.http_probe import Response, request
+from scripts.http_probe import Response, free_port, request
 
 API = Path(__file__).resolve().parents[1]
 SCHEMA = json.loads((API / "tests" / "rules" / "log-entry.schema.json").read_text(encoding="utf-8"))
@@ -36,13 +35,6 @@ START_TIMEOUT = 30.0
 class Server:
     port: int
     log: Path
-
-
-def free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind((HOST, 0))
-        port: int = sock.getsockname()[1]
-        return port
 
 
 def wait_until_healthy(process: subprocess.Popen[bytes], port: int, log: Path) -> None:

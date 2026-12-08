@@ -18,32 +18,20 @@ from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from sqlalchemy import URL, create_engine, inspect, text
-from sqlalchemy.exc import DBAPIError
 
 from app.core.db import database_url
 from app.core.settings import get_settings
 from scripts import migrate
+from tests.databases import throwaway_database
 
 API = Path(__file__).resolve().parents[1]
-HINT = "PostgreSQL is not reachable: run `docker compose -f api/compose.yaml up -d --wait db` (ADR-0055)"
 
 
 @pytest.fixture
 def empty_database() -> Iterator[URL]:
     """A throwaway database without any table; its URL is returned."""
-    admin = create_engine(database_url(get_settings(), "postgres"), isolation_level="AUTOCOMMIT")
-    name = f"test_{secrets.token_hex(4)}"
-    try:
-        with admin.connect() as connection:
-            connection.execute(text(f'CREATE DATABASE "{name}"'))
-    except DBAPIError as exc:
-        pytest.fail(f"{HINT}: {exc.orig}")
-    try:
-        yield database_url(get_settings(), name)
-    finally:
-        with admin.connect() as connection:
-            connection.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
-        admin.dispose()
+    with throwaway_database() as url:
+        yield url
 
 
 def code_heads() -> list[str]:

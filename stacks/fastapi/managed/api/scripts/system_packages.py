@@ -5,11 +5,13 @@ with its licence and the reason it is needed: `<package>  # <licence> - <reason>
 may stand for the hyphen); blank lines and lines starting with `#` are comments. A missing file
 lists nothing.
 
-The image build (`api/Dockerfile`) and the CI jobs on the runner install the names it prints, so
-it needs the standard library only and runs on the runner's `python3` (3.12 or later):
+The image build (`api/Dockerfile`) installs the names it prints, and the CI jobs on the runner
+install them through `install`, the one place that runs `apt-get` (core #371 R3-2). It needs the
+standard library only and runs on the runner's `python3` (3.12 or later):
 
-  python3 scripts/system_packages.py names [FILE]   # validate, then print one name per line
-  python3 scripts/system_packages.py check [FILE]   # validate only
+  python3 scripts/system_packages.py names [FILE]     # validate, then print one name per line
+  python3 scripts/system_packages.py check [FILE]     # validate only
+  python3 scripts/system_packages.py install [FILE]   # validate, then `sudo apt-get install` them
 
 A problem prints `<file>:<line>: <what>` and exits 1.
 """
@@ -18,7 +20,9 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -84,9 +88,25 @@ def read(path: Path) -> list[Package]:
     return parse(path.read_text(encoding="utf-8"), str(path))
 
 
+def install(names: Sequence[str], run: Callable[[list[str]], int] | None = None) -> int:
+    """Install `names` on the CI runner with `sudo apt-get`; nothing runs for an empty list."""
+    if not names:
+        return 0
+    runner = run or (lambda command: subprocess.run(command, check=False).returncode)
+    for command in (
+        ["sudo", "apt-get", "update", "-q"],
+        ["sudo", "apt-get", "install", "-y", "--no-install-recommends", *names],
+    ):
+        code = runner(command)
+        if code != 0:
+            print(f"`{' '.join(command)}` exited {code}", file=sys.stderr)
+            return 1
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate and list the system packages of the API image.")
-    parser.add_argument("command", choices=["names", "check"])
+    parser.add_argument("command", choices=["names", "check", "install"])
     parser.add_argument("file", nargs="?", default=FILE, help=f"default: {FILE}")
     args = parser.parse_args(argv)
     try:
@@ -98,6 +118,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "names":
         for package in packages:
             print(package.name)
+    if args.command == "install":
+        return install([package.name for package in packages])
     return 0
 
 

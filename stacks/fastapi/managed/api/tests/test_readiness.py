@@ -8,7 +8,6 @@ behind when the code has a revision and ready when it has none.
 from __future__ import annotations
 
 import gc
-import secrets
 import socket
 import time
 from collections.abc import Callable, Iterator
@@ -17,14 +16,14 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import URL, create_engine, text
-from sqlalchemy.exc import DBAPIError
 
 from app.core import readiness
 from app.core.db import database_url
 from app.core.problems import MEDIA_TYPE
 from app.core.settings import get_settings
+from scripts.http_probe import free_port
+from tests.databases import throwaway_database
 
-HINT = "PostgreSQL is not reachable: run `docker compose -f api/compose.yaml up -d --wait db` (ADR-0055)"
 UNKNOWN = "f0f0f0f0f0f0"  # a revision of a newer release the code does not know
 
 
@@ -76,19 +75,8 @@ def ready(app: FastAPI) -> Iterator[Callable[[URL], TestClient]]:
 @pytest.fixture
 def empty_database() -> Iterator[URL]:
     """A throwaway database without any table; its URL is returned."""
-    admin = create_engine(database_url(get_settings(), "postgres"), isolation_level="AUTOCOMMIT")
-    name = f"test_{secrets.token_hex(4)}"
-    try:
-        with admin.connect() as connection:
-            connection.execute(text(f'CREATE DATABASE "{name}"'))
-    except DBAPIError as exc:
-        pytest.fail(f"{HINT}: {exc.orig}")
-    try:
-        yield database_url(get_settings(), name)
-    finally:
-        with admin.connect() as connection:
-            connection.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
-        admin.dispose()
+    with throwaway_database() as url:
+        yield url
 
 
 def set_revisions(url: URL, revisions: list[str]) -> None:
@@ -171,12 +159,6 @@ def test_a_revision_the_code_does_not_know_is_ready(
     response = ready(empty_database).get("/ready")
     assert response.status_code == 200, response.text
     assert response.json() == {"status": "ok"}
-
-
-def free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return int(probe.getsockname()[1])
 
 
 def test_an_unreachable_database_is_not_ready_within_5_seconds(
