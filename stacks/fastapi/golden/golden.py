@@ -7,7 +7,8 @@ of `af-fastapi`). `run <product>` lays the slice over a product made by `factory
 in `.factory/factory.yaml`, which names the files of its model package), then proves that it passes
 every gate – the data model checks included (core US-32) – and that each mutation fails the step
 that should catch it, and that it leaves the cheap checks (ruff, import layers) green except the one
-it names:
+it names. The image is built and smoke-tested with the slice's baseline migration (core US-26), so
+`/ready` is proven 503 before the migration step and 200 after it:
 
 | Mutation | Must fail |
 |---|---|
@@ -64,6 +65,7 @@ GIT_ENV = {
     "GIT_COMMITTER_NAME": "golden",
     "GIT_COMMITTER_EMAIL": "golden@example.invalid",
 }
+IMAGE = "api-golden:local"
 CHECKS = [
     ("data model", ["python3", "scripts/data_model_ddl.py", "--check"]),
     ("model package", ["python3", "scripts/data_model_package.py", "--check"]),
@@ -79,6 +81,9 @@ CHECKS = [
         "contract gates",
         ["uv", "run", "python", "-m", "scripts.gates", "all", "--base", "HEAD"],
     ),
+    # The image with a real migration (core US-26): /ready is 503 until the migration step has run.
+    ("image", ["docker", "build", "-q", "-f", "Dockerfile", "-t", IMAGE, ".."]),
+    ("image smoke", ["uv", "run", "python", "-m", "scripts.image_smoke", "--image", IMAGE]),
 ]
 AT_ROOT = ("data model", "model package", "diagrams")  # CHECKS run at the product root, not in api/
 CHEAP = ("ruff", "import layers")  # CHECKS rerun after each mutation: a mutation breaks only its own
@@ -477,6 +482,7 @@ def main(argv: list[str]) -> int:
             restore(product, mutation.commit)
     finally:
         run([*compose, "down", "--volumes"], api)
+        run(["docker", "image", "rm", "--force", IMAGE], api)
     for failure in failures:
         print(f"error: {failure}", file=sys.stderr)
     return 1 if failures else 0
