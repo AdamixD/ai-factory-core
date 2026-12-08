@@ -28,4 +28,4 @@ body:
     attributes:
       label: Requirement
       description: The FR or NFR that requires the expected result, if you know it; otherwise leave empty.
-      placeholder: FR-03
+      placeholder: FR-44

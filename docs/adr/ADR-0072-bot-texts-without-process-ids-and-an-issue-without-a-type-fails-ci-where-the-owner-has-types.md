@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-08
-decision-date:
+decision-date: 2026-12-08
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -107,4 +107,5 @@ path stay.
 ## More Information
 - Refines ADR-0041 ("Review comment", wording only) and ADR-0043 ("Fallback"); supersedes
   neither. Cites ADR-0040; CR-012 and FR-46 replace FR-43's "worded as advisory".
+- Merged as `proposed` in #359 and accepted by the maintainer on 2026-12-08 (#361).
 - Issue #355 (T-38, epic E4 #277).

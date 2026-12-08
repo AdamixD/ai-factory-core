@@ -1,4 +1,4 @@
-"""Policies index of a product: `.factory/policies.md` and the policies' artefacts (ADR-0058, FR-03).
+"""Policies index of a product: `.factory/policies.md` and the policies' artefacts (ADR-0058, FR-44).
 
 Tool-neutral output of the step shared by all targets, for `kind: product` profiles only (core
 reads `policies/` directly). Per policy that reaches the product: its source and version, where
