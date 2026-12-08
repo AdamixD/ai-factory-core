@@ -97,6 +97,17 @@ Local customisation lives in `.factory/local/` and outside the `AGENTS.md` block
 never touches either. Spec Kit files edited by hand are replaced, not reported; template
 changes go through `.specify/templates/overrides/` (constitution IV).
 
+### A data model the package script rejects
+After the managed files, sync runs the product's `scripts/data_model_package.py` and
+regenerates `docs/generated/data-model/` (core ADR-0068 point 6). When the script rejects
+`docs/data-model.md` – a broken GR-DATA rule, or a model still in the format before the data
+model convention – sync lists the conflict `docs/generated/data-model` with the script's
+findings and exits 1. Neither way above applies: fix the model in a normal product pull request
+(`af-derive-model`), or, for a model in the earlier format, add the line
+`Format: legacy – migrating in #<issue>` under its header paragraph in a documentation-only pull
+request, merge it, then rerun the sync; the product migrates its model, contract and package
+later on the full path and removes the line (core FR-42). Sync never writes the line itself.
+
 ## 4. Merge
 The pull request skips `Spec artefacts`, `Review record` and `Catalogue` when its diff
 stays within the manifest's files (a file core dropped only as a deletion), the manifest,
