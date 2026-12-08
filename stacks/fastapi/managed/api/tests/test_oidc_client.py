@@ -62,6 +62,15 @@ def test_the_ping_profile_asks_with_the_audience_parameter() -> None:
     assert audience_of(issuer, token, "api://ledger").client == "service"
 
 
+@pytest.mark.parametrize(("profile", "header"), [("local-entra", "x5t#S256"), ("local-ping", "kid")])
+def test_the_assertion_names_the_key_in_the_profiles_header(profile: str, header: str) -> None:
+    issuer = Issuer(f"https://issuer.test/{profile}", profile=profile)
+    client = issuer.client()
+    issuer.token_source(client).client_credentials("ledger", "api://ledger")
+    assert issuer.assertion_headers[0][header] == client.key_id
+    assert issuer.assertion_headers[0]["alg"] == "RS256"
+
+
 def test_a_cached_token_is_reused_until_shortly_before_it_expires() -> None:
     issuer = Issuer()
     clock = Clock()

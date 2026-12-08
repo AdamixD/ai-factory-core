@@ -1,0 +1,54 @@
+name: oidc-interop
+
+# OIDC interoperability of the `fastapi` stack (core US-27, spec 304 research R3). Its own workflow,
+# beside ci.yml: the managed matrix test `tests/test_oidc_matrix.py` of a product made by
+# `factory init --stack fastapi` runs against Keycloak, a real identity provider that verifies the
+# `private_key_jwt` assertion and offers RFC 8693 token exchange and introspection (the products' own
+# local issuer verifies neither). Core only: products never get Keycloak. The realm is written at run
+# time with a fresh client key and a random user password; nothing secret is committed (GR-SEC-001).
+
+on:
+  pull_request:   # every pull request: no path filter under `on` (ADR-0061); the job takes about 3 minutes
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keycloak:
+    name: OIDC interop (Keycloak)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+      - name: A product with stack fastapi
+        run: |
+          echo "PRODUCT=$RUNNER_TEMP/oidc-interop" >> "$GITHUB_ENV"
+          echo "REALM=$RUNNER_TEMP/oidc-interop-realm" >> "$GITHUB_ENV"
+          PRODUCT="$RUNNER_TEMP/oidc-interop"
+          uv run generator/factory_init.py --product interop --stack fastapi --skip-speckit "$PRODUCT"
+          cd "$PRODUCT/api" && uv sync --locked
+      - name: The realm with a fresh client key and user password
+        working-directory: ${{ env.PRODUCT }}/api
+        run: uv run python "$GITHUB_WORKSPACE/stacks/fastapi/interop/keycloak.py" realm "$REALM"
+      - name: Keycloak 26.8.2 (standard token exchange) with the realm
+        run: >-
+          docker run -d --name keycloak -p 8180:8080
+          -v "$REALM/realm:/opt/keycloak/data/import:ro"
+          quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43
+          start-dev --import-realm
+      - name: The matrix flows (client credentials, private_key_jwt, token exchange, introspection) against Keycloak
+        working-directory: ${{ env.PRODUCT }}/api
+        run: |
+          set -a; . "$REALM/matrix.env"; set +a
+          OIDC_MATRIX_USER_TOKEN="$(uv run python "$GITHUB_WORKSPACE/stacks/fastapi/interop/keycloak.py" user-token "$REALM")"
+          echo "::add-mask::$OIDC_MATRIX_USER_TOKEN"
+          export OIDC_MATRIX_USER_TOKEN
+          OIDC_MATRIX=1 uv run pytest -v -rA tests/test_oidc_matrix.py
+      - name: Keycloak's log
+        if: failure()
+        run: docker logs keycloak 2>&1 | tail -200

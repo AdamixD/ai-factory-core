@@ -80,12 +80,15 @@ class Profile:
     delegation: Delegation = "token-exchange"
     request: AudienceRequest = "audience"
     introspection: bool = False
+    # The header of the client assertion that names the service's key (OIDC_CLIENT_KEY_ID): `kid`, or
+    # Entra ID's `x5t#S256` (the SHA-256 thumbprint of the certificate registered for the key).
+    key_header: str = "kid"
 
 
 ENTRA_ISSUER = re.compile(r"https://login\.microsoftonline\.com/[0-9a-f-]{36}/v2\.0")
 
 # The client assertion's audience is the token endpoint for every profile (Entra ID requires it).
-OUTBOUND_UNCONFIRMED = ("delegation", "request", "introspection", "assertion-audience")
+OUTBOUND_UNCONFIRMED = ("delegation", "request", "introspection", "assertion-audience", "key-header")
 
 PROFILES: dict[str, Profile] = {
     "entra": Profile(
@@ -100,6 +103,7 @@ PROFILES: dict[str, Profile] = {
         delegation="on-behalf-of",
         request="scope-default",
         introspection=False,  # Entra ID has no introspection endpoint
+        key_header="x5t#S256",
     ),
     "ping": Profile(
         "ping",
@@ -123,6 +127,7 @@ PROFILES: dict[str, Profile] = {
         local=True,
         delegation="on-behalf-of",
         request="scope-default",
+        key_header="x5t#S256",
     ),
     "local-ping": Profile(
         "local-ping",

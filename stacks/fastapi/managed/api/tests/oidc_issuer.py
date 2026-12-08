@@ -42,10 +42,11 @@ def segment(value: dict[str, Any]) -> str:
     return base64.urlsafe_b64encode(json.dumps(value).encode()).rstrip(b"=").decode()
 
 
-def unverified(token: str) -> dict[str, Any]:
+def unverified(token: str, part: int = 1) -> dict[str, Any]:
+    """A segment of a JWT without verifying it: the claims (1) or the header (0)."""
     try:
-        part = token.split(".")[1]
-        value = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+        segment = token.split(".")[part]
+        value = json.loads(base64.urlsafe_b64decode(segment + "=" * (-len(segment) % 4)))
     except IndexError, ValueError:
         return {}
     return value if isinstance(value, dict) else {}
@@ -73,6 +74,7 @@ class Issuer:
         self.lifetime = 300
         self.refusals: list[str] = []  # why the token endpoint refused, for assertions in tests
         self.grants: list[str] = []  # the grant types the token endpoint served
+        self.assertion_headers: list[dict[str, Any]] = []  # the JOSE headers of the client assertions
 
     @property
     def token_endpoint(self) -> str:
@@ -123,6 +125,7 @@ class Issuer:
             self.refusals.append("no assertion")
             return None
         assertion = form["client_assertion"]
+        self.assertion_headers.append(unverified(assertion, part=0))
         client = unverified(assertion).get("iss")
         key = self.clients.get(client) if isinstance(client, str) else None
         if key is None:

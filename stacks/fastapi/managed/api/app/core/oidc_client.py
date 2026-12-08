@@ -194,7 +194,7 @@ class TokenSource:
             timeout=TIMEOUT,
             transport=self.transport,
         )
-        session.register_client_auth_method(assertion(endpoint, self.client))
+        session.register_client_auth_method(assertion(endpoint, self.client, self.profile))
         return session
 
     def audience(self, audience: str, scope: str | None) -> dict[str, str]:
@@ -278,9 +278,10 @@ class ShortAssertion(PrivateKeyJWT):  # type: ignore[misc]  # Authlib has no typ
         return signed
 
 
-def assertion(token_endpoint: str, client: ClientIdentity) -> ShortAssertion:
-    """`private_key_jwt` with the token endpoint as the assertion's audience (core spec 304, R4)."""
-    method = ShortAssertion(token_endpoint, headers={"kid": client.key_id})
+def assertion(token_endpoint: str, client: ClientIdentity, profile: Profile) -> ShortAssertion:
+    """`private_key_jwt` with the token endpoint as the assertion's audience (core spec 304, R4) and
+    the key named in the profile's header (`kid`, or `x5t#S256` for Entra ID)."""
+    method = ShortAssertion(token_endpoint, headers={profile.key_header: client.key_id})
     method.alg = "ES256" if isinstance(client.key, ECKey) else "RS256"
     return method
 
@@ -325,7 +326,7 @@ def introspection(
                 timeout=TIMEOUT,
                 transport=transport,
             ) as session:
-                session.register_client_auth_method(assertion(token_endpoint, client))
+                session.register_client_auth_method(assertion(token_endpoint, client, profile))
                 answer = await session.introspect_token(endpoint, token=token, **ACCESS_HINT)
                 answer.raise_for_status()
                 value = answer.json()

@@ -39,6 +39,7 @@ managed:
   - {from: stacks/fastapi/managed/api/tests/test_upstream.py, to: api/tests/test_upstream.py, adopts: [100a66920a79e36b75bdb74f4ed6a1c673067fb1e58db4ca29b277211e15b254, 94a730600d9929ba8a2423b32c8f8f9de88693b65a3d7ba2265cf7618e8c5ec7]}
   - {from: stacks/fastapi/managed/api/tests/test_oidc_client.py, to: api/tests/test_oidc_client.py}
   - {from: stacks/fastapi/managed/api/tests/test_idp_manifest.py, to: api/tests/test_idp_manifest.py}
+  - {from: stacks/fastapi/managed/api/tests/test_oidc_matrix.py, to: api/tests/test_oidc_matrix.py}
   # The audit columns of the data model convention (core US-32, ADR-0068): core-owned, refreshed by
   # product sync; the product's prefix and user table stay in its own app/core/db.py.
   - {from: stacks/fastapi/managed/api/app/core/audit.py, to: api/app/core/audit.py}
