@@ -41,6 +41,7 @@ REST_FIRST = 18       # separator to the first non-key baseline
 BOTTOM = 11           # last baseline to the box bottom
 EMPTY_REST = 12       # height of an empty non-key area
 CANVAS = 4 * G        # margin around the drawing, px
+BOX_GAP = 8           # the least space between two boxes with their names, px (lint)
 ORIGIN = 14           # free grid steps left and above the cells, room for routing
 GAPS = (64, 80, 104, 128, 160, 200)   # gaps between cells tried in turn, px
 ROUNDS = 40           # negotiation rounds per gap
@@ -184,6 +185,12 @@ def load_model(path: Path) -> dict:
     for key in ("model", "domains", "tables", "relationships", "subtype_groups"):
         if key not in model:
             raise DiagramError(f"{path}: {key} is missing; regenerate it with scripts/data_model_package.py")
+    if not isinstance(model["tables"], list):
+        raise DiagramError(f"{path}: tables must be a list; regenerate it with scripts/data_model_package.py")
+    for i, t in enumerate(model["tables"]):
+        for key in ("physical", "name", "kind", "subject_areas", "columns"):
+            if not isinstance(t, dict) or key not in t:
+                raise DiagramError(f"{path}: tables[{i}].{key} is missing; regenerate it with scripts/data_model_package.py")
     return model
 
 
@@ -722,6 +729,9 @@ def route(v: View, cells: dict[str, tuple[int, int]]) -> list[str]:
         if not left:
             normalise(v)
             return []
+    for ln in v.lines:            # the boxes are drawn for inspection, without lines
+        ln.points = []
+    normalise(v)
     return [f"no route for {ln.label()} at the largest gap ({GAPS[-1]} px); move tables apart in the placement file"
             for ln in sorted(left, key=lambda ln: ln.rid)]
 
@@ -770,7 +780,7 @@ def lint(v: View) -> tuple[list[str], list[str]]:
         ra = a.outline()
         for b in v.boxes[i + 1:]:
             rb = b.outline()
-            if ra[0] < rb[2] + 8 and rb[0] < ra[2] + 8 and ra[1] < rb[3] + 8 and rb[1] < ra[3] + 8:
+            if ra[0] < rb[2] + BOX_GAP and rb[0] < ra[2] + BOX_GAP and ra[1] < rb[3] + BOX_GAP and rb[1] < ra[3] + BOX_GAP:
                 errors.append(f"boxes {display(a.key)} and {display(b.key)} overlap")
     box = {b.key: b for b in v.boxes}
     ends_at: dict[tuple[int, int], Line] = {}
@@ -887,6 +897,8 @@ def render(v: View) -> str:
            f'<rect x="0" y="0" width="{w}" height="{h}" fill="#fff"/>',
            '<g fill="none" stroke="#000" stroke-width="1">']
     for ln in sorted(v.lines, key=lambda ln: (ln.rid, ln.parent, ln.child)):
+        if len(ln.points) < 2:
+            continue
         d = " ".join(("M" if i == 0 else "L") + f" {x} {y}" for i, (x, y) in enumerate(ln.points))
         dash = f' stroke-dasharray="{DASH}"' if ln.dashed else ""
         out.append(f'<path d="{d}"{dash}/>')
@@ -938,10 +950,10 @@ def draw(model: dict, layout: dict) -> Result:
         problems = route(v, cells)
         if problems:
             result.errors += [f"{name}: {p}" for p in problems]
-            continue
-        errors, warns = lint(v)
-        result.errors += [f"{name}: {e}" for e in errors]
-        result.warns += [f"{name}: {w}" for w in warns]
+        else:
+            errors, warns = lint(v)
+            result.errors += [f"{name}: {e}" for e in errors]
+            result.warns += [f"{name}: {w}" for w in warns]
         result.files[f'{model["model"]["name"]}_{name}.svg'] = render(v)
     return result
 

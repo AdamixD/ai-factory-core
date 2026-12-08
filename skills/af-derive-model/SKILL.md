@@ -16,7 +16,7 @@ a source.
 ```text
 docs/domain-model.md ─┐
 web/src/domain/*.ts ──┼─> docs/data-model.md ─┬─> docs/generated/schema.sql (generated)
-docs/sources/ (no UI)                          ├─> docs/generated/data-model/ (11 CSV + model.json, generated)
+docs/sources/ (no UI)                          ├─> docs/generated/data-model/ (11 CSV + model.json + 2 ER diagrams, generated)
                                                └─> contracts/openapi.yaml (0.x) ─> validator
 tests/vectors/*.json ─────────────────────────────> x-invariants in the contract (core FR-29)
 ```

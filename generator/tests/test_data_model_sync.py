@@ -57,6 +57,17 @@ class Regenerate(unittest.TestCase):
         data_model.regenerate(self.product, subprocess_shell, again)
         self.assertEqual((again.changed, again.conflicts), ([], []))
 
+    def test_a_failing_diagram_script_is_a_conflict(self) -> None:
+        shutil.copy(CORE / "scripts/data_model_diagram.py", self.product / "scripts/data_model_diagram.py")
+        shutil.copy(FIXTURE / "data-model.md", self.product / "docs/data-model.md")
+        (self.product / "docs/data-model-layout.json").write_text("{", encoding="utf-8")
+        report = Report()
+        data_model.regenerate(self.product, subprocess_shell, report)
+        self.assertEqual(report.changed, [])
+        self.assertEqual(report.conflicts[0][0], "docs/generated/data-model")
+        self.assertIn("scripts/data_model_diagram.py failed", report.conflicts[0][1])
+        self.assertIn("GR-DATA-019", report.conflicts[0][1])
+
     def test_a_rejected_model_is_a_conflict(self) -> None:
         text = (FIXTURE / "data-model.md").read_text(encoding="utf-8").replace("| role_code | Code |", "| role_code | enum(a, b) |")
         (self.product / "docs/data-model.md").write_text(text, encoding="utf-8")

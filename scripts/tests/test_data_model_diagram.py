@@ -255,15 +255,25 @@ class Lint(unittest.TestCase):
         self.assertTrue(any(w.startswith("line R/9") and "more than half the perimeter" in w for w in warns), warns)
 
 
-class Command(unittest.TestCase):
+class InDirectory(unittest.TestCase):
+    """A temporary package directory with model.json (`self.source`) and a placement path."""
+
+    source: dict
+
     def setUp(self) -> None:
-        self.dir = Path(tempfile.mkdtemp())
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
         self.model = self.dir / "model.json"
-        self.model.write_text(json.dumps(tiny()), encoding="utf-8")
+        self.model.write_text(json.dumps(self.source), encoding="utf-8")
         self.layout = self.dir / "layout.json"
 
     def args(self, *extra: str) -> list[str]:
         return ["--model-json", str(self.model), "--layout", str(self.layout), *extra]
+
+
+class Command(InDirectory):
+    source = tiny()
 
     def test_gr_data_019_writes_then_checks(self) -> None:
         self.assertEqual(run(*self.args())[0], 0)
@@ -299,6 +309,38 @@ class Command(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("has no", out)
 
+    def test_gr_data_019_no_route_is_an_error_and_both_diagrams_are_written_for_inspection(self) -> None:
+        saved = dd.ROUNDS
+        dd.ROUNDS = 0               # no negotiation round: no line gets a route
+        try:
+            code, out = run(*self.args())
+            self.assertEqual(code, 1)
+            self.assertIn("ERROR GR-DATA-019 logical: no route for R/1 (app_user -> depot) at the largest gap (200 px)", out)
+            self.assertIn("ERROR GR-DATA-019 physical: no route for", out)
+            for name in ("Tiny_logical.svg", "Tiny_physical.svg"):
+                svg = (self.dir / name).read_text(encoding="utf-8")
+                self.assertIn("<rect", svg)
+                self.assertNotIn('stroke-dasharray', svg)        # no line was drawn
+            code, out = run(*self.args("--check"))
+            self.assertEqual(code, 1)
+        finally:
+            dd.ROUNDS = saved
+
+    def test_write_layout_needs_a_model(self) -> None:
+        self.model.unlink()
+        code, out = run(*self.args("--write-layout"))
+        self.assertEqual(code, 2)
+        self.assertIn("nothing to place", out)
+        self.assertFalse(self.layout.exists())
+
+    def test_malformed_table_entry_names_the_field(self) -> None:
+        bad = tiny()
+        del bad["tables"][1]["kind"]
+        self.model.write_text(json.dumps(bad), encoding="utf-8")
+        code, out = run(*self.args())
+        self.assertEqual(code, 1)
+        self.assertIn("tables[1].kind is missing", out)
+
     def test_wrong_model_format(self) -> None:
         bad = tiny()
         bad["format"] = 2
@@ -308,15 +350,8 @@ class Command(unittest.TestCase):
         self.assertIn("format must be 1", out)
 
 
-class Placement(unittest.TestCase):
-    def setUp(self) -> None:
-        self.dir = Path(tempfile.mkdtemp())
-        self.model = self.dir / "model.json"
-        self.model.write_text(MODEL_JSON.read_text(encoding="utf-8"), encoding="utf-8")
-        self.layout = self.dir / "layout.json"
-
-    def args(self, *extra: str) -> list[str]:
-        return ["--model-json", str(self.model), "--layout", str(self.layout), *extra]
+class Placement(InDirectory):
+    source = fixture()
 
     def test_written_placement_reproduces_the_automatic_diagrams(self) -> None:
         self.assertEqual(run(*self.args())[0], 0)

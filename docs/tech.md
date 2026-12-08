@@ -327,10 +327,12 @@ Run from a core checkout at a release tag against a product clone (steps:
   commit), `.factory/speckit.lock.json`, the generated outputs of `build()` (section above)
   and the `AGENTS.md` block (the text of `stacks/common/agents-block.md` between
   `<!-- AI-FACTORY:BEGIN -->` and `<!-- AI-FACTORY:END -->`, appended when absent; text outside
-  is never changed). Then it runs the product's own `scripts/data_model_package.py` and
-  regenerates the data model package `docs/generated/data-model/` (`generator/factory/data_model.py`,
-  ADR-0068 point 6); a model the script rejects (a GR-DATA ERROR, or the previous format without
-  the legacy marker) is reported as a conflict, so the sync fails until the product repairs its
+  is never changed). Then it runs the product's own `scripts/data_model_package.py`, then
+  `scripts/data_model_diagram.py` when the product has it, and regenerates the data model package
+  `docs/generated/data-model/` with its ER diagrams (`generator/factory/data_model.py`, ADR-0068
+  points 6 and 9); a model a script rejects (a GR-DATA ERROR, the previous format without the
+  legacy marker, or a diagram the placement file makes unroutable, GR-DATA-019) is reported as a
+  conflict, so the sync fails until the product repairs its
   model or adds the marker in a documentation-only pull request; `docs/generated/schema.sql` is
   never regenerated. Never a `template/`, `glue/` or `sections/` file, the constitution,
   `.specify/templates/overrides/` or `.factory/local/` (ADR-0013). Spec Kit is installed at
@@ -807,7 +809,7 @@ with its base (`develop`, `main` for a hotfix) along **axes**: `spec` and
 `standards` always, `contract` when a changed path matches class `contract`, `data`
 when one matches class `data` (globs from `.factory/file-classes.json`; the common
 layer declares `data`: `docs/data-model.md`, `docs/domain-model.md`,
-`docs/generated/schema.sql`, `docs/generated/data-model/**`), and `ui` when one
+`docs/generated/schema.sql`, `docs/generated/data-model/**`, `docs/data-model-layout.json`), and `ui` when one
 matches class `ui` (FR-24, ADR-0037; a change without one gets no `ui` axis and no line
 about it). Each axis runs in a fresh context in the agent
 `af-reviewer` (`agents/af-reviewer.md`: `Read, Grep, Glob, Bash`, preloaded

@@ -56,7 +56,9 @@ handoff checklist (ADR-0068 point 9, FR-42). Built on US-29 (#312), whose plan f
 - Q: The Mermaid diagram of `docs/data-model.md`? → A: replaced by links to the two generated
   diagrams; the format's example and the fixture follow.
 - Q: The visual check? → A: the diagram commands join `af-derive-model`'s generate and change
-  steps, and a new `## Handoff checklist` holds the visual check.
+  steps, and a new `## Handoff checklist` holds the visual check. (US-29 meanwhile added the
+  handoff checklist as Derive step 10; the visual check is an item of that list, which satisfies
+  the decision without a second checklist.)
 - Q: Does the physical diagram draw the generated audit relationships as lines? → A: "B:
   rysować, jak w przykładzie" – yes, every audit relationship is drawn, as the reference example
   does; line crossings stay a lint warning; the router stays fast instead of dropping lines, and
@@ -153,7 +155,7 @@ that names are readable, related tables are adjacent and every line can be follo
 gap at the one moment it is cheap.
 
 **Independent Test**: read the skill: the commands appear in Derive step 5 and Change step 3,
-and `## Handoff checklist` holds the visual check citing GR-DATA-020.
+and the handoff checklist (Derive step 10) holds the visual check citing GR-DATA-020.
 
 **Acceptance Scenarios**:
 
@@ -242,7 +244,8 @@ and `## Handoff checklist` holds the visual check citing GR-DATA-020.
   command MUST be managed (copied to products by init and sync); the placement file belongs to
   the product and is never written by sync.
 - **FR-014**: `af-derive-model` MUST run the command and its check mode in Derive step 5 and
-  Change step 3, and gain a `## Handoff checklist` whose visual check cites GR-DATA-020.
+  Change step 3, and its handoff checklist (Derive step 10) MUST hold the visual check citing
+  GR-DATA-020.
 - **FR-015**: The data model format MUST replace the hand-written Mermaid diagram with links to
   the two generated diagrams and describe the placement file; the rental-desk example and the
   fixture follow.

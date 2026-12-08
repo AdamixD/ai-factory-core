@@ -26,9 +26,9 @@ standard library `json` module.
 
 Errors (exit 1, `ERROR GR-DATA-019 docs/data-model-layout.json: <key>: <reason>`): not JSON or not
 an object; an unknown top-level key; `format` missing or not `1`; a map that is not an object; a
-table the model does not have; a table not in that diagram (a technical table in `logical`, or in
-`tables` when the logical diagram would place it – technical tables belong in `physical`); a cell
-that is not two non-negative integers; two tables in one cell of one diagram.
+table the model does not have; a technical table in `logical` (it is not in that diagram; in
+`tables` it applies to the physical diagram only); a cell that is not two non-negative integers;
+two tables in one cell of one diagram.
 
 Semantics: a placed table keeps its cell; an unplaced table gets its automatic cell, or the next
 free column to the right in the same row when that cell is taken. Columns and rows without a table
