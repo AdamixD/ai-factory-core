@@ -142,14 +142,18 @@ ai-factory-core/
 │   │   │                    PostgreSQL 16 by digest, ADR-0055, and the local OIDC issuer `idp`)
 │   │   │                    and `api/` – the core-owned OIDC module (spec 303, ADR-0045):
 │   │   │                    app/core/{auth,oidc}.py, scripts/dev_token.py, its tests and rule tests,
-│   │   │                    scripts/check_licenses.py and tests/test_check_licenses.py (spec 330)
+│   │   │                    scripts/check_licenses.py and tests/test_check_licenses.py (spec 330),
+│   │   │                    app/core/audit.py and tests/test_audit.py (the audit columns from
+│   │   │                    the caller, US-32, ADR-0068)
 │   │   ├── template/        backend copied to `api/` (uv project with its lock file): app/core,
-│   │   │                    scripts (gates, schema comparison, baseline migration), `licence-exceptions.toml`,
+│   │   │                    scripts (gates, schema comparison, baseline migration with the system
+│   │   │                    user's seed), `licence-exceptions.toml`,
 │   │   │                    tests/rules (MUST checks by ID), tests/contract (gate 3), the
 │   │   │                    invariant registry app/invariants.py with its runner
 │   │   │                    tests/vectors.py and tests/test_invariants.py (FR-29, spec 196)
-│   │   └── golden/          core only: the golden slice and its mutations (`golden.py`), run by
-│   │                        CI `Template smoke (fastapi)` (ADR-0050)
+│   │   └── golden/          core only: the golden slice in the data model convention (model,
+│   │                        package, contract, code) and its mutations (`golden.py`), run by
+│   │                        CI `Template smoke (fastapi)` (ADR-0050, ADR-0068)
 │   └── react/               stack `react` (ADR-0024): stack.yaml (`directory: web`, `provides: [ui]`,
 │       ├── sections/        `file-classes`, `managed`, `smoke`); tech.md and structure.md
 │       │                    appended to the product's docs/
@@ -199,7 +203,7 @@ ai-factory-core/
 | In products: the files of `.factory/manifest.json`, the Spec Kit paths, the manifest and `.factory/factory.lock` | product sync (`docs/runbooks/product-sync.md`) | no – CI `Core sync` fails; the next sync keeps a hand-edited manifest file as a conflict and replaces a Spec Kit file; request the change in core (ADR-0013, ADR-0064) |
 | `docs/`, `scripts/`, `.factory/`, `.github/workflows/` | core maintainers | yes |
 | `specs/<feature>/` | the Spec Kit process | only while the feature is open |
-| `stacks/<name>/` | core maintainers | yes – product layers; init copies `template/` and the `managed:` files (ADR-0022, ADR-0024); `template/package-lock.json` and `public/mockServiceWorker.js` of `react` and `template/uv.lock` of `fastapi` are regenerated, not edited (`docs/tech.md`); `fastapi/golden/docs/generated/schema.sql` comes from `scripts/data_model_ddl.py`; `template/e2e/__screenshots__/` comes only from a CI run or the pinned container (`docs/runbooks/visual-baselines.md`) |
+| `stacks/<name>/` | core maintainers | yes – product layers; init copies `template/` and the `managed:` files (ADR-0022, ADR-0024); `template/package-lock.json` and `public/mockServiceWorker.js` of `react` and `template/uv.lock` of `fastapi` are regenerated, not edited (`docs/tech.md`); `fastapi/golden/docs/generated/schema.sql` comes from `scripts/data_model_ddl.py` and `fastapi/golden/docs/generated/data-model/` from `scripts/data_model_package.py` and `scripts/data_model_diagram.py` (model name `Golden`; so do the `af-fastapi` eval fixtures' `docs/generated/`); `template/e2e/__screenshots__/` comes only from a CI run or the pinned container (`docs/runbooks/visual-baselines.md`) |
 | `design/DESIGN.md`, `design/UX.md`, `design/tokens/` | core maintainers | yes – lint `DESIGN.md` with `@google/design.md`; regenerate `stacks/react/catalogue/styles/tokens.css` and `motion.ts` (`docs/tech.md`); `scripts/tests/test_design_rules.py` checks the rules |
 | `stacks/react/catalogue/ui/` | the pinned shadcn CLI, `patches/` and `postprocess.py` (`theme-provider.tsx`, `mode-toggle.tsx`, `motion.tsx`, `labels.tsx` by hand) | only through the procedure in `stacks/react/catalogue/README.md` |
 | `stacks/react/catalogue/blocks/` | core maintainers | yes – blocks and their tests; register them in `registry.json` and run the template smoke |
