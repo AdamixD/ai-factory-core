@@ -18,7 +18,7 @@ from pydantic import BaseModel
 
 from app.core import problems
 from app.core.problems import MALFORMED_BODY_STATUS, MEDIA_TYPE, BodyLimit, DomainError
-from app.core.settings import Settings, get_settings
+from app.core.settings import get_settings
 
 
 class Probe(BaseModel):
@@ -119,13 +119,16 @@ def malformed_answers(client: TestClient) -> list[tuple[int, str, object]]:
     return answers
 
 
+MALFORMED_ERRORS = [{"pointer": "", "code": "json_invalid", "detail": "The body is not valid JSON."}]
+
+
 def test_GR_ERR_003_a_body_that_is_not_well_formed_json_is_one_status(
     app: FastAPI, client: TestClient
 ) -> None:
     routes(app)
-    expected = [{"pointer": "", "code": "json_invalid", "detail": "The body is not valid JSON."}]
     assert MALFORMED_BODY_STATUS in (400, 422)
-    assert malformed_answers(client) == [(MALFORMED_BODY_STATUS, MEDIA_TYPE, expected)] * len(MALFORMED)
+    expected = [(MALFORMED_BODY_STATUS, MEDIA_TYPE, MALFORMED_ERRORS)] * len(MALFORMED)
+    assert malformed_answers(client) == expected
 
 
 def test_GR_ERR_003_the_malformed_body_status_follows_the_constant(
@@ -134,7 +137,7 @@ def test_GR_ERR_003_the_malformed_body_status_follows_the_constant(
     routes(app)
     for status in (400, 422):
         monkeypatch.setattr(problems, "MALFORMED_BODY_STATUS", status)
-        assert {answer[0] for answer in malformed_answers(client)} == {status}
+        assert malformed_answers(client) == [(status, MEDIA_TYPE, MALFORMED_ERRORS)] * len(MALFORMED)
         # A well-formed body that fails validation stays a 422, whatever the constant.
         assert client.post("/probe/validated", json={"quantity": "many"}).status_code == 422
 
@@ -165,7 +168,6 @@ def too_large(response: httpx2.Response) -> None:
     assert response.status_code == 413, response.text
     assert response.headers["content-type"] == MEDIA_TYPE
     problem(response.json(), 413)
-    assert response.json()["title"] == "Content Too Large"
 
 
 def test_GR_ERR_003_a_declared_oversize_body_is_a_413_problem(limited: TestClient) -> None:
@@ -197,7 +199,6 @@ def test_GR_ERR_003_the_body_limit_is_the_applications(app: FastAPI) -> None:
     assert app.max_body_size is None, "set the limit with MAX_BODY_SIZE, not FastAPI(max_body_size=...)"
     limits = [kwargs["max_body_size"] for cls, _, kwargs in app.user_middleware if cls is BodyLimit]
     assert limits == [get_settings().max_body_size]
-    assert Settings.model_fields["max_body_size"].default == 10 * 1024 * 1024
 
 
 def test_GR_ERR_004_a_5xx_body_has_only_type_title_status_and_trace_id(

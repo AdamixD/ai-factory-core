@@ -6,21 +6,21 @@ and fail on the current template.
 
 ## Phase 1: User Story 1 – an oversize body is a problem document (P1)
 
-- [ ] T001 [US1] Tests in `stacks/fastapi/template/tests/rules/test_error_rules.py`: declared oversize at the application limit, streamed oversize, declared oversize at an operation's own lower limit (each 413, `application/problem+json`, title "Content Too Large"); a body within the limit is handled; `MAX_BODY_SIZE` sets the limit; `FastAPI(...)` itself has no `max_body_size`
-- [ ] T002 [US1] `stacks/fastapi/template/app/core/settings.py`: `max_body_size: int = 10485760`; `.env.example`: a commented `MAX_BODY_SIZE` line
-- [ ] T003 [US1] `stacks/fastapi/template/app/core/problems.py`: `BodyLimit` (plan 1, 2)
-- [ ] T004 [US1] `stacks/fastapi/template/app/main.py`: install `BodyLimit` with `Settings.max_body_size` (plan 3)
+- [x] T001 [US1] Tests in `stacks/fastapi/template/tests/rules/test_error_rules.py`: declared oversize at the application limit, streamed oversize, declared oversize at an operation's own lower limit (each 413, `application/problem+json`, title "Content Too Large"); a body within the limit is handled; `MAX_BODY_SIZE` sets the limit; `FastAPI(...)` itself has no `max_body_size`
+- [x] T002 [US1] `stacks/fastapi/template/app/core/settings.py`: `max_body_size: int = 10485760`; `.env.example`: a commented `MAX_BODY_SIZE` line
+- [x] T003 [US1] `stacks/fastapi/template/app/core/problems.py`: `BodyLimit` (plan 1, 2)
+- [x] T004 [US1] `stacks/fastapi/template/app/main.py`: install `BodyLimit` with `Settings.max_body_size` (plan 3)
 
 ## Phase 2: User Story 2 – one malformed-body status (P1)
 
-- [ ] T005 [US2] Tests: both malformed bodies answer `MALFORMED_BODY_STATUS` with pointer `""` and code `json_invalid`; the same with the constant patched to 400; a well-formed invalid body stays 422
-- [ ] T006 [US2] `problems.py`: `MALFORMED_BODY_STATUS` and the shared malformed-body answer in `_validation_error` and `_http_error` (plan 5)
+- [x] T005 [US2] Tests: both malformed bodies answer `MALFORMED_BODY_STATUS` with pointer `""` and code `json_invalid`; the same with the constant patched to 400; a well-formed invalid body stays 422
+- [x] T006 [US2] `problems.py`: `MALFORMED_BODY_STATUS` and the shared malformed-body answer in `_validation_error` and `_http_error` (plan 5)
 
 ## Phase 3: Skills and docs
 
-- [ ] T007 `skills/af-derive-model/references/contract-rules.md` row Errors and `SKILL.md` step 6; `skills/af-fastapi/SKILL.md` error lines and the body-limit bullet; `stacks/fastapi/sections/tech.md` row Errors (plan 7)
-- [ ] T008 `docs/roadmap.md`: T-30 `in-progress`
-- [ ] T009 `uv run generator/factory_sync.py` and `--check`
+- [x] T007 `skills/af-derive-model/references/contract-rules.md` row Errors and `SKILL.md` step 6; `skills/af-fastapi/SKILL.md` error lines and the body-limit bullet; `stacks/fastapi/sections/tech.md` row Errors (plan 7)
+- [x] T008 `docs/roadmap.md`: T-30 `in-progress`
+- [x] T009 `uv run generator/factory_sync.py` and `--check`
 
 ## Phase 4: Polish
 

@@ -80,5 +80,16 @@ managed `auth.py`/`oidc.py`, `stack.yaml`, `pyproject.toml`, `uv.lock`, `compose
 - `stacks/fastapi/template/.env.example` – `MAX_BODY_SIZE` if the file lists the settings.
 - `stacks/fastapi/template/tests/rules/test_error_rules.py` – the tests of the spec.
 - `skills/af-derive-model/references/contract-rules.md`, `skills/af-derive-model/SKILL.md` (step 6
-  sentence), `skills/af-fastapi/SKILL.md` (the error lines), `stacks/fastapi/sections/tech.md`.
+  sentence), `skills/af-fastapi/SKILL.md` (the error lines), `stacks/fastapi/sections/tech.md` (the
+  Errors row and a new "Body limit" row), `stacks/fastapi/sections/structure.md` (`main.py` line).
 - `docs/roadmap.md` – T-30 status `in-progress`.
+
+## Existing products (P5, for the release notes)
+
+The template is copied once, so a product made before this change copies, from
+`stacks/fastapi/template/` of the release: `app/core/problems.py` (`MALFORMED_BODY_STATUS`,
+`malformed_body`, `BodyLimit`), the `max_body_size` field of `app/core/settings.py`, the
+`BodyLimit` line of `app/main.py`, the `MAX_BODY_SIZE` comment of `.env.example` and
+`tests/rules/test_error_rules.py`; a product whose canon declares 400 then sets
+`MALFORMED_BODY_STATUS = 400` and drops its own edits of the rule test. The pull request
+description carries the same list.
