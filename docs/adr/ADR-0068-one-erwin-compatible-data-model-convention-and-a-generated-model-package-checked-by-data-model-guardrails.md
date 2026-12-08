@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-08
-decision-date:
+decision-date: 2026-12-08
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -231,6 +231,7 @@ physical datatypes; that is future work.
 - Amends ADR-0038 (its naming rule under "Notation": abbreviations and keys follow
   this convention) and ADR-0064 (the package paths count as sync paths, point 6);
   supersedes neither.
-- Grilling with the maintainer on 2026-12-08.
+- Grilling with the maintainer on 2026-12-08; merged as `proposed` in #314 (issue #313)
+  and accepted by the maintainer on 2026-12-08 (#333).
 - The reference material (a synthetic data model kit with an example export) stays
   outside the repository; core writes its rules in its own words.
