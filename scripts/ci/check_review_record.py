@@ -470,18 +470,22 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
         if r.technical:
             problems += technical_problems(where, r, found[k - 1] if k else None, technical, escalated, base, path)
         elif escalation_needed(review) and not escalated:
-            problems.append(escalation_problem(where, review))
+            problems.append(escalation_problem(where, review) if review == r.number else
+                            escalation_problem(where, review).replace(f"round {review} needs", f"review round {review} needs", 1)
+                            + "; technical rounds are not counted (ADR-0071)")
         if narrow[k]:
             if r.lines.get("Scope", "").removeprefix("Scope:").strip() != "narrow":
                 problems.append(f"{where}: a technical round needs 'Scope: narrow' (ADR-0071)" if r.technical else
                                 f"{where}: a round after the third needs 'Scope: narrow' (ADR-0056)")
             for f in findings:
+                kind = "in a technical round" if r.technical else "after round 3"
+                cite = "ADR-0071" if r.technical else "ADR-0056"
                 if f.severity == "P2" and not DEFERRED.match(f.status):
-                    problems.append(f"{where}: {f.ident}: a P2 finding after round 3 must be 'deferred: #<issue>', "
-                                    "not fixed in this pull request (ADR-0056)")
+                    problems.append(f"{where}: {f.ident}: a P2 finding {kind} must be 'deferred: #<issue>', "
+                                    f"not fixed in this pull request ({cite})")
                 elif f.severity == "P3" and not (DEFERRED.match(f.status) or f.status == "open"):
-                    problems.append(f"{where}: {f.ident}: a P3 finding after round 3 must be 'deferred: #<issue>' or open, "
-                                    "not fixed in this pull request (ADR-0056)")
+                    problems.append(f"{where}: {f.ident}: a P3 finding {kind} must be 'deferred: #<issue>' or open, "
+                                    f"not fixed in this pull request ({cite})")
     last = len(found) - 1
     for k, (r, findings) in enumerate(zip(found, parsed)):
         where = f"{path} round {r.number}"
