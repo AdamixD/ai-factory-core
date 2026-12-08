@@ -89,7 +89,8 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
    Fixed-precision decimals are `type: string` with a `pattern` (core ADR-0051, GR-API-001),
    also when the prototype held a number; a resource is identified by its public identifier
    (`<table>_uid`), never by a `_key` column (GR-DATA-013); an optional field is `type: [<type>, "null"]`.
-   Errors use core's `Problem` and `ProblemError`, nested objects are named components, and the
+   Errors use core's `Problem` and `ProblemError` (a body that is not well-formed JSON is 422 unless
+   the canon declares 400), nested objects are named components, and the
    `oauth2` scheme's scopes are the roles (the contract rules). In a product with a backend
    stack (`api` in `.factory/capabilities.json`) every operation written here carries
    `x-planned: <item>`, the roadmap item of P4 that builds it, so this pull request stays green

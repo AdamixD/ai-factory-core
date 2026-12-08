@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     service_name: str = "api"
     environment: Literal["development", "test", "production"] = "development"
     log_level: str = "INFO"
+    # The request body limit in bytes (core T-30): the application answers an oversize body with a
+    # 413 problem; a server or proxy in front may only have a higher limit.
+    max_body_size: int = 10 * 1024 * 1024
 
     db_host: str = "localhost"
     db_port: int = 5432

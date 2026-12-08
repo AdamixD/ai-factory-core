@@ -338,6 +338,9 @@ INVARIANTS: dict[str, Check] = {
 
 After two failed attempts at the same gate, stop and ask the maintainer (core ADR-0050); do not
 try a third variant on your own. Text with a NUL character is already a 422 (`app.core.problems`).
+A body that is not well-formed JSON gets `MALFORMED_BODY_STATUS` (`app.core.problems`): 422, or
+400 when the canon declares 400 for it; change the constant, never `tests/rules/test_error_rules.py`.
+An oversize body is a 413 problem (`problems.BodyLimit`, core T-30).
 
 ## From FastAPI's own skill (FastAPI 0.165.2, `fastapi/.agents/skills/fastapi`, MIT)
 
@@ -349,6 +352,11 @@ conflicts with this stack (SQLModel, Asyncer, FastAPI Cloud) does not apply.
 - Use `Annotated` for parameters and dependencies; no `...` defaults; one HTTP operation per
   function; declare the return type instead of `response_model` when it is the same.
 - No Pydantic `RootModel`: use `Annotated[list[int], Field(min_length=1), Body()]`.
-- Limit request bodies with `max_body_size` on the app, a router or an operation.
+- Limit request bodies in the application (core T-30): the application's limit is
+  `MAX_BODY_SIZE` (`Settings.max_body_size`, 10 MiB by default), enforced by `problems.BodyLimit`
+  in `create_app`; a router or an operation may set its own `max_body_size`. Never pass
+  `max_body_size` to `FastAPI(...)`: its limiter answers in plain text outside the middleware that
+  makes every 413 a problem (GR-ERR-003 fails). A server or proxy in front may only have a higher
+  limit, so the application always answers.
 - Stream with `EventSourceResponse` and `ServerSentEvent` (SSE) or `StreamingResponse`; FastAPI
   emits native OpenTelemetry traces when `FASTAPI_OTEL_AUTO_CONFIGURE=true`.
