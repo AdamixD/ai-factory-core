@@ -14,7 +14,7 @@ writes the new PostgreSQL DDL and `scripts/data_model_package.py` writes the 11 
 erwin Web Portal export and `model.json` (schema fixed here, read by US-30). The previous format
 survives one release as `scripts/data_model_legacy.py` behind the marker line. The policy
 `policies/data-model/POLICY.md` (GR-DATA-001…018), CI `Data model` and `Contract`, the sync
-exemption and the sync step follow. The `fastapi` stack and golden slice rewrite is US-29b
+exemption and the sync step follow. The `fastapi` stack and golden slice rewrite is US-32
 (the golden slice carries the marker meanwhile).
 
 ## Technical Context
@@ -50,7 +50,7 @@ tables, docs and skill rewrites
 | Principle | Status |
 |---|---|
 | I Spec-driven | full path: spec, plan, tasks, analyze, implement on `feat/312-…` |
-| II `docs/` living state | `docs/tech.md`, `docs/structure.md`, `docs/GLOSSARY.md`, `docs/roadmap.md` (US-29, US-29b rows) in this PR; FR-42 stays `accepted` until US-29b merges |
+| II `docs/` living state | `docs/tech.md`, `docs/structure.md`, `docs/GLOSSARY.md`, `docs/roadmap.md` (US-29, US-32 rows) in this PR; FR-42 stays `accepted` until US-32 merges |
 | III Stable IDs | GR-DATA-001…018 new; no ADR/FR/CR numbers allocated by this PR (the coordinator allocates if needed) |
 | IV No fork of Spec Kit | untouched |
 | V One source, two agents | `skills/af-derive-model/`, `policies/data-model/POLICY.md`; generated files by `factory_sync.py` |
@@ -90,7 +90,7 @@ scripts/
 └── tests/
     ├── test_data_model.py           # NEW: format, catalogues, config, one test per GR-DATA MUST
     ├── test_data_model_package.py   # NEW: headers, byte format, ordering, determinism, golden fixture
-    ├── test_data_model_ddl.py       # UPDATED: new DDL; legacy marker cases
+    ├── test_data_model_legacy.py    # RENAMED from test_data_model_ddl.py: the previous format's tests (DDL and mode cases are in test_data_model_package.py)
     ├── test_check_contract.py       # + GR-DATA-013
     ├── test_sync_exemption.py       # + package paths
     └── fixtures/data-model/
@@ -106,7 +106,7 @@ stacks/common/
 ├── managed/ci.yml             # data-model job: both --check steps naming GR-DATA-001…012; Contract step names GR-DATA-013
 ├── managed/data-model.schema.json   # NEW (from contracts/), to .factory/schemas/
 └── template/docs/{tech,structure}.md, template/AGENTS.md   # data model lines
-stacks/fastapi/golden/docs/data-model.md   # + legacy marker naming US-29b
+stacks/fastapi/golden/docs/data-model.md   # + legacy marker naming US-32
 skills/af-derive-model/{SKILL.md,references/data-model-format.md,evals/evals.json}
 .github/workflows/ci.yml       # data-model job: example → DDL + package, PostgreSQL queries for identity/uuid/AK/IF/rules
 docs/{tech.md,structure.md,GLOSSARY.md,roadmap.md}, policies/README.md (no list to change: directories are the list)
@@ -128,7 +128,7 @@ module is a sibling import (the commands run as `python3 scripts/<name>.py`, so 
 4. **Integration** – `check_contract.py` GR-DATA-013, `sync_exemption.py`, the sync step, file
    class, managed list, policy GR-DATA and `factory_sync.py`, `MUST coverage`, the golden marker.
 5. **Docs and skills** – `af-derive-model`, evals' expectations, `docs/`, template docs, roadmap
-   rows (US-29 in progress, US-29b), review axis `data` after the coordinator's yes.
+   rows (US-29 in progress, US-32), review axis `data` after the coordinator's yes.
 6. **Verification** – every check of AGENTS.md "Checks" that the change touches, the template
    smokes (react, fastapi with `golden.py run`), `af-code-review`, `af-pr`.
 
@@ -138,7 +138,7 @@ module is a sibling import (the commands run as `python3 scripts/<name>.py`, so 
   US-30 reads it from `docs/generated/data-model/model.json` and writes `<Model>_logical.svg` /
   `<Model>_physical.svg` next to it in its own files; `data_model_package.py --check` ignores
   `*.svg`. A manual placement for the diagrams is US-30's own input (not in `model.json`).
-- US-29b: the domain → PostgreSQL mapping (data-model.md §2), the audit column names and
+- US-32: the domain → PostgreSQL mapping (data-model.md §2), the audit column names and
   defaults (§4, R3, R12), the user table (`app_user`, `subject_id`-style natural key is the
   product's choice), the legacy marker it removes.
 

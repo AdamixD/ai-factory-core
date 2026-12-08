@@ -28,9 +28,9 @@ choices the plan makes inside them.
 ## R3. Identity and uuid in the DDL
 - Decision: `bigint GENERATED ALWAYS AS IDENTITY` on the single-column Surrogate Key PK of an
   independent table; `uuid DEFAULT gen_random_uuid()` on a Public Identifier; `DEFAULT now()` on
-  audit timestamps; audit user columns have no default (the application writes them, US-29b).
+  audit timestamps; audit user columns have no default (the application writes them, US-32).
 - Rationale: `ALWAYS` keeps keys out of application control; seeding a system user uses
-  `OVERRIDING SYSTEM VALUE` (US-29b). `gen_random_uuid()` is built into PostgreSQL 13+.
+  `OVERRIDING SYSTEM VALUE` (US-32). `gen_random_uuid()` is built into PostgreSQL 13+.
 - Alternatives: `BY DEFAULT` (lets code choose keys); application-generated uuids (two sources).
 
 ## R4. Reading `.factory/factory.yaml` without PyYAML
@@ -75,15 +75,15 @@ choices the plan makes inside them.
 
 ## R9. The golden slice between the two pull requests
 - Decision: `stacks/fastapi/golden/docs/data-model.md` gets `Format: legacy – migrating in
-  #<US-29b>`; its `schema.sql`, migration and app stay unchanged; `golden.py run` and the template
-  smoke stay green. US-29b removes the marker.
+  #<US-32>`; its `schema.sql`, migration and app stay unchanged; `golden.py run` and the template
+  smoke stay green. US-32 removes the marker.
 
 ## R10. Inversion-entry indexes on key prefixes
 - Decision: every relationship gets its `if<n>_<table>` index, also when its columns lead the
   primary key (an identifying relationship), as erwin generates them.
 - Rationale: the package lists the index (parity); the cost is one redundant index per
   identifying relationship. Squawk's index rules do not apply to tables created in the same
-  migration (US-29b verifies).
+  migration (US-32 verifies).
 
 ## R11. Contract check stays line-based
 - Decision: collect mapping keys, `name:` values and `{path variables}` with regular

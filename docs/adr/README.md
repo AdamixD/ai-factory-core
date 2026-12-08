@@ -4,7 +4,7 @@ Format: MADR 4.0, one file per decision, `ADR-NNNN-kebab-title.md`.
 
 - Frontmatter: `status`, `date`, `decision-date`, `deciders`, `supersedes`, `superseded-by`.
 - A new ADR is `proposed`; only the owner changes its status.
-- Numbers are the next free number and are never reused. Decisions are not rewritten – a new ADR supersedes the old one.
+- Numbers are the next free number (`python3 scripts/next_id.py --kind ADR`: `develop` and every open pull request, ADR-0069) and are never reused. Decisions are not rewritten – a new ADR supersedes the old one.
 - CI (`scripts/ci/check_doc_ids.py`) checks that numbers are unique and that this index lists every ADR with its current status.
 
 ## Decisions from the design vault
@@ -107,3 +107,5 @@ move to product repositories.
 | [ADR-0066](ADR-0066-the-release-merge-train-never-updates-develop-and-merges-when-main-adds-nothing-develop-lacks.md) | The release merge train never updates develop and merges when main adds nothing develop lacks | accepted |
 | [ADR-0067](ADR-0067-core-ships-a-gitleaks-allowlist-limited-to-the-file-digests-of-the-sync-manifest.md) | Core ships a gitleaks allowlist limited to the file digests of the sync manifest | accepted |
 | [ADR-0068](ADR-0068-one-erwin-compatible-data-model-convention-and-a-generated-model-package-checked-by-data-model-guardrails.md) | One erwin-compatible data model convention and a generated model package, checked by data-model guardrails | accepted |
+| [ADR-0069](ADR-0069-the-router-names-pending-decisions-without-a-gate-and-new-ids-come-from-open-pull-requests-too.md) | The router names pending decisions without a gate, and new IDs come from open pull requests too | accepted |
+| [ADR-0070](ADR-0070-the-merge-train-has-no-check-override-and-an-older-products-first-sync-has-no-supported-path.md) | The merge train has no check override, and an older product's first sync has no supported path | accepted |

@@ -267,6 +267,19 @@ class SurrogateKeys(ContractCase):
         self.assertIn("serviceOrderKey is the surrogate key column service_order_key", result.stdout)
         self.assertNotIn("workspace_keyword", result.stdout)
 
+    def test_gr_data_013_camel_case_equals_the_data_models(self) -> None:
+        """GR-DATA-013 (here) and GR-DATA-010 (scripts/data_model.py) must name a column alike."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("data_model_for_contract", CHECK.parents[1] / "data_model.py")
+        data_model = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = data_model  # dataclasses resolve annotations through sys.modules
+        spec.loader.exec_module(data_model)
+        spec = importlib.util.spec_from_file_location("check_contract_module", CHECK)
+        contract = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(contract)
+        for name in ("depot_key", "service_order_key", "lead_technician_app_user_key", "x", "a_b_c_1_key"):
+            self.assertEqual(contract.camel(name), data_model.camel(name), name)
+
     def test_gr_data_013_without_model_json_is_skipped(self) -> None:
         self.write("contracts/openapi.yaml", KEYED.replace("depotUid:", "depotKey:"))
         self.assertEqual(self.run_check().returncode, 0)

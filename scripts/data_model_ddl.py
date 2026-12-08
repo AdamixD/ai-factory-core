@@ -42,7 +42,7 @@ def quote(text: str) -> str:
     return "'" + text.replace("'", "''") + "'"
 
 
-def check_sql(model: dm.Model, table: dm.Table, col: dm.Column) -> list[str]:
+def check_sql(model: dm.Model, col: dm.Column) -> list[str]:
     """SQL conditions of one column: its Constraint items and its validation rule."""
     out: list[str] = []
     for item in col.constraints:
@@ -103,7 +103,7 @@ def generate(model: dm.Model, source: str) -> str:
         lines += [f"    CONSTRAINT {i.physical} PRIMARY KEY ({', '.join(i.columns)})" for i in indexes if i.type == "PK"]
         lines += [f"    CONSTRAINT {i.physical} UNIQUE ({', '.join(i.columns)})" for i in indexes if i.type.startswith("AK")]
         for c in t.columns:
-            conditions = check_sql(model, t, c)
+            conditions = check_sql(model, c)
             if conditions:
                 lines.append(f"    CONSTRAINT ck_{t.physical}_{c.physical} CHECK ({' AND '.join(conditions)})")
         out.append(f"CREATE TABLE {t.physical} (")
@@ -138,7 +138,7 @@ def fail(messages: list[str]) -> int:
     return 1
 
 
-def legacy(text: str, args: argparse.Namespace, out: Path) -> tuple[str | None, int]:
+def legacy(text: str, args: argparse.Namespace) -> tuple[str | None, int]:
     """The previous format behind the marker (FR-42): the legacy generator, with a warning."""
     import data_model_legacy as old  # noqa: PLC0415
 
@@ -177,17 +177,15 @@ def main(argv: list[str] | None = None) -> int:
     if kind == "legacy":
         if any(g and g[0] == dm.TABLE_HEADER for _, body in dm.sections_of(text) for g in dm.tables_in(body)):
             return fail([f"{model_path}: the legacy marker is only for a model in the previous format; remove it"])
-        ddl, code = legacy(text, args, out)
+        ddl, code = legacy(text, args)
         if code:
             return code
-        tables = None
     else:
         model, findings = dm.build(text, Path(args.config), Path("."))
         report(findings)
         if dm.errors(findings):
             return 1
-        tables = model.tables
-        ddl = generate(model, args.model) if tables else None
+        ddl = generate(model, args.model) if model.tables else None
     if ddl is None:
         if out.exists():
             return fail([f"{model_path} stores nothing; remove {out}"])

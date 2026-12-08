@@ -69,6 +69,8 @@ ai-factory-core/
 │   ├── squash_body.py       squash commit body from the pull request description (FR-30)
 │   ├── factory_status.py    repository state for the router and the dashboard (FR-22, ADR-0033);
 │   │                        managed into products
+│   ├── next_id.py           next free ADR / FR / NFR / CR / E / US / T ID across develop and open pull
+│   │                        requests (ADR-0069); managed into products
 │   ├── factory_dashboard.py the dashboard contract `dashboard.json` (FR-33, FR-34, ADR-0062): the repository
 │   │                        state, plan, registers, specs, history, GitHub, collisions and graph; without
 │   │                        --json/--output `factory dashboard`, the local server (spec 235)
@@ -126,6 +128,8 @@ ai-factory-core/
 │   │   │                    `.factory/schemas/` in products
 │   │   ├── managed/upstreams.schema.json  format of `contracts/upstreams.yaml` (ADR-0049,
 │   │   │                    GR-AUTH-002), `.factory/schemas/` in products
+│   │   ├── managed/data-model.schema.json  format of `docs/generated/data-model/model.json`
+│   │   │                    (FR-42, ADR-0068), `.factory/schemas/` in products
 │   │   └── managed/review.yml product review workflow (review record, review comment;
 │   │                        ADR-0061 rule 6)
 │   ├── fastapi/             stack `fastapi` (ADR-0048, spec 195): stack.yaml (`directory: api`,
@@ -135,9 +139,10 @@ ai-factory-core/
 │   │   │                    contract gates; nightly audit), `compose.yaml` (`api/compose.yaml`,
 │   │   │                    PostgreSQL 16 by digest, ADR-0055, and the local OIDC issuer `idp`)
 │   │   │                    and `api/` – the core-owned OIDC module (spec 303, ADR-0045):
-│   │   │                    app/core/{auth,oidc}.py, scripts/dev_token.py, its tests and rule tests
+│   │   │                    app/core/{auth,oidc}.py, scripts/dev_token.py, its tests and rule tests,
+│   │   │                    scripts/check_licenses.py and tests/test_check_licenses.py (spec 330)
 │   │   ├── template/        backend copied to `api/` (uv project with its lock file): app/core,
-│   │   │                    scripts (gates, schema comparison, baseline migration, licences),
+│   │   │                    scripts (gates, schema comparison, baseline migration), `licence-exceptions.toml`,
 │   │   │                    tests/rules (MUST checks by ID), tests/contract (gate 3), the
 │   │   │                    invariant registry app/invariants.py with its runner
 │   │   │                    tests/vectors.py and tests/test_invariants.py (FR-29, spec 196)

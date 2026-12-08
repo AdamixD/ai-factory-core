@@ -107,6 +107,11 @@ applies as written.
    - **Change requests** (`docs/requirements/changes.md`): an item that no
      longer applies becomes `dropped` with the reason and the `CR-NNN`; new FR get
      items; IDs are never reused.
+   - **New IDs**: take each new `E<n>`, `US-<nn>` or `T-<nn>` from
+     `python3 scripts/next_id.py --kind E` (`US`, `T`) after `git fetch`: one above
+     the highest on `develop`, in the working tree and in every open pull request
+     (core ADR-0069); with parallel sessions, IDs for branches not pushed yet come
+     from whoever coordinates them.
    Done when `python3 scripts/ci/check_roadmap.py` prints `[ok] Roadmap` and
    `python3 scripts/ci/check_doc_ids.py` passes.
 4. **Propose issues** in one proposal: the current epic's issue when it has none,

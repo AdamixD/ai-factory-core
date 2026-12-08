@@ -14,6 +14,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -39,6 +40,56 @@ ddl = load("data_model_ddl")
 FIXTURE = Path("scripts/tests/fixtures/data-model/service-order")
 EXPECTED = FIXTURE / "expected"
 HEADERS = ROOT / "scripts/tests/fixtures/data-model/export-headers.txt"
+
+
+SCHEMA = ROOT / "stacks/common/managed/data-model.schema.json"
+
+
+def schema_errors(value, schema: dict, root: dict, where: str = "$") -> list[str]:
+    """The JSON Schema keywords `data-model.schema.json` uses, checked with the standard library."""
+    if "$ref" in schema:
+        name = schema["$ref"].rsplit("/", 1)[-1]
+        return schema_errors(value, root["$defs"][name], root, where)
+    if "oneOf" in schema:
+        if sum(not schema_errors(value, option, root, where) for option in schema["oneOf"]) != 1:
+            return [f"{where}: not exactly one of oneOf"]
+        return []
+    errors: list[str] = []
+    kinds = {"object": dict, "array": list, "string": str, "boolean": bool, "null": type(None)}
+    if "type" in schema:
+        types = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+        ok = any((t == "integer" and isinstance(value, int) and not isinstance(value, bool))
+                 or (t != "integer" and isinstance(value, kinds[t]) and not (t != "boolean" and isinstance(value, bool)))
+                 for t in types)
+        if not ok:
+            return [f"{where}: {value!r} is not {types}"]
+    if "const" in schema and value != schema["const"]:
+        errors.append(f"{where}: not {schema['const']!r}")
+    if "enum" in schema and value not in schema["enum"]:
+        errors.append(f"{where}: {value!r} not in enum")
+    if isinstance(value, str):
+        if "pattern" in schema and not re.search(schema["pattern"], value):
+            errors.append(f"{where}: {value!r} does not match {schema['pattern']}")
+        if len(value) < schema.get("minLength", 0) or len(value) > schema.get("maxLength", 10**9):
+            errors.append(f"{where}: length of {value!r}")
+    if isinstance(value, int) and not isinstance(value, bool) and value < schema.get("minimum", -10**18):
+        errors.append(f"{where}: {value} below minimum")
+    if isinstance(value, dict):
+        errors += [f"{where}: missing {key}" for key in schema.get("required", []) if key not in value]
+        props = schema.get("properties", {})
+        for key, item in value.items():
+            if key in props:
+                errors += schema_errors(item, props[key], root, f"{where}.{key}")
+            elif schema.get("additionalProperties") is False:
+                errors.append(f"{where}: unexpected {key}")
+    if isinstance(value, list):
+        if len(value) < schema.get("minItems", 0):
+            errors.append(f"{where}: fewer than {schema['minItems']} items")
+        if schema.get("uniqueItems") and len({json.dumps(v, sort_keys=True) for v in value}) != len(value):
+            errors.append(f"{where}: items not unique")
+        for i, item in enumerate(value):
+            errors += schema_errors(item, schema.get("items", {}), root, f"{where}[{i}]")
+    return errors
 
 
 def run(main, *args: str) -> tuple[int, str]:
@@ -118,6 +169,16 @@ class Golden(InRoot):
         self.assertEqual(model["format"], 1)
         self.assertIn("service_order_key", model["surrogate_key_columns"])
         self.assertEqual([t["kind"] for t in model["tables"]].count("subtype"), 2)
+
+    def test_model_json_follows_the_managed_schema(self) -> None:
+        """model.json, read by the diagrams (US-30) and CI Contract, follows data-model.schema.json (FR-007)."""
+        schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+        for path in (EXPECTED / "data-model" / "model.json", self.generate() / "model.json"):
+            model = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(schema_errors(model, schema, schema), [], path)
+        model["tables"][0]["kind"] = "fact"
+        del model["relationships"][0]["audit"]
+        self.assertEqual(len(schema_errors(model, schema, schema)), 2)
 
     def test_gr_data_012_generated_files_are_current(self) -> None:
         out = self.generate()

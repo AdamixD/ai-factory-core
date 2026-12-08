@@ -13,7 +13,7 @@ header and byte-format tests against the reference export).
 
 ## Phase 1: Setup
 
-- [x] T001 Move today's `scripts/data_model_ddl.py` logic unchanged into `scripts/data_model_legacy.py` (functions `parse`, `generate`, constants; docstring: one-release legacy mode, ADR-0068 point 11) and keep `scripts/tests/test_data_model_ddl.py` green against it
+- [x] T001 Move today's `scripts/data_model_ddl.py` logic unchanged into `scripts/data_model_legacy.py` (functions `parse`, `generate`, constants; docstring: one-release legacy mode, ADR-0068 point 11) and keep its tests green against it (`scripts/tests/test_data_model_ddl.py` renamed to `scripts/tests/test_data_model_legacy.py`)
 - [x] T002 [P] Copy the 11 header lines of the reference export into `scripts/tests/fixtures/data-model/export-headers.txt` (`<Part>: <header>`, nothing else from the kit)
 - [x] T003 [P] Copy `specs/312-data-model-package/contracts/data-model.schema.json` to `stacks/common/managed/data-model.schema.json`
 
@@ -41,7 +41,7 @@ header and byte-format tests against the reference export).
 - [x] T013 [US1] `scripts/data_model_package.py`: CLI per contracts/cli.md; CSV writers per contracts/package-format.md; `model.json`; `--check` (missing/changed/extra `*.csv` and `model.json`, *.svg ignored) and the schema.sql datatype comparison (GR-DATA-012)
 - [x] T014 [US1] `scripts/tests/fixtures/data-model/service-order/`: `data-model.md` (every kind, a subtype group, exposed tables, every domain, list and range rules; core's own names and definitions), `factory.yaml` with fictitious values, `expected/` (generated, then read line by line)
 - [x] T015 [P] [US1] `scripts/tests/test_data_model_package.py`: headers equal `export-headers.txt`, byte format (no BOM, LF, no final newline, minimal quoting), row orders, determinism, golden comparison, a model name with `/` or `:` fails, `test_gr_data_012_…` (edited file, extra CSV, datatype mismatch with schema.sql)
-- [x] T016 [P] [US1] `scripts/tests/test_data_model_ddl.py`: new DDL cases (identity, defaults, AK/IF, rule checks, 63-byte names) and the legacy cases (marker → old output + warning; no marker → error; marker on the convention → error)
+- [x] T016 [P] [US1] `scripts/tests/test_data_model_package.py` (classes `Ddl`, `Modes`): new DDL cases (identity, defaults, AK/IF, rule checks, 63-byte names) and the legacy cases (marker → old output + warning; no marker → error; marker on the convention → error)
 - [x] T017 [US1] `skills/af-derive-model/references/data-model-format.md`: the convention, the catalogue and abbreviation tables, the rental-desk example rewritten (master, transaction with a dependent table, event, `app_user`, exposed tables, rules), computed values with `Domain`, the package section, the legacy marker
 - [x] T018 [US1] `.github/workflows/ci.yml` job `data-model`: the example → DDL and package; PostgreSQL 16 queries (tables incl. `app_user`, comments, identity, uuid default, AK and IF indexes, a rule check rejects a value, audit columns); step names citing GR-DATA IDs
 
@@ -53,7 +53,7 @@ header and byte-format tests against the reference export).
 ## Phase 6: User Story 4 – configuration and legacy mode (P2)
 
 - [x] T021 [US4] `scripts/tests/test_data_model_package.py`: no `data-model:` block → neutral defaults in Model Details, Schemas, Tables, audit names; every key set → its value in its file; bad `created-on`; product catalogue that changes a core PostgreSQL type fails with GR-DATA-004; product abbreviation collisions fail
-- [x] T022 [US4] `stacks/fastapi/golden/docs/data-model.md`: the legacy marker naming US-29b's issue (#336); `golden.py run` / template smoke unchanged
+- [x] T022 [US4] `stacks/fastapi/golden/docs/data-model.md`: the legacy marker naming US-32's issue (#336); `golden.py run` / template smoke unchanged
 
 ## Phase 7: Integration
 
@@ -67,14 +67,15 @@ header and byte-format tests against the reference export).
 
 - [x] T028 [P] `skills/af-derive-model/SKILL.md` (steps, handoff checklist, GR-DATA citations, the package) and `skills/af-derive-model/evals/evals.json` expectations for the convention
 - [x] T029 [P] `docs/tech.md`, `docs/structure.md`, `docs/GLOSSARY.md` (domain, validation rule, table kind, public identifier, model package), `stacks/common/template/docs/{tech,structure}.md`, `stacks/common/template/AGENTS.md`
-- [ ] T030 `docs/roadmap.md`: US-29 `in-progress` with the split, the US-29b row (after the issue exists); review axis `data` after the coordinator's yes (`skills/af-code-review/references/axis-data.md`)
+- [x] T030 `docs/roadmap.md`: US-29 `in-progress` with the split, the US-32 row (after the issue exists); review axis `data` after the coordinator's yes (`skills/af-code-review/references/axis-data.md`)
+- [x] T032 Rewrite the eval fixtures in the convention (maintainer, D2): `skills/af-roadmap/evals/fixture/fixture.py` (`formula_data_model`, the p4 state also writes the package), `skills/af-code-review/evals/fixture.py` and `evals.json` (data defects M1/M2); the two `af-fastapi` fixtures move to US-32
 - [ ] T031 Check SC-003: `factory init` a product, put the rental-desk example in it, and pass both `--check` commands without a `data-model:` block; prepare the squash title `feat!: #312 …` with a `BREAKING CHANGE:` footer naming the new DDL (research R8); run AGENTS.md "Checks" that apply (unit tests, generator tests, sync `--check`, MUST coverage, doc IDs, sources, spec artefacts, commits), the react and fastapi template smokes with `golden.py run`; remove scratch output
 
 ## Dependencies
 
 Setup → Foundational → US2 (checks) → US1 (outputs need the checks' findings) → US3 → US4 →
 Integration → Docs. T014's expected files come from T012/T013 and are then read line by line.
-T022 and the US-29b roadmap row wait for the sub-issue number.
+T022 and the US-32 roadmap row wait for the sub-issue number.
 
 ## Parallel examples
 

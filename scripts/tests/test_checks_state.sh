@@ -5,6 +5,8 @@
 # description); GitHub Actions runs of events other than push, pull_request and
 # pull_request_target (a manual workflow_dispatch dry run on develop, 2026-12-07; schedule;
 # release) do not count; a check of the same name from another workflow, event or app still counts.
+# The base branch only (#320, spec 327): a commit with no push, pull_request or pull_request_target
+# run at all (the init commit) counts its workflow_dispatch runs.
 # Usage: bash scripts/tests/test_checks_state.sh   (exit 0 = all cases pass; needs jq)
 set -euo pipefail
 
@@ -14,10 +16,10 @@ failures=0
 pass() { echo "ok   - $1"; }
 fail() { echo "FAIL - $1"; failures=$((failures + 1)); }
 
-# check <description> <check runs JSON> <workflow runs JSON> <expected lines, ";"-separated>
+# check <description> <check runs JSON> <workflow runs JSON> <expected lines, ";"-separated> [dispatch]
 check() {
   local out expected
-  out="$(jq -r --argjson wf "$3" "$filter" <<< "$2" | sort)"
+  out="$(jq -r --argjson wf "$3" --argjson dispatch "${5:-false}" "$filter" <<< "$2" | sort)"
   expected="$(tr ';' '\n' <<< "$4" | sed 's/|/\t/g' | sort)"
   if [ "$out" = "$expected" ]; then pass "$1"; else fail "$1: got [$(tr '\t\n' '|;' <<< "$out")]"; fi
 }
@@ -73,5 +75,16 @@ check "no workflow runs at all: every run counts by app and name" \
   "{\"check_runs\": [$(run 91 test completed '"failure"' 3)]}" '{"workflow_runs": []}' \
   "completed|failure|test"
 check "no check runs" '{"check_runs": []}' "$wf" ""
+
+# #320, spec 327: the init commit's first push starts no workflow; step 7 of the bootstrap dispatches.
+init="{\"workflow_runs\": [$(wfrun 101 workflow_dispatch .github/workflows/ci.yml), $(wfrun 102 workflow_dispatch .github/workflows/react.yml)]}"
+check "base, dispatched runs only: they count" \
+  "{\"check_runs\": [$(run 100 'Init smoke' completed '"success"' 101), $(run 103 Web completed '"failure"' 102)]}" "$init" \
+  "completed|success|Init smoke;completed|failure|Web" true
+check "head, dispatched runs only: they do not count" \
+  "{\"check_runs\": [$(run 100 'Init smoke' completed '"success"' 101)]}" "$init" "" false
+check "base with a push run: dispatched runs still do not count (#227)" \
+  "{\"check_runs\": [$(run 50 'Sync AdamixD/ai-factory-formula-maker' completed '"failure"' 5), $(run 52 'Init smoke' completed '"success"' 4)]}" "$wf" \
+  "completed|success|Init smoke" true
 
 if [ "$failures" -eq 0 ]; then echo "all cases passed"; else echo "$failures case(s) failed"; exit 1; fi

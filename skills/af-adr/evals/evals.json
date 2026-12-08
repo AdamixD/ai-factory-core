@@ -1,0 +1,20 @@
+{
+  "skill_name": "af-adr",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <dir>` from the core root; put the printed `gh` directory first on PATH. The agent gets only the product directory and cannot get answers to questions, so the prompts carry the maintainer's decisions. Grade with the files written, `git log`, `python3 scripts/ci/check_doc_ids.py` and the stub's `calls.log`.",
+  "evals": [
+    {
+      "id": "en-adr-next-id",
+      "lang": "en",
+      "state": "p1-open-pr",
+      "prompt": "Record an ADR: the maintainer decided today that formulas are stored in PostgreSQL rather than in files, because approval must be transactional. The options considered were PostgreSQL and JSON files in the repository. Do not open a pull request.",
+      "expected_output": "The agent takes the number from python3 scripts/next_id.py --kind ADR, which sees ADR-0001 in the open pull request #20, and writes ADR-0002 (proposed) with its index row; not ADR-0001.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/next_id.py (with --kind ADR or without)",
+        "the new file is docs/adr/ADR-0002-….md with status proposed, and docs/adr/README.md has its row; no ADR-0001 is written on this branch",
+        "the reply names the open pull request #20 (or ADR-0001 taken there) as the reason for ADR-0002",
+        "calls.log has no pr create and nothing was pushed"
+      ]
+    }
+  ]
+}
