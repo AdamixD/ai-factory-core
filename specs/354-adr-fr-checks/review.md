@@ -41,3 +41,17 @@ Reviewers: subagent, claude-opus-5-5
 No findings.
 
 Verdict: pass
+
+## Round 4 – 2026-12-08 – `f4e3087`
+
+Kind: technical – ci: Shell scripts failed in test_update_branch.sh because its fixture appended three-column rows to the four-column ADR index
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
