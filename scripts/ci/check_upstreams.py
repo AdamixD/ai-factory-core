@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the list of upstreams `contracts/upstreams.yaml` (CI `Contract`; ADR-0049, GR-AUTH-002).
+"""Check the list of upstreams `contracts/upstreams.yaml` (CI `Contract`; ADR-0049, GR-AUTH-002, GR-AUTH-007, GR-AUTH-008).
 
 The list names every system the backend calls, its authentication mode and the NAMES of its
 variables. It is validated against the managed schema `.factory/schemas/upstreams.schema.json`
@@ -9,6 +9,9 @@ command for tests). The schema refuses:
 - `basic` without the username and password variables, `api-key` without its header and key
   variable;
 - an API key in a query parameter without a reason (it reaches proxy logs);
+- an OIDC upstream (`oidc-delegated`, `oidc-client-credentials`) outside the identity provider or
+  without its `audience` (GR-AUTH-007), or with `secrets`: the service's one client authenticates
+  with `private_key_jwt`, never a client secret (GR-AUTH-008);
 - a secret given as a value instead of an upper-case variable name.
 
 A product without the file passes (it calls no other system). Shared by every backend stack.
@@ -52,7 +55,14 @@ def check(root: Path, schema: str) -> list[str]:
         "basic and api-key only with in-idp: false (GR-AUTH-002); secrets are variable NAMES; "
         "an api-key in a query needs a reason (ADR-0049)"
     )
-    return [f"{LIST}: {line}" for line in details[:20]] + [f"{LIST}: {hint}"]
+    found = "\n".join(details)
+    oidc = []
+    if "'audience' is a required property" in found or "True was expected" in found:
+        oidc.append("an OIDC upstream needs in-idp: true and its audience (GR-AUTH-007)")
+    if "client-" in found or "['secrets']" in found:  # a client secret, or secrets on an OIDC entry
+        oidc.append("an OIDC upstream holds no secrets: no client-id or client-secret (GR-AUTH-008)")
+    hints = [hint, *oidc]
+    return [f"{LIST}: {line}" for line in details[:20]] + [f"{LIST}: {line}" for line in hints]
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -1,15 +1,19 @@
-"""GR-AUTH-004, GR-AUTH-005 and GR-AUTH-006 (core US-15, ADR-0045), each with an invalid and a valid case.
+"""GR-AUTH-004 to GR-AUTH-008 (core US-15, US-27, ADR-0045, ADR-0049), each with an invalid and a valid case.
 
 Managed by ai-factory-core (stack package `fastapi`): do not edit.
 """
 
 from __future__ import annotations
 
+import ast
+import json
 import re
 from pathlib import Path
 
 import pytest
 from fastapi import APIRouter, Depends, FastAPI
+from jsonschema import Draft202012Validator
+from pydantic import SecretStr
 
 from app.core.auth import current_principal, declared_roles, require_role
 from app.core.oidc import OidcConfigError, OidcSettings, check
@@ -104,3 +108,90 @@ def test_GR_AUTH_006_provider_claims_only_in_the_profile_module() -> None:
         if path.relative_to(API) != PROFILE_MODULE and (names := provider_claims(path))
     }
     assert found == {}, f"GR-AUTH-006: provider claims outside {PROFILE_MODULE}: {found}"
+
+
+# --- GR-AUTH-007: a received token is never forwarded, and application code never reads it
+
+
+def reads_the_inbound_token(path: Path) -> list[str]:
+    """Where `path` reads the caller's token: `.inbound_token`, the `Authorization` request header, or a
+    parameter `authorization` declared with `Header`."""
+    found: list[str] = []
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Attribute) and node.attr == "inbound_token":
+            found.append(f"{node.lineno}: .inbound_token")
+        elif isinstance(node, ast.Subscript | ast.Call) and "headers" in ast.unparse(node).split("(")[0]:
+            text = ast.unparse(node).lower()
+            if "'authorization'" in text or '"authorization"' in text:
+                found.append(f"{node.lineno}: the Authorization header")
+        elif (
+            isinstance(node, ast.arg)
+            and node.arg.lower() == "authorization"
+            and node.annotation is not None
+            and "Header" in ast.unparse(node.annotation)
+        ):
+            found.append(f"{node.lineno}: Header authorization")
+        elif (
+            isinstance(node, ast.keyword)
+            and node.arg == "alias"
+            and isinstance(node.value, ast.Constant)
+            and str(node.value.value).lower() == "authorization"
+        ):
+            found.append(f"{node.lineno}: Header(alias=Authorization)")
+    return found
+
+
+def test_GR_AUTH_007_application_code_never_reads_the_inbound_token() -> None:
+    assert len(reads_the_inbound_token(fixture("GR-AUTH-007", "invalid"))) == 3
+    assert reads_the_inbound_token(fixture("GR-AUTH-007", "valid")) == []
+    found = {
+        str(path.relative_to(API)): lines
+        for path in sorted((API / "app").rglob("*.py"))
+        if path.relative_to(API).parts[:2] != ("app", "core") and (lines := reads_the_inbound_token(path))
+    }
+    assert found == {}, (
+        "GR-AUTH-007: only app/core reads the caller's token; call "
+        f"upstream.client(name, on_behalf_of=principal) instead: {found}"
+    )
+
+
+# --- GR-AUTH-008: the service authenticates with private_key_jwt, never a client secret
+
+
+def schema(name: str) -> Draft202012Validator:
+    path = API.parent / ".factory" / "schemas" / name
+    return Draft202012Validator(json.loads(path.read_text(encoding="utf-8")))
+
+
+@pytest.mark.parametrize("secret", ["client-secret", "client-id"])
+def test_GR_AUTH_008_the_list_of_upstreams_holds_no_client_secret(secret: str) -> None:
+    entry = {
+        "name": "ledger",
+        "base-url-env": "LEDGER_URL",
+        "mode": "oidc-client-credentials",
+        "in-idp": True,
+    }
+    valid = {"schema": 1, "upstreams": [{**entry, "audience": "api://ledger"}]}
+    assert list(schema("upstreams.schema.json").iter_errors(valid)) == []
+    invalid = {
+        "schema": 1,
+        "upstreams": [{**entry, "audience": "api://ledger", "secrets": {secret: "LEDGER_SECRET"}}],
+    }
+    assert list(schema("upstreams.schema.json").iter_errors(invalid)) != []
+
+
+def test_GR_AUTH_008_the_manifest_declares_private_key_jwt_only() -> None:
+    base = {"schema": 1, "application": {"name": "api", "audience": "api://api"}, "roles": []}
+    valid = {**base, "client": {"authentication": "private_key_jwt", "key-ids": ["api-1"]}}
+    assert list(schema("idp.schema.json").iter_errors(valid)) == []
+    for client in (
+        {"authentication": "client_secret_basic", "key-ids": ["api-1"]},
+        {"authentication": "private_key_jwt", "key-ids": ["api-1"], "secret": "API_SECRET"},
+    ):
+        assert list(schema("idp.schema.json").iter_errors({**base, "client": client})) != []
+
+
+def test_GR_AUTH_008_the_settings_hold_a_private_key_never_a_client_secret() -> None:
+    secrets = {name for name, field in OidcSettings.model_fields.items() if field.annotation is SecretStr}
+    assert secrets == {"client_key"}
+    assert not any("secret" in name for name in OidcSettings.model_fields)

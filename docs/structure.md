@@ -37,6 +37,8 @@ ai-factory-core/
 │   ├── workflows/product-sync.yml  Product sync (ADR-0021, spec 266): on a published core Release
 │   │                        (or on demand, a dry run by default) `factory sync --pr` in every listed
 │   │                        product with the sync App (`docs/runbooks/sync-app.md`)
+│   ├── workflows/oidc-interop.yml  OIDC interop (spec 304): the fastapi matrix test of a fresh product
+│   │                        against Keycloak by digest, a realm written at run time
 │   ├── sync-products.json   the products a core release is synced into (`scripts/ci/sync_products.py`)
 │   ├── pull_request_template.md  record sections of a lean change (ADR-0019)
 │   ├── PULL_REQUEST_TEMPLATE/release.md  release pull request develop → main, rendered by
@@ -131,7 +133,9 @@ ai-factory-core/
 │   │   ├── managed/invariant-vectors.schema.json  format of the invariant vectors (FR-29),
 │   │   │                    `.factory/schemas/` in products
 │   │   ├── managed/upstreams.schema.json  format of `contracts/upstreams.yaml` (ADR-0049,
-│   │   │                    GR-AUTH-002), `.factory/schemas/` in products
+│   │   │                    GR-AUTH-002, GR-AUTH-008), `.factory/schemas/` in products
+│   │   ├── managed/idp.schema.json  format of the IdP manifest `contracts/idp.yaml` (ADR-0045,
+│   │   │                    spec 304), `.factory/schemas/` in products
 │   │   ├── managed/data-model.schema.json  format of `docs/generated/data-model/model.json`
 │   │   │                    (FR-42, ADR-0068), `.factory/schemas/` in products
 │   │   └── managed/review.yml product review workflow (review record, review comment;
@@ -144,6 +148,11 @@ ai-factory-core/
 │   │   │                    PostgreSQL 16 by digest, ADR-0055, and the local OIDC issuer `idp`)
 │   │   │                    and `api/` – the core-owned OIDC module (spec 303, ADR-0045):
 │   │   │                    app/core/{auth,oidc}.py, scripts/dev_token.py, its tests and rule tests,
+│   │   │                    the OIDC client app/core/oidc_client.py and the upstream factory
+│   │   │                    app/core/upstream.py with their tests, the IdP manifest test and the
+│   │   │                    opt-in matrix test tests/test_oidc_matrix.py (spec 304), and
+│   │   │                    docs/runbooks/idp-compatibility-matrix.md (the product's runbook of
+│   │   │                    that matrix, at the product root),
 │   │   │                    scripts/check_licenses.py and tests/test_check_licenses.py (spec 330),
 │   │   │                    app/core/audit.py and tests/test_audit.py (the audit columns from
 │   │   │                    the caller, US-32, ADR-0068), the contract gates scripts/gates.py,
@@ -156,9 +165,10 @@ ai-factory-core/
 │   │   │                    tests/rules (MUST checks by ID), the
 │   │   │                    invariant registry app/invariants.py with its runner
 │   │   │                    tests/vectors.py and tests/test_invariants.py (FR-29, spec 196)
-│   │   └── golden/          core only: the golden slice in the data model convention (model,
-│   │                        package, contract, code) and its mutations (`golden.py`), run by
-│   │                        CI `Template smoke (fastapi)` (ADR-0050, ADR-0068)
+│   │   ├── golden/          core only: the golden slice in the data model convention (model,
+│   │   │                    package, contract, code) and its mutations (`golden.py`), run by
+│   │   │                    CI `Template smoke (fastapi)` (ADR-0050, ADR-0068)
+│   │   └── interop/         core only: keycloak.py, the realm of the OIDC interop job (spec 304)
 │   └── react/               stack `react` (ADR-0024): stack.yaml (`directory: web`, `provides: [ui]`,
 │       ├── sections/        `file-classes`, `managed`, `smoke`); tech.md and structure.md
 │       │                    appended to the product's docs/

@@ -29,6 +29,18 @@ managed:
   - {from: stacks/fastapi/managed/api/tests/rules/test_oidc_rules.py, to: api/tests/rules/test_oidc_rules.py}
   - {from: stacks/fastapi/managed/api/tests/rules/fixtures/GR-AUTH-006/invalid.py, to: api/tests/rules/fixtures/GR-AUTH-006/invalid.py}
   - {from: stacks/fastapi/managed/api/tests/rules/fixtures/GR-AUTH-006/valid.py, to: api/tests/rules/fixtures/GR-AUTH-006/valid.py}
+  - {from: stacks/fastapi/managed/api/tests/rules/fixtures/GR-AUTH-007/invalid.py, to: api/tests/rules/fixtures/GR-AUTH-007/invalid.py}
+  - {from: stacks/fastapi/managed/api/tests/rules/fixtures/GR-AUTH-007/valid.py, to: api/tests/rules/fixtures/GR-AUTH-007/valid.py}
+  # Service-to-service authentication (core US-27, ADR-0045, ADR-0049): the OIDC client and the upstream
+  # factory are core-owned. upstream.py and its test adopt the v0.2.x and v0.3.0-development template
+  # files, so a product made before them takes them over; one changed by hand is a sync conflict.
+  - {from: stacks/fastapi/managed/api/app/core/oidc_client.py, to: api/app/core/oidc_client.py}
+  - {from: stacks/fastapi/managed/api/app/core/upstream.py, to: api/app/core/upstream.py, adopts: [7a31bfe9eecc57166154905f79f79a4d7cc249b61696b27df67acfd1004c80de, 26045ec321e7ac99d4f63202aca2868da79044c626dcbd4a1e9b623d66de2eaf]}
+  - {from: stacks/fastapi/managed/api/tests/test_upstream.py, to: api/tests/test_upstream.py, adopts: [100a66920a79e36b75bdb74f4ed6a1c673067fb1e58db4ca29b277211e15b254, 94a730600d9929ba8a2423b32c8f8f9de88693b65a3d7ba2265cf7618e8c5ec7]}
+  - {from: stacks/fastapi/managed/api/tests/test_oidc_client.py, to: api/tests/test_oidc_client.py}
+  - {from: stacks/fastapi/managed/api/tests/test_idp_manifest.py, to: api/tests/test_idp_manifest.py}
+  - {from: stacks/fastapi/managed/api/tests/test_oidc_matrix.py, to: api/tests/test_oidc_matrix.py}
+  - {from: stacks/fastapi/managed/docs/runbooks/idp-compatibility-matrix.md, to: docs/runbooks/idp-compatibility-matrix.md}
   # The audit columns of the data model convention (core US-32, ADR-0068): core-owned, refreshed by
   # product sync; the product's prefix and user table stay in its own app/core/db.py.
   - {from: stacks/fastapi/managed/api/app/core/audit.py, to: api/app/core/audit.py}
@@ -63,7 +75,7 @@ backend-contract:
   vectors: {file: template/tests/vectors.py, step: uv run pytest}
   schema-comparison: {file: managed/api/scripts/schema_compare.py, step: uv run python -m scripts.db_checks}
   log-format: {file: template/tests/rules/test_logging_rules.py, step: uv run pytest}
-  upstream-factory: {file: template/app/core/upstream.py, step: uv run pytest}
+  upstream-factory: {file: managed/api/app/core/upstream.py, step: uv run pytest}
   auth-extension-point: {file: managed/api/app/core/auth.py, step: uv run pytest}
   compose-db: {file: managed/compose.yaml, step: docker compose -f compose.yaml up -d --wait db idp}
   api-paths: {file: template/app/main.py, step: uv run pytest}   # dev-port 8000; /v1 and /health (tests/test_app.py)
