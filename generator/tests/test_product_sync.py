@@ -685,6 +685,36 @@ class PullRequest(ProductCase):
         self.assertEqual(code, 1, out)
         self.assertIn(f"`{CI}`", self.prs()[0]["body"].split("Conflicts", 1)[1])
 
+    def test_missing_env_rules_are_a_required_product_change(self) -> None:
+        """#299, spec 327 US1: sync names the GR-SEC-002 rules and never writes `.gitignore`."""
+        self.pwrite(".gitignore", "node_modules/\n")
+        self.commit_product("chore: #2 a gitignore without the env rules")
+        code, out = self.sync(pr=True)
+        self.assertEqual(code, 0, out)
+        body = self.prs()[0]["body"]
+        self.assertIn("### Required product changes (1)", body)
+        self.assertIn("`.env`, `.env.*` and `!.env.example` (GR-SEC-002", body.split("Required product changes", 1)[1])
+        self.assertIn("required product change: `.gitignore`", out)
+        changed = git(self.product_remote, "diff", "--name-only", "develop", "sync/40-core-v0.3.0").split()
+        self.assertNotIn(".gitignore", changed)
+
+    def test_local_run_names_the_required_product_change(self) -> None:
+        """AC US1/3: the run without --pr prints the rules and leaves `.gitignore` as it was."""
+        self.pwrite(".gitignore", "node_modules/\n")
+        self.commit_product("chore: #2 a gitignore without the env rules")
+        code, out = self.sync()
+        self.assertEqual(code, 0, out)
+        self.assertIn("required product change: `.gitignore`: add `.env`, `.env.*` and `!.env.example`", out)
+        self.assertEqual(self.pout(".gitignore"), "node_modules/\n")
+
+    def test_env_rules_present_need_no_product_change(self) -> None:
+        self.pwrite(".gitignore", ".env*\n!.env.example\n")  # git decides, not a text match
+        self.commit_product("chore: #2 env rules")
+        code, out = self.sync(pr=True)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Required product changes", self.prs()[0]["body"])
+        self.assertNotIn("required product change", out)
+
     def test_dirty_tree_is_refused(self) -> None:
         self.pwrite("notes.txt", "wip\n")
         code, out = self.sync(pr=True)
@@ -783,11 +813,15 @@ class PullRequest(ProductCase):
         self.assertIn("push of sync/40-core-v0.3.0 failed", out)
         self.assertRestored()
 
-    def test_first_sync_names_the_catalogue_override(self) -> None:
+    def test_first_sync_names_the_catalogue_check_and_the_hand_merge(self) -> None:
         self.pwrite("scripts/ci/check_catalogue_changes.py", "# old check without the sync helper\n")
         self.commit_product()
         self.assertEqual(self.sync(pr=True)[0], 0)
-        self.assertIn("`Catalogue`", self.prs()[0]["body"])
+        body = self.prs()[0]["body"]
+        self.assertIn("`Catalogue`", body)
+        self.assertIn("ADR-0070", body)  # no override, no merge with red checks (spec 327)
+        self.assertIn("open an issue in ai-factory-core", body)
+        self.assertNotIn("by hand", body)
 
 
 class SpecKit(ProductCase):

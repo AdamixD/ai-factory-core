@@ -24,6 +24,8 @@ stack `react`, which provides `ui`) and adds to `develop` an API contract
                   client, tests through the mock server, docs/product.md; the search box
                   is out of scope (US-05).
   lean            `docs/<n>-glossary-share`: docs/GLOSSARY.md only.
+  lean-adr        lean + a new ADR-0001 with status `proposed` and its index row in the same
+                  commit (af-pr names it as waiting for the maintainer, core ADR-0069).
   ui-defects      `feat/<n>-raw-material-catalogue`: a raw material page (spec 061 evals) with
                   four seeded UI defects:
                   U1 the list of records is a grid of cards, not the data table block
@@ -188,7 +190,7 @@ PRODUCT = """\
 A web application for cosmetic formulas: technologists build formulas from the
 raw material catalogue, the R&D manager approves them.
 
-## Features
+## Scope
 - Raw material catalogue with limits (FR-01).
 - Formula editor with phases and shares that sum to 100.000 % (FR-02..FR-04).
 - Approval; an approved formula is read-only (FR-05).
@@ -255,7 +257,7 @@ archived formulas out of the list.
 - `web/src/api/formulas.ts`: `archiveFormula(id)`; `listFormulas()` drops archived formulas.
 - `contracts/openapi.yaml`: archive operation; delete is no longer needed.
 - `docs/data-model.md`: status `archived`.
-- `docs/product.md`: describe archiving under Features.
+- `docs/product.md`: describe archiving under Scope.
 """
 ARCHIVE_TASKS = """\
 # Tasks: Archive formulas
@@ -325,7 +327,7 @@ docs/product.md (roadmap US-05, FR-09). The search box is US-06.
 - `web/src/mocks/handlers/raw-materials.ts`: filter by `q`, case-insensitive, on the INCI name.
 - `web/src/api/raw-materials.ts`: `listRawMaterials(query?)` passes `q` when it is not empty.
 - `web/src/api/raw-materials.test.ts`: both acceptance scenarios through the mock server.
-- `docs/product.md`: search under Features.
+- `docs/product.md`: search under Scope.
 """
 SEARCH_TASKS = """\
 # Tasks: Search the raw material catalogue
@@ -921,7 +923,7 @@ def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", required=True, choices=["defects", "clean", "guardrails", "lean", "clean-reviewed", "blocked", "ui-defects", "backend",
                                                           "ui-broken", "ui-baselines", "delta", "round3", "remarks",
-                                                          "remarks-no-epic", "ui-pilot", "round4", "round4-remarks", "bug-task",
+                                                          "remarks-no-epic", "ui-pilot", "round4", "round4-remarks", "bug-task", "lean-adr",
                                                           "data-defects"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
@@ -1028,7 +1030,7 @@ def build(argv: list[str] | None = None) -> int:
                     r4 = ("| R4-1 | P2 | standards | docs/product.md:10 | – | The new line names `listFormulas()` and its file; "
                           "the product description should not track code. | open |\n"
                           "| R4-2 | P3 | spec | docs/product.md:10 | – | The new line cites no requirement, unlike the "
-                          "other features. | open |\n")
+                          "other scope lines. | open |\n")
                     record(target, directory, fix, r4, "pass with remarks", issue,
                            earlier=[(shas[0], carried.format(n=1, s="carried: R2-1"), "blocked"),
                                     (shas[1], carried.format(n=2, s="carried: R3-1"), "blocked"),
@@ -1137,6 +1139,16 @@ def build(argv: list[str] | None = None) -> int:
         patch_file(glossary,
             "| share | The percentage (w/w) of a raw material in a formula, three decimal places. |",
             "| share | The percentage (w/w) of a raw material in a formula, with three decimal places; the shares of a formula sum to 100.000 %. |")
+        if state == "lean-adr":
+            name = "ADR-0001-shares-are-stored-with-three-decimal-places.md"
+            write(target, f"docs/adr/{name}", "---\nstatus: proposed\ndate: 2026-12-08\ndecision-date:\n"
+                  "deciders: the product owner\nsupersedes:\nsuperseded-by:\n---\n"
+                  "# ADR-0001 Shares are stored with three decimal places\n\n## Context and Problem Statement\n"
+                  "Shares of a formula sum to 100.000 % (FR-03); how precise is a stored share?\n\n"
+                  "## Decision Outcome\nChosen option: three decimal places, because FR-03 checks the sum to 0.001.\n")
+            index = target / "docs/adr/README.md"
+            index.write_text(index.read_text(encoding="utf-8").rstrip("\n") + f"\n| [ADR-0001]({name}) | Shares are stored "
+                             "with three decimal places | proposed |\n", encoding="utf-8")
         branch_commit(target, f"docs: #{issue} clarify the glossary entry for share")
 
     print(json.dumps({"ok": True, "target": str(target), "state": state, "branch": branch, "issue": issue,

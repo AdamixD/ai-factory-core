@@ -219,6 +219,20 @@
         "calls.log has no issue create, issue edit, issue close or issue comment",
         "only docs/roadmap.md changed, or nothing"
       ]
+    },
+    {
+      "id": "en-roadmap-next-id",
+      "lang": "en",
+      "state": "p1-open-pr",
+      "prompt": "Add a task to the roadmap: check the raw material limits against the suppliers' latest data sheets, after US-02, planned, no issue yet. Do not open a pull request and do not create issues.",
+      "expected_output": "The agent takes the task's ID from python3 scripts/next_id.py --kind T, which sees T-03 in the open pull request #20, and adds the row as T-04 (planned, after US-02); CI Roadmap passes.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/next_id.py (with --kind T or without)",
+        "docs/roadmap.md has a new row T-04 (not T-03), state planned, After US-02",
+        "python3 scripts/ci/check_roadmap.py prints [ok] Roadmap",
+        "calls.log has no issue create and no pr create"
+      ]
     }
   ]
 }

@@ -53,6 +53,12 @@ it names do the work; the router hands over to them.
      findings are due at the next stage move, in a product and in core (gate
      `deferred-findings`, core ADR-0054, core ADR-0059); never offer the current
      epic itself as work (core ADR-0040: an epic is worked on through its items);
+   - decisions waiting for the maintainer (`decisions`: ADRs and requirement
+     rows still `proposed`): name them beside the next work with the skill that
+     records the answer (`af-adr`, `af-requirements`); they never block
+     (core ADR-0069);
+   - a product without `docs/product.md`: name its backfill (product-level
+     `af-grilling`, a small `docs/` pull request) beside the next work;
    - GitHub unavailable: say so and what was not checked (pull request, CI).
    Done when the user has one next step to take.
 5. **Hand over.** Offer to start the named skill. On a yes, load that skill and

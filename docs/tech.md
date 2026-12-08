@@ -282,9 +282,12 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
    HEAD`) as `tag`, else `null`; "Product sync" below).
 5. `git init -b develop`, `core.hooksPath scripts/hooks`; no commit. The maintainer
    then follows the product's `docs/runbooks/bootstrap.md` (from the common
-   template): the GitHub repository, a bootstrap issue, the first commit, `main`,
-   the first push (the `pre-push` hook lets it create `develop` and `main`,
-   ADR-0042), the default branch; the
+   template): the GitHub repository with the remote in the protocol `gh` uses and the
+   Actions events policy that allows `pull_request_target` (#307), a bootstrap issue, the
+   first commit, `main`, the first push (the `pre-push` hook lets it create `develop` and
+   `main`, ADR-0042), the default branch, then one dispatch of each workflow on `develop`,
+   because the first push starts none (the merge train counts those runs on that commit
+   only, #320, spec 327); the
    router reports step `bootstrap` until a product has a commit and the remote
    `origin`.
 
@@ -358,10 +361,15 @@ Run from a core checkout at a release tag against a product clone (steps:
   `develop`: `Closes #<N>`, the Release link, the changed, adopted, removed and conflicting
   files, and for a product whose merge base has no exemption helper, the checks that may fail
   once (`Spec artefacts`, `Review record`, and `Catalogue` when the merge base has
-  `scripts/ci/check_catalogue_changes.py`), which the maintainer overrides once after a local
-  `--check` (ADR-0064; the line depends only on the helper, #268 R4-7).
+  `scripts/ci/check_catalogue_changes.py`); the train never overrides them and nothing merges
+  with red checks, so the body says such a product has no supported sync path and asks for a
+  core issue first (ADR-0064, ADR-0070; the line depends only on the helper, #268 R4-7). A section
+  "Required product changes" lists changes to product-owned files that the product's CI needs
+  and sync never writes: today the GR-SEC-002 `.env` ignore rules, when `git check-ignore`
+  does not ignore `.env` (#299, spec 327).
 - **Output and exit codes**: one line per file `changed|adopted|removed|conflict <path>` and
-  `[ok] product sync vX.Y.Z (N change(s), M conflict(s))` or `[FAIL] …`; `--check` prints
+  `[ok] product sync vX.Y.Z (N change(s), M conflict(s))` or `[FAIL] …`, then
+  `required product change: <change>` per required product change (not a failure); `--check` prints
   `<path>: differs|mode differs|missing|not regenerated|conflict` (a symlinked managed file is a
   conflict) and `[ok] product matches
   ai-factory-core vX.Y.Z`. `0` done or no difference; `1` invalid sources, differences or
@@ -401,14 +409,19 @@ Run from a core checkout at a release tag against a product clone (steps:
   pass as skipped and `Review summary` writes one line; `Commit messages` and every other check
   run, and the exemption is safe only with `Core sync`. Product CI copies the merge base's
   `sync_exemption.py` next to each of these checks; without one (the first sync of an older
-  product) nothing is exempt and the maintainer overrides the red checks once
-  (`docs/runbooks/product-sync.md`). Anything else on a `sync/` head is checked like `feat/`
+  product) nothing is exempt, and such a product has no supported sync path (ADR-0070,
+  `docs/runbooks/product-sync.md`). Anything else on a `sync/` head is checked like `feat/`
   (ADR-0042).
 - **Merge train** (ADR-0064, #268 R4-1): into `develop`, when the base has
   `.github/workflows/core-sync.yml`, `scripts/merge-pr.sh` refuses (exit 1) unless the head has a
   `Core sync` check run and every one comes from the GitHub Actions app in a
   `pull_request_target` run of that file (check run `app.slug` and `check_suite.id`, then
-  `actions/runs?check_suite_id=` `event` and `path`); a base it cannot read refuses too.
+  `actions/runs?check_suite_id=` `event` and `path`); a base it cannot read refuses too. With
+  no `Core sync` run, the refusal reads the repository's Actions policies
+  (`GET /repos/{owner}/{repo}/actions/policies?has_parents=true`, API version `2026-03-10`) and
+  names the policy to create or change when none allows `pull_request_target` (GitHub's default
+  policy blocks it on public repositories; #307, spec 327); a policy it cannot read is named
+  as unread.
 - **Core workflow `Product sync`** (`.github/workflows/product-sync.yml`, spec 266, ADR-0021):
   on `release: published` (the Release must be a non-prerelease `vX.Y.Z`; never a dry run) and
   `workflow_dispatch` (`tag`, `dry_run` default true, `product`). `GITHUB_TOKEN` `contents:
@@ -594,7 +607,7 @@ organisation. Protection is by convention plus checks:
 
 | Layer | What it does | Limit |
 |---|---|---|
-| `scripts/merge-pr.sh <pr> [--release \| --hotfix] [--dry-run] [--yes]` | refuses unless the base tip is green; updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release` never updates `develop`: when `main` is ahead it merges only if `main` adds nothing `develop` lacks – merging the two locally with `git merge-tree` gives `develop`'s tree, as after every release (its merge commit) – and otherwise refuses and names the back-merge pull request, #290, ADR-0066, `scripts/tests/test_merge_pr_release.sh`); waits for check runs of that exact head; on the base tip and the head only check runs of `push`, `pull_request` and `pull_request_target` workflow runs count (not a `workflow_dispatch`, `schedule` or `release` run), and of the runs of one check – same app, workflow file, event and name – only the newest (a job rerun, or an edited description that re-runs the review workflow, ADR-0041, supersedes an older failed or cancelled run; spec 227, `scripts/tests/test_checks_state.sh`, `docs/runbooks/merge-train.md`); re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop` with the pull request description, without HTML comments, and the branch commits' `Co-Authored-By` trailers as the commit body – `scripts/squash_body.py`, FR-30; merge commit for `develop → main`). `--hotfix` (ADR-0065) takes the second pull request of a hotfix, `hotfix/<N>-<slug> → main` titled `fix: #<N> …`, only when a pull request of issue N into `develop` is merged (normally from `fix/<N>-<slug>`, the hotfix plus a merge of `develop`; any head of issue N by the rule of `scripts/ci/process_rules.py`) and the head holds no commit of `develop` that `main` lacks; it updates the branch locally with `main` and squashes like a pull request into `develop`, without the `Core sync` rule. Without an option a pull request into `main` is refused, naming `--release` and `--hotfix`; the two options exclude each other (`scripts/tests/test_merge_pr_hotfix.sh`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
+| `scripts/merge-pr.sh <pr> [--release \| --hotfix] [--dry-run] [--yes]` | refuses unless the base tip is green; updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release` never updates `develop`: when `main` is ahead it merges only if `main` adds nothing `develop` lacks – merging the two locally with `git merge-tree` gives `develop`'s tree, as after every release (its merge commit) – and otherwise refuses and names the back-merge pull request, #290, ADR-0066, `scripts/tests/test_merge_pr_release.sh`); waits for check runs of that exact head; on the base tip and the head only check runs of `push`, `pull_request` and `pull_request_target` workflow runs count (not a `workflow_dispatch`, `schedule` or `release` run; a base tip with none of those runs at all – a product's init commit – counts its `workflow_dispatch` runs, #320, spec 327), and of the runs of one check – same app, workflow file, event and name – only the newest (a job rerun, or an edited description that re-runs the review workflow, ADR-0041, supersedes an older failed or cancelled run; spec 227, `scripts/tests/test_checks_state.sh`, `docs/runbooks/merge-train.md`); re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop` with the pull request description, without HTML comments, and the branch commits' `Co-Authored-By` trailers as the commit body – `scripts/squash_body.py`, FR-30; merge commit for `develop → main`). `--hotfix` (ADR-0065) takes the second pull request of a hotfix, `hotfix/<N>-<slug> → main` titled `fix: #<N> …`, only when a pull request of issue N into `develop` is merged (normally from `fix/<N>-<slug>`, the hotfix plus a merge of `develop`; any head of issue N by the rule of `scripts/ci/process_rules.py`) and the head holds no commit of `develop` that `main` lacks; it updates the branch locally with `main` and squashes like a pull request into `develop`, without the `Core sync` rule. Without an option a pull request into `main` is refused, naming `--release` and `--hotfix`; the two options exclude each other (`scripts/tests/test_merge_pr_hotfix.sh`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
 | CI `Base is current` | fails a pull request whose **head** lacks the base tip (checks out the head, not the merge ref, which always contains the base); the release pull request `develop → main` passes when merging `main` into `develop` gives `develop`'s tree (`scripts/ci/check_base_is_current.py`, shared with the merge train, ADR-0066, #290) | runs only on pull request events, so a green result goes stale when the base moves |
 | `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop`; lets a push create them on a remote that lacks them (a new product's first push, `docs/runbooks/bootstrap.md` of the product template) | must be enabled per clone; bypassed by `--no-verify`; a deleted remote branch could be recreated |
 | `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code | prefix rules; a bare `git push` on `develop` is caught only by the hook |
@@ -925,7 +938,12 @@ checks, the count of open issues of type Bug, the count of open issues titled
 gate `deferred-findings` blocks a stage move, in a product and in core, until each
 finding is resolved, ADR-0054, ADR-0059), and the branch issue's type and parent, which the gates
 `issue-type-mismatch` and `issue-parent-mismatch` compare with the branch type and
-the current epic (`ALLOWED_TYPES`, ADR-0040, ADR-0043).
+the current epic (`ALLOWED_TYPES`, ADR-0040, ADR-0043). It also reports `decisions`, the
+`proposed` ADRs and FR/NFR rows, named beside the next work on `develop` and never a gate
+(ADR-0069); at P0b, when every FR row is `proposed`, it names their acceptance
+(`af-requirements`) instead of product grilling again, and on a product's `docs/` branch
+without a roadmap it names that P0 step before `af-pr` (#203 C-6); a product with a roadmap
+and no `docs/product.md` gets its backfill named (ADR-0022, #321).
 In products it needs `process_rules.py` and those three checks beside it in `scripts/ci/`
 (all managed). From these it computes `step`, `next`
 and `gates` by fixed rules. It never writes; exit 0 when the state was read,
@@ -933,6 +951,17 @@ and `gates` by fixed rules. It never writes; exit 0 when the state was read,
 gives `github.available: false` with the reason. Tests:
 `scripts/tests/test_factory_status.py` (temporary repositories, a `gh` stub);
 CI `Init smoke` runs it in a fresh product.
+
+`python3 scripts/next_id.py [--kind ADR|FR|NFR|CR|E|US|T] [--json] [--offline] [--root <dir>]`
+(standard library and `gh`, managed into products, ADR-0069) prints the next free document ID
+of each kind: one above the highest on `origin/develop` (else `develop`), in the working tree
+and at the head of every open pull request (`gh pr list` for the paths a pull request changes;
+the registers it changes – `docs/requirements/requirements.md`, `docs/requirements/changes.md`,
+`docs/roadmap.md` – read at its head with `gh api …/contents`). Without `gh`, offline or on a
+failing `gh` it prints the local result and says open pull requests were not read; an unreadable
+head is a warning. `af-adr`, `af-requirements` and `af-roadmap` take new IDs from it; branches
+not pushed yet are invisible, and their IDs come from whoever coordinates parallel sessions.
+It never writes; exit 0, 2 outside a git repository. Tests: `scripts/tests/test_next_id.py`.
 
 The skill `af-factory` runs it at the start of a session, classifies the request
 (`references/paths.md`), refuses a step whose gate is closed and hands over to

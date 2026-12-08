@@ -20,8 +20,10 @@ the decisions that hang off it.
   grounded input.
 - **Product or epic**: a new product, an epic, or new or changed requirements.
   Also read [references/product-level.md](references/product-level.md) and follow
-  it alongside the steps below; it writes the glossary and the domain model in the
-  format of [references/domain-model-format.md](references/domain-model-format.md).
+  it alongside the steps below; it writes `docs/product.md` in the format of
+  [references/product-format.md](references/product-format.md), and the glossary
+  and the domain model in the format of
+  [references/domain-model-format.md](references/domain-model-format.md).
 
 ## Steps
 

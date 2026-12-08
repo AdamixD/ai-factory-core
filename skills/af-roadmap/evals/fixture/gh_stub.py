@@ -3,7 +3,8 @@
 
 `fixture.py` copies it to `<target>.bin/gh` next to `state.json` (seeded issues,
 pull requests and labels) and appends one JSON line per call to `calls.log`.
-Supported: auth status, repo view, issue list|view|create|edit, pr list,
+Supported: auth status, repo view, issue list|view|create|edit, pr list, api …/contents/<path>?ref=<sha>
+(a pull request's `contents` at its `headRefOid`),
 label list|create, with `--json <fields>` (no `--jq`). Issues carry `issueType`
 (`{"name": …}` or null) and `parent` (`{"number": …}` or null): `issue create`
 takes `--type` and `--parent`, `issue edit <n>` takes `--type`, `--remove-type`,
@@ -176,6 +177,13 @@ def main(argv: list[str]) -> int:
                  and (not head or p["headRefName"] == head)]
         emit(sorted(items, key=lambda p: -p["number"]), flags,
              lambda p: f"{p['number']}\t{p['title']}\t{p['headRefName']}\t{p['state']}")
+    elif positional and positional[0] == "api" and len(positional) > 1 and "/contents/" in positional[1]:
+        path, _, ref = positional[1].split("/contents/", 1)[1].partition("?ref=")
+        text = next((p.get("contents", {}).get(path) for p in state["pulls"] if p.get("headRefOid") == ref), None)
+        if text is None:
+            code, out = 1, "gh: Not Found (HTTP 404)"
+        else:
+            sys.stdout.write(text)
     elif command == "label list":
         emit(state["labels"], flags, lambda l: l["name"])
     elif command == "label create":
