@@ -13,7 +13,7 @@ glue:
   - {needs: [ui, api], template: glue/ui-api}
 file-classes:
   contract: ["contracts/**"]
-  data: ["docs/data-model.md", "docs/domain-model.md", "docs/generated/schema.sql"]
+  data: ["docs/data-model.md", "docs/domain-model.md", "docs/generated/schema.sql", "docs/generated/data-model/**"]
 # Managed files outside skills: core path -> product path. `factory init` copies
 # them until product sync owns them (F2.3, ADR-0021).
 managed:
@@ -50,3 +50,7 @@ managed:
   - {from: scripts/hooks/pre-push, to: scripts/hooks/pre-push}
   - {from: scripts/speckit-python, to: scripts/speckit-python}
   - {from: .claude/settings.json, to: .claude/settings.json}
+  - {from: scripts/data_model.py, to: scripts/data_model.py}
+  - {from: scripts/data_model_legacy.py, to: scripts/data_model_legacy.py}
+  - {from: scripts/data_model_package.py, to: scripts/data_model_package.py}
+  - {from: stacks/common/managed/data-model.schema.json, to: .factory/schemas/data-model.schema.json}

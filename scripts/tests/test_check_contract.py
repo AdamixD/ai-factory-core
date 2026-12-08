@@ -214,5 +214,76 @@ class CanonRules(ContractCase):
         self.assertEqual(result.stdout.count("GR-API-001"), 3, result.stdout)
 
 
+KEYED = """\
+openapi: 3.1.0
+info:
+  title: Demo
+  version: 0.1.0
+paths:
+  /orders/{serviceOrderUid}:
+    get:
+      parameters:
+        - name: serviceOrderUid
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: The order.
+components:
+  schemas:
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+        depotUid:
+          type: string
+        workspace_keyword:
+          type: string
+"""
+
+
+class SurrogateKeys(ContractCase):
+    """Rule 7 (GR-DATA-013, ADR-0068, spec 312): no surrogate-key column name in the contract."""
+
+    MODEL = '{"format": 1, "surrogate_key_columns": ["depot_key", "service_order_key", "workspace_key"]}\n'
+
+    def test_gr_data_013_public_identifiers_pass(self) -> None:
+        self.write("contracts/openapi.yaml", KEYED)
+        self.write("docs/generated/data-model/model.json", self.MODEL)
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_gr_data_013_a_surrogate_key_in_a_path_parameter_or_property_fails(self) -> None:
+        bad = (KEYED.replace("/orders/{serviceOrderUid}", "/orders/{serviceOrderKey}")
+               .replace("- name: serviceOrderUid", "- name: service_order_key")
+               .replace("depotUid:", "depotKey:"))
+        self.write("contracts/openapi.yaml", bad)
+        self.write("docs/generated/data-model/model.json", self.MODEL)
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(result.stdout.count("GR-DATA-013"), 3, result.stdout)
+        self.assertIn("serviceOrderKey is the surrogate key column service_order_key", result.stdout)
+        self.assertNotIn("workspace_keyword", result.stdout)
+
+    def test_gr_data_013_camel_case_equals_the_data_models(self) -> None:
+        """GR-DATA-013 (here) and GR-DATA-010 (scripts/data_model.py) must name a column alike."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("data_model_for_contract", CHECK.parents[1] / "data_model.py")
+        data_model = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = data_model  # dataclasses resolve annotations through sys.modules
+        spec.loader.exec_module(data_model)
+        spec = importlib.util.spec_from_file_location("check_contract_module", CHECK)
+        contract = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(contract)
+        for name in ("depot_key", "service_order_key", "lead_technician_app_user_key", "x", "a_b_c_1_key"):
+            self.assertEqual(contract.camel(name), data_model.camel(name), name)
+
+    def test_gr_data_013_without_model_json_is_skipped(self) -> None:
+        self.write("contracts/openapi.yaml", KEYED.replace("depotUid:", "depotKey:"))
+        self.assertEqual(self.run_check().returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

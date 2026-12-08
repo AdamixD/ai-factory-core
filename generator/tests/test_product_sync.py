@@ -293,6 +293,21 @@ class Applies(ProductCase):
         self.assertEqual(self.sync()[0], 0)
         self.assertEqual(self.sync(check=True)[0], 0)
 
+    def test_sync_regenerates_the_data_model_package(self) -> None:
+        """ADR-0068 point 6, spec 312: sync runs the product's package script after the managed files."""
+        self.pwrite("docs/data-model.md", "# Data model – product\n")
+        self.pwrite("scripts/data_model_package.py", "from pathlib import Path\nout = Path('docs/generated/data-model')\n"
+                    "out.mkdir(parents=True, exist_ok=True)\n(out / 'model.json').write_text('{}\\n')\n")
+        self.commit_product()
+        code, out = self.sync()
+        self.assertEqual(code, 0, out)
+        self.assertIn("  changed docs/generated/data-model/model.json", out)
+        self.assertEqual(self.pout("docs/generated/data-model/model.json"), "{}\n")
+        self.pwrite("scripts/data_model_package.py", "import sys\nprint('ERROR GR-DATA-008 a.b: enum', file=sys.stderr)\nsys.exit(1)\n")
+        code, out = self.sync()
+        self.assertEqual(code, product.FAILED, out)
+        self.assertIn("conflict docs/generated/data-model (scripts/data_model_package.py failed: ERROR GR-DATA-008", out)
+
     def test_local_skill_and_text_outside_the_block_untouched(self) -> None:
         self.pwrite(".factory/local/skills/x/SKILL.md", "local skill\n")
         self.pwrite("AGENTS.md", "# product\n\nOur own rule.\n\n" + self.pout("AGENTS.md").split("\n\n", 1)[1] + "\nAfter the block.\n")

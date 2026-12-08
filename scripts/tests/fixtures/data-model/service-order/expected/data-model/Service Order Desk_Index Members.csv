@@ -1,0 +1,84 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Position,Sort Order
+XAK1App User,,Index,Subject Identifier,subject_id,,,1,ASC
+XAK1Depot,,Index,Depot Name,depot_name,,,1,ASC
+XAK1Part,,Index,Part Number,part_num,,,1,ASC
+XAK1Role,,Index,Role Code,role_code,,,1,ASC
+XAK1Service Bay,,Index,Depot Key,depot_key,,,1,ASC
+XAK1Service Bay,,Index,Bay Name,bay_name,,,2,ASC
+XAK1Service Order,,Index,Order Number,order_num,,,1,ASC
+XAK1Tool,,Index,Manufacturer Name,mfr_name,,,1,ASC
+XAK1Tool,,Index,Serial Number,serial_num,,,2,ASC
+XAK1Unit-Of-Measure,,Index,Unit-Of-Measure Code,uom_code,,,1,ASC
+XAK2Depot,,Index,Depot UID,depot_uid,,,1,ASC
+XAK2Part,,Index,Part UID,part_uid,,,1,ASC
+XAK2Service Order,,Index,Service Order UID,service_order_uid,,,1,ASC
+XIF1App User,,Index,Preferred Depot Key,preferred_depot_key,,,1,ASC
+XIF1Change Entry,,Index,Audit Create By App User Key,audit_create_by_app_user_key,,,1,ASC
+XIF1Depot,,Index,Audit Create By App User Key,audit_create_by_app_user_key,,,1,ASC
+XIF1Inspection Task,,Index,Measured Unit-Of-Measure Key,measured_uom_key,,,1,ASC
+XIF1Order Signature,,Index,Service Order Key,service_order_key,,,1,ASC
+XIF1Outbox Event,,Index,Audit Create By App User Key,audit_create_by_app_user_key,,,1,ASC
+XIF1Part,,Index,Stock Unit-Of-Measure Key,stock_uom_key,,,1,ASC
+XIF1Part Replacement Task,,Index,Part Key,part_key,,,1,ASC
+XIF1Role,,Index,Audit Create By App User Key,audit_create_by_app_user_key,,,1,ASC
+XIF1Service Bay,,Index,Depot Key,depot_key,,,1,ASC
+XIF1Service Bay Tool Association,,Index,Service Bay Key,service_bay_key,,,1,ASC
+XIF1Service Order,,Index,Depot Key,depot_key,,,1,ASC
+XIF1Service Task,,Index,Service Order Key,service_order_key,,,1,ASC
+XIF1Tool,,Index,Audit Create By App User Key,audit_create_by_app_user_key,,,1,ASC
+XIF1Unit-Of-Measure,,Index,Audit Create By App User Key,audit_create_by_app_user_key,,,1,ASC
+XIF1User Role Association,,Index,App User Key,app_user_key,,,1,ASC
+XIF2App User,,Index,Audit Create By App User Key,audit_create_by_app_user_key,,,1,ASC
+XIF2Depot,,Index,Audit Update By App User Key,audit_update_by_app_user_key,,,1,ASC
+XIF2Inspection Task,,Index,Service Order Key,service_order_key,,,1,ASC
+XIF2Inspection Task,,Index,Task Sequence Number,task_seq_num,,,2,ASC
+XIF2Order Signature,,Index,Signer App User Key,signer_app_user_key,,,1,ASC
+XIF2Part,,Index,Audit Create By App User Key,audit_create_by_app_user_key,,,1,ASC
+XIF2Part Replacement Task,,Index,Replaced Unit-Of-Measure Key,replaced_uom_key,,,1,ASC
+XIF2Role,,Index,Audit Update By App User Key,audit_update_by_app_user_key,,,1,ASC
+XIF2Service Bay,,Index,Load Unit-Of-Measure Key,load_uom_key,,,1,ASC
+XIF2Service Bay Tool Association,,Index,Tool Key,tool_key,,,1,ASC
+XIF2Service Order,,Index,Service Bay Key,service_bay_key,,,1,ASC
+XIF2Service Task,,Index,Complete By App User Key,complete_by_app_user_key,,,1,ASC
+XIF2Tool,,Index,Audit Update By App User Key,audit_update_by_app_user_key,,,1,ASC
+XIF2Unit-Of-Measure,,Index,Audit Update By App User Key,audit_update_by_app_user_key,,,1,ASC
+XIF2User Role Association,,Index,Role Key,role_key,,,1,ASC
+XIF3App User,,Index,Audit Update By App User Key,audit_update_by_app_user_key,,,1,ASC
+XIF3Order Signature,,Index,Signer Role Key,signer_role_key,,,1,ASC
+XIF3Part,,Index,Audit Update By App User Key,audit_update_by_app_user_key,,,1,ASC
+XIF3Part Replacement Task,,Index,Service Order Key,service_order_key,,,1,ASC
+XIF3Part Replacement Task,,Index,Task Sequence Number,task_seq_num,,,2,ASC
+XIF3Service Bay,,Index,Audit Create By App User Key,audit_create_by_app_user_key,,,1,ASC
+XIF3Service Bay Tool Association,,Index,Audit Create By App User Key,audit_create_by_app_user_key,,,1,ASC
+XIF3Service Order,,Index,Lead Technician App User Key,lead_technician_app_user_key,,,1,ASC
+XIF3Service Task,,Index,Audit Create By App User Key,audit_create_by_app_user_key,,,1,ASC
+XIF3User Role Association,,Index,Audit Create By App User Key,audit_create_by_app_user_key,,,1,ASC
+XIF4Order Signature,,Index,Audit Create By App User Key,audit_create_by_app_user_key,,,1,ASC
+XIF4Service Bay,,Index,Audit Update By App User Key,audit_update_by_app_user_key,,,1,ASC
+XIF4Service Bay Tool Association,,Index,Audit Update By App User Key,audit_update_by_app_user_key,,,1,ASC
+XIF4Service Order,,Index,Labor Unit-Of-Measure Key,labor_uom_key,,,1,ASC
+XIF4Service Task,,Index,Audit Update By App User Key,audit_update_by_app_user_key,,,1,ASC
+XIF4User Role Association,,Index,Audit Update By App User Key,audit_update_by_app_user_key,,,1,ASC
+XIF5Service Order,,Index,Audit Create By App User Key,audit_create_by_app_user_key,,,1,ASC
+XIF6Service Order,,Index,Audit Update By App User Key,audit_update_by_app_user_key,,,1,ASC
+XPKApp User,,Index,App User Key,app_user_key,,,1,ASC
+XPKChange Entry,,Index,Change Entry Key,change_entry_key,,,1,ASC
+XPKDepot,,Index,Depot Key,depot_key,,,1,ASC
+XPKInspection Task,,Index,Service Order Key,service_order_key,,,1,ASC
+XPKInspection Task,,Index,Task Sequence Number,task_seq_num,,,2,ASC
+XPKOrder Signature,,Index,Order Signature Key,order_signature_key,,,1,ASC
+XPKOutbox Event,,Index,Outbox Event Key,outbox_event_key,,,1,ASC
+XPKPart,,Index,Part Key,part_key,,,1,ASC
+XPKPart Replacement Task,,Index,Service Order Key,service_order_key,,,1,ASC
+XPKPart Replacement Task,,Index,Task Sequence Number,task_seq_num,,,2,ASC
+XPKRole,,Index,Role Key,role_key,,,1,ASC
+XPKService Bay,,Index,Service Bay Key,service_bay_key,,,1,ASC
+XPKService Bay Tool Association,,Index,Service Bay Key,service_bay_key,,,1,ASC
+XPKService Bay Tool Association,,Index,Tool Key,tool_key,,,2,ASC
+XPKService Order,,Index,Service Order Key,service_order_key,,,1,ASC
+XPKService Task,,Index,Service Order Key,service_order_key,,,1,ASC
+XPKService Task,,Index,Task Sequence Number,task_seq_num,,,2,ASC
+XPKTool,,Index,Tool Key,tool_key,,,1,ASC
+XPKUnit-Of-Measure,,Index,Unit-Of-Measure Key,uom_key,,,1,ASC
+XPKUser Role Association,,Index,App User Key,app_user_key,,,1,ASC
+XPKUser Role Association,,Index,Role Key,role_key,,,2,ASC

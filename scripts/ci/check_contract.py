@@ -20,7 +20,11 @@ Errors:
    spec directory added by the branch names it in its `spec.md` – the canon changes only with
    its feature's spec (canon check, ADR-0050);
 6. a schema of `contracts/openapi.yaml` with `format: decimal` is not `type: string` with a
-   `pattern` (GR-API-001, ADR-0051).
+   `pattern` (GR-API-001, ADR-0051);
+7. a mapping key (a property), a parameter `name:` or a path variable of `contracts/openapi.yaml`
+   is the name of a surrogate-key column of `docs/generated/data-model/model.json`, in snake or
+   lower camel case – the API identifies a resource by its public identifier (GR-DATA-013,
+   ADR-0068); without `model.json` the rule is skipped.
 
 OpenAPI documents built at test time in a temporary directory (the golden slice of the stack
 package `fastapi`, gate tests) are not files of the repository and are not checked.
@@ -217,6 +221,38 @@ def check_decimals(root: Path) -> list[str]:
     ]
 
 
+MODEL_JSON = "docs/generated/data-model/model.json"
+MAPPING_KEY = re.compile(r"^\s*(?:-\s+)?['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?\s*:")
+PARAMETER_NAME = re.compile(r"^\s*(?:-\s+)?name:\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?\s*$")
+PATH_VARIABLE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def camel(snake: str) -> str:
+    head, *rest = snake.split("_")
+    return head + "".join(word[:1].upper() + word[1:] for word in rest)
+
+
+def check_surrogate_keys(root: Path) -> list[str]:
+    """Rule 7 (GR-DATA-013, ADR-0068): no surrogate-key column name in the contract."""
+    path, model = root / CANON, root / MODEL_JSON
+    if not path.is_file() or not model.is_file():
+        return []
+    try:
+        columns = json.loads(model.read_text(encoding="utf-8")).get("surrogate_key_columns", [])
+    except ValueError as exc:
+        return [f"{MODEL_JSON}: not JSON ({exc}); regenerate it with python3 scripts/data_model_package.py"]
+    names = {form: column for column in columns for form in (column, camel(column))}
+    errors = []
+    for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+        found = [m.group(1) for m in (MAPPING_KEY.match(line), PARAMETER_NAME.match(line)) if m]
+        found += PATH_VARIABLE.findall(line)
+        for name in dict.fromkeys(found):
+            if name in names:
+                errors.append(f"{CANON}:{number}: GR-DATA-013 {name} is the surrogate key column {names[name]}; "
+                              "identify the resource by its public identifier (ADR-0068)")
+    return errors
+
+
 def check(root: Path, base: str | None) -> list[str]:
     docs, errors = documents(root)
     errors += check_location(docs)
@@ -224,6 +260,7 @@ def check(root: Path, base: str | None) -> list[str]:
         errors += check_canon_updated(root, base)
         errors += check_canon_has_spec(root, base)
     errors += check_decimals(root)
+    errors += check_surrogate_keys(root)
     errors += check_canon(root)
     return errors
 

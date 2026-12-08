@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from . import build, speckit
+from . import build, data_model, speckit
 from .init import AGENTS_BLOCK, Request, Runner, core_commit, layers, subprocess_runner
 from .profile import PROFILE, read_yaml
 
@@ -459,6 +459,7 @@ class ProductSync:
                 changed, removed = speckit.apply(self.product, installed, self.excluded())
                 report.changed += changed
                 report.removed += removed
+        data_model.regenerate(self.product, self.shell, report)  # the package of docs/data-model.md (ADR-0068)
         for rel, content in ((MANIFEST, render_manifest(source, manifest)), (CORE_LOCK, render_core_lock(source))):
             if self.write(rel, Wanted(content, None)):
                 report.changed.append(rel)

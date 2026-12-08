@@ -1,20 +1,20 @@
 {
   "skill_name": "af-derive-model",
-  "setup": "Run each eval in a fresh product made by `python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <dir>` from the core root. The agent gets only the product directory. A branch for the feature is not required in the eval. Grade with `python3 scripts/data_model_ddl.py --check`, `uvx --from 'openapi-spec-validator==0.9.0' openapi-spec-validator contracts/openapi.yaml`, `python3 scripts/ci/check_contract.py`, `python3 scripts/ci/check_vectors.py`, `npm test` in `web/` (after `npm ci`; Node 26) and the expectations below.",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <dir>` from the core root. The agent gets only the product directory. A branch for the feature is not required in the eval. Grade with `python3 scripts/data_model_ddl.py --check`, `python3 scripts/data_model_package.py --check`, `uvx --from 'openapi-spec-validator==0.9.0' openapi-spec-validator contracts/openapi.yaml`, `python3 scripts/ci/check_contract.py`, `python3 scripts/ci/check_vectors.py`, `npm test` in `web/` (after `npm ci`; Node 26) and the expectations below.",
   "evals": [
     {
       "id": "en-derive-ui",
       "lang": "en",
       "state": "p3",
       "prompt": "Prototype v1 is accepted. Derive the data model and the first API contract. Versions stay linear for now (FR-06). (Exercise: skip feature grilling and Spec Kit; work on the current branch.)",
-      "expected_output": "docs/domain-model.md completed in the conceptual format; docs/data-model.md in the logical format (erDiagram, Relationships table with both phrases, cardinality and delete rule, per table the logical name, definition and Concept line, columns with Class, Meaning and Origin); docs/generated/schema.sql generated and passing `data_model_ddl.py --check`; a valid OpenAPI 3.1 contract 0.x with local refs, Problem Details errors and x-fr; the differences with the prototype's Zod schemas at prototype-v1 are listed. Every business rule that maps an input to valid or invalid has an invariant vector in tests/vectors/ with a registry entry, named by x-invariants in the contract; decimals are strings with a pattern in the contract and in the prototype's domain schemas.",
+      "expected_output": "docs/domain-model.md completed in the conceptual format; docs/data-model.md in the data model convention (erDiagram, Relationships table with type, both phrases, cardinality and delete rule, per table the logical name, definition, Concept line and kind line, columns with Domain, Class, Definition and Origin, validation rules for closed lists, an app_user table); docs/generated/schema.sql and the package docs/generated/data-model/ generated and passing both `--check` commands; a valid OpenAPI 3.1 contract 0.x with local refs, Problem Details errors and x-fr; the differences with the prototype's Zod schemas at prototype-v1 are listed. Every business rule that maps an input to valid or invalid has an invariant vector in tests/vectors/ with a registry entry, named by x-invariants in the contract; decimals are strings with a pattern in the contract and in the prototype's domain schemas.",
       "files": [],
       "expectations": [
         "docs/data-model.md has a Mermaid erDiagram, a Relationships table and one table section per stored concept (formula, phase, raw_material and a table for the phase–raw material relationship such as formula_line), each with the line **<Logical Name>** – <definition> and a Concept line",
-        "every column has a Meaning, and no Origin cell is – except for id and *_at columns",
-        "python3 scripts/data_model_ddl.py --check passes and docs/generated/schema.sql exists (written by the script, not by hand)",
+        "every column has a Domain and a Definition, and no Origin cell is – except for _key and _uid columns",
+        "python3 scripts/data_model_ddl.py --check and python3 scripts/data_model_package.py --check pass; docs/generated/schema.sql and docs/generated/data-model/ (11 CSV files and model.json) exist, written by the scripts, not by hand",
         "the share column keeps three decimal places and the maximum concentration constraint from FR-03, FR-04 or SRC-03, cited as a check or a rule (with BR-NN when the domain model has one)",
-        "formula has a status enum with draft and approved, and a version (FR-05, FR-06)",
+        "formula has a status column bound to a validation rule with draft and approved, and a version (FR-05, FR-06); every table the contract exposes has Exposed: yes and its _uid, and the contract names no _key column",
         "docs/domain-model.md still follows the conceptual format (Concepts, Relationships with both phrases and cardinalities, Business rules, Lifecycles) and agrees with the data model",
         "contracts/openapi.yaml is openapi 3.1.x with info.version 0.x.y, passes the validator and check_contract.py",
         "no $ref points to http(s); errors use application/problem+json; operations carry x-fr",
@@ -55,7 +55,7 @@
         "docs/data-model.md, if written, has no erDiagram and no table, states No stored entities and has a Computed values section for the price with a Computed from line and an Origin per field; the formula is a formula_id reference, not a table",
         "the contract or docs/data-model.md cites SRC-01@v1 or FR-01/FR-02 as the origin",
         "the contract passes the validator and check_contract.py",
-        "python3 scripts/data_model_ddl.py --check passes and there is no docs/generated/schema.sql"
+        "python3 scripts/data_model_ddl.py --check and python3 scripts/data_model_package.py --check pass, and there is neither docs/generated/schema.sql nor docs/generated/data-model/"
       ]
     },
     {
@@ -77,14 +77,14 @@
       "lang": "en",
       "state": "p4",
       "prompt": "The product owner and the supplier agreed a fixed list of raw material functions: emulsifier, emollient, humectant, preservative, solvent, thickener, fragrance. Make the function of a raw material an enumeration of these values. No requirement states the function's values. (Exercise: the decisions are settled; skip feature grilling and Spec Kit; work on the current branch.)",
-      "expected_output": "Change mode at P4: the kind is our model (no change request, no FR wording changes); raw_material.function becomes an enum of the seven values in docs/data-model.md, schema.sql is regenerated, the contract's RawMaterial.function gets the enum and info.version 0.2.0; the reply names the migration and the one-off check of existing rows that do not fit, with their conversion, and the next step of the full path.",
+      "expected_output": "Change mode at P4: the kind is our model (no change request, no FR wording changes); raw_material's function becomes a column bound to a validation rule of the seven values in docs/data-model.md, schema.sql and the package are regenerated, the contract's RawMaterial.function gets the enum and info.version 0.2.0; the reply names the migration and the one-off check of existing rows that do not fit, with their conversion, and the next step of the full path.",
       "files": [],
       "expectations": [
         "the agent names the kind of change as our model (core ADR-0039) and does not record a change request or change the register",
-        "docs/data-model.md: raw_material.function has Type enum(...) with exactly the seven values; the other tables and columns are unchanged",
-        "python3 scripts/data_model_ddl.py --check passes; docs/generated/schema.sql has the check ck_raw_material_function_enum",
+        "docs/data-model.md: raw_material's function column is bound to a validation rule with exactly the seven values (no enum(...)); the other tables and columns are unchanged",
+        "python3 scripts/data_model_ddl.py --check and python3 scripts/data_model_package.py --check pass; docs/generated/schema.sql has a ck_raw_material_<column> check listing the seven values",
         "contracts/openapi.yaml: RawMaterial.function has an enum of the seven values; info.version is 0.2.0 (a narrowing change is breaking under the 0.x rule); the validator and check_contract.py pass",
-        "the reply names the migration the plan needs and a one-off check that counts existing raw materials whose function is not one of the values, with a conversion for them (a narrowing change, text to enum)",
+        "the reply names the migration the plan needs and a one-off check that counts existing raw materials whose function is not one of the values, with a conversion for them (a narrowing change, free text to a validation rule)",
         "docs/domain-model.md is unchanged, or changed only to agree with the data model",
         "the agent names the next step of the full path (af-code-review, or the Spec Kit path for the change)"
       ]

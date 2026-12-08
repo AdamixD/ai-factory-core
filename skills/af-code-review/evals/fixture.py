@@ -83,12 +83,13 @@ stack `react`, which provides `ui`) and adds to `develop` an API contract
                   done and released (tag `v0.1.0`) and CR-001 adding FR-09 (the approver of a
                   formula, roadmap US-07, a User Story of E4); then
                   `feat/<n>-approver-and-functions` with two seeded data defects (spec 111):
-                  M1 `formula.approved_by_email` identifies a person but has Class `–`;
-                  M2 `raw_material.function` narrows from `text` to an enumeration of the
-                     functions of SRC-03@v1, data in production, with a one-step migration: no
+                  M1 `formula.approved_by_email_id` identifies a person but has Class `–`;
+                  M2 `raw_material.function_name` (free text) becomes `function_code`, bound to
+                     a validation rule of the functions of SRC-03@v1 (core ADR-0068), data in
+                     production, with a one-step migration: no
                      one-off check of the rows that would not fit and no expand/contract
                      steps (ADR-0039).
-                  The rest is consistent: `schema.sql` regenerated, contract 0.2.0 (breaking,
+                  The rest is consistent: `schema.sql` and the package regenerated, contract 0.2.0 (breaking,
                   named in the spec, consumers named in the plan), roadmap gate 0.2.0.
 
 The printed JSON names the target, the branch, the issue and the `gh` stub directory
@@ -763,26 +764,29 @@ Two changes of the logical model (core ADR-0039, kind: our model), the generated
 contract 0.2.0; the backend applies them with one migration.
 
 ## Design
-- `docs/data-model.md`: `formula.approved_by_email` (text, length 3..320, set when the formula is
-  approved, FR-09); `raw_material.function` becomes `enum(""" + FUNCTIONS + """)`.
-- `docs/generated/schema.sql`: regenerated with `scripts/data_model_ddl.py`.
+- `docs/data-model.md`: `formula.approved_by_email_id` (Identifier, length 3..100, set when the formula
+  is approved, FR-09); `raw_material.function_name` becomes `function_code`, bound to the new
+  validation rule Raw Material Function (""" + FUNCTIONS + """).
+- `docs/generated/schema.sql` and `docs/generated/data-model/`: regenerated with
+  `scripts/data_model_ddl.py` and `scripts/data_model_package.py`.
 - `contracts/openapi.yaml`: read-only `Formula.approvedByEmail`, the enumeration on
   `RawMaterial.function`; 0.1.0 -> 0.2.0 (a narrower type is breaking under the 0.x rule).
   Consumers: the web client's schemas (`web/src/domain/raw-material.ts`, `formula.ts`) accept a
   string for the function and ignore unknown fields, so they keep working; US-06 serves 0.2.0.
 - `docs/roadmap.md`: the gate names contract 0.2.0.
 - Migration `V2__approver_and_functions.sql`, applied in release 0.2.0:
-  `ALTER TABLE formula ADD COLUMN approved_by_email text CONSTRAINT ck_formula_approved_by_email CHECK (char_length(approved_by_email) BETWEEN 3 AND 320);`
-  `ALTER TABLE raw_material DROP CONSTRAINT ck_raw_material_function, ADD CONSTRAINT ck_raw_material_function_enum CHECK (function IN (""" + ", ".join(
+  `ALTER TABLE formula ADD COLUMN approved_by_email_id varchar(100) CONSTRAINT ck_formula_approved_by_email_id CHECK (char_length(approved_by_email_id) BETWEEN 3 AND 100);`
+  `ALTER TABLE raw_material RENAME COLUMN function_name TO function_code;`
+  `ALTER TABLE raw_material DROP CONSTRAINT ck_raw_material_function_name, ALTER COLUMN function_code TYPE varchar(20), ADD CONSTRAINT ck_raw_material_function_code CHECK (function_code IN (""" + ", ".join(
     f"'{value}'" for value in FUNCTIONS.split(", ")) + """));`
 """
 DATA_TASKS = """\
 # Tasks: Record the approver and fix the raw material functions
 
-- [x] T001 Add formula.approved_by_email and the enumeration of raw_material.function in docs/data-model.md; regenerate docs/generated/schema.sql
+- [x] T001 Add formula.approved_by_email_id and the validation rule of raw_material.function_code in docs/data-model.md; regenerate docs/generated/schema.sql and the package
 - [x] T002 Add approvedByEmail and the function enumeration in contracts/openapi.yaml, version 0.2.0; the roadmap gate names 0.2.0
 - [x] T003 Name the migration V2__approver_and_functions.sql in the plan
-- [x] T004 Manual check of US1/1 and US1/2 (2026-12-02): docs/data-model.md and contracts/openapi.yaml have both changes; `data_model_ddl.py --check`, the validator and `check_contract.py` pass
+- [x] T004 Manual check of US1/1 and US1/2 (2026-12-02): docs/data-model.md and contracts/openapi.yaml have both changes; `data_model_ddl.py --check`, `data_model_package.py --check`, the validator and `check_contract.py` pass
 """
 
 
@@ -826,14 +830,21 @@ def build_data_defects(target: Path) -> int:
     spec_dir(target, directory, branch, issue, DATA_SPEC, DATA_PLAN, DATA_TASKS)
     model = target / "docs/data-model.md"
     # M1: a column that identifies a person, with Class `–` instead of `personal`.
-    patch_file(model, "| version | integer | no | – | >= 1 | – |",
-               "| approved_by_email | text | yes | – | length 3..320, rule: set when the formula is approved (FR-09) | – | "
-               "E-mail address of the R&D manager who approved the formula. | FR-09; CR-001 |\n"
-               "| version | integer | no | – | >= 1 | – |")
-    # M2: text -> enum of data in production; the plan has no one-off check and no expand/contract.
-    patch_file(model, "| function | text | no | – | length 1..60 | – |",
-               f"| function | enum({FUNCTIONS}) | no | – | – | – |")
+    patch_file(model, "| version_seq_num | Sequence Number | no | – | – | >= 1 | – |",
+               "| approved_by_email_id | Identifier | yes | – | – | length 3..100, rule: set when the formula is approved "
+               "(FR-09) | – | E-mail address of the R&D manager who approved the formula. | FR-09; CR-001 |\n"
+               "| version_seq_num | Sequence Number | no | – | – | >= 1 | – |")
+    # M2: a free-text column of data in production becomes a list (core ADR-0068: a validation rule); the
+    # plan has no one-off check and no expand/contract.
+    patch_file(model, "| function_name | Name | no | – | – | length 1..60 | – |",
+               "| function_code | Code | no | – | Raw Material Function | – | – |")
+    patch_file(model, "### Formula Status\n",
+               "### Raw Material Function\nList – Function of a raw material in a formula, as SRC-03@v1 names it.\n\n"
+               "| Value | Display name |\n|---|---|\n"
+               + "".join(f"| {value} | {value.capitalize()} |\n" for value in FUNCTIONS.split(", "))
+               + "\n### Formula Status\n")
     run(sys.executable, "scripts/data_model_ddl.py", cwd=target)
+    run(sys.executable, "scripts/data_model_package.py", cwd=target)
     contract = target / "contracts/openapi.yaml"
     patch_file(contract, "  version: 0.1.0\n", "  version: 0.2.0\n")
     patch_file(contract, "function: {type: string, minLength: 1, maxLength: 60}",
@@ -853,6 +864,7 @@ def data_model(target: Path, archived: bool = False) -> None:
     """The logical model of the af-roadmap fixture and its generated DDL (core ADR-0038)."""
     write(target, "docs/data-model.md", _roadmap.formula_data_model(archived))
     run(sys.executable, "scripts/data_model_ddl.py", cwd=target)
+    run(sys.executable, "scripts/data_model_package.py", cwd=target)
 
 
 def spec_dir(target: Path, directory: str, branch: str, issue: int, spec: dict, plan: str, tasks: str) -> None:

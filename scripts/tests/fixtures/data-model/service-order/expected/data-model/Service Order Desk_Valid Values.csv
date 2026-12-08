@@ -1,0 +1,18 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Display Name
+Hazard Class,Hazard_Class,Validation Rule,none,none,,,None
+Hazard Class,Hazard_Class,Validation Rule,low,low,,,Low
+Hazard Class,Hazard_Class,Validation Rule,high,high,,,High
+Order Status,Order_Status,Validation Rule,draft,draft,,,Draft
+Order Status,Order_Status,Validation Rule,scheduled,scheduled,,,Scheduled
+Order Status,Order_Status,Validation Rule,in_progress,in_progress,,,In progress
+Order Status,Order_Status,Validation Rule,completed,completed,,,Completed
+Order Status,Order_Status,Validation Rule,approved,approved,,,Approved
+Order Status,Order_Status,Validation Rule,cancelled,cancelled,,,Cancelled
+Signature Meaning,Signature_Meaning,Validation Rule,plan_approval,plan_approval,,,Plan approval
+Signature Meaning,Signature_Meaning,Validation Rule,completion_signoff,completion_signoff,,,Completion sign-off
+Signature Meaning,Signature_Meaning,Validation Rule,order_cancellation,order_cancellation,,,Order cancellation
+Task Type,Task_Type,Validation Rule,inspection,inspection,,,Inspection
+Task Type,Task_Type,Validation Rule,part_replacement,part_replacement,,,Part replacement
+User Role,User_Role,Validation Rule,technician,technician,,,Technician
+User Role,User_Role,Validation Rule,supervisor,supervisor,,,Supervisor
+User Role,User_Role,Validation Rule,dispatcher,dispatcher,,,Dispatcher

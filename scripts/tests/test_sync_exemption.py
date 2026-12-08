@@ -167,6 +167,17 @@ class SyncExemption(Repo):
         exempt, reason = self.decide()
         self.assertTrue(exempt, reason)
 
+    def test_data_model_package_is_exempt_and_schema_sql_is_not(self) -> None:
+        """ADR-0068 point 6: the sync step regenerates the package; a DDL change takes the full path."""
+        self.sync("docs/generated/data-model/Model_Tables.csv", "docs/generated/data-model/model.json")
+        exempt, reason = self.decide()
+        self.assertTrue(exempt, reason)
+        self.write("docs/generated/schema.sql", "-- changed\n")
+        self.commit()
+        exempt, reason = self.decide()
+        self.assertFalse(exempt)
+        self.assertIn("docs/generated/schema.sql", reason)
+
     def test_constitution_change_is_not_exempt(self) -> None:
         self.sync(".specify/memory/constitution.md")
         exempt, reason = self.decide()

@@ -1,4 +1,5 @@
-"""CI check `Data model` (spec 110; FR-28, ADR-0038): `scripts/data_model_ddl.py`.
+"""The one-release legacy mode of CI `Data model` (spec 110, FR-28, ADR-0038; kept by ADR-0068 point 11):
+`scripts/data_model_legacy.py`, the previous format's generator, unchanged. Remove with it.
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 """
@@ -16,12 +17,12 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-_spec = importlib.util.spec_from_file_location("data_model_ddl", ROOT / "scripts" / "data_model_ddl.py")
+_spec = importlib.util.spec_from_file_location("data_model_legacy", ROOT / "scripts" / "data_model_legacy.py")
 ddl = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = ddl  # dataclasses resolve annotations through sys.modules
 _spec.loader.exec_module(ddl)
 
-FORMAT = ROOT / "skills" / "af-derive-model" / "references" / "data-model-format.md"
+FORMAT = ROOT / "scripts" / "tests" / "fixtures" / "data-model" / "legacy-format.md"  # the previous format reference
 HEADER = "| Column | Type | Null | Key | Constraint | Class | Meaning | Origin |\n|---|---|---|---|---|---|---|---|\n"
 REL_HEADER = ("| Parent | Child | Foreign key | Phrase (parent → child) | Phrase (child → parent) "
               "| Cardinality (parents per child : children per parent) | On delete |\n|---|---|---|---|---|---|---|\n")
