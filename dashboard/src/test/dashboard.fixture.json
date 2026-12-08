@@ -1173,6 +1173,12 @@
       "type": "feat",
       "uncommitted": 0
     },
+    "decisions": {
+      "adrs": [],
+      "requirements": [
+        "NFR-90"
+      ]
+    },
     "feature": {
       "artefacts": {
         "plan": true,

@@ -125,16 +125,38 @@ pull request whose `Core sync` check run is missing or does not come from a
 `pull_request_target` run of that file, or that has another check run named `Core sync` from
 another workflow or app (ADR-0064; #268 R4-1).
 
+### Core sync on a public repository
+GitHub blocks `pull_request_target` on a public repository that has no Actions event policy
+(its default policy for public repositories, enforced since 2026-12-02), so `Core sync`
+never starts: its run ends in `startup_failure` and the merge train refuses the pull request
+for a missing `Core sync` run (#307). Every public product needs one repository Actions
+policy, created once by the owner (it is a repository setting, never changed by an agent):
+Settings → Actions → **Policies** → New policy, name `allowed-events`, enforcement **Active**,
+target all workflows, rule **Restrict events** allowing `push`, `pull_request`,
+`pull_request_target`, `schedule` and `workflow_dispatch` (the events of the workflows core
+ships). Check it with
+`gh api -H "X-GitHub-Api-Version: 2026-03-10" "repos/<owner>/<repository>/actions/policies?has_parents=true"`.
+After creating it, close and reopen the sync pull request (or push to it) to start `Core sync`.
+When `Core sync` is missing, the train reads the policies and names this section if none
+allows the event. A private repository has no default policy; an event rule there must not
+leave `pull_request_target` out either.
+
+### Required product changes
+Some core rules need a change in a file the product owns, which sync never writes: a file
+outside the sync would end the exemption above. The sync pull request lists them under
+"Required product changes" (and `factory sync` prints them). Today this is GR-SEC-002: when
+`.gitignore` does not ignore `.env`, add `.env`, `.env.*` and `!.env.example` (#299). Make
+each change in a separate product pull request (a `fix/` branch), merge it, then merge the
+sync pull request; the train updates the sync branch with `develop` first.
+
 ### First sync of a product created before US-13
-Such a product has no manifest and no lock: every file is written with the tag's version
-and listed as adopted, with no conflicts. Its merge base has no exemption helper yet, so the
-pull request is not exempt: `Catalogue` (which runs as it is at the merge base) fails once,
-and so may `Spec artefacts` and `Review record`; `Core sync` does not run, because `develop`
-has no `core-sync.yml` yet. The pull request body names the red `Spec artefacts`, `Review record` and `Catalogue` checks; the
-maintainer overrides the failing exempting checks once (only this pull request), checks
-locally that `uv run <core>/generator/factory_sync.py --root <core> --product <product>
---check` passes on the sync branch, and merges. Products created by `factory init` after the
-release have the helper, the workflow and the lock from the start.
+Such a product has no manifest and no lock, and its merge base has no exemption helper and no
+`core-sync.yml`, so its first sync pull request is not exempt: `Catalogue` (which runs as it is
+at the merge base) fails, and so may `Spec artefacts` and `Review record`. The merge train never
+overrides a failing check and nothing is merged with red checks (GR-GIT-005, ADR-0070), so such
+a product has no supported sync path. None remains: formula-maker's first sync is merged, and
+`factory init` gives every new product the helper, the workflow and the lock from the start.
+Should one appear, do not merge its sync pull request: open an issue in ai-factory-core first.
 
 ### Not synced yet
 `Core sync` in a product without `.factory/factory.lock`, or with `tag: null` (made by init

@@ -41,6 +41,9 @@ yes and never merges: merging is a separate approval through `af-merge`.
    - Full path: `Spec: \`specs/<feature>/\``, then one or two sentences per
      section; "How it was checked" names the checks run and, after step 5, the
      review round (`Review: round <n> at <sha>, verdict <verdict>`).
+   - Both paths: when the branch adds an ADR or a requirement row with status
+     `proposed`, a line `Waiting for the maintainer: ADR-…, FR-… (proposed)`
+     names them (core ADR-0069); it never holds the pull request back.
    - Lean path: `Spec: lean path`, and fill every section: what and why, the IDs,
      the decisions (Q → A, or `None`), how it was checked. This description is
      the record; the merge train writes it into the squash commit body. After

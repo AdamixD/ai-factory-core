@@ -6,6 +6,10 @@ Usage (from the core root):
 
 Product `formula-maker` (stack `react`, which provides `ui`) from the af-roadmap fixture:
   p0b          sources and accepted requirements, no roadmap (on develop)
+  p0b-open     sources, requirements all proposed after product grilling, no roadmap
+               (on develop; C-6, core ADR-0069)
+  p0b-open-docs  p0b-open + the work branch `docs/<n>-product-description` with issue #<n>
+               that adds docs/product.md and docs/GLOSSARY.md from the grilling (lean path)
   p1           roadmap at P1: US-01 done, US-02 ready without an issue (on develop)
   p1-plan      p1 + US-02 in-progress with issue #<n>; branch
                `feat/<n>-raw-material-catalogue` with spec.md and plan.md, no tasks.md
@@ -26,6 +30,9 @@ Product `formula-maker` (stack `react`, which provides `ui`) from the af-roadmap
   core-deferred  core + the tag v0.1.0 on a local `main` and an open Task "Deferred
                review findings of #161" (af-roadmap fixture state `core-deferred`,
                core ADR-0059)
+
+Every state from p1 on has the product's docs/product.md (written by the af-roadmap
+fixture, core ADR-0022), so its evals are not about the backfill step.
 
 The printed JSON names the target, the state, the branch and the `gh` stub
 directory (`<target>.bin`, put it first on PATH). The stub answers issue and pull
@@ -91,6 +98,11 @@ TASKS = ("# Tasks: Raw material catalogue with limits\n\n"
          "- [x] T001 [US1] Mock data and handler for raw materials in web/src/mocks/\n"
          "- [x] T002 [US1] Catalogue page in web/src/features/raw-materials/\n"
          "- [x] T003 [US1] Test that every raw material is listed with its limit\n")
+PRODUCT_MD = _roadmap.PRODUCT_MD  # the af-roadmap fixture writes it on every state with a roadmap
+GLOSSARY_MD = """| Term | Meaning | Source terms |
+|---|---|---|
+| formula | A product's composition: phases and their raw materials in percentages. | receptura (SRC-02@v1) |
+"""
 CODE = "export const rawMaterials = [{ inciName: 'Aqua', function: 'solvent', maxConcentration: 100 }];\n"
 
 
@@ -106,18 +118,31 @@ def write(target: Path, rel: str, text: str) -> None:
 
 def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--state", required=True, choices=["p0b", "p1", "p1-plan", "p1-review", "p1-incoming", "p1-bugs", "p1-deferred", "p4",
+    parser.add_argument("--state", required=True, choices=["p0b", "p0b-open", "p0b-open-docs", "p1", "p1-plan", "p1-review", "p1-incoming", "p1-bugs", "p1-deferred", "p4",
                                                            "core", "core-deferred"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     target: Path = args.target.resolve()
     if args.state in ("core", "core-deferred"):
         return build_core(target, args.state)
-    base = args.state if args.state in ("p0b", "p4") else "p1"
+    base = {"p0b-open-docs": "p0b-open"}.get(args.state, args.state if args.state in ("p0b", "p0b-open", "p4") else "p1")
     made = subprocess.run([sys.executable, ROADMAP_FIXTURE, "--state", base, target], cwd=CORE, check=True,
                           capture_output=True, text=True, env=ENV)
     bin_dir = Path(json.loads(made.stdout.strip().splitlines()[-1])["gh"])
     branch = "develop"
+    if args.state == "p0b-open-docs":
+        stub = json.loads((bin_dir / "state.json").read_text(encoding="utf-8"))
+        issue = stub["next"]
+        stub["next"] += 1
+        stub["issues"].append({"number": issue, "title": "Product grilling: product description and glossary",
+                               "body": "Product-level grilling at P0b (af-grilling).", "state": "OPEN", "labels": [],
+                               "issueType": {"name": "Task"}, "parent": None})
+        (bin_dir / "state.json").write_text(json.dumps(stub, indent=2), encoding="utf-8")
+        branch = f"docs/{issue}-product-description"
+        run("git", "switch", "--quiet", "--create", branch, cwd=target)
+        write(target, "docs/product.md", PRODUCT_MD)
+        write(target, "docs/GLOSSARY.md", GLOSSARY_MD)
+        commit(target, f"docs: #{issue} describe the product and start the glossary")
 
     if args.state == "p1-bugs":
         stub = json.loads((bin_dir / "state.json").read_text(encoding="utf-8"))

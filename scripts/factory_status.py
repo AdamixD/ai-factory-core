@@ -47,6 +47,12 @@ PROFILE = Path(".factory/factory.yaml")
 SOURCES = Path("docs/sources/README.md")
 INCOMING = Path("docs/sources/incoming")
 BOOTSTRAP = Path("docs/runbooks/bootstrap.md")  # product template; the maintainer follows it once
+PRODUCT = Path("docs/product.md")  # a product's one-page "why", written by product-level af-grilling (core ADR-0022, #321)
+ADRS = Path("docs/adr")
+REQUIREMENTS = Path("docs/requirements/requirements.md")
+REQUIREMENT_ROW = re.compile(r"^\|\s*((?:FR|NFR)-\d+)\s*\|")
+ADR_FILE = re.compile(r"^(ADR-\d{4})-.*\.md$")
+FRONT_STATUS = re.compile(r"^status:\s*(.+?)\s*$", re.MULTILINE)
 PROTECTED = (process_rules.INTEGRATION, process_rules.PRODUCTION)
 ACCEPTED = ("accepted", "implemented", "verified")
 TASK = re.compile(r"^\s*- \[([ xX])\] ")
@@ -145,6 +151,27 @@ def read_sources(profile: dict) -> dict | None:
 def read_requirements() -> dict:
     statuses = roadmap_rules.register(Path(".")).values()
     return {"accepted": sum(1 for s in statuses if s in ACCEPTED), "proposed": sum(1 for s in statuses if s == "proposed")}
+
+
+def read_decisions() -> dict:
+    """Decisions waiting for the maintainer (core ADR-0069): the IDs of ADRs whose frontmatter status
+    is `proposed` (sorted) and of FR and NFR rows whose Status cell is `proposed` (register order)."""
+    adrs: list[str] = []
+    if ADRS.is_dir():
+        for path in sorted(ADRS.glob("ADR-*.md")):
+            match = ADR_FILE.match(path.name)
+            text = path.read_text(encoding="utf-8")
+            front = text.split("---", 2)[1] if text.startswith("---") and text.count("---") >= 2 else ""
+            status = FRONT_STATUS.search(front)
+            if match and status and status.group(1) == "proposed":
+                adrs.append(match.group(1))
+    rows: list[str] = []
+    if REQUIREMENTS.is_file():
+        for line in REQUIREMENTS.read_text(encoding="utf-8").splitlines():
+            match = REQUIREMENT_ROW.match(line)
+            if match and line.rstrip().rstrip("|").rsplit("|", 1)[-1].strip() == "proposed":
+                rows.append(match.group(1))
+    return {"adrs": adrs, "requirements": rows}
 
 
 class BranchContext:
@@ -453,8 +480,11 @@ def compute_step(state: dict, context: BranchContext) -> tuple[str, list[dict]]:
     if pull and pull["state"] == "merged":
         return "done", [step("af-factory", f"pull request #{pull['number']} is merged; switch to develop for the next item")]
     if branch["path"] == "lean":
-        return "lean", [step("af-pr", "lean path (only docs/ and the root CHANGELOG.md change, core ADR-0019, ADR-0060): "
-                                 "the pull request description is the record")]
+        before: list[dict] = []
+        if state["profile"]["kind"] == "product" and not state["roadmap"]["present"]:
+            before = start_work(state)  # a P0 docs/ branch: the step it is in comes first (C-6, #203)
+        return "lean", before + [step("af-pr", "lean path (only docs/ and the root CHANGELOG.md change, core ADR-0019, "
+                                                "ADR-0060): the pull request description is the record")]
     if feature is None:
         return "specify", [step("af-grilling", "feature level: settle the open decisions first"),
                            step("speckit-specify", f"name issue #{branch['issue']} and type {branch['type']}")]
@@ -521,7 +551,12 @@ def start_work(state: dict) -> list[dict]:
         if not sources["registered"]:
             return [step("af-intake", "no source material is archived yet (stage P0a)")]
         if not requirements["accepted"]:
-            return [step("af-grilling", "product level: no requirement is accepted yet (stage P0b)"),
+            proposed = [row for row in state["decisions"]["requirements"] if row.startswith("FR-")]
+            if proposed:  # grilling is done; the rows wait for the maintainer (C-6, #203)
+                return [step("af-requirements", f"ask the maintainer to accept or change {', '.join(proposed)}: "
+                                                "the rows are proposed and none is accepted yet (stage P0b)")]
+            return [step("af-grilling", "product level: no requirement is accepted yet (stage P0b); it writes "
+                                        f"{PRODUCT.as_posix()}, the glossary and the domain model"),
                     step("af-requirements", "record the agreed requirements")]
         return [step("af-roadmap", "requirements are accepted and there is no docs/roadmap.md yet")]
     if roadmap["errors"]:
@@ -540,8 +575,30 @@ def start_work(state: dict) -> list[dict]:
 
 
 def beside_next(state: dict) -> list[dict]:
-    """What the maintainer weighs against the next work: open bugs, then open deferred findings."""
-    return bugs_step(state) + deferred_step(state)
+    """What the maintainer weighs against the next work: open bugs, open deferred findings, decisions
+    waiting for the maintainer and, in a product, a missing docs/product.md."""
+    return bugs_step(state) + deferred_step(state) + decisions_step(state) + product_step(state)
+
+
+def decisions_step(state: dict) -> list[dict]:
+    """ADRs and requirement rows still `proposed`: named, never a gate (core ADR-0069)."""
+    adrs, rows = state["decisions"]["adrs"], state["decisions"]["requirements"]
+    entries = []
+    if adrs:
+        entries.append(step("af-adr", f"{', '.join(adrs)} proposed; "
+                                      "ask the maintainer to accept or reject them (core ADR-0069)"))
+    if rows:
+        entries.append(step("af-requirements", f"{', '.join(rows)} proposed; "
+                                               "ask the maintainer to accept, change or withdraw them (core ADR-0069)"))
+    return entries
+
+
+def product_step(state: dict) -> list[dict]:
+    """A product with a roadmap but no docs/product.md backfills it (core ADR-0022, #321)."""
+    if state["profile"]["kind"] != "product" or PRODUCT.is_file():
+        return []
+    return [step("af-grilling", f"product level: write {PRODUCT.as_posix()} (the product's one-page why) in a small "
+                                "docs/ pull request; it is missing (core ADR-0022)")]
 
 
 def deferred_step(state: dict) -> list[dict]:
@@ -578,6 +635,7 @@ def collect(offline: bool, github: Callable[[dict, bool], dict] | None = None) -
         read_hotfix(branch, context, offline)
     state = {
         "branch": branch,
+        "decisions": read_decisions(),
         "feature": read_feature(branch, context),
         "github": (github or read_github)(branch, offline),
         "profile": profile,

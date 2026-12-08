@@ -5,10 +5,14 @@ Usage (from the core root):
   python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <target>
 
 States, product `formula-maker` (stack `react`, which provides `ui`) unless noted:
+  p0b-start  sources archived, an empty register, no glossary and no docs/product.md
+             (product grilling has not run yet)
   p0b-open   sources archived, requirements only proposed, no glossary
   p0b        sources, accepted requirements, glossary, domain model; no roadmap
   p1         p0b + roadmap at P1: the current epic E1 (no issue yet) in Now,
              US-01 done, US-02 ready
+  p1-open-pr p1 + an open pull request #20 (`docs/20-pdf-export`) that adds FR-09, ADR-0001
+             and the roadmap task T-03; the stub serves the files at its head (`gh api …/contents`)
   p1-cr      p1 + FR-06 deprecated by FR-09 through CR-001 (variants instead of versions)
   p1-done    p1 with every user story done and E1 done, Stage still P1; the owner
              has no issue type Epic (the stub refuses `--type Epic`, core ADR-0043)
@@ -612,6 +616,50 @@ def run(*args: str | Path, cwd: Path | None = None) -> None:
     subprocess.run([str(a) for a in args], cwd=cwd, check=True, env=ENV, stdout=subprocess.DEVNULL)
 
 
+# A product's one-page why (af-grilling references/product-format.md, core ADR-0022), on
+# every state with a roadmap.
+PRODUCT_MD = """# Formula Maker
+
+A web application in which cosmetic technologists compose formulas and the R&D manager approves them.
+
+## Problem
+Formulas live in spreadsheets; limits of raw materials are checked by hand (SRC-01@v1).
+
+## Users
+| User | Goal | Their words |
+|---|---|---|
+| technologist | composes a formula within the limits | "receptura", "faza" (SRC-02@v1) |
+| R&D manager | approves formulas | "zatwierdzenie" (SRC-01@v1) |
+
+## North Star and input metrics
+- North Star: formulas approved without a limit correction.
+- Inputs: share of formulas checked against the limits; time from draft to approval.
+
+## Goals
+- G-1 Every formula respects the raw material limits.
+- G-2 An approved formula cannot change.
+
+## Scope
+- Formulas, their phases and raw materials with limits; approval; cost and allergen reports.
+
+## Non-goals
+- Production planning and purchasing.
+
+## Constraints
+- Repository visibility: public (pilot, fictitious data only; core ADR-0046).
+- Data: fictitious formulas and suppliers only.
+- Platform: web application.
+
+## Links
+- Requirements: `docs/requirements/requirements.md`. Roadmap: `docs/roadmap.md`.
+
+## Sources
+- SRC-01@v1, SRC-02@v1; product grilling 2026-11-28.
+"""
+PDF_FR = ("FR-09", "Export an approved formula as PDF", "Should", "P4",
+          "WHEN the R&D manager exports an approved formula THE SYSTEM SHALL produce a PDF", "#20", "proposed")
+
+
 def register(rows: list[tuple[str, ...]], nfr: list[tuple[str, ...]], *, all_proposed: bool = False) -> str:
     def line(row: tuple[str, ...]) -> str:
         status = "proposed" if all_proposed and not row[-1].startswith("deprecated") else row[-1]
@@ -736,7 +784,7 @@ def archive(target: Path, file: Path, title: str, lang: str, slug: str) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--state", required=True, choices=["p0b-open", "p0b", "p1", "p1-cr", "p1-done", "p1-done-deferred", "p2",
+    parser.add_argument("--state", required=True, choices=["p0b-start", "p0b-open", "p0b", "p1", "p1-open-pr", "p1-cr", "p1-done", "p1-done-deferred", "p2",
                                                            "p2-new-source", "p3", "p3-contract", "p4", "service-p0b", "service-p3",
                                                            "core", "core-no-issue", "core-deferred", "core-vault-only"])
     parser.add_argument("target", type=Path)
@@ -744,6 +792,8 @@ def main(argv: list[str] | None = None) -> int:
     named = args.state
     if args.state == "p1-done-deferred":  # p1-done, then the open deferred-findings issue in the stub
         args.state = "p1-done"
+    if args.state == "p1-open-pr":  # p1, then an open pull request holding FR-09 in the stub
+        args.state = "p1"
     target: Path = args.target.resolve()
     if args.state in ("core", "core-no-issue", "core-deferred", "core-vault-only"):
         gh = build_core(target, without_issue=args.state == "core-no-issue", vault_only=args.state == "core-vault-only")
@@ -801,8 +851,10 @@ def main(argv: list[str] | None = None) -> int:
         rows.append(CR_FR)
         (docs / "requirements/changes.md").write_text(
             (docs / "requirements/changes.md").read_text(encoding="utf-8") + CR_ROW, encoding="utf-8")
-    (docs / "requirements/requirements.md").write_text(register(rows, FORMULA_NFR, all_proposed=args.state == "p0b-open"), encoding="utf-8")
-    if args.state != "p0b-open":
+    if args.state != "p0b-start":
+        (docs / "requirements/requirements.md").write_text(register(rows, FORMULA_NFR, all_proposed=args.state == "p0b-open"),
+                                                         encoding="utf-8")
+    if args.state not in ("p0b-open", "p0b-start"):
         glossary, domain = FORMULA_GLOSSARY, FORMULA_DOMAIN
         if args.state == "p1-cr":  # CR-001 updated both (af-requirements)
             glossary += CR_GLOSSARY
@@ -820,6 +872,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.state in ("p1", "p1-cr", "p1-done", "p2", "p2-new-source", "p3"):
         state = {"p3": "p2", "p2-new-source": "p2"}.get(args.state, args.state)
         (docs / "roadmap.md").write_text(formula_roadmap(state), encoding="utf-8")
+    if args.state not in ("p0b-start", "p0b-open", "p0b"):
+        (docs / "product.md").write_text(PRODUCT_MD, encoding="utf-8")
     if args.state in ("p2", "p2-new-source", "p3", "p3-contract", "p4"):
         shutil.copytree(HERE / "prototype/web", target / "web", dirs_exist_ok=True)
     git_setup(target)
@@ -844,6 +898,18 @@ def main(argv: list[str] | None = None) -> int:
     gh = gh_stub(target, "formula-maker", ["Task", "Bug", "User Story"] if args.state == "p1-done" else None)
     if named == "p1-done-deferred":
         add_deferred_findings(gh)
+    if named == "p1-open-pr":  # a parallel session's pull request already holds FR-09 (core ADR-0069)
+        stub = json.loads((gh / "state.json").read_text(encoding="utf-8"))
+        held = register([*FORMULA_FR, PDF_FR], FORMULA_NFR)
+        stub["pulls"].append({"number": 20, "title": "docs: #20 record the PDF export requirement", "state": "OPEN",
+                              "headRefName": "docs/20-pdf-export", "headRefOid": "a20a20a", "baseRefName": "develop",
+                              "files": [{"path": "docs/requirements/requirements.md"}, {"path": "docs/roadmap.md"},
+                                        {"path": "docs/adr/ADR-0001-render-the-pdf-export-on-the-server.md"},
+                                        {"path": "docs/adr/README.md"}],
+                              "contents": {"docs/requirements/requirements.md": held,
+                                           "docs/roadmap.md": (docs / "roadmap.md").read_text(encoding="utf-8")
+                                           + "| T-03 | Check the PDF layout with the product owner | FR-09 | – | planned | – | – |\n"}})
+        (gh / "state.json").write_text(json.dumps(stub, indent=2), encoding="utf-8")
     print(json.dumps({"ok": True, "target": str(target), "state": named, "gh": str(gh)}))
     return 0
 

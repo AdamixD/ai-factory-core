@@ -50,6 +50,24 @@ case "$args" in
     suite="${args#*check_suite_id=}"; suite="${suite%%&*}"; suite="${suite%% *}"
     var="FAKE_SUITE_$suite"
     if [ -n "${!var:-}" ]; then read -r event path <<< "${!var}"; printf '%s\t%s\n' "$event" "$path"; fi ;;
+  "api -H X-GitHub-Api-Version: 2026-03-10 repos/example/repo/actions/policies?"*)
+    # FAKE_POLICIES: error | ";"-separated "<id> <events,…>" of active policies ("-" = no event rule)
+    [ "${FAKE_POLICIES:-}" != error ] || { echo "gh: Resource not accessible (HTTP 403)" >&2; exit 1; }
+    IFS=';' read -ra pols <<< "${FAKE_POLICIES:-}"
+    for pol in ${pols[@]+"${pols[@]}"}; do read -r id _ <<< "$pol"; echo "$id"; done ;;
+  "api -H X-GitHub-Api-Version: 2026-03-10 repos/example/repo/actions/policies/"*)
+    want="${args#*actions/policies/}"; want="${want%% *}"
+    [ "${FAKE_POLICY_ERROR:-}" != "$want" ] || { echo "gh: Server Error (HTTP 502)" >&2; exit 1; }
+    IFS=';' read -ra pols <<< "${FAKE_POLICIES:-}"
+    for pol in ${pols[@]+"${pols[@]}"}; do
+      read -r id events <<< "$pol"
+      [ "$id" = "$want" ] || continue
+      if [ "$events" = - ]; then echo ""
+      else case ",$events," in *,pull_request_target,*) echo true ;; *) echo false ;; esac; fi
+    done ;;
+  "api repos/example/repo --jq .visibility")
+    [ "${FAKE_VISIBILITY:-public}" != error ] || { echo "gh: Server Error (HTTP 502)" >&2; exit 1; }
+    echo "${FAKE_VISIBILITY:-public}" ;;
   "pr merge"*) printf '%s\n' "$args" > "$FAKE_LOG" ;;
   *) echo "fake gh: unexpected: $args" >&2; exit 1 ;;
 esac
@@ -96,6 +114,38 @@ run_train 1 "a Core sync check suite without a workflow run: refused" \
   FAKE_BASE_WORKFLOW=present FAKE_CORE_SYNC="15 github-actions 505"
 run_train 1 "no Core sync check run on the head: refused" FAKE_BASE_WORKFLOW=present FAKE_CORE_SYNC=""
 run_train 1 "the base cannot be read: refused" FAKE_BASE_WORKFLOW=error
+
+# #307, spec 327 US2: a missing Core sync run names the Actions policy; the refusal stays.
+expect_out() { # expect_out <description> <grep -E pattern> [absent]
+  local found=no
+  if grep -Eq "$2" "$work/out"; then found=yes; fi
+  if { [ "$found" = yes ] && [ "${3:-}" != absent ]; } || { [ "$found" = no ] && [ "${3:-}" = absent ]; }; then
+    pass "$1"
+  else
+    fail "$1"; cat "$work/out"
+  fi
+}
+ALL="push,pull_request,pull_request_target,schedule,workflow_dispatch"
+run_train 1 "no Core sync run, public, no policy: refused" FAKE_BASE_WORKFLOW=present FAKE_CORE_SYNC="" FAKE_POLICIES=""
+expect_out "... names the missing policy and core's runbook" "no Actions policy that allows pull_request_target.*ai-factory-core docs/runbooks/product-sync.md section 4"
+run_train 1 "no Core sync run, a policy without pull_request_target: refused" \
+  FAKE_BASE_WORKFLOW=present FAKE_CORE_SYNC="" FAKE_POLICIES="7 push,pull_request"
+expect_out "... names the policy that blocks it" "Actions policy 7 of example/repo does not allow pull_request_target"
+run_train 1 "no Core sync run, a policy that allows it: refused" \
+  FAKE_BASE_WORKFLOW=present FAKE_CORE_SYNC="" FAKE_POLICIES="8 $ALL;9 -"
+expect_out "... without blaming the policy" "Actions polic" absent
+run_train 1 "no Core sync run, private, no policy: refused" \
+  FAKE_BASE_WORKFLOW=present FAKE_CORE_SYNC="" FAKE_POLICIES="" FAKE_VISIBILITY=private
+expect_out "... no default policy on a private repository" "Actions polic" absent
+run_train 1 "no Core sync run, the policies cannot be read: refused" \
+  FAKE_BASE_WORKFLOW=present FAKE_CORE_SYNC="" FAKE_POLICIES=error
+expect_out "... says the policies could not be read" "Actions policies of example/repo could not be read.*product-sync.md section 4"
+run_train 1 "no Core sync run, one policy cannot be read: refused" \
+  FAKE_BASE_WORKFLOW=present FAKE_CORE_SYNC="" FAKE_POLICIES="8 $ALL;9 push" FAKE_POLICY_ERROR=9
+expect_out "... names the unread policy" "Actions policy 9 of example/repo could not be read"
+run_train 1 "no Core sync run, no policy, the visibility cannot be read: refused" \
+  FAKE_BASE_WORKFLOW=present FAKE_CORE_SYNC="" FAKE_POLICIES="" FAKE_VISIBILITY=error
+expect_out "... says the visibility could not be read" "visibility of example/repo could not be read"
 
 [ "$failures" -eq 0 ] || { echo "$failures case(s) failed"; exit 1; }
 echo "all cases passed"
