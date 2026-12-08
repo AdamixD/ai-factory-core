@@ -39,9 +39,11 @@ class DecimalString:
 
     def parse(self, value: object) -> Decimal:
         # A Decimal comes only from our own code (a model read from the database); a JSON number
-        # arrives as int or float and is refused.
+        # arrives as int or float and is refused. The database keeps the scale of its column
+        # (numeric(38,18) for every decimal domain, core ADR-0068), so trailing zeros are dropped
+        # before the pattern: 12.345000000000000000 is 12.345.
         if isinstance(value, Decimal):
-            value = format(value, "f")
+            value = format(value.normalize() if value.is_finite() else value, "f")
         if not isinstance(value, str):
             raise PydanticCustomError(
                 "decimal_string_type", "must be a string matching {pattern}", {"pattern": self.pattern}

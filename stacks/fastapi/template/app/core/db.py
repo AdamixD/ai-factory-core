@@ -17,6 +17,12 @@ from app.core.settings import Settings, get_settings
 
 DRIVER = "postgresql+pg8000"
 
+# The audit columns' prefix and user table of docs/data-model.md (`data-model.audit-prefix` and
+# `data-model.user-table` of .factory/factory.yaml, core ADR-0068). `app.core.audit` reads them;
+# tests/test_audit.py fails when they differ from docs/generated/data-model/model.json.
+AUDIT_PREFIX = "audit"
+USER_TABLE = "app_user"
+
 
 class Base(DeclarativeBase):
     """Base of every SQLAlchemy model; models live in `app/<domain>/models.py`."""

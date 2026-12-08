@@ -45,6 +45,16 @@ def test_GR_API_001_a_decimal_of_the_application_fits_the_pattern() -> None:
         Probe(share=Decimal("12.3456"))
 
 
+@pytest.mark.parametrize(
+    ("stored", "shown"),
+    [("12.345000000000000000", "12.345"), ("100.000000000000000000", "100"), ("0E-18", "0")],
+)
+def test_GR_API_001_a_decimal_from_a_numeric_38_18_column_loses_its_trailing_zeros(
+    stored: str, shown: str
+) -> None:
+    assert Probe(share=Decimal(stored)).model_dump(mode="json") == {"share": shown}
+
+
 def test_GR_API_001_the_json_schema_is_the_canons() -> None:
     schema = Probe.model_json_schema()["properties"]["share"]
     schema.pop("title", None)
