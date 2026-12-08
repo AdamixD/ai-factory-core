@@ -58,7 +58,10 @@ applies as written.
    When moving the stage, confirm the gate's "Done when" holds (for P2 → P3 an
    acceptance record from `af-prototype`; for P3 → P4 the logical model
    `docs/data-model.md` with `python3 scripts/data_model_ddl.py --check` passing and a
-   valid `contracts/openapi.yaml`, both from `af-derive-model`). Every stage move also
+   valid `contracts/openapi.yaml`, both from `af-derive-model`; with a backend stack
+   (`api`), every operation of the canon is built or carries `x-planned: <item>` naming a
+   P4 item of this plan; for P4 → P5 with a backend stack, no `x-planned` marker is left in
+   the canon, core T-29). Every stage move also
    needs no open deferred review findings (gate `deferred-findings` of
    `python3 scripts/factory_status.py --json`; without GitHub, list them with
    `gh issue list --search "Deferred review findings of in:title" --state open` or stop;
