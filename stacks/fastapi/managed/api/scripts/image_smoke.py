@@ -113,12 +113,16 @@ def has_migrations() -> bool:
 
 def check_logs(env: Sequence[str]) -> None:
     schema = json.loads(LOG_SCHEMA.read_text(encoding="utf-8"))
-    lines = [line for line in compose(env, "logs", "--no-log-prefix", "app").stdout.splitlines() if line.strip()]
+    lines = [
+        line for line in compose(env, "logs", "--no-log-prefix", "app").stdout.splitlines() if line.strip()
+    ]
     for line in lines:
         try:
             jsonschema.validate(json.loads(line), schema, format_checker=jsonschema.FormatChecker())
         except (ValueError, jsonschema.ValidationError) as exc:
-            raise SmokeFailed(f"a log line of the container is not a JSON log entry: {line!r} ({exc})") from exc
+            raise SmokeFailed(
+                f"a log line of the container is not a JSON log entry: {line!r} ({exc})"
+            ) from exc
     expect(bool(lines), f"the container logged {len(lines)} JSON log entries (GR-LOG-001)")
 
 
@@ -129,9 +133,13 @@ def run_checks(env: Sequence[str], port: int, limit: int, packages: list[str]) -
     if has_migrations():
         expect_problem(ready, 503, "/ready before the migration step")
     else:
-        expect(ready.status == 200, f"/ready before the migration step: 200 without a migration (got {ready.status})")
-    migrate = compose(env, "run", "--rm", "--no-deps", "--no-build", "--pull", "never", "migrate", check=False)
-    expect(migrate.returncode == 0, f"the migration step exits 0 (got {migrate.returncode}: {migrate.stderr.strip()})")
+        expect(
+            ready.status == 200,
+            f"/ready before the migration step: 200 without a migration (got {ready.status})",
+        )
+    migrate = compose(env, "run", "--rm", "--no-deps", "--pull", "never", "migrate", check=False)
+    failed = f" (got {migrate.returncode}: {migrate.stderr.strip()})" if migrate.returncode else ""
+    expect(migrate.returncode == 0, f"the migration step exits 0{failed}")
     ready = http_probe.request("127.0.0.1", port, "GET", "/ready", timeout=10.0)
     expect(ready.status == 200, f"/ready after the migration step: 200 (got {ready.status})")
     oversize = http_probe.request("127.0.0.1", port, "POST", "/health", size=limit + 1)
@@ -166,10 +174,24 @@ def main(argv: list[str] | None = None) -> int:
     settings = get_settings()
     database = f"image_smoke_{secrets.token_hex(4)}"
     port = free_port()
-    psql = ["exec", "-T", "db", "psql", "-v", "ON_ERROR_STOP=1", "-U", settings.db_user, "-d", "postgres", "-c"]
+    psql = [
+        "exec",
+        "-T",
+        "db",
+        "psql",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-U",
+        settings.db_user,
+        "-d",
+        "postgres",
+        "-c",
+    ]
     with tempfile.TemporaryDirectory() as scratch:
         overrides = Path(scratch) / "image-smoke.env"
-        overrides.write_text(f"API_IMAGE={args.image}\nAPP_PORT={port}\nDB_NAME={database}\n", encoding="utf-8")
+        overrides.write_text(
+            f"API_IMAGE={args.image}\nAPP_PORT={port}\nDB_NAME={database}\n", encoding="utf-8"
+        )
         env = env_files(overrides)
         try:
             packages = system_packages()

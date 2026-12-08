@@ -321,7 +321,7 @@ INVARIANTS: dict[str, Check] = {
 
 ## The image, the server, migrations and readiness
 
-The service ships as one image (core US-26, ADR-0075); the image, the server, the migration step,
+The service ships as one image (core US-26, core ADR-0075); the image, the server, the migration step,
 readiness and the image smoke are managed by core: never edit `api/Dockerfile`,
 `api/Dockerfile.dockerignore`, `scripts/serve.py`, `scripts/migrate.py`,
 `app/core/readiness.py` or `scripts/image_smoke.py`.
@@ -333,7 +333,7 @@ readiness and the image smoke are managed by core: never edit `api/Dockerfile`,
   holds a `.env` file, and the platform sets the variables.
 - Migrations run as their own step (`python -m scripts.migrate`), never from `create_app`, a
   startup hook or a request; write each one so the previous release keeps working (expand/contract,
-  ADR-0039), because its replicas stay ready while the step runs.
+  core ADR-0039), because its replicas stay ready while the step runs.
 - `/ready` checks the database and the migration state only; never add the identity provider or an
   upstream to it (an outage would take every replica out at once). `/health` stays without
   dependencies.
