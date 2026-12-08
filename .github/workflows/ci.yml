@@ -484,6 +484,9 @@ jobs:
           test -f web/e2e/clock.ts && grep -q 'from "./clock"' web/e2e/state.ts
           grep -qF 'web/src/components/ui/** text eol=lf' .gitattributes
           grep -qF 'web/src/components/blocks/** text eol=lf' .gitattributes
+          # the sync-owned block: registers and roadmap merge by ID, the driver is managed (core ADR-0073)
+          grep -qxF 'docs/roadmap.md merge=register' .gitattributes && grep -qxF 'docs/sources/README.md merge=union' .gitattributes
+          test -f scripts/merge_registers.py
           # no product tokens: the only DESIGN.md is the managed one
           test "$(find . -name DESIGN.md -not -path './.factory/design/*' -not -path './node_modules/*' | wc -l)" -eq 0
           python3 - <<'PY'

@@ -2,7 +2,7 @@
 
 Product sync brings a core release into an `ai-factory-<product>` repository as one pull
 request (FR-07, ADR-0021, ADR-0064): the managed files, the UI catalogue, the generated
-agent files and indexes, the `AGENTS.md` block and the Spec Kit layers of a release tag,
+agent files and indexes, the `AGENTS.md` and `.gitattributes` blocks and the Spec Kit layers of a release tag,
 recorded in `.factory/manifest.json` and `.factory/factory.lock`. The core workflow
 `Product sync` runs it for every listed product when a core Release is published (section 5);
 the local run below stays the recovery path (ADR-0014, ADR-0021). The command, the formats
@@ -57,7 +57,7 @@ cannot open a pull request.
 A managed file the product changed by hand (its hash differs from the manifest) is not
 overwritten: sync keeps it, lists it as a conflict in the pull request body and exits 1;
 the pull request is still opened and its `Core sync` check stays red (ADR-0013). The same
-holds for a hand edit inside the `AGENTS.md` block and for a file core dropped but the
+holds for a hand edit inside the `AGENTS.md` or `.gitattributes` block and for a file core dropped but the
 product changed. Resolve each conflict in one of two ways:
 - **Take core's version**: in a normal product pull request, restore the content of the
   last sync (the file as it is at that sync's merge commit, whose hash the manifest holds:
@@ -121,8 +121,13 @@ template files stay the product's, so in the same pull request:
   operation (`af-derive-model`'s contract rules), and the allowlist entries for
   `securitySchemes` and `security` go.
 
-Local customisation lives in `.factory/local/` and outside the `AGENTS.md` block; sync
-never touches either. Spec Kit files edited by hand are replaced, not reported; template
+Local customisation lives in `.factory/local/` and outside the `AGENTS.md` and
+`.gitattributes` blocks; sync never touches either. The first sync with the `.gitattributes`
+block (core ADR-0073) appends it after the product's own lines; its older `merge=union` lines
+for the registers and the roadmap are then overridden (a later line wins) and listed in the
+pull request body under "`.gitattributes` lines the block overrides": delete them in a separate
+product pull request if you like. Each clone enables the driver once:
+`git config merge.register.driver 'python3 scripts/merge_registers.py %O %A %B %P'`. Spec Kit files edited by hand are replaced, not reported; template
 changes go through `.specify/templates/overrides/` (constitution IV).
 
 ### A data model the package script rejects
@@ -140,7 +145,8 @@ later on the full path and removes the line (core FR-42). Sync never writes the 
 ## 4. Merge
 The pull request skips `Spec artefacts`, `Review record` and `Catalogue` when its diff
 stays within the manifest's files (a file core dropped only as a deletion), the manifest,
-the lock and the Spec Kit paths, and `AGENTS.md` changes only inside its block (ADR-0064);
+the lock and the Spec Kit paths, and `AGENTS.md` and `.gitattributes` change only inside
+their blocks (ADR-0064, ADR-0073);
 `Commit messages`, `Core sync` and every other check run. The three checks use the exemption
 helper as it is at the merge base, and `Core sync` (workflow `core-sync.yml`) runs on
 `pull_request_target`, that is, as it is on `develop`: the pull request cannot change either

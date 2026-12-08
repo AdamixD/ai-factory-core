@@ -13,7 +13,7 @@ The shape of the product follows from its stacks' `provides:` (ADR-0047): there 
 layer (`glue:` in `stacks/common/stack.yaml`) are copied to the root when the product
 provides every capability they need, filled from the providing packages.
 Everything is validated before anything is written. After `factory sync`, init writes the
-generated `AGENTS.md` block, `.factory/manifest.json` and `.factory/factory.lock` through
+generated `AGENTS.md` and `.gitattributes` blocks, `.factory/manifest.json` and `.factory/factory.lock` through
 product sync's functions (`product.record`, spec 199 FR-003), so a product starts as synced
 to the core revision it was made from.
 """
@@ -50,6 +50,7 @@ PLACEHOLDER = re.compile(r"\[[A-Z][A-Z0-9_]*\]")
 DEFAULT_PRIORITY = 10
 STACK_PRIORITY = 5  # a stack preset wins over the base preset (lower = higher precedence)
 AGENTS_BLOCK = STACKS / COMMON / "agents-block.md"  # core source of the generated AGENTS.md block (spec 199)
+GITATTRIBUTES_BLOCK = STACKS / COMMON / "gitattributes-block"  # the .gitattributes block: registers merge by ID (ADR-0073)
 
 Runner = Callable[[list[str], Path], None]
 

@@ -14,6 +14,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+DRIVER = Path(__file__).resolve().parents[1] / "merge_registers.py"
 CHECK = Path(__file__).resolve().parents[1] / "ci" / "check_review_record.py"
 ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
@@ -764,9 +765,28 @@ class ResolvedMerges(RecordRepo):
         self.addCleanup(fake_dir.cleanup)
         fake = Path(fake_dir.name)
         real = shutil.which("git")
-        (fake / "git").write_text(f'#!/bin/sh\n[ "$1" = merge-tree ] && exit 128\nexec "{real}" "$@"\n', encoding="utf-8")
+        (fake / "git").write_text(f'#!/bin/sh\ncase " $* " in *" merge-tree "*) exit 128;; esac\nexec "{real}" "$@"\n',
+                                 encoding="utf-8")
         (fake / "git").chmod(0o755)
         self.assertFails("cannot be re-merged to verify it", path=fake)
+
+    def test_a_register_merge_the_driver_resolves_passes(self) -> None:  # #360
+        table = "# Roadmap\n\n| ID | State |\n|---|---|\n| T-01 | planned |\n"
+        self.git("switch", "-q", "develop")
+        self.write(".gitattributes", "docs/roadmap.md merge=register\n")
+        self.write("docs/roadmap.md", table)
+        self.commit("chore: #3 roadmap")
+        self.git("switch", "-q", "feat/2-x")
+        self.git("merge", "-q", "--ff-only", "develop")
+        self.write("docs/roadmap.md", table + "| T-02 | planned |\n")
+        sha = self.feature()
+        self.record(round_text(1, sha))
+        self.git("switch", "-q", "develop")
+        self.write("docs/roadmap.md", table + "| T-03 | planned |\n")
+        self.commit("chore: #3 another row")
+        self.git("switch", "-q", "feat/2-x")
+        self.git("-c", f"merge.register.driver={sys.executable} '{DRIVER}' %O %A %B %P", "merge", "-q", "--no-edit", "develop")
+        self.assertPasses()
 
     def test_a_base_merge_round_after_the_resolution_passes(self) -> None:
         sha = self.reviewed_then_develop_moves("print(3)\n")

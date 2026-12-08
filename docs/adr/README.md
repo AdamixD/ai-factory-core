@@ -45,7 +45,7 @@ move to product repositories.
 |---|---|---|---|
 | [ADR-0001](ADR-0001-baseline-decisions-from-vault.md) | Baseline decisions from the design vault | accepted | – |
 | [ADR-0002](ADR-0002-branch-protection-by-convention-and-merge-train.md) | Branch protection by convention and a merge train | accepted | ADR-0042, ADR-0065 |
-| [ADR-0003](ADR-0003-union-merge-for-shared-registers.md) | Union merge for shared registers and a local branch update in the merge train | accepted | – |
+| [ADR-0003](ADR-0003-union-merge-for-shared-registers.md) | Union merge for shared registers and a local branch update in the merge train | accepted | ADR-0073 |
 | [ADR-0004](ADR-0004-issue-numbered-branches-via-core-extension.md) | Issue-numbered work branches and spec directories through a core Spec Kit extension | accepted | – |
 | [ADR-0005](ADR-0005-spec-kit-foundation-preset-extension-bundle.md) | Spec Kit as the foundation – core as preset, extension and bundle | accepted | ADR-0021, ADR-0027 |
 | [ADR-0006](ADR-0006-branching-and-feature-numbering.md) | Branching strategy and feature numbering | accepted | ADR-0019, ADR-0034, ADR-0065 |
@@ -64,7 +64,7 @@ move to product repositories.
 | [ADR-0019](ADR-0019-lean-path-for-documentation-only-changes.md) | Lean path for documentation-only changes, full Spec Kit path for everything else | accepted | ADR-0030, ADR-0034, ADR-0042, ADR-0064 |
 | [ADR-0021](ADR-0021-core-to-product-sync-pushed-from-core-tags.md) | Core-to-product sync – one channel, pushed from core tags | accepted | ADR-0031, ADR-0064 |
 | [ADR-0020](ADR-0020-factory-sync-v0-scope-and-dependencies.md) | `factory sync` v0 – scope, dependencies and deferred parts | accepted | ADR-0029 |
-| [ADR-0022](ADR-0022-product-file-kinds-and-docs-format-owned-by-skills.md) | Product file kinds – template, managed, authored – and `docs/` formats owned by the writing skill | accepted | – |
+| [ADR-0022](ADR-0022-product-file-kinds-and-docs-format-owned-by-skills.md) | Product file kinds – template, managed, authored – and `docs/` formats owned by the writing skill | accepted | ADR-0073 |
 | [ADR-0023](ADR-0023-source-materials-as-versioned-evidence-with-a-language-exception.md) | Source materials as versioned evidence in the repository, with a language exception | accepted | – |
 | [ADR-0024](ADR-0024-product-repository-structure-conventions.md) | Product repository structure conventions – one directory per stack, one API canon, enforced boundaries | accepted | – |
 | [ADR-0025](ADR-0025-product-stages-roadmap-prototype-acceptance-and-derivation.md) | Product stages P0–P3 – rolling-wave roadmap, prototype acceptance, derived data model and contract | accepted | ADR-0038, ADR-0040, ADR-0044 |
@@ -106,7 +106,7 @@ move to product repositories.
 | [ADR-0061](ADR-0061-ci-on-github-hosted-runners-while-repositories-are-public-a-self-hosted-runner-for-private-ones-and-ci-that-skips-only-what-a-change-cannot-affect.md) | CI on GitHub-hosted runners while repositories are public, a self-hosted runner for private ones, and CI that skips only what a change cannot affect | accepted | – |
 | [ADR-0062](ADR-0062-dashboard-v0-a-core-tool-on-a-dashboard-json-contract-with-a-live-local-mode-a-ci-snapshot-and-a-typed-knowledge-graph.md) | Dashboard v0: a core tool on a `dashboard.json` contract, with a live local mode, a CI snapshot and a typed knowledge graph | accepted | – |
 | [ADR-0063](ADR-0063-an-operation-served-from-an-upstream-documents-502-and-504-problems-in-the-api-canon.md) | An operation served from an upstream documents 502 and 504 problems in the API canon | accepted | – |
-| [ADR-0064](ADR-0064-a-sync-pull-request-limited-to-the-files-of-the-sync-skips-the-full-path-the-review-record-and-the-catalogue-check.md) | A sync pull request limited to the files of the sync skips the full path, the review record and the catalogue check | accepted | – |
+| [ADR-0064](ADR-0064-a-sync-pull-request-limited-to-the-files-of-the-sync-skips-the-full-path-the-review-record-and-the-catalogue-check.md) | A sync pull request limited to the files of the sync skips the full path, the review record and the catalogue check | accepted | ADR-0073 |
 | [ADR-0065](ADR-0065-a-hotfix-reaches-main-through-the-merge-train-after-its-pull-request-into-develop-and-a-pull-request-into-main-gets-no-gate-line.md) | A hotfix reaches main through the merge train after its pull request into develop, and a pull request into main gets no gate line | accepted | – |
 | [ADR-0066](ADR-0066-the-release-merge-train-never-updates-develop-and-merges-when-main-adds-nothing-develop-lacks.md) | The release merge train never updates develop and merges when main adds nothing develop lacks | accepted | – |
 | [ADR-0067](ADR-0067-core-ships-a-gitleaks-allowlist-limited-to-the-file-digests-of-the-sync-manifest.md) | Core ships a gitleaks allowlist limited to the file digests of the sync manifest | accepted | – |
@@ -115,3 +115,4 @@ move to product repositories.
 | [ADR-0070](ADR-0070-the-merge-train-has-no-check-override-and-an-older-products-first-sync-has-no-supported-path.md) | The merge train has no check override, and an older product's first sync has no supported path | accepted | – |
 | [ADR-0071](ADR-0071-scope-creep-graded-by-kind-resolved-base-merges-reviewed-and-technical-rounds-outside-the-round-limit.md) | Scope creep graded by kind, resolved base merges reviewed, and technical rounds outside the round limit | accepted | – |
 | [ADR-0072](ADR-0072-bot-texts-without-process-ids-and-an-issue-without-a-type-fails-ci-where-the-owner-has-types.md) | Bot texts without process IDs, and an issue without a type fails CI where the owner has types | accepted | – |
+| [ADR-0073](ADR-0073-shared-registers-and-the-roadmap-merge-by-row-id-through-a-git-merge-driver.md) | Shared registers and the roadmap merge by row ID through a git merge driver | proposed | – |

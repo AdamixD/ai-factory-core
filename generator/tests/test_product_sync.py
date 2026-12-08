@@ -268,6 +268,63 @@ class InitRecords(ProductCase):
         self.assertEqual(json.loads(self.pout(".factory/ui.lock.json"))["core-commit"], commit)
 
 
+class GitattributesBlock(ProductCase):
+    """Core ADR-0073 (#360): sync owns a block of `.gitattributes` with the register merge driver."""
+
+    ATTRS = ("docs/requirements/requirements.md merge=register\ndocs/roadmap.md merge=register\n"
+             "docs/sources/README.md merge=union\n")
+    OLD = "# Shared registers\ndocs/requirements/requirements.md merge=union\ndocs/sources/README.md merge=union\n"
+    OWN = "\n# our own\n*.png binary\n"
+
+    def block(self, body: str) -> str:
+        return f"{product.ATTR_BEGIN}\n{body}{product.ATTR_END}\n"
+
+    def test_first_sync_appends_the_block_after_the_old_union_lines(self) -> None:
+        self.pwrite(".gitattributes", self.OLD + self.OWN)
+        self.commit_product()
+        self.release("v0.3.0", {"stacks/common/gitattributes-block": self.ATTRS})
+        code, out = self.sync()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.pout(".gitattributes"), self.OLD + self.OWN + "\n" + self.block(self.ATTRS))
+        self.assertIn("  changed .gitattributes", out)
+        self.assertIn("overridden by the .gitattributes block: docs/requirements/requirements.md merge=union", out)
+        self.assertNotIn("docs/sources/README.md merge=union (the product", out)  # the same value: not overridden
+        self.assertNotIn("*.png binary (the product", out)
+        self.assertEqual(self.manifest()["files"][".gitattributes"],
+                         hashlib.sha256(self.block(self.ATTRS).rstrip("\n").encode()).hexdigest())
+        attr = git(self.product, "check-attr", "merge", "docs/requirements/requirements.md", "docs/sources/README.md")
+        self.assertEqual(attr.splitlines(), ["docs/requirements/requirements.md: merge: register",
+                                             "docs/sources/README.md: merge: union"])
+        git(self.product, "add", "-A")
+        git(self.product, "commit", "--quiet", "-m", "chore: #3 sync")
+        code, out = self.sync()  # a second sync changes nothing
+        self.assertEqual(code, 0, out)
+        self.assertIn("(0 change(s), 0 conflict(s))", out)
+        self.assertEqual(self.status(), "")
+        self.assertEqual(self.sync(check=True)[0], 0)
+
+    def test_block_is_replaced_in_place_and_own_lines_stay(self) -> None:
+        self.release("v0.3.0", {"stacks/common/gitattributes-block": self.ATTRS})
+        self.assertEqual(self.sync()[0], 0)
+        self.pwrite(".gitattributes", "# before\n" + self.pout(".gitattributes") + "after merge=union\n")
+        self.commit_product()
+        self.release("v0.4.0", {"stacks/common/gitattributes-block": self.ATTRS + "docs/changes.md merge=register\n"})
+        code, out = self.sync()
+        self.assertEqual(code, 0, out)
+        text = self.pout(".gitattributes")
+        self.assertTrue(text.startswith("# before\n") and text.endswith("after merge=union\n"), text)
+        self.assertIn("docs/changes.md merge=register\n" + product.ATTR_END, text)
+        self.assertEqual(text.count(product.ATTR_BEGIN), 1)
+
+    def test_hand_edit_inside_the_block_is_a_conflict(self) -> None:
+        self.release("v0.3.0", {"stacks/common/gitattributes-block": self.ATTRS})
+        self.assertEqual(self.sync()[0], 0)
+        self.pwrite(".gitattributes", self.pout(".gitattributes").replace("merge=register", "merge=union", 1))
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("  .gitattributes: conflict", out)
+
+
 class Applies(ProductCase):
     """US1.3–5, US2."""
 
@@ -622,6 +679,17 @@ class PullRequest(ProductCase):
 
     def remote_log(self, branch: str) -> list[str]:
         return git(self.product_remote, "log", "--format=%s", f"develop..{branch}").splitlines()
+
+    def test_body_lists_the_gitattributes_lines_the_block_overrides(self) -> None:  # core #360
+        self.pwrite(".gitattributes", "docs/roadmap.md merge=union\n*.png binary\n")
+        self.commit_product()
+        self.release("v0.4.0", {"stacks/common/gitattributes-block": "docs/roadmap.md merge=register\n"})
+        code, out = self.sync(pr=True)
+        self.assertEqual(code, 0, out)
+        body = self.prs()[0]["body"]
+        self.assertIn("### `.gitattributes` lines the block overrides (1)\n- `docs/roadmap.md merge=union`\n", body)
+        self.assertNotIn("*.png", body)
+        self.assertNotRegex(body, r"\b(ADR|FR|NFR)-\d")
 
     def test_creates_issue_branch_commit_and_pull_request(self) -> None:
         code, out = self.sync(pr=True)
