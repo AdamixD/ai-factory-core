@@ -13,7 +13,7 @@ paths:
       operationId: listItems
       summary: List items
       security:
-        - bearer: []
+        - oauth2: [Item.Reader]
       responses:
         "200":
           description: The items, oldest first.
@@ -31,7 +31,7 @@ paths:
       operationId: createItem
       summary: Create an item
       security:
-        - bearer: []
+        - oauth2: [Item.Author]
       requestBody:
         required: true
         content:
@@ -60,7 +60,7 @@ paths:
       operationId: getItem
       summary: Get an item
       security:
-        - bearer: []
+        - oauth2: [Item.Reader]
       parameters:
         - name: itemId
           in: path
@@ -88,7 +88,7 @@ paths:
       operationId: listCategories
       summary: List categories
       security:
-        - bearer: []
+        - oauth2: [Category.Reader]
       responses:
         "200":
           description: The categories by name.
@@ -106,7 +106,7 @@ paths:
       operationId: createCategory
       summary: Create a category
       security:
-        - bearer: []
+        - oauth2: [Category.Author]
       requestBody:
         required: true
         content:
@@ -130,9 +130,16 @@ paths:
           $ref: "#/components/responses/UnprocessableContent"
 components:
   securitySchemes:
-    bearer:
-      type: http
-      scheme: bearer
+    oauth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://idp.example.com/oauth2/token
+          scopes:
+            Item.Reader: Read items.
+            Item.Author: Create items.
+            Category.Reader: Read categories.
+            Category.Author: Create categories.
   responses:
     Unauthorized:
       description: Unauthorized

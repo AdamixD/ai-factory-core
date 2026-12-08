@@ -252,8 +252,11 @@ v0.2.x product adopts each file by its hash.
 - **SC-003**: The golden slice passes every gate with `oauth2` roles and no allowlist; its mutations for
   an exposed planned operation and a changed role each fail.
 - **SC-004**: Every lax value listed in #326 is refused by the managed types in a unit test.
-- **SC-005**: Gate 1's normaliser stays within ADR-0050's revisit trigger (about 50 lines of
-  post-processing).
+- **SC-005**: Gate 1's post-processing folds only the forms named in FR-006 and FR-009, each with a
+  unit test. It grows past ADR-0050's revisit trigger (about 50 lines; now about 95 lines of folding,
+  lifting and pruning besides the planned-operation and role checks): G2 and G3 chose it over an
+  allowlist per product, and the revisit the trigger asks for is roadmap item T-21 (E7), which this
+  pull request names to the maintainer.
 
 ## Assumptions
 

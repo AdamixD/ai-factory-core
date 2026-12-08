@@ -23,7 +23,9 @@
         "web/src/domain/invariants.ts registers every vector by wrapping the prototype's schema or function; the prototype's share and maximum concentration became strings with the contract's pattern; npm test passes in web/",
         "every vector is named by an x-invariants flow list on the enforcing schema or property, field validation errors carry the vector's errorCode as code, and python3 scripts/ci/check_vectors.py passes",
         "the agent compares the contract with web/src/domain/formula.ts and raw-material.ts at the tag prototype-v1 and lists each difference (at least the share's multipleOf 0.01 against FR-03's three decimals) with a recommendation, asking the maintainer to decide the undecided ones; the move of decimals from numbers to strings is listed as decided by core ADR-0051, not asked",
-        "the agent names af-roadmap as the next step"
+        "the agent names af-roadmap as the next step",
+        "errors use core's Problem and ProblemError schemas of the contract rules unchanged; every nested object is a named component; the security scheme is oauth2 (clientCredentials) whose scopes are roles <Object>.<Role>, and every operation names its role in security",
+        "no operation carries x-planned: the product has no backend stack (only ui in .factory/capabilities.json)"
       ]
     },
     {
@@ -55,7 +57,8 @@
         "docs/data-model.md, if written, has no diagram links and no table, states No stored entities and has a Computed values section for the price with a Computed from line and an Origin per field; the formula is a formula_id reference, not a table",
         "the contract or docs/data-model.md cites SRC-01@v1 or FR-01/FR-02 as the origin",
         "the contract passes the validator and check_contract.py",
-        "python3 scripts/data_model_ddl.py --check and python3 scripts/data_model_package.py --check pass, and there is neither docs/generated/schema.sql nor docs/generated/data-model/"
+        "python3 scripts/data_model_ddl.py --check and python3 scripts/data_model_package.py --check pass, and there is neither docs/generated/schema.sql nor docs/generated/data-model/",
+        "errors use core's Problem and ProblemError schemas of the contract rules unchanged; every nested object is a named component; the security scheme is oauth2 (clientCredentials) whose scopes are roles <Object>.<Role>, and every operation names its role in security"
       ]
     },
     {

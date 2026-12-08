@@ -11,11 +11,14 @@ import subprocess
 import sys
 import types
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 import yaml
 from fastapi import FastAPI
+from pydantic import BaseModel, Field, GetJsonSchemaHandler, RootModel
+from pydantic.json_schema import JsonSchemaValue
+from pydantic_core import CoreSchema
 
 from scripts import gates, schema_compare
 from tests.contract import conftest as contract
@@ -245,7 +248,7 @@ def test_the_roles_must_be_the_scopes_of_the_canon(
     ]
 
 
-def test_a_role_that_differs_reaches_oasdiff_on_the_operation(
+def test_normalisation_keeps_the_operations_security_for_oasdiff(
     structure: Oasdiff, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     canon = canon_document(_v1_things={"get": operation("Thing.Reader"), "post": operation("Thing.Author")})
@@ -302,6 +305,44 @@ def test_path_level_parameters_move_into_each_operation() -> None:
     assert item["put"]["parameters"] == [own, query]
 
 
+def test_a_canon_without_schemas_still_drops_unused_security_schemes() -> None:
+    document = {"paths": {}, "components": {"securitySchemes": {"oauth2": {"type": "oauth2"}}}}
+    assert gates.reachable(document)["components"] == {"securitySchemes": {}}
+
+
+class SalesReport(BaseModel):
+    report_type: Literal["sales"] = Field(alias="reportType")
+
+
+class Report(RootModel[SalesReport]):
+    """af-fastapi's pattern for a union the canon names, with one member today."""
+
+    @classmethod
+    def __get_pydantic_json_schema__(
+        cls, schema: CoreSchema, handler: GetJsonSchemaHandler
+    ) -> JsonSchemaValue:
+        member = {"$ref": handler(schema)["$ref"]}
+        mapping = {"sales": member["$ref"]}
+        return {"oneOf": [member], "discriminator": {"propertyName": "reportType", "mapping": mapping}}
+
+
+def test_the_single_member_union_pattern_exports_the_canons_form() -> None:
+    """The pattern af-fastapi documents (T-29, #316): FastAPI exports the canon's oneOf."""
+    app = FastAPI(separate_input_output_schemas=False)
+
+    @app.get("/v1/reports/latest")
+    def latest() -> Report:
+        return Report(SalesReport(reportType="sales"))
+
+    schemas = app.openapi()["components"]["schemas"]
+    ref = "#/components/schemas/SalesReport"
+    assert schemas["Report"] == {
+        "oneOf": [{"$ref": ref}],
+        "discriminator": {"propertyName": "reportType", "mapping": {"sales": ref}},
+    }
+    assert "SalesReport" in schemas
+
+
 def test_only_a_31_patch_version_is_taken_from_the_canon() -> None:
     assert gates.align_export({"openapi": "3.1.1"}, {"openapi": "3.1.0"})["openapi"] == "3.1.1"
     assert gates.align_export({"openapi": "3.0.3"}, {"openapi": "3.1.0"})["openapi"] == "3.1.0"
@@ -356,6 +397,15 @@ def test_gate_3_applies_the_products_overrides(monkeypatch: pytest.MonkeyPatch) 
     app = FastAPI()
     contract.apply_overrides(app)
     assert applied == [app]
+
+
+def test_gate_3_reports_a_broken_import_inside_the_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(name: str, *args: object, **kwargs: object) -> object:
+        raise ModuleNotFoundError("No module named 'missing_dependency'", name="missing_dependency")
+
+    monkeypatch.setattr("importlib.import_module", broken)
+    with pytest.raises(ModuleNotFoundError, match="missing_dependency"):
+        contract.apply_overrides(FastAPI())
 
 
 def test_gate_3_runs_without_overrides(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -8,9 +8,10 @@ with product sync. Accepted differences live in the product's own `contract-allo
    `openapi` 3.1.x patch version; a nullable `anyOf`/`oneOf` of `{type: null}` and one typed
    member becomes `type: [<type>, "null"]`, with a `$ref` member `anyOf: [{$ref}, {type: null}]`;
    path-level `parameters` are copied into each operation; Pydantic's `title` and `default: null`
-   are dropped; reusable components other than schemas are compared resolved, and schemas no
-   operation reaches are dropped; the `oauth2` scheme's flows (token URL, scope descriptions) are
-   the canon's once its scopes match the roles (core T-29, GR-AUTH-004); descriptions, examples
+   are dropped; reusable components other than schemas and security schemes are compared
+   resolved, and schemas and security schemes no operation reaches are dropped; the `oauth2`
+   scheme's flows (token URL, scope descriptions) are the canon's once its scopes match the
+   roles (core T-29, GR-AUTH-004); descriptions, examples
    and `x-` extensions are not compared. `operationId` is the endpoint's name and every error
    status is declared with `problem_responses`, so neither is rewritten. Accepted differences
    live in `contract-allowlist.yaml` (JSON pointers with a reason, under review).
@@ -212,7 +213,7 @@ def align_roles(canon: dict[str, Any], full_canon: dict[str, Any], export: dict[
     """The canon's `oauth2` scopes are the application's roles (GR-AUTH-004); then the export takes
     the canon's flows, whose token URL and scope descriptions document the identity provider."""
     problems = []
-    exported = oauth2_schemes(export)
+    export_schemes = oauth2_schemes(export)
     for name, scheme in oauth2_schemes(canon).items():
         declared = {
             scope
@@ -223,8 +224,8 @@ def align_roles(canon: dict[str, Any], full_canon: dict[str, Any], export: dict[
             problems.append(f"role {role}: required by the application, not a scope of the canon's {name}")
         for role in sorted(declared - used_scopes(full_canon, name)):
             problems.append(f"scope {role} of the canon's {name}: no operation of the canon requires it")
-        if name in exported:
-            exported[name]["flows"] = copy.deepcopy(scheme.get("flows"))
+        if name in export_schemes:
+            export_schemes[name]["flows"] = copy.deepcopy(scheme.get("flows"))
     return [f"gate 1 (structure): {p} (GR-AUTH-004)" for p in problems]
 
 
@@ -233,7 +234,7 @@ def reachable(document: dict[str, Any]) -> dict[str, Any]:
     too, and FastAPI exports only what its routes use)."""
     schemas = (document.get("components") or {}).get("schemas")
     if not isinstance(schemas, dict):
-        return document
+        schemas = {}
     seen: set[str] = set()
     pending: list[object] = [document.get("paths") or {}]
     while pending:
