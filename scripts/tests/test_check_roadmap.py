@@ -5,6 +5,7 @@ Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -182,6 +183,27 @@ class Roadmap(RoadmapCase):
     def test_uncovered_fr(self) -> None:
         self.later.clear()
         self.assertFails("FR-04 is in no roadmap item")
+
+    def test_one_parser_reads_fr_and_nfr_rows(self) -> None:
+        # core #338: the router's pending decisions, CI Roadmap and CI Document IDs read the Status
+        # column through one parser; `NFR-2` (one digit) is no row for any of them
+        self.write("docs/requirements/requirements.md", REGISTER.replace(
+            "| FR-02 |", "|FR-02|", 1) + "\n| ID | Requirement | MoSCoW | Phase | Acceptance criterion (EARS) | Source | Status |\n"
+            "|---|---|---|---|---|---|---|\n| NFR-01 | Fast | Must | P1 | WHEN … | SRC-01@v1 | proposed |\n"
+            "| NFR-2 | Not an ID | Must | P1 | WHEN … | SRC-01@v1 | proposed |\n")
+        spec = importlib.util.spec_from_file_location("check_roadmap_under_test", CHECK)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module  # dataclasses look their module up while the class is built
+        self.addCleanup(sys.modules.pop, spec.name, None)
+        spec.loader.exec_module(module)
+        rows = module.requirement_rows(self.root)
+        self.assertEqual(list(rows), ["FR-01", "FR-02", "FR-03", "FR-04", "NFR-01"])
+        self.assertEqual((rows["FR-03"], rows["NFR-01"]), ("deprecated (→ FR-04)", "proposed"))
+        self.assertEqual(list(module.register(self.root)), ["FR-01", "FR-02", "FR-03", "FR-04"])
+        # the rows are those of CI Document IDs (check_doc_ids.register_rows), the one parser
+        self.assertEqual(rows, {ident: status for _, ident, status in module.doc_ids.register_rows(self.root)})
+        self.roadmap()  # an NFR row needs no roadmap item: CI Roadmap covers FR rows only
+        self.assertEqual(self.run_check().returncode, 0, self.run_check().stdout)
 
     def test_stage_list_follows_the_profile(self) -> None:
         self.write(".factory/factory.yaml", "schema: 1\nkind: product\nstacks: [fastapi]\n")

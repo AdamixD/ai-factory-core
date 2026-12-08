@@ -1003,12 +1003,14 @@ finding is resolved, ADR-0054, ADR-0059), and the branch issue's type and parent
 `issue-type-mismatch` and `issue-parent-mismatch` compare with the branch type and
 the current epic (`ALLOWED_TYPES`, ADR-0040, ADR-0043). It also reports `decisions`, the
 `proposed` ADRs and FR/NFR rows, named beside the next work on `develop` and never a gate
-(ADR-0069); at P0b, when every FR row is `proposed`, it names their acceptance
+(ADR-0069; the rows' Status column read by `register_rows` of `check_doc_ids.py`, the one
+parser of the register's rows, which CI `Document IDs` and, through `check_roadmap.py`, CI
+`Roadmap` use too, #338); at P0b, when every FR row is `proposed`, it names their acceptance
 (`af-requirements`) instead of product grilling again, and on a product's `docs/` branch
 without a roadmap it names that P0 step before `af-pr` (#203 C-6); a product with a roadmap
 and no `docs/product.md` gets its backfill named (ADR-0022, #321).
-In products it needs `process_rules.py` and those three checks beside it in `scripts/ci/`
-(all managed). From these it computes `step`, `next`
+In products it needs `process_rules.py`, those three checks and `check_doc_ids.py` (imported
+by `check_roadmap.py`) beside it in `scripts/ci/` (all managed). From these it computes `step`, `next`
 and `gates` by fixed rules. It never writes; exit 0 when the state was read,
 2 outside a repository with a profile; `gh` missing, unauthenticated or failing
 gives `github.available: false` with the reason. Tests:

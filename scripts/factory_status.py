@@ -17,9 +17,9 @@ Never writes. Deterministic: the same repository and the same GitHub answers
 give the same output. Exit code 0 when the state was read (closed gates are
 data, not errors), 2 when DIR is not a git repository with a profile.
 Standard library only; products receive this file as a managed copy and import
-process_rules.py, check_roadmap.py, check_review_record.py and check_spec_artifacts.py
-from scripts/ci/ next to it (all managed), so the router and CI share their rules
-(core ADR-0065).
+process_rules.py, check_roadmap.py (which imports check_doc_ids.py, the register's row
+parser), check_review_record.py and check_spec_artifacts.py from scripts/ci/ next to it
+(all managed), so the router and CI share their rules (core ADR-0065).
 """
 
 from __future__ import annotations
@@ -50,8 +50,6 @@ INCOMING = Path("docs/sources/incoming")
 BOOTSTRAP = Path("docs/runbooks/bootstrap.md")  # product template; the maintainer follows it once
 PRODUCT = Path("docs/product.md")  # a product's one-page "why", written by product-level af-grilling (core ADR-0022, #321)
 ADRS = Path("docs/adr")
-REQUIREMENTS = Path("docs/requirements/requirements.md")
-REQUIREMENT_ROW = re.compile(r"^\|\s*((?:FR|NFR)-\d+)\s*\|")
 ADR_FILE = re.compile(r"^(ADR-\d{4})-.*\.md$")
 FRONT_STATUS = re.compile(r"^status:\s*(.+?)\s*$", re.MULTILINE)
 PROTECTED = (process_rules.INTEGRATION, process_rules.PRODUCTION)
@@ -179,12 +177,7 @@ def read_decisions() -> dict:
             status = FRONT_STATUS.search(front)
             if match and status and status.group(1) == "proposed":
                 adrs.append(match.group(1))
-    rows: list[str] = []
-    if REQUIREMENTS.is_file():
-        for line in REQUIREMENTS.read_text(encoding="utf-8").splitlines():
-            match = REQUIREMENT_ROW.match(line)
-            if match and line.rstrip().rstrip("|").rsplit("|", 1)[-1].strip() == "proposed":
-                rows.append(match.group(1))
+    rows = [ident for ident, status in roadmap_rules.requirement_rows(Path(".")).items() if status == "proposed"]
     return {"adrs": adrs, "requirements": rows}
 
 
