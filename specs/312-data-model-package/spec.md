@@ -251,8 +251,9 @@ marker is gone before v0.3.0.
 - **FR-004 (keys and audit)**: The generator MUST add the audit columns of each table's kind
   (create and update timestamp and user for `master`, `transaction`, `association`; create only
   for `event`, `technical`; none for `subtype`), named `<audit prefix>_create_ts`,
-  `<audit prefix>_create_by_user_key`, `<audit prefix>_update_ts`,
-  `<audit prefix>_update_by_user_key`, Not Null, last in the table, each user column with its
+  `<audit prefix>_create_by_<user key>`, `<audit prefix>_update_ts`,
+  `<audit prefix>_update_by_<user key>` (`<user key>` = the user table's key, `app_user_key` by
+  default, so the foreign key naming rule holds for them too), Not Null, last in the table, each user column with its
   own non-identifying relationship to the user table; it MUST derive an inversion-entry index
   for every relationship's foreign key in relationship order (audit relationships last).
 - **FR-005 (DDL)**: `scripts/data_model_ddl.py` MUST generate PostgreSQL 16 DDL from the
