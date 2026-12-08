@@ -28,7 +28,7 @@ get one line each once US-29 PR 1 has merged.
 (product-owned); output `docs/generated/data-model/<Model>_logical.svg`, `<Model>_physical.svg`
 
 **Testing**: `unittest` in `scripts/tests/test_data_model_diagram.py`; expected SVGs of the
-service-order fixture in `scripts/tests/fixtures/data-model/service-order/expected/data-model/`;
+service-order fixture in `scripts/tests/fixtures/data-model/service-order/expected/diagrams/`;
 CI `Data model` (core: the format's example and the fixture; products: `--check`); `MUST coverage`
 
 **Target Platform**: GitHub Actions `ubuntu-latest`, developer machines (macOS/Linux)
@@ -87,8 +87,8 @@ specs/337-er-diagrams/
 ```text
 scripts/data_model_diagram.py                      # new, managed: views, metrics, layout, router, lint, SVG, CLI
 scripts/tests/test_data_model_diagram.py           # new
-scripts/tests/fixtures/data-model/service-order/expected/data-model/
-    Service Order Desk_logical.svg                  # new expected outputs (US-29's fixture, new files)
+scripts/tests/fixtures/data-model/service-order/expected/diagrams/
+    Service Order Desk_logical.svg                  # new expected outputs of US-29's fixture model
     Service Order Desk_physical.svg
 policies/data-model/POLICY.md                      # + GR-DATA-019, GR-DATA-020 (after US-29 merges)
 skills/af-derive-model/SKILL.md                    # Derive step 5, Change step 3, ## Handoff checklist

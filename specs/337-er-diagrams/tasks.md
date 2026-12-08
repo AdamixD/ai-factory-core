@@ -32,7 +32,7 @@ equal the committed expected files and pass the lint.
 
 - [x] T009 [US1] `scripts/data_model_diagram.py`: `main()` – options and default paths, writing both files only when the bytes change, messages and exit codes of contracts/cli.md (default mode)
 - [x] T010 [P] [US1] `scripts/tests/test_data_model_diagram.py`: views (logical hides technical tables and audit columns and their lines; physical shows all; row texts `(FK)`, `(IF1,AK1.1)`, `(AK1.2)`; FK colour; end kinds from cardinality and null option; dashed non-identifying; the user table alone in the leftmost column of the physical diagram), metrics, subtype symbol (X only when exclusive), self relationship, one-table model without lines, and the script imports only standard-library modules (FR-016)
-- [x] T011 [US1] Generate `Service Order Desk_logical.svg` and `Service Order Desk_physical.svg` into `scripts/tests/fixtures/data-model/service-order/expected/data-model/`; test: regenerating gives identical bytes twice and equals the files (SC-001), and takes under 10 s (SC-003; the local target of 3 s is the plan's)
+- [x] T011 [US1] Generate `Service Order Desk_logical.svg` and `Service Order Desk_physical.svg` into `scripts/tests/fixtures/data-model/service-order/expected/diagrams/` (beside, not inside, US-29's expected package, whose golden test lists that directory); test: regenerating gives identical bytes twice and equals the files (SC-001), and takes under 10 s (SC-003; the local target of 3 s is the plan's)
 - [x] T012 [US1] Visual check of both fixture SVGs against the reference examples (contracts/svg.md; rendered to PNG locally, not committed); fix what differs
 
 ## Phase 4: User Story 2 – CI keeps the diagrams true (P1)

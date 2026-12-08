@@ -33,8 +33,9 @@ def load(name: str):
 
 dd = load("data_model_diagram")
 
-PACKAGE = ROOT / "scripts/tests/fixtures/data-model/service-order/expected/data-model"
-MODEL_JSON = PACKAGE / "model.json"
+EXPECTED = ROOT / "scripts/tests/fixtures/data-model/service-order/expected"
+MODEL_JSON = EXPECTED / "data-model/model.json"     # US-29's fixture output
+DIAGRAMS = EXPECTED / "diagrams"                    # this script's expected output
 
 
 def fixture() -> dict:
@@ -182,10 +183,10 @@ class Fixture(unittest.TestCase):
         self.assertEqual(first.errors, [])
         self.assertEqual(first.files, second.files)
         for name, text in first.files.items():
-            self.assertEqual((PACKAGE / name).read_bytes(), text.encode("utf-8"), name)
+            self.assertEqual((DIAGRAMS / name).read_bytes(), text.encode("utf-8"), name)
 
     def test_gr_data_019_check_passes_on_the_fixture(self) -> None:
-        code, out = run("--model-json", str(MODEL_JSON), "--layout", "/nonexistent/layout.json", "--check")
+        code, out = run("--model-json", str(MODEL_JSON), "--out-dir", str(DIAGRAMS), "--layout", "/nonexistent/layout.json", "--check")
         self.assertEqual(code, 0, out)
 
 

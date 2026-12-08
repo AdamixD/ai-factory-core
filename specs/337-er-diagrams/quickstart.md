@@ -12,10 +12,11 @@ From the repository root, on `feat/337-er-diagrams`.
 
    ```bash
    python3 scripts/data_model_diagram.py --check \
-     --model-json "scripts/tests/fixtures/data-model/service-order/expected/data-model/model.json"
+     --model-json "scripts/tests/fixtures/data-model/service-order/expected/data-model/model.json" \
+     --out-dir "scripts/tests/fixtures/data-model/service-order/expected/diagrams"
    ```
 
-   Expected: exit 0, at most the crossing warning on the physical diagram.
+   Expected: exit 0; crossing warnings on both diagrams are expected (WARN, explained in the pull request).
 
 3. Generate the format example's package and diagrams in a scratch directory:
 
