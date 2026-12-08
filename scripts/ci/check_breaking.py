@@ -158,7 +158,7 @@ def core_signals(diff: Diff) -> list[Signal]:
             signals.append(Signal("FAIL", "S3", f"{path} goes; a product's process may call it"))
 
     managed_from: set[str] = set()
-    for stack in git("ls-tree", "-r", "--name-only", diff.head, "--", "stacks").splitlines():
+    for stack in git("ls-tree", "-r", "-z", "--name-only", diff.head, "--", "stacks").split("\0"):
         if re.fullmatch(r"stacks/[^/]+/stack\.yaml", stack):
             managed_from.update(MANAGED_FROM.findall(diff.new(stack) or ""))
     for path, status in sorted(diff.status.items()):
