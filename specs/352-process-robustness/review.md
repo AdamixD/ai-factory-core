@@ -44,6 +44,22 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | standards | generator/factory_init.py:68 | – | `main` and `init()` each call `core_commit`, so git runs twice and the printed and the recorded value come from separate reads. | open |
+| R3-1 | P3 | standards | generator/factory_init.py:68 | – | `main` and `init()` each call `core_commit`, so git runs twice and the printed and the recorded value come from separate reads. | carried: R4-1 |
+
+Verdict: pass with remarks
+
+## Round 4 – 2026-12-08 – `917c3a1`
+
+Kind: technical – ci: test_c_locale_decodes_utf8 failed on Ubuntu, where the C locale decodes the child's argv as ASCII with surrogate escapes
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P3 | standards | generator/factory_init.py:68 | – | `main` and `init()` each call `core_commit`, so git runs twice and the printed and the recorded value come from separate reads. | open |
 
 Verdict: pass with remarks
