@@ -1,0 +1,4 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Display Name
+Item Unit,Item_Unit,Validation Rule,kg,kg,,,Kilogram
+Item Unit,Item_Unit,Validation Rule,l,l,,,Litre
+Item Unit,Item_Unit,Validation Rule,pcs,pcs,,,Pieces

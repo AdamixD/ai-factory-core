@@ -43,7 +43,7 @@ Kind: master · Subject areas: Users
 |---|---|---|---|---|---|---|---|---|
 | app_user_key | Surrogate Key | no | PK | – | – | – | Surrogate key of the user. | – |
 | subject_id | Identifier | no | AK1 | – | length 1..100 | personal | Subject of the user in the identity provider's tokens. | FR-07 |
-| user_name | Name | no | – | – | length 1..200 | personal | Name of the user shown in the history of a rental. | FR-07 |
+| user_name | Name | yes | – | – | length 1..200 | personal | Name of the user shown in the history of a rental; null until the user sets it (the row is created from the token's subject alone). | FR-07 |
 
 ## customer
 **Customer** – A person or company that rents equipment. Registered at the first rental and kept while the customer has rentals.

@@ -29,6 +29,10 @@ managed:
   - {from: stacks/fastapi/managed/api/tests/rules/test_oidc_rules.py, to: api/tests/rules/test_oidc_rules.py}
   - {from: stacks/fastapi/managed/api/tests/rules/fixtures/GR-AUTH-006/invalid.py, to: api/tests/rules/fixtures/GR-AUTH-006/invalid.py}
   - {from: stacks/fastapi/managed/api/tests/rules/fixtures/GR-AUTH-006/valid.py, to: api/tests/rules/fixtures/GR-AUTH-006/valid.py}
+  # The audit columns of the data model convention (core US-32, ADR-0068): core-owned, refreshed by
+  # product sync; the product's prefix and user table stay in its own app/core/db.py.
+  - {from: stacks/fastapi/managed/api/app/core/audit.py, to: api/app/core/audit.py}
+  - {from: stacks/fastapi/managed/api/tests/test_audit.py, to: api/tests/test_audit.py}
 smoke:
   - uv sync --locked
   - uv run ruff check --ignore-noqa .

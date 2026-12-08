@@ -22,17 +22,22 @@ fastapi", before the first change.
    `operationId`, request and response schemas, error statuses. A missing or wrong operation is
    a change of the canon through its feature's spec (`af-derive-model`), never an edit to make
    the code pass. Done when you can list every status each operation returns.
-2. **Models and migration.** Tables come from `docs/data-model.md`. Write typed SQLAlchemy models
-   in `api/app/<domain>/models.py` with the constraint names of `schema.sql`. The first migration
-   is `uv run python -m scripts.baseline_migration`; later ones
+2. **Models and migration.** Tables come from `docs/data-model.md` (the data model convention,
+   core ADR-0068). Write typed SQLAlchemy models in `api/app/<domain>/models.py` with the column
+   names, types and constraint and index names of `schema.sql`: each column's type is its domain's
+   ("Domains and keys"). The first migration is `uv run python -m scripts.baseline_migration` (the
+   frozen `schema.sql` and the seeded system user); later ones
    `uv run alembic revision --autogenerate -m "<change>"`, corrected by hand. Done when
    `uv run python -m scripts.db_checks` passes (one head, models equal the migrations, Squawk, the
-   migrations equal `schema.sql`).
+   migrations equal `schema.sql`, identity included).
 3. **Repository** (`repository.py`): the only module with queries; models in, models out.
-4. **Service** (`service.py`): a class taking the session as a dependency, holding the rules,
-   the transaction and every refusal as `DomainError(code, detail[, status])`.
+4. **Service** (`service.py`): a class taking the audited session (`AuditedSession` of
+   `app.core.audit`) as a dependency, holding the rules, the transaction and every refusal as
+   `DomainError(code, detail[, status])`. It never writes an audit column: the session fills them
+   from the caller ("Audit columns").
 5. **Schemas and router** (`schemas.py`, `router.py`): Pydantic classes named exactly like the
-   canon's schemas; the router validates and maps only, declares every error status with
+   canon's schemas, fields named after their columns with the canon's camelCase name as `alias`
+   ("API names"); the router validates and maps only, declares every error status with
    `problem_responses(...)` (401 and 403 included), declares on each operation the role it
    requires with `require_role("<Object>.<Role>")`, and is included in `api/app/routes.py`
    (under `/v1`, behind `current_principal`). Per-object rules go to `authorize()` in
@@ -50,16 +55,16 @@ fastapi", before the first change.
 # Incorrect – router.py
 from sqlalchemy.orm import Session
 from app.core.db import get_session
-@router.get("/{item_id}")
+@router.get("/{itemId}")
 def get_item(item_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> Item: ...
-# Correct – the service takes the session
+# Correct – the service takes the audited session
 class ItemService:
-    def __init__(self, session: Annotated[Session, Depends(get_session)]) -> None:
+    def __init__(self, session: AuditedSession) -> None:
         self.session = session
 Service = Annotated[ItemService, Depends()]
-@router.get("/{item_id}", responses=problem_responses(401, 404, 422))
-def get_item(item_id: uuid.UUID, service: Service) -> Item:
-    return Item.model_validate(service.get(item_id))
+@router.get("/{itemId}", operation_id="getItem", responses=problem_responses(401, 403, 404, 422))
+def get_item(item_id: Annotated[uuid.UUID, Path(alias="itemId")], service: Service, ...) -> Item:
+    return Item.from_row(service.get(item_id, principal))
 ```
 
 **Schemas apart from models; no SQLModel** (ruff `TID251`, core ADR-0052):
@@ -71,10 +76,78 @@ class Item(SQLModel, table=True): ...
 # Correct – models.py and schemas.py
 class Item(Base):
     __tablename__ = "item"
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    item_key: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    item_uid: Mapped[uuid.UUID] = mapped_column(Uuid, server_default=func.gen_random_uuid())
+class Item(BaseModel):
+    model_config = ConfigDict(serialize_by_alias=True, validate_by_name=True)
+    id: uuid.UUID = Field(alias="id", json_schema_extra={"readOnly": True})
+```
+
+**Domains and keys** (core ADR-0068). A column's type is its domain's, never a narrower one:
+
+| Domain (suffix) | PostgreSQL | SQLAlchemy |
+|---|---|---|
+| Surrogate Key (`_key`) | `bigint`, identity on an independent table's key | `BigInteger, Identity(always=True), primary_key=True`; a foreign key `BigInteger, ForeignKey(..., name="fk_<parent>_<child>")` |
+| Public Identifier (`_uid`) | `uuid DEFAULT gen_random_uuid()` | `Uuid, server_default=func.gen_random_uuid()` |
+| Hash Key, Sequence Number | `bigint` | `BigInteger` |
+| Identifier, Entity Number, Code, Name, Description, Value | `varchar(n)` | `String(n)` (100, 200, 20, 200, 4000, 4000) |
+| Text | `text` | `Text` |
+| Flag | `boolean` | `Boolean` |
+| Quantity, Percent, Ratio / Factor, Amount | `numeric(38,18)` | `Numeric(38, 18)`; the API's pattern limits the decimals (`Percent3`) |
+| Date, Timestamp | `date`, `timestamptz` | `Date`, `DateTime(timezone=True)`; audit timestamps `server_default=func.now()` |
+| Structure (`_json`) | `jsonb` | `postgresql.JSONB` |
+| Binary (`_bin`) | `bytea` | `LargeBinary` |
+
+Every alternate key is a `UniqueConstraint(..., name="ak<n>_<table>")`, every inversion-entry index
+an `Index("if<n>_<table>", ...)`, every check a `CheckConstraint(..., name="ck_<table>_<column>")`.
+
+**API names** (core ADR-0068, GR-DATA-013): the canon names a resource's public identifier `id`
+(`<table>_uid`), a reference `<parent>Id` (the parent's `_uid`, named after the foreign key
+`<parent>_key`) and every other column by its name in camelCase; a surrogate key never reaches
+the API. The canon's schemas are validation schemas (`separate_input_output_schemas=False`), so a
+response is built from the row, not validated from its attributes; a reference's public
+identifier comes through a relationship.
+
+```python
+# Incorrect
 class Item(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    id: uuid.UUID
+    item_key: int
+    category_key: int
+# Correct
+class Item(BaseModel):
+    model_config = ConfigDict(serialize_by_alias=True, validate_by_name=True)
+    id: uuid.UUID = Field(alias="id", json_schema_extra={"readOnly": True})
+    category_id: uuid.UUID = Field(alias="categoryId")
+    item_name: str = Field(alias="itemName")
+    @classmethod
+    def from_row(cls, row: models.Item) -> Item:
+        return cls(id=row.item_uid, category_id=row.category.category_uid, item_name=row.item_name)
+```
+
+A request names a reference by its public identifier; the service looks up the key
+(`select(Category.category_key).where(Category.category_uid == data.category_id)`) and answers 404
+when there is none.
+
+**Audit columns** (core US-32; GR-DATA-006). `app/core/audit.py` comes from core (managed: never edit
+it). A service takes `AuditedSession`; on flush the session sets `<prefix>_create_by_<user>_key` and
+`<prefix>_update_by_<user>_key` on a new row and the update user and `<prefix>_update_ts` on a changed
+one, from the caller's row of the user table (`app_user`, created on the caller's first write by the
+system user). A job writes through `system_session(session)`. The baseline migration seeds the system
+user (key 1, subject `system`); a token with that subject is refused (403). The user table has
+`subject_id` under a unique key of its own (AK1), and every other column but its key and the audit
+columns is nullable or has a default; the baseline migration refuses it otherwise. A product
+whose `data-model.audit-prefix` or `user-table` differs sets `AUDIT_PREFIX` and `USER_TABLE` in
+`app/core/db.py`. A product whose baseline ran before the convention never edits it: a later
+migration adds the user table and the audit columns by expand/contract (core ADR-0039) and seeds
+the system user with the statements `scripts/baseline_migration.py`'s `seed_statement` writes
+(`INSERT … OVERRIDING SYSTEM VALUE VALUES (1, 'system', 1, 1)` and the `setval` after it).
+
+```python
+# Incorrect
+item = Item(item_name=data.item_name, audit_create_by_app_user_key=1)
+# Correct – the session fills the audit columns
+item = Item(category_key=category_key, item_name=data.item_name, share_pct=data.share_pct)
 ```
 
 **Decimals are strings with a pattern** (GR-API-001, core ADR-0051): a percent with up to three
@@ -115,7 +188,7 @@ if repository.name_taken(self.session, data.name):
 # Incorrect
 print(f"created {item.id} for {user.email}")
 # Correct
-logger.info("item_created", extra={"item_id": str(item.id)})
+logger.info("item_created", extra={"item_uid": str(item.item_uid)})
 ```
 
 **Other systems only through the upstream factory** (GR-AUTH-001, GR-AUTH-002):
@@ -165,7 +238,7 @@ service `idp` of `compose.yaml` issues tokens for the personas of `api/idp/local
 
 **After production, change a type by expand/contract** (core ADR-0039): add the new column, write
 both and backfill, switch reads, drop the old column in a later release. A narrowing change
-starts with `require_fits(connection, "SELECT count(*) FROM item WHERE length(name) > 50")`.
+starts with `require_fits(connection, "SELECT count(*) FROM item WHERE length(item_name) > 50")`.
 
 ## Invariant vectors
 
@@ -202,6 +275,8 @@ INVARIANTS: dict[str, Check] = {
 | canon check (CI `Contract`) | `contracts/` changed and no spec of the pull request names it | name it in the spec, or revert the canon change |
 | schema comparison | the migrations do not produce `schema.sql` | the migration (or the model through `af-derive-model`) |
 | `tests/rules` | a `MUST` rule is broken | the code; never weaken the test or the configuration |
+| `AuditError` | an audited row was flushed with no caller bound, the system user is missing, or the user table has a `NOT NULL` column the helper cannot fill | take `AuditedSession` (or `system_session` in a job); the baseline migration; the model through `af-derive-model` |
+| canon check GR-DATA-013 (CI `Contract`) | the canon names a surrogate key | the canon, through its feature's spec: `id` or `<parent>Id` |
 | `tests/test_invariants.py` | a vector file lacks its registry entry (or the reverse), or a case got another verdict or code | the entry, or the schema type it wraps; never the vector file to make it pass |
 
 After two failed attempts at the same gate, stop and ask the maintainer (core ADR-0050); do not

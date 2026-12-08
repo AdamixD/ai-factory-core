@@ -1,0 +1,8 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Type,Null Option Type,Cardinality
+Golden,Golden,Model,R/1,fk_category_item,Category groups Item.,Category groups Item.,Non-Identifying,Nulls Not Allowed,"Zero, One or More"
+Golden,Golden,Model,R/2,fk_app_user_app_user_audit_create_by,App User creates App User.,App User creates App User.,Non-Identifying,Nulls Not Allowed,"Zero, One or More"
+Golden,Golden,Model,R/3,fk_app_user_app_user_audit_update_by,App User last updates App User.,App User last updates App User.,Non-Identifying,Nulls Not Allowed,"Zero, One or More"
+Golden,Golden,Model,R/4,fk_app_user_category_audit_create_by,App User creates Category.,App User creates Category.,Non-Identifying,Nulls Not Allowed,"Zero, One or More"
+Golden,Golden,Model,R/5,fk_app_user_category_audit_update_by,App User last updates Category.,App User last updates Category.,Non-Identifying,Nulls Not Allowed,"Zero, One or More"
+Golden,Golden,Model,R/6,fk_app_user_item_audit_create_by,App User creates Item.,App User creates Item.,Non-Identifying,Nulls Not Allowed,"Zero, One or More"
+Golden,Golden,Model,R/7,fk_app_user_item_audit_update_by,App User last updates Item.,App User last updates Item.,Non-Identifying,Nulls Not Allowed,"Zero, One or More"
