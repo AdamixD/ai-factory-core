@@ -29,7 +29,6 @@ from __future__ import annotations
 import argparse
 import json
 import secrets
-import socket
 import subprocess
 import sys
 import tempfile
@@ -50,12 +49,6 @@ START_TIMEOUT = 60.0
 
 class SmokeFailed(Exception):
     pass
-
-
-def free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return int(probe.getsockname()[1])
 
 
 def compose(env: Sequence[str], *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -205,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     settings = get_settings()
     database = f"image_smoke_{secrets.token_hex(4)}"
-    port = free_port()
+    port = http_probe.free_port()
     psql = [
         "exec",
         "-T",

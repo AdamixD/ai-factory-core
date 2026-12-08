@@ -144,12 +144,7 @@ jobs:
           working-directory: api
       - name: System packages of api/system-packages.txt (#323, core US-26; the image installs the same list)
         if: needs.scope.outputs.api != 'skip'
-        run: |
-          packages="$(python3 scripts/system_packages.py names)"
-          if [ -n "$packages" ]; then
-            sudo apt-get update -q
-            echo "$packages" | xargs sudo apt-get install -y --no-install-recommends
-          fi
+        run: python3 scripts/system_packages.py install
       - name: Install from the lock file
         if: needs.scope.outputs.api != 'skip'
         run: uv sync --locked
@@ -197,12 +192,7 @@ jobs:
           working-directory: api
       - name: System packages of api/system-packages.txt (#323, core US-26; the image installs the same list)
         if: needs.scope.outputs.api != 'skip'
-        run: |
-          packages="$(python3 scripts/system_packages.py names)"
-          if [ -n "$packages" ]; then
-            sudo apt-get update -q
-            echo "$packages" | xargs sudo apt-get install -y --no-install-recommends
-          fi
+        run: python3 scripts/system_packages.py install
       - name: Install from the lock file
         if: needs.scope.outputs.api != 'skip'
         run: uv sync --locked
@@ -262,12 +252,7 @@ jobs:
           working-directory: api
       - name: System packages of api/system-packages.txt (#323, core US-26; the image installs the same list)
         if: needs.scope.outputs.api != 'skip'
-        run: |
-          packages="$(python3 scripts/system_packages.py names)"
-          if [ -n "$packages" ]; then
-            sudo apt-get update -q
-            echo "$packages" | xargs sudo apt-get install -y --no-install-recommends
-          fi
+        run: python3 scripts/system_packages.py install
       - name: Install from the lock file
         if: needs.scope.outputs.api != 'skip'
         run: uv sync --locked

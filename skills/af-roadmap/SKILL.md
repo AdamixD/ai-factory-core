@@ -33,7 +33,10 @@ applies as written.
   prototype or data model, so step 1 reads no `docs/sources/` and step 2 checks only
   the tag and the open deferred review findings.
 - **One epic per stage**: Now holds the current stage's epic and its items; the next
-  stage's epic and its items stand in Next, later stages' epics in Later.
+  stage's epic and its items stand in Next, later stages' epics in Later. An area epic
+  the maintainer schedules before the next stage's epic (in core, E7 for `v0.4.0`)
+  stands first in Next with its known items; at the stage move it becomes Now's epic
+  instead, and the stage's evidence is unchanged.
 - **Notes** may carry a trace `vault: F<n>.<m>` to the maintainer's design vault;
   core never reads the vault, and the trace is never a state nor an item's
   context (step 3).

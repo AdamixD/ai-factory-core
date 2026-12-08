@@ -68,6 +68,7 @@ managed:
   - {from: stacks/fastapi/managed/api/tests/serve_probe.py, to: api/tests/serve_probe.py}
   - {from: stacks/fastapi/managed/api/tests/test_serve.py, to: api/tests/test_serve.py}
   - {from: stacks/fastapi/managed/api/scripts/migrate.py, to: api/scripts/migrate.py}
+  - {from: stacks/fastapi/managed/api/tests/databases.py, to: api/tests/databases.py}
   - {from: stacks/fastapi/managed/api/tests/test_migrate.py, to: api/tests/test_migrate.py}
   - {from: stacks/fastapi/managed/api/app/core/readiness.py, to: api/app/core/readiness.py}
   - {from: stacks/fastapi/managed/api/tests/test_readiness.py, to: api/tests/test_readiness.py}

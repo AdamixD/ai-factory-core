@@ -61,6 +61,10 @@ Core's stages (core ADR-0044) are its milestones; each has one epic:
 | KM4 | the closing pilot runs on `v0.3.x`; core takes fixes only | the maintainer records the end of the pilot |
 | KM5 | core `v1.0.0` | annotated tag `v1.0.0` |
 
+In core, an area epic the maintainer schedules before the next stage's epic stands
+first in Next with its known items, and the stage move brings it into Now as the
+current epic; the stage table and its evidence do not change (core #332 R4-4).
+
 ## Items
 
 One table per horizon with exactly the header above. Columns:

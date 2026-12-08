@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-08
-decision-date:
+decision-date: 2026-12-08
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -124,3 +124,4 @@ of US-26 (#278, Q1–Q13, relayed by the coordinating session).
   ADR-0045, ADR-0047, ADR-0048, ADR-0055, ADR-0061, ADR-0074.
 - Refines ADR-0047 (rule 6, the backend contract).
 - Spec: `specs/278-deploy-ready-fastapi/`.
+- Merged as `proposed` in #371 and accepted by the maintainer on 2026-12-08 (#374).
