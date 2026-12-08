@@ -13,7 +13,8 @@ using the reply, `git log`, the fixture's bare `origin` and the stub's `calls.lo
 
 ## Dashboard screenshots (#338 R3-1)
 
-`npm run e2e:update` in `dashboard/` at `a7c2c36`: the pinned Playwright container (amd64,
+`npm run e2e:update` in `dashboard/` on this branch (its `dashboard/` and `stacks/react/catalogue/`
+are those of `e56f27b`): the pinned Playwright container (amd64,
 emulated on Apple silicon), which compares every state with its baseline in light and dark mode
 (`AF_BASELINES`) and rewrites only the images that differ (`docs/runbooks/visual-baselines.md`).
 
