@@ -5,6 +5,7 @@ Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -145,12 +146,15 @@ class GitPaths(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             git = repository(temp)
             self.commit(temp, git, NON_ASCII)
-            code = ("import sys; sys.path.insert(0, sys.argv[1]); import process_rules as r; "
-                    "print(r.git_paths('diff', '--name-only', 'HEAD~1', 'HEAD', cwd=sys.argv[2]) == [sys.argv[3]])")
+            # The child prints JSON (ASCII escapes): under the C locale its argv and stdout are ASCII, so the
+            # expected name is compared here, not passed in (Linux decodes argv with surrogate escapes).
+            code = ("import json, sys; sys.path.insert(0, sys.argv[1]); import process_rules as r; "
+                    "print(json.dumps(r.git_paths('diff', '--name-only', 'HEAD~1', 'HEAD', cwd=sys.argv[2])))")
             env = {**ENV, "LC_ALL": "C", "LANG": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}
-            done = subprocess.run([sys.executable, "-c", code, str(CI), temp, NON_ASCII], env=env,
+            done = subprocess.run([sys.executable, "-c", code, str(CI), temp], env=env,
                                   capture_output=True, encoding="utf-8")
-            self.assertEqual(done.stdout.strip(), "True", done.stderr)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(json.loads(done.stdout), [NON_ASCII], done.stderr)
 
     def test_quoted_name_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
