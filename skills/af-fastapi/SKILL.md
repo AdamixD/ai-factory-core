@@ -243,7 +243,7 @@ print(f"created {item.id} for {user.email}")
 logger.info("item_created", extra={"item_uid": str(item.item_uid)})
 ```
 
-**Other systems only through the upstream factory** (GR-AUTH-001, GR-AUTH-002):
+**Other systems only through the upstream factory** (GR-AUTH-001, GR-AUTH-002, GR-AUTH-007, GR-AUTH-008):
 
 ```python
 # Incorrect
@@ -254,8 +254,27 @@ with upstream.client("rates") as client:
     rates = parse_source("rates", RatesRecord, client.get("/rates").json())
 ```
 
-`basic` and `api-key` only for `in-idp: false`; the OIDC modes arrive with core US-27. Never
-add an inbound Basic or API-key scheme (GR-AUTH-003). Map an upstream's answers only to the
+`basic` and `api-key` only for `in-idp: false`. An upstream in the identity provider uses an
+OIDC mode with its `audience` (and optional `scope`), never secrets in its entry:
+`oidc-client-credentials` without a user (`upstream.client("ledger")`), `oidc-delegated` with
+one – pass the caller's principal and the factory exchanges its token for one issued to the
+upstream (on-behalf-of or RFC 8693, by profile):
+
+```python
+# Incorrect – forwards the caller's token (GR-AUTH-007)
+client.get("/reports/1", headers={"Authorization": request.headers["Authorization"]})
+# Correct
+with upstream.client("reports", on_behalf_of=principal) as client:
+    report = client.get("/reports/1").json()
+```
+
+Never read `principal.inbound_token` or the `Authorization` header in application code. The
+service has one client at the identity provider with `private_key_jwt` (GR-AUTH-008):
+`OIDC_CLIENT_ID`, `OIDC_CLIENT_KEY` (a one-line private JWK or a PEM, from a secret store) and
+`OIDC_CLIENT_KEY_ID`; a development key: `uv run python -m scripts.dev_token --new-client-key`.
+Tests replace the token source with the in-process issuer:
+`monkeypatch.setattr(oidc_client, "token_source", lambda: issuer.token_source(issuer.client()))`.
+Never add an inbound Basic or API-key scheme (GR-AUTH-003). Map an upstream's answers only to the
 statuses the canon lists for the operation (its 404 to the canon's 404); never invent one such as
 502 – a failure the canon does not name stays a 500 until the canon names it (core ADR-0063,
 proposed; core US-24, issue #246).
@@ -289,6 +308,15 @@ service `idp` of `compose.yaml` issues tokens for the personas of `api/idp/local
 `uv run python -m scripts.dev_token viewer`. Tests issue tokens in process
 (`tests/oidc_issuer.py`: `app.dependency_overrides[get_validator] = issuer.validator`,
 `headers=issuer.bearer(roles=["Item.Reader"])`). Nothing turns authentication off.
+A provider that issues reference tokens (profiles `ping`, `local-ping`) is validated by
+introspection: `OIDC_TOKEN_MODE=introspection` with the client identity above.
+
+**The IdP manifest** `contracts/idp.yaml` (core US-27, schema `.factory/schemas/idp.schema.json`)
+tells the identity team what the product needs: `application` (`name`, `audience`), every role a
+`/v1` operation requires (`name`, `description`, `members: [users, applications]`), delegated
+`scopes`, `redirect-uris` and `client` (`authentication: private_key_jwt`, `key-ids`). Add a role
+there in the same change that first requires it; `tests/test_idp_manifest.py` fails otherwise. The
+services it calls are the OIDC upstreams of `contracts/upstreams.yaml`; do not repeat them.
 
 **After production, change a type by expand/contract** (core ADR-0039): add the new column, write
 both and backfill, switch reads, drop the old column in a later release. A narrowing change
