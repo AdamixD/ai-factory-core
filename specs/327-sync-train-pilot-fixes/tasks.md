@@ -9,4 +9,4 @@
 - [x] T005 `docs/runbooks/sync-app.md` section 4 and `docs/runbooks/merge-train.md` (spec FR-007, US3.2)
 - [x] T006 Bootstrap runbook template: step 2 URL by protocol, the Actions policy before the push, step 7 dispatch (spec FR-008, US3.4)
 - [x] T007 `docs/tech.md` and the roadmap rows T-28 and T-32
-- [ ] T008 The checks of `AGENTS.md` (sync, IDs, unit tests, init and template smoke) and the review round
+- [x] T008 The checks of `AGENTS.md` (sync, IDs, unit tests, init and template smoke) and the review round
