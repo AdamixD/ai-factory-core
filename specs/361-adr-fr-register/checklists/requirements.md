@@ -31,6 +31,6 @@
 
 ## Notes
 
-- A register change: the checks named in SC-001 are the measure. The North Star, goals and
-  CR-011 wording wait for the maintainer's answer through the coordinator (no marker: the
-  question is already asked).
+- A register change: the checks named in SC-001 and the recorded checks in `tasks.md` are the
+  measure. The maintainer's answers (North Star, goals, CR-011 wording) are in the spec's
+  Clarifications.
