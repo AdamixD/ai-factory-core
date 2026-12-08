@@ -432,6 +432,13 @@ class GitHub(Base):
         self.assertEqual(factory_dashboard.review_of([{"body": lean}]),
                          {"gate": "failed", "round": 3, "verdict": "pass with remarks"})
 
+    def test_register_driver_files_count_as_union_files(self) -> None:  # #360
+        self.write(".gitattributes", "docs/roadmap.md merge=register\ndocs/a.md merge=union\n# x merge=register\n")
+        cwd = os.getcwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, cwd)
+        self.assertEqual(factory_dashboard.union_patterns(), ["docs/roadmap.md", "docs/a.md"])
+
     def test_collisions(self) -> None:
         self.seed()
         prs = [pr(40, "feat/4-a", ["scripts/formulas.py", "docs/requirements/requirements.md"]),

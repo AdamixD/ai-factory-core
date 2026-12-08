@@ -376,16 +376,28 @@ def commits_after(sha: str, head: str, base: str, path: str) -> list[tuple[str, 
     return found
 
 
+REGISTER_DRIVER = Path(__file__).resolve().parents[1] / "merge_registers.py"
+
+
+def driver_config() -> list[str]:
+    """The register merge driver for `merge=register` files, as the merge train and a set-up clone
+    use it (core #360): without it git's text merge would see conflicts the driver resolved."""
+    if not REGISTER_DRIVER.is_file():
+        return []
+    return ["-c", f"merge.register.driver={sys.executable} '{REGISTER_DRIVER}' %O %A %B %P"]
+
+
 def resolved_merges(sha: str, head: str, base: str) -> list[tuple[str, str]]:
     """Merge commits after the reviewed SHA, not on the base, whose tree is not git's own merge of their
-    parents: resolved conflicts, edits in the merge commit, or more than two parents (ADR-0071)."""
+    parents (with the register driver, core #360): resolved conflicts, edits in the merge commit, or more
+    than two parents (ADR-0071)."""
     found: list[tuple[str, str]] = []
     for line in git("rev-list", "--merges", "--parents", f"{sha}..{head}", "--not", base).splitlines():
         commit, *parents = line.split()
         if len(parents) != 2:
             found.append((commit, f"merges {len(parents)} parents"))
             continue
-        merged = subprocess.run(["git", "merge-tree", "--write-tree", *parents], capture_output=True, text=True)
+        merged = subprocess.run(["git", *driver_config(), "merge-tree", "--write-tree", *parents], capture_output=True, text=True)
         if merged.returncode == 1:
             found.append((commit, "resolves conflicts"))
         elif merged.returncode != 0:

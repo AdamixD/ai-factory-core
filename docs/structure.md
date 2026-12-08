@@ -61,8 +61,8 @@ ai-factory-core/
 │   └── runbooks/
 ├── specs/                   immutable feature history (one folder per feature);
 │                            `review.md` is the feature's review record (FR-46)
-├── .gitattributes           merge=union for the requirements register, change requests and ADR index (ADR-0003);
-│                            LF for the UI catalogue (ADR-0031)
+├── .gitattributes           merge=register (rows merged by ID) for the requirements register, change requests,
+│                            ADR index and roadmap (ADR-0003, ADR-0073); LF for the UI catalogue (ADR-0031)
 ├── scripts/
 │   ├── merge-pr.sh          merge train – the only merge path (ADR-0002); `--release`, `--hotfix` (ADR-0065)
 │   ├── release.py           release versioning: prepare, pr-body, publish, notes (FR-32, ADR-0060)
@@ -84,6 +84,7 @@ ai-factory-core/
 │   │                        the geometry lint GR-DATA-019 and the placement docs/data-model-layout.json (US-30)
 │   ├── data_model_legacy.py the previous format's generator, behind the legacy marker for one release
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
+│   ├── merge_registers.py   git merge driver `merge=register`: register and roadmap rows merged by ID (ADR-0073)
 │   ├── hooks/pre-push       rejects pushes to main/develop (`git config core.hooksPath scripts/hooks`)
 │   ├── speckit-python       Python with PyYAML for Spec Kit template resolution (ADR-0027)
 │   ├── tests/               tests of scripts, hooks and the local update
@@ -124,6 +125,7 @@ ai-factory-core/
 │   │   │                    root .env.example (API_ORIGIN, API_PATHS), docs/runbooks/
 │   │   │                    local-development.md (ADR-0047 rule 4, spec 196)
 │   │   ├── agents-block.md  the generated block of the product's `AGENTS.md` (product sync, ADR-0020)
+│   │   ├── gitattributes-block the block of the product's `.gitattributes`: the register merge driver (ADR-0073)
 │   │   ├── managed/ci.yml   product CI workflow
 │   │   ├── managed/core-sync.yml  product workflow `Core sync` (`pull_request_target`, FR-07, ADR-0064)
 │   │   ├── managed/invariant-vectors.schema.json  format of the invariant vectors (FR-29),

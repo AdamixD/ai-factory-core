@@ -41,7 +41,7 @@ flowchart TB
     docs[docs/ and specs/<br/>now]
   end
   subgraph product[ai-factory-&lt;product&gt;]
-    managed[managed layer<br/>.specify, .claude, .github, catalogue, AGENTS.md block]
+    managed[managed layer<br/>.specify, .claude, .github, catalogue, AGENTS.md and .gitattributes blocks]
     local[local layer<br/>.factory/local]
     lock[.factory/factory.lock + manifest.json]
     coresync[CI Core sync<br/>regenerates from core at the lock's tag]
@@ -67,7 +67,8 @@ flowchart TB
   ADR-0034).
 - **Product sync (FR-07, ADR-0021, ADR-0064):** product-mode `factory sync`, run from a
   core checkout at a published release tag, re-applies the managed files, the catalogue,
-  the generated files, the `AGENTS.md` block and the Spec Kit layers, records them in
+  the generated files, the `AGENTS.md` and `.gitattributes` blocks (the second sets the register
+  merge driver, ADR-0073) and the Spec Kit layers, records them in
   `.factory/manifest.json` and the core repository, tag and commit in
   `.factory/factory.lock`, and opens the pull request `sync/<N>-core-vX.Y.Z` into the
   product's `develop`. Product CI job `Core sync` (workflow `core-sync.yml`, run as on the
@@ -82,8 +83,8 @@ flowchart TB
 - **Managed and local layers (ADR-0013):** sync writes only the files of the manifest and
   the Spec Kit paths; a managed file changed locally (hash differs from the manifest) is
   not overwritten but listed as a conflict in the sync pull request, and `Core sync` stays
-  red until it is resolved; `.factory/local/` and text outside the `AGENTS.md` block are
-  never touched. A sync pull request whose diff stays within those files skips `Spec
+  red until it is resolved; `.factory/local/` and text outside the `AGENTS.md` and `.gitattributes`
+  blocks are never touched. A sync pull request whose diff stays within those files skips `Spec
   artefacts`, `Review record` and `Catalogue` (helper `scripts/ci/sync_exemption.py` as it is
   at the merge base, ADR-0064); anything else on a `sync/` head is checked like `feat/`.
 

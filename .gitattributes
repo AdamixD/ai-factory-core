@@ -1,9 +1,12 @@
-# Shared registers: every pull request appends rows. Union keeps both sides of a
-# conflict; only local git honours it, so the merge train updates branches locally
-# (scripts/update-pr-branch.sh). Duplicate IDs are caught by CI (ADR-0003).
-docs/requirements/requirements.md merge=union
-docs/requirements/changes.md merge=union
-docs/adr/README.md merge=union
+# Shared registers and the roadmap: almost every pull request adds or changes rows. The
+# register driver merges their tables row by row by ID and stops on a real conflict naming the
+# ID (scripts/merge_registers.py, #360). Only local git honours merge drivers, so the merge train
+# updates branches locally and passes the driver itself (scripts/update-pr-branch.sh); a clone
+# enables it once with the setup line of AGENTS.md. Without it git uses its text merge.
+docs/requirements/requirements.md merge=register
+docs/requirements/changes.md merge=register
+docs/adr/README.md merge=register
+docs/roadmap.md merge=register
 
 # The UI catalogue is hashed into products' .factory/ui.lock.json (ADR-0031): keep it in LF
 # on every platform, so a checkout with core.autocrlf writes the same hashes.

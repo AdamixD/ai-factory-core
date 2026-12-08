@@ -47,6 +47,7 @@ managed:
   - {from: scripts/next_id.py, to: scripts/next_id.py}
   - {from: scripts/merge-pr.sh, to: scripts/merge-pr.sh}
   - {from: scripts/update-pr-branch.sh, to: scripts/update-pr-branch.sh}
+  - {from: scripts/merge_registers.py, to: scripts/merge_registers.py}
   - {from: scripts/hooks/pre-push, to: scripts/hooks/pre-push}
   - {from: scripts/speckit-python, to: scripts/speckit-python}
   - {from: .claude/settings.json, to: .claude/settings.json}
