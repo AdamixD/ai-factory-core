@@ -12,6 +12,6 @@
 - [x] T008 [P] `af-grilling` product format reference and product-level step; `af-requirements` change requests update `docs/product.md` (spec FR-010; plan 7, 8)
 - [x] T009 [P] Bootstrap runbook asks for the visibility (spec FR-011; plan 9)
 - [x] T010 [P] `af-code-review` eval fixture: `docs/product.md` without a feature list (spec FR-012; plan 10)
-- [ ] T011 `af-factory` eval fixture states and evals for C-6 and pending decisions; run them (spec FR-013; plan 13)
+- [x] T011 `af-factory` eval fixture states and evals for C-6 and pending decisions; run them (spec FR-013; plan 13)
 - [x] T012 `skills/af-factory/references/status.md`, `docs/tech.md`, `docs/structure.md`, roadmap row T-22; `factory sync` (spec FR-014; plan 12)
 - [x] T013 Checks of `AGENTS.md` and the init smoke (react) for the managed list
