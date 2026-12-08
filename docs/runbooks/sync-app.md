@@ -44,7 +44,8 @@ bot user (`<slug>[bot]`).
    public repository"; #307). `docs/runbooks/bootstrap.md` creates it for a new product.
 3. A core pull request adds `{"repository": "<owner>/ai-factory-<name>"}` to
    `.github/sync-products.json` (one owner for all entries; CI `Sources` checks the format).
-   @@PATH@@
+   The change is outside `docs/`, so it takes the full Spec Kit path with a minimal spec: a
+   Task issue and a `chore/<issue>-<slug>` branch (constitution principle I, NFR-10; #322).
 4. After the merge, give the product the current release (also for a product created from an
    older tag, which the next release would otherwise be the first to reach): dispatch
    `Product sync` with the current release tag, `product` = the new repository and `dry_run`

@@ -6,7 +6,8 @@
 # 1. refuse unless the pull request is open, not a draft and has an allowed base;
 #    --hotfix (ADR-0065): head hotfix/<N>-<slug>, base main, title fix: #<N> ..., a merged
 #    pull request into develop for issue N, and no develop commit that main lacks in the head
-# 2. refuse unless the tip of the base branch has green CI
+# 2. refuse unless the tip of the base branch has green CI (an init commit with only dispatched
+#    runs counts them, #320)
 # 3. round: update the branch with the base tip if it is behind, wait for the checks
 #    of that exact head, re-read base and head; repeat if either moved.
 #    Into develop (and --hotfix) the update is local (scripts/update-pr-branch.sh), because
@@ -31,7 +32,7 @@ NO_CHECKS_GRACE_SECONDS="${MERGE_PR_NO_CHECKS_GRACE_SECONDS:-90}"
 log() { echo "merge-pr: $*"; }
 die() { local code="$1"; shift; echo "merge-pr: error: $*" >&2; exit "$code"; }
 usage() {
-  sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
   exit 64
 }
 
@@ -74,18 +75,22 @@ behind_by() { gh api "repos/$repo/compare/$1...$2" --jq .behind_by; }
 # the newest (highest id) counts: a job rerun or a newer event of the same kind (an edited
 # description re-runs the review workflow, ADR-0041) supersedes an older failed or cancelled run,
 # while a check of the same name from another workflow or app still counts (spec 227). A check
-# suite with no workflow run, or another app's check run, counts by app and name.
+# suite with no workflow run, or another app's check run, counts by app and name. $dispatch (the
+# base branch only, #320, spec 327): a commit with no push, pull_request or pull_request_target run
+# at all – the init commit, whose first push starts no workflow – counts its workflow_dispatch runs.
 # Tested by scripts/tests/test_checks_state.sh.
 # shellcheck disable=SC2016  # $wf, $suites and $c are jq variables
-CHECK_RUNS_JQ='($wf.workflow_runs // [] | map({key: (.check_suite_id | tostring), value: {event, path: ((.path // "") | sub("@.*$"; ""))}}) | from_entries) as $suites | [.check_runs[] | . as $c | ($suites[($c.check_suite.id // "none") | tostring]) as $w | select(($c.app.slug // "none") != "github-actions" or $w == null or ($w.event | IN("push", "pull_request", "pull_request_target"))) | {key: [($c.app.slug // "none"), ($w.path // ""), ($w.event // ""), $c.name], c: $c}] | group_by(.key)[] | max_by(.c.id).c | "\(.status)\t\(.conclusion // "none")\t\(.name)"'
+CHECK_RUNS_JQ='($wf.workflow_runs // [] | map({key: (.check_suite_id | tostring), value: {event, path: ((.path // "") | sub("@.*$"; ""))}}) | from_entries) as $suites | ($dispatch and ($wf.workflow_runs // [] | any(.event | IN("push", "pull_request", "pull_request_target")) | not)) as $only_dispatch | [.check_runs[] | . as $c | ($suites[($c.check_suite.id // "none") | tostring]) as $w | select(($c.app.slug // "none") != "github-actions" or $w == null or ($w.event | IN("push", "pull_request", "pull_request_target")) or ($only_dispatch and $w.event == "workflow_dispatch")) | {key: [($c.app.slug // "none"), ($w.path // ""), ($w.event // ""), $c.name], c: $c}] | group_by(.key)[] | max_by(.c.id).c | "\(.status)\t\(.conclusion // "none")\t\(.name)"'
 
 # Summarise check runs of one commit: prints "none", "pending", "failure <names>" or "success".
+# checks_state <sha> [base]: "base" allows the workflow_dispatch exception of CHECK_RUNS_JQ.
 checks_state() {
-  local sha="$1" lines failed="" pending=0 total=0 status conclusion name
+  local sha="$1" dispatch=false lines failed="" pending=0 total=0 status conclusion name
+  [ "${2:-}" != base ] || dispatch=true
   local checks runs
   checks="$(gh api "repos/$repo/commits/$sha/check-runs?per_page=100")"
   runs="$(gh api "repos/$repo/actions/runs?head_sha=$sha&per_page=100")"
-  lines="$(jq -r --argjson wf "$runs" "$CHECK_RUNS_JQ" <<< "$checks")"
+  lines="$(jq -r --argjson wf "$runs" --argjson dispatch "$dispatch" "$CHECK_RUNS_JQ" <<< "$checks")"
   while IFS=$'\t' read -r status conclusion name; do
     [ -n "${status:-}" ] || continue
     total=$((total + 1))
@@ -179,10 +184,10 @@ event_policy_note() {
 }
 
 # Wait until all check runs of a commit complete. Returns 0 green, 2 red, 4 timeout or no checks.
-wait_for_checks() {
-  local sha="$1" label="$2" waited=0 state
+wait_for_checks() { # wait_for_checks <sha> <label> [base]
+  local sha="$1" label="$2" kind="${3:-}" waited=0 state
   while :; do
-    state="$(checks_state "$sha")"
+    state="$(checks_state "$sha" "$kind")"
     case "$state" in
       success) log "$label ${sha:0:7}: checks green"; return 0 ;;
       failure*) echo "merge-pr: $label ${sha:0:7}: ${state#failure }" >&2; return 2 ;;
@@ -276,9 +281,9 @@ fi
 # --- 2. the base branch must be green -----------------------------------------------
 base_sha="$(branch_sha "$base")"
 if [ "$dry_run" -eq 1 ]; then
-  log "dry run: $base ${base_sha:0:7}: checks $(checks_state "$base_sha")"
+  log "dry run: $base ${base_sha:0:7}: checks $(checks_state "$base_sha" base)"
 else
-  rc=0; wait_for_checks "$base_sha" "$base" || rc=$?
+  rc=0; wait_for_checks "$base_sha" "$base" base || rc=$?
   [ "$rc" -eq 0 ] || die 1 "$base is not green; fix $base before merging anything"
 fi
 

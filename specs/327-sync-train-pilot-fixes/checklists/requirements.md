@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,7 +31,7 @@
 
 ## Notes
 
-- Two markers (#320 steps 2 and 7) wait for the maintainer's answers (D6, D7), relayed by the
-  coordinating session; they are not asked again in clarify.
+- The markers for #320 steps 2 and 7 are resolved by the maintainer's answers (D6, D7), relayed
+  by the coordinating session.
 - The spec names tool and file paths (runbooks, CI check names, the Actions policy) because the
   feature is the repository's own process tooling: those names are its user-facing surface.

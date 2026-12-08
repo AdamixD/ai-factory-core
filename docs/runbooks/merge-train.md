@@ -7,6 +7,10 @@ and the head are green. This runbook says what green means and how to clear a st
 - Only check runs of GitHub Actions workflow runs triggered by `push`, `pull_request` or
   `pull_request_target` count. A manual `workflow_dispatch` (for example a dry run of
   `product-sync.yml` on `develop`), a `schedule` or a `release` run on the same commit does not.
+- One exception, for the base tip only (#320, spec 327): a commit that has no `push`,
+  `pull_request` or `pull_request_target` run at all counts its `workflow_dispatch` runs. That
+  is the init commit of a new product, whose first push starts no workflow; step 7 of its
+  bootstrap runbook dispatches them. The head of a pull request never counts dispatched runs.
 - Of the runs of one check – same app, workflow file, event and name – only the newest counts.
   A failed run superseded by a rerun of the job, or by a newer run of the same workflow and
   event (an edited description re-runs `review.yml`, ADR-0041), no longer blocks; an empty

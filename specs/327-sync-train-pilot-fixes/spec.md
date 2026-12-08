@@ -37,19 +37,38 @@ steps that the documents do not name.
   and the merge train names that policy when a pull request has no `Core sync` run. No new
   permission for the sync App.
 - Q: (#322, part 1) Which path does a pull request that adds a product to
-  `.github/sync-products.json` take? → A: the lean path: it accepts that file next to
-  `docs/` and the root `CHANGELOG.md` (CI `Sources` checks the file's format). A short ADR
-  (ADR-0071) amends ADR-0019 and ADR-0060.
+  `.github/sync-products.json` take? → A: the full path with a minimal spec: a `chore/` Task.
+  The lean boundary stays as it is (constitution principle I, NFR-10, ADR-0019, ADR-0060);
+  the sync-app runbook says so. (The maintainer first chose the lean path, then chose this
+  once he saw that it would amend the constitution and NFR-10.)
 - Q: (#322, part 2) How does a product added to the list after a release, or created from an
   older tag, get the current release? → A: by a dispatch of `Product sync` with the current
   tag and `product` = that repository (dry run first, then the real run on the maintainer's
   yes); the local sync stays the fallback.
-- Q: (#320, step 2) Which remote URL does the bootstrap use? → A: [NEEDS CLARIFICATION:
-  the protocol `gh` is set up for (recommended), or always HTTPS]
+- Q: (#320, step 2) Which remote URL does the bootstrap use? → A: the protocol `gh` is set
+  up for (`gh config get git_protocol -h github.com`): `sshUrl` for `ssh`, otherwise the HTTPS
+  `url` with `gh auth setup-git`.
 - Q: (#320, step 7) How does the base `develop` get a CI run the merge train accepts, when
-  the first push starts none? → A: [NEEDS CLARIFICATION: dispatch every product workflow
-  once and let the train count dispatched runs only on a base commit with no other run
-  (recommended), or change the push order]
+  the first push starts none? → A: step 7 dispatches every product workflow that has
+  `workflow_dispatch` on `develop` and waits for them. The merge train's check of the base
+  counts `workflow_dispatch` runs only when the base commit has no `push`, `pull_request` or
+  `pull_request_target` run at all. The repository Actions policy is set before the first
+  push (a settings step ahead of the push).
+
+### Research (2026-12-08)
+
+- The first push of both pilots started no workflow: formula-maker (repository created
+  2026-12-02 21:18:48Z) and report-service (2026-12-07 15:48:52Z). Their init commits have no
+  GitHub Actions check suite from the push, not even a `startup_failure`; only the later
+  `workflow_dispatch` runs. The Claude app's check suite was queued at push time, so GitHub
+  processed the push.
+- GitHub's default policy for public repositories, enforced from 2026-12-02, blocks only
+  `pull_request_target`. A blocked event still creates a run that ends in `startup_failure`
+  (core-sync on 2026-12-07). So the events policy is not the cause of the missing push runs;
+  the cause is unknown, and step 7's dispatch plus the train's exception cover it.
+- Since #227 the train ignores `workflow_dispatch` runs, so an init commit with only
+  dispatched runs reads as "no checks" and the train refuses the first pull request into
+  `develop`.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -110,17 +129,17 @@ pull request, following only the runbooks.
 **Why this priority**: the pilots needed coordinator knowledge for each of these (#298, #320,
 #322).
 
-**Independent Test**: read the runbooks against the steps the pilots took; the lean-path check
-accepts a pull request that changes only `.github/sync-products.json` and `docs/`.
+**Independent Test**: read the runbooks against the steps the pilots took; the train's test
+counts dispatched runs on a base commit that has no other run.
 
 **Acceptance Scenarios**:
 
-1. **Given** a pull request that changes only `.github/sync-products.json` and files under
-   `docs/`, **When** CI `Spec artefacts` runs, **Then** it passes on the lean path; with any
-   other file outside `docs/` it still asks for a spec.
+1. **Given** the merge train and a base commit whose only runs are `workflow_dispatch` runs,
+   **When** they are green, **Then** the base counts as green; a base commit with a `push`
+   run still ignores its dispatched runs.
 2. **Given** the sync-app runbook, **When** the maintainer adds a product, **Then** it names
-   the lean path, the Actions policy, the App installation and the dispatch with the current
-   tag (dry run, then real).
+   the full path for the list entry, the Actions policy, the App installation and the dispatch
+   with the current tag (dry run, then real).
 3. **Given** the product-sync runbook, **When** the maintainer reads section 4, **Then** it
    no longer tells them to override checks in the train; it names the hand merge with the
    train's subject and body for a product created before US-13 (ADR-0070).
@@ -134,10 +153,9 @@ accepts a pull request that changes only `.github/sync-products.json` and `docs/
 - `.env` is ignored by another pattern (e.g. `.env*`): no section (the check is git's, not a
   text match).
 - The sync pull request is reopened or rerun: the section is rewritten from the current state.
-- A lean-path pull request that changes `.github/sync-products.json` and also a script:
-  full path.
-- `.github/sync-products.json` inside another directory (`docs/.github/…`, `x/.github/…`):
-  not the exception; only the root file.
+- A base commit with a dispatched run and a push run: only the push run counts (#227 holds).
+- The head of a pull request never counts dispatched runs; the exception is the base's only.
+- A base commit with dispatched runs only, one of them red: the base is red.
 - The train's policy read is refused (a fine-grained token without the permission): the
   refusal stays, with a note that the policy could not be read.
 
@@ -154,19 +172,21 @@ accepts a pull request that changes only `.github/sync-products.json` and `docs/
   name the policy to create and the runbook section; if they cannot be read, say so.
 - **FR-004**: The merge train MUST keep refusing a pull request with no `Core sync` run from
   the base's `pull_request_target` run (ADR-0064); FR-003 changes only the message.
-- **FR-005**: CI `Spec artefacts` MUST accept on the lean path a pull request whose changes
-  are all under `docs/`, the root `CHANGELOG.md` or the root `.github/sync-products.json`.
+- **FR-005**: The merge train MUST, for the base branch only, count `workflow_dispatch` runs
+  of the base commit when that commit has no `push`, `pull_request` or `pull_request_target`
+  run; otherwise it keeps ignoring them (#227).
 - **FR-006**: `docs/runbooks/product-sync.md` section 4 MUST drop the override of the merge
   train and name the hand merge with the train's subject and body (ADR-0070); the sync pull
   request body MUST say the same for a first sync without the exemption helper.
-- **FR-007**: `docs/runbooks/sync-app.md` MUST name, for adding a product: the lean path, the
-  repository Actions policy, the App installation, and the dispatch with the current release
+- **FR-007**: `docs/runbooks/sync-app.md` MUST name, for adding a product: the full path with
+  a minimal spec (`chore/` Task) for the list entry, the repository Actions policy, the App installation, and the dispatch with the current release
   tag (dry run, then real on the maintainer's yes), also for a product created from an
   older tag.
-- **FR-008**: The bootstrap runbook template MUST name the repository Actions policy, and its
-  steps 2 and 7 MUST work as decided for #320.
-- **FR-009**: Two ADRs are written as `proposed`: ADR-0070 (amends ADR-0064, first sync of an
-  older product) and ADR-0071 (amends ADR-0019 and ADR-0060, the sync list on the lean path).
+- **FR-008**: The bootstrap runbook template MUST set the repository Actions policy before the
+  first push, choose the remote URL by `gh`'s protocol (step 2), and in step 7 dispatch every
+  product workflow on `develop` and wait for it.
+- **FR-009**: ADR-0070 is written as `proposed` (amends ADR-0064, first sync of an older
+  product).
 
 ### Key Entities
 
@@ -184,8 +204,8 @@ accepts a pull request that changes only `.github/sync-products.json` and `docs/
   names the fix; no undocumented manual commit is needed (0 in the next sync).
 - **SC-002**: A missing `Core sync` run on a public product names its cause in one refusal
   message, without reading other documents.
-- **SC-003**: Adding a product to the sync list takes one lean pull request and two
-  dispatches, all named in one runbook section.
+- **SC-003**: Adding a product to the sync list and a first bootstrap each follow one runbook
+  section, with no step the pilots needed that it does not name.
 - **SC-004**: Every member issue (#298, #299, #307, #320, #322) is closed by this pull
   request, each with its "Expected" or the decision recorded here.
 
@@ -212,7 +232,8 @@ accepts a pull request that changes only `.github/sync-products.json` and `docs/
 | #320 | report-service run1 US-01 | bootstrap steps 2 and 7 |
 | #322 | report-service run1 US-01 | sync list path, release order |
 | ADR-0064 | accepted | sync exemption, `Core sync` on `pull_request_target`, first sync |
-| ADR-0019, ADR-0060 | accepted | lean path boundary |
+| ADR-0019, ADR-0060 | accepted | lean path boundary (unchanged) |
+| #227 | spec 227 | the train ignores `workflow_dispatch` runs |
 | ADR-0021 | accepted | product sync, `Product sync` workflow |
 | ADR-0042 | accepted | bootstrap push |
 | FR-07, NFR-10 | requirements register | product sync, spec artefacts boundary |
