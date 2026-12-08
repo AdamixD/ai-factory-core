@@ -6,7 +6,7 @@ deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
 ---
-# ADR-0070 The merge train has no check override, and the first sync of an older product is merged by hand
+# ADR-0070 The merge train has no check override, and an older product's first sync has no supported path
 
 ## Context and Problem Statement
 ADR-0064 ("First sync of an older product") says that a product created before US-13 has
@@ -29,26 +29,28 @@ Should the train learn to override a failing check?
 - the train is the only path into `develop` and `main` (ADR-0002, GR-GIT-004, GR-GIT-005); a
   bypass flag in it is a risk every merge carries
 - no remaining product needs the path
-- a hand merge, if it is ever needed again, leaves the same record as a train merge
+- GR-GIT-005 (MUST): a pull request merges only with green checks on its head; no
+  exception without a user
 
 ## Considered Options
 1. `merge-pr.sh --override-check <name> --reason <text>`, allowed only on a first sync pull
    request and checked with `factory_sync.py --check`
 2. The same, with the maintainer attesting the `--check` instead of the train running it
-3. No override in the train: should such a product appear, the maintainer merges its first
-   sync pull request by hand, with the train's subject and body
+3. No override in the train and no merge with red checks: such a product has no supported
+   sync path; should one appear, a core issue decides it first
 
 ## Decision Outcome
-Chosen option: "3", because no product needs the override and an untested bypass flag in the
-train is risk without a user (the maintainer, feature grilling of #327, 2026-12-08).
+Chosen option: "3", because no product needs the override, and both an untested bypass flag
+in the train and a hand merge with red checks break GR-GIT-005 for a case with no user (the
+maintainer, feature grilling and review round 1 of #327, 2026-12-08).
 
-- The merge train keeps refusing every failing check. It has no override.
-- Should a product created before US-13 need its first sync, the maintainer checks locally
-  that `uv run <core>/generator/factory_sync.py --root <core> --product <product> --check`
-  passes on the sync branch. Then he merges the pull request by hand, as a squash at its head,
-  with the subject `<title> (#<pr>)` and the body from `scripts/squash_body.py`, as the train
-  writes them. The body names the failing checks and the reason (formula-maker#57,
-  `7c07dbe`). Agents never do this merge.
+- The merge train keeps refusing every failing check. It has no override, and no runbook
+  prescribes a merge with red checks: the train stays the only merge path (ADR-0002).
+- No product created before US-13 remains: formula-maker's first sync is merged (`7c07dbe`,
+  by hand, before this decision), report-service run1 is archived, and `factory init` gives
+  every new product the exemption helper and `core-sync.yml`. Should such a product appear,
+  it has no supported sync path: the maintainer opens a core issue first, and a core change
+  decides the path.
 - The sync pull request body and `docs/runbooks/product-sync.md` section 4 say so.
 
 This replaces only the bullet "First sync of an older product" of ADR-0064 and the
@@ -57,14 +59,13 @@ matching "Bad" consequence; the rest of ADR-0064 holds.
 ### Consequences
 - Good: the train stays without a bypass; every train merge has green checks.
 - Good: no code path without a user to maintain and test.
-- Bad: should an older product appear, its first sync is merged outside the train, and its
-  record depends on the maintainer following the runbook.
+- Bad: should an older product appear, it cannot sync until a core change gives it a path.
 
 ### Confirmation
 - `scripts/merge-pr.sh` has no option that accepts a failing check; its tests refuse a red
   head (`scripts/tests/test_merge_pr_*.sh`).
-- `docs/runbooks/product-sync.md` section 4 and the sync pull request body describe the hand
-  merge, not an override in the train.
+- `docs/runbooks/product-sync.md` section 4 and the sync pull request body name no override
+  and no hand merge; they send such a product to a core issue (a test reads the body).
 
 ## Pros and Cons of the Options
 
@@ -76,9 +77,9 @@ matching "Bad" consequence; the rest of ADR-0064 holds.
 - Good: simpler than option 1.
 - Bad: the same bypass, with the verification left to the maintainer's word.
 
-### 3. No override; a hand merge with the train's record
-- Good: the train stays narrow.
-- Bad: a merge outside the train if the case ever returns.
+### 3. No override and no supported path
+- Good: the train stays narrow and GR-GIT-005 has no exception.
+- Bad: an older product, should one appear, waits for a core change.
 
 ## More Information
 - Replaces, in part: ADR-0064's "First sync of an older product".

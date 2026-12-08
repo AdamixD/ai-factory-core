@@ -804,8 +804,9 @@ class PullRequest(ProductCase):
         self.assertEqual(self.sync(pr=True)[0], 0)
         body = self.prs()[0]["body"]
         self.assertIn("`Catalogue`", body)
-        self.assertIn("ADR-0070", body)  # the train never overrides a check (spec 327)
-        self.assertNotIn("overrides those checks", body)
+        self.assertIn("ADR-0070", body)  # no override, no merge with red checks (spec 327)
+        self.assertIn("open an issue in ai-factory-core", body)
+        self.assertNotIn("by hand", body)
 
 
 class SpecKit(ProductCase):

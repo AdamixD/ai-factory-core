@@ -29,7 +29,7 @@ ADR-0064 promised.
   `scripts/ci/check_env_files.py`) and returns the GR-SEC-002 line when `.env` is not ignored.
   `print_report` prints `required product change: …`; `body` adds `### Required product
   changes (n)` with a checklist and the note that sync never writes them. The first-sync note
-  of the body names the hand merge (ADR-0070). `.gitignore` is never written. The call is
+  of the body says such a product has no supported sync path and needs a core issue (ADR-0070). `.gitignore` is never written. The call is
   appended at the end of `apply`, away from US-29's package-regeneration call site.
 - `scripts/merge-pr.sh`:
   - `event_policy_note` reads `GET repos/{repo}/actions/policies?has_parents=true` (API
@@ -46,8 +46,8 @@ ADR-0064 promised.
   events policy before the push. Step 7 dispatches every workflow with `workflow_dispatch` on
   `develop` and waits. The visibility bullets of step 2 are track D's (T-22) and are not
   touched.
-- Runbooks: `product-sync.md` section 4 gets "Core sync on a public repository", "Required
-  product changes" and the hand merge of an older product's first sync (ADR-0070).
+- Runbooks: `product-sync.md` section 4 gets "Core sync on a public repository" and "Required
+  product changes", and its first sync of an older product names no supported path (ADR-0070).
   `sync-app.md` section 4 names the policy, the full path for the list entry, and the dispatch
   with the current tag (dry run, then real). `merge-train.md` names the base exception.
 - ADR-0070 `proposed` and its index row; `docs/tech.md` (sync output and body, train, init and

@@ -138,25 +138,13 @@ each change in a separate product pull request (a `fix/` branch), merge it, then
 sync pull request; the train updates the sync branch with `develop` first.
 
 ### First sync of a product created before US-13
-Such a product has no manifest and no lock: every file is written with the tag's version
-and listed as adopted, with no conflicts. Its merge base has no exemption helper and no
-`core-sync.yml`, so the pull request is not exempt: `Catalogue` (which runs as it is at the
-merge base) fails once, and so may `Spec artefacts` and `Review record`. The merge train never
-overrides a failing check (ADR-0070), so this one pull request is merged by the maintainer
-by hand, never by an agent:
-1. check that `uv run <core>/generator/factory_sync.py --root <core> --product <product>
-   --check` passes on the sync branch, and that every other check is green;
-2. squash-merge at the head with the train's subject and body (`scripts/squash_body.py`),
-   naming the failing checks and the reason, as for formula-maker#57 (`7c07dbe`):
-   ```bash
-   t="$(mktemp -d)"
-   gh pr view <pr> --json commits --jq '.commits[].messageBody' > "$t/trailers"
-   gh pr view <pr> --json body --jq .body | python3 scripts/squash_body.py --trailers-from "$t/trailers" > "$t/body"
-   # add one line to "$t/body": the failing checks, "first sync of a product created before core US-13 (ADR-0070)"
-   gh pr merge <pr> --squash --match-head-commit <head sha> --subject "<title> (#<pr>)" --body-file "$t/body"
-   ```
-Products created by `factory init` have the helper, the workflow and the lock from the start;
-no product that needs this path remains (ADR-0070).
+Such a product has no manifest and no lock, and its merge base has no exemption helper and no
+`core-sync.yml`, so its first sync pull request is not exempt: `Catalogue` (which runs as it is
+at the merge base) fails, and so may `Spec artefacts` and `Review record`. The merge train never
+overrides a failing check and nothing is merged with red checks (GR-GIT-005, ADR-0070), so such
+a product has no supported sync path. None remains: formula-maker's first sync is merged, and
+`factory init` gives every new product the helper, the workflow and the lock from the start.
+Should one appear, do not merge its sync pull request: open an issue in ai-factory-core first.
 
 ### Not synced yet
 `Core sync` in a product without `.factory/factory.lock`, or with `tag: null` (made by init

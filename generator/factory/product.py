@@ -638,9 +638,9 @@ class ProductSync:
         if not self.base_has(EXEMPTION_HELPER):
             checks = "`Spec artefacts`, `Review record`" + (" and `Catalogue`" if self.base_has(CATALOGUE_CHECK) else "")
             lines += ["", f"First sync of a product created before ai-factory-core US-13: the merge base has no sync helper "
-                      f"and no `Core sync` workflow, so {checks} may fail once. The merge train never overrides a check: "
-                      f"the maintainer runs the local `--check` and merges this pull request by hand with the train's subject "
-                      f"and body (ai-factory-core ADR-0070, {RUNBOOK})."]
+                      f"and no `Core sync` workflow, so {checks} fail. The merge train never overrides a check and nothing "
+                      f"merges with red checks (GR-GIT-005): such a product has no supported sync path. Do not merge this "
+                      f"pull request; open an issue in ai-factory-core first (ai-factory-core ADR-0070, `{RUNBOOK}`)."]
         return "\n".join(lines) + "\n"
 
     def pull_request(self) -> int:

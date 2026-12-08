@@ -356,9 +356,9 @@ Run from a core checkout at a release tag against a product clone (steps:
   `develop`: `Closes #<N>`, the Release link, the changed, adopted, removed and conflicting
   files, and for a product whose merge base has no exemption helper, the checks that may fail
   once (`Spec artefacts`, `Review record`, and `Catalogue` when the merge base has
-  `scripts/ci/check_catalogue_changes.py`); the train never overrides them, so the maintainer
-  merges that one pull request by hand with the train's subject and body after a local
-  `--check` (ADR-0064, ADR-0070; the line depends only on the helper, #268 R4-7). A section
+  `scripts/ci/check_catalogue_changes.py`); the train never overrides them and nothing merges
+  with red checks, so the body says such a product has no supported sync path and asks for a
+  core issue first (ADR-0064, ADR-0070; the line depends only on the helper, #268 R4-7). A section
   "Required product changes" lists changes to product-owned files that the product's CI needs
   and sync never writes: today the GR-SEC-002 `.env` ignore rules, when `git check-ignore`
   does not ignore `.env` (#299, spec 327).
@@ -403,7 +403,7 @@ Run from a core checkout at a release tag against a product clone (steps:
   pass as skipped and `Review summary` writes one line; `Commit messages` and every other check
   run, and the exemption is safe only with `Core sync`. Product CI copies the merge base's
   `sync_exemption.py` next to each of these checks; without one (the first sync of an older
-  product) nothing is exempt and the maintainer merges it by hand (ADR-0070,
+  product) nothing is exempt, and such a product has no supported sync path (ADR-0070,
   `docs/runbooks/product-sync.md`). Anything else on a `sync/` head is checked like `feat/`
   (ADR-0042).
 - **Merge train** (ADR-0064, #268 R4-1): into `develop`, when the base has

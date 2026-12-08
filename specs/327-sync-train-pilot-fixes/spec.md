@@ -21,10 +21,11 @@ steps that the documents do not name.
   before US-13, whose exempting checks fail once? → A: it does not: the path is removed (no
   override flag in the train). `factory init` gives every new product the exemption helper and
   `core-sync.yml`, formula-maker's first sync is done (7c07dbe) and no other such product
-  remains. A short ADR (ADR-0070) amends ADR-0064's "First sync of an older product": should
-  such a product appear, the maintainer merges it by hand with the train's subject and body
-  (`scripts/squash_body.py`), as for formula-maker#57. The product-sync runbook (section 4)
-  says so; #298 closes with this reason.
+  remains. A short ADR (ADR-0070) amends ADR-0064's "First sync of an older product". Should
+  such a product appear, it has no supported sync path and the maintainer opens a core issue
+  first. Nothing merges with red checks, and GR-GIT-005 gets no exception (review round 1,
+  R1-1, the maintainer: "B: bez merge na czerwono (Recommended)"). The product-sync runbook
+  (section 4) says so; #298 closes with this reason.
 - Q: (#299) How does a sync bring a product in line with GR-SEC-002 (`.env` ignore rules)? →
   A: sync detects missing rules (the same test as CI `Secrets`) and lists them in the sync
   pull request body under "Required product changes" and in its output; it never writes
@@ -154,8 +155,8 @@ counts dispatched runs on a base commit that has no other run.
    the full path for the list entry, the Actions policy, the App installation and the dispatch
    with the current tag (dry run, then real).
 3. **Given** the product-sync runbook, **When** the maintainer reads section 4, **Then** it
-   no longer tells them to override checks in the train; it names the hand merge with the
-   train's subject and body for a product created before US-13 (ADR-0070).
+   no longer tells them to override checks; it says a product created before US-13 has no
+   supported sync path and needs a core issue first (ADR-0070).
 4. **Given** the bootstrap runbook, **When** the maintainer runs steps 2 and 7 on a machine
    without SSH keys for GitHub, **Then** the push works and the base gets a CI run the merge
    train accepts.
@@ -188,9 +189,10 @@ counts dispatched runs on a base commit that has no other run.
 - **FR-005**: The merge train MUST, for the base branch only, count `workflow_dispatch` runs
   of the base commit when that commit has no `push`, `pull_request` or `pull_request_target`
   run; otherwise it keeps ignoring them (#227).
-- **FR-006**: `docs/runbooks/product-sync.md` section 4 MUST drop the override of the merge
-  train and name the hand merge with the train's subject and body (ADR-0070); the sync pull
-  request body MUST say the same for a first sync without the exemption helper.
+- **FR-006**: `docs/runbooks/product-sync.md` section 4 MUST drop the override and name no merge
+  with red checks: a product created before US-13 has no supported sync path and needs a core
+  issue first (ADR-0070); the sync pull request body MUST say the same for a first sync without
+  the exemption helper.
 - **FR-007**: `docs/runbooks/sync-app.md` MUST name, for adding a product: the full path with
   a minimal spec (`chore/` Task) for the list entry, the repository Actions policy, the App installation, and the dispatch with the current release
   tag (dry run, then real on the maintainer's yes), also for a product created from an
