@@ -117,8 +117,13 @@ run_train 1 "the base cannot be read: refused" FAKE_BASE_WORKFLOW=error
 
 # #307, spec 327 US2: a missing Core sync run names the Actions policy; the refusal stays.
 expect_out() { # expect_out <description> <grep -E pattern> [absent]
-  if grep -Eq "$2" "$work/out"; then [ "${3:-}" != absent ] && pass "$1" || { fail "$1"; cat "$work/out"; }
-  else [ "${3:-}" = absent ] && pass "$1" || { fail "$1"; cat "$work/out"; }; fi
+  local found=no
+  if grep -Eq "$2" "$work/out"; then found=yes; fi
+  if { [ "$found" = yes ] && [ "${3:-}" != absent ]; } || { [ "$found" = no ] && [ "${3:-}" = absent ]; }; then
+    pass "$1"
+  else
+    fail "$1"; cat "$work/out"
+  fi
 }
 ALL="push,pull_request,pull_request_target,schedule,workflow_dispatch"
 run_train 1 "no Core sync run, public, no policy: refused" FAKE_BASE_WORKFLOW=present FAKE_CORE_SYNC="" FAKE_POLICIES=""

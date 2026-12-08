@@ -1,6 +1,6 @@
 # Implementation Plan: Product sync, merge train and bootstrap fixes from the first pilots
 
-**Branch**: `fix/327-sync-train-pilot-fixes` | **Date**: 2026-12-08 | **Spec**: [spec.md](spec.md)
+**Branch**: `chore/327-sync-train-pilot-fixes` | **Date**: 2026-12-08 | **Spec**: [spec.md](spec.md)
 
 ## Summary
 

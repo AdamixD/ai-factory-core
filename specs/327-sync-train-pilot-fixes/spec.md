@@ -1,6 +1,6 @@
 # Feature Specification: Product sync, merge train and bootstrap fixes from the first pilots (T-28, T-32)
 
-**Feature Branch**: `fix/327-sync-train-pilot-fixes`
+**Feature Branch**: `chore/327-sync-train-pilot-fixes` (first `fix/327-…`, renamed because #327 is a Task, ADR-0040)
 
 **Created**: 2026-12-08
 
