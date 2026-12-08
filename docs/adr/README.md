@@ -45,7 +45,7 @@ move to product repositories.
 |---|---|---|---|
 | [ADR-0001](ADR-0001-baseline-decisions-from-vault.md) | Baseline decisions from the design vault | accepted | – |
 | [ADR-0002](ADR-0002-branch-protection-by-convention-and-merge-train.md) | Branch protection by convention and a merge train | accepted | ADR-0042, ADR-0065 |
-| [ADR-0003](ADR-0003-union-merge-for-shared-registers.md) | Union merge for shared registers and a local branch update in the merge train | accepted | – |
+| [ADR-0003](ADR-0003-union-merge-for-shared-registers.md) | Union merge for shared registers and a local branch update in the merge train | accepted | ADR-0073 |
 | [ADR-0004](ADR-0004-issue-numbered-branches-via-core-extension.md) | Issue-numbered work branches and spec directories through a core Spec Kit extension | accepted | – |
 | [ADR-0005](ADR-0005-spec-kit-foundation-preset-extension-bundle.md) | Spec Kit as the foundation – core as preset, extension and bundle | accepted | ADR-0021, ADR-0027 |
 | [ADR-0006](ADR-0006-branching-and-feature-numbering.md) | Branching strategy and feature numbering | accepted | ADR-0019, ADR-0034, ADR-0065 |
@@ -115,3 +115,4 @@ move to product repositories.
 | [ADR-0070](ADR-0070-the-merge-train-has-no-check-override-and-an-older-products-first-sync-has-no-supported-path.md) | The merge train has no check override, and an older product's first sync has no supported path | accepted | – |
 | [ADR-0071](ADR-0071-scope-creep-graded-by-kind-resolved-base-merges-reviewed-and-technical-rounds-outside-the-round-limit.md) | Scope creep graded by kind, resolved base merges reviewed, and technical rounds outside the round limit | accepted | – |
 | [ADR-0072](ADR-0072-bot-texts-without-process-ids-and-an-issue-without-a-type-fails-ci-where-the-owner-has-types.md) | Bot texts without process IDs, and an issue without a type fails CI where the owner has types | proposed | – |
+| [ADR-0073](ADR-0073-shared-registers-and-the-roadmap-merge-by-row-id-through-a-git-merge-driver.md) | Shared registers and the roadmap merge by row ID through a git merge driver | proposed | – |

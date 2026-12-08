@@ -112,12 +112,13 @@ through `af-triage` (ADR-0034).
   next free ID from `python3 scripts/next_id.py` (`develop`, the working tree and every
   open pull request, ADR-0069); IDs for parallel branches not pushed yet are allocated
   by whoever coordinates the sessions. Do not use GitHub's "Update branch" or
-  `gh pr update-branch` for pull requests into `develop`: they ignore `merge=union`;
-  the train updates locally (ADR-0003).
+  `gh pr update-branch` for pull requests into `develop`: they ignore the register merge
+  driver (`merge=register`, rows merged by ID); the train updates locally (ADR-0003, #360).
 
 ## Setup (once per clone)
 ```bash
 git config core.hooksPath scripts/hooks   # pre-push rejects pushes to main and develop
+git config merge.register.driver 'python3 scripts/merge_registers.py %O %A %B %P'   # registers and roadmap merge by ID (#360)
 ```
 
 ## Checks

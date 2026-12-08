@@ -1020,8 +1020,8 @@ contain. With `gh` it adds the repository's URL and visibility, the open pull re
 CI state, the verdict and gate of the `<!-- af-review -->` comment, files, spec directory and
 artefacts, lean or full path), the open deferred-findings issues and the open bugs; without it
 `github.available` is false with the reason (FR-22). `collisions` pairs open pull requests:
-`conflict` (shared files or spec directories other than `merge=union` files), `union` (only
-union files), `same-item` (the same issue). `graph` holds typed nodes (`requirement`, `change`,
+`conflict` (shared files or spec directories other than `merge=union` or `merge=register`
+files), `union` (only such files), `same-item` (the same issue). `graph` holds typed nodes (`requirement`, `change`,
 `adr`, `item`, `spec`, `issue`, `pull-request`, `file`) and edges `cites` (IDs named in an
 ADR, a register row, a CR, a roadmap item, a spec's `spec.md` and `plan.md`, a pull request's
 title; only to existing nodes; `vault:ADR-…` is not this repository's; roadmap item IDs only
@@ -1097,18 +1097,32 @@ updated, reopened, closed) as an artefact, on a push to `develop` or `main` and 
 private (ADR-0062). No `pull_request_target` or `workflow_run`: a pull request never runs with a
 write token.
 
-## Shared registers (ADR-0003)
-`docs/requirements/requirements.md` and `docs/adr/README.md` are appended to by
-almost every pull request. `.gitattributes` gives them `merge=union`, so local git
-keeps both sides of parallel appends. GitHub's server-side merge ignores merge
-drivers (mergeability, "Update branch", `gh pr update-branch` all report a
-conflict – `specs/004-parallel-doc-appends/research.md`), so the merge train
-updates pull requests into `develop` locally: `scripts/update-pr-branch.sh` merges
-the head into the base tip in a temporary worktree (the base's rows come first)
-and pushes the result as a fast-forward of the head, never forced. Duplicate IDs
-from parallel pull requests become a red `Document IDs` check on the updated head.
-Union also keeps both versions of a row edited next to an appended one (a duplicate
-ID, resolved by hand) and of conflicting prose in these files (not checked).
+## Shared registers (ADR-0003, ADR-0073)
+`docs/requirements/requirements.md`, `docs/requirements/changes.md`, `docs/adr/README.md`
+and `docs/roadmap.md` get rows added or changed by almost every pull request.
+`.gitattributes` gives them `merge=register`, the merge driver `scripts/merge_registers.py`
+(#360): the text outside the tables, table headers included, is an ordinary three-way merge;
+the rows of every table whose first column holds IDs are merged by ID against the merge
+base – a row changed on one side takes that side, a row changed on both sides is merged cell
+by cell, a row moved to another table (a roadmap item to Done) follows the side that moved it,
+and rows new on one side keep that side's order after the other side's new rows. The same
+cell changed differently, a change against a deletion, or a row in the old layout after one
+side changed a table's columns is a conflict: markers around that row only and the message
+`merge-registers: <file>: conflict on <ID> …`. A new ID added on both sides with different
+rows keeps both rows, so the `Document IDs` check reports the collision on the updated head
+(NFR-05). A table without IDs, or a file with an ID in two tables, is merged as text.
+
+Only local git honours merge drivers. GitHub's server-side merge ignores them
+(mergeability, "Update branch", `gh pr update-branch` all report a conflict –
+`specs/004-parallel-doc-appends/research.md`), so the merge train updates pull requests into
+`develop` locally: `scripts/update-pr-branch.sh` merges the head into the base tip in a
+temporary worktree (the base's rows come first) with the driver passed by `git -c`, and
+pushes the result as a fast-forward of the head, never forced. A clone enables the driver
+once with the setup line of AGENTS.md, so a session that merges `develop` into its branch
+gets the train's result; without it git falls back to its text merge and stops on the
+conflict. CI `Review record` re-merges merge commits with the same driver, so a merge it
+resolved is git's own merge, not a resolution that needs a `base merge` round (ADR-0071).
+Products keep `merge=union` on their registers (ADR-0003).
 
 CI runs on pushes to `develop` and `main`, which the train needs to know that the
 base is green. The first push to the new repository (2026-11-28) did not trigger
@@ -1119,6 +1133,7 @@ it as expected (the `pull_request` runs of PR #2). See
 ## Local setup
 ```bash
 git config core.hooksPath scripts/hooks   # once per clone
+git config merge.register.driver 'python3 scripts/merge_registers.py %O %A %B %P'   # once per clone (#360)
 brew install uv            # or: pipx install uv
 python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_speckit_drift.py            # needs network
