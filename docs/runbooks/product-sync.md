@@ -162,6 +162,10 @@ request:
   or request a hook in core for anything else, then delete the file and rerun the sync.
 - `api/.env.example`: the commented server variables (`PORT`, `WEB_CONCURRENCY`,
   `FORWARDED_ALLOW_IPS`, `GRACEFUL_SHUTDOWN_TIMEOUT`) from core's template, for operators.
+- The template's body-limit fix (core #370): copy `body_too_large` and its use in `_unexpected` of
+  `api/app/core/problems.py`, the `body_too_large` branch of the `trace` middleware of
+  `api/app/main.py` and the raw-read tests of `api/tests/rules/test_error_rules.py` from core's
+  template, so an endpoint that reads the raw body answers an oversize body with the 413 problem.
 - If the product's branch protection lists required checks, add `API image`.
 
 Local customisation lives in `.factory/local/` and outside the `AGENTS.md` and

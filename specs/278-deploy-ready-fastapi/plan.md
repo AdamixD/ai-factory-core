@@ -176,8 +176,12 @@ reported to this session.
   (`Annotated[bytes, Body(media_type="application/octet-stream")]`), the way product operations do,
   instead of `await request.body()`. A raw read of a chunked body over the limit answers 500, not
   413, because the template's `trace` middleware (Starlette's `BaseHTTPMiddleware`) wraps the
-  limiter's exception in an exception group that FastAPI unwraps only for body parameters. That is a
-  defect of T-30's template files, outside this change; reported to the coordinating session.
+  limiter's exception in an exception group that FastAPI unwraps only for body parameters. The
+  maintainer had it fixed here (#370, spec Q15, FR-016): `problems.body_too_large(exc)` unwraps a
+  group of one and finds a 413 `HTTPException`; the `trace` middleware and `_unexpected` answer it
+  with the 413 problem; `tests/rules/test_error_rules.py` covers `request.body()` and
+  `request.stream()`, declared and streamed. The template files reach existing products through the
+  sync runbook.
 - **Server** (decision 4): `serve.py` logs a failed start (a refused OIDC configuration) as the JSON
   event `server_failed` and exits 1, instead of a bare traceback (GR-LOG-001); `ServerSettings` also
   reads `.env`, as `Settings` does.

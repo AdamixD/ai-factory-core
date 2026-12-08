@@ -91,6 +91,14 @@ application's body limit (`MAX_BODY_SIZE`, 10 MiB by default).
   new managed file; `/ready` needs a line in `main.py`). The description and
   `docs/runbooks/product-sync.md` say what a product does.
 
+### Session 2026-12-08 (after review round 1; the maintainer's answer relayed by the coordinating session)
+
+- Q15 (#370, found by part A): an endpoint that reads the raw body (`request.body()`,
+  `request.stream()`) answers a chunked body over the limit with 500, because the template's `trace`
+  middleware (`BaseHTTPMiddleware`) wraps the limit's 413 in an exception group. Fix it here or
+  later? → A: here, inside US-26: unwrap an exception group whose only member is a 413
+  `HTTPException` into the 413 problem, with a rule test for both raw reads.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The product ships a production image (Priority: P1)
@@ -146,6 +154,9 @@ three bodies; the image smoke repeats the declared case through the container.
    answer is the same 413 problem document.
 3. **Given** the same server, **When** a body of exactly the limit is sent, **Then** the application
    receives all of it.
+4. **Given** an endpoint that reads the raw body (`request.body()` or `request.stream()`), **When** a
+   body over the limit is declared or streamed, **Then** the answer is the 413 problem document, not
+   500 (#370).
 
 ---
 
@@ -294,6 +305,10 @@ product and fail when the image smoke finds a defect.
   `docs/runbooks/product-sync.md` MUST describe the image, the hook and its licence line, macOS
   development, the server and its settings, the migration step, readiness and what an existing
   product does at sync.
+- **FR-016** (#370): `app/core/problems.py` MUST turn an exception group whose only member is a 413
+  `HTTPException` into the 413 problem, in the `trace` middleware of `app/main.py` and in the
+  handler of unexpected errors; a GR-ERR-003 rule test MUST cover a raw read and a streamed read
+  over the limit.
 - **FR-015**: ADR-0075 (proposed) MUST record the platform-independent deploy shape of Q1–Q13 and
   the roadmap row of US-26 MUST record the T-30 binding in its Notes.
 
@@ -332,6 +347,7 @@ product and fail when the image smoke finds a defect.
 |---|---|---|
 | #278 | issue body and the scope comment of 2026-12-08 | scope of US-26 |
 | #323 | issue body | the system package hook, macOS, native licences |
+| #370 | issue body | a raw read over the body limit answers 500 |
 | US-26, US-31 | `docs/roadmap.md`, E4 and E7 | scope boundary with Azure |
 | T-30 | `specs/329-problem-responses/spec.md`, Clarifications P1 | the body limit binding |
 | ADR-0024 | accepted | Python licence allowlist, unchanged |

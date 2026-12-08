@@ -30,6 +30,10 @@ managed test, written first. Paths below are under `stacks/fastapi/` unless they
 - [x] T015 [C] `docs/roadmap.md`: US-26 `in-progress`, the T-30 binding in Notes
 - [x] T016 [C] `uv run generator/factory_sync.py` and `--check`
 
+## Phase 3b: Bug #370 (after review round 1)
+
+- [x] T020 [US2] `template/tests/rules/test_error_rules.py` raw-read tests, then `template/app/core/problems.py` `body_too_large` and its use in `_unexpected` and the `trace` middleware of `template/app/main.py` (FR-016)
+
 ## Phase 4: Integration and polish
 
 - [x] T017 Merge parts A and B into this branch; run the template smoke with the image (SC-001) and the golden slice
