@@ -177,7 +177,7 @@ WORKFLOWS = {
     "core ci": (ROOT / ".github/workflows/ci.yml", {"init-smoke": "init", "template-smoke": "template",
                                                                "template-smoke-api": "template"}),
     "product react": (ROOT / "stacks/react/managed/ci.yml", {"web": "web"}),
-    "product fastapi": (ROOT / "stacks/fastapi/managed/fastapi.yml", {"lint": "api", "types": "api", "test": "api", "db": "api"}),
+    "product fastapi": (ROOT / "stacks/fastapi/managed/fastapi.yml", {"lint": "api", "types": "api", "test": "api", "db": "api", "image": "api"}),
 }
 
 

@@ -10,7 +10,7 @@ directory: api
 provides: [api]       # capabilities (ADR-0047): api gives the Contract stage and one backend
 dev-port: 8000
 file-classes:
-  source: ["app/**", "migrations/**", "scripts/**", "tests/**"]
+  source: ["app/**", "migrations/**", "scripts/**", "tests/**", "Dockerfile", "Dockerfile.dockerignore", "system-packages.txt"]
 managed:
   - {from: stacks/fastapi/managed/fastapi.yml, to: .github/workflows/fastapi.yml}
   - {from: stacks/fastapi/managed/compose.yaml, to: api/compose.yaml}
@@ -43,6 +43,23 @@ managed:
   # Request field types that refuse what Pydantic's lax mode accepts and the canon refuses (core T-29, #326).
   - {from: stacks/fastapi/managed/api/app/core/jsontypes.py, to: api/app/core/jsontypes.py}
   - {from: stacks/fastapi/managed/api/tests/test_jsontypes.py, to: api/tests/test_jsontypes.py}
+  # The deploy-ready service (core US-26, ADR-0075): the image built from the repository root (its
+  # ignore file is an allowlist), the production server, the migration step, the readiness probe and
+  # the image smoke; core-owned, refreshed by product sync. The product's system packages live in
+  # api/system-packages.txt (template, #323).
+  - {from: stacks/fastapi/managed/api/Dockerfile, to: api/Dockerfile}
+  - {from: stacks/fastapi/managed/api/Dockerfile.dockerignore, to: api/Dockerfile.dockerignore}
+  - {from: stacks/fastapi/managed/api/scripts/system_packages.py, to: api/scripts/system_packages.py}
+  - {from: stacks/fastapi/managed/api/tests/test_system_packages.py, to: api/tests/test_system_packages.py}
+  - {from: stacks/fastapi/managed/api/scripts/serve.py, to: api/scripts/serve.py}
+  - {from: stacks/fastapi/managed/api/scripts/http_probe.py, to: api/scripts/http_probe.py}
+  - {from: stacks/fastapi/managed/api/tests/serve_probe.py, to: api/tests/serve_probe.py}
+  - {from: stacks/fastapi/managed/api/tests/test_serve.py, to: api/tests/test_serve.py}
+  - {from: stacks/fastapi/managed/api/scripts/migrate.py, to: api/scripts/migrate.py}
+  - {from: stacks/fastapi/managed/api/tests/test_migrate.py, to: api/tests/test_migrate.py}
+  - {from: stacks/fastapi/managed/api/app/core/readiness.py, to: api/app/core/readiness.py}
+  - {from: stacks/fastapi/managed/api/tests/test_readiness.py, to: api/tests/test_readiness.py}
+  - {from: stacks/fastapi/managed/api/scripts/image_smoke.py, to: api/scripts/image_smoke.py}
 smoke:
   - uv sync --locked
   - uv run ruff check --ignore-noqa .
@@ -56,7 +73,10 @@ smoke:
   - OIDC_SMOKE=1 uv run pytest tests/test_oidc_smoke.py
   - uv run python -m scripts.db_checks
   - uv run python -m scripts.gates all
+  - docker build -f Dockerfile -t api-smoke:local ..
+  - uv run python -m scripts.image_smoke --image api-smoke:local
   - docker compose -f compose.yaml down --volumes
+  - docker image rm api-smoke:local
 backend-contract:
   must-checks: {file: template/tests/rules/README.md, step: uv run pytest}
   contract-gates: {file: managed/api/scripts/gates.py, step: uv run python -m scripts.gates all}
@@ -67,3 +87,6 @@ backend-contract:
   auth-extension-point: {file: managed/api/app/core/auth.py, step: uv run pytest}
   compose-db: {file: managed/compose.yaml, step: docker compose -f compose.yaml up -d --wait db idp}
   api-paths: {file: template/app/main.py, step: uv run pytest}   # dev-port 8000; /v1 and /health (tests/test_app.py)
+  image: {file: managed/api/Dockerfile, step: docker build -f Dockerfile -t api-smoke:local ..}   # built from the product root with api/system-packages.txt
+  migrate-step: {file: managed/api/scripts/migrate.py, step: uv run python -m scripts.image_smoke --image api-smoke:local}
+  readiness: {file: managed/api/app/core/readiness.py, step: uv run python -m scripts.image_smoke --image api-smoke:local}   # /ready with the database, beside /health

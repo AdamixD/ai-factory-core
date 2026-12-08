@@ -319,6 +319,32 @@ INVARIANTS: dict[str, Check] = {
 }
 ```
 
+## The image, the server, migrations and readiness
+
+The service ships as one image (core US-26, ADR-0075); the image, the server, the migration step,
+readiness and the image smoke are managed by core: never edit `api/Dockerfile`,
+`api/Dockerfile.dockerignore`, `scripts/serve.py`, `scripts/migrate.py`,
+`app/core/readiness.py` or `scripts/image_smoke.py`.
+- A library the code loads from the operating system (WeasyPrint's Pango and HarfBuzz, a font) goes
+  into `api/system-packages.txt` as `<package>  # <licence> – <reason>`, so the image and the CI test
+  jobs install it; never `apt-get` in a workflow or a changed `Dockerfile`. On macOS, Homebrew and
+  `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib` in the shell.
+- A new setting the service needs is a `Settings` field read from the environment; the image never
+  holds a `.env` file, and the platform sets the variables.
+- Migrations run as their own step (`python -m scripts.migrate`), never from `create_app`, a
+  startup hook or a request; write each one so the previous release keeps working (expand/contract,
+  ADR-0039), because its replicas stay ready while the step runs.
+- `/ready` checks the database and the migration state only; never add the identity provider or an
+  upstream to it (an outage would take every replica out at once). `/health` stays without
+  dependencies.
+- Never add a request body limit to the server or a proxy below `MAX_BODY_SIZE` (core T-30).
+
+```bash
+docker build -f Dockerfile -t api:local ..   # in api/; the context is the repository root
+uv run python -m scripts.image_smoke --image api:local
+docker compose -f compose.yaml --profile app up --build   # db, migrate, then app on APP_PORT (8000)
+```
+
 ## When a gate fails
 
 | Check | What it means | Fix |

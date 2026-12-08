@@ -89,7 +89,7 @@ move to product repositories.
 | [ADR-0044](ADR-0044-core-roadmap-in-the-repository-with-a-one-way-sync-to-the-design-vault.md) | Core roadmap in the repository, synced one way to the design vault, implemented after the pilot passes P2 | accepted | – |
 | [ADR-0045](ADR-0045-authentication-and-authorisation-on-oidc-independent-of-the-identity-provider.md) | Authentication and authorisation on OIDC, independent of the identity provider | accepted | – |
 | [ADR-0046](ADR-0046-public-core-and-pilot-repositories-with-fictitious-data.md) | Public core and pilot repositories, with fictitious data only in the pilots | accepted | ADR-0057 |
-| [ADR-0047](ADR-0047-product-profile-derived-from-stack-packages-stacks-as-building-blocks.md) | Product profile derived from stack packages – stacks as building blocks | accepted | – |
+| [ADR-0047](ADR-0047-product-profile-derived-from-stack-packages-stacks-as-building-blocks.md) | Product profile derived from stack packages – stacks as building blocks | accepted | ADR-0075 |
 | [ADR-0048](ADR-0048-one-backend-stack-package-in-the-pilot-fastapi-first-node-later.md) | One backend stack package in the pilot – `fastapi` first, `node` later as a package | accepted | – |
 | [ADR-0049](ADR-0049-outbound-authentication-to-upstreams-outside-the-identity-provider.md) | Outbound authentication to upstreams – OIDC, and Basic and API key only outbound to systems outside the identity provider | accepted | – |
 | [ADR-0050](ADR-0050-contract-bridge-for-code-first-backends-hand-written-code-checked-from-the-canon.md) | Contract bridge for code-first backends – hand-written code, gates measured from the canon | accepted | – |
@@ -117,3 +117,4 @@ move to product repositories.
 | [ADR-0072](ADR-0072-bot-texts-without-process-ids-and-an-issue-without-a-type-fails-ci-where-the-owner-has-types.md) | Bot texts without process IDs, and an issue without a type fails CI where the owner has types | accepted | – |
 | [ADR-0073](ADR-0073-shared-registers-and-the-roadmap-merge-by-row-id-through-a-git-merge-driver.md) | Shared registers and the roadmap merge by row ID through a git merge driver | proposed | – |
 | [ADR-0074](ADR-0074-one-definition-of-a-breaking-change-for-core-and-products-marked-with-a-bang-and-checked-from-the-diff.md) | One definition of a breaking change for core and products, marked with `!` and checked from the diff | proposed | – |
+| [ADR-0075](ADR-0075-a-deploy-ready-backend-image-production-server-separate-migration-step-and-readiness.md) | A deploy-ready backend: one managed image, a production server, a separate migration step and readiness | proposed | – |

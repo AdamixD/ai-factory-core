@@ -1,11 +1,14 @@
 ```text
 api/
 ├── pyproject.toml, uv.lock, .python-version   dependencies (exact), ruff, mypy, import-linter, pytest
-├── compose.yaml             PostgreSQL 16 for development and tests (managed by ai-factory-core)
+├── compose.yaml             PostgreSQL 16 and the local issuer for development and tests; profile app:
+│                            the image's migrate and app services (managed by ai-factory-core)
+├── Dockerfile, Dockerfile.dockerignore   the image, built from the repository root (managed)
+├── system-packages.txt      the product's Debian packages for the image and CI, each with licence and reason
 ├── alembic.ini, migrations/ Alembic; versions/0001_baseline.py is the frozen copy of schema.sql
 ├── .env.example             placeholders; .env is git-ignored
 ├── app/
-│   ├── main.py              create_app(): problems, body limit, trace middleware, /health, router v1
+│   ├── main.py              create_app(): problems, body limit, trace middleware, /health, /ready, router v1
 │   ├── routes.py            v1 = APIRouter("/v1") with the principal; include each domain router
 │   ├── authz.py             authorize(principal, action, resource): per-object rules, deny by default
 │   ├── invariants.py        INVARIANTS: the registry of the invariant vectors (one entry per
@@ -15,7 +18,8 @@ api/
 │   │                        tokens, roles), audit (managed: the audit columns from the caller), upstream
 │   │                        (client factory), adapters (fail-fast source records), migrations,
 │   │                        decimals (DecimalString, Percent3), jsontypes (managed: request field
-│   │                        types Moment, Uuid, JsonInt, JsonBool), invariants (pydantic_check)
+│   │                        types Moment, Uuid, JsonInt, JsonBool), invariants (pydantic_check),
+│   │                        readiness (managed: /ready, the database and the migration state)
 │   ├── integrations/<name>/ the client of one upstream of contracts/upstreams.yaml
 │   └── <domain>/            router.py → service.py → repository.py, schemas.py (Pydantic,
 │                            named like the canon's schemas), models.py (SQLAlchemy)
@@ -23,7 +27,9 @@ api/
 ├── licence-exceptions.toml  hand-reviewed licence exceptions (the product's; read by scripts/check_licenses)
 ├── scripts/                 check_licenses, gates and schema_compare (managed: the contract gates and
 │                            the schema comparison), baseline_migration (and the system user's seed),
-│                            db_checks, dev_token (a persona's token from the local issuer)
+│                            db_checks, dev_token (a persona's token from the local issuer); managed:
+│                            serve (the production server), migrate (the migration step),
+│                            image_smoke, system_packages, http_probe
 └── tests/
     ├── conftest.py          app, client, database (a throwaway database migrated to head)
     ├── vectors.py           the runner of the invariant vectors (test_vector_runner.py proves it)

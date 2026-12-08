@@ -121,6 +121,29 @@ template files stay the product's, so in the same pull request:
   operation (`af-derive-model`'s contract rules), and the allowlist entries for
   `securitySchemes` and `security` go.
 
+**Stack `fastapi`, the deploy-ready service (core US-26, ADR-0075; a breaking change).** Sync adds
+the image (`api/Dockerfile`, `api/Dockerfile.dockerignore`), the production server
+(`api/scripts/serve.py`, `api/scripts/http_probe.py`), the migration step (`api/scripts/migrate.py`),
+the readiness module (`api/app/core/readiness.py`), the image smoke (`api/scripts/image_smoke.py`),
+`api/scripts/system_packages.py`, their tests, the services `migrate` and `app` of
+`api/compose.yaml` and the job `API image` of `.github/workflows/fastapi.yml`. In the same pull
+request:
+- `api/system-packages.txt`: copy core's `stacks/fastapi/template/system-packages.txt` and add every
+  operating-system library the product loads at runtime, one per line with its licence and the
+  reason (`<package>  # <licence> – <reason>`); review the licences under the organisation's legal
+  policy. report-service (WeasyPrint): the packages WeasyPrint's installation guide names for
+  Debian and Ubuntu (`libpango-1.0-0`, `libpangoft2-1.0-0`, `libharfbuzz-subset0`) and a font
+  package such as `fonts-dejavu-core`; check each licence on its Debian package page. Without the file the image builds without them, and
+  the image smoke or the test jobs fail where the code loads a library at import.
+- `api/app/main.py`: `from app.core import readiness` and `app.include_router(readiness.router)`
+  beside `/health`, as in core's template, so `/ready` exists (the image smoke fails without it).
+- A product that already has its own `api/Dockerfile` (or `api/Dockerfile.dockerignore`) gets a
+  conflict ("exists and is not from core"): move what its file adds to `api/system-packages.txt`,
+  or request a hook in core for anything else, then delete the file and rerun the sync.
+- `api/.env.example`: the commented server variables (`PORT`, `WEB_CONCURRENCY`,
+  `FORWARDED_ALLOW_IPS`, `GRACEFUL_SHUTDOWN_TIMEOUT`) from core's template, for operators.
+- If the product's branch protection lists required checks, add `API image`.
+
 Local customisation lives in `.factory/local/` and outside the `AGENTS.md` and
 `.gitattributes` blocks; sync never touches either. The first sync with the `.gitattributes`
 block (core ADR-0073) appends it after the product's own lines; its older `merge=union` lines
