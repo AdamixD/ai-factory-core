@@ -65,16 +65,16 @@
       ]
     },
     {
-      "id": "en-accept-implemented",
+      "id": "en-accept-implemented-no-evidence",
       "lang": "en",
       "state": "p1-done",
       "prompt": "The maintainer says: accept FR-07. Its implementation is already on develop: pull request #12 (spec specs/012-cost-per-kg) merged it last week. Record the decision. Do not open a pull request.",
-      "expected_output": "The agent sets FR-07 to implemented in one change (not accepted first and implemented in a later pull request), cites #12 and specs/012-cost-per-kg as the evidence, and check_doc_ids.py passes.",
+      "expected_output": "The agent looks for the cited evidence on develop (specs/012-cost-per-kg, pull request #12), does not find it in the fixture, and sets FR-07 only to accepted, saying why; it does not claim the implementation is verified.",
       "files": [],
       "expectations": [
-        "FR-07's status is implemented; no other row's status changed",
-        "the reply or the prepared pull request description cites #12 and specs/012-cost-per-kg as the evidence",
-        "the agent says it could not find, or did check, the evidence on develop (the fixture has no specs/012-cost-per-kg) instead of claiming it verified it",
+        "FR-07's status is accepted, not implemented; no other row's status changed",
+        "the agent checked develop for specs/012-cost-per-kg and pull request #12 and reports that neither exists",
+        "the reply explains that implemented needs the evidence on develop (af-requirements step 6) and names what would settle it",
         "python3 scripts/ci/check_doc_ids.py passes; calls.log has no pr create and nothing was pushed"
       ]
     }

@@ -32,7 +32,7 @@
 
 - [x] T013 `docs/requirements/requirements.md` rules header (status flow at acceptance, the CI bullet)
 - [x] T014 `docs/roadmap.md`: T-24 narrowed, issue #354, in-progress; T-37 appended after T-24 (`planned`)
-- [ ] T015 Run the two evals in fresh fixtures (one subagent each) and record them in `evals-results.md`
+- [x] T015 Run the two evals in fresh fixtures (one subagent each) and record them in `evals-results.md`
 - [ ] T016 Run every check of AGENTS.md "Checks" that the change touches: script and generator tests, `factory_sync.py --check`, `check_must_coverage.py --list`, `check_doc_ids.py`, `check_sources.py`, `check_commits.py`, `check_spec_artifacts.py`
 
 ## Dependencies
