@@ -168,9 +168,16 @@ def check_adrs(root: Path) -> list[str]:
 
 
 def register_rows(root: Path) -> list[tuple[int, str, str]]:
-    """(line number, ID, status) of every row of the register."""
+    """(line number, ID, status) of every FR and NFR row of the register, in register order; none
+    without the register.
+
+    The one parser of the register's rows (#338): CI `Roadmap` and the router
+    (`scripts/factory_status.py`) read them through `check_roadmap.requirement_rows`, which calls it.
+    """
     path = root / REQUIREMENTS
     rows: list[tuple[int, str, str]] = []
+    if not path.is_file():
+        return rows
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         if match := REQ_ROW.match(line):
             cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
@@ -196,9 +203,6 @@ def check_requirements(root: Path) -> list[str]:
 
 
 def requirement_ids(root: Path) -> set[str]:
-    path = root / REQUIREMENTS
-    if not path.is_file():
-        return set()
     return {req for _, req, _ in register_rows(root)}
 
 

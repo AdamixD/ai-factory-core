@@ -19,14 +19,16 @@ dashboard's screenshots rendered once.
 
 ## Design
 
-1. `scripts/ci/check_roadmap.py` (`roadmap_rules` in the router): `REQUIREMENT_ROW` matches an
-   FR or NFR row (the pattern the router used); `requirement_rows(root)` returns ID → the last
-   cell, in register order; `register(root)` keeps its contract (FR rows only, what CI
-   `Roadmap` covers) by filtering it. `scripts/factory_status.py`: `read_decisions` takes the
-   `proposed` IDs from `requirement_rows`; its own pattern and path go. Both files are managed
-   into products together (`stacks/common/stack.yaml`), so a product never has one without the
-   other. `scripts/factory_dashboard.py` parses whole rows for its registers and stays as it is
-   (not a finding of #338).
+1. `scripts/ci/check_doc_ids.py` owns the one row parser: `register_rows(root)` (its `REQ_ROW`,
+   `FR-NN` or `NFR-NN` with two or more digits; line, ID and the last cell, in register order;
+   no rows without the register). `scripts/ci/check_roadmap.py` (`roadmap_rules` in the router)
+   imports it from its own directory: `requirement_rows(root)` returns ID → status from it, and
+   `register(root)` keeps its contract (FR rows only, what CI `Roadmap` covers) by filtering
+   that. `scripts/factory_status.py`: `read_decisions` takes the `proposed` IDs from
+   `requirement_rows`; its own pattern and path go. All three files are managed into products
+   together (`stacks/common/stack.yaml`), so a product never has one without the others
+   (review R1-1, the maintainer's choice through the coordinator). `scripts/factory_dashboard.py`
+   parses whole rows for its registers and stays as it is (not a finding of #338).
 2. `skills/af-grilling/evals/evals.json`: the prompt asks the agent to open the issue and commit
    one document or register change at a time; the expectation requires the commit adding
    `docs/product.md` to precede, and differ from, the one adding the FR rows. Re-run in a fresh

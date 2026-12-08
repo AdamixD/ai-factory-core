@@ -47,6 +47,9 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_doc_ids as doc_ids  # noqa: E402  (the register's row parser, #338; managed beside this file)
+
 ROADMAP = Path("docs/roadmap.md")
 REGISTER = Path("docs/requirements/requirements.md")
 PROFILE = Path(".factory/factory.yaml")
@@ -64,7 +67,6 @@ STATES = ("planned", "ready", "in-progress", "done", "needs-clarification", "def
 ITEM_ID = re.compile(r"E[1-9]\d*|US-\d{2,}|T-\d{2,}")
 EPIC_ID = re.compile(r"E[1-9]\d*")
 FR_ID = re.compile(r"FR-\d{2,}")
-REQUIREMENT_ROW = re.compile(r"^\|\s*((?:FR|NFR)-\d+)\s*\|")
 ISSUE = re.compile(r"#[1-9]\d*")
 ADR_REF = re.compile(r"(core\s+)?\bADR-(\d{4})\b")
 REPO_PATH = re.compile(r"(?<![\w/.:-])((?:docs|specs)/[^\s`)]*)")
@@ -288,18 +290,10 @@ def check_epic(items: list[Item]) -> list[str]:
 def requirement_rows(root: Path) -> dict[str, str]:
     """FR and NFR ID -> status (the last cell) of `docs/requirements/requirements.md`, in register order.
 
-    The one parser of the register's rows for CI Roadmap and the router (`scripts/factory_status.py`,
-    core #338): both read the Status column through it, so they cannot drift.
+    Read by `check_doc_ids.register_rows`, the one parser of the register's rows (core #338): CI
+    `Document IDs`, CI `Roadmap` and the router (`scripts/factory_status.py`) cannot drift apart.
     """
-    path = root / REGISTER
-    rows: dict[str, str] = {}
-    if not path.is_file():
-        return rows
-    for line in path.read_text(encoding="utf-8").splitlines():
-        match = REQUIREMENT_ROW.match(line)
-        if match:
-            rows[match.group(1)] = cells(line)[-1]
-    return rows
+    return {ident: status for _, ident, status in doc_ids.register_rows(root)}
 
 
 def register(root: Path) -> dict[str, str]:

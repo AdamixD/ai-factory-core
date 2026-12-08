@@ -27,5 +27,6 @@ emulated on Apple silicon), which compares every state with its baseline in ligh
 Every one of the 52 states matched its baseline in a container run; no image of this branch
 changed, as the review expected (nothing under `dashboard/src/` reads `status.decisions`).
 The dashboard's job on `develop` passed on the same dashboard tree (`e56f27b`). The one-off
-2 px shift after the Checks menu closes is a test-stability observation, not a change of this
-branch: it is named in the pull request for a follow-up.
+2 px shift after the Checks menu closes did not recur in three runs per mode, and it is no
+change of this branch, so no issue tracks it: should the state become unstable, CI's container
+run fails it (`failOnFlakyTests`), which names it then.

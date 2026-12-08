@@ -25,7 +25,8 @@ of `docs/requirements/requirements.md` (#338 R3-2).
 **Acceptance Scenarios**:
 
 1. **Given** a register with FR and NFR rows, **When** the router reports `decisions`, **Then**
-   it reads the rows through the parser CI `Roadmap` uses, and the `proposed` NFR rows are named.
+   it reads the rows through the parser CI `Document IDs` and CI `Roadmap` use, and the
+   `proposed` NFR rows are named.
 2. **Given** an NFR row in no roadmap item, **When** CI `Roadmap` runs, **Then** it passes: the
    roadmap covers FR rows only, as before.
 
@@ -59,15 +60,18 @@ reads it (#338 R3-1).
 ### Edge Cases
 
 - A row spelled without the spaces around its ID (`|FR-02|`) is read like any other row, as the
-  router read it before; CI `Roadmap` read it only with the spaces.
+  router and CI `Document IDs` read it before; CI `Roadmap` read it only with the spaces.
+- An ID with one digit (`FR-1`) is not a row for any of them (`FR-NN`, ADR-0007); the router
+  read it before.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: `check_roadmap.py` MUST hold one parser of the register's FR and NFR rows
-  (`requirement_rows`); its `register` (FR rows) and the router's `read_decisions` MUST use it
-  (#338 R3-2).
+- **FR-001**: The register's FR and NFR rows MUST have one parser, `register_rows` of
+  `check_doc_ids.py` (CI `Document IDs`); `check_roadmap.py` (`requirement_rows`, and `register`
+  for the FR rows CI `Roadmap` covers) and the router's `read_decisions` MUST read the rows
+  through it (#338 R3-2; review R1-1).
 - **FR-002**: The eval `en-product-description` MUST ask for a commit per step and expect
   `docs/product.md` in an earlier commit than the FR rows; it MUST be re-run and recorded
   (#338 R3-3).

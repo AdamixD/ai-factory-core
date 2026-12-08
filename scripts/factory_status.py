@@ -17,9 +17,9 @@ Never writes. Deterministic: the same repository and the same GitHub answers
 give the same output. Exit code 0 when the state was read (closed gates are
 data, not errors), 2 when DIR is not a git repository with a profile.
 Standard library only; products receive this file as a managed copy and import
-process_rules.py, check_roadmap.py, check_review_record.py and check_spec_artifacts.py
-from scripts/ci/ next to it (all managed), so the router and CI share their rules
-(core ADR-0065).
+process_rules.py, check_roadmap.py (which imports check_doc_ids.py, the register's row
+parser), check_review_record.py and check_spec_artifacts.py from scripts/ci/ next to it
+(all managed), so the router and CI share their rules (core ADR-0065).
 """
 
 from __future__ import annotations
