@@ -205,6 +205,31 @@ class CoreSignals(Repo):
         code, out = self.check(body="  Not breaking: indented\n")
         self.assertEqual(code, 1, out)
 
+    def test_body_file_and_equals_form(self) -> None:
+        self.change({"skills/af-x/SKILL.md": None})
+        Path("body.md").write_text("- a list first\n\nNot breaking: af-x was never released.\n")
+        out, err = StringIO(), StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = cb.main(["--title", "feat: #1 x", "--base", "develop", "--body-file", "body.md"])
+        self.assertEqual(code, 0, out.getvalue() + err.getvalue())
+        with redirect_stdout(out), redirect_stderr(err):
+            code = cb.main(["--title", "feat: #1 x", "--base", "develop",
+                            "--body=- a list first\nNot breaking: af-x was never released."])
+        self.assertEqual(code, 0, out.getvalue() + err.getvalue())
+        with redirect_stdout(out), redirect_stderr(err):
+            code = cb.main(["--title", "feat: #1 x", "--base", "develop", "--body=- a list only"])
+        self.assertEqual(code, 1, out.getvalue() + err.getvalue())
+
+    def test_missing_body_file_is_a_usage_error(self) -> None:
+        out, err = StringIO(), StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = cb.main(["--title", "feat: #1 x", "--base", "develop", "--body-file", "nope.md"])
+        self.assertEqual(code, 2)
+
+    def test_non_ascii_contents_under_the_c_locale(self) -> None:
+        self.change({"scripts/tests/fixtures/data-model/f/expected/schema.sql": "-- Zażółć gęślą jaźń\n"})
+        self.assertEqual(self.signals(), [("FAIL", "S1")])
+
     def test_merge_base_ignores_the_base_moving_on(self) -> None:
         self.git("switch", "-q", "develop")
         self.change({"skills/af-x/SKILL.md": None}, "develop drops af-x")

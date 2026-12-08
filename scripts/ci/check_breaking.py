@@ -48,7 +48,10 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from process_rules import QuotedPath, git_paths, git_status_paths, git_text  # noqa: E402
 
 MARKED = re.compile(r"^[a-z]+(?:\([^)]*\))?!: ")
 WAIVER = re.compile(r"^Not breaking: *\S", re.MULTILINE)
@@ -64,10 +67,6 @@ CANON = "contracts/openapi.yaml"
 ENV_EXAMPLE = ".env.example"
 
 
-class GitError(Exception):
-    pass
-
-
 @dataclass(frozen=True)
 class Signal:
     level: str  # FAIL or WARN
@@ -75,16 +74,10 @@ class Signal:
     text: str
 
 
-def git(*args: str) -> str:
-    try:
-        return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
-    except subprocess.CalledProcessError as exc:
-        raise GitError(f"git {' '.join(args)}: {exc.stderr.strip()}") from None
-
-
 def show(rev: str, path: str) -> str | None:
-    """The file at a revision, or None when it does not exist there."""
-    done = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, text=True)
+    """The file at a revision, decoded as UTF-8 whatever the locale, or None when it does not exist."""
+    done = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, encoding="utf-8",
+                          errors="replace")
     return done.stdout if done.returncode == 0 else None
 
 
@@ -92,13 +85,10 @@ class Diff:
     """The changed paths of `base...head` (from the merge base), with their contents."""
 
     def __init__(self, base: str, head: str):
-        self.base = git("merge-base", base, head).strip()
+        self.base = git_text("merge-base", base, head).strip()
         self.head = head
-        out = git("diff", "--no-renames", "--name-status", "-z", self.base, head)
-        fields = out.split("\0")
-        self.status: dict[str, str] = {}
-        for i in range(0, len(fields) - 1, 2):
-            self.status[fields[i + 1]] = fields[i][0]
+        self.status = {path: status[0] for status, path in
+                       git_status_paths("diff", "--no-renames", "--name-status", self.base, head)}
 
     def changed(self, path: str) -> bool:
         return path in self.status
@@ -158,7 +148,7 @@ def core_signals(diff: Diff) -> list[Signal]:
             signals.append(Signal("FAIL", "S3", f"{path} goes; a product's process may call it"))
 
     managed_from: set[str] = set()
-    for stack in git("ls-tree", "-r", "-z", "--name-only", diff.head, "--", "stacks").split("\0"):
+    for stack in git_paths("ls-tree", "-r", "--name-only", diff.head, "--", "stacks"):
         if re.fullmatch(r"stacks/[^/]+/stack\.yaml", stack):
             managed_from.update(MANAGED_FROM.findall(diff.new(stack) or ""))
     for path, status in sorted(diff.status.items()):
@@ -197,6 +187,11 @@ def ddl_tables(text: str) -> dict[str, dict[str, tuple[str, bool, bool]]]:
     return tables
 
 
+def env_keys(text: str) -> set[str]:
+    """The variable names of an `.env` file."""
+    return set(re.findall(r"^([A-Za-z_][A-Za-z0-9_]*)=", text, re.MULTILINE))
+
+
 def product_signals(diff: Diff) -> list[Signal]:
     signals: list[Signal] = []
     if diff.changed(SCHEMA) and (old_text := diff.old(SCHEMA)) is not None:
@@ -222,8 +217,7 @@ def product_signals(diff: Diff) -> list[Signal]:
         signals.append(Signal("WARN", "P2", f"{CANON} changes; is an operation, field, parameter or enum value "
                               "removed or renamed, or a request field newly required?"))
     if diff.changed(ENV_EXAMPLE) and (old_env := diff.old(ENV_EXAMPLE)) is not None:
-        keys = lambda text: set(re.findall(r"^([A-Za-z_][A-Za-z0-9_]*)=", text, re.MULTILINE))  # noqa: E731
-        for gone in sorted(keys(old_env) - keys(diff.new(ENV_EXAMPLE) or "")):
+        for gone in sorted(env_keys(old_env) - env_keys(diff.new(ENV_EXAMPLE) or "")):
             signals.append(Signal("WARN", "P3", f"{ENV_EXAMPLE}: variable {gone} goes; do operators set it?"))
     return signals
 
@@ -284,7 +278,10 @@ def main(argv: list[str] | None = None) -> int:
         diff = Diff(args.base, args.head)
         kind = repo_kind(args.config, args.head)
         signals = core_signals(diff) if kind == "core" else product_signals(diff)
-    except GitError as exc:
+    except subprocess.CalledProcessError as exc:
+        print(f"check_breaking: git {' '.join(exc.cmd[1:])} failed: {(exc.stderr or '').strip()}", file=sys.stderr)
+        return 2
+    except QuotedPath as exc:
         print(f"check_breaking: {exc}", file=sys.stderr)
         return 2
     code, lines = verdict(args.title, text, signals)

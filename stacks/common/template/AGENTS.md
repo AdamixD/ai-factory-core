@@ -116,6 +116,7 @@ python3 scripts/ci/check_vectors.py   # needs uv (uvx) when tests/vectors/ has f
 python3 scripts/data_model_ddl.py --check   # without --check it regenerates docs/generated/schema.sql
 python3 scripts/data_model_package.py --check   # without --check it regenerates docs/generated/data-model/
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD --head-branch "$(git branch --show-current)"
+python3 scripts/ci/check_breaking.py --title "<pull request title>" --base origin/develop --body-file <description file>   # a breaking change carries ! (core ADR-0074)
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
 ```

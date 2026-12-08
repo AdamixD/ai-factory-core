@@ -809,6 +809,7 @@ no policy defines fails. `--list` prints each layer, rule and the checks that co
 | GR-GIT-003 | `Commit messages` (branch name) | `Commit messages` (branch name) | – |
 | GR-GIT-004 | `Through a pull request`; the pre-push hook test | `Through a pull request` | – |
 | GR-GIT-005 | `Base is current` | `Base is current` | – |
+| GR-GIT-009 | `Commit messages` (breaking change, `check_breaking.py`) | `Commit messages` (breaking change, `check_breaking.py`) | – |
 | GR-SEC-001, GR-SEC-002 | `Secrets` | `Secrets` | – |
 | GR-ERR-001, GR-ERR-002 | – | – | `eslint.rules.test.ts` (`no-empty` without empty catch, `preserve-caught-error` with `requireCatchParameter`, set in `eslint.config.js`) |
 | GR-ERR-003, GR-ERR-004 | – | – | – (scope `provides:api`) |
@@ -936,7 +937,7 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   issue that does not exist or is not of type Bug, ADR-0056; defers P2/P3 it does
   not fix to one Task issue, `Deferred review findings of #<issue>`, under the
   story issue's parent epic when it has one, ADR-0054), `check_commits.py`,
-  `check_spec_artifacts.py`,
+  `check_breaking.py` (a breaking change carries `!`, ADR-0074), `check_spec_artifacts.py`,
   `check_review_record.py`; pushes and runs `gh pr create` only on the
   maintainer's explicit yes, never merges and names `af-merge`.
 
