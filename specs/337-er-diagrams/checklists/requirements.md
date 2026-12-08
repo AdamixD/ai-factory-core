@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain – one: Q13 (audit lines in the physical diagram), open with the maintainer
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,4 +31,4 @@
 
 ## Notes
 
-- Q13 was put to the maintainer through the coordinating session (us30-grilling-round-1.md); `/speckit-clarify` records the answer.
+- Q13 answered by the maintainer (B, audit relationships drawn); recorded by `/speckit-clarify`.

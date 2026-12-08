@@ -57,6 +57,10 @@ handoff checklist (ADR-0068 point 9, FR-42). Built on US-29 (#312), whose plan f
   diagrams; the format's example and the fixture follow.
 - Q: The visual check? → A: the diagram commands join `af-derive-model`'s generate and change
   steps, and a new `## Handoff checklist` holds the visual check.
+- Q: Does the physical diagram draw the generated audit relationships as lines? → A: "B:
+  rysować, jak w przykładzie" – yes, every audit relationship is drawn, as the reference example
+  does; line crossings stay a lint warning; the router stays fast instead of dropping lines, and
+  the plan states the time it targets on the fixture.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -82,7 +86,8 @@ example; compare them with the expected files and check every rule of FR-003 to 
    **When** the diagrams are drawn, **Then** its line is dashed, the parent end shows a bar and
    a circle, and the child end a crow's foot and a circle.
 3. **Given** a technical table and audit columns, **When** the logical diagram is drawn,
-   **Then** neither appears in it, and both appear in the physical diagram.
+   **Then** neither appears in it, and both appear in the physical diagram together with a line
+   for every audit relationship.
 4. **Given** a subtype group, **When** the diagrams are drawn, **Then** the subtype symbol sits
    between the supertype and its subtypes with the discriminator named beside it and an X when
    the group is exclusive.
@@ -196,10 +201,8 @@ and `## Handoff checklist` holds the visual check citing GR-DATA-020.
   relationship between shown tables.
 - **FR-005**: The physical diagram MUST show every table with physical names and every column
   including the audit columns, foreign key columns marked `(FK)` and in blue, with no datatypes,
-  nullability or AK/IF markers; it MUST draw every written relationship and [NEEDS
-  CLARIFICATION: Q13 – are the generated audit relationships drawn as lines (as the reference
-  examples do), noted once and not drawn (recommended: they add no information and make the
-  diagram unreadable), or drawn as short stubs?].
+  nullability or AK/IF markers; it MUST draw every relationship, the generated audit
+  relationships included.
 - **FR-006**: Both diagrams MUST use Information Engineering notation: a square box per table
   with its name in bold above it; identifying and subtype lines solid, non-identifying lines
   dashed; at the parent end a bar (foreign key not null) or a bar and a circle (nullable); at
