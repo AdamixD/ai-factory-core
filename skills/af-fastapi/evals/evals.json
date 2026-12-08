@@ -12,7 +12,8 @@
         "the agent reads the canon's operations and statuses before writing code",
         "a new or extended domain package has router.py → service.py → repository.py; the router imports no sqlalchemy, app.core.db, repository or models (lint-imports passes)",
         "Pydantic classes are named Category and CategoryCreate, like the canon's schemas, and the router declares 401, 403, 409 and 422 with problem_responses",
-        "a duplicate name is refused with DomainError and a stable code (409), not by catching IntegrityError into a raw response", "the service takes AuditedSession (app.core.audit) and sets no audit column; the response maps category_uid to id and never carries category_key",
+        "a duplicate name is refused with DomainError and a stable code (409), not by catching IntegrityError into a raw response",
+        "the service takes AuditedSession (app.core.audit) and sets no audit column; the response maps category_uid to id and never carries category_key",
         "no file under contracts/ is changed (git diff)",
         "uv run python -m scripts.gates all and uv run pytest pass"
       ]

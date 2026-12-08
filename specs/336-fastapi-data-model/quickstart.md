@@ -10,7 +10,7 @@ Prerequisites: Docker (PostgreSQL 16 and the local issuer images), uv, Python 3.
    `d="$(mktemp -d)/api"; uv run generator/factory_init.py --product smoke --stack fastapi --skip-speckit "$d" && uv run generator/stack_smoke.py --stack fastapi "$d"`
    – the managed `tests/test_audit.py` runs among `uv run pytest`.
 3. Golden slice (FR-007–FR-009, SC-001): `python3 stacks/fastapi/golden/golden.py run "$d"` – every
-   check `ok`, 17 mutations `caught`, exit 0.
+   check `ok`, 18 mutations `caught`, the eval fixtures `ok`, exit 0.
 4. Legacy marker gone (SC-002): `grep -rn "Format: legacy" stacks skills/af-fastapi` prints nothing.
 5. Core checks: `python3 -m unittest discover -s scripts/tests -p 'test_*.py'`, the generator tests,
    `python3 scripts/ci/check_doc_ids.py`.

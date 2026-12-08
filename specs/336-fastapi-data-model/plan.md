@@ -133,11 +133,12 @@ beside `auth.py` / `test_oidc.py`.
    `GENERATED ALWAYS` vs `BY DEFAULT` vs none differ. Squawk passes on the golden baseline (research R5).
 6. **Decimals** (G5). `DecimalString.parse` formats a `Decimal` from the application with trailing
    zeros removed (`normalize()` then `format(…, "f")`), so `numeric(38,18)` values match `Percent3`.
-7. **API names** (C2). Response schemas set `alias_generator=to_camel`, `serialize_by_alias=True`,
-   `from_attributes=True`, field names = column names, `id` with `validation_alias="<table>_uid"`,
-   references with `validation_alias=AliasPath("<parent>", "<parent>_uid")` through an ORM
-   relationship; request schemas validate camelCase (`validate_by_alias`) and the service resolves a
-   reference's public identifier to its key (verified with FastAPI and Pydantic, research R8).
+7. **API names** (C2). Schema fields are named after their columns with the canon's camelCase
+   name as an explicit `alias` (the pydantic mypy plugin refuses dynamic aliases); the stack's
+   `separate_input_output_schemas=False` exports validation schemas, so a response is built from the
+   row by a `from_row` classmethod (`validate_by_name=True`, `serialize_by_alias=True`): `id` from
+   `item_uid`, `categoryId` from a `category_uid` property of the ORM `Item` (its `category`
+   relationship); the service resolves a request's `categoryId` to its key (research R8).
 8. **Golden slice** (G3–G5). Model of G5; `item` gains a `category` relationship (`lazy="joined"`);
    repository by `item_uid`; list ordered by `item_key`; services take `AuditedSession`; contract
    `listItems`, `createItem`, `getItem`, path `/v1/items/{itemId}`, `id` `readOnly`; `authz.py` reads

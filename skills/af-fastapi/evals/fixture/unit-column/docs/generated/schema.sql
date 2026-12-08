@@ -13,7 +13,7 @@ CREATE TABLE app_user (
     CONSTRAINT ak1_app_user UNIQUE (subject_id),
     CONSTRAINT ck_app_user_subject_id CHECK (char_length(subject_id) BETWEEN 1 AND 100)
 );
-COMMENT ON TABLE app_user IS 'App User: A person or application that calls the golden API with a bearer token. Created by the API on the first write of the subject, by the system user, and never deleted.';
+COMMENT ON TABLE app_user IS 'App User: A person or application that calls the golden API with a bearer token, or the system user that the baseline migration seeds. Created by the API on the first write of the subject, by the system user, and never deleted.';
 COMMENT ON COLUMN app_user.app_user_key IS 'App User Key: Surrogate key of the user.';
 COMMENT ON COLUMN app_user.subject_id IS 'Subject Identifier: Subject of the caller in the identity provider''s tokens; system for the system user. Class: personal.';
 COMMENT ON COLUMN app_user.audit_create_ts IS 'Audit Create Timestamp: When this row was created, set by the database.';

@@ -81,27 +81,32 @@ def audit_names(model: Path) -> tuple[str, str]:
     return str(found.get("audit_prefix") or "audit"), str(found.get("user_table") or "app_user")
 
 
-def table_columns(sql: str, table: str) -> list[str] | None:
-    """The column lines of `CREATE TABLE <table> (…);` in `sql`, or None without that table."""
+def table_lines(sql: str, table: str) -> list[str] | None:
+    """The lines of `CREATE TABLE <table> (…);` in `sql` (columns and constraints), or None."""
     match = re.search(rf"^CREATE TABLE {re.escape(table)} \((.*?)^\);", sql, re.M | re.S)
     if match is None:
         return None
-    lines = [line.strip().rstrip(",") for line in match.group(1).splitlines()]
-    return [line for line in lines if line and not line.upper().startswith("CONSTRAINT ")]
+    return [line.strip().rstrip(",") for line in match.group(1).splitlines() if line.strip()]
 
 
 def seed_statement(sql: str, model: Path) -> str | None:
     """The system user's row for a user table with audit user columns; None without them."""
     prefix, user_table = audit_names(model)
-    lines = table_columns(sql, user_table)
-    if lines is None:
+    found = table_lines(sql, user_table)
+    if found is None:
         return None
+    lines = [line for line in found if not line.upper().startswith("CONSTRAINT ")]
     key = f"{user_table}_key"
     audit_users = [f"{prefix}_create_by_{key}", f"{prefix}_update_by_{key}"]
     names = [line.split()[0] for line in lines]
     present = [name for name in audit_users if name in names]
     if not present:
         return None
+    if "subject_id" not in names or not any(re.search(r"\bUNIQUE \(subject_id\)", line) for line in found):
+        raise BaselineRefused(
+            f"{user_table} needs the column subject_id under a unique key of its own (AK1 in "
+            "docs/data-model.md): the system user and app.core.audit find a user by its subject"
+        )
     for line in lines:
         name = line.split()[0]
         if name in {key, "subject_id", *present} or name.startswith(f"{prefix}_"):

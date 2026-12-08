@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import Engine, text
 
-from scripts import baseline_migration, db_checks, gates
+from scripts import baseline_migration, db_checks, gates, schema_compare
 from tests.rules.lint import API
 
 SCHEMA = "CREATE TABLE thing (\n    id uuid NOT NULL\n);\nCREATE TYPE kind AS ENUM ('a');\n"
@@ -100,6 +100,30 @@ def test_a_not_null_user_column_without_a_default_refuses_the_baseline(tmp_path:
     with pytest.raises(baseline_migration.BaselineRefused, match=r"app_user\.user_name is NOT NULL"):
         baseline(tmp_path, USERS.replace("user_name varchar(200),", "user_name varchar(200) NOT NULL,"))
     assert not list((tmp_path / "versions").iterdir())
+
+
+def test_a_user_table_without_a_unique_subject_id_refuses_the_baseline(tmp_path: Path) -> None:
+    with pytest.raises(baseline_migration.BaselineRefused, match="subject_id under a unique key"):
+        baseline(tmp_path, USERS.replace("    CONSTRAINT ak1_app_user UNIQUE (subject_id)\n", ""))
+
+
+def test_the_schema_comparison_tells_identity_kinds_apart() -> None:
+    assert schema_compare.identity({"always": True, "start": 1}) == "always"
+    assert schema_compare.identity({"always": False, "start": 1}) == "by default"
+    assert schema_compare.identity(None) is None
+    rest: dict[str, object] = {
+        part: () for part in ("primary key", "foreign keys", "unique", "checks", "indexes")
+    }
+    always: dict[str, dict[str, object]] = {
+        "t": {"columns": {"t_key": ("BIGINT", False, "None", "always")}, **rest}
+    }
+    by_default: dict[str, dict[str, object]] = {
+        "t": {"columns": {"t_key": ("BIGINT", False, "None", "by default")}, **rest}
+    }
+    assert schema_compare.differences(always, by_default) == [
+        "table t, column t_key: schema.sql has ('BIGINT', False, 'None', 'always'), "
+        "the migrations have ('BIGINT', False, 'None', 'by default')"
+    ]
 
 
 @pytest.mark.db

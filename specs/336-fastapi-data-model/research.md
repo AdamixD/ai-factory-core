@@ -45,11 +45,13 @@
   `format` gives `100`; `Decimal("0E-18")` → `0`. JSON input stays string-only.
 
 ## R8 API names with Pydantic and FastAPI
-- Decision: `alias_generator=to_camel`, `serialize_by_alias=True`, `from_attributes=True`, explicit
-  `validation_alias` for `id` and `AliasPath` for references.
-- Evidence: a scratch app (FastAPI, Pydantic 2) returns `{"id", "categoryId", "itemName"}` from an
-  attribute object and exports the same names in `openapi()`; to be confirmed by gate 1 on the pinned
-  FastAPI 0.165.2 in `golden.py run`.
+- Decision: explicit `alias="<camelCase>"` per field, `validate_by_name=True`,
+  `serialize_by_alias=True`, and a `from_row` classmethod that builds the response from the row.
+- Evidence: the first design (`alias_generator`, `from_attributes`, `validation_alias` and
+  `AliasPath`) failed twice on the pinned stack: the pydantic mypy plugin
+  (`warn_required_dynamic_aliases`) refuses generated and `AliasPath`/`AliasChoices` aliases, and
+  `separate_input_output_schemas=False` exports the validation aliases (`item_uid`), which gate 1
+  reports. With explicit aliases and `from_row`, mypy, gate 1 and gate 3 pass in `golden.py run`.
 
 ## R9 The golden package's model name
 - Decision: `golden.py overlay` appends a `data-model:` block (`name: Golden`, `schema: golden`) to

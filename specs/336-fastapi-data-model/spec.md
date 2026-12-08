@@ -254,8 +254,9 @@ model passes `data_model_ddl.py --check` and `data_model_package.py --check` on 
 
 ### Measurable Outcomes
 
-- **SC-001**: `golden.py run` reports 0 failed checks and 0 uncaught mutations, with 2 more mutations
-  than before (17 in all).
+- **SC-001**: `golden.py run` reports 0 failed checks and 0 uncaught mutations, with 3 more mutations
+  than before (18 in all: GR-DATA-013, GR-DATA-012 and an identity drift), and checks the models of
+  the `af-fastapi` eval fixtures.
 - **SC-002**: 0 occurrences of `Format: legacy` in `stacks/` and `skills/af-fastapi/`.
 - **SC-003**: The template smoke of stack `fastapi` passes.
 - **SC-004**: Every acceptance scenario of user stories 2 and 3 has a test that runs on PostgreSQL in
@@ -270,6 +271,9 @@ model passes `data_model_ddl.py --check` and `data_model_package.py --check` on 
   are callers like users.
 - Squawk tolerates indexes and foreign keys on tables created in the same migration (verified in US-29
   on the service-order fixture's DDL); this feature verifies it on the golden baseline.
+- The golden contract keeps version `1.0.0` despite its renamed properties: `golden.py` lays it
+  over a fresh product as that product's first canon, so no consumer ever saw the earlier names and
+  gate 2 compares it only with itself; the eval fixtures stay `1.1.0` on top of it.
 - formula-maker migrates after v0.3.0 (AdamixD/ai-factory-formula-maker#60); no product repository
   changes here.
 - The generators of US-29/US-30 (`scripts/data_model*.py`) and GR-DATA are not changed; a fix this

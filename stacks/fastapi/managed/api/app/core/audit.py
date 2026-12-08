@@ -154,7 +154,8 @@ def user_key(session: Session) -> int:
         cfg = configuration()
         raise AuditError(
             f"{cfg.user_table} has no system user (subject_id {SYSTEM_SUBJECT!r}); the baseline "
-            "migration seeds it (scripts/baseline_migration.py)"
+            "migration seeds it (scripts/baseline_migration.py), and a database migrated before "
+            "gets it from a later migration that inserts the same row (af-fastapi, Audit columns)"
         )
     session.info[_KEY] = key
     return key

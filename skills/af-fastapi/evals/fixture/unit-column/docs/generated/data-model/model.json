@@ -371,7 +371,7 @@
       "physical": "app_user",
       "name": "App User",
       "kind": "master",
-      "definition": "A person or application that calls the golden API with a bearer token. Created by the API on the first write of the subject, by the system user, and never deleted.",
+      "definition": "A person or application that calls the golden API with a bearer token, or the system user that the baseline migration seeds. Created by the API on the first write of the subject, by the system user, and never deleted.",
       "concept": "user",
       "system_of_record": "identity provider",
       "subject_areas": [

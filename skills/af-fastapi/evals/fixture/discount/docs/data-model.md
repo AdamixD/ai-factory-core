@@ -14,7 +14,7 @@ the tables that exercise every gate (core spec 195, core US-32), derived from
 | category | item | category_key | non-identifying | groups | belongs to | 1 : 0..n | restrict |
 
 ## app_user
-**App User** – A person or application that calls the golden API with a bearer token. Created by the API on the first write of the subject, by the system user, and never deleted.
+**App User** – A person or application that calls the golden API with a bearer token, or the system user that the baseline migration seeds. Created by the API on the first write of the subject, by the system user, and never deleted.
 Concept: user · System of record: identity provider
 Kind: master · Subject areas: Users
 

@@ -7,6 +7,7 @@ table and audited table in a scratch schema, so they run before a product has a 
 from __future__ import annotations
 
 import datetime
+import importlib
 import json
 import secrets
 import threading
@@ -104,6 +105,7 @@ def scratch_engine(db_engine: Engine, *statements: str) -> Iterator[Engine]:
         cursor = connection.cursor()  # type: ignore[attr-defined]
         cursor.execute(f'SET search_path TO "{schema}"')
         cursor.close()
+        connection.commit()  # type: ignore[attr-defined]  # else the pool's reset rolls the SET back
 
     try:
         with engine.begin() as connection:
@@ -201,6 +203,17 @@ def test_a_system_session_attributes_to_the_system_user(scratch: Engine) -> None
     assert users(scratch).keys() == {"system"}
 
 
+def waiting_on_a_lock(engine: Engine) -> bool:
+    with engine.connect() as connection:
+        waiting = connection.execute(
+            text(
+                "SELECT count(*) FROM pg_stat_activity "
+                "WHERE datname = current_database() AND wait_event_type = 'Lock'"
+            )
+        ).scalar()
+    return bool(waiting)
+
+
 @pytest.mark.db
 def test_two_first_writes_of_one_subject_give_one_user_row(scratch: Engine) -> None:
     factory = sessionmaker(bind=scratch)
@@ -215,7 +228,10 @@ def test_two_first_writes_of_one_subject_give_one_user_row(scratch: Engine) -> N
 
         thread = threading.Thread(target=second)
         thread.start()
-        time.sleep(0.5)  # the second insert waits on the first's uncommitted row
+        deadline = time.monotonic() + 10
+        while not waiting_on_a_lock(scratch):  # the second insert waits on the first's row
+            assert time.monotonic() < deadline, "the second insert never waited on the first"
+            time.sleep(0.05)
         first.commit()
         thread.join(timeout=10)
     assert len(keys) == 2
@@ -279,8 +295,16 @@ def test_the_configuration_matches_the_model() -> None:
     data-model.user-table of .factory/factory.yaml); a product without a package yet has nothing to
     compare."""
     if not MODEL.is_file():
-        return
+        pytest.skip("no docs/generated/data-model/model.json yet: nothing to compare")
     model = json.loads(MODEL.read_text(encoding="utf-8"))["model"]
     found = {"AUDIT_PREFIX": CFG.prefix, "USER_TABLE": CFG.user_table}
     expected = {"AUDIT_PREFIX": model["audit_prefix"], "USER_TABLE": model["user_table"]}
     assert found == expected, f"set {expected} in app/core/db.py (the model's audit prefix and user table)"
+
+
+def test_the_baseline_seeds_the_subject_the_helper_reserves() -> None:
+    """scripts/baseline_migration.py (the product's) writes the system user this module looks for."""
+    baseline = importlib.import_module("scripts.baseline_migration")
+    assert getattr(baseline, "SYSTEM_SUBJECT", audit.SYSTEM_SUBJECT) == audit.SYSTEM_SUBJECT
+    if hasattr(baseline, "audit_names"):
+        assert baseline.audit_names(ROOT / "missing.json") == ("audit", "app_user")

@@ -137,7 +137,10 @@ system user). A job writes through `system_session(session)`. The baseline migra
 user (key 1, subject `system`); a token with that subject is refused (403), and every column of the
 user table but its key, `subject_id` and the audit columns is nullable or has a default. A product
 whose `data-model.audit-prefix` or `user-table` differs sets `AUDIT_PREFIX` and `USER_TABLE` in
-`app/core/db.py`.
+`app/core/db.py`. A product whose baseline ran before the convention never edits it: a later
+migration adds the user table and the audit columns by expand/contract (core ADR-0039) and seeds
+the system user with the statements `scripts/baseline_migration.py`'s `seed_statement` writes
+(`INSERT … OVERRIDING SYSTEM VALUE VALUES (1, 'system', 1, 1)` and the `setval` after it).
 
 ```python
 # Incorrect
