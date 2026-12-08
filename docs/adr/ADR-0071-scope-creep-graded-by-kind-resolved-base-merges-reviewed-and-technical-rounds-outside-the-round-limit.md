@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-08
-decision-date:
+decision-date: 2026-12-08
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -123,4 +123,5 @@ applies in core and in products.
 
 ## More Information
 - Refines ADR-0041 and ADR-0056; supersedes neither. Cites ADR-0010, ADR-0019, ADR-0030, FR-30; CR-010 and FR-43.
+- Merged as `proposed` in #349 and accepted by the maintainer on 2026-12-08 (#351).
 - Issues #345 (this decision), #203 (Part 3), #98 (the evidence).

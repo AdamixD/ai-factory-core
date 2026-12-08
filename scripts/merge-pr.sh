@@ -18,7 +18,7 @@
 # 5. confirm (unless --yes), then merge only that head (--match-head-commit):
 #    squash into develop and for --hotfix, merge commit for develop -> main (--release); a squash
 #    commit's body is the pull request description without HTML comments, followed
-#    by the branch commits' Co-Authored-By trailers (scripts/squash_body.py, FR-30)
+#    by the branch commits' Co-Authored-By trailers (scripts/squash_body.py, FR-43)
 #
 # Contract: specs/001-merge-train/contracts/merge-pr-cli.md
 # Exit codes: 0 merged / dry run ok, 1 refused, 2 checks failed,

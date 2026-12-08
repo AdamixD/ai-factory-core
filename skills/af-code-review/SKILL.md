@@ -5,7 +5,7 @@ description: "Review the change on a work branch by axes (spec, standards, contr
 
 # af-code-review
 
-The review is the quality gate CI cannot provide (core FR-30, core ADR-0030; layer L4 of
+The review is the quality gate CI cannot provide (core FR-43, core ADR-0030; layer L4 of
 core ADR-0010): does the change do what its spec says, and does it follow the
 standards? It judges; it does not repeat CI checks (IDs, commit messages, spec
 artefacts, generated files, tests passing).
