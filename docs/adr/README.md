@@ -83,9 +83,9 @@ move to product repositories.
 | [ADR-0038](ADR-0038-data-model-levels-formats-and-generated-ddl.md) | Data model levels – a conceptual domain model, a logical data model and generated DDL | accepted | ADR-0039 |
 | [ADR-0039](ADR-0039-data-model-changes-at-any-stage-including-after-production.md) | Data model changes at any stage – announced changes, the logical model as the source of truth and expand/contract after production | accepted | – |
 | [ADR-0040](ADR-0040-work-item-types-epic-user-story-bug-and-task.md) | Work item types – epic, user story, bug and task as native GitHub issue types, the current epic as the parent | accepted | ADR-0043 |
-| [ADR-0041](ADR-0041-review-rounds-on-the-delta-with-a-stop-rule-a-strict-gate-and-a-review-comment.md) | Review rounds on the delta with a stop rule, a strict gate and a review comment | accepted | ADR-0056, ADR-0058, ADR-0071 |
+| [ADR-0041](ADR-0041-review-rounds-on-the-delta-with-a-stop-rule-a-strict-gate-and-a-review-comment.md) | Review rounds on the delta with a stop rule, a strict gate and a review comment | accepted | ADR-0056, ADR-0058, ADR-0071, ADR-0072 |
 | [ADR-0042](ADR-0042-no-sync-exemption-before-product-sync-and-a-bootstrap-push.md) | No `sync/` exemption before product sync, and one bootstrap push | accepted | ADR-0064 |
-| [ADR-0043](ADR-0043-issue-types-set-up-per-owner-feature-renamed-to-user-story-and-epic-added.md) | Issue types set up per owner – GitHub's Feature renamed to User Story, Epic added, one fallback | accepted | – |
+| [ADR-0043](ADR-0043-issue-types-set-up-per-owner-feature-renamed-to-user-story-and-epic-added.md) | Issue types set up per owner – GitHub's Feature renamed to User Story, Epic added, one fallback | accepted | ADR-0072 |
 | [ADR-0044](ADR-0044-core-roadmap-in-the-repository-with-a-one-way-sync-to-the-design-vault.md) | Core roadmap in the repository, synced one way to the design vault, implemented after the pilot passes P2 | accepted | – |
 | [ADR-0045](ADR-0045-authentication-and-authorisation-on-oidc-independent-of-the-identity-provider.md) | Authentication and authorisation on OIDC, independent of the identity provider | accepted | – |
 | [ADR-0046](ADR-0046-public-core-and-pilot-repositories-with-fictitious-data.md) | Public core and pilot repositories, with fictitious data only in the pilots | accepted | ADR-0057 |
@@ -114,3 +114,4 @@ move to product repositories.
 | [ADR-0069](ADR-0069-the-router-names-pending-decisions-without-a-gate-and-new-ids-come-from-open-pull-requests-too.md) | The router names pending decisions without a gate, and new IDs come from open pull requests too | accepted | – |
 | [ADR-0070](ADR-0070-the-merge-train-has-no-check-override-and-an-older-products-first-sync-has-no-supported-path.md) | The merge train has no check override, and an older product's first sync has no supported path | accepted | – |
 | [ADR-0071](ADR-0071-scope-creep-graded-by-kind-resolved-base-merges-reviewed-and-technical-rounds-outside-the-round-limit.md) | Scope creep graded by kind, resolved base merges reviewed, and technical rounds outside the round limit | accepted | – |
+| [ADR-0072](ADR-0072-bot-texts-without-process-ids-and-an-issue-without-a-type-fails-ci-where-the-owner-has-types.md) | Bot texts without process IDs, and an issue without a type fails CI where the owner has types | proposed | – |

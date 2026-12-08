@@ -52,9 +52,12 @@ the only direct change to `develop` and `main` (GR-GIT-004, ai-factory-core ADR-
    ```
 3. **Bootstrap issue**, so the first commit carries an issue number (GR-GIT-001):
    ```bash
-   gh issue create --repo <owner>/<repository> --title "Bootstrap the repository" \
+   gh issue create --repo <owner>/<repository> --type Task --title "Bootstrap the repository" \
      --body "First commit from factory init, main and develop, default branch."
    ```
+   The kind of an issue is its type, never a label (GR-GIT-007). Only when `gh` refuses the
+   type because the owner has no issue types: the same command without `--type` (core
+   `docs/runbooks/issue-types.md`, "Filing an issue").
 4. **First commit** on `develop`, then `main` from the same commit (a release
    `develop → main` needs a common history); `<n>` is the issue of step 3:
    ```bash

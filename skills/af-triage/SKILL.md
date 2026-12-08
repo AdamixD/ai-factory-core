@@ -54,7 +54,11 @@ test that is **red** before the fix; core NFR-10 applies as to any change.
    change with `--type Task`. When the report already is an issue, change its
    type instead: `gh issue edit <n> --type Bug` or `--type Task`. When the owner
    has no type of that name, create the issue without `--type`, with its usual
-   title (core ADR-0043). A branch comes later from the `speckit-specify` hook.
+   title (core ADR-0043). Never a `bug` or `documentation` label in place of the type,
+   and a plain title without a `fix:` prefix. A defect in a part core owns (a managed
+   file, a stack, the catalogue) goes to core: the same command with
+   `--repo <owner>/ai-factory-core` (core `docs/runbooks/issue-types.md`, "Filing an
+   issue"). A branch comes later from the `speckit-specify` hook.
    Done when the maintainer has the class, the evidence and the next skill.
 
 ## Gotchas

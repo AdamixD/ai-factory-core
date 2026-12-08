@@ -128,7 +128,7 @@ applies as written.
    gh issue create --type "User Story" --parent <epic issue> --title "US-05 …" --body …
    gh issue create --type Task --parent <epic issue> --title "T-01 …" --body …
    ```
-   and write each `#<number>` into its row. When `gh` refuses a type because the
+   and write each `#<number>` into its row; never a label in place of the type. When `gh` refuses a type because the
    repository's owner has none of that name, create that issue again without
    `--type` (same title) and tell the maintainer to set the types up
    (`docs/runbooks/issue-types.md` in core; core ADR-0043). When the maintainer
@@ -138,9 +138,12 @@ applies as written.
 5. **Correct the issues**: the roadmap wins over GitHub (core ADR-0040). For each
    issue in Now (`gh issue view <n> --json issueType,parent`), list a wrong type or
    parent in step 4's proposal (or ask on its own when there is none) and, on the
-   yes, fix it with `gh issue edit <n> --type … --parent <epic issue>`. Bugs
+   yes, fix it with `gh issue edit <n> --type … --parent <epic issue>`. A label
+   that repeats the type (`bug`, `documentation`, `enhancement`) or a commit
+   prefix in the title (`fix: …`) is corrected the same way (`--remove-label`,
+   `--title`; core `docs/runbooks/issue-types.md`, "Filing an issue"). Bugs
    have no row and keep their own issues. Done when every Now issue has its type
-   (when the owner has it) and the epic as parent.
+   (when the owner has it), no such label and the epic as parent.
 6. **Report** in the conversation, in the maintainer's language: the stage and
    its gate, the current epic and its Now items in order, the issues created or
    corrected, the open questions with their `decide-at`, and the next step

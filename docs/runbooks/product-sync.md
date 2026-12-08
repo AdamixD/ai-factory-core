@@ -64,7 +64,8 @@ product changed. Resolve each conflict in one of two ways:
   `git checkout <last sync commit> -- <path>`), merge it, then rerun the sync: an unchanged
   file is written with the tag's version. Do not delete the file instead: `develop` would then
   miss a managed file of the locked tag and that pull request's `Core sync` would be red.
-- **Keep the change**: request it in core (an issue in ai-factory-core); the product keeps
+- **Keep the change**: request it in core (an issue in ai-factory-core, filed as in
+  `docs/runbooks/issue-types.md`, "Filing an issue"); the product keeps
   the conflict, and its sync pull request waits, until a core release carries the change.
 
 ### A product file that core now manages
@@ -168,7 +169,8 @@ at the merge base) fails, and so may `Spec artefacts` and `Review record`. The m
 overrides a failing check and nothing is merged with red checks (GR-GIT-005, ADR-0070), so such
 a product has no supported sync path. None remains: formula-maker's first sync is merged, and
 `factory init` gives every new product the helper, the workflow and the lock from the start.
-Should one appear, do not merge its sync pull request: open an issue in ai-factory-core first.
+Should one appear, do not merge its sync pull request: open an issue in ai-factory-core first
+(a Bug, `docs/runbooks/issue-types.md`, "Filing an issue").
 
 ### Not synced yet
 `Core sync` in a product without `.factory/factory.lock`, or with `tag: null` (made by init

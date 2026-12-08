@@ -83,6 +83,7 @@ elif args[:2] == ["issue", "create"]:
     issues = load("issues.json", [])
     number = 40 + len(issues)
     issues.append({"number": number, "title": value("--title")})
+    save("issue-bodies.json", load("issue-bodies.json", []) + [value("--body")])
     save("issues.json", issues)
     print(f"https://github.com/acme/ai-factory-demo/issues/{number}")
 elif args[:2] == ["pr", "list"]:
@@ -628,6 +629,9 @@ class PullRequest(ProductCase):
         self.assertEqual(self.gh_state("issues.json", []), [{"number": 40, "title": "Sync ai-factory-core v0.3.0"}])
         create = next(c for c in self.gh_calls() if c[:2] == ["issue", "create"])
         self.assertEqual(create[create.index("--type") + 1], "Task")
+        [issue_body] = self.gh_state("issue-bodies.json", [])
+        self.assertIn("Opened by `factory sync --pr`.", issue_body)
+        self.assertNotRegex(issue_body, r"\b(ADR|FR|NFR)-\d")  # plain bot text (spec 355)
         branch = "sync/40-core-v0.3.0"
         self.assertEqual(self.remote_log(branch), ["chore: #40 sync ai-factory-core v0.3.0"])
         self.assertEqual(git(self.product, "branch", "--show-current"), branch)
@@ -636,7 +640,8 @@ class PullRequest(ProductCase):
         self.assertIn("Closes #40", pr["body"])
         self.assertIn(f"https://github.com/{REPOSITORY}/releases/tag/v0.3.0", pr["body"])
         self.assertIn(f"`{CI}`", pr["body"])
-        self.assertIn("ADR-0021", pr["body"])
+        self.assertIn("Opened by `factory sync --pr`", pr["body"])
+        self.assertNotRegex(pr["body"], r"\b(ADR|FR|NFR)-\d")
         self.assertNotIn("T-11", pr["body"])
         self.assertNotIn("Catalogue", pr["body"])
         self.assertEqual(self.status(), "")
@@ -819,7 +824,8 @@ class PullRequest(ProductCase):
         self.assertEqual(self.sync(pr=True)[0], 0)
         body = self.prs()[0]["body"]
         self.assertIn("`Catalogue`", body)
-        self.assertIn("ADR-0070", body)  # no override, no merge with red checks (spec 327)
+        self.assertIn("no supported sync path", body)  # no override, no merge with red checks (spec 327)
+        self.assertNotRegex(body, r"\b(ADR|FR|NFR)-\d")
         self.assertIn("open an issue in ai-factory-core", body)
         self.assertNotIn("by hand", body)
 

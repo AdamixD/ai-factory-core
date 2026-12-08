@@ -87,8 +87,9 @@ jobs:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: python3 scripts/ci/check_commits.py --head-branch "$HEAD_REF"
 
-  # The branch's issue has a type its branch type takes (core ADR-0040, ADR-0043, ADR-0065);
-  # an untyped issue passes, a GitHub error fails. One table with the router's gate.
+  # The branch's issue has a type its branch type takes (core ADR-0040, ADR-0043, ADR-0065, ADR-0072);
+  # an untyped issue fails where the repository offers issue types and passes where it offers
+  # none; a GitHub error fails. One table with the router's gate.
   issue-type:
     name: Issue type
     if: github.event_name == 'pull_request'
