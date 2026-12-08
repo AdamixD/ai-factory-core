@@ -14,7 +14,7 @@
 | Source materials | `docs/sources/`, skill `af-intake`, CI `Sources` | originals keep their language |
 | Contract | `contracts/openapi.yaml`, the only canon of the API | created at the data-model step |
 | Invariant vectors | `tests/vectors/<invariant>.json` in the format of `.factory/schemas/invariant-vectors.schema.json` (managed); `scripts/ci/check_vectors.py` in CI `Contract` | written with each business rule in the prototype, mapped to the contract at P3, passed by the backend (core FR-29) |
-| Data model | `docs/domain-model.md` (conceptual), `docs/data-model.md` (logical), `docs/generated/schema.sql` (PostgreSQL DDL from `scripts/data_model_ddl.py`, CI `Data model`) | the logical model is the source of truth at every stage (core ADR-0038, core ADR-0039) |
+| Data model | `docs/domain-model.md` (conceptual), `docs/data-model.md` (logical), `docs/generated/schema.sql` (PostgreSQL DDL from `scripts/data_model_ddl.py`) and `docs/generated/data-model/` (the erwin export package and `model.json` from `scripts/data_model_package.py`), both CI `Data model`; organisation values in the `data-model:` block of `.factory/factory.yaml` | the logical model is the source of truth at every stage (core ADR-0038, core ADR-0039) |
 
 ## Checks
 ```bash

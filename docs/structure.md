@@ -72,8 +72,13 @@ ai-factory-core/
 │   ├── factory_dashboard.py the dashboard contract `dashboard.json` (FR-33, FR-34, ADR-0062): the repository
 │   │                        state, plan, registers, specs, history, GitHub, collisions and graph; without
 │   │                        --json/--output `factory dashboard`, the local server (spec 235)
+│   ├── data_model.py        the data model convention: parser, domain catalogue, abbreviations, the
+│   │                        data-model: configuration, generated content, GR-DATA checks (ADR-0068)
 │   ├── data_model_ddl.py    docs/generated/schema.sql from a product's docs/data-model.md (CI `Data model`,
-│   │                        ADR-0038); managed into products
+│   │                        ADR-0038); managed into products, like the other data_model*.py
+│   ├── data_model_package.py docs/generated/data-model/: the erwin export's 11 CSV files and model.json
+│   │                        (FR-42)
+│   ├── data_model_legacy.py the previous format's generator, behind the legacy marker for one release
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
 │   ├── hooks/pre-push       rejects pushes to main/develop (`git config core.hooksPath scripts/hooks`)
 │   ├── speckit-python       Python with PyYAML for Spec Kit template resolution (ADR-0027)
@@ -107,7 +112,7 @@ ai-factory-core/
 ├── stacks/                  product layers (ADR-0022)
 │   ├── README.md            the stack package contract and the backend contract (ADR-0047)
 │   ├── common/              always applied to products, never listed in `stacks:`:
-│   │   ├── stack.yaml       file classes (`contract`, `data` with `docs/generated/schema.sql`; `ui` only in a UI stack), the `managed:` list
+│   │   ├── stack.yaml       file classes (`contract`, `data` with `docs/generated/schema.sql` and `docs/generated/data-model/**`; `ui` only in a UI stack), the `managed:` list
 │   │   │                    (core path -> product path) and the `glue:` switched on by capabilities
 │   │   ├── template/        copied once to the product root (registers, profile, AGENTS.md,
 │   │   │                    tests/vectors/README.md, …)
