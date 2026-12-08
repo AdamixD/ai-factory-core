@@ -27,3 +27,15 @@ Reviewers: subagent, claude-opus-5-5
 No findings.
 
 Verdict: pass
+
+## Round 3 – 2026-12-08 – `00c48a3`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P2 | spec | docs/roadmap.md:23 | FR-31, ADR-0044 | T-28 and T-32 are set to `done` in their own unmerged pull request; the roadmap format defines `done` as merged. | deferred: #339 |
+
+Verdict: pass with remarks
