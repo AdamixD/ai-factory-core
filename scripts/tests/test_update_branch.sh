@@ -33,7 +33,7 @@ seed="$(git rev-parse HEAD)"
 req() { echo "| $1 | $2 | Could | F1 | WHEN tested THE SYSTEM SHALL $2 | test | proposed |" >> "$REQ"; }
 adr() {
   printf -- '---\nstatus: proposed\n---\n# ADR-%s %s\n' "$1" "$2" > "docs/adr/ADR-$1-$2.md"
-  echo "| [ADR-$1](ADR-$1-$2.md) | $2 | proposed |" >> "$IDX"
+  echo "| [ADR-$1](ADR-$1-$2.md) | $2 | proposed | – |" >> "$IDX"  # the index has a "Refined by" column (#354)
 }
 branch() {  # branch <name> <command...>: commit on a new branch from the seed and push it
   local name="$1"; shift
