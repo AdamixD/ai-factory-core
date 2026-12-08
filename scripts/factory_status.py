@@ -50,8 +50,6 @@ INCOMING = Path("docs/sources/incoming")
 BOOTSTRAP = Path("docs/runbooks/bootstrap.md")  # product template; the maintainer follows it once
 PRODUCT = Path("docs/product.md")  # a product's one-page "why", written by product-level af-grilling (core ADR-0022, #321)
 ADRS = Path("docs/adr")
-REQUIREMENTS = Path("docs/requirements/requirements.md")
-REQUIREMENT_ROW = re.compile(r"^\|\s*((?:FR|NFR)-\d+)\s*\|")
 ADR_FILE = re.compile(r"^(ADR-\d{4})-.*\.md$")
 FRONT_STATUS = re.compile(r"^status:\s*(.+?)\s*$", re.MULTILINE)
 PROTECTED = (process_rules.INTEGRATION, process_rules.PRODUCTION)
@@ -179,12 +177,7 @@ def read_decisions() -> dict:
             status = FRONT_STATUS.search(front)
             if match and status and status.group(1) == "proposed":
                 adrs.append(match.group(1))
-    rows: list[str] = []
-    if REQUIREMENTS.is_file():
-        for line in REQUIREMENTS.read_text(encoding="utf-8").splitlines():
-            match = REQUIREMENT_ROW.match(line)
-            if match and line.rstrip().rstrip("|").rsplit("|", 1)[-1].strip() == "proposed":
-                rows.append(match.group(1))
+    rows = [ident for ident, status in roadmap_rules.requirement_rows(Path(".")).items() if status == "proposed"]
     return {"adrs": adrs, "requirements": rows}
 
 

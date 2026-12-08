@@ -64,6 +64,7 @@ STATES = ("planned", "ready", "in-progress", "done", "needs-clarification", "def
 ITEM_ID = re.compile(r"E[1-9]\d*|US-\d{2,}|T-\d{2,}")
 EPIC_ID = re.compile(r"E[1-9]\d*")
 FR_ID = re.compile(r"FR-\d{2,}")
+REQUIREMENT_ROW = re.compile(r"^\|\s*((?:FR|NFR)-\d+)\s*\|")
 ISSUE = re.compile(r"#[1-9]\d*")
 ADR_REF = re.compile(r"(core\s+)?\bADR-(\d{4})\b")
 REPO_PATH = re.compile(r"(?<![\w/.:-])((?:docs|specs)/[^\s`)]*)")
@@ -284,17 +285,26 @@ def check_epic(items: list[Item]) -> list[str]:
     return []
 
 
-def register(root: Path) -> dict[str, str]:
-    """FR ID -> status of `docs/requirements/requirements.md`."""
+def requirement_rows(root: Path) -> dict[str, str]:
+    """FR and NFR ID -> status (the last cell) of `docs/requirements/requirements.md`, in register order.
+
+    The one parser of the register's rows for CI Roadmap and the router (`scripts/factory_status.py`,
+    core #338): both read the Status column through it, so they cannot drift.
+    """
     path = root / REGISTER
     rows: dict[str, str] = {}
     if not path.is_file():
         return rows
     for line in path.read_text(encoding="utf-8").splitlines():
-        if line.startswith("| FR-"):
-            row = cells(line)
-            rows[row[0]] = row[-1]
+        match = REQUIREMENT_ROW.match(line)
+        if match:
+            rows[match.group(1)] = cells(line)[-1]
     return rows
+
+
+def register(root: Path) -> dict[str, str]:
+    """FR ID -> status of `docs/requirements/requirements.md` (the FR rows of `requirement_rows`)."""
+    return {ident: status for ident, status in requirement_rows(root).items() if ident.startswith("FR-")}
 
 
 def check_requirements(items: list[Item], rows: dict[str, str]) -> list[str]:
