@@ -37,3 +37,17 @@ Reviewers: subagent, claude-opus-5-5
 | R2-1 | P3 | standards | scripts/merge_registers.py:333 | – | The `except RuntimeError` around the fallback's `git_merge_file` repeats the handler above it; one outer `try` would do, and no test reaches either exit-2 path. | open |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-08 – `31edd0f`
+
+Kind: technical – base merge: develop's #362 conflicted with this branch in the prose of docs/structure.md (the review record line and the .gitattributes line); the registers and the roadmap merged through the driver
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
