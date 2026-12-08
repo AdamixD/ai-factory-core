@@ -20,7 +20,26 @@ Reviewers: subagent, claude-opus-5-5
 | R1-10 | P1 | standards | stacks/fastapi/managed/api/tests/test_serve.py | FR-005 | Nothing tests that `serve.py` passes `WEB_CONCURRENCY`, `FORWARDED_ALLOW_IPS` and `GRACEFUL_SHUTDOWN_TIMEOUT` to Uvicorn, nor JSON logs with more than one worker. | fixed in `fe9bde9` |
 | R1-11 | P2 | standards | stacks/fastapi/managed/api/scripts/image_smoke.py:94 | FR-011 | `http_probe.ProbeError` and a `JSONDecodeError` escape the smoke's handling: no retry while starting, no container log on failure. | fixed in `fe9bde9` |
 | R1-12 | P3 | standards | stacks/fastapi/managed/fastapi.yml:225 | – | Two blank lines before the `image` job. | fixed in `fe9bde9` |
-| R1-13 | P3 | standards | stacks/fastapi/managed/api/scripts/image_smoke.py:68 | – | Duplicated helpers (`header()`, `free_port`, the `empty_database` fixture and `HINT`). | open |
+| R1-13 | P3 | standards | stacks/fastapi/managed/api/scripts/image_smoke.py:68 | – | Duplicated helpers (`header()`, `free_port`, the `empty_database` fixture and `HINT`). | carried: R2-1 |
 | R1-14 | P3 | standards | stacks/fastapi/managed/api/scripts/image_smoke.py:100 | – | `system_packages()` runs the script twice; `has_migrations()` rechecks the suffix of a `*.py` glob. | fixed in `fe9bde9` |
 
 Verdict: blocked
+
+## Round 2 – 2026-12-08 – `bcd27f1`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+R1-1 to R1-12 and R1-14 are fixed; R1-13 is fixed in part and carried as R2-1.
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R2-1 | P3 | standards | stacks/fastapi/managed/api/scripts/image_smoke.py:55 | – | Still copied: `free_port()` (image smoke, `test_serve.py`, `test_readiness.py`), `HINT` and the `empty_database` fixture (`test_readiness.py`, `test_migrate.py`); the managed tests cannot share a template `conftest.py` change. | open |
+| R2-2 | P2 | standards | stacks/fastapi/template/app/core/problems.py:171 | FR-016 | The `body_too_large` branch of `_unexpected` is not reached through `create_app` (the `trace` middleware answers first), so no test covers it. | open |
+| R2-3 | P3 | standards | stacks/fastapi/managed/api/tests/test_serve.py:285 | – | `test_every_worker_logs_json` waits for the server without the fixture's kill fallback. | open |
+| R2-4 | P3 | standards | stacks/fastapi/managed/fastapi.yml:263 | – | The system packages step is repeated word for word in three jobs. | open |
+| R2-5 | P3 | spec | stacks/fastapi/managed/api/scripts/image_smoke.py:17 | plan.md item 11 | Plan item 11 lists neither the new image smoke checks (`.env`, `upstreams.yaml`, the compose order) nor `names` instead of `check`. | open |
+| R2-6 | P3 | spec | specs/278-deploy-ready-fastapi/spec.md:308 | – | FR-016 stands before FR-015. | open |
+
+Verdict: pass with remarks
