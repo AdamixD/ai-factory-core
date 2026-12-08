@@ -156,7 +156,7 @@ core_sync_source() {
 # public repository that has no Actions event policy, and any active event rule that omits it blocks
 # it too. Prints "" when the policies allow the event, else a note naming the policy to create and
 # the runbook; a read that fails says so. Only the message changes: the refusal stays (ADR-0064).
-POLICY_RUNBOOK="docs/runbooks/product-sync.md section 4 (Core sync on a public repository)"
+POLICY_RUNBOOK="ai-factory-core docs/runbooks/product-sync.md section 4, Core sync on a public repository"  # a core file: the note runs in products
 POLICY_API_VERSION="2026-03-10"
 event_policy_note() {
   local ids id visibility rules allowed="" blocked=""
@@ -177,9 +177,11 @@ event_policy_note() {
   if [ -n "$blocked" ]; then
     echo "; the Actions policy $blocked of $repo does not allow pull_request_target: add it to the policy's events ($POLICY_RUNBOOK)"
   elif [ -z "$allowed" ]; then
-    visibility="$(gh api "repos/$repo" --jq .visibility 2>/dev/null || true)"
-    [ "$visibility" = private ] || [ "$visibility" = internal ] \
-      || echo "; $repo has no Actions policy that allows pull_request_target, which GitHub blocks on public repositories by default: create one ($POLICY_RUNBOOK)"
+    if ! visibility="$(gh api "repos/$repo" --jq .visibility 2>/dev/null)" || [ -z "$visibility" ]; then
+      echo "; the visibility of $repo could not be read, and no Actions policy allows pull_request_target, which GitHub blocks on public repositories by default ($POLICY_RUNBOOK)"
+    elif [ "$visibility" != private ] && [ "$visibility" != internal ]; then
+      echo "; $repo has no Actions policy that allows pull_request_target, which GitHub blocks on public repositories by default: create one ($POLICY_RUNBOOK)"
+    fi
   fi
 }
 

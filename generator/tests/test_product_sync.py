@@ -683,6 +683,15 @@ class PullRequest(ProductCase):
         changed = git(self.product_remote, "diff", "--name-only", "develop", "sync/40-core-v0.3.0").split()
         self.assertNotIn(".gitignore", changed)
 
+    def test_local_run_names_the_required_product_change(self) -> None:
+        """AC US1/3: the run without --pr prints the rules and leaves `.gitignore` as it was."""
+        self.pwrite(".gitignore", "node_modules/\n")
+        self.commit_product("chore: #2 a gitignore without the env rules")
+        code, out = self.sync()
+        self.assertEqual(code, 0, out)
+        self.assertIn("required product change: `.gitignore`: add `.env`, `.env.*` and `!.env.example`", out)
+        self.assertEqual(self.pout(".gitignore"), "node_modules/\n")
+
     def test_env_rules_present_need_no_product_change(self) -> None:
         self.pwrite(".gitignore", ".env*\n!.env.example\n")  # git decides, not a text match
         self.commit_product("chore: #2 env rules")

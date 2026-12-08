@@ -483,7 +483,7 @@ class ProductSync:
         for change in report.required:
             self.out(f"  required product change: {change}")
         if report.required:
-            self.out(f"  make it in a separate product pull request before the sync merges ({RUNBOOK})")
+            self.out(f"  make it in a separate product pull request before the sync merges (ai-factory-core {RUNBOOK})")
 
     def sync(self) -> int:
         report = self.apply(self.source())
@@ -634,7 +634,7 @@ class ProductSync:
         if report.required:
             lines += ["", f"### Required product changes ({len(report.required)})", *(f"- [ ] {change}" for change in report.required),
                       "", "Sync never writes these product files (a file outside the sync would end its exemption, ADR-0064): "
-                      f"make each change in a separate product pull request and merge it before this one ({RUNBOOK})."]
+                      f"make each change in a separate product pull request and merge it before this one (ai-factory-core `{RUNBOOK}`)."]
         if not self.base_has(EXEMPTION_HELPER):
             checks = "`Spec artefacts`, `Review record`" + (" and `Catalogue`" if self.base_has(CATALOGUE_CHECK) else "")
             lines += ["", f"First sync of a product created before ai-factory-core US-13: the merge base has no sync helper "

@@ -41,7 +41,7 @@ bot user (`<slug>[bot]`).
 1. Install the App on the new repository (section 2).
 2. A public product needs the repository Actions policy that allows `pull_request_target`,
    or its `Core sync` never starts (`docs/runbooks/product-sync.md` section 4, "Core sync on a
-   public repository"; #307). `docs/runbooks/bootstrap.md` creates it for a new product.
+   public repository"; #307). The product's `docs/runbooks/bootstrap.md` (step 2) creates it for a new product.
 3. A core pull request adds `{"repository": "<owner>/ai-factory-<name>"}` to
    `.github/sync-products.json` (one owner for all entries; CI `Sources` checks the format).
    The change is outside `docs/`, so it takes the full Spec Kit path with a minimal spec: a

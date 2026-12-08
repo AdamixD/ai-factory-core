@@ -70,6 +70,19 @@ steps that the documents do not name.
   dispatched runs reads as "no checks" and the train refuses the first pull request into
   `develop`.
 
+### Checks (2026-12-08)
+
+- Bootstrap steps 2 and 7 (AC US3/4) were run in a product made by `factory init --stack react
+  --stack fastapi` from this branch, with a stub `gh`. With `git_protocol` set to `ssh`, the
+  remote is the `sshUrl`. With `https`, or with nothing set, it is the HTTPS `url`, and
+  `gh auth setup-git` runs. Step 7 dispatched `ci.yml`, `fastapi.yml` and `react.yml` on
+  `develop`. It skipped `core-sync.yml` and `review.yml`, which have no `workflow_dispatch`.
+  The real first push and the train's acceptance of the dispatched runs are confirmed at the
+  next product bootstrap (the train's side is covered by `scripts/tests/test_checks_state.sh`).
+- `event_policy_note` was run against the real API on 2026-12-08: no note for
+  formula-maker (policy `allowed-events`), and the "create one" note for core (public, no
+  policy).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A sync pull request names the product changes it needs (Priority: P1)

@@ -57,6 +57,7 @@ case "$args" in
     for pol in ${pols[@]+"${pols[@]}"}; do read -r id _ <<< "$pol"; echo "$id"; done ;;
   "api -H X-GitHub-Api-Version: 2026-03-10 repos/example/repo/actions/policies/"*)
     want="${args#*actions/policies/}"; want="${want%% *}"
+    [ "${FAKE_POLICY_ERROR:-}" != "$want" ] || { echo "gh: Server Error (HTTP 502)" >&2; exit 1; }
     IFS=';' read -ra pols <<< "${FAKE_POLICIES:-}"
     for pol in ${pols[@]+"${pols[@]}"}; do
       read -r id events <<< "$pol"
@@ -64,7 +65,9 @@ case "$args" in
       if [ "$events" = - ]; then echo ""
       else case ",$events," in *,pull_request_target,*) echo true ;; *) echo false ;; esac; fi
     done ;;
-  "api repos/example/repo --jq .visibility") echo "${FAKE_VISIBILITY:-public}" ;;
+  "api repos/example/repo --jq .visibility")
+    [ "${FAKE_VISIBILITY:-public}" != error ] || { echo "gh: Server Error (HTTP 502)" >&2; exit 1; }
+    echo "${FAKE_VISIBILITY:-public}" ;;
   "pr merge"*) printf '%s\n' "$args" > "$FAKE_LOG" ;;
   *) echo "fake gh: unexpected: $args" >&2; exit 1 ;;
 esac
@@ -119,7 +122,7 @@ expect_out() { # expect_out <description> <grep -E pattern> [absent]
 }
 ALL="push,pull_request,pull_request_target,schedule,workflow_dispatch"
 run_train 1 "no Core sync run, public, no policy: refused" FAKE_BASE_WORKFLOW=present FAKE_CORE_SYNC="" FAKE_POLICIES=""
-expect_out "... names the missing policy and the runbook" "no Actions policy that allows pull_request_target.*product-sync.md section 4"
+expect_out "... names the missing policy and core's runbook" "no Actions policy that allows pull_request_target.*ai-factory-core docs/runbooks/product-sync.md section 4"
 run_train 1 "no Core sync run, a policy without pull_request_target: refused" \
   FAKE_BASE_WORKFLOW=present FAKE_CORE_SYNC="" FAKE_POLICIES="7 push,pull_request"
 expect_out "... names the policy that blocks it" "Actions policy 7 of example/repo does not allow pull_request_target"
@@ -132,6 +135,12 @@ expect_out "... no default policy on a private repository" "Actions polic" absen
 run_train 1 "no Core sync run, the policies cannot be read: refused" \
   FAKE_BASE_WORKFLOW=present FAKE_CORE_SYNC="" FAKE_POLICIES=error
 expect_out "... says the policies could not be read" "Actions policies of example/repo could not be read.*product-sync.md section 4"
+run_train 1 "no Core sync run, one policy cannot be read: refused" \
+  FAKE_BASE_WORKFLOW=present FAKE_CORE_SYNC="" FAKE_POLICIES="8 $ALL;9 push" FAKE_POLICY_ERROR=9
+expect_out "... names the unread policy" "Actions policy 9 of example/repo could not be read"
+run_train 1 "no Core sync run, no policy, the visibility cannot be read: refused" \
+  FAKE_BASE_WORKFLOW=present FAKE_CORE_SYNC="" FAKE_POLICIES="" FAKE_VISIBILITY=error
+expect_out "... says the visibility could not be read" "visibility of example/repo could not be read"
 
 [ "$failures" -eq 0 ] || { echo "$failures case(s) failed"; exit 1; }
 echo "all cases passed"
