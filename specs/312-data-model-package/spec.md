@@ -66,7 +66,7 @@ convention; a managed generator writes the erwin Web Portal export package (11 C
   data-layer helper that fills the audit columns from the authenticated principal, in US-29.
 - Q: The `fastapi` golden slice? → A: rewritten in the convention in US-29.
 - Q (coordination, 2026-12-08): one pull request or two? → A: two: this one (#312) for the
-  convention, generator, package, lint, policy and CI; US-29b (a sub-issue of #312) for the
+  convention, generator, package, lint, policy and CI; US-32 (a sub-issue of #312) for the
   `fastapi` stack helper and the golden slice rewrite, with a temporary legacy marker in the
   golden slice between the two.
 - Q: Which GR-DATA rules, at which level? → A: as proposed: 13 MUSTs (GR-DATA-001 to 013), each
@@ -86,7 +86,7 @@ convention; a managed generator writes the erwin Web Portal export package (11 C
   public identifier and `<parent>Id` for a reference; the stack maps `id` to `<table>_uid`; and a
   check fails when two columns of an exposed table map to the same API name (an Identifier
   `vendor_id` next to a reference `vendorId`) – folded into GR-DATA-010 to keep the numbering.
-- Q (coordination): the US-29b issue? → A: #336, a sub-issue of #312; US-30 is #337.
+- Q (coordination): the US-32 issue? → A: #336, a sub-issue of #312; US-30 is #337.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -211,14 +211,14 @@ example with the marker and see a warning, an unchanged `schema.sql` and no pack
 
 ---
 
-### Moved out: the `fastapi` stack and the golden slice (US-29b)
+### Moved out: the `fastapi` stack and the golden slice (US-32)
 
 The split agreed with the coordinating session on 2026-12-08 moves the former user story 5 – the
 `fastapi` stack's domain types in ORM and migrations (`bytea`, #309), the data-layer helper that
 fills audit columns from the principal, the seeded system user, and the golden slice rewritten in
-the convention (resources identified by their public identifier) – to the sub-issue US-29b of
-#312, its own spec and pull request. US-29 is done when both pull requests have merged. Until
-US-29b merges, the golden slice's model carries the legacy marker naming US-29b's issue; the
+the convention (resources identified by their public identifier) – to the sub-issue US-32 (#336) of
+#312, its own spec and pull request. This pull request completes US-29; US-32 follows as its own roadmap item. Until
+US-32 merges, the golden slice's model carries the legacy marker naming US-32's issue (#336); the
 marker is gone before v0.3.0.
 
 ### Edge Cases
@@ -318,7 +318,7 @@ marker is gone before v0.3.0.
   `data`, `docs/tech.md`, `docs/structure.md`, `docs/GLOSSARY.md` and `CHANGELOG.md` (a breaking
   change of the generated DDL) MUST describe the convention and cite the GR-DATA IDs.
 - **FR-017 (golden slice in this pull request)**: The `fastapi` golden slice's model MUST carry the
-  legacy marker naming US-29b's issue, so `golden.py run` and the stack smoke stay green; US-29b
+  legacy marker naming US-32's issue (#336), so `golden.py run` and the stack smoke stay green; US-32
   rewrites it in the convention and removes the marker.
 
 ### Key Entities
@@ -348,7 +348,7 @@ marker is gone before v0.3.0.
 - **SC-005**: The old-format rental-desk example with the legacy marker passes `--check` with
   exactly one warning naming FR-42 and an unchanged `schema.sql`.
 - **SC-006**: The golden slice of stack `fastapi` still passes `golden.py run` (with the legacy
-  marker; its rewrite is US-29b).
+  marker; its rewrite is US-32).
 
 ## Assumptions
 

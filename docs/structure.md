@@ -126,6 +126,8 @@ ai-factory-core/
 │   │   │                    `.factory/schemas/` in products
 │   │   ├── managed/upstreams.schema.json  format of `contracts/upstreams.yaml` (ADR-0049,
 │   │   │                    GR-AUTH-002), `.factory/schemas/` in products
+│   │   ├── managed/data-model.schema.json  format of `docs/generated/data-model/model.json`
+│   │   │                    (FR-42, ADR-0068), `.factory/schemas/` in products
 │   │   └── managed/review.yml product review workflow (review record, review comment;
 │   │                        ADR-0061 rule 6)
 │   ├── fastapi/             stack `fastapi` (ADR-0048, spec 195): stack.yaml (`directory: api`,

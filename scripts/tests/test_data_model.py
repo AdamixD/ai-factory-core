@@ -1,7 +1,8 @@
 """The data model convention and its guardrails (FR-42, ADR-0068): `scripts/data_model.py`.
 
-One test per GR-DATA check, named with the rule ID (CI `MUST coverage`, ADR-0058); each breaks only
-its rule in a minimal model that is otherwise clean.
+One test per GR-DATA check, named with the rule ID (CI `MUST coverage`, ADR-0058); each breaks a
+minimal, otherwise clean model and asserts that the rule reports it (other rules may report the same
+break too), with one case per branch of the check.
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 """
@@ -164,6 +165,11 @@ class GuardrailChecks(unittest.TestCase):
         return mine
 
     def test_gr_data_001_names(self) -> None:
+        self.assertRule("GR-DATA-001", row("item", "| Weight_name | Name | yes | – | – | – | – | A name that is not snake case. | FR-03 |"))
+        reserved = MINI.replace("## item\n**Item**", "## order\n**Order**").replace("| item_key |", "| order_key |").replace(
+            "| item_group | item |", "| item_group | order |")
+        mine = self.assertRule("GR-DATA-001", reserved)
+        self.assertIn("reserved word", "\n".join(map(str, mine)))
         self.assertRule("GR-DATA-001", row("item", "| " + "a" * 60 + "_name | Name | yes | – | – | – | – | A name that is far too long. | FR-03 |"))
         long_table = MINI.replace("item_group", "item_group_with_a_name_long_enough_to_overflow").replace(
             "Item Group", "Item Group With A Name Long Enough To Overflow").replace("ITEM_GROUP", "GROUP")
@@ -173,12 +179,27 @@ class GuardrailChecks(unittest.TestCase):
         self.assertRule("GR-DATA-002", MINI.replace("| item_key | Surrogate Key |", "| thing_key | Surrogate Key |"))
         association = MINI.replace("Kind: transaction · Subject areas: Main", "Kind: association · Subject areas: Main")
         self.assertRule("GR-DATA-002", association)
+        identifying = MINI.replace("| item_group | item | item_group_key | non-identifying |", "| item_group | item | item_group_key | identifying |")
+        mine = self.assertRule("GR-DATA-002", identifying)
+        self.assertIn("must be in the primary key", "\n".join(map(str, mine)))
+        subtype = MINI.replace("Kind: transaction · Subject areas: Main", "Kind: subtype · Subject areas: Main")
+        self.assertIn("exactly one subtype relationship", "\n".join(map(str, self.assertRule("GR-DATA-002", subtype))))
+        in_key = MINI.replace("| item_group_key | Surrogate Key | no | FK |", "| item_group_key | Surrogate Key | no | PK, FK |")
+        self.assertIn("make it identifying", "\n".join(map(str, self.assertRule("GR-DATA-002", in_key))))
 
     def test_gr_data_003_foreign_keys(self) -> None:
         self.assertRule("GR-DATA-003", MINI.replace("| item_group_key | Surrogate Key | no | FK |", "| group_key | Surrogate Key | no | FK |")
                         .replace("| item_group | item | item_group_key |", "| item_group | item | group_key |"))
         self.assertRule("GR-DATA-003", MINI.replace("| 1 : 0..n | restrict |", "| 0..1 : 0..n | restrict |"))
         self.assertRule("GR-DATA-003", MINI.replace("| item_group_key | Surrogate Key | no | FK |", "| item_group_key | Surrogate Key | no | – |"))
+        twice = MINI.replace("| item_group | item | item_group_key | non-identifying | groups | belongs to | 1 : 0..n | restrict |\n",
+                             "| item_group | item | item_group_key | non-identifying | groups | belongs to | 1 : 0..n | restrict |\n"
+                             "| item_group | item | item_group_key | non-identifying | holds | is held by | 1 : 0..n | restrict |\n")
+        text = "\n".join(map(str, self.assertRule("GR-DATA-003", twice)))
+        self.assertIn("is also R/1's", text)
+        self.assertIn("exactly one relationship, not 2", text)
+        set_null = MINI.replace("| 1 : 0..n | restrict |", "| 1 : 0..n | set null |")
+        self.assertIn("'set null'", "\n".join(map(str, self.assertRule("GR-DATA-003", set_null))))
 
     def test_gr_data_004_domains(self) -> None:
         self.assertRule("GR-DATA-004", MINI.replace("| group_name | Name |", "| group_name | Code |"))
@@ -224,12 +245,15 @@ class GuardrailChecks(unittest.TestCase):
 
     def test_gr_data_009_definitions(self) -> None:
         self.assertRule("GR-DATA-009", MINI.replace("Stage of the item in its lifecycle. |", "Stage — of the item. |"))
+        self.assertRule("GR-DATA-009", MINI.replace("Name of the group shown in lists.", "Name of the \u201cgroup\u201d shown in lists."))
         self.assertRule("GR-DATA-009", MINI.replace("A thing the product stores, created by a user and moved through its lifecycle.", "A thing."))
         self.assertRule("GR-DATA-009", MINI.replace("| groups | belongs to |", "| groups | – |"))
         self.assertRule("GR-DATA-009", MINI.replace("Name of the group shown in lists.", "TODO describe the group"))
 
     def test_gr_data_010_public_identifier(self) -> None:
         self.assertRule("GR-DATA-010", MINI.replace(" · Exposed: yes", ""))
+        two = row("item_group", "| other_uid | Public Identifier | no | AK3 | – | – | – | A second public identifier of the group. | FR-03 |")
+        self.assertIn("exactly one public identifier", "\n".join(map(str, self.assertRule("GR-DATA-010", two))))
         self.assertRule("GR-DATA-010", MINI.replace("Kind: transaction · Subject areas: Main", "Kind: transaction · Subject areas: Main · Exposed: yes"))
         self.assertRule("GR-DATA-010", MINI.replace("| item_group_uid | Public Identifier | no | AK2 |", "| item_group_uid | Public Identifier | yes | AK2 |"))
 

@@ -324,7 +324,12 @@ Run from a core checkout at a release tag against a product clone (steps:
   commit), `.factory/speckit.lock.json`, the generated outputs of `build()` (section above)
   and the `AGENTS.md` block (the text of `stacks/common/agents-block.md` between
   `<!-- AI-FACTORY:BEGIN -->` and `<!-- AI-FACTORY:END -->`, appended when absent; text outside
-  is never changed). Never a `template/`, `glue/` or `sections/` file, the constitution,
+  is never changed). Then it runs the product's own `scripts/data_model_package.py` and
+  regenerates the data model package `docs/generated/data-model/` (`generator/factory/data_model.py`,
+  ADR-0068 point 6); a model the script rejects (a GR-DATA ERROR, or the previous format without
+  the legacy marker) is reported as a conflict, so the sync fails until the product repairs its
+  model or adds the marker in a documentation-only pull request; `docs/generated/schema.sql` is
+  never regenerated. Never a `template/`, `glue/` or `sections/` file, the constitution,
   `.specify/templates/overrides/` or `.factory/local/` (ADR-0013). Spec Kit is installed at
   core's pin with init's extensions, presets and bundles into a temporary directory and
   replaces the product's Spec Kit paths (`.specify/**` except the constitution and the
@@ -386,7 +391,8 @@ Run from a core checkout at a release tag against a product clone (steps:
   decides that a pull request into `develop` is an exempt sync pull request: head
   `sync/<N>-core-vX.Y.Z`, a lock at the head naming `vX.Y.Z`, and every changed path a key of
   the manifest at the head, a key of the merge-base manifest that the head deletes, the
-  manifest, the lock or a Spec Kit path that `--check` compares (not a path with a `.cache`
+  manifest, the lock, a path under `docs/generated/data-model/` (the package sync regenerates and
+  CI `Data model` compares, ADR-0068; `docs/generated/schema.sql` is not one) or a Spec Kit path that `--check` compares (not a path with a `.cache`
   component, not `.specify/init-options.json` or `.specify/feature.json`, not a file the pin's
   `owned_files_excluded_from_drift` lists); the lock's tag is not older than the merge base
   lock's; `AGENTS.md` keeps its text outside the block as at the merge base. A lock or pin that
