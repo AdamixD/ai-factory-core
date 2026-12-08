@@ -205,10 +205,12 @@ CR_DOMAIN = [
 ]
 
 def formula_data_model(archived: bool = False) -> str:
-    """The logical model of formula-maker at P3 (af-derive-model format); `archived` adds the
-    status `archived` that the domain model's lifecycle lacks (af-code-review defect D4)."""
-    statuses = "draft, approved, archived" if archived else "draft, approved"
-    extra = ("| archived_at | timestamp | yes | – | – | – | When the formula was archived. | – |\n" if archived else "")
+    """The logical model of formula-maker at P3 in the data model convention (af-derive-model format,
+    core ADR-0068); `archived` adds the status `archived` that the domain model's lifecycle lacks
+    (af-code-review defect D4)."""
+    archived_value = "| archived | Archived |\n" if archived else ""
+    extra = ("| archived_ts | Timestamp | yes | – | – | – | – | When the formula was archived; null while it is not. | FR-05 |\n"
+             if archived else "")
     meaning = {term: glossary_meaning(FORMULA_GLOSSARY, term) for term in ("formula", "phase", "raw material")}
     return f"""\
 # Data model – formula-maker
@@ -226,57 +228,82 @@ erDiagram
 
 ## Relationships
 
-| Parent | Child | Foreign key | Phrase (parent → child) | Phrase (child → parent) | Cardinality (parents per child : children per parent) | On delete |
-|---|---|---|---|---|---|---|
-| formula | phase | formula_id | has | belongs to | 1 : 1..n | cascade |
-| phase | formula_line | phase_id | contains | is part of | 1 : 1..n | cascade |
-| raw_material | formula_line | raw_material_id | is used in | uses | 1 : 0..n | restrict |
+| Parent | Child | Foreign key | Type | Phrase (parent → child) | Phrase (child → parent) | Cardinality (parents per child : children per parent) | On delete |
+|---|---|---|---|---|---|---|---|
+| formula | phase | formula_key | identifying | has | belongs to | 1 : 1..n | cascade |
+| phase | formula_line | formula_key, phase_seq_num | identifying | contains | is part of | 1 : 1..n | cascade |
+| raw_material | formula_line | raw_material_key | identifying | is used in | uses | 1 : 0..n | restrict |
+
+## app_user
+**App User** – A person who signs in to formula-maker through the identity provider; every row records who created and changed it.
+Concept: user · System of record: identity provider
+Kind: master · Subject areas: Users
+
+| Column | Domain | Null | Key | Validation rule | Constraint | Class | Definition | Origin |
+|---|---|---|---|---|---|---|---|---|
+| app_user_key | Surrogate Key | no | PK | – | – | – | Surrogate key of the user. | – |
+| subject_id | Identifier | no | AK1 | – | length 1..100 | personal | Subject of the user in the identity provider's tokens. | GLOSSARY technologist |
+| user_name | Name | no | – | – | length 1..200 | personal | Name of the user shown in the history of a formula. | GLOSSARY technologist |
 
 ## formula
 **Formula** – {meaning["formula"]}
 Concept: formula · System of record: formula-maker
+Kind: transaction · Subject areas: Formulas · Exposed: yes
 
-| Column | Type | Null | Key | Constraint | Class | Meaning | Origin |
-|---|---|---|---|---|---|---|---|
-| id | uuid | no | PK | – | – | Identifier of the formula. | – |
-| name | text | no | – | length 1..120 | – | Name of the formula shown in the editor. | FR-02; `web/src/domain/formula.ts` |
-| status | enum({statuses}) | no | – | rule: an approved formula is read-only (BR-03) | – | Stage of the formula in its lifecycle. | FR-05; GLOSSARY approval |
-{extra}| version | integer | no | – | >= 1 | – | Number of the formula's version, 1 for the first. | FR-06; BR-04 |
-| created_at | timestamp | no | – | – | – | When the formula was created. | – |
+| Column | Domain | Null | Key | Validation rule | Constraint | Class | Definition | Origin |
+|---|---|---|---|---|---|---|---|---|
+| formula_key | Surrogate Key | no | PK | – | – | – | Surrogate key of the formula. | – |
+| formula_uid | Public Identifier | no | AK1 | – | – | – | Identifier of the formula in the API. | – |
+| formula_name | Name | no | – | – | length 1..120 | – | Name of the formula shown in the editor. | FR-02; `web/src/domain/formula.ts` |
+| formula_status_code | Code | no | – | Formula Status | rule: an approved formula is read-only (BR-03) | – | Stage of the formula in its lifecycle. | FR-05; GLOSSARY approval |
+{extra}| version_seq_num | Sequence Number | no | – | – | >= 1 | – | Number of the formula's version, 1 for the first. | FR-06; BR-04 |
 
 ## phase
 **Phase** – {meaning["phase"]}
 Concept: phase · System of record: formula-maker
+Kind: transaction · Subject areas: Formulas
 
-| Column | Type | Null | Key | Constraint | Class | Meaning | Origin |
-|---|---|---|---|---|---|---|---|
-| id | uuid | no | PK | – | – | Identifier of the phase. | – |
-| formula_id | uuid | no | FK → formula.id | – | – | The formula the phase belongs to. | FR-02 |
-| name | text | no | – | length 1..60 | – | Name of the phase, such as the water phase. | FR-02; GLOSSARY phase |
-| position | integer | no | – | >= 1 | – | Place of the phase in the formula, from 1. | FR-02; prototype-v1 decisions |
+| Column | Domain | Null | Key | Validation rule | Constraint | Class | Definition | Origin |
+|---|---|---|---|---|---|---|---|---|
+| formula_key | Surrogate Key | no | PK, FK | – | – | – | The formula the phase belongs to. Part of the primary key. | FR-02 |
+| phase_seq_num | Sequence Number | no | PK | – | >= 1 | – | Place of the phase in the formula, from 1. | FR-02; prototype-v1 decisions |
+| phase_name | Name | no | – | – | length 1..60 | – | Name of the phase, such as the water phase. | FR-02; GLOSSARY phase |
 
 ## formula_line
-**Formula Line** – One raw material in a phase with its share.
+**Formula Line** – One raw material in a phase of a formula, with its share of the formula.
 Concept: relationship phase contains raw material · System of record: formula-maker
+Kind: association · Subject areas: Formulas
 
-| Column | Type | Null | Key | Constraint | Class | Meaning | Origin |
-|---|---|---|---|---|---|---|---|
-| id | uuid | no | PK | – | – | Identifier of the formula line. | – |
-| phase_id | uuid | no | FK → phase.id | – | – | The phase the line is part of. | FR-02 |
-| raw_material_id | uuid | no | FK → raw_material.id | – | – | The raw material the line uses. | FR-02 |
-| share | decimal(6,3) | no | – | range 0.001..100, rule: the shares of a formula sum to 100.000 % (BR-01), rule: at most the raw material's maximum concentration (BR-02) | – | Share of the raw material in the formula, in % w/w with three decimal places. | FR-03; FR-04; GLOSSARY share |
+| Column | Domain | Null | Key | Validation rule | Constraint | Class | Definition | Origin |
+|---|---|---|---|---|---|---|---|---|
+| formula_key | Surrogate Key | no | PK, FK | – | – | – | The formula of the phase the line is part of. | FR-02 |
+| phase_seq_num | Sequence Number | no | PK, FK | – | – | – | The phase the line is part of. | FR-02 |
+| raw_material_key | Surrogate Key | no | PK, FK | – | – | – | The raw material the line uses. | FR-02 |
+| share_pct | Percent | no | – | – | range 0.001..100, rule: the shares of a formula sum to 100.000 % (BR-01), rule: at most the raw material's maximum concentration (BR-02) | – | Share of the raw material in the formula, in % w/w with three decimal places. | FR-03; FR-04; GLOSSARY share |
 
 ## raw_material
 **Raw Material** – {meaning["raw material"]}
 Concept: raw material · System of record: formula-maker (catalogue from SRC-03@v1)
+Kind: master · Subject areas: Catalogue · Exposed: yes
 
-| Column | Type | Null | Key | Constraint | Class | Meaning | Origin |
-|---|---|---|---|---|---|---|---|
-| id | uuid | no | PK | – | – | Identifier of the raw material. | – |
-| inci_name | text | no | – | length 1..200 | – | INCI name of the substance. | FR-01; SRC-03@v1 |
-| function | text | no | – | length 1..60 | – | Function of the raw material in a formula, such as an emulsifier. | FR-01; SRC-03@v1 |
-| max_concentration | decimal(6,3) | no | – | range 0.001..100 | – | Highest share the raw material may have in a formula, in % w/w. | FR-04; SRC-03@v1 |
-"""
+| Column | Domain | Null | Key | Validation rule | Constraint | Class | Definition | Origin |
+|---|---|---|---|---|---|---|---|---|
+| raw_material_key | Surrogate Key | no | PK | – | – | – | Surrogate key of the raw material. | – |
+| raw_material_uid | Public Identifier | no | AK2 | – | – | – | Identifier of the raw material in the API. | – |
+| inci_name | Name | no | AK1 | – | length 1..200 | – | INCI name of the substance. | FR-01; SRC-03@v1 |
+| function_name | Name | no | – | – | length 1..60 | – | Function of the raw material in a formula, such as an emulsifier. | FR-01; SRC-03@v1 |
+| max_concentration_pct | Percent | no | – | – | range 0.001..100 | – | Highest share the raw material may have in a formula, in % w/w. | FR-04; SRC-03@v1 |
+
+## Validation rules
+
+### Formula Status
+List – Stage of a formula in its lifecycle.
+
+| Value | Display name |
+|---|---|
+| draft | Draft |
+| approved | Approved |
+{archived_value}"""
 
 
 FORMULA_CONTRACT = """\
@@ -837,6 +864,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.state == "p4":  # P3 done: the logical model, its DDL and contract 0.1.0 (af-derive-model), roadmap at P4
         (docs / "data-model.md").write_text(formula_data_model(), encoding="utf-8")
         run(sys.executable, "scripts/data_model_ddl.py", cwd=target)
+        run(sys.executable, "scripts/data_model_package.py", cwd=target)
         (target / "contracts").mkdir(exist_ok=True)
         (target / "contracts/openapi.yaml").write_text(FORMULA_CONTRACT, encoding="utf-8")
         (docs / "roadmap.md").write_text(formula_roadmap("p4"), encoding="utf-8")

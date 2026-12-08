@@ -67,7 +67,7 @@ header and byte-format tests against the reference export).
 
 - [x] T028 [P] `skills/af-derive-model/SKILL.md` (steps, handoff checklist, GR-DATA citations, the package) and `skills/af-derive-model/evals/evals.json` expectations for the convention
 - [x] T029 [P] `docs/tech.md`, `docs/structure.md`, `docs/GLOSSARY.md` (domain, validation rule, table kind, public identifier, model package), `stacks/common/template/docs/{tech,structure}.md`, `stacks/common/template/AGENTS.md`
-- [ ] T030 `docs/roadmap.md`: US-29 `in-progress` with the split, the US-29b row (after the issue exists); review axis `data` after the coordinator's yes (`skills/af-code-review/references/axis-data.md`)
+- [x] T030 `docs/roadmap.md`: US-29 `in-progress` with the split, the US-29b row (after the issue exists); review axis `data` after the coordinator's yes (`skills/af-code-review/references/axis-data.md`)
 - [ ] T031 Check SC-003: `factory init` a product, put the rental-desk example in it, and pass both `--check` commands without a `data-model:` block; prepare the squash title `feat!: #312 …` with a `BREAKING CHANGE:` footer naming the new DDL (research R8); run AGENTS.md "Checks" that apply (unit tests, generator tests, sync `--check`, MUST coverage, doc IDs, sources, spec artefacts, commits), the react and fastapi template smokes with `golden.py run`; remove scratch output
 
 ## Dependencies
