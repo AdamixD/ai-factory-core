@@ -108,3 +108,4 @@ move to product repositories.
 | [ADR-0067](ADR-0067-core-ships-a-gitleaks-allowlist-limited-to-the-file-digests-of-the-sync-manifest.md) | Core ships a gitleaks allowlist limited to the file digests of the sync manifest | accepted |
 | [ADR-0068](ADR-0068-one-erwin-compatible-data-model-convention-and-a-generated-model-package-checked-by-data-model-guardrails.md) | One erwin-compatible data model convention and a generated model package, checked by data-model guardrails | accepted |
 | [ADR-0069](ADR-0069-the-router-names-pending-decisions-without-a-gate-and-new-ids-come-from-open-pull-requests-too.md) | The router names pending decisions without a gate, and new IDs come from open pull requests too | proposed |
+| [ADR-0071](ADR-0071-scope-creep-graded-by-kind-resolved-base-merges-reviewed-and-technical-rounds-outside-the-round-limit.md) | Scope creep graded by kind, resolved base merges reviewed, and technical rounds outside the round limit | proposed |

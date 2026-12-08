@@ -562,6 +562,24 @@ class FeatureSteps(Base):
         state = self.assertStep("review", ["af-code-review"])
         self.assertFalse(state["feature"]["review"]["covers_head"])
 
+    def test_merge_with_an_edit_after_review_needs_a_new_round(self) -> None:
+        self.review()
+        self.git("switch", "-q", "develop")
+        self.write("docs/b.md", "from develop\n")
+        self.commit("docs: #5 other")
+        self.git("switch", "-q", "feat/4-edit-formulas")
+        self.git("merge", "-q", "--no-edit", "develop")
+        self.assertTrue(self.state()["feature"]["review"]["covers_head"])  # a clean merge keeps the round (ADR-0071)
+        self.git("switch", "-q", "develop")
+        self.write("docs/c.md", "more\n")
+        self.commit("docs: #5 more")
+        self.git("switch", "-q", "feat/4-edit-formulas")
+        self.git("merge", "-q", "--no-commit", "develop")
+        self.write("src/a.py", "edited in the merge\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "--no-edit")
+        self.assertFalse(self.state()["feature"]["review"]["covers_head"])
+
     def test_pr_offline(self) -> None:
         self.review()
         state = self.assertStep("pr", ["af-pr"])

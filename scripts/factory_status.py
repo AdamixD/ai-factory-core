@@ -288,7 +288,8 @@ def read_review(path: Path, base: str) -> dict:
         return {"blocking": [], "covers_head": False, "round": None}
     covers = (git_ok("rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}")
               and git_ok("merge-base", "--is-ancestor", sha, "HEAD")
-              and not review_rules.commits_after(sha, "HEAD", base, path.as_posix()))
+              and not review_rules.commits_after(sha, "HEAD", base, path.as_posix())
+              and not review_rules.resolved_merges(sha, "HEAD", base))
     return {"blocking": review_rules.open_blocking(body), "covers_head": bool(covers), "round": number}
 
 

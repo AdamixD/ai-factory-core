@@ -807,22 +807,27 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   the record, no open P0/P1 before the last round, no open P0, P1 or P2 and no
   `fixed in` in the last round, a blocked last round only with every P0 overridden
   and every P1 overridden or `bug:`, `bug:` only on a P1 with an issue and words,
-  `Scope: narrow` after round 3, `Escalated:` on round 4 and after round 5, no P2
-  other than deferred and no P3 other than deferred or open after round 3
-  (ADR-0056), the axes the changed files' classes require, and only merges, base
-  commits and record commits after the last round's SHA. Every `GR-<DOM>-NNN` in a
+  `Scope: narrow` after review round 3, `Escalated:` on review round 4 and after
+  review round 5, no P2 other than deferred and no P3 other than deferred or open in
+  a narrow round (ADR-0056), technical rounds (`Kind: technical – <ci|base merge>:
+  …`: narrow, after a round that is not blocked, not counted as review rounds, the
+  third and later with their own `Escalated:`, a `base merge` round without commits
+  of the branch; ADR-0071), the axes the changed files' classes require, and only
+  merges, base commits and record commits after the last round's SHA, each merge
+  git's own merge of its two parents (`git merge-tree --write-tree`; a resolved
+  conflict or an edit needs a round, ADR-0071). Every `GR-<DOM>-NNN` in a
   `Cites` cell of any round, or of the description's findings table on the lean path,
   must be a rule at the head: a `### GR-…` heading of `policies/*/POLICY.md` in core,
   of `.factory/policies.md` in a product (ADR-0058). A pull request without a
   new spec directory needs the description's `Review:` line (environment variable
-  `PR_BODY`), its SHA followed only by merges and base commits, with the same
+  `PR_BODY`), its SHA followed only by clean merges and base commits, with the same
   `Scope: narrow` and `Escalated:` rules by round number. Like `Spec
   artefacts`, it skips `main` targets and an exempt sync pull request (ADR-0064), not other `sync/`
   heads (ADR-0042); `Review summary` then writes one line instead of the table. It proves that a review was
   recorded consistently, not its quality (ADR-0010 L4).
 - **CI `Review summary`** (same workflow, `scripts/ci/review_summary.py`): one
   comment marked `<!-- af-review -->`, created or edited in place, rendered
-  deterministically from the record: verdict, scope and findings per axis, mode and
+  deterministically from the record: verdict, kind (technical, ADR-0071), scope and findings per axis, mode and
   declared model, open, deferred, overridden and moved-to-a-Bug findings, the gate
   result, earlier rounds folded, a link to `review.md` at the head SHA; "AI review
   (advisory)", never "approved". Only this job has `pull-requests: write`; it skips

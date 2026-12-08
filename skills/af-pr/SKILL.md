@@ -20,8 +20,9 @@ yes and never merges: merging is a separate approval through `af-merge`.
    `develop` first (core ADR-0006, core ADR-0065):
    - `branch.target` `develop`: the hotfix branch never takes `develop`. Create
      `git switch -c fix/<N>-<slug> hotfix/<N>-<slug> && git merge origin/develop`
-     (resolve conflicts in that merge commit; it needs no new review round) and
-     run this skill on `fix/<N>-<slug>`: base `develop`, `Closes #<N>`.
+     (a clean merge needs no new review round; resolved conflicts need a
+     technical `base merge` round of `af-code-review`, core ADR-0071) and run this
+     skill on `fix/<N>-<slug>`: base `develop`, `Closes #<N>`.
    - `branch.target` `main` (a pull request into `develop` for issue N is merged):
      the pull request from `hotfix/<N>-<slug>` into `main`, `Refs #<N>` and the
      merged `develop` pull request named; `af-merge` merges it with `--hotfix`.
@@ -52,8 +53,9 @@ yes and never merges: merging is a separate approval through `af-merge`.
      reads it (core ADR-0041).
 5. **Review gate.** Full path: run `python3 scripts/factory_status.py --json
    --offline` and read `feature.review`: `covers_head` is the rule of CI `Review
-   record` (merges, commits of the base and commits that change only `review.md`
-   keep a round valid). When it is `false` or `feature.review` is `null`, run
+   record` (clean merges, commits of the base and commits that change only
+   `review.md` keep a round valid; a merge with resolved conflicts or an edit does
+   not, core ADR-0071). When it is `false` or `feature.review` is `null`, run
    `af-code-review` first. Lean path: run `af-code-review` with the draft description of step 4
    as its input, unless it already reviewed this HEAD and this draft in this
    session. Then:
@@ -115,7 +117,9 @@ yes and never merges: merging is a separate approval through `af-merge`.
 
 - Never push to `develop` or `main`, never force push, never open a pull request
   without the yes of step 7.
-- A commit after the review (other than `review.md` or a merge of the base)
-  needs a new round; CI `Review record` fails otherwise.
+- A commit after the review (other than `review.md` or a clean merge of the
+  base) needs a new round; CI `Review record` fails otherwise. A merge of the base
+  with resolved conflicts needs a technical `base merge` round, and a CI fix after
+  a passing round a technical `ci` round (core ADR-0071).
 - The title becomes the squash subject: it must pass `check_commits.py` exactly
   as shown.
