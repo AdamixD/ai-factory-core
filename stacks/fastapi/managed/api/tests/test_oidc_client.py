@@ -316,3 +316,11 @@ def test_a_public_key_is_refused() -> None:
     public = json.dumps(RSAKey.generate_key(2048).as_dict(private=False))
     with pytest.raises(OidcConfigError, match="public key"):
         identity(settings(client_key=public))
+
+
+def test_the_dev_key_script_prints_a_usable_identity() -> None:
+    from scripts.dev_token import new_client_key
+
+    lines = dict(line.split("=", 1) for line in new_client_key().splitlines())
+    found = identity(settings(client_key=lines["OIDC_CLIENT_KEY"], client_key_id=lines["OIDC_CLIENT_KEY_ID"]))
+    assert found.key_id == lines["OIDC_CLIENT_KEY_ID"]
