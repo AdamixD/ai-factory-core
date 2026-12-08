@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Review summary: the review comment of a pull request (ADR-0041, ADR-0056, spec 091, spec 170).
+"""Review summary: the review comment of a pull request (ADR-0041, ADR-0056, ADR-0071, spec 091, spec 170).
 
 Renders the review of a pull request – the record specs/<feature>/review.md on the full path,
 the review line of the description (environment variable PR_BODY) on the lean path – into one
-comment marked `<!-- af-review -->`: the last round with its scope (`Scope: narrow` after round 3),
+comment marked `<!-- af-review -->`: the last round with its kind (`Kind: technical – …`, ADR-0071)
+and scope (`Scope: narrow` after round 3),
 its findings, the findings settled in earlier rounds and the findings moved to a Bug
 (`bug: #<issue>: …`). The same inputs give the same text. With --post the
 comment is created, or edited in place when the pull request already has one (`gh api`).
@@ -75,6 +76,12 @@ def scope_of(line: str | None) -> str:
     return f" · scope **{scope}**" if scope else ""
 
 
+def kind_of(line: str | None) -> str:
+    """` · technical (ci)` or ` · technical (base merge)` for a technical round (ADR-0071), else nothing."""
+    match = record.KIND.match(line or "")
+    return f" · technical ({match.group(1)})" if match else ""
+
+
 def bugs_of(findings: list[record.Finding]) -> list[str]:
     """`#<issue> (<ID>)` of each P1 moved to a Bug (ADR-0056), in table order."""
     found = []
@@ -102,7 +109,8 @@ def render_full(path: str, text: str, gate: str, link: str) -> str:
     mode, _, model = reviewers.partition(",")
     axis_col = header.index("axis") if "axis" in header else None
     out = [MARKER, TITLE, "", gate_line(gate), "",
-           f"Record: [`{path}`]({link}) · round {last.number} at `{last.sha}`{scope_of(last.lines.get('Scope'))}"
+           f"Record: [`{path}`]({link}) · round {last.number} at `{last.sha}`{kind_of(last.lines.get('Kind'))}"
+           f"{scope_of(last.lines.get('Scope'))}"
            f" · verdict **{verdict}**", ""]
     if last.lines.get("Escalated"):
         out += [f"> {last.lines['Escalated']}", ""]
@@ -134,7 +142,7 @@ def render_full(path: str, text: str, gate: str, link: str) -> str:
         for r, (h, rows) in zip(rounds[:-1], tables):
             earlier = as_findings(h, rows) if h else []
             v = r.lines.get("Verdict", "Verdict: –").removeprefix("Verdict:").strip()
-            out.append(f"- Round {r.number} at `{r.sha}`: {v} ({severities(earlier)})")
+            out.append(f"- Round {r.number} at `{r.sha}`{kind_of(r.lines.get('Kind'))}: {v} ({severities(earlier)})")
         out += ["", "</details>", ""]
     out += [FOOTER, ""]
     return "\n".join(out)

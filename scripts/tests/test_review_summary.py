@@ -124,6 +124,19 @@ class ReviewSummary(Repo):
         self.assertIn("bug: #31: naprawimy osobno", out)
         self.assertIn("Moved to bugs: #31 (R1-1)", out)
 
+    def test_technical_round_shows_its_kind(self) -> None:
+        shas = []
+        self.write("specs/002-x/spec.md", "spec\n")
+        for n in range(1, 3):
+            self.write("scripts/x.py", f"print({n})\n")
+            shas.append(self.commit(f"fix: #2 round {n}"))
+        text = round_text(1, shas[0]) + round_text(2, shas[1], extra="Kind: technical – ci: the lint fix\n\nScope: narrow\n\n")
+        self.write("specs/002-x/review.md", "# Review record: 002-x\n\n" + text)
+        self.commit("chore: #2 record review round 2")
+        out = self.summary()
+        self.assertIn(f"round 2 at `{shas[1]}` · technical (ci) · scope **narrow** · verdict **pass**", out)
+        self.assertIn(f"- Round 1 at `{shas[0]}`: pass", out)
+
     def test_post_creates_then_edits_its_own_comment(self) -> None:
         self.full()
         holder = tempfile.TemporaryDirectory()

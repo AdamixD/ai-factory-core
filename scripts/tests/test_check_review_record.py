@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -62,10 +63,12 @@ class Repo(unittest.TestCase):
         self.git("commit", "-q", "-m", message)
         return self.git("rev-parse", "--short", "HEAD")
 
-    def run_check(self, *extra: str, body: str | None = None) -> subprocess.CompletedProcess[str]:
+    def run_check(self, *extra: str, body: str | None = None, path: Path | None = None) -> subprocess.CompletedProcess[str]:
         env = {k: v for k, v in os.environ.items() if k != "PR_BODY"}
         if body is not None:
             env["PR_BODY"] = body
+        if path is not None:
+            env["PATH"] = f"{path}{os.pathsep}{env['PATH']}"
         return subprocess.run([sys.executable, str(CHECK), "--base", "develop", *extra], cwd=self.root,
                               capture_output=True, text=True, env=env)
 
@@ -74,8 +77,8 @@ class Repo(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result.stdout
 
-    def assertFails(self, text: str, body: str | None = None) -> str:
-        result = self.run_check(body=body)
+    def assertFails(self, text: str, body: str | None = None, path: Path | None = None) -> str:
+        result = self.run_check(body=body, path=path)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn(text, result.stderr)
         return result.stderr
@@ -692,6 +695,158 @@ class OpenBlocking(unittest.TestCase):
         self.assertTrue(match("docs/data-model.md").match("docs/data-model.md"))
         self.assertFalse(match("design/*").match("design/a/b.md"))
         self.assertTrue(match("**/e2e/*.ts").match("e2e/a.ts"))
+
+
+class ResolvedMerges(RecordRepo):
+    """ADR-0071: a merge of the base after the last round needs a round only when it is not git's own merge."""
+
+    def reviewed_then_develop_moves(self, develop_text: str) -> str:
+        sha = self.feature()
+        self.record(round_text(1, sha))
+        self.git("switch", "-q", "develop")
+        self.write("scripts/x.py", develop_text)
+        self.commit("chore: #3 develop changes x.py")
+        self.git("switch", "-q", "feat/2-x")
+        return sha
+
+    def test_clean_merge_passes(self) -> None:
+        self.reviewed_then_develop_moves("print(1)\n")  # the same content: no conflict
+        self.git("merge", "-q", "--no-edit", "develop")
+        self.assertPasses()
+
+    def test_merge_with_a_resolved_conflict_fails(self) -> None:
+        self.reviewed_then_develop_moves("print(3)\n")
+        subprocess.run(["git", "merge", "-q", "--no-edit", "develop"], cwd=self.root, env=ENV, capture_output=True)
+        self.write("scripts/x.py", "print(1)\nprint(3)\n")
+        merge = self.commit("Merge develop into feat/2-x")
+        self.assertFails(f"merge {merge} after the reviewed")
+        self.assertIn("resolves conflicts", self.run_check().stderr)
+
+    def test_clean_merge_with_an_edit_fails(self) -> None:
+        self.reviewed_then_develop_moves("print(1)\n")
+        self.git("merge", "-q", "--no-commit", "develop")
+        self.write("docs/a.md", "edited in the merge\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "--no-edit")
+        self.assertFails("changes content beyond git's own merge")
+
+    def test_octopus_merge_fails(self) -> None:
+        self.reviewed_then_develop_moves("print(1)\n")
+        tip = self.git("rev-parse", "develop")
+        self.git("switch", "-q", "-c", "other", "develop~1")
+        self.write("docs/c.md", "other\n")
+        self.commit("docs: #4 other")
+        self.git("switch", "-q", "develop")
+        self.git("merge", "-q", "--no-edit", "other")  # both heads end up on the base
+        self.git("switch", "-q", "feat/2-x")
+        self.git("merge", "-q", "--no-edit", tip, "other")
+        self.assertFails("merges 3 parents")
+
+    def test_a_merge_that_cannot_be_re_merged_fails(self) -> None:
+        self.reviewed_then_develop_moves("print(1)\n")
+        self.git("merge", "-q", "--no-edit", "develop")
+        fake_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(fake_dir.cleanup)
+        fake = Path(fake_dir.name)
+        real = shutil.which("git")
+        (fake / "git").write_text(f'#!/bin/sh\n[ "$1" = merge-tree ] && exit 128\nexec "{real}" "$@"\n', encoding="utf-8")
+        (fake / "git").chmod(0o755)
+        self.assertFails("cannot be re-merged to verify it", path=fake)
+
+    def test_a_base_merge_round_after_the_resolution_passes(self) -> None:
+        sha = self.reviewed_then_develop_moves("print(3)\n")
+        subprocess.run(["git", "merge", "-q", "--no-edit", "develop"], cwd=self.root, env=ENV, capture_output=True)
+        self.write("scripts/x.py", "print(1)\nprint(3)\n")
+        merge = self.commit("Merge develop into feat/2-x")
+        self.record(round_text(1, sha) + round_text(2, merge, extra="Kind: technical – base merge: conflict in x.py\n\nScope: narrow\n\n"))
+        self.assertPasses()
+
+
+class TechnicalRounds(RecordRepo):
+    """ADR-0071: technical rounds are narrow, follow a round that did not block and stay outside the limit."""
+
+    KIND = "Kind: technical – ci: the lint fix\n\nScope: narrow\n\n"
+
+    def review(self, kinds: dict[int, str], *, count: int, last: str = "No findings.\n",
+               verdicts: dict[int, str] | None = None, escalated: tuple[int, ...] = ()) -> None:
+        """`count` rounds on `count` commits; `kinds` gives the extra lines of the technical rounds."""
+        shas = [self.feature()]
+        for n in range(2, count + 1):
+            self.write("scripts/x.py", f"print({n})\n")
+            shas.append(self.commit(f"fix: #2 round {n}"))
+        text = ""
+        for n, sha in enumerate(shas, start=1):
+            extra = ("Escalated: zgoda na kolejną rundę techniczną\n\n" if n in escalated else "") + kinds.get(n, "")
+            findings = last if n == count else "No findings.\n"
+            text += round_text(n, sha, findings, verdict=(verdicts or {}).get(n), extra=extra)
+        self.record(text)
+
+    def test_technical_round_4_needs_no_escalation(self) -> None:
+        self.review({4: self.KIND}, count=4)
+        self.assertPasses()
+
+    def test_two_technical_rounds_pass_and_a_third_needs_escalation(self) -> None:
+        kinds = {4: self.KIND, 5: self.KIND, 6: self.KIND}
+        self.review(kinds, count=6)
+        self.assertFails("round 6: technical round 3 needs its own 'Escalated:")
+        self.review(kinds, count=6, escalated=(6,))
+        self.assertPasses()
+
+    def test_technical_round_after_a_blocked_round_fails(self) -> None:
+        self.review({2: self.KIND}, count=2, verdicts={1: "blocked"})
+        self.assertFails("round 2: a technical round cannot follow a blocked round")
+
+    def test_technical_round_1_fails(self) -> None:
+        self.review({1: self.KIND}, count=1)
+        self.assertFails("round 1: a technical round cannot be round 1")
+
+    def test_technical_round_needs_scope_narrow(self) -> None:
+        self.review({2: "Kind: technical – ci: the lint fix\n\n"}, count=2)
+        self.assertFails("round 2: a technical round needs 'Scope: narrow'")
+
+    def test_malformed_kind_fails(self) -> None:
+        self.review({2: "Kind: technical – flaky: retry\n\nScope: narrow\n\n"}, count=2)
+        self.assertFails("round 2: 'Kind:' must read 'Kind: technical – <ci|base merge>: <one sentence>'")
+        self.review({2: "Kind: technical – ci:\n\nScope: narrow\n\n"}, count=2)
+        self.assertFails("round 2: 'Kind:' must read 'Kind: technical – <ci|base merge>: <one sentence>'")
+
+    def test_base_merge_round_with_an_own_commit_fails(self) -> None:
+        self.review({2: "Kind: technical – base merge: conflict in x.py\n\nScope: narrow\n\n"}, count=2)
+        self.assertFails("round 2: a base merge round has commit")
+
+    def test_technical_rounds_do_not_count_toward_the_limit(self) -> None:
+        # review rounds 1, 2, technical 3 and 4, review round 5 is the third review round: no escalation, not narrow
+        self.review({3: self.KIND, 4: self.KIND}, count=5)
+        self.assertPasses()
+
+    def test_review_round_after_a_technical_one_is_counted_apart(self) -> None:
+        # rounds 1-3 review, 4 technical, 5 review = the fourth review round: needs Escalated and Scope: narrow
+        self.review({4: self.KIND, 5: "Scope: narrow\n\n"}, count=5)
+        self.assertFails("round 5: review round 4 needs 'Escalated:")
+        self.review({4: self.KIND, 5: "Scope: narrow\n\n"}, count=5, escalated=(5,))
+        self.assertPasses()
+
+    def test_technical_round_p2_must_be_deferred(self) -> None:
+        self.review({2: self.KIND}, count=2, last=TABLE + row("R2-1", "P2", "open"))
+        self.assertFails("round 2: R2-1: a P2 finding in a technical round must be 'deferred: #<issue>'")
+
+
+class LeanResolvedMerge(Repo):
+    """ADR-0071 on the lean path: a resolved merge after the reviewed SHA needs a new review."""
+
+    def test_resolved_merge_after_the_review_line_fails(self) -> None:
+        self.write("docs/a.md", "b\n")
+        sha = self.commit("docs: #2 change")
+        self.git("switch", "-q", "develop")
+        self.write("docs/a.md", "c\n")
+        self.commit("docs: #3 other")
+        self.git("switch", "-q", "feat/2-x")
+        subprocess.run(["git", "merge", "-q", "--no-edit", "develop"], cwd=self.root, env=ENV, capture_output=True)
+        self.write("docs/a.md", "b\nc\n")
+        merge = self.commit("Merge develop into feat/2-x")
+        self.assertFails(f"merge {merge} after the reviewed {sha} resolves conflicts",
+                         body=f"Review: round 1 at {sha}, verdict pass\n")
+        self.assertPasses(body=f"Review: round 2 at {merge}, verdict pass\n")
 
 
 if __name__ == "__main__":
