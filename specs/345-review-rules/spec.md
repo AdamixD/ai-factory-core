@@ -31,7 +31,12 @@ session). R8-1 of #203 Part 3 is already closed by #227.
   the branch's own. Reason (the maintainer): without a limit, a large change presented as a CI
   fix would pass without his knowledge.
 - Q (D4): Where is the decision recorded? → A: a new ADR-0071 (`proposed`) that refines ADR-0041
-  and ADR-0056, and FR-25 updated through `af-requirements`.
+  and ADR-0056, and FR-25 updated through `af-requirements`. (FR-25 was already replaced by FR-30
+  through CR-004; FR-30 is accepted, so the coordinator allocated FR-43 and CR-010: a change
+  request whose new row replaces FR-30, both `proposed`.)
+- Q (D5, at clarify): Do technical rounds exist on the lean path? → A: no – the lean path's
+  `Review:` line counts every round and the escalation of ADR-0056 stays; only the merge rule of
+  D2 is new there (the maintainer: "Techniczne tylko na pełnej").
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -142,9 +147,9 @@ the `af-code-review` eval of a technical round.
   resolution, and that it asks the maintainer before a third technical round; `af-pr` MUST state
   that a resolved base merge needs a round.
 - **FR-009**: The review comment (`review_summary.py`) MUST show a technical round's kind.
-- **FR-010**: ADR-0071 (`proposed`) MUST record D1–D3 and refine ADR-0041 and ADR-0056; FR-25
-  MUST state the merge rule and technical rounds; `review-record.md`, `docs/` and `CHANGELOG.md`
-  MUST describe them.
+- **FR-010**: ADR-0071 (`proposed`) MUST record D1–D3 and D5 and refine ADR-0041 and ADR-0056;
+  CR-010 and FR-43 (`proposed`, replacing FR-30) MUST state the merge rule and technical rounds;
+  `review-record.md` and `docs/tech.md` MUST describe them (`CHANGELOG.md` is written at release).
 
 ### Key Entities
 
@@ -166,7 +171,7 @@ the `af-code-review` eval of a technical round.
 
 ## Assumptions
 
-- On the lean path a technical round is not distinguished: the `Review:` line's round number
+- On the lean path a technical round is not distinguished (D5): the `Review:` line's round number
   counts every round and the escalation rules of ADR-0056 apply unchanged; only the merge rule
   (FR-002) is new there. Lean pull requests change only `docs/`, so long reviews are rare.
 - `git merge-tree --write-tree` (git 2.38 or later) is available in CI and locally; with an older
@@ -186,4 +191,4 @@ the `af-code-review` eval of a technical round.
 | ADR-0056 | accepted | narrow rounds, escalation, P2/P3 after round 3 |
 | ADR-0030 | accepted | axes and the review record |
 | ADR-0019 | accepted | the lean path |
-| FR-25 | `docs/requirements/requirements.md` | the review requirement to update |
+| FR-30 | `docs/requirements/requirements.md` | the review requirement FR-43 replaces (CR-010) |

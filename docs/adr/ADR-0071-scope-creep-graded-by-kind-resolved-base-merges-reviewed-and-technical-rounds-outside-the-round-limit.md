@@ -74,7 +74,7 @@ applies in core and in products.
 - The gate checks the `Kind:` form, the previous round's verdict, the escalation count and a
   `base merge` round's delta. Whether a `ci` delta only fixes CI is the reviewer's judgement.
 - The lean path keeps one `Review:` line and no round history, so its round number counts every
-  round as before; only the merge rule is new there.
+  round as before; only the merge rule is new there (the maintainer at clarify, 2026-12-08).
 
 ### Consequences
 - Good: plan drift no longer blocks; behaviour outside the spec still does.
@@ -96,7 +96,7 @@ applies in core and in products.
   covers `covers_head` after an edited merge.
 - Evals of `af-code-review`: plan drift graded P3 and behaviour outside the spec P1; a CI fix
   after a passing round recorded as a technical round.
-- FR-25 states the merge rule and technical rounds.
+- CR-010 and FR-43 (replacing FR-30) state the grading, the merge rule and technical rounds.
 
 ## Pros and Cons of the Options
 
@@ -122,5 +122,5 @@ applies in core and in products.
 - Bad: resolved merges stay unreviewed; the maintainer keeps escalating rounds caused by CI.
 
 ## More Information
-- Refines ADR-0041 and ADR-0056; supersedes neither. Cites ADR-0010, ADR-0019, ADR-0030, FR-25.
+- Refines ADR-0041 and ADR-0056; supersedes neither. Cites ADR-0010, ADR-0019, ADR-0030, FR-30; CR-010 and FR-43.
 - Issues #345 (this decision), #203 (Part 3), #98 (the evidence).

@@ -25,7 +25,7 @@ get the new rules with their next sync (ADR-0064).
 | Principle | Result |
 |---|---|
 | I. Spec-driven | Pass – this spec, plan and tasks; grilling decisions D1–D4 in the spec |
-| II. `docs/` is the living state | Pass – `docs/tech.md`, FR-25, `review-record.md`, `CHANGELOG.md` in this pull request |
+| II. `docs/` is the living state | Pass – `docs/tech.md`, CR-010 / FR-43, `review-record.md` in this pull request |
 | VII. Decisions are recorded | Pass – ADR-0071 `proposed`; the maintainer sets its status |
 | VIII. English | Pass; the maintainer's words in `Escalated:` stay verbatim |
 
@@ -53,7 +53,7 @@ get the new rules with their next sync (ADR-0064).
    rules of narrow rounds and the last round's open-P2 exception use "narrow", not
    `number > 3`.
 4. **Lean path**: only the resolved-merge rule is new; the `Review:` line's round number keeps
-   its meaning (pending clarify D5 – see the spec's Assumptions).
+   its meaning (clarify D5).
 5. **Summary** (`review_summary.py`): the round line shows ` · technical (<kind>)` for a
    technical round, beside the scope.
 6. **Skills**: `af-code-review` – when a round is technical, how to review a resolution
@@ -62,8 +62,12 @@ get the new rules with their next sync (ADR-0064).
    the line, its place (after `Escalated:`, before `Scope:`) and the rules; `af-pr` – a resolved
    base merge needs a technical round before the pull request (the `fix/<N>-<slug>` hotfix step
    included, which today says the merge needs no round). `factory sync` regenerates the copies.
-7. **ADR-0071** (`proposed`), index row; **FR-25** text through `af-requirements` (the merge
-   rule and technical rounds); `docs/tech.md` review record section; `CHANGELOG.md` Unreleased.
+7. **ADR-0071** (`proposed`), index row; **CR-010** and **FR-43** (`proposed`, replaces FR-30)
+   through `af-requirements`; FR-30 stays `accepted` and its citations stay until the maintainer
+   accepts CR-010 (as CR-004 in #170 / #176); `docs/tech.md` review record section.
+   `CHANGELOG.md` is written by `scripts/release.py` at release, not by hand.
+9. **Router** (`scripts/factory_status.py`): `feature.review.covers_head` is false after a
+   resolved merge, the same rule as the gate.
 8. **Evals** (`skills/af-code-review/evals/`): state `scope-drift` (clean + an unplanned export
    behaviour + an unplanned helper file) with `en-scope-drift`; state `ci-fix` (clean-reviewed +
    a lint-only commit) with `en-technical-round`. New states sit in the `clean` block of
