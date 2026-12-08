@@ -35,3 +35,50 @@ services:
       interval: 2s
       timeout: 5s
       retries: 60
+  # The application's image (core US-26: api/Dockerfile, built from the repository root), only with
+  # the profile `app`, so `up -d --wait db idp` above starts neither. `docker compose -f
+  # api/compose.yaml --profile app up -d --build` runs `migrate` against `db` (`python -m
+  # scripts.migrate`, under an advisory lock), then `app` on ${APP_PORT:-8000} once `migrate` has
+  # completed successfully. The image defaults to ENVIRONMENT=production, which refuses the local
+  # OIDC profile; these services run as development. Inside a container `localhost` is not `idp`:
+  # calling /v1 with a local token needs an issuer the container reaches, so development keeps
+  # `uv run uvicorn`.
+  migrate:
+    profiles: [app]
+    image: ${API_IMAGE:-api:local}
+    build: &api-build
+      context: ..
+      dockerfile: api/Dockerfile
+    env_file: &api-env-file
+      - path: .env
+        required: false
+    environment: &api-environment
+      ENVIRONMENT: development
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-app}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in api/.env (copy api/.env.example)}
+      OIDC_PROFILE: ${OIDC_PROFILE:-local-entra}
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8080/local-entra}
+      OIDC_AUDIENCE: ${OIDC_AUDIENCE:-api://local-api}
+    command: ["python", "-m", "scripts.migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+  app:
+    profiles: [app]
+    image: ${API_IMAGE:-api:local}
+    build: *api-build
+    env_file: *api-env-file
+    environment: *api-environment
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    healthcheck:  # liveness, as `--wait` needs it; the platform's readiness probe calls /ready
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
