@@ -86,8 +86,8 @@ yes and never merges: merging is a separate approval through `af-merge`.
      show in the epic's progress and fall due at the product's next stage move
      (core ADR-0054). Full path: in the last round and in every narrow round –
      every review round after the third and every technical round (its new P2
-     and P3 findings are not fixed in this pull request, core ADR-0056, core
-     ADR-0071) – then commit `review.md` alone
+     and P3 findings are not fixed in this pull request, core ADR-0056,
+     core ADR-0071) – then commit `review.md` alone
      (`chore: #<issue> defer review findings to #<new>`); lean path: in the review
      summary. A P3 may stay `open` (knowingly dropped); a P2 may not. A finding
      the author fixes now needs a delta round (`af-code-review`); after review
