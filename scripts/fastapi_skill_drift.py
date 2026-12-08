@@ -47,7 +47,7 @@ def report(base: str, head: str) -> tuple[str, list[str]] | None:
     if not bumped:
         return None
     parts = [
-        "The template's lock file moved a library whose agent skill `af-fastapi` absorbs (core ADR-0052).",
+        "The template's lock file moved a library whose agent skill `af-fastapi` absorbs.",
         "Review the absorbed parts of `skills/af-fastapi/SKILL.md` against the diff below, update "
         "their version, and rerun the evals of `af-fastapi` in both arms.",
     ]
@@ -94,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     body, bumped = result
     print(body)
     if args.open_issue:
-        title = f"chore: review af-fastapi after the {' and '.join(bumped)} bump (ADR-0052)"
+        title = f"Review af-fastapi after the {' and '.join(bumped)} bump"
         open_issue(title, body)
     return 0
 

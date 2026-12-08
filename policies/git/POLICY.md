@@ -2,7 +2,7 @@
 domain: git
 scope: org
 applies-to: always
-version: 0.1.3
+version: 0.2.0
 ---
 # Policy: git
 
@@ -77,3 +77,14 @@ merge spike/14-claude-target into develop
 docs/23-adr-claude-target with the ADR from spike/14-claude-target
 ```
 Rationale: spike code is written to learn, not to keep.
+
+### GR-GIT-007
+**SHOULD** – An issue's kind is its issue type (Epic, User Story, Bug, Task), never a label such as `bug`, `documentation` or `enhancement`, and its title has no Conventional Commits prefix.
+
+```bash
+# Incorrect
+gh issue create --label bug --title "fix: catalogue loading state breaks UX-STATE-03"
+# Correct
+gh issue create --type Bug --title "Catalogue loading state breaks UX-STATE-03"
+```
+Rationale: the router and CI `Issue type` read the type, not labels; the prefix belongs to the commit and the pull request title. Without issue types on the owner, the issue is created without a type and without a label in its place (core `docs/runbooks/issue-types.md`, "Filing an issue").

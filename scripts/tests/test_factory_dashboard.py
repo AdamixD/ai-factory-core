@@ -108,7 +108,7 @@ No findings.
 
 Verdict: pass
 """
-REVIEW_COMMENT = ("<!-- af-review -->\n### AI review (advisory)\n\nCI `Review record`: **gate passed**\n\n"
+REVIEW_COMMENT = ("<!-- af-review -->\n### AI review: passed with remarks\n\nCI `Review record`: **gate passed**\n\n"
                   "Record: [`specs/007-x/review.md`](u) · round 2 at `abc1234` · verdict **pass with remarks**\n")
 
 

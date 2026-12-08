@@ -57,3 +57,12 @@
   # Correct
   docs/23-adr-claude-target with the ADR from spike/14-claude-target
   ```
+
+- GR-GIT-007 SHOULD: An issue's kind is its issue type (Epic, User Story, Bug, Task), never a label such as `bug`, `documentation` or `enhancement`, and its title has no Conventional Commits prefix.
+
+  ```bash
+  # Incorrect
+  gh issue create --label bug --title "fix: catalogue loading state breaks UX-STATE-03"
+  # Correct
+  gh issue create --type Bug --title "Catalogue loading state breaks UX-STATE-03"
+  ```

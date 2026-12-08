@@ -65,7 +65,9 @@ and any colour or size outside the tokens.
    token the catalogue lacks (a date picker, a combobox, a chart, a brand colour), or a
    catalogue part fails a check, stop that part and draft an issue for ai-factory-core: what
    the screen needs or what fails, the user story or requirement, and the closest block or
-   component. Use the closest part as it is until core adds or fixes it, mark a failing state
+   component; typed Bug for a failing part or Task for a missing one, never a `bug` label,
+   with a plain title (`gh issue create --repo <owner>/ai-factory-core --type Bug`, core
+   `docs/runbooks/issue-types.md`). Use the closest part as it is until core adds or fixes it, mark a failing state
    in the e2e test with `test.fixme` and the link to the core issue in its title or the comment
    above it (lint rejects it without), and tell the user the draft is ready for the
    maintainer. Done when the draft names the need, the requirement and the closest part.

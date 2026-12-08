@@ -24,12 +24,17 @@ class IssueType(unittest.TestCase):
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
-    def gh(self, out: str = "", code: int = 0, err: str = "", sleep: float = 0) -> None:
-        """A fake `gh` that records its arguments and answers with `out`."""
+    def gh(self, out: str = "", code: int = 0, err: str = "", sleep: float = 0,
+           types: str = "Task,Bug,User Story,Epic\n", types_code: int = 0) -> None:
+        """A fake `gh` that records the arguments of the issue call and answers with `out`; the
+        GraphQL call for the repository's issue types answers with `types`."""
         stub = self.bin / "gh"
         stub.write_text(
             f"#!{sys.executable}\n"
             "import json, sys, time\n"
+            "if sys.argv[1:3] == ['api', 'graphql']:\n"
+            f"    open({str(self.bin / 'graphql.json')!r}, 'w').write(json.dumps(sys.argv[1:]))\n"
+            f"    sys.stdout.write({types!r}); sys.exit({types_code})\n"
             f"open({str(self.bin / 'args.json')!r}, 'w').write(json.dumps(sys.argv[1:]))\n"
             f"time.sleep({sleep})\n"
             f"sys.stdout.write({out!r})\n"
@@ -68,11 +73,33 @@ class IssueType(unittest.TestCase):
                 self.gh(f"{name}\n")
                 self.assertEqual(self.run_check("--head-branch", "feat/4-x", "--repo", "o/r").returncode, 0)
 
-    def test_untyped_issue_passes(self) -> None:
+    def test_untyped_issue_fails_where_the_repository_offers_types(self) -> None:
+        """ADR-0072: the kind is the type, never a label."""
         self.gh("\n")
         done = self.run_check("--head-branch", "fix/42-crash", "--repo", "o/r")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn('issue #42 has no type; a fix/ branch takes Bug: gh issue edit 42 --type "Bug"', done.stdout)
+        graphql = json.loads((self.bin / "graphql.json").read_text(encoding="utf-8"))
+        self.assertIn("owner=o", graphql)
+        self.assertIn("name=r", graphql)
+
+    def test_untyped_issue_passes_without_types(self) -> None:
+        """ADR-0043: an owner without issue types keeps working."""
+        self.gh("\n", types="\n")
+        done = self.run_check("--head-branch", "fix/42-crash", "--repo", "o/r")
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertIn("issue #42 has no type (ADR-0043)", done.stdout)
+        self.assertIn("issue #42 has no type, and o/r offers no issue types", done.stdout)
+
+    def test_untyped_issue_fails_when_the_types_cannot_be_read(self) -> None:
+        self.gh("\n", types="", types_code=1)
+        done = self.run_check("--head-branch", "fix/42-crash", "--repo", "o/r")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("could not be read", done.stdout)
+
+    def test_typed_issue_asks_nothing_about_types(self) -> None:
+        self.gh("Bug\n")
+        self.assertEqual(self.run_check("--head-branch", "fix/42-crash", "--repo", "o/r").returncode, 0)
+        self.assertFalse((self.bin / "graphql.json").exists())
 
     def test_gh_error_fails(self) -> None:
         self.gh(code=1, err="gh: Not Found (HTTP 404)\n")

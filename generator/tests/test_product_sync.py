@@ -636,7 +636,8 @@ class PullRequest(ProductCase):
         self.assertIn("Closes #40", pr["body"])
         self.assertIn(f"https://github.com/{REPOSITORY}/releases/tag/v0.3.0", pr["body"])
         self.assertIn(f"`{CI}`", pr["body"])
-        self.assertIn("ADR-0021", pr["body"])
+        self.assertIn("Opened by `factory sync --pr`", pr["body"])
+        self.assertNotRegex(pr["body"], r"\b(ADR|FR|NFR)-\d")
         self.assertNotIn("T-11", pr["body"])
         self.assertNotIn("Catalogue", pr["body"])
         self.assertEqual(self.status(), "")
@@ -819,7 +820,8 @@ class PullRequest(ProductCase):
         self.assertEqual(self.sync(pr=True)[0], 0)
         body = self.prs()[0]["body"]
         self.assertIn("`Catalogue`", body)
-        self.assertIn("ADR-0070", body)  # no override, no merge with red checks (spec 327)
+        self.assertIn("no supported sync path", body)  # no override, no merge with red checks (spec 327)
+        self.assertNotRegex(body, r"\b(ADR|FR|NFR)-\d")
         self.assertIn("open an issue in ai-factory-core", body)
         self.assertNotIn("by hand", body)
 

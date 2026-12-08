@@ -723,7 +723,9 @@ CI `Issue type` (pull requests only, `issues: read`; core and, managed, products
 branch issue's type (`gh api repos/<repo>/issues/<N>`, `type.name`) and fails when the
 branch type does not take it (`ALLOWED_TYPES` of `process_rules.py`, the table of the
 router's gate `issue-type-mismatch`, ADR-0040), and on any GitHub error, timeout or
-unexpected answer. An issue without a type passes (ADR-0043); the release head `develop`
+unexpected answer. An issue without a type fails when the repository offers issue types (one
+GraphQL call, `repository.issueTypes`; the message names `gh issue edit <n> --type …`, ADR-0072)
+and passes only where it offers none (ADR-0043); the release head `develop`
 and a name that is not a work branch are not applicable (`scripts/tests/test_check_issue_type.py`).
 
 Not checked, by decision of the maintainer (issue #16, ADR-0018):
@@ -876,10 +878,12 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   comment marked `<!-- af-review -->`, created or edited in place, rendered
   deterministically from the record: verdict, kind (technical, ADR-0071), scope and findings per axis, mode and
   declared model, open, deferred, overridden and moved-to-a-Bug findings, the gate
-  result, earlier rounds folded, a link to `review.md` at the head SHA; "AI review
-  (advisory)", never "approved". Only this job has `pull-requests: write`; it skips
+  result, earlier rounds folded, a link to `review.md` at the head SHA; headed
+  "AI review: <verdict>" (`passed`, `passed with remarks`, `blocked`, `no round yet`), never
+  "approved", and without the word "advisory", ADR, FR or NFR IDs or a footer (ADR-0072). Only
+  this job has `pull-requests: write`; it skips
   forks. A pull request into `main` has no review round: its comment is
-  one line and the footer, without a gate line (`--target-branch`, Bug #217, ADR-0065) –
+  "AI review: not needed" and one line, without a gate line (`--target-branch`, Bug #217, ADR-0065) –
   for a release "Release pull request into main: no review round; each change was reviewed
   in its own pull request into develop."; for a `hotfix/` head (`--head-branch`) "Hotfix pull
   request into main: no review round; the change was reviewed in its pull request into develop."

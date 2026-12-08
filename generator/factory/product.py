@@ -608,7 +608,7 @@ class ProductSync:
             raise Refused(f"gh issue list: unexpected output {done.stdout.strip()[:200]!r}") from None
         if found:
             return found[0]
-        body = f"Sync the product with ai-factory-core {source.tag}: {source.release}\n\nOpened by `factory sync --pr` (ai-factory-core ADR-0021, ADR-0064)."
+        body = f"Sync the product with ai-factory-core {source.tag}: {source.release}\n\nOpened by `factory sync --pr`."
         create = ["issue", "create", "--title", title, "--body", body]
         done = self.gh(*create, "--type", "Task")
         if done.returncode != 0:  # the owner has no issue types (core docs/runbooks/issue-types.md)
@@ -624,7 +624,7 @@ class ProductSync:
     def body(self, report: Report, issue: int) -> str:
         tag = report.source.tag
         lines = [f"Sync with ai-factory-core {tag}: {report.source.release}", "", f"Closes #{issue}", "",
-                 "Opened by `factory sync --pr` (ai-factory-core ADR-0021); the branch name carries the sync issue (ADR-0064)."]
+                 "Opened by `factory sync --pr`; the branch name carries the sync issue."]
         for title, paths in (("Changed", report.changed), ("Adopted", report.adopted), ("Removed", report.removed)):
             if paths:
                 lines += ["", f"### {title} ({len(paths)})", *(f"- `{rel}`" for rel in paths)]
@@ -634,14 +634,14 @@ class ProductSync:
                       "CI `Core sync` stays red until then."]
         if report.required:
             lines += ["", f"### Required product changes ({len(report.required)})", *(f"- [ ] {change}" for change in report.required),
-                      "", "Sync never writes these product files (a file outside the sync would end its exemption, ADR-0064): "
+                      "", "Sync never writes these product files (a file outside the sync would end its review exemption): "
                       f"make each change in a separate product pull request and merge it before this one (ai-factory-core `{RUNBOOK}`)."]
         if not self.base_has(EXEMPTION_HELPER):
             checks = "`Spec artefacts`, `Review record`" + (" and `Catalogue`" if self.base_has(CATALOGUE_CHECK) else "")
-            lines += ["", f"First sync of a product created before ai-factory-core US-13: the merge base has no sync helper "
+            lines += ["", f"First sync of a product created before ai-factory-core v0.2.0: the merge base has no sync helper "
                       f"and no `Core sync` workflow, so {checks} fail. The merge train never overrides a check and nothing "
                       f"merges with red checks (GR-GIT-005): such a product has no supported sync path. Do not merge this "
-                      f"pull request; open an issue in ai-factory-core first (ai-factory-core ADR-0070, `{RUNBOOK}`)."]
+                      f"pull request; open an issue in ai-factory-core first (`{RUNBOOK}`)."]
         return "\n".join(lines) + "\n"
 
     def pull_request(self) -> int:

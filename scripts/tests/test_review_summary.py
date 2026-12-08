@@ -71,8 +71,10 @@ class ReviewSummary(Repo):
     def test_full_path_comment(self) -> None:
         sha2 = self.full()
         text = self.summary()
-        self.assertTrue(text.startswith("<!-- af-review -->\n### AI review (advisory)\n"))
+        self.assertTrue(text.startswith("<!-- af-review -->\n### AI review: passed with remarks\n"))
         self.assertIn("CI `Review record`: **gate passed**", text)
+        self.assertNotIn("advisory", text.lower())
+        self.assertNotRegex(text, r"\b(ADR|FR|NFR)-\d")
         self.assertIn(f"round 2 at `{sha2}` · verdict **pass with remarks**", text)
         self.assertIn("| spec | subagent | claude-opus-5-5 | pass with remarks | P2 1, P3 1 |", text)
         self.assertIn("| standards | subagent | claude-opus-5-5 | pass | no findings |", text)
@@ -155,7 +157,7 @@ class ReviewSummary(Repo):
         self.assertEqual(comments[0], foreign)
         ours = [c for c in comments if c["user"] == "github-actions[bot]"]
         self.assertEqual(len(ours), 1)
-        self.assertTrue(ours[0]["body"].startswith("<!-- af-review -->\n### AI review (advisory)"))
+        self.assertTrue(ours[0]["body"].startswith("<!-- af-review -->\n### AI review: passed with remarks"))
         calls = [json.loads(line) for line in (bin_dir / "calls.log").read_text().splitlines()]
         self.assertEqual([c[c.index("--method") + 1] for c in calls if "--method" in c], ["POST", "PATCH"])
 
@@ -163,13 +165,19 @@ class ReviewSummary(Repo):
         self.write("docs/a.md", "b\n")
         sha = self.commit("docs: #2 x")
         text = self.summary(body=f"Review: round 1 at {sha}, verdict pass\n")
-        self.assertIn(f"lean path, ADR-0019) · round 1 at `{sha}` · verdict **pass**", text)
-        self.assertIn("has no review line yet", self.summary(body="Closes #2\n"))
+        self.assertTrue(text.startswith("<!-- af-review -->\n### AI review: passed\n"))
+        self.assertIn(f"Record: the pull request description (lean path) · round 1 at `{sha}` · verdict **pass**", text)
+        self.assertNotIn("advisory", text.lower())
+        self.assertNotRegex(text, r"\b(ADR|FR|NFR)-\d")
+        missing = self.summary(body="Closes #2\n")
+        self.assertIn("has no review line yet", missing)
+        self.assertTrue(missing.startswith("<!-- af-review -->\n### AI review: no round yet\n"))
         narrow = self.summary(body=f"Escalated: tak\n\nScope: narrow\n\nReview: round 4 at {sha}, verdict pass\n")
         self.assertIn(f"round 4 at `{sha}` · scope **narrow** · verdict **pass**", narrow)
         self.assertNotIn("Moved to bugs", narrow)
         blocked = self.summary(body=TABLE + row("R1-1", "P1", "bug: #31: osobno") + f"\nReview: round 1 at {sha}, verdict blocked\n")
         self.assertIn("Moved to bugs: #31 (R1-1)", blocked)
+        self.assertTrue(blocked.startswith("<!-- af-review -->\n### AI review: blocked\n"))
         self.assertNotIn("approved", text.lower())
 
     def test_exempt_sync_pull_request(self) -> None:
@@ -182,10 +190,8 @@ class ReviewSummary(Repo):
         self.write("scripts/ci/check_commits.py", "v2\n")
         self.commit("chore: #57 sync ai-factory-core v0.2.0")
         text = self.summary("success", None, "--head-branch", "sync/57-core-v0.2.0")
-        self.assertEqual(text, "<!-- af-review -->\n### AI review (advisory)\n\n"
-                               "Sync pull request from core: review not required (ADR-0064).\n\n"
-                               "_The AI review is advisory (ADR-0010, ADR-0041): it judges what CI cannot check; "
-                               "the maintainer decides the merge._\n")
+        self.assertEqual(text, "<!-- af-review -->\n### AI review: not needed\n\n"
+                               "Sync pull request from core: no review round; the synced files were reviewed in core.\n")
         other = self.summary("success", None, "--head-branch", "sync/57-x")
         self.assertIn("no review line yet", other)
 
@@ -216,32 +222,24 @@ class ReviewSummary(Repo):
         self.write("specs/003-y/review.md", "# Review record: 003-y\n")
         self.commit("feat: #3 y")
         text = self.summary("success", None, "--target-branch", "main")
-        self.assertEqual(text, "<!-- af-review -->\n### AI review (advisory)\n\n"
-                               "Release pull request into main: no review round; each change was reviewed in its own "
-                               "pull request into develop.\n\n"
-                               "_The AI review is advisory (ADR-0010, ADR-0041): it judges what CI cannot check; "
-                               "the maintainer decides the merge._\n")
+        self.assertEqual(text, self.RELEASE_TEXT)
         develop = self.summary("success", None, "--target-branch", "develop")
         self.assertIn("CI `Review record`: **gate passed**", develop)
         self.assertIn("specs/002-x/review.md", develop)
         self.assertIn("specs/003-y/review.md", develop)
         self.assertEqual(develop, self.summary("success"))
 
-    RELEASE_TEXT = ("<!-- af-review -->\n### AI review (advisory)\n\n"
+    RELEASE_TEXT = ("<!-- af-review -->\n### AI review: not needed\n\n"
                     "Release pull request into main: no review round; each change was reviewed in its own "
-                    "pull request into develop.\n\n"
-                    "_The AI review is advisory (ADR-0010, ADR-0041): it judges what CI cannot check; "
-                    "the maintainer decides the merge._\n")
+                    "pull request into develop.\n")
 
     def test_hotfix_pull_request_into_main(self) -> None:
         """spec 203 US5, #231 R2-2, ADR-0065: a hotfix into main says hotfix, with no gate line."""
         self.full()
         text = self.summary("failure", None, "--target-branch", "main", "--head-branch", "hotfix/9-crash")
-        self.assertEqual(text, "<!-- af-review -->\n### AI review (advisory)\n\n"
+        self.assertEqual(text, "<!-- af-review -->\n### AI review: not needed\n\n"
                                "Hotfix pull request into main: no review round; the change was reviewed in its pull "
-                               "request into develop.\n\n"
-                               "_The AI review is advisory (ADR-0010, ADR-0041): it judges what CI cannot check; "
-                               "the maintainer decides the merge._\n")
+                               "request into develop.\n")
         self.assertNotIn("gate", text)
 
     def test_release_from_develop_keeps_its_text(self) -> None:

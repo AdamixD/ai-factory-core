@@ -393,7 +393,7 @@ jobs:
           grep -q 'review --action "$ACTION"' .github/workflows/review.yml && test -f scripts/ci/ci_scope.py   # ADR-0061 rule 6
           export PR_BODY="Review: round 1 at $(git rev-parse --short HEAD), verdict pass"
           python3 scripts/ci/check_review_record.py --base develop --head-branch docs/2-first-requirement
-          python3 scripts/ci/review_summary.py --base develop --gate success | grep -q 'AI review (advisory)'
+          python3 scripts/ci/review_summary.py --base develop --gate success | grep -qx '### AI review: passed'
           unset PR_BODY
           printf '<!-- hint -->\nCloses #2\n' | python3 scripts/squash_body.py | grep -qx 'Closes #2'
       - name: The product reports its state for the router (FR-22, ADR-0033)
