@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-08
-decision-date:
+decision-date: 2026-12-08
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -91,3 +91,4 @@ avoids most ID clashes, without stopping work (the maintainer at the feature gri
 
 ## More Information
 - Related: ADR-0003, ADR-0007, ADR-0033, ADR-0054, NFR-05; #203 Part 2; T-22 (#335).
+- Merged as `proposed` in #340 and accepted by the maintainer on 2026-12-08 (#346).
