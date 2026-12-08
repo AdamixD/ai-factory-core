@@ -1,6 +1,6 @@
 # Contract: the placement file `docs/data-model-layout.json`
 
-Optional, hand-written, product-owned (never written by sync, class `data`). Read with the
+The placement file (option `--layout`). Optional, hand-written, product-owned (never written by sync, class `data`). Read with the
 standard library `json` module.
 
 ```json

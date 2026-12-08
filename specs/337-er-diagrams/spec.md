@@ -215,8 +215,9 @@ and `## Handoff checklist` holds the visual check citing GR-DATA-020.
   13.4 px, table names bold 16.08 px, discriminator labels 12.06 px.
 - **FR-008**: The automatic layout MUST place subject areas as bands in the order of
   `model.subject_areas`, parents above their children within the written relationships,
-  tables in a rank ordered to reduce crossings, every table in its own grid cell, and route
-  every line around every box and table name.
+  tables in a rank ordered to reduce crossings, every table in its own grid cell, the user table
+  (`model.user_table`, the parent of every audit relationship) in a column of its own at the left
+  edge of the physical diagram, and route every line around every box and table name.
 - **FR-009**: The placement file MUST be optional JSON with a format number, a `tables` map
   (table physical name → `[column, row]`) valid for both diagrams and optional `logical` and
   `physical` maps that override it for one diagram; placed tables keep their cells, unplaced
