@@ -8,5 +8,5 @@
 - [x] T004 [P] `axis-spec.md` A-8 severities (spec FR-001; plan 1)
 - [x] T005 [P] `af-code-review` SKILL and `references/review-record.md`: technical rounds, merge resolution review, the question before a third technical round; `af-pr`: a resolved base merge needs a round; `factory sync` (spec FR-008; plan 6)
 - [x] T006 [P] ADR-0071 and its index row; CR-010 and FR-43 through `af-requirements`; `docs/tech.md` (spec FR-010; plan 7)
-- [ ] T007 Evals: fixture states `scope-drift`, `ci-fix`; evals `en-scope-drift`, `en-technical-round`; run them, results in `evals-results.md` (spec US1, US3; plan 8)
+- [x] T007 Evals: fixture states `scope-drift`, `ci-fix`; evals `en-scope-drift`, `en-technical-round`; run them, results in `evals-results.md` (spec US1, US3; plan 8)
 - [ ] T008 Checks of `AGENTS.md` (doc IDs, sync, unit tests, spec artefacts, commits)

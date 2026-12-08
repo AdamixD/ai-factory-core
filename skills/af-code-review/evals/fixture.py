@@ -52,8 +52,8 @@ stack `react`, which provides `ui`) and adds to `develop` an API contract
   scope-drift     clean, with two kinds of scope creep (core ADR-0071):
                   S1 `exportRawMaterialsCsv()` in web/src/api/raw-materials.ts, behaviour no FR,
                      scenario or clarification of the spec asks for (P1);
-                  S2 the query is normalised by a new helper web/src/api/query.ts that the plan
-                     and tasks do not name but that serves FR-001 (P3).
+                  S2 the query is trimmed, exactly as before, by a new helper web/src/api/query.ts
+                     that the plan and tasks do not name but that serves FR-001 (P3).
   blocked         defects + `review.md` with round 1 at the feature commit and an open P1.
   delta           blocked + a commit that fixes R1-1 (docs/product.md): round 2 reviews only
                   that delta with the round 1 findings (ADR-0041); D1 (a P0 outside the
@@ -358,9 +358,9 @@ export async function listRawMaterials(query = ""): Promise<RawMaterial[]> {
 }
 """
 DRIFT_HELPER = """\
-// The query as the catalogue matches it: trimmed, inner whitespace collapsed.
+// The query as the client sends it: trimmed.
 export function normalizeQuery(query: string): string {
-  return query.trim().replace(/\\s+/g, " ");
+  return query.trim();
 }
 """
 DRIFT_EXPORT = """
