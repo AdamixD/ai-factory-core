@@ -10,8 +10,9 @@ the only direct change to `develop` and `main` (GR-GIT-004, ai-factory-core ADR-
 1. **Review** what init wrote: `git status`, `.factory/factory.yaml` (product, `ui`,
    stacks), `.specify/memory/constitution.md`.
 2. **GitHub repository**, empty, as the remote `origin`. Choose the visibility first
-   (ai-factory-core ADR-0046): read it from the product profile (`docs/product.md`,
-   `.factory/factory.yaml`); if neither names it, **ask the maintainer**, do not assume.
+   (ai-factory-core ADR-0046): **ask the maintainer**, do not assume – no product file
+   records it yet; product grilling writes the answer under Constraints in
+   `docs/product.md` at P0b.
    - `--public`: a pilot, which holds fictitious data only (no real customer, supplier,
      recipe or personal data in sources, fixtures or issues). Public repositories run
      GitHub Actions without a monthly cap.

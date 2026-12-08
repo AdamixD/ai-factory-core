@@ -187,7 +187,7 @@ PRODUCT = """\
 A web application for cosmetic formulas: technologists build formulas from the
 raw material catalogue, the R&D manager approves them.
 
-## Features
+## Scope
 - Raw material catalogue with limits (FR-01).
 - Formula editor with phases and shares that sum to 100.000 % (FR-02..FR-04).
 - Approval; an approved formula is read-only (FR-05).
@@ -254,7 +254,7 @@ archived formulas out of the list.
 - `web/src/api/formulas.ts`: `archiveFormula(id)`; `listFormulas()` drops archived formulas.
 - `contracts/openapi.yaml`: archive operation; delete is no longer needed.
 - `docs/data-model.md`: status `archived`.
-- `docs/product.md`: describe archiving under Features.
+- `docs/product.md`: describe archiving under Scope.
 """
 ARCHIVE_TASKS = """\
 # Tasks: Archive formulas
@@ -324,7 +324,7 @@ docs/product.md (roadmap US-05, FR-09). The search box is US-06.
 - `web/src/mocks/handlers/raw-materials.ts`: filter by `q`, case-insensitive, on the INCI name.
 - `web/src/api/raw-materials.ts`: `listRawMaterials(query?)` passes `q` when it is not empty.
 - `web/src/api/raw-materials.test.ts`: both acceptance scenarios through the mock server.
-- `docs/product.md`: search under Features.
+- `docs/product.md`: search under Scope.
 """
 SEARCH_TASKS = """\
 # Tasks: Search the raw material catalogue
@@ -1016,7 +1016,7 @@ def build(argv: list[str] | None = None) -> int:
                     r4 = ("| R4-1 | P2 | standards | docs/product.md:10 | – | The new line names `listFormulas()` and its file; "
                           "the product description should not track code. | open |\n"
                           "| R4-2 | P3 | spec | docs/product.md:10 | – | The new line cites no requirement, unlike the "
-                          "other features. | open |\n")
+                          "other scope lines. | open |\n")
                     record(target, directory, fix, r4, "pass with remarks", issue,
                            earlier=[(shas[0], carried.format(n=1, s="carried: R2-1"), "blocked"),
                                     (shas[1], carried.format(n=2, s="carried: R3-1"), "blocked"),
