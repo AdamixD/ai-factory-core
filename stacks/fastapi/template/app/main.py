@@ -49,6 +49,9 @@ def create_app() -> FastAPI:
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    # Outermost of the application's middleware; FastAPI(...) itself takes no max_body_size (core T-30).
+    app.add_middleware(problems.BodyLimit, max_body_size=settings.max_body_size)
+
     app.include_router(v1)
     build_openapi = app.openapi
 

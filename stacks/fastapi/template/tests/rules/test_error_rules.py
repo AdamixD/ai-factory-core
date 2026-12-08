@@ -1,14 +1,24 @@
-"""GR-ERR-003 and GR-ERR-004: every error response is RFC 9457 Problem Details."""
+"""GR-ERR-003 and GR-ERR-004: every error response is RFC 9457 Problem Details.
+
+A body that is not well-formed JSON gets `MALFORMED_BODY_STATUS` (422, or 400 when the canon
+declares it: change the constant, not these tests). An oversize body gets a 413 problem whatever
+the limit and whether its size is declared or streamed (core T-30).
+"""
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from http import HTTPStatus
 
+import httpx2
+import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from app.core.problems import MEDIA_TYPE, DomainError
+from app.core import problems
+from app.core.problems import MALFORMED_BODY_STATUS, MEDIA_TYPE, BodyLimit, DomainError
+from app.core.settings import Settings, get_settings
 
 
 class Probe(BaseModel):
@@ -22,6 +32,10 @@ def routes(app: FastAPI) -> None:
 
     @app.post("/probe/validated")
     def validated(body: Probe) -> Probe:
+        return body
+
+    @app.post("/probe/small", max_body_size=32)
+    def small(body: Probe) -> Probe:
         return body
 
     @app.get("/probe/domain")
@@ -93,15 +107,97 @@ def test_GR_ERR_003_422_names_each_invalid_field_with_a_code(app: FastAPI, clien
     assert errors == [{"pointer": "/quantity", "code": "int_parsing", "detail": errors[0]["detail"]}]
 
 
-def test_GR_ERR_003_an_unparsable_body_is_a_422_problem(app: FastAPI, client: TestClient) -> None:
+MALFORMED = (b"\x00\xff", b"{not json", b'{"quantity": 1,}')
+JSON = {"content-type": "application/json"}
+
+
+def malformed_answers(client: TestClient) -> list[tuple[int, str, object]]:
+    answers = []
+    for content in MALFORMED:
+        response = client.post("/probe/validated", content=content, headers=JSON)
+        answers.append((response.status_code, response.headers["content-type"], response.json()["errors"]))
+    return answers
+
+
+def test_GR_ERR_003_a_body_that_is_not_well_formed_json_is_one_status(
+    app: FastAPI, client: TestClient
+) -> None:
     routes(app)
-    for content in (b"\x00\xff", b"{not json"):
-        response = client.post(
-            "/probe/validated", content=content, headers={"content-type": "application/json"}
-        )
-        assert response.status_code == 422, content
-        assert response.headers["content-type"] == MEDIA_TYPE
-        assert response.json()["errors"][0]["code"] == "json_invalid"
+    expected = [{"pointer": "", "code": "json_invalid", "detail": "The body is not valid JSON."}]
+    assert MALFORMED_BODY_STATUS in (400, 422)
+    assert malformed_answers(client) == [(MALFORMED_BODY_STATUS, MEDIA_TYPE, expected)] * len(MALFORMED)
+
+
+def test_GR_ERR_003_the_malformed_body_status_follows_the_constant(
+    app: FastAPI, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    routes(app)
+    for status in (400, 422):
+        monkeypatch.setattr(problems, "MALFORMED_BODY_STATUS", status)
+        assert {answer[0] for answer in malformed_answers(client)} == {status}
+        # A well-formed body that fails validation stays a 422, whatever the constant.
+        assert client.post("/probe/validated", json={"quantity": "many"}).status_code == 422
+
+
+@pytest.fixture
+def limited(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    """The application with `MAX_BODY_SIZE=64`."""
+    from app.main import create_app
+
+    monkeypatch.setenv("MAX_BODY_SIZE", "64")
+    get_settings.cache_clear()
+    try:
+        app = create_app()
+        routes(app)
+        with TestClient(app, raise_server_exceptions=False) as test_client:
+            yield test_client
+    finally:
+        get_settings.cache_clear()
+
+
+def body_of(size: int) -> bytes:
+    """A valid `Probe` body of exactly `size` bytes."""
+    head = b'{"quantity": 1'
+    return head + b" " * (size - len(head) - 1) + b"}"
+
+
+def too_large(response: httpx2.Response) -> None:
+    assert response.status_code == 413, response.text
+    assert response.headers["content-type"] == MEDIA_TYPE
+    problem(response.json(), 413)
+    assert response.json()["title"] == "Content Too Large"
+
+
+def test_GR_ERR_003_a_declared_oversize_body_is_a_413_problem(limited: TestClient) -> None:
+    too_large(limited.post("/probe/validated", content=body_of(65), headers=JSON))
+
+
+def test_GR_ERR_003_a_streamed_oversize_body_is_a_413_problem(limited: TestClient) -> None:
+    too_large(limited.post("/probe/validated", content=iter([body_of(40), body_of(40)]), headers=JSON))
+
+
+def test_GR_ERR_003_an_operation_limit_is_a_413_problem(limited: TestClient) -> None:
+    too_large(limited.post("/probe/small", content=body_of(40), headers=JSON))
+    assert limited.post("/probe/small", content=body_of(32), headers=JSON).status_code == 200
+
+
+def test_GR_ERR_003_a_body_within_the_limit_is_handled(limited: TestClient) -> None:
+    response = limited.post("/probe/validated", content=body_of(64), headers=JSON)
+    assert response.status_code == 200
+    assert response.json() == {"quantity": 1}
+
+
+def test_GR_ERR_003_the_body_limit_is_the_applications(app: FastAPI) -> None:
+    """The limit is `MAX_BODY_SIZE` in `BodyLimit`, never `FastAPI(max_body_size=...)`.
+
+    FastAPI's own app-level limiter answers a declared oversize body with plain text outside every
+    middleware, so its 413 cannot become a problem document (core T-30). A server or proxy in front
+    of the application may only have a higher limit.
+    """
+    assert app.max_body_size is None, "set the limit with MAX_BODY_SIZE, not FastAPI(max_body_size=...)"
+    limits = [kwargs["max_body_size"] for cls, _, kwargs in app.user_middleware if cls is BodyLimit]
+    assert limits == [get_settings().max_body_size]
+    assert Settings.model_fields["max_body_size"].default == 10 * 1024 * 1024
 
 
 def test_GR_ERR_004_a_5xx_body_has_only_type_title_status_and_trace_id(
