@@ -44,3 +44,17 @@ Reviewers: subagent, claude-opus-5-5
 No findings.
 
 Verdict: pass
+
+## Round 4 – 2026-12-08 – `159a447`
+
+Kind: technical – base merge: origin/develop `fa87857` (#353) conflicted in docs/roadmap.md; develop's rows T-35, T-36, US-29 and US-30 kept with this branch's US-32 row
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
