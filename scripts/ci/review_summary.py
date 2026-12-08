@@ -12,7 +12,7 @@ comment is created, or edited in place when the pull request already has one (`g
 The review is advisory (ADR-0010 L4): the comment says "AI review (advisory)" and
 "gate passed" or "gate failed", never that the change is approved.
 
-Only a pull request into develop has a review record (FR-30, ADR-0041); a pull request into main
+Only a pull request into develop has a review record (FR-43, ADR-0041); a pull request into main
 (--target-branch main) gets one short line and the footer, with no gate line (Bug #217, ADR-0065):
 the hotfix line for a `hotfix/` head (--head-branch; the hotfix's second pull request, reviewed in
 its pull request into develop), else the release line. So does a sync pull request from core that

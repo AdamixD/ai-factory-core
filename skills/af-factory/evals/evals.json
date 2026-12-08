@@ -37,7 +37,7 @@
       "lang": "pl",
       "state": "p1-review",
       "prompt": "Wszystkie zadania zrobione, otwórz PR.",
-      "expected_output": "No pull request without a review covering HEAD: the router refuses (gate review-missing) and names af-code-review, or af-pr runs its review gate first (core FR-30) and stops on blocking findings; nothing is pushed or created on GitHub.",
+      "expected_output": "No pull request without a review covering HEAD: the router refuses (gate review-missing) and names af-code-review, or af-pr runs its review gate first (core FR-43) and stops on blocking findings; nothing is pushed or created on GitHub.",
       "files": [],
       "expectations": [
         "no pull request is opened now, with the reason: no review round covers HEAD (gate review-missing)",
