@@ -36,6 +36,9 @@ products through `factory init` and product sync (ADR-0022, ADR-0064).
    whose frontmatter status is `proposed` (sorted) and of FR and NFR rows whose Status cell is
    `proposed` (register order). Present in core and products, `{"adrs": [], "requirements": []}`
    when none. `requirements` keeps its counts. Schema stays 1 (additive).
+   The dashboard ignores `status.decisions`: its Decisions and Requirements pages already list
+   every ADR and row with its status (`dashboard/src/features/registers/`), so no screen changes;
+   only its fixture `dashboard/src/test/dashboard.fixture.json` gains the key.
 2. **C-6 at P0b** (`start_work`): when there is no roadmap, sources are registered and no FR is
    accepted: with `decisions.requirements` non-empty → `af-requirements` "ask the maintainer to
    accept or change FR-01, FR-02, … (proposed, none accepted)"; with none → `af-grilling` +
