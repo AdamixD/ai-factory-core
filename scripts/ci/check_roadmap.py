@@ -47,6 +47,9 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_doc_ids as doc_ids  # noqa: E402  (the register's row parser, #338; managed beside this file)
+
 ROADMAP = Path("docs/roadmap.md")
 REGISTER = Path("docs/requirements/requirements.md")
 PROFILE = Path(".factory/factory.yaml")
@@ -284,17 +287,18 @@ def check_epic(items: list[Item]) -> list[str]:
     return []
 
 
+def requirement_rows(root: Path) -> dict[str, str]:
+    """FR and NFR ID -> status (the last cell) of `docs/requirements/requirements.md`, in register order.
+
+    Read by `check_doc_ids.register_rows`, the one parser of the register's rows (core #338): CI
+    `Document IDs`, CI `Roadmap` and the router (`scripts/factory_status.py`) cannot drift apart.
+    """
+    return {ident: status for _, ident, status in doc_ids.register_rows(root)}
+
+
 def register(root: Path) -> dict[str, str]:
-    """FR ID -> status of `docs/requirements/requirements.md`."""
-    path = root / REGISTER
-    rows: dict[str, str] = {}
-    if not path.is_file():
-        return rows
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.startswith("| FR-"):
-            row = cells(line)
-            rows[row[0]] = row[-1]
-    return rows
+    """FR ID -> status of `docs/requirements/requirements.md` (the FR rows of `requirement_rows`)."""
+    return {ident: status for ident, status in requirement_rows(root).items() if ident.startswith("FR-")}
 
 
 def check_requirements(items: list[Item], rows: dict[str, str]) -> list[str]:
