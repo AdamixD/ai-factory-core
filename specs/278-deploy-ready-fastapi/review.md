@@ -15,7 +15,7 @@ Reviewers: subagent, claude-opus-5-5
 | R1-5 | P1 | spec | stacks/fastapi/managed/api/app/core/readiness.py:111 | AC US4/5, FR-008 | No test shows that `/ready` stays 200 with an unreachable identity provider. | fixed in `fe9bde9` |
 | R1-6 | P1 | spec | docs/structure.md:142 | II | The `stacks/fastapi/` entries omit the `API image` job, the new managed files and `system-packages.txt`. | fixed in `fe9bde9` |
 | R1-7 | P1 | spec | docs/tech.md:26 | II | The stack row and the template smoke paragraph do not record the base images, the image, the server, ADR-0075 or that the smoke and the golden slice build the image. | fixed in `fe9bde9` |
-| R1-8 | P2 | spec | specs/278-deploy-ready-fastapi/plan.md:181 | T-30 | The raw-read 500 defect of T-30's template files is not tracked by an issue. | fixed in `fe9bde9` (#370) |
+| R1-8 | P2 | spec | specs/278-deploy-ready-fastapi/plan.md:181 | T-30 | The raw-read 500 defect of T-30's template files is not tracked by an issue. | fixed in `fe9bde9` |
 | R1-9 | P3 | spec | scripts/tests/test_ci_scope.py:180 | – | The `image` job's entry in `test_ci_scope.py` is named neither in the plan nor in the tasks. | fixed in `fe9bde9` |
 | R1-10 | P1 | standards | stacks/fastapi/managed/api/tests/test_serve.py | FR-005 | Nothing tests that `serve.py` passes `WEB_CONCURRENCY`, `FORWARDED_ALLOW_IPS` and `GRACEFUL_SHUTDOWN_TIMEOUT` to Uvicorn, nor JSON logs with more than one worker. | fixed in `fe9bde9` |
 | R1-11 | P2 | standards | stacks/fastapi/managed/api/scripts/image_smoke.py:94 | FR-011 | `http_probe.ProbeError` and a `JSONDecodeError` escape the smoke's handling: no retry while starting, no container log on failure. | fixed in `fe9bde9` |
@@ -48,9 +48,9 @@ Verdict: pass with remarks
 
 Axes: spec, standards
 
-Reviewers: subagent (one reviewer for both axes of the one-commit delta), claude-opus-5-5
+Reviewers: subagent, claude-opus-5-5
 
-R2-2, R2-3, R2-5 and R2-6 are fixed; no new finding. R2-1 and R2-4 are carried.
+R2-2, R2-3, R2-5 and R2-6 are fixed; no new finding. R2-1 and R2-4 are carried. One reviewer covered both axes of the one-commit delta. R1-8 was fixed under bug #370.
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
