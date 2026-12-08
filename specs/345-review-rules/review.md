@@ -28,11 +28,21 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | skills/af-code-review/SKILL.md:52 | ADR-0071 | Still open from R1-3: the Status bullet ("a P2 or P3 of a round after the third") and step 8 ("after round 3 it only defers them") leave technical rounds out of the P2/P3 handling (spec FR-004). | open |
-| R2-2 | P3 | spec | docs/GLOSSARY.md:27 | ADR-0071 | "technical round" and "narrow round" call a technical round a review round, the term the skill reserves for the counted rounds. | open |
-| R2-3 | P3 | spec | skills/af-factory/references/status.md:30 | ADR-0071 | The merge clause of covers HEAD lacks "not on the base", unlike the gate and the router. | open |
-| R2-4 | P3 | spec | skills/af-code-review/SKILL.md:214 | ADR-0071 | Step 8 reminds of a third technical round's escalation only after review round 3. | open |
-| R2-5 | P3 | standards | scripts/ci/check_review_record.py:474 | – | The review-round escalation message calls `escalation_problem()` twice and string-replaces its output; a label parameter would be sturdier. | open |
-| R2-6 | P3 | standards | scripts/tests/test_check_review_record.py:754 | – | The re-merge test copies `run_check` to add a PATH entry instead of a parameter of `run_check`. | open |
+| R2-1 | P1 | spec | skills/af-code-review/SKILL.md:52 | ADR-0071 | Still open from R1-3: the Status bullet ("a P2 or P3 of a round after the third") and step 8 ("after round 3 it only defers them") leave technical rounds out of the P2/P3 handling (spec FR-004). | fixed in `9da4bcd` |
+| R2-2 | P3 | spec | docs/GLOSSARY.md:27 | ADR-0071 | "technical round" and "narrow round" call a technical round a review round, the term the skill reserves for the counted rounds. | fixed in `9da4bcd` |
+| R2-3 | P3 | spec | skills/af-factory/references/status.md:30 | ADR-0071 | The merge clause of covers HEAD lacks "not on the base", unlike the gate and the router. | fixed in `9da4bcd` |
+| R2-4 | P3 | spec | skills/af-code-review/SKILL.md:214 | ADR-0071 | Step 8 reminds of a third technical round's escalation only after review round 3. | fixed in `9da4bcd` |
+| R2-5 | P3 | standards | scripts/ci/check_review_record.py:474 | – | The review-round escalation message calls `escalation_problem()` twice and string-replaces its output; a label parameter would be sturdier. | fixed in `9da4bcd` |
+| R2-6 | P3 | standards | scripts/tests/test_check_review_record.py:754 | – | The re-merge test copies `run_check` to add a PATH entry instead of a parameter of `run_check`. | fixed in `9da4bcd` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-08 – `9da4bcd`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
