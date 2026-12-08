@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 import yaml
-from factory.init import Request, init
+from factory.init import Request, core_commit, dirty_warning, init
 
 from .helpers import RepoCase, policy
 
@@ -160,6 +160,50 @@ class CreatesProduct(InitCase):
     def test_existing_empty_directory_is_accepted(self) -> None:
         self.target.mkdir()
         self.assertEqual(self.run_init(), [])
+
+
+class CoreRevision(InitCase):
+    """The core revision a product records (spec 352 US3, FR-005; #203 E-4)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write(".gitignore", "local/\n")
+        self.core_git("init", "--quiet", "-b", "develop")
+        self.core_git("add", "-A")
+        self.core_git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "--quiet", "-m", "core")
+        self.sha = self.core_git("rev-parse", "HEAD").strip()
+
+    def core_git(self, *args: str) -> str:
+        return subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True, text=True).stdout
+
+    def records(self) -> list[str]:
+        self.assertEqual(self.run_init("ui"), [])
+        profile = re.search(r"^core-commit: (\S+)$", self.out(".factory/factory.yaml"), re.M).group(1)
+        return [profile, json.loads(self.out(".factory/factory.lock"))["core"]["commit"],
+                json.loads(self.out(".factory/manifest.json"))["core"]["commit"]]
+
+    def test_clean_core_records_the_sha(self) -> None:
+        self.assertEqual(self.records(), [self.sha] * 3)
+        self.assertIsNone(dirty_warning(self.root, core_commit(self.root)))
+
+    def test_modified_tracked_file_records_dirty(self) -> None:
+        self.write("stacks/ui/template/package.json", '{"uncommitted": true}\n')
+        self.assertEqual(self.records(), [self.sha + "-dirty"] * 3)
+        self.assertIn(f"{self.root} is dirty", dirty_warning(self.root, core_commit(self.root)))
+
+    def test_untracked_file_records_dirty(self) -> None:
+        self.write("stacks/ui/template/new.txt", "untracked\n")
+        self.assertEqual(self.records(), [self.sha + "-dirty"] * 3)
+
+    def test_ignored_file_alone_keeps_the_sha(self) -> None:
+        self.write("local/notes.txt", "ignored\n")
+        self.assertEqual(self.records(), [self.sha] * 3)
+
+    def test_the_warning_is_one_line_naming_the_record(self) -> None:
+        self.write("stacks/ui/template/new.txt", "untracked\n")
+        warning = dirty_warning(self.root, core_commit(self.root))
+        self.assertEqual(warning.count("\n"), 0)
+        self.assertTrue(warning.startswith("warning: ") and warning.endswith(self.sha + "-dirty"))
 
 
 class Refuses(InitCase):

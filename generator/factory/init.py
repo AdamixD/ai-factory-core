@@ -92,9 +92,27 @@ def layer_files(directory: Path) -> dict[str, Path]:
     }
 
 
+DIRTY = "-dirty"
+
+
 def core_commit(core: Path) -> str:
+    """The core revision a product records: the full SHA of HEAD, `<sha>-dirty` when the working tree has
+    uncommitted changes or untracked, unignored files (init copies the working tree, not the commit;
+    #203 E-4, as `git describe --dirty`), or `unknown` without git."""
     result = subprocess.run(["git", "-C", str(core), "rev-parse", "HEAD"], capture_output=True, text=True)
-    return result.stdout.strip() if result.returncode == 0 else "unknown"
+    if result.returncode != 0:
+        return "unknown"
+    status = subprocess.run(["git", "-C", str(core), "status", "--porcelain"], capture_output=True, text=True)
+    dirty = status.returncode != 0 or bool(status.stdout.strip())  # an unreadable status counts as dirty
+    return result.stdout.strip() + (DIRTY if dirty else "")
+
+
+def dirty_warning(core: Path, commit: str) -> str | None:
+    """The one warning line for a revision recorded from a dirty core, or None."""
+    if not commit.endswith(DIRTY):
+        return None
+    return (f"warning: the core working tree {core} is dirty (uncommitted or untracked files); "
+            f"the product records {commit}")
 
 
 def render_profile(text: str, request: Request, commit: str) -> str:

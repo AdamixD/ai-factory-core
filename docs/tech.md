@@ -271,7 +271,12 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
 3. Copy `stacks/common/template/` to the root, each stack's `template/` to its
    directory, the `managed:` files of `stacks/common/stack.yaml` (with their
    modes) and the Spec Kit lock (with the stack presets and bundles appended);
-   fill `.factory/factory.yaml` (`product`, `stacks`, `core-commit`); copy the common
+   fill `.factory/factory.yaml` (`product`, `stacks`, `core-commit`: the full SHA of core's
+   `HEAD`, `<sha>-dirty` when `git status --porcelain` of core prints anything – uncommitted
+   changes or untracked, unignored files, which init copies with the working tree – with one
+   warning line, or `unknown` without git; the same value goes to every core revision init
+   and `factory_stack.py add --unreleased` record, #203 E-4, spec 352; a release sync or add
+   refuses a dirty core, and the router names a `-dirty` core lock in a product); copy the common
    layer's `glue:` entries whose capabilities the product provides (`[ui, api]`,
    `stacks/common/glue/ui-api/`: the root `compose.yaml` including `api/compose.yaml`, the
    root `.env.example` with `API_ORIGIN` and `API_PATHS` for the UI's dev proxy, and
@@ -702,6 +707,13 @@ bash cannot import it and product CI runs the last two from the merge base. The 
 `develop` with the subject `<title> (#<pr>)`. Merge commits are skipped (the train's
 branch update creates them). A tool such as npm commitlint was not adopted: one
 regular expression does not justify Node in core.
+
+Scripts read paths from git through `process_rules.git_paths` / `git_status_paths` (`git -c
+core.quotepath=off`, UTF-8 whatever the locale; a name git still quotes – a control character,
+`"` or `\` – fails closed with an error naming it; #203 E-3, spec 352); `ci_scope.py`, which CI
+also runs alone from the merge base, `check_catalogue_changes.py` and `sync_exemption.py` pass the
+option inline, and `test_process_rules.py` scans `scripts/` and `generator/factory/` for a path
+read without it or `-z`.
 
 `scripts/ci/process_rules.py` (standard library, managed) is also the one answer to "a pull
 request of issue N into `develop` is merged (or open)" for the merge train and the router

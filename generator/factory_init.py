@@ -24,7 +24,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from factory.init import Request, init
+from factory.init import Request, core_commit, dirty_warning, init
 
 CORE = Path(__file__).resolve().parents[1]
 USAGE = 64
@@ -65,6 +65,9 @@ def main(argv: list[str] | None = None) -> int:
 
     target = args.target.resolve()
     request = Request(args.product, tuple(args.stack), target, args.skip_speckit)
+    warning = dirty_warning(CORE, core_commit(CORE))
+    if warning:
+        print(warning, file=sys.stderr)
     errors = init(CORE, request)
     if errors:
         print("[FAIL] factory init")

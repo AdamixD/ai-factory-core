@@ -13,7 +13,7 @@ its definition, and a change of meaning bumps `schema`.
 | Key | Value |
 |---|---|
 | `schema` | `1` |
-| `profile` | `kind` (`core` \| `product`), `product`, `stacks` (list) from `.factory/factory.yaml`; `provides` (the capabilities the stacks provide, such as `ui` and `api`, from `.factory/capabilities.json` written by `factory sync`; `null` when the file is missing or invalid, and then the stage list is the full one with the prototype, as CI `Roadmap` reads it; core ADR-0047) |
+| `profile` | `kind` (`core` \| `product`), `product`, `stacks` (list) from `.factory/factory.yaml`; `provides` (the capabilities the stacks provide, such as `ui` and `api`, from `.factory/capabilities.json` written by `factory sync`; `null` when the file is missing or invalid, and then the stage list is the full one with the prototype, as CI `Roadmap` reads it; core ADR-0047); `core_commit` (`core.commit` of `.factory/factory.lock`: a SHA, `<sha>-dirty` when the product was created or synced from a dirty core working tree, or `unknown`; `null` without a readable lock, as in core; #203 E-4) |
 | `stage` | `current` (`P0a` … `P5` in a product, `KM2` … `KM5` in core, or `null`), `gate`, `done_when` from Stage of `docs/roadmap.md`; `reason` when `current` is `null` (`no docs/roadmap.md`, an invalid Current) |
 | `roadmap` | `present`; `errors` (the messages of `check_roadmap.py`); `ready` (Now's user stories and tasks in state `ready`, never the epic: `id`, `issue` number or `null`); `epic` (Now's epic row, the current epic: `id`, `issue` number or `null`, `state`; `null` when Now has none or several); `due` (`needs-clarification` items whose `decide-at` stage is at or before Current: `id`, `decide_at`) |
 | `sources` | `registered` (rows of `docs/sources/README.md`), `incoming` (paths under `docs/sources/incoming/`); `null` in core |
@@ -75,8 +75,10 @@ above zero, a last entry names the deferred review findings
 at the next stage move, core ADR-0059); in both cases the maintainer decides whether one
 goes first. Core names both entries too. Then, with `decisions` not empty, an entry
 `af-adr` for the `proposed` ADRs and one `af-requirements` for the `proposed` rows (named,
-never a gate, core ADR-0069), and in a product without `docs/product.md` a last entry
-`af-grilling` (product level: write it in a small `docs/` pull request, core ADR-0022).
+never a gate, core ADR-0069), in a product without `docs/product.md` an entry
+`af-grilling` (product level: write it in a small `docs/` pull request, core ADR-0022), and
+in a product whose `core_commit` ends in `-dirty` a last entry `factory sync --pr` (the next
+product sync from a release tag records a clean revision; never a gate, #203 E-4).
 
 Clarify and analyze leave no file: `next` names them, the state cannot prove they
 ran (core ADR-0019 leaves that to review).
