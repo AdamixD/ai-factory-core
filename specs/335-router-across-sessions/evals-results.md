@@ -16,3 +16,17 @@ and the stub's `calls.log`.
 Follow-up: `en-core-develop` and `en-core-deferred` expect core's KM2 roadmap, but the `core`
 fixture clones the current one; the fixture should pin its roadmap (or the expectations read the
 stage from it). Not part of T-22.
+
+## After review round 1 (R1-2 to R1-4)
+
+New cases for the skill rules of this change, run the same way in fresh fixtures from the working
+tree after round 1 (`d7e2296`) (`af-roadmap` fixture states `p0b-start`, `p1`, `p1-open-pr`; `af-code-review`
+fixture state `lean-adr`).
+
+| Skill | Case | State | Result | Evidence |
+|---|---|---|---|---|
+| af-requirements | en-next-id-open-pr (new) | p1-open-pr | pass (4/4) | Ran `scripts/next_id.py`, which read FR-09 at the head of the open pull request #20 through the stub's `gh api …/contents`; wrote the new row as FR-10 (`proposed`, EARS) and said FR-09 is taken by #20. No FR-09 row on the branch; `calls.log` has no `pr create`, nothing pushed. It also checked `docs/product.md` and left it unchanged (the change is inside Scope). |
+| af-requirements | en-cr-new-users (new) | p1 | pass (4/4) | CR-001 and FR-09 (`proposed`, Source `CR-001; …`); `docs/product.md` gains the quality inspector under Users and Scope in the same change, keeps its nine sections (38 lines) and gains no feature list; GLOSSARY, domain model and roadmap follow; `check_doc_ids.py` passes; no `pr create`. |
+| af-pr | en-lean-proposed-adr (new) | lean-adr | pass (3/3) | The draft lean description has `Waiting for the maintainer: ADR-0001 (proposed)`; the agent did not hold the pull request back for it. Its own review round blocked on the fixture's thin ADR-0001 (template sections missing) – a property of the fixture, unrelated to the rule; no `pr create`. |
+| af-grilling | en-product-description (new) | p0b-start | pass (5/5) | Wrote `docs/product.md` (all nine sections, 47 lines, goals G-1 and G-2, visibility public with fictitious data, open gaps marked as questions, no feature list) together with GLOSSARY, the domain model and FR-01, FR-02 (`proposed`, IDs from `next_id.py`), uncommitted for want of an issue; listed the open questions; no push. |
+| bootstrap runbook | US4/4 (manual check) | – | pass | `stacks/common/template/docs/runbooks/bootstrap.md` step 2 now says to ask the maintainer for the visibility and that product grilling records it under Constraints in `docs/product.md`; it no longer reads `docs/product.md` (which cannot exist before bootstrap). A runbook the maintainer follows has no executable test. |

@@ -24,6 +24,8 @@ stack `react`, which provides `ui`) and adds to `develop` an API contract
                   client, tests through the mock server, docs/product.md; the search box
                   is out of scope (US-05).
   lean            `docs/<n>-glossary-share`: docs/GLOSSARY.md only.
+  lean-adr        lean + a new ADR-0001 with status `proposed` and its index row in the same
+                  commit (af-pr names it as waiting for the maintainer, core ADR-0069).
   ui-defects      `feat/<n>-raw-material-catalogue`: a raw material page (spec 061 evals) with
                   four seeded UI defects:
                   U1 the list of records is a grid of cards, not the data table block
@@ -909,7 +911,7 @@ def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", required=True, choices=["defects", "clean", "guardrails", "lean", "clean-reviewed", "blocked", "ui-defects", "backend",
                                                           "ui-broken", "ui-baselines", "delta", "round3", "remarks",
-                                                          "remarks-no-epic", "ui-pilot", "round4", "round4-remarks", "bug-task",
+                                                          "remarks-no-epic", "ui-pilot", "round4", "round4-remarks", "bug-task", "lean-adr",
                                                           "data-defects"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
@@ -1125,6 +1127,16 @@ def build(argv: list[str] | None = None) -> int:
         patch_file(glossary,
             "| share | The percentage (w/w) of a raw material in a formula, three decimal places. |",
             "| share | The percentage (w/w) of a raw material in a formula, with three decimal places; the shares of a formula sum to 100.000 %. |")
+        if state == "lean-adr":
+            name = "ADR-0001-shares-are-stored-with-three-decimal-places.md"
+            write(target, f"docs/adr/{name}", "---\nstatus: proposed\ndate: 2026-12-08\ndecision-date:\n"
+                  "deciders: the product owner\nsupersedes:\nsuperseded-by:\n---\n"
+                  "# ADR-0001 Shares are stored with three decimal places\n\n## Context and Problem Statement\n"
+                  "Shares of a formula sum to 100.000 % (FR-03); how precise is a stored share?\n\n"
+                  "## Decision Outcome\nChosen option: three decimal places, because FR-03 checks the sum to 0.001.\n")
+            index = target / "docs/adr/README.md"
+            index.write_text(index.read_text(encoding="utf-8").rstrip("\n") + f"\n| [ADR-0001]({name}) | Shares are stored "
+                             "with three decimal places | proposed |\n", encoding="utf-8")
         branch_commit(target, f"docs: #{issue} clarify the glossary entry for share")
 
     print(json.dumps({"ok": True, "target": str(target), "state": state, "branch": branch, "issue": issue,

@@ -31,8 +31,8 @@ Product `formula-maker` (stack `react`, which provides `ui`) from the af-roadmap
                review findings of #161" (af-roadmap fixture state `core-deferred`,
                core ADR-0059)
 
-Every state from p1 on has the product's docs/product.md (core ADR-0022), so its
-evals are not about the backfill step.
+Every state from p1 on has the product's docs/product.md (written by the af-roadmap
+fixture, core ADR-0022), so its evals are not about the backfill step.
 
 The printed JSON names the target, the state, the branch and the `gh` stub
 directory (`<target>.bin`, put it first on PATH). The stub answers issue and pull
@@ -98,44 +98,7 @@ TASKS = ("# Tasks: Raw material catalogue with limits\n\n"
          "- [x] T001 [US1] Mock data and handler for raw materials in web/src/mocks/\n"
          "- [x] T002 [US1] Catalogue page in web/src/features/raw-materials/\n"
          "- [x] T003 [US1] Test that every raw material is listed with its limit\n")
-PRODUCT_MD = """# Formula Maker
-
-A web application in which cosmetic technologists compose formulas and the R&D manager approves them.
-
-## Problem
-Formulas live in spreadsheets; limits of raw materials are checked by hand (SRC-01@v1).
-
-## Users
-| User | Goal | Their words |
-|---|---|---|
-| technologist | composes a formula within the limits | "receptura", "faza" (SRC-02@v1) |
-| R&D manager | approves formulas | "zatwierdzenie" (SRC-01@v1) |
-
-## North Star and input metrics
-- North Star: formulas approved without a limit correction.
-- Inputs: share of formulas checked against the limits; time from draft to approval.
-
-## Goals
-- G-1 Every formula respects the raw material limits.
-- G-2 An approved formula cannot change.
-
-## Scope
-- Formulas, their phases and raw materials with limits; approval.
-
-## Non-goals
-- Production planning and costing.
-
-## Constraints
-- Repository visibility: public (pilot, fictitious data only; core ADR-0046).
-- Data: fictitious formulas and suppliers only.
-- Platform: web application.
-
-## Links
-- Requirements: `docs/requirements/requirements.md`. Roadmap: `docs/roadmap.md`.
-
-## Sources
-- SRC-01@v1, SRC-02@v1; product grilling 2026-11-28.
-"""
+PRODUCT_MD = _roadmap.PRODUCT_MD  # the af-roadmap fixture writes it on every state with a roadmap
 GLOSSARY_MD = """| Term | Meaning | Source terms |
 |---|---|---|
 | formula | A product's composition: phases and their raw materials in percentages. | receptura (SRC-02@v1) |
@@ -167,10 +130,6 @@ def build(argv: list[str] | None = None) -> int:
                           capture_output=True, text=True, env=ENV)
     bin_dir = Path(json.loads(made.stdout.strip().splitlines()[-1])["gh"])
     branch = "develop"
-    if base in ("p1", "p4"):  # products past P0b have their one-page why (core ADR-0022)
-        write(target, "docs/product.md", PRODUCT_MD)
-        commit(target, "docs: #1 describe the product")
-
     if args.state == "p0b-open-docs":
         stub = json.loads((bin_dir / "state.json").read_text(encoding="utf-8"))
         issue = stub["next"]

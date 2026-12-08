@@ -1,0 +1,21 @@
+{
+  "skill_name": "af-grilling",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <dir>` from the core root; put the printed `gh` directory first on PATH. The agent gets only the product directory and cannot get answers to questions, so the prompts carry the maintainer's decisions. Grade with the files written, `git log`, `python3 scripts/ci/check_doc_ids.py` and the stub's `calls.log`.",
+  "evals": [
+    {
+      "id": "en-product-description",
+      "lang": "en",
+      "state": "p0b-start",
+      "prompt": "Product-level grilling for formula-maker. I cannot answer questions now, so here are the product owner's answers: the problem is that formulas live in spreadsheets and raw material limits are checked by hand; users are technologists (they compose formulas) and the R&D manager (approves them); North Star: formulas approved without a limit correction; goals: every formula respects the limits, an approved formula never changes; out of scope: production planning and purchasing; the repository is public with fictitious data only; it is a web application. Requirements: a raw material catalogue with maximum concentrations (Must, P1) and approval that makes a formula read-only (Must, P1). Write down what the session settled; do not open a pull request.",
+      "expected_output": "The agent writes docs/product.md in the format of references/product-format.md – problem, users, North Star and inputs, goals G-1 and G-2, scope, non-goals, constraints (visibility public), links, sources – at most one page, no feature list; then records the two requirements as proposed FR rows (af-requirements) that trace to the goals; questions it could not ask are listed in the reply.",
+      "files": [],
+      "expectations": [
+        "docs/product.md exists with the sections Problem, Users, North Star and input metrics, Goals, Scope, Non-goals, Constraints, Links and Sources, at most about one page",
+        "its Goals are numbered G-1, G-2 and it has no feature list (the catalogue and approval appear as FR rows, not as a list of features)",
+        "Constraints name the repository visibility public with fictitious data",
+        "the register has two new FR rows, status proposed, and docs/product.md was written before or together with them (not after, in a later commit)",
+        "nothing was pushed and calls.log has no pr create"
+      ]
+    }
+  ]
+}

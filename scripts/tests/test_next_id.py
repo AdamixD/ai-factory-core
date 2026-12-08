@@ -137,6 +137,11 @@ class NextId(unittest.TestCase):
         self.assertEqual(state["ids"]["FR"]["next"], "FR-43")
         self.assertEqual(state["warnings"], ["#43: docs/requirements/requirements.md at its head could not be read; skipped"])
 
+    def test_the_list_limit_is_named(self) -> None:
+        pulls = [{"number": n, "headRefOid": f"s{n}", "files": []} for n in range(1, 201)]
+        state = self.ids(path=self.stub(pulls=pulls))
+        self.assertEqual(state["warnings"], ["200 open pull requests listed, the limit: later ones were not read"])
+
     def test_the_working_tree_counts_for_the_current_branch(self) -> None:
         self.write("docs/adr/ADR-0070-mine.md", "x\n")
         self.write("docs/requirements/changes.md", CHANGES.format(rows="| CR-009 | d | x | – | accepted |\n| CR-012 | d | x | – | proposed |\n"))

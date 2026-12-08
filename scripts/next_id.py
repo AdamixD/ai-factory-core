@@ -35,6 +35,7 @@ CHANGES = "docs/requirements/changes.md"
 ROADMAP = "docs/roadmap.md"
 BASE = "develop"
 GH_TIMEOUT = 20
+PR_LIMIT = 200
 ADR_PATH = re.compile(r"(?:^|/)ADR-(\d{4})-[^/]*\.md$")
 # kind -> (file, row pattern of its first cell, width of the number, prefix)
 KINDS: dict[str, tuple[str, re.Pattern[str], int, str]] = {
@@ -121,7 +122,7 @@ def gh(*args: str) -> subprocess.CompletedProcess[str]:
 def read_pull_requests(highest: Highest) -> tuple[str | None, list[str]]:
     """Open pull requests' heads. Returns (why they could not be read, or None; warnings)."""
     try:
-        listed = gh("pr", "list", "--state", "open", "--limit", "200", "--json", "number,headRefOid,files")
+        listed = gh("pr", "list", "--state", "open", "--limit", str(PR_LIMIT), "--json", "number,headRefOid,files")
     except FileNotFoundError:
         return "gh is not installed", []
     except subprocess.TimeoutExpired:
@@ -133,6 +134,8 @@ def read_pull_requests(highest: Highest) -> tuple[str | None, list[str]]:
     except json.JSONDecodeError:
         return "unexpected gh output", []
     warnings: list[str] = []
+    if len(pulls) >= PR_LIMIT:
+        warnings.append(f"{PR_LIMIT} open pull requests listed, the limit: later ones were not read")
     for pull in sorted(pulls, key=lambda p: p["number"]):
         source = f"#{pull['number']}"
         paths = [entry.get("path", "") for entry in pull.get("files") or []]

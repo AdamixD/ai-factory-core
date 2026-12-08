@@ -38,6 +38,10 @@ the maintainer on 2026-12-08 (relayed by the coordinating session).
   `af-requirements` – "ask the maintainer to accept or change FR-…" with the IDs, instead of
   product-level grilling again; on a product's `docs/` branch with no roadmap the P0 step comes
   before `af-pr`; an `af-factory` eval covers both.
+- Q (D1, follow-up at clarify): Does the profile get a visibility key for the bootstrap runbook?
+  → A: no new key (the maintainer, 2026-12-08): the runbook asks the maintainer before the first
+  push, and product grilling records the answer under Constraints in `docs/product.md`; no change
+  to `generator/factory/init.py` or the profile schema.
 - Traced (#203): the suspected collision ADR-0056 (#166) / ADR-0057 (#172) was none – #172 was
   opened after #166 merged and planned ADR-0057 from its spec.
 
@@ -72,7 +76,7 @@ product at P0b with `proposed` rows, on `develop` and on a `docs/` branch.
 
 The maintainer asks what next on `develop`, in core or a product.
 
-**Why this priority**: ADR-0054 merged `proposed` and waited unseen; core holds 14 `proposed`
+**Why this priority**: ADR-0054 merged `proposed` and waited unseen; core holds 15 `proposed` (14 FR, 1 NFR)
 requirement rows today that nobody is reminded of.
 
 **Independent Test**: `scripts/tests/test_factory_status.py`; the `af-factory` eval on core.
@@ -204,8 +208,6 @@ fixture.
 
 ## Assumptions
 
-- `.factory/factory.yaml` has no visibility key and this change adds none; the bootstrap runbook
-  asks, and the answer lands in `docs/product.md` at P0b.
 - Reading an open pull request's register files goes through `gh` (no fetch of every head).
 - Core's own `docs/product.md` (D-9, "now" and "planned") is T-24, not this change.
 - The managed list in `stacks/common/stack.yaml` gains one line; other tracks may append there too

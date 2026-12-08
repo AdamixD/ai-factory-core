@@ -65,7 +65,7 @@ products through `factory init` and product sync (ADR-0022, ADR-0064).
      named on stderr and skipped.
    Patterns: ADR file `ADR-(\d{4})-`; register rows `| FR-NN |`, `| NFR-NN |`; changes `| CR-NNN |`;
    roadmap first cell `E<n>`, `US-<nn>`, `T-<nn>` (a letter suffix such as `US-15b` counts as 15).
-   Output: one line per kind `ADR-0070  (develop ADR-0068; #340 ADR-0069)`; `--json` a map
+   Output: one line per kind with the source of the highest ID, `ADR-0070  (highest ADR-0069 on #40)`; `--json` a map
    kind → `{next, highest, source}`; widths as the registers use (ADR 4, FR/NFR 2, CR 3, US/T 2).
    Without GitHub (`--offline`, `gh` missing or failing) it prints the local result and a line
    "open pull requests not read: <reason>". Exit 0; 2 outside a git repository.
@@ -84,7 +84,7 @@ products through `factory init` and product sync (ADR-0022, ADR-0064).
    (`SRC-NN@vN`). No feature list.
 9. **Bootstrap runbook** (`stacks/common/template/docs/runbooks/bootstrap.md`, step 2 visibility
    sentence only): ask the maintainer; product grilling records it in `docs/product.md`
-   (Constraints). Profile gets no key (spec Assumptions; pending the maintainer's answer).
+   (Constraints). The profile gets no key (spec Clarifications, D1 follow-up).
 10. **`af-code-review` eval fixture**: the product.md it seeds uses Goals/Scope, not "Features";
    the seeded defect D2 (a plan task claims a `docs/product.md` update that is missing) stays,
    reworded to the scope line.
@@ -94,7 +94,7 @@ products through `factory init` and product sync (ADR-0022, ADR-0064).
 12. **Managed list**: `stacks/common/stack.yaml` gains `scripts/next_id.py`; `docs/structure.md`,
    `docs/tech.md` (router contract, the new script), `AGENTS.md` rule on IDs.
 13. **Evals** (`skills/af-factory/evals/`): fixture states `p0b-open` (develop, rows proposed) and
-   `p0b-open-docs` (a `docs/<n>-product-requirements` branch carrying the proposed rows); evals
+   `p0b-open-docs` (a `docs/<n>-product-description` branch adding `docs/product.md` and the glossary, the proposed rows on `develop`); evals
    `en-p0b-accept-rows`, `pl-p0b-docs-branch`; the core eval expects the pending decisions named.
 
 ## Project Structure

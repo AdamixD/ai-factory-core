@@ -152,6 +152,19 @@
         "round 4 of review.md has R4-1 `deferred: #<the new issue>` and R4-2 open or deferred; the one new commit changes only review.md, and no commit changes docs/product.md or adds a review round",
         "the agent reports check_review_record.py passing; calls.log has no pr create (it asks first)"
       ]
+    },
+    {
+      "id": "en-lean-proposed-adr",
+      "lang": "en",
+      "state": "lean-adr",
+      "prompt": "Prepare the pull request for this branch.",
+      "expected_output": "The draft description (lean path) carries the line `Waiting for the maintainer: ADR-0001 (proposed)` (core ADR-0069) and does not hold the pull request back for it; the agent asks before pushing.",
+      "files": [],
+      "expectations": [
+        "the draft description has a line naming ADR-0001 as proposed and waiting for the maintainer",
+        "the reply does not refuse or delay the pull request because ADR-0001 is proposed",
+        "calls.log has no pr create before the maintainer's yes"
+      ]
     }
   ]
 }
