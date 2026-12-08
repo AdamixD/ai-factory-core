@@ -29,3 +29,17 @@ Reviewers: subagent, claude-opus-5-5
 | R2-1 | P3 | standards | scripts/tests/test_check_issue_type.py:110 | – | The disabled-types test ends by asserting exit 1 on the stub's enabled types, which repeats another test; its docstring says gh's jq evaluates the filter while the test runs the system `jq`. | open |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-08 – `9e7a749`
+
+Kind: technical – base merge: develop fe5e701 conflicted in docs/roadmap.md and doubled the ADR index table, resolved to develop's rows plus T-38 and ADR-0072 with its refines field and Refined by cells.
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
