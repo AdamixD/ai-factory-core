@@ -5,6 +5,7 @@ decision-date: 2026-12-02
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0025, ADR-0034
 ---
 # ADR-0040 Work item types – epic, user story, bug and task as native GitHub issue types, the current epic as the parent
 

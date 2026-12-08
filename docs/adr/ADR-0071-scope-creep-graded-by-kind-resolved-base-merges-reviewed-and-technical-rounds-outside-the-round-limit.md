@@ -5,6 +5,7 @@ decision-date: 2026-12-08
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0041, ADR-0056
 ---
 # ADR-0071 Scope creep graded by kind, resolved base merges reviewed, and technical rounds outside the round limit
 

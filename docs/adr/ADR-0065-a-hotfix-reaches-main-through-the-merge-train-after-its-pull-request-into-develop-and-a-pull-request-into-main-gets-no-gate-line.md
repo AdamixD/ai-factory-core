@@ -5,6 +5,7 @@ decision-date: 2026-12-07
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0002, ADR-0006
 ---
 # ADR-0065 A hotfix reaches main through the merge train after its pull request into develop, and a pull request into main gets no gate line
 

@@ -1,0 +1,16 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Generate As Constraint,Index Type
+App User,app_user,Table,XPKApp User,,,,true,PK
+App User,app_user,Table,XAK1App User,,,,true,AK1
+App User,app_user,Table,XIF1App User,,,,true,IF1
+App User,app_user,Table,XIF2App User,,,,true,IF2
+Category,category,Table,XPKCategory,,,,true,PK
+Category,category,Table,XAK1Category,,,,true,AK1
+Category,category,Table,XAK2Category,,,,true,AK2
+Category,category,Table,XIF1Category,,,,true,IF1
+Category,category,Table,XIF2Category,,,,true,IF2
+Item,item,Table,XPKItem,,,,true,PK
+Item,item,Table,XAK1Item,,,,true,AK1
+Item,item,Table,XAK2Item,,,,true,AK2
+Item,item,Table,XIF1Item,,,,true,IF1
+Item,item,Table,XIF2Item,,,,true,IF2
+Item,item,Table,XIF3Item,,,,true,IF3

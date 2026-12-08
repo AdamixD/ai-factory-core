@@ -5,6 +5,7 @@ decision-date: 2026-11-30
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0008, ADR-0017, ADR-0020, ADR-0026
 ---
 # ADR-0029 Tool-neutral agent sources and the Claude agents target
 

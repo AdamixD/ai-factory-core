@@ -5,6 +5,7 @@ decision-date: 2026-12-01
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0010, ADR-0015, ADR-0017, ADR-0019, ADR-0029
 ---
 # ADR-0030 Review axes with a generic reviewer and a review record
 

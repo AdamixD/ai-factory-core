@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from .init import SECTIONS, FileOut, Request, Runner, layers, section_text, subprocess_runner
+from .init import SECTIONS, FileOut, Request, Runner, dirty_warning, layers, section_text, subprocess_runner
 from .product import CORE_LOCK, FAILED, OK, REFUSED, RUNBOOK, ProductSync, Refused, Shell, Source, subprocess_shell
 from .profile import COMMON, PROFILE, load_stack, read_yaml
 
@@ -142,6 +142,9 @@ class StackAdd:
             addition = self.plan()
             sync = self.sync(self.out)
             source = self.ready(sync)
+            warning = dirty_warning(self.core, source.commit)  # only --unreleased: a release add refuses a dirty core
+            if warning:
+                self.out(warning)
         except Refused as exc:
             self.out(f"[FAIL] stack {name} refused: {exc}")
             return REFUSED

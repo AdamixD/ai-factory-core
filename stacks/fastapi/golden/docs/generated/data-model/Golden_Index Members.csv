@@ -1,0 +1,16 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Position,Sort Order
+XAK1App User,,Index,Subject Identifier,subject_id,,,1,ASC
+XAK1Category,,Index,Category Name,category_name,,,1,ASC
+XAK1Item,,Index,Item Name,item_name,,,1,ASC
+XAK2Category,,Index,Category UID,category_uid,,,1,ASC
+XAK2Item,,Index,Item UID,item_uid,,,1,ASC
+XIF1App User,,Index,Audit Create By App User Key,audit_create_by_app_user_key,,,1,ASC
+XIF1Category,,Index,Audit Create By App User Key,audit_create_by_app_user_key,,,1,ASC
+XIF1Item,,Index,Category Key,category_key,,,1,ASC
+XIF2App User,,Index,Audit Update By App User Key,audit_update_by_app_user_key,,,1,ASC
+XIF2Category,,Index,Audit Update By App User Key,audit_update_by_app_user_key,,,1,ASC
+XIF2Item,,Index,Audit Create By App User Key,audit_create_by_app_user_key,,,1,ASC
+XIF3Item,,Index,Audit Update By App User Key,audit_update_by_app_user_key,,,1,ASC
+XPKApp User,,Index,App User Key,app_user_key,,,1,ASC
+XPKCategory,,Index,Category Key,category_key,,,1,ASC
+XPKItem,,Index,Item Key,item_key,,,1,ASC

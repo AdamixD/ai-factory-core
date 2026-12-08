@@ -5,6 +5,7 @@ decision-date: 2026-12-01
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0021, ADR-0026
 ---
 # ADR-0031 Design system – a UI catalogue owned by core, distributed through one channel with a lock
 

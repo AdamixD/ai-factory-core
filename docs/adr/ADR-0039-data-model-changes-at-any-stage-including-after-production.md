@@ -5,6 +5,7 @@ decision-date: 2026-12-02
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0016, ADR-0038
 ---
 # ADR-0039 Data model changes at any stage – announced changes, the logical model as the source of truth and expand/contract after production
 

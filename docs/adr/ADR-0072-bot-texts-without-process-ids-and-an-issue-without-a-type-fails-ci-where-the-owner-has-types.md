@@ -5,6 +5,7 @@ decision-date:
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0041, ADR-0043
 ---
 # ADR-0072 Bot texts without process IDs, and an issue without a type fails CI where the owner has types
 

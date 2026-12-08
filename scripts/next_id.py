@@ -15,8 +15,9 @@ IDs of branches not pushed yet are invisible here: whoever coordinates parallel 
 allocates them (AGENTS.md). Deprecated rows, dropped items and rejected ADRs keep their IDs.
 
 Without GitHub (`--offline`, `gh` missing or failing) it prints the local result and says that
-open pull requests were not read. Never writes. Exit 0; 2 outside a git repository.
-Standard library only; products receive this file as a managed copy.
+open pull requests were not read. Never writes. Exit 0; 2 outside a git repository or on an ADR
+file name git quotes even with core.quotepath=off (#203 E-3).
+Standard library only; products receive this file as a managed copy, with scripts/ci/process_rules.py.
 """
 
 from __future__ import annotations
@@ -28,6 +29,10 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+sys.dont_write_bytecode = True  # never leave __pycache__ in a product's scripts/ci
+sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
+import process_rules  # noqa: E402  (paths from git: core.quotepath=off, #203 E-3)
 
 ADR_DIR = "docs/adr"
 REGISTER = "docs/requirements/requirements.md"
@@ -95,9 +100,11 @@ def read_base(highest: Highest) -> str | None:
     ref = base_ref()
     if ref is None:
         return None
-    listed = git("ls-tree", "--name-only", f"{ref}:{ADR_DIR}")
-    if listed.returncode == 0:
-        highest.add("ADR", {int(m.group(1)) for line in listed.stdout.splitlines() if (m := ADR_PATH.search(line))}, ref)
+    try:
+        listed = process_rules.git_paths("ls-tree", "--name-only", f"{ref}:{ADR_DIR}")
+    except subprocess.CalledProcessError:
+        listed = []  # no docs/adr on the base
+    highest.add("ADR", {int(m.group(1)) for line in listed if (m := ADR_PATH.search(line))}, ref)
     texts = {}
     for file in (REGISTER, CHANGES, ROADMAP):
         shown = git("show", f"{ref}:{file}")
@@ -185,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         state = collect(args.offline)
-    except NotARepository as error:
+    except (NotARepository, process_rules.QuotedPath) as error:
         print(f"next_id: {error}", file=sys.stderr)
         return 2
     except FileNotFoundError as error:

@@ -8,10 +8,13 @@ Rules (ADR-0007):
   history) move to the new one; `scripts/tests/test_deprecated_citations.py` fails otherwise.
 - New rows are appended at the end of their table.
 - Acceptance criteria use EARS (`WHEN … THE SYSTEM SHALL …`, `IF … THEN …`, `WHILE …`).
-- Status flow: `proposed → accepted → implemented → verified`, or `deprecated (→ ID)`.
+- Status flow: `proposed → accepted → implemented → verified`, or `deprecated (→ ID)`; a withdrawn row is
+  `deprecated`. A row the maintainer accepts while its implementation is already on `develop` becomes
+  `implemented` in the same pull request, which cites the spec and the merged pull request (#354).
 - MoSCoW: Must, Should, Could, Won't. Phase: roadmap phase (`docs/roadmap.md`).
 - Changes after the baseline are change requests `CR-NNN` in `changes.md`; Source cites them.
-- CI (`scripts/ci/check_doc_ids.py`) rejects duplicate IDs.
+- CI (`scripts/ci/check_doc_ids.py`) rejects duplicate IDs, a status outside the flow above, a deprecation
+  target without a row, and an unknown FR, NFR, ADR or CR in a spec's `## Sources` table (FR-06, #354).
 
 ## Functional requirements
 

@@ -5,6 +5,7 @@ decision-date: 2026-12-02
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0040
 ---
 # ADR-0043 Issue types set up per owner – GitHub's Feature renamed to User Story, Epic added, one fallback
 

@@ -5,6 +5,7 @@ Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -85,6 +86,40 @@ class ProductRule(unittest.TestCase):
         for event in ("workflow_dispatch", "schedule"):
             with self.subTest(event=event):
                 self.assertEqual(product(docs, event=event, ref="refs/heads/develop"), "run")
+
+
+class ChangedPaths(unittest.TestCase):
+    """The standalone path reader (spec 352 FR-003, #203 E-3)."""
+
+    def changed(self, name: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as temp:
+            def git(*args: str) -> None:
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], cwd=temp,
+                               check=True, capture_output=True)
+            git("init", "-q", "-b", "develop")
+            git("config", "core.quotepath", "true")
+            Path(temp, "a.md").write_text("a\n", encoding="utf-8")
+            git("add", "-A")
+            git("commit", "-q", "-m", "seed")
+            git("switch", "-q", "-c", "work")
+            Path(temp, name).parent.mkdir(parents=True, exist_ok=True)
+            Path(temp, name).write_text("b\n", encoding="utf-8")
+            git("add", "-A")
+            git("commit", "-q", "-m", "change")
+            cwd = Path.cwd()
+            os.chdir(temp)
+            try:
+                return scope.changed_paths("develop", "HEAD")
+            finally:
+                os.chdir(cwd)
+
+    def test_non_ascii_name_as_written(self) -> None:
+        self.assertEqual(self.changed("docs/Wymagania – ł.md"), ["docs/Wymagania – ł.md"])
+
+    def test_quoted_name_fails_closed(self) -> None:
+        with self.assertRaises(ValueError) as caught:
+            self.changed('docs/a"b.md')
+        self.assertIn("quoted path", str(caught.exception))
 
 
 class PathLists(unittest.TestCase):

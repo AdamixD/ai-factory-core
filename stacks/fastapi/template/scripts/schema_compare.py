@@ -1,7 +1,7 @@
 """Schema comparison (ADR-0039, ADR-0055): the migrations produce `docs/generated/schema.sql`.
 
 Builds two empty databases on the PostgreSQL of `compose.yaml`: one from `schema.sql`, one
-from `alembic upgrade head`. Compares tables, columns (type, nullability, default), primary
+from `alembic upgrade head`. Compares tables, columns (type, nullability, default, identity), primary
 keys, foreign keys (with their delete rule), unique and check constraints and indexes
 through `sqlalchemy.inspect`, and prints every difference with its table and column.
 
@@ -65,6 +65,13 @@ def scratch_database(admin: Engine, label: str) -> Iterator[Engine]:
             connection.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
 
 
+def identity(value: object) -> str | None:
+    """`always` or `by default` for an identity column (GENERATED … AS IDENTITY), None otherwise."""
+    if not isinstance(value, dict):
+        return None
+    return "always" if value.get("always") else "by default"
+
+
 def describe(engine: Engine) -> dict[str, dict[str, object]]:
     """A comparable description of every table in schema `public`."""
     inspector = inspect(engine)
@@ -73,7 +80,12 @@ def describe(engine: Engine) -> dict[str, dict[str, object]]:
     for table in sorted(set(inspector.get_table_names()) - {"alembic_version"}):
         tables[table] = {
             "columns": {
-                c["name"]: (str(c["type"].compile(dialect=dialect)), c["nullable"], str(c.get("default")))
+                c["name"]: (
+                    str(c["type"].compile(dialect=dialect)),
+                    c["nullable"],
+                    str(c.get("default")),
+                    identity(c.get("identity")),
+                )
                 for c in inspector.get_columns(table)
             },
             "primary key": tuple(inspector.get_pk_constraint(table)["constrained_columns"]),

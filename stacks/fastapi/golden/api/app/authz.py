@@ -23,7 +23,7 @@ class Forbidden(DomainError):
 def authorize(principal: Principal, action: str, resource: object) -> bool:
     """True when `principal` may do `action` on `resource`; deny by default."""
     if action == "read" and isinstance(resource, Item):
-        return resource.note is not None or "Item.Author" in principal.roles
+        return resource.note_desc is not None or "Item.Author" in principal.roles
     return False
 
 
