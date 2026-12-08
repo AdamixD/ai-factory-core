@@ -770,7 +770,7 @@ jobs:
         run: bash scripts/tests/test_check_commits.sh
       - name: Spec artefacts check (NFR-10)
         run: bash scripts/tests/test_check_spec_artifacts.sh
-      - name: Merge train squash body from the description (FR-30)
+      - name: Merge train squash body from the description (FR-43)
         run: bash scripts/tests/test_merge_pr_body.sh
       - name: Merge train counts the latest run of each check (ADR-0041)
         run: bash scripts/tests/test_checks_state.sh
