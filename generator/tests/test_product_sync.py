@@ -83,6 +83,7 @@ elif args[:2] == ["issue", "create"]:
     issues = load("issues.json", [])
     number = 40 + len(issues)
     issues.append({"number": number, "title": value("--title")})
+    save("issue-bodies.json", load("issue-bodies.json", []) + [value("--body")])
     save("issues.json", issues)
     print(f"https://github.com/acme/ai-factory-demo/issues/{number}")
 elif args[:2] == ["pr", "list"]:
@@ -267,6 +268,63 @@ class InitRecords(ProductCase):
         self.assertEqual(json.loads(self.pout(".factory/ui.lock.json"))["core-commit"], commit)
 
 
+class GitattributesBlock(ProductCase):
+    """Core ADR-0073 (#360): sync owns a block of `.gitattributes` with the register merge driver."""
+
+    ATTRS = ("docs/requirements/requirements.md merge=register\ndocs/roadmap.md merge=register\n"
+             "docs/sources/README.md merge=union\n")
+    OLD = "# Shared registers\ndocs/requirements/requirements.md merge=union\ndocs/sources/README.md merge=union\n"
+    OWN = "\n# our own\n*.png binary\n"
+
+    def block(self, body: str) -> str:
+        return f"{product.ATTR_BEGIN}\n{body}{product.ATTR_END}\n"
+
+    def test_first_sync_appends_the_block_after_the_old_union_lines(self) -> None:
+        self.pwrite(".gitattributes", self.OLD + self.OWN)
+        self.commit_product()
+        self.release("v0.3.0", {"stacks/common/gitattributes-block": self.ATTRS})
+        code, out = self.sync()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.pout(".gitattributes"), self.OLD + self.OWN + "\n" + self.block(self.ATTRS))
+        self.assertIn("  changed .gitattributes", out)
+        self.assertIn("overridden by the .gitattributes block: docs/requirements/requirements.md merge=union", out)
+        self.assertNotIn("docs/sources/README.md merge=union (the product", out)  # the same value: not overridden
+        self.assertNotIn("*.png binary (the product", out)
+        self.assertEqual(self.manifest()["files"][".gitattributes"],
+                         hashlib.sha256(self.block(self.ATTRS).rstrip("\n").encode()).hexdigest())
+        attr = git(self.product, "check-attr", "merge", "docs/requirements/requirements.md", "docs/sources/README.md")
+        self.assertEqual(attr.splitlines(), ["docs/requirements/requirements.md: merge: register",
+                                             "docs/sources/README.md: merge: union"])
+        git(self.product, "add", "-A")
+        git(self.product, "commit", "--quiet", "-m", "chore: #3 sync")
+        code, out = self.sync()  # a second sync changes nothing
+        self.assertEqual(code, 0, out)
+        self.assertIn("(0 change(s), 0 conflict(s))", out)
+        self.assertEqual(self.status(), "")
+        self.assertEqual(self.sync(check=True)[0], 0)
+
+    def test_block_is_replaced_in_place_and_own_lines_stay(self) -> None:
+        self.release("v0.3.0", {"stacks/common/gitattributes-block": self.ATTRS})
+        self.assertEqual(self.sync()[0], 0)
+        self.pwrite(".gitattributes", "# before\n" + self.pout(".gitattributes") + "after merge=union\n")
+        self.commit_product()
+        self.release("v0.4.0", {"stacks/common/gitattributes-block": self.ATTRS + "docs/changes.md merge=register\n"})
+        code, out = self.sync()
+        self.assertEqual(code, 0, out)
+        text = self.pout(".gitattributes")
+        self.assertTrue(text.startswith("# before\n") and text.endswith("after merge=union\n"), text)
+        self.assertIn("docs/changes.md merge=register\n" + product.ATTR_END, text)
+        self.assertEqual(text.count(product.ATTR_BEGIN), 1)
+
+    def test_hand_edit_inside_the_block_is_a_conflict(self) -> None:
+        self.release("v0.3.0", {"stacks/common/gitattributes-block": self.ATTRS})
+        self.assertEqual(self.sync()[0], 0)
+        self.pwrite(".gitattributes", self.pout(".gitattributes").replace("merge=register", "merge=union", 1))
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("  .gitattributes: conflict", out)
+
+
 class Applies(ProductCase):
     """US1.3–5, US2."""
 
@@ -292,6 +350,21 @@ class Applies(ProductCase):
         self.assertEqual(ui_lock["files"]["web/src/components/ui/button.tsx"], hashlib.sha256(b"export const Button = 3\n").hexdigest())
         self.assertEqual(self.sync()[0], 0)
         self.assertEqual(self.sync(check=True)[0], 0)
+
+    def test_sync_regenerates_the_data_model_package(self) -> None:
+        """ADR-0068 point 6, spec 312: sync runs the product's package script after the managed files."""
+        self.pwrite("docs/data-model.md", "# Data model – product\n")
+        self.pwrite("scripts/data_model_package.py", "from pathlib import Path\nout = Path('docs/generated/data-model')\n"
+                    "out.mkdir(parents=True, exist_ok=True)\n(out / 'model.json').write_text('{}\\n')\n")
+        self.commit_product()
+        code, out = self.sync()
+        self.assertEqual(code, 0, out)
+        self.assertIn("  changed docs/generated/data-model/model.json", out)
+        self.assertEqual(self.pout("docs/generated/data-model/model.json"), "{}\n")
+        self.pwrite("scripts/data_model_package.py", "import sys\nprint('ERROR GR-DATA-008 a.b: enum', file=sys.stderr)\nsys.exit(1)\n")
+        code, out = self.sync()
+        self.assertEqual(code, product.FAILED, out)
+        self.assertIn("conflict docs/generated/data-model (scripts/data_model_package.py failed: ERROR GR-DATA-008", out)
 
     def test_local_skill_and_text_outside_the_block_untouched(self) -> None:
         self.pwrite(".factory/local/skills/x/SKILL.md", "local skill\n")
@@ -324,6 +397,37 @@ class Applies(ProductCase):
         code, out = self.sync(check=True)
         self.assertEqual(code, 1, out)
         self.assertIn(f"  {CI}: conflict", out)
+
+    def adopting_release(self, disk: str) -> tuple[int, str]:
+        """A product file not from core; v0.3.0 makes it managed and adopts the stub (spec 303)."""
+        stub = "stub\n"
+        self.pwrite("web/auth.ts", disk)
+        self.commit_product()
+        yaml_text = self.read("stacks/ui/stack.yaml")
+        entry = f"  - {{from: stacks/ui/managed/auth.ts, to: web/auth.ts, adopts: [{hashlib.sha256(stub.encode()).hexdigest()}]}}\n"
+        yaml_text = yaml_text.replace("managed:\n", "managed:\n" + entry, 1)
+        self.release("v0.3.0", {"stacks/ui/managed/auth.ts": "module\n", "stacks/ui/stack.yaml": yaml_text})
+        return self.sync()
+
+    def test_managed_file_adopts_the_earlier_stub(self) -> None:
+        code, out = self.adopting_release("stub\n")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.pout("web/auth.ts"), "module\n")
+        self.assertEqual(self.manifest()["files"]["web/auth.ts"], hashlib.sha256(b"module\n").hexdigest())
+        self.assertEqual(self.sync(check=True)[0], 0)
+
+    def test_managed_file_over_other_content_is_a_conflict(self) -> None:
+        code, out = self.adopting_release("stub\n// product change\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("  conflict web/auth.ts (exists and is not from core)", out)
+        self.assertEqual(self.pout("web/auth.ts"), "stub\n// product change\n")
+
+    def test_adopts_must_be_sha256(self) -> None:
+        yaml_text = self.read("stacks/ui/stack.yaml").replace("to: .github/workflows/ui.yml", "to: .github/workflows/ui.yml, adopts: [abc]")
+        self.write("stacks/ui/stack.yaml", yaml_text)
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("SHA-256", out)
 
     def test_dropped_file_unchanged_is_removed(self) -> None:
         self.release("v0.3.0", {"stacks/ui/stack.yaml": "schema: 1\ndirectory: web\nprovides: [ui]\ncatalogue: catalogue/registry.json\n"})
@@ -576,12 +680,26 @@ class PullRequest(ProductCase):
     def remote_log(self, branch: str) -> list[str]:
         return git(self.product_remote, "log", "--format=%s", f"develop..{branch}").splitlines()
 
+    def test_body_lists_the_gitattributes_lines_the_block_overrides(self) -> None:  # core #360
+        self.pwrite(".gitattributes", "docs/roadmap.md merge=union\n*.png binary\n")
+        self.commit_product()
+        self.release("v0.4.0", {"stacks/common/gitattributes-block": "docs/roadmap.md merge=register\n"})
+        code, out = self.sync(pr=True)
+        self.assertEqual(code, 0, out)
+        body = self.prs()[0]["body"]
+        self.assertIn("### `.gitattributes` lines the block overrides (1)\n- `docs/roadmap.md merge=union`\n", body)
+        self.assertNotIn("*.png", body)
+        self.assertNotRegex(body, r"\b(ADR|FR|NFR)-\d")
+
     def test_creates_issue_branch_commit_and_pull_request(self) -> None:
         code, out = self.sync(pr=True)
         self.assertEqual(code, 0, out)
         self.assertEqual(self.gh_state("issues.json", []), [{"number": 40, "title": "Sync ai-factory-core v0.3.0"}])
         create = next(c for c in self.gh_calls() if c[:2] == ["issue", "create"])
         self.assertEqual(create[create.index("--type") + 1], "Task")
+        [issue_body] = self.gh_state("issue-bodies.json", [])
+        self.assertIn("Opened by `factory sync --pr`.", issue_body)
+        self.assertNotRegex(issue_body, r"\b(ADR|FR|NFR)-\d")  # plain bot text (spec 355)
         branch = "sync/40-core-v0.3.0"
         self.assertEqual(self.remote_log(branch), ["chore: #40 sync ai-factory-core v0.3.0"])
         self.assertEqual(git(self.product, "branch", "--show-current"), branch)
@@ -590,7 +708,8 @@ class PullRequest(ProductCase):
         self.assertIn("Closes #40", pr["body"])
         self.assertIn(f"https://github.com/{REPOSITORY}/releases/tag/v0.3.0", pr["body"])
         self.assertIn(f"`{CI}`", pr["body"])
-        self.assertIn("ADR-0021", pr["body"])
+        self.assertIn("Opened by `factory sync --pr`", pr["body"])
+        self.assertNotRegex(pr["body"], r"\b(ADR|FR|NFR)-\d")
         self.assertNotIn("T-11", pr["body"])
         self.assertNotIn("Catalogue", pr["body"])
         self.assertEqual(self.status(), "")
@@ -638,6 +757,36 @@ class PullRequest(ProductCase):
         code, out = self.sync(pr=True)
         self.assertEqual(code, 1, out)
         self.assertIn(f"`{CI}`", self.prs()[0]["body"].split("Conflicts", 1)[1])
+
+    def test_missing_env_rules_are_a_required_product_change(self) -> None:
+        """#299, spec 327 US1: sync names the GR-SEC-002 rules and never writes `.gitignore`."""
+        self.pwrite(".gitignore", "node_modules/\n")
+        self.commit_product("chore: #2 a gitignore without the env rules")
+        code, out = self.sync(pr=True)
+        self.assertEqual(code, 0, out)
+        body = self.prs()[0]["body"]
+        self.assertIn("### Required product changes (1)", body)
+        self.assertIn("`.env`, `.env.*` and `!.env.example` (GR-SEC-002", body.split("Required product changes", 1)[1])
+        self.assertIn("required product change: `.gitignore`", out)
+        changed = git(self.product_remote, "diff", "--name-only", "develop", "sync/40-core-v0.3.0").split()
+        self.assertNotIn(".gitignore", changed)
+
+    def test_local_run_names_the_required_product_change(self) -> None:
+        """AC US1/3: the run without --pr prints the rules and leaves `.gitignore` as it was."""
+        self.pwrite(".gitignore", "node_modules/\n")
+        self.commit_product("chore: #2 a gitignore without the env rules")
+        code, out = self.sync()
+        self.assertEqual(code, 0, out)
+        self.assertIn("required product change: `.gitignore`: add `.env`, `.env.*` and `!.env.example`", out)
+        self.assertEqual(self.pout(".gitignore"), "node_modules/\n")
+
+    def test_env_rules_present_need_no_product_change(self) -> None:
+        self.pwrite(".gitignore", ".env*\n!.env.example\n")  # git decides, not a text match
+        self.commit_product("chore: #2 env rules")
+        code, out = self.sync(pr=True)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Required product changes", self.prs()[0]["body"])
+        self.assertNotIn("required product change", out)
 
     def test_dirty_tree_is_refused(self) -> None:
         self.pwrite("notes.txt", "wip\n")
@@ -737,11 +886,16 @@ class PullRequest(ProductCase):
         self.assertIn("push of sync/40-core-v0.3.0 failed", out)
         self.assertRestored()
 
-    def test_first_sync_names_the_catalogue_override(self) -> None:
+    def test_first_sync_names_the_catalogue_check_and_the_hand_merge(self) -> None:
         self.pwrite("scripts/ci/check_catalogue_changes.py", "# old check without the sync helper\n")
         self.commit_product()
         self.assertEqual(self.sync(pr=True)[0], 0)
-        self.assertIn("`Catalogue`", self.prs()[0]["body"])
+        body = self.prs()[0]["body"]
+        self.assertIn("`Catalogue`", body)
+        self.assertIn("no supported sync path", body)  # no override, no merge with red checks (spec 327)
+        self.assertNotRegex(body, r"\b(ADR|FR|NFR)-\d")
+        self.assertIn("open an issue in ai-factory-core", body)
+        self.assertNotIn("by hand", body)
 
 
 class SpecKit(ProductCase):

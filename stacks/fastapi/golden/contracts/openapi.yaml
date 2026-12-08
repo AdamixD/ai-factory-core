@@ -1,17 +1,19 @@
-openapi: 3.1.0
+openapi: 3.1.1
 info:
   title: golden
   version: 1.0.0
   description: >-
     The golden slice of the ai-factory-core stack package `fastapi` (core spec 195): one
-    resource that passes every contract gate. Not a product's API.
+    resource that passes every contract gate, identified by its public identifier `id`
+    (core ADR-0068), with the roles of the managed `auth.py` as `oauth2` scopes and one planned
+    operation (core T-29). Not a product's API.
 paths:
   /v1/items:
     get:
-      operationId: list_items
+      operationId: listItems
       summary: List items
       security:
-        - bearer: []
+        - oauth2: [Item.Reader]
       responses:
         "200":
           description: The items, oldest first.
@@ -23,11 +25,13 @@ paths:
                   $ref: "#/components/schemas/Item"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
     post:
-      operationId: create_item
+      operationId: createItem
       summary: Create an item
       security:
-        - bearer: []
+        - oauth2: [Item.Author]
       requestBody:
         required: true
         content:
@@ -43,25 +47,27 @@ paths:
                 $ref: "#/components/schemas/Item"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/UnprocessableContent"
-  /v1/items/{item_id}:
+  /v1/items/{itemId}:
+    parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
     get:
-      operationId: get_item
+      operationId: getItem
       summary: Get an item
       security:
-        - bearer: []
-      parameters:
-        - name: item_id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - oauth2: [Item.Reader]
       responses:
         "200":
           description: The item.
@@ -71,18 +77,50 @@ paths:
                 $ref: "#/components/schemas/Item"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableContent"
+    delete:
+      operationId: deleteItem
+      summary: Delete an item
+      x-planned: T-1
+      security:
+        - oauth2: [Item.Author]
+      responses:
+        "204":
+          description: The item is deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/UnprocessableContent"
 components:
   securitySchemes:
-    bearer:
-      type: http
-      scheme: bearer
+    oauth2:
+      type: oauth2
+      description: >-
+        Tokens of the identity provider; the scopes are the application roles (GR-AUTH-004).
+      flows:
+        clientCredentials:
+          tokenUrl: https://idp.example.com/oauth2/token
+          scopes:
+            Item.Reader: Read items.
+            Item.Author: Create and delete items.
   responses:
     Unauthorized:
       description: Unauthorized
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: Forbidden
       content:
         application/problem+json:
           schema:
@@ -108,43 +146,40 @@ components:
   schemas:
     Item:
       type: object
-      required: [id, category_id, name, note, share, created_at]
+      required: [id, categoryId, itemName, noteDesc, sharePct]
       properties:
         id:
           type: string
           format: uuid
-        category_id:
+          readOnly: true
+        categoryId:
           type: string
           format: uuid
-        name:
+        itemName:
           type: string
-        note:
+        noteDesc:
           type: [string, "null"]
-        share:
+        sharePct:
           type: string
           format: decimal
           pattern: '^(100(\.0{1,3})?|[0-9]{1,2}(\.[0-9]{1,3})?)$'
-
-        created_at:
-          type: string
-          format: date-time
     ItemCreate:
       type: object
       additionalProperties: false
-      required: [category_id, name, share]
+      required: [categoryId, itemName, sharePct]
       properties:
-        category_id:
+        categoryId:
           type: string
           format: uuid
-        name:
+        itemName:
           type: string
           minLength: 1
           maxLength: 100
-        note:
+        noteDesc:
           type: [string, "null"]
           minLength: 1
           maxLength: 500
-        share:
+        sharePct:
           type: string
           format: decimal
           pattern: '^(100(\.0{1,3})?|[0-9]{1,2}(\.[0-9]{1,3})?)$'

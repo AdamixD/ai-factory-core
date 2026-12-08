@@ -14,3 +14,9 @@ upstreams:
     in-idp: false
     header: X-Api-Key
     secrets: {api-key: RATES_KEY}
+  - name: ledger
+    description: The organisation's ledger service, registered in the identity provider (core US-27).
+    base-url-env: LEDGER_URL
+    mode: oidc-client-credentials
+    in-idp: true
+    audience: api://ledger

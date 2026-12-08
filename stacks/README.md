@@ -19,7 +19,9 @@ A package is `stacks/<name>/` with:
 
 Init and sync refuse a `stack.yaml` that breaks its shape (generator/factory/profile.py, ADR-0064):
 the package name (`<name>`) and `directory` match `[a-z][a-z0-9-]*`; each `managed:` entry is
-`{from: <core path>, to: <product path>}`, both relative POSIX paths without `..`, `\`, a leading
+`{from: <core path>, to: <product path>}` with an optional `adopts: [<sha256>, …]` – earlier
+contents core shipped at `to` (for example a template stub) that product sync replaces without a
+conflict (spec 303) – both paths relative POSIX paths without `..`, `\`, a leading
 `/` or an empty or `.` segment; and a `from` that exists must resolve inside core (a symlink out of
 core is refused).
 
@@ -84,6 +86,9 @@ step its `smoke:` does not run.
 | `auth-extension-point` | an authentication extension point | ADR-0045 |
 | `api-paths` | `dev-port` in `stack.yaml`; the API under `/v1` and `/health` outside it, served by the dev server the `[ui, api]` glue proxies to | ADR-0047, spec 196 |
 | `compose-db` | a managed `<directory>/compose.yaml` with the service `db` (PostgreSQL pinned by digest), which the `[ui, api]` glue includes | ADR-0055, spec 195 |
+| `image` | a managed container image definition built from the product root: a base pinned by digest, locked runtime dependencies only, a non-root user, the production server as its command, and the product's system packages with a licence and a reason each | ADR-0075 |
+| `migrate-step` | the migrations run by the image as their own command, under a database lock, never at the application's start | ADR-0039, ADR-0075 |
+| `readiness` | `/ready` beside `/health`, outside `/v1` and the exported schema: 200 when the database answers and its migrations are not behind the code, a 503 problem document otherwise; never a check of the identity provider | ADR-0075 |
 
 A new backend joins by meeting this table, without changes to other packages, the process
 or the stage skills. Interchangeability is proven only once a second backend exists.

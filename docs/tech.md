@@ -16,17 +16,17 @@
 | Secret scanning | gitleaks 8.30.1 (MIT) release binary in CI `Secrets` (core and products) through `scripts/ci/scan_secrets.sh` (the scanned range per event) with the managed `.gitleaks.toml`, `scripts/ci/check_env_files.py` (standard library); GitHub secret scanning with push protection on public repositories | GR-SEC-001, GR-SEC-002; ADR-0057, ADR-0067; pin below |
 | Tracker | GitHub Issues | branch names use issue numbers |
 | Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
-| Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-10; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
-| Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`; axis `ui` on screenshots), `af-pr` (draft, gate, open on a yes) | FR-30, FR-24; ADR-0030, ADR-0029, ADR-0037 |
+| Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-45; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
+| Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`; axis `ui` on screenshots), `af-pr` (draft, gate, open on a yes) | FR-46, FR-24; ADR-0030, ADR-0029, ADR-0037 |
 | Router and triage | `af-factory` (state from `scripts/factory_status.py`, paths, gates), `af-triage` (defect or requirements change, defect grounded input) | FR-04, FR-22, FR-27; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
 | Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`) and is `factory dashboard`, the local mode; `dashboard/` is a React application on the catalogue with the template's gates; `.github/workflows/dashboard.yml` tests it and publishes the snapshot to Pages; the graph tab follows in US-22 | FR-33, FR-34; ADR-0062 |
 | Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage; also core's roadmap with core's stages, FR-31, ADR-0044), `af-prototype` (P1 build, P2 acceptance; scope `provides:ui`, ADR-0047), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; scope `provides:ui`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5), `af-fastapi` (the backend's domain slices, migrations, upstream clients and gate failures; scope `stack:fastapi`, evals in two arms, ADR-0052) | FR-12, FR-15, FR-20, FR-23, FR-31, FR-28, FR-29; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`); adding a stack to a product: `factory_stack.py add` (`uv run generator/factory_stack.py`) | FR-35, FR-41; ADR-0022, ADR-0024, ADR-0047 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins | FR-36, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
-| Stack `fastapi` (in products) | Python 3.14, FastAPI (sync endpoints, native OpenTelemetry opt-in), Pydantic 2 schemas apart from SQLAlchemy 2 typed models, pg8000 (behind SQLAlchemy only), Alembic, httpx2 (upstream factory, `TestClient`), PostgreSQL 16 (`postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a`, managed `api/compose.yaml` and job `db`); `Percent3` and the pytest runner of the invariant vectors (spec 196); ruff with `--ignore-noqa`, mypy strict, ty non-blocking, import-linter, Squawk, Schemathesis, oasdiff; uv with `uv.lock` | FR-39, FR-40, NFR-11; ADR-0048, ADR-0049, ADR-0050, ADR-0052, ADR-0055; template in `stacks/fastapi/template/`, exact pins in its `pyproject.toml` and `uv.lock` (chosen in `specs/195-fastapi-stack/plan.md`); one digest kept by `scripts/tests/test_backend_packages.py` |
+| Stack `fastapi` (in products) | Python 3.14, FastAPI (sync endpoints, native OpenTelemetry opt-in), Pydantic 2 schemas apart from SQLAlchemy 2 typed models, pg8000 (behind SQLAlchemy only), Alembic, httpx2 (upstream factory, `TestClient`), PostgreSQL 16 (`postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a`, managed `api/compose.yaml` and job `db`); `Percent3` and the pytest runner of the invariant vectors (spec 196); the OIDC resource server (spec 303, ADR-0045): joserfc 1.8.0 (local JWT validation), the local issuer `ghcr.io/navikt/mock-oauth2-server:7.0.2@sha256:95966a61e512c003daa3c884623665c2bbf04f46f85ce97d7ee659384d804202` (service `idp` of the managed `api/compose.yaml`; 8.0.0 not adopted: it changed the issuer port and Host handling), core-owned modules as managed files adopting the v0.2.0 stub (`adopts:`); service-to-service authentication (spec 304, ADR-0045, ADR-0049): Authlib 1.9.11 (BSD-3-Clause; `private_key_jwt`, on-behalf-of, RFC 8693 token exchange, RFC 7662 introspection) in the managed `app/core/oidc_client.py`, the upstream factory `app/core/upstream.py` managed and adopting its v0.2.x template, the IdP manifest `contracts/idp.yaml` with the managed schema `.factory/schemas/idp.schema.json`, and in core only the workflow `oidc-interop.yml` running the managed matrix test against `quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43` (products never get Keycloak; one identity provider per service, a second one needs an ADR); the data model convention (ADR-0068, US-32): the domains' types in models and migrations, the managed `app/core/audit.py` filling the audit columns from the caller, the system user seeded by `scripts/baseline_migration.py`, the API's `id` / `<parent>Id` from public identifiers; the deploy-ready service (spec 278, ADR-0075): the managed image `api/Dockerfile` built from the product root on `python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604` with `ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af`, an allowlist ignore file and the product's `api/system-packages.txt` (#323), the production server Uvicorn through the managed `scripts/serve.py` (no body limit of its own, T-30), the migration step `scripts/migrate.py` under an advisory lock, `/ready` in the managed `app/core/readiness.py`, the compose services `migrate` and `app` (profile `app`), and the job `API image` (`docker/setup-buildx-action` 4.4.1 and `docker/build-push-action` 7.4.0 by commit, the GitHub Actions cache, never published) running `scripts/image_smoke.py`; ruff with `--ignore-noqa`, mypy strict, ty non-blocking, import-linter, Squawk, Schemathesis, oasdiff; uv with `uv.lock` | FR-39, FR-40, NFR-11; ADR-0048, ADR-0049, ADR-0050, ADR-0052, ADR-0055, ADR-0075; template in `stacks/fastapi/template/`, exact pins in its `pyproject.toml` and `uv.lock` (chosen in `specs/195-fastapi-stack/plan.md`); one digest kept by `scripts/tests/test_backend_packages.py` |
 | Glue `[ui, api]` (in products with both) | root `compose.yaml` including `api/compose.yaml` (Docker Compose 2.20+ for `include:`), root `.env.example` (`API_ORIGIN`, `API_PATHS`, default `/v1`) read by the `react` dev proxy, `VITE_API_BASE_URL` for the web client's base URL (same origin by default), `docs/runbooks/local-development.md` | FR-29, FR-36; ADR-0047, ADR-0055; `stacks/common/glue/ui-api/`, switched on by `glue:` of `stacks/common/stack.yaml` (spec 196) |
 | Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format, light colours in OKLCH, linted by `@google/design.md` 0.4.0) and the DTCG sidecars `design/tokens/dark.tokens.json` and `motion.tokens.json`; the stack's `scripts/tokens.mjs` generates `src/styles/tokens.css`, `src/styles/motion.ts` and the DTCG export; the UX standard `design/UX.md` | managed into UI products as `.factory/design/`; core CI uploads the DTCG export (artefact `design-tokens-dtcg`); FR-23; ADR-0031, ADR-0032, ADR-0036 |
-| Product checks | `check_roadmap.py` (CI `Roadmap`, in core too with core's stages, ADR-0044), `check_contract.py` (CI `Contract`: one canon, valid, changed only with its spec, decimals as strings – ADR-0050, GR-API-001), `check_vectors.py` (the invariant vectors, FR-29), `check_upstreams.py` (`contracts/upstreams.yaml` against the managed `upstreams.schema.json`, GR-AUTH-002, ADR-0049), `data_model_ddl.py` (CI `Data model`: the logical model's format and the generated `docs/generated/schema.sql`, ADR-0038), `check_catalogue_changes.py` (CI `Catalogue` of `react` products, FR-20, ADR-0031), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx`; vector validation with `check-jsonschema` 0.39.0 (Apache-2.0, PyPI 2026-10-26) through `uvx`, only when vector files exist | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
+| Product checks | `check_roadmap.py` (CI `Roadmap`, in core too with core's stages, ADR-0044), `check_contract.py` (CI `Contract`: one canon, valid, changed only with its spec, decimals as strings, no surrogate-key name – ADR-0050, GR-API-001, GR-DATA-013), `check_vectors.py` (the invariant vectors, FR-29), `check_upstreams.py` (`contracts/upstreams.yaml` against the managed `upstreams.schema.json`, GR-AUTH-002, ADR-0049), `data_model_ddl.py` and `data_model_package.py` with their module `data_model.py` (CI `Data model`: the data model convention, GR-DATA, the generated `docs/generated/schema.sql` and package, ADR-0038, ADR-0068), `data_model_diagram.py` (CI `Data model`: the package's logical and physical ER diagrams and their geometry lint, GR-DATA-019, US-30), `check_catalogue_changes.py` (CI `Catalogue` of `react` products, FR-20, ADR-0031), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx`; vector validation with `check-jsonschema` 0.39.0 (Apache-2.0, PyPI 2026-10-26) through `uvx`, only when vector files exist | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
 | Document conversion (in products) | MarkItDown 0.1.9 (MIT) through `uvx`, called by `af-intake`; EML with a standard-library script | ADR-0023; no OCR |
 | Products' target platform | Azure | relevant to stack packages, not to core itself |
 
@@ -68,8 +68,8 @@ and runs them (Node from the template's `.nvmrc`) in the Playwright container pi
 `AF_BASELINES=1`, so the end-to-end tests also compare every checked state with its Linux baseline
 (see "UI review and quality gates" below). CI `Template smoke (fastapi)` creates `[fastapi]`
 and `[react, fastapi]` products, runs the `fastapi` smoke in `api/` (PostgreSQL from the
-managed `api/compose.yaml`) and then `stacks/fastapi/golden/golden.py run`: the golden slice
-passes every gate, and each mutation fails the gate that should catch it (spec 195). After a
+managed `api/compose.yaml`, and its local OIDC issuer `idp` for one authorised call, one client-credentials and one delegated upstream call with the service's `private_key_jwt` client, `OIDC_SMOKE=1`), builds the image and runs the image smoke (Docker with BuildKit; spec 278) and then `stacks/fastapi/golden/golden.py run`: the golden slice
+passes every gate, its image passes the image smoke with the slice's baseline migration (`/ready` 503 before the migration step, 200 after it), and each mutation fails the gate that should catch it (spec 195). After a
 merge into `develop` that moves FastAPI or Pydantic in the template's `uv.lock`, CI
 `Upstream skill drift (fastapi)` opens a Task issue with the diff of their agent skills
 (`scripts/fastapi_skill_drift.py`, ADR-0052).
@@ -195,7 +195,7 @@ files`). uv reads the dependencies from the script header and caches them; the f
 run needs network.
 
 - **Policies** are validated: the four frontmatter keys (`domain` = directory,
-  `scope` `org` | `type:<t>` | `stack:<s>`, `applies-to` `always` or file classes
+  `scope` `org` | `kind:<core|product>` | `type:<t>` | `stack:<s>` | `provides:<capability>` (`generator/factory/scope.py`), `applies-to` `always` or file classes
   `source` / `contract` / `data` / `ui`, semver `version`), `### GR-<DOM>-NNN` rules with one prefix
   per domain and unique IDs, `**MUST**` / `**SHOULD**`, one fenced block with
   `# Incorrect` before `# Correct`, a `Rationale:` line; an `always` policy opens with
@@ -223,7 +223,7 @@ run needs network.
   "stacks": {<stack>: [...]}}`), which CI `Roadmap` and the router read (ADR-0047). In a
   product (`kind: product`, never in core) sync also writes `.factory/policies.md` – per rule
   that applies: ID, level, sentence, rationale and the checks that cite the ID (CI steps of the
-  managed workflows and tests of the templates of the common layer and the selected stacks, at
+  managed workflows, managed test files and tests of the templates of the common layer and the selected stacks, at
   their product paths, found by `generator/factory/evidence.py`, the finders of CI `MUST
   coverage`) – and copies the files beside each `POLICY.md` that reaches the product to
   `.factory/policies/<domain>/` (ADR-0058, US-09). A
@@ -271,20 +271,28 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
 3. Copy `stacks/common/template/` to the root, each stack's `template/` to its
    directory, the `managed:` files of `stacks/common/stack.yaml` (with their
    modes) and the Spec Kit lock (with the stack presets and bundles appended);
-   fill `.factory/factory.yaml` (`product`, `stacks`, `core-commit`); copy the common
+   fill `.factory/factory.yaml` (`product`, `stacks`, `core-commit`: the full SHA of core's
+   `HEAD`, `<sha>-dirty` when `git status --porcelain` of core prints anything – uncommitted
+   changes or untracked, unignored files, which init copies with the working tree – with one
+   warning line, or `unknown` without git; the same value goes to every core revision init
+   and `factory_stack.py add --unreleased` record, #203 E-4, spec 352; a release sync or add
+   refuses a dirty core, and the router names a `-dirty` core lock in a product); copy the common
    layer's `glue:` entries whose capabilities the product provides (`[ui, api]`,
    `stacks/common/glue/ui-api/`: the root `compose.yaml` including `api/compose.yaml`, the
    root `.env.example` with `API_ORIGIN` and `API_PATHS` for the UI's dev proxy, and
    `docs/runbooks/local-development.md`; spec 196).
 4. Run `factory sync` with core as source and the product as target, insert the
-   `AGENTS.md` block and write `.factory/manifest.json` and `.factory/factory.lock` as product
+   `AGENTS.md` and `.gitattributes` blocks and write `.factory/manifest.json` and `.factory/factory.lock` as product
    sync does (init records the annotated `vX.Y.Z` tag at core's HEAD (`git tag --points-at
    HEAD`) as `tag`, else `null`; "Product sync" below).
 5. `git init -b develop`, `core.hooksPath scripts/hooks`; no commit. The maintainer
    then follows the product's `docs/runbooks/bootstrap.md` (from the common
-   template): the GitHub repository, a bootstrap issue, the first commit, `main`,
-   the first push (the `pre-push` hook lets it create `develop` and `main`,
-   ADR-0042), the default branch; the
+   template): the GitHub repository with the remote in the protocol `gh` uses and the
+   Actions events policy that allows `pull_request_target` (#307), a bootstrap issue, the
+   first commit, `main`, the first push (the `pre-push` hook lets it create `develop` and
+   `main`, ADR-0042), the default branch, then one dispatch of each workflow on `develop`,
+   because the first push starts none (the merge train counts those runs on that commit
+   only, #320, spec 327); the
    router reports step `bootstrap` until a product has a commit and the remote
    `origin`.
 
@@ -324,7 +332,20 @@ Run from a core checkout at a release tag against a product clone (steps:
   commit), `.factory/speckit.lock.json`, the generated outputs of `build()` (section above)
   and the `AGENTS.md` block (the text of `stacks/common/agents-block.md` between
   `<!-- AI-FACTORY:BEGIN -->` and `<!-- AI-FACTORY:END -->`, appended when absent; text outside
-  is never changed). Never a `template/`, `glue/` or `sections/` file, the constitution,
+  is never changed) and the `.gitattributes` block (the text of `stacks/common/gitattributes-block`
+  between `# AI-FACTORY:BEGIN (generated by product sync – edit only outside this block)` and
+  `# AI-FACTORY:END`: `merge=register` for the requirements register, the change requests, the
+  ADR index and the roadmap, `merge=union` for `docs/sources/README.md`, ADR-0073). It is appended
+  at the end when absent, so it overrides a product's older `merge=union` lines for the same
+  paths (a later line wins) without sync editing them; the report and the pull request body list
+  those lines for the product to delete in its own pull request. Text outside is never changed. Then it runs the product's own `scripts/data_model_package.py`, then
+  `scripts/data_model_diagram.py` when the product has it, and regenerates the data model package
+  `docs/generated/data-model/` with its ER diagrams (`generator/factory/data_model.py`, ADR-0068
+  points 6 and 9); a model a script rejects (a GR-DATA ERROR, the previous format without the
+  legacy marker, or a diagram the placement file makes unroutable, GR-DATA-019) is reported as a
+  conflict, so the sync fails until the product repairs its
+  model or adds the marker in a documentation-only pull request; `docs/generated/schema.sql` is
+  never regenerated. Never a `template/`, `glue/` or `sections/` file, the constitution,
   `.specify/templates/overrides/` or `.factory/local/` (ADR-0013). Spec Kit is installed at
   core's pin with init's extensions, presets and bundles into a temporary directory and
   replaces the product's Spec Kit paths (`.specify/**` except the constitution and the
@@ -333,8 +354,8 @@ Run from a core checkout at a release tag against a product clone (steps:
 - **Formats**: `.factory/factory.lock` = `{"schema": 1, "core": {"repository": "<owner>/<name>",
   "tag": "vX.Y.Z" | null, "commit": "<sha>"}}` (repository from core's `origin`);
   `.factory/manifest.json` = `{"schema": 1, "core": {"tag", "commit"}, "files": {"<path>":
-  "<sha256>"}}` – every path sync writes outside the Spec Kit paths (for `AGENTS.md` the hash
-  of the block), not the manifest, the lock or the profile migration.
+  "<sha256>"}}` – every path sync writes outside the Spec Kit paths (for `AGENTS.md` and `.gitattributes`
+  the hash of the block), not the manifest, the lock or the profile migration.
 - **Conflicts** (spec 199 FR-004, ADR-0013): a file whose SHA-256 differs from the old
   manifest is neither overwritten nor removed; it is reported as a conflict and keeps its
   old hash, so `--check` fails. A file core dropped is removed when unchanged, else a
@@ -353,10 +374,15 @@ Run from a core checkout at a release tag against a product clone (steps:
   `develop`: `Closes #<N>`, the Release link, the changed, adopted, removed and conflicting
   files, and for a product whose merge base has no exemption helper, the checks that may fail
   once (`Spec artefacts`, `Review record`, and `Catalogue` when the merge base has
-  `scripts/ci/check_catalogue_changes.py`), which the maintainer overrides once after a local
-  `--check` (ADR-0064; the line depends only on the helper, #268 R4-7).
+  `scripts/ci/check_catalogue_changes.py`); the train never overrides them and nothing merges
+  with red checks, so the body says such a product has no supported sync path and asks for a
+  core issue first (ADR-0064, ADR-0070; the line depends only on the helper, #268 R4-7). A section
+  "Required product changes" lists changes to product-owned files that the product's CI needs
+  and sync never writes: today the GR-SEC-002 `.env` ignore rules, when `git check-ignore`
+  does not ignore `.env` (#299, spec 327).
 - **Output and exit codes**: one line per file `changed|adopted|removed|conflict <path>` and
-  `[ok] product sync vX.Y.Z (N change(s), M conflict(s))` or `[FAIL] …`; `--check` prints
+  `[ok] product sync vX.Y.Z (N change(s), M conflict(s))` or `[FAIL] …`, then
+  `required product change: <change>` per required product change (not a failure); `--check` prints
   `<path>: differs|mode differs|missing|not regenerated|conflict` (a symlinked managed file is a
   conflict) and `[ok] product matches
   ai-factory-core vX.Y.Z`. `0` done or no difference; `1` invalid sources, differences or
@@ -386,23 +412,30 @@ Run from a core checkout at a release tag against a product clone (steps:
   decides that a pull request into `develop` is an exempt sync pull request: head
   `sync/<N>-core-vX.Y.Z`, a lock at the head naming `vX.Y.Z`, and every changed path a key of
   the manifest at the head, a key of the merge-base manifest that the head deletes, the
-  manifest, the lock or a Spec Kit path that `--check` compares (not a path with a `.cache`
+  manifest, the lock, a path under `docs/generated/data-model/` (the package sync regenerates and
+  CI `Data model` compares, ADR-0068; `docs/generated/schema.sql` is not one) or a Spec Kit path that `--check` compares (not a path with a `.cache`
   component, not `.specify/init-options.json` or `.specify/feature.json`, not a file the pin's
   `owned_files_excluded_from_drift` lists); the lock's tag is not older than the merge base
-  lock's; `AGENTS.md` keeps its text outside the block as at the merge base. A lock or pin that
+  lock's; `AGENTS.md` and `.gitattributes` keep their text outside the block as at the merge base
+  (ADR-0073). A lock or pin that
   exists at the head or the merge base but cannot be parsed refuses the exemption (fail closed,
   #268 R4-2). `Spec artefacts`, `Review record` and `Catalogue` then
   pass as skipped and `Review summary` writes one line; `Commit messages` and every other check
   run, and the exemption is safe only with `Core sync`. Product CI copies the merge base's
   `sync_exemption.py` next to each of these checks; without one (the first sync of an older
-  product) nothing is exempt and the maintainer overrides the red checks once
-  (`docs/runbooks/product-sync.md`). Anything else on a `sync/` head is checked like `feat/`
+  product) nothing is exempt, and such a product has no supported sync path (ADR-0070,
+  `docs/runbooks/product-sync.md`). Anything else on a `sync/` head is checked like `feat/`
   (ADR-0042).
 - **Merge train** (ADR-0064, #268 R4-1): into `develop`, when the base has
   `.github/workflows/core-sync.yml`, `scripts/merge-pr.sh` refuses (exit 1) unless the head has a
   `Core sync` check run and every one comes from the GitHub Actions app in a
   `pull_request_target` run of that file (check run `app.slug` and `check_suite.id`, then
-  `actions/runs?check_suite_id=` `event` and `path`); a base it cannot read refuses too.
+  `actions/runs?check_suite_id=` `event` and `path`); a base it cannot read refuses too. With
+  no `Core sync` run, the refusal reads the repository's Actions policies
+  (`GET /repos/{owner}/{repo}/actions/policies?has_parents=true`, API version `2026-03-10`) and
+  names the policy to create or change when none allows `pull_request_target` (GitHub's default
+  policy blocks it on public repositories; #307, spec 327); a policy it cannot read is named
+  as unread.
 - **Core workflow `Product sync`** (`.github/workflows/product-sync.yml`, spec 266, ADR-0021):
   on `release: published` (the Release must be a non-prerelease `vX.Y.Z`; never a dry run) and
   `workflow_dispatch` (`tag`, `dry_run` default true, `product`). `GITHUB_TOKEN` `contents:
@@ -443,7 +476,7 @@ Run from a core checkout at the release tag the product's `.factory/factory.lock
   `docs/runbooks/local-development.md`); then it rewrites the one-line `stacks: [..]` of the
   profile (comments and other keys kept) and runs product sync's apply in-process, which
   writes the managed files, the catalogue, the Spec Kit pin and layers, the generated files,
-  the `AGENTS.md` block, the manifest and the lock (core repository, tag, commit). Nothing is
+  the `AGENTS.md` and `.gitattributes` blocks, the manifest and the lock (core repository, tag, commit). Nothing is
   committed: the product's own feature pull request carries the change (not exempt under
   ADR-0064). Init `[a]` + add `b` gives the files of init `[a, b]` (`test_add_stack.py`).
 - **Refusals** (FR-002; exit 2, nothing written): profile not `kind: product`; the stack
@@ -491,25 +524,48 @@ hashes, unregistered files, `SRC-NN@vN` citations in `docs/` and `specs/`,
 `Supersedes`, and a 25 MB limit per file; without `docs/sources/` (core) it
 passes. Tests: `scripts/tests/test_check_sources.py`, `test_af_intake.py`.
 
-## Data model and CI `Data model` (FR-28, ADR-0038, ADR-0039)
+## Data model and CI `Data model` (FR-28, FR-42, ADR-0038, ADR-0039, ADR-0068)
 A product's data model has three levels: the conceptual `docs/domain-model.md` (format in
 `skills/af-grilling/references/domain-model-format.md`, written at P0b), the logical
-`docs/data-model.md` (format in `skills/af-derive-model/references/data-model-format.md`,
-written at P3, changed P3–P5 by `af-derive-model`'s change mode) and
-`docs/generated/schema.sql`, PostgreSQL 16 DDL generated by the managed
-`scripts/data_model_ddl.py` (standard library) with logical names, meanings, data classes,
-rules and relationship phrases in `COMMENT ON`. The logical model stays the source of truth
-at every stage; migrations of the backend stack apply it (F2.1 compares them). Product CI
-`Data model` runs the script with `--check`: format errors (names, types, keys, constraints,
-classes, meanings, origins, relationships against foreign keys and nullability, reserved
-words, names over 63 bytes) and a `schema.sql` that differs from the output fail; no
-`docs/data-model.md` (before P3) passes unless `schema.sql` exists, and a model with
-`No stored entities` has no `schema.sql`. The conceptual rules are review axis `data`.
-Core CI `Data model` generates the DDL of the logical format's example and applies it to
-PostgreSQL 16 in a service container (`postgres:16.16` pinned by digest), asserting the
-tables, comments, foreign keys and enumeration checks; the unit tests are
-`scripts/tests/test_data_model_ddl.py`. erwin Data Modeler reads the script by Reverse
-Engineer (an assumption the maintainer accepted, ADR-0038).
+`docs/data-model.md` in the one erwin-compatible data model convention (format in
+`skills/af-derive-model/references/data-model-format.md`, written at P3, changed P3–P5 by
+`af-derive-model`'s change mode) and its generated outputs. Managed scripts (standard library)
+share one module, `scripts/data_model.py`: the parser, core's neutral domain catalogue
+(PostgreSQL physical types, one suffix per domain) and abbreviation list, the `data-model:`
+block of `.factory/factory.yaml` (organisation values, all optional with neutral defaults), the
+generated content (audit columns of each table kind with their relationships to the user
+table, positions, primary-key, alternate-key and inversion-entry indexes) and one check per
+guardrail of `policies/data-model/POLICY.md` (GR-DATA-001…014; ERROR fails, WARN is explained
+in the pull request). `scripts/data_model_ddl.py` writes `docs/generated/schema.sql`
+(PostgreSQL 16: identity surrogate keys, `gen_random_uuid()` public identifiers, rule checks,
+comments); `scripts/data_model_package.py` writes `docs/generated/data-model/`: the 11 CSV
+files of the erwin Web Portal export in its headers and byte format and `model.json`
+(`.factory/schemas/data-model.schema.json`, format 1, read by the diagrams of US-30 and by CI
+`Contract` for GR-DATA-013). The logical model stays the source of truth at every stage;
+migrations of the backend stack apply the DDL (F2.1 compares them). `scripts/data_model_diagram.py`
+reads `model.json` and the optional hand-written placement `docs/data-model-layout.json` (grid
+cells per table, product-owned) and writes `<Model>_logical.svg` and `<Model>_physical.svg` beside
+the CSV files: Information Engineering notation in the style of the reference export's diagrams
+(Calibri with built-in metrics, so the output is byte-stable), subject areas as bands, parents
+above children, orthogonal lines routed around every box (every audit relationship drawn in the
+physical diagram), and a geometry lint – no overlapping boxes, no line through a box or a name,
+no shared segment, line ends on their box (GR-DATA-019; the eye check is GR-DATA-020). Product CI
+`Data model` runs the three scripts with `--check`; no `docs/data-model.md` (before P3) passes unless a generated
+file exists, and a model with `No stored entities` has neither output. A model in the previous
+format passes only with the line `Format: legacy – migrating in #<issue>` (generated by
+`scripts/data_model_legacy.py` as before, no package, a warning naming FR-42), for one release
+(ADR-0068 point 11). The conceptual rules and the GR-DATA SHOULDs are review axis `data`.
+Core CI `Data model` generates the DDL and the package of the format's example and applies the
+DDL to PostgreSQL 16 in a service container (`postgres:16.16` pinned by digest), asserting the
+tables, comments, identity keys, public identifiers, inversion entries, foreign keys and rule
+checks; the unit tests are `scripts/tests/test_data_model.py` (one per GR-DATA check),
+`test_data_model_package.py` (the service-order golden fixture, headers and byte format),
+`test_data_model_diagram.py` (the fixture's expected diagrams, every GR-DATA-019 finding, the
+placement file) and `test_data_model_legacy.py`; core CI also generates and checks the example's
+diagrams. Product sync regenerates the package and its diagrams
+(`generator/factory/data_model.py`); its paths are sync paths, `schema.sql` is not, and a core
+change that changes the generated DDL is breaking (ADR-0064 as amended by ADR-0068). erwin Data
+Modeler reads the package, or the DDL by Reverse Engineer (ADR-0038).
 
 ## Presets, bundles and the product constitution (ADR-0027)
 Presets live in `speckit/presets/<id>/` (`preset.yml`, `templates/`, `README.md`),
@@ -574,7 +630,7 @@ organisation. Protection is by convention plus checks:
 
 | Layer | What it does | Limit |
 |---|---|---|
-| `scripts/merge-pr.sh <pr> [--release \| --hotfix] [--dry-run] [--yes]` | refuses unless the base tip is green; updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release` never updates `develop`: when `main` is ahead it merges only if `main` adds nothing `develop` lacks – merging the two locally with `git merge-tree` gives `develop`'s tree, as after every release (its merge commit) – and otherwise refuses and names the back-merge pull request, #290, ADR-0066, `scripts/tests/test_merge_pr_release.sh`); waits for check runs of that exact head; on the base tip and the head only check runs of `push`, `pull_request` and `pull_request_target` workflow runs count (not a `workflow_dispatch`, `schedule` or `release` run), and of the runs of one check – same app, workflow file, event and name – only the newest (a job rerun, or an edited description that re-runs the review workflow, ADR-0041, supersedes an older failed or cancelled run; spec 227, `scripts/tests/test_checks_state.sh`, `docs/runbooks/merge-train.md`); re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop` with the pull request description, without HTML comments, and the branch commits' `Co-Authored-By` trailers as the commit body – `scripts/squash_body.py`, FR-30; merge commit for `develop → main`). `--hotfix` (ADR-0065) takes the second pull request of a hotfix, `hotfix/<N>-<slug> → main` titled `fix: #<N> …`, only when a pull request of issue N into `develop` is merged (normally from `fix/<N>-<slug>`, the hotfix plus a merge of `develop`; any head of issue N by the rule of `scripts/ci/process_rules.py`) and the head holds no commit of `develop` that `main` lacks; it updates the branch locally with `main` and squashes like a pull request into `develop`, without the `Core sync` rule. Without an option a pull request into `main` is refused, naming `--release` and `--hotfix`; the two options exclude each other (`scripts/tests/test_merge_pr_hotfix.sh`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
+| `scripts/merge-pr.sh <pr> [--release \| --hotfix] [--dry-run] [--yes]` | refuses unless the base tip is green; updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release` never updates `develop`: when `main` is ahead it merges only if `main` adds nothing `develop` lacks – merging the two locally with `git merge-tree` gives `develop`'s tree, as after every release (its merge commit) – and otherwise refuses and names the back-merge pull request, #290, ADR-0066, `scripts/tests/test_merge_pr_release.sh`); waits for check runs of that exact head; on the base tip and the head only check runs of `push`, `pull_request` and `pull_request_target` workflow runs count (not a `workflow_dispatch`, `schedule` or `release` run; a base tip with none of those runs at all – a product's init commit – counts its `workflow_dispatch` runs, #320, spec 327), and of the runs of one check – same app, workflow file, event and name – only the newest (a job rerun, or an edited description that re-runs the review workflow, ADR-0041, supersedes an older failed or cancelled run; spec 227, `scripts/tests/test_checks_state.sh`, `docs/runbooks/merge-train.md`); re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop` with the pull request description, without HTML comments, and the branch commits' `Co-Authored-By` trailers as the commit body – `scripts/squash_body.py`, FR-46; merge commit for `develop → main`). `--hotfix` (ADR-0065) takes the second pull request of a hotfix, `hotfix/<N>-<slug> → main` titled `fix: #<N> …`, only when a pull request of issue N into `develop` is merged (normally from `fix/<N>-<slug>`, the hotfix plus a merge of `develop`; any head of issue N by the rule of `scripts/ci/process_rules.py`) and the head holds no commit of `develop` that `main` lacks; it updates the branch locally with `main` and squashes like a pull request into `develop`, without the `Core sync` rule. Without an option a pull request into `main` is refused, naming `--release` and `--hotfix`; the two options exclude each other (`scripts/tests/test_merge_pr_hotfix.sh`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
 | CI `Base is current` | fails a pull request whose **head** lacks the base tip (checks out the head, not the merge ref, which always contains the base); the release pull request `develop → main` passes when merging `main` into `develop` gives `develop`'s tree (`scripts/ci/check_base_is_current.py`, shared with the merge train, ADR-0066, #290) | runs only on pull request events, so a green result goes stale when the base moves |
 | `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop`; lets a push create them on a remote that lacks them (a new product's first push, `docs/runbooks/bootstrap.md` of the product template) | must be enabled per clone; bypassed by `--no-verify`; a deleted remote branch could be recreated |
 | `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code | prefix rules; a bare `git push` on `develop` is caught only by the hook |
@@ -659,6 +715,35 @@ bash cannot import it and product CI runs the last two from the merge base. The 
 branch update creates them). A tool such as npm commitlint was not adopted: one
 regular expression does not justify Node in core.
 
+**Breaking changes (NFR-12, ADR-0074, GR-GIT-008, GR-GIT-009).** ADR-0074 is the one definition:
+a change is breaking when a consumer that worked before needs a change of its own – for core the
+products that sync it, for a product its API clients, its data in production and its operators.
+A breaking pull request carries `!` in its title. A step of CI `Commit messages` (core and,
+managed, products; pull requests into `develop` only) runs `scripts/ci/check_breaking.py
+--title <title> --base origin/<base> --body=<description>` (standard library): it reads the diff
+from the merge base and picks the signals by `kind:` of `.factory/factory.yaml`. Core fails on S1
+(the expected DDL of an unchanged model changes: a generator fixture `<dir>/expected/schema.sql`
+beside `<dir>/data-model.md`, or a golden `<dir>/docs/generated/schema.sql`), S2 (a `to:` of a
+`managed:` list or a policy domain goes), S3 (a skill or an agent goes) and S4 (a capability goes
+from `provides:`), and warns on W1 (a workflow, a `scripts/ci/` script or a `scripts/data_model*.py`
+products run changes), W2 (a managed schema), W3 (a policy gains a `MUST`), W4
+(`generator/factory/profile.py`) and W5 (an expected DDL changes with its model). A product fails
+on P1 (`docs/generated/schema.sql` drops a table or a column, changes a column's type, makes an
+existing column NOT NULL or adds a NOT NULL column without a default to an existing table; the
+parser reads the generated format of the data model convention) and warns on P2 (the API canon
+changes; `oasdiff breaking` of the `fastapi` gates fails from contract 1.0.0) and P3 (a variable
+goes from `.env.example`). A title with `!` passes and lists the signals as notices; without it a
+FAIL signal fails unless the description has a line `Not breaking: <reason>`, which review weighs.
+Exit `0` ok, `1` a FAIL signal unmarked, `2` usage or git error. In `0.y.z` a breaking change raises
+the minor version, a fix included (`cliff.toml`, ADR-0060 as refined by ADR-0074).
+
+Scripts read paths from git through `process_rules.git_paths` / `git_status_paths` (`git -c
+core.quotepath=off`, UTF-8 whatever the locale; a name git still quotes – a control character,
+`"` or `\` – fails closed with an error naming it; #203 E-3, spec 352); `ci_scope.py`, which CI
+also runs alone from the merge base, `check_catalogue_changes.py` and `sync_exemption.py` pass the
+option inline, and `test_process_rules.py` scans `scripts/` and `generator/factory/` for a path
+read without it or `-z`.
+
 `scripts/ci/process_rules.py` (standard library, managed) is also the one answer to "a pull
 request of issue N into `develop` is merged (or open)" for the merge train and the router
 (ADR-0065; #275 R3-1, R3-2): `develop_pull_request(issue, state="merged", repo=None,
@@ -679,14 +764,16 @@ CI `Issue type` (pull requests only, `issues: read`; core and, managed, products
 branch issue's type (`gh api repos/<repo>/issues/<N>`, `type.name`) and fails when the
 branch type does not take it (`ALLOWED_TYPES` of `process_rules.py`, the table of the
 router's gate `issue-type-mismatch`, ADR-0040), and on any GitHub error, timeout or
-unexpected answer. An issue without a type passes (ADR-0043); the release head `develop`
+unexpected answer. An issue without a type fails when the repository offers issue types (one
+GraphQL call, `repository.issueTypes`; the message names `gh issue edit <n> --type …`, ADR-0072)
+and passes only where it offers none (ADR-0043); the release head `develop`
 and a name that is not a work branch are not applicable (`scripts/tests/test_check_issue_type.py`).
 
 Not checked, by decision of the maintainer (issue #16, ADR-0018):
 - `Co-Authored-By`: whether an agent contributed cannot be read from a commit. It
   stays a convention (constitution VIII); Claude Code adds the trailer and the merge
   train carries the branch commits' trailers into the squash commit (appended to the
-  description body by `scripts/squash_body.py`, FR-30). ADR-0018
+  description body by `scripts/squash_body.py`, FR-46). ADR-0018
   replaces the confirmation of ADR-0009 ("commitlint checks the policy") with this
   check of the subject format.
 - Release versioning: semantic-release on `main` is not used: a release bot that
@@ -706,7 +793,7 @@ reads each rule's scope: the policy's `scope:` and the rule's note
 |---|---|---|
 | `core` | its policy is `always` and the scopes select `kind:core` | step names in `.github/workflows/*.yml`; test names in `scripts/tests/`, `generator/tests/` |
 | `common` | its policy is `always`, or its file classes are all common-layer classes (`contract`, `data`), and the scopes select a product | step names of the workflows the common layer manages into `.github/workflows/`; test names in `stacks/common/template/` |
-| `<stack>` | its policy's file classes meet the stack's or the common layer's classes and the scopes select a product with this stack (`stack:<name>`, its `provides:`; `type:<name>` selects every stack) | step names of the workflows the stack manages; test names in `stacks/<stack>/template/` |
+| `<stack>` | its policy's file classes meet the stack's or the common layer's classes and the scopes select a product with this stack (`stack:<name>`, its `provides:`; `type:<name>` selects every stack) | step names of the workflows the stack manages; test names in `stacks/<stack>/template/` and in the test files (`test_*.py`) it manages, spec 303 |
 
 A test name is a Python `def test…` or `class` with `gr_<dom>_<nnn>` in it (any case) and no
 skip decorator on it or an enclosing class (read with `ast`), or the title of a TypeScript `it`,
@@ -722,10 +809,14 @@ no policy defines fails. `--list` prints each layer, rule and the checks that co
 | GR-GIT-003 | `Commit messages` (branch name) | `Commit messages` (branch name) | – |
 | GR-GIT-004 | `Through a pull request`; the pre-push hook test | `Through a pull request` | – |
 | GR-GIT-005 | `Base is current` | `Base is current` | – |
+| GR-GIT-009 | `Commit messages` (breaking change, `check_breaking.py`) | `Commit messages` (breaking change, `check_breaking.py`) | – |
 | GR-SEC-001, GR-SEC-002 | `Secrets` | `Secrets` | – |
 | GR-ERR-001, GR-ERR-002 | – | – | `eslint.rules.test.ts` (`no-empty` without empty catch, `preserve-caught-error` with `requireCatchParameter`, set in `eslint.config.js`) |
 | GR-ERR-003, GR-ERR-004 | – | – | – (scope `provides:api`) |
 | GR-LOG-001..003 | – | – | – (the logging policy has `scope: provides:api`; a browser application has no logger or log aggregator, maintainer 2026-12-06) |
+| GR-DATA-001..012 | – (scope `kind:product`; unit tests `test_gr_data_NNN_…` in `scripts/tests/`) | `Data model` (`data_model_ddl.py --check`, `data_model_package.py --check`) | – |
+| GR-DATA-013 | – (unit tests in `test_check_contract.py`) | `Contract` | – |
+| GR-DATA-019 | – (unit tests `test_gr_data_019_…` in `test_data_model_diagram.py`) | `Data model` (`data_model_diagram.py --check`) | – |
 
 A policy's `version` is bumped by impact (maintainer 2026-12-06, spec 189): PATCH for wording or
 an example, MINOR for a new rule or a changed scope or level, MAJOR for a removed rule.
@@ -756,13 +847,13 @@ and the router (ADR-0065); product CI copies the module from the head next to th
 review checks that they ran. The check does not compare the spec directory's name
 with the branch's issue number: the core extension's script names it (NFR-06).
 
-## Code review and pull requests (FR-30, ADR-0030, ADR-0041)
+## Code review and pull requests (FR-46, ADR-0030, ADR-0041)
 Before a pull request, `af-code-review` reviews the branch against the merge base
 with its base (`develop`, `main` for a hotfix) along **axes**: `spec` and
 `standards` always, `contract` when a changed path matches class `contract`, `data`
 when one matches class `data` (globs from `.factory/file-classes.json`; the common
 layer declares `data`: `docs/data-model.md`, `docs/domain-model.md`,
-`docs/generated/schema.sql`), and `ui` when one
+`docs/generated/schema.sql`, `docs/generated/data-model/**`, `docs/data-model-layout.json`), and `ui` when one
 matches class `ui` (FR-24, ADR-0037; a change without one gets no `ui` axis and no line
 about it). Each axis runs in a fresh context in the agent
 `af-reviewer` (`agents/af-reviewer.md`: `Read, Grep, Glob, Bash`, preloaded
@@ -807,27 +898,34 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   the record, no open P0/P1 before the last round, no open P0, P1 or P2 and no
   `fixed in` in the last round, a blocked last round only with every P0 overridden
   and every P1 overridden or `bug:`, `bug:` only on a P1 with an issue and words,
-  `Scope: narrow` after round 3, `Escalated:` on round 4 and after round 5, no P2
-  other than deferred and no P3 other than deferred or open after round 3
-  (ADR-0056), the axes the changed files' classes require, and only merges, base
-  commits and record commits after the last round's SHA. Every `GR-<DOM>-NNN` in a
+  `Scope: narrow` after review round 3, `Escalated:` on review round 4 and after
+  review round 5, no P2 other than deferred and no P3 other than deferred or open in
+  a narrow round (ADR-0056), technical rounds (`Kind: technical – <ci|base merge>:
+  …`: narrow, after a round that is not blocked, not counted as review rounds, the
+  third and later with their own `Escalated:`, a `base merge` round without commits
+  of the branch; ADR-0071), the axes the changed files' classes require, and only
+  merges, base commits and record commits after the last round's SHA, each merge
+  git's own merge of its two parents (`git merge-tree --write-tree`; a resolved
+  conflict or an edit needs a round, ADR-0071). Every `GR-<DOM>-NNN` in a
   `Cites` cell of any round, or of the description's findings table on the lean path,
   must be a rule at the head: a `### GR-…` heading of `policies/*/POLICY.md` in core,
   of `.factory/policies.md` in a product (ADR-0058). A pull request without a
   new spec directory needs the description's `Review:` line (environment variable
-  `PR_BODY`), its SHA followed only by merges and base commits, with the same
+  `PR_BODY`), its SHA followed only by clean merges and base commits, with the same
   `Scope: narrow` and `Escalated:` rules by round number. Like `Spec
   artefacts`, it skips `main` targets and an exempt sync pull request (ADR-0064), not other `sync/`
   heads (ADR-0042); `Review summary` then writes one line instead of the table. It proves that a review was
   recorded consistently, not its quality (ADR-0010 L4).
 - **CI `Review summary`** (same workflow, `scripts/ci/review_summary.py`): one
   comment marked `<!-- af-review -->`, created or edited in place, rendered
-  deterministically from the record: verdict, scope and findings per axis, mode and
+  deterministically from the record: verdict, kind (technical, ADR-0071), scope and findings per axis, mode and
   declared model, open, deferred, overridden and moved-to-a-Bug findings, the gate
-  result, earlier rounds folded, a link to `review.md` at the head SHA; "AI review
-  (advisory)", never "approved". Only this job has `pull-requests: write`; it skips
+  result, earlier rounds folded, a link to `review.md` at the head SHA; headed
+  "AI review: <verdict>" (`passed`, `passed with remarks`, `blocked`, `no round yet`), never
+  "approved", and without the word "advisory", ADR, FR or NFR IDs or a footer (ADR-0072). Only
+  this job has `pull-requests: write`; it skips
   forks. A pull request into `main` has no review round: its comment is
-  one line and the footer, without a gate line (`--target-branch`, Bug #217, ADR-0065) –
+  "AI review: not needed" and one line, without a gate line (`--target-branch`, Bug #217, ADR-0065) –
   for a release "Release pull request into main: no review round; each change was reviewed
   in its own pull request into develop."; for a `hotfix/` head (`--head-branch`) "Hotfix pull
   request into main: no review round; the change was reviewed in its pull request into develop."
@@ -839,7 +937,7 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   issue that does not exist or is not of type Bug, ADR-0056; defers P2/P3 it does
   not fix to one Task issue, `Deferred review findings of #<issue>`, under the
   story issue's parent epic when it has one, ADR-0054), `check_commits.py`,
-  `check_spec_artifacts.py`,
+  `check_breaking.py` (a breaking change carries `!`, ADR-0074), `check_spec_artifacts.py`,
   `check_review_record.py`; pushes and runs `gh pr create` only on the
   maintainer's explicit yes, never merges and names `af-merge`.
 
@@ -903,14 +1001,32 @@ checks, the count of open issues of type Bug, the count of open issues titled
 gate `deferred-findings` blocks a stage move, in a product and in core, until each
 finding is resolved, ADR-0054, ADR-0059), and the branch issue's type and parent, which the gates
 `issue-type-mismatch` and `issue-parent-mismatch` compare with the branch type and
-the current epic (`ALLOWED_TYPES`, ADR-0040, ADR-0043).
-In products it needs `process_rules.py` and those three checks beside it in `scripts/ci/`
-(all managed). From these it computes `step`, `next`
+the current epic (`ALLOWED_TYPES`, ADR-0040, ADR-0043). It also reports `decisions`, the
+`proposed` ADRs and FR/NFR rows, named beside the next work on `develop` and never a gate
+(ADR-0069; the rows' Status column read by `register_rows` of `check_doc_ids.py`, the one
+parser of the register's rows, which CI `Document IDs` and, through `check_roadmap.py`, CI
+`Roadmap` use too, #338); at P0b, when every FR row is `proposed`, it names their acceptance
+(`af-requirements`) instead of product grilling again, and on a product's `docs/` branch
+without a roadmap it names that P0 step before `af-pr` (#203 C-6); a product with a roadmap
+and no `docs/product.md` gets its backfill named (ADR-0022, #321).
+In products it needs `process_rules.py`, those three checks and `check_doc_ids.py` (imported
+by `check_roadmap.py`) beside it in `scripts/ci/` (all managed). From these it computes `step`, `next`
 and `gates` by fixed rules. It never writes; exit 0 when the state was read,
 2 outside a repository with a profile; `gh` missing, unauthenticated or failing
 gives `github.available: false` with the reason. Tests:
 `scripts/tests/test_factory_status.py` (temporary repositories, a `gh` stub);
 CI `Init smoke` runs it in a fresh product.
+
+`python3 scripts/next_id.py [--kind ADR|FR|NFR|CR|E|US|T] [--json] [--offline] [--root <dir>]`
+(standard library and `gh`, managed into products, ADR-0069) prints the next free document ID
+of each kind: one above the highest on `origin/develop` (else `develop`), in the working tree
+and at the head of every open pull request (`gh pr list` for the paths a pull request changes;
+the registers it changes – `docs/requirements/requirements.md`, `docs/requirements/changes.md`,
+`docs/roadmap.md` – read at its head with `gh api …/contents`). Without `gh`, offline or on a
+failing `gh` it prints the local result and says open pull requests were not read; an unreadable
+head is a warning. `af-adr`, `af-requirements` and `af-roadmap` take new IDs from it; branches
+not pushed yet are invisible, and their IDs come from whoever coordinates parallel sessions.
+It never writes; exit 0, 2 outside a git repository. Tests: `scripts/tests/test_next_id.py`.
 
 The skill `af-factory` runs it at the start of a session, classifies the request
 (`references/paths.md`), refuses a step whose gate is closed and hands over to
@@ -936,8 +1052,8 @@ contain. With `gh` it adds the repository's URL and visibility, the open pull re
 CI state, the verdict and gate of the `<!-- af-review -->` comment, files, spec directory and
 artefacts, lean or full path), the open deferred-findings issues and the open bugs; without it
 `github.available` is false with the reason (FR-22). `collisions` pairs open pull requests:
-`conflict` (shared files or spec directories other than `merge=union` files), `union` (only
-union files), `same-item` (the same issue). `graph` holds typed nodes (`requirement`, `change`,
+`conflict` (shared files or spec directories other than `merge=union` or `merge=register`
+files), `union` (only such files), `same-item` (the same issue). `graph` holds typed nodes (`requirement`, `change`,
 `adr`, `item`, `spec`, `issue`, `pull-request`, `file`) and edges `cites` (IDs named in an
 ADR, a register row, a CR, a roadmap item, a spec's `spec.md` and `plan.md`, a pull request's
 title; only to existing nodes; `vault:ADR-…` is not this repository's; roadmap item IDs only
@@ -1013,18 +1129,34 @@ updated, reopened, closed) as an artefact, on a push to `develop` or `main` and 
 private (ADR-0062). No `pull_request_target` or `workflow_run`: a pull request never runs with a
 write token.
 
-## Shared registers (ADR-0003)
-`docs/requirements/requirements.md` and `docs/adr/README.md` are appended to by
-almost every pull request. `.gitattributes` gives them `merge=union`, so local git
-keeps both sides of parallel appends. GitHub's server-side merge ignores merge
-drivers (mergeability, "Update branch", `gh pr update-branch` all report a
-conflict – `specs/004-parallel-doc-appends/research.md`), so the merge train
-updates pull requests into `develop` locally: `scripts/update-pr-branch.sh` merges
-the head into the base tip in a temporary worktree (the base's rows come first)
-and pushes the result as a fast-forward of the head, never forced. Duplicate IDs
-from parallel pull requests become a red `Document IDs` check on the updated head.
-Union also keeps both versions of a row edited next to an appended one (a duplicate
-ID, resolved by hand) and of conflicting prose in these files (not checked).
+## Shared registers (ADR-0003, ADR-0073)
+`docs/requirements/requirements.md`, `docs/requirements/changes.md`, `docs/adr/README.md`
+and `docs/roadmap.md` get rows added or changed by almost every pull request.
+`.gitattributes` gives them `merge=register`, the merge driver `scripts/merge_registers.py`
+(#360): the text outside the tables, table headers included, is an ordinary three-way merge;
+the rows of every table whose first column holds IDs are merged by ID against the merge
+base – a row changed on one side takes that side, a row changed on both sides is merged cell
+by cell, a row moved to another table (a roadmap item to Done) follows the side that moved it,
+and rows new on one side keep that side's order after the other side's new rows. The same
+cell changed differently, a change against a deletion, or a row in the old layout after one
+side changed a table's columns is a conflict: markers around that row only and the message
+`merge-registers: <file>: conflict on <ID> …`. A new ID added on both sides with different
+rows keeps both rows, so the `Document IDs` check reports the collision on the updated head
+(NFR-05). A table without IDs, or a file with an ID in two tables, is merged as text.
+
+Only local git honours merge drivers. GitHub's server-side merge ignores them
+(mergeability, "Update branch", `gh pr update-branch` all report a conflict –
+`specs/004-parallel-doc-appends/research.md`), so the merge train updates pull requests into
+`develop` locally: `scripts/update-pr-branch.sh` merges the head into the base tip in a
+temporary worktree (the base's rows come first) with the driver passed by `git -c`, and
+pushes the result as a fast-forward of the head, never forced. A clone enables the driver
+once with the setup line of AGENTS.md, so a session that merges `develop` into its branch
+gets the train's result; without it git falls back to its text merge and stops on the
+conflict. CI `Review record` re-merges merge commits with the same driver, so a merge it
+resolved is git's own merge, not a resolution that needs a `base merge` round (ADR-0071).
+Products get the same merge: `scripts/merge_registers.py` is a managed file and their
+`.gitattributes` holds a block that product sync owns (section "Product sync"); the sources
+register (`docs/sources/README.md`, one row per version) keeps `merge=union` in that block.
 
 CI runs on pushes to `develop` and `main`, which the train needs to know that the
 base is green. The first push to the new repository (2026-11-28) did not trigger
@@ -1035,11 +1167,13 @@ it as expected (the `pull_request` runs of PR #2). See
 ## Local setup
 ```bash
 git config core.hooksPath scripts/hooks   # once per clone
+git config merge.register.driver 'python3 scripts/merge_registers.py %O %A %B %P'   # once per clone (#360)
 brew install uv            # or: pipx install uv
 python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_speckit_drift.py            # needs network
 python3 scripts/ci/check_speckit_drift.py --offline  # version, integrity, extension copies
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD --head-branch "$(git branch --show-current)"
+python3 scripts/ci/check_breaking.py --title "<pull request title>" --base origin/develop --body-file <description file>
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
 bash scripts/tests/test_merge_pr_body.sh

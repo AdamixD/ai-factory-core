@@ -1,0 +1,10 @@
+# Shared registers and the roadmap: rows merged by ID (merge=register, scripts/merge_registers.py,
+# ai-factory-core ADR-0073); a real conflict stops and names the ID. Only local git honours merge
+# drivers: the merge train passes the driver, a clone enables it once with
+#   git config merge.register.driver 'python3 scripts/merge_registers.py %O %A %B %P'
+# The sources register has one row per version, so it keeps union (duplicate IDs fail CI).
+docs/requirements/requirements.md merge=register
+docs/requirements/changes.md merge=register
+docs/adr/README.md merge=register
+docs/roadmap.md merge=register
+docs/sources/README.md merge=union

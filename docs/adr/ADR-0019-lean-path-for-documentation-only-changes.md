@@ -5,6 +5,7 @@ decision-date: 2026-11-29
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0006, ADR-0012
 ---
 # ADR-0019 Lean path for documentation-only changes, full Spec Kit path for everything else
 

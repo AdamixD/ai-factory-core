@@ -10,6 +10,68 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 before 1.0.0 a feature or a breaking change raises the minor version and anything else
 the patch version.
 
+## [0.3.0] - 2026-12-08
+
+This release has four breaking changes for products (ADR-0074), each marked **Breaking:**
+under Changed. A product must answer some of them in the same merge as the sync. It does that
+work on the full path in its sync pull request (`docs/runbooks/product-sync.md` §4).
+
+- **Data model convention (#312, ADR-0068).** The generated DDL changes: identity keys, public
+  identifiers, audit columns, and new constraint and index names. The sync pull request carries
+  the model change with a migration. A model still in the earlier format first gets the line
+  `Format: legacy – migrating in #<issue>` in a documentation-only pull request
+  (`product-sync.md`, "A data model the package script rejects").
+- **Breaking-change check (#332, ADR-0074).** CI `Commit messages` runs `check_breaking.py`.
+  After the sync, a product pull request into `develop` needs `!` in its title or a line
+  `Not breaking: <reason>` when its generated `schema.sql` does any of these: drops a table or a
+  column, changes a column's type, makes an existing column NOT NULL, or adds a NOT NULL column
+  without a default to an existing table. Nothing changes at the sync itself.
+- **Service-to-service authentication, stack `fastapi` (#304, ADR-0045, ADR-0049).** Sync takes
+  over `api/app/core/upstream.py` and adds the OIDC client. The sync pull request needs four
+  changes (`product-sync.md`, "Stack `fastapi`, first sync to v0.3.0 or later"):
+  - `authlib==1.9.11` and its import-linter ignore;
+  - the `OIDC_CLIENT_*` variables;
+  - `contracts/idp.yaml` when the API requires roles;
+  - an OIDC upstream with an `audience` and no `secrets`.
+- **Deploy-ready service, stack `fastapi` (#278, ADR-0075).** The new job `API image` and its
+  image smoke can fail a product that was green. The sync pull request needs six changes
+  (`product-sync.md`, "the deploy-ready service"):
+  - `api/system-packages.txt`, listing the system libraries the product loads;
+  - the `/ready` router in `api/app/main.py`;
+  - a product's own `api/Dockerfile`, which sync reports as a conflict to resolve;
+  - the commented server variables in `api/.env.example`, for operators;
+  - the body-limit fix of #370, copied from the template;
+  - `API image` among the required checks.
+
+A `fastapi` product made from v0.2.x also answers three more changes in its first sync pull
+request (`product-sync.md`, the same section):
+- the OIDC resource server (#303): `joserfc`, the `OIDC_*` variables, `auth.configure(app)`, and
+  a role on every `/v1` operation;
+- the oauth2 security scheme of the contract gates (#328) in the canon;
+- the product's own `api/licence-exceptions.toml` for the managed licence check (#330).
+
+### Added
+
+- OIDC resource server in the `fastapi` stack (#303, #310)
+- Router across sessions: pending decisions, next free IDs and the product description (#335, #340)
+- Review rules: scope creep by kind, reviewed base-merge resolutions and technical rounds (#345, #349)
+- ER diagrams of the data model package (#337, #350)
+- `fastapi` stack and golden slice in the data model convention (#336, #357)
+- ADR and FR checks: refines, supersede symmetry, requirement statuses and Sources IDs (#354, #358)
+- `fastapi` contract gates from the first pilots (#328, #363)
+- Shared registers and the roadmap merged by row ID (#360, #364)
+
+### Changed
+
+- **Breaking:** One data model convention, the model package and GR-DATA (#312, #348)
+- **Breaking:** One definition of a breaking change and a check that it carries `!` (#332, #365)
+- **Breaking:** Service-to-service authentication: OIDC client credentials, delegation and introspection (#304, #368)
+- **Breaking:** Deploy-ready service: image, production server, migration step, readiness probe (#278, #371)
+
+### Fixed
+
+- `fastapi` problem responses for a malformed and an oversize body (#329, #367)
+
 ## [0.2.1] - 2026-12-07
 
 ### Fixed
@@ -82,6 +144,7 @@ the patch version.
 - Render summary without screenshots, Polish block, whole footer (#76, #123)
 - Run the react template's end-to-end tests on their own server and port (#142, #143)
 
+[0.3.0]: https://github.com/AdamixD/ai-factory-core/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/AdamixD/ai-factory-core/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/AdamixD/ai-factory-core/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/AdamixD/ai-factory-core/releases/tag/v0.1.0

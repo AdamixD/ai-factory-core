@@ -44,7 +44,7 @@ def test_GR_AUTH_003_the_api_offers_only_oidc_oauth2_or_bearer(app: FastAPI) -> 
     app.openapi_schema = None
     schema = app.openapi()
     assert schema["components"]["securitySchemes"], (
-        "the /v1 routers declare the bearer scheme (app.core.auth)"
+        "the /v1 routers declare the oauth2 scheme (app.core.auth)"
     )
     assert refused_schemes(schema) == []
 

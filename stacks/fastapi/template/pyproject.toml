@@ -14,6 +14,8 @@ dependencies = [
     "httpx2==2.18.0",  # httpx API by the Pydantic team; Starlette's TestClient needs it
     "uvicorn==0.55.0",
     "pyyaml==6.0.4",  # reads contracts/upstreams.yaml (app/core/upstream.py)
+    "joserfc==1.8.0",  # BSD-3-Clause; validates OIDC access tokens (app/core/oidc.py, ADR-0045)
+    "authlib==1.9.11",  # BSD-3-Clause; OIDC client: private_key_jwt, token exchange, introspection (app/core/oidc_client.py, ADR-0049)
     # FastAPI's native OpenTelemetry is opt-in: FASTAPI_OTEL_AUTO_CONFIGURE=true and
     # OTEL_EXPORTER_OTLP_ENDPOINT turn the exporters on (sections/tech.md).
     "opentelemetry-sdk==1.46.1",
@@ -80,6 +82,9 @@ ban-relative-imports = "all"
 "fastapi.security.APIKeyQuery".msg = "GR-AUTH-003: no API key inbound (ADR-0049)"
 "fastapi.security.APIKeyCookie".msg = "GR-AUTH-003: no API key inbound (ADR-0049)"
 "sqlite3".msg = "ADR-0055: PostgreSQL only, also in tests"
+"msal".msg = "GR-AUTH-006: no identity-provider SDK; OIDC through app.core.auth (ADR-0045)"
+"azure.identity".msg = "GR-AUTH-006: no identity-provider SDK; OIDC through app.core.auth (ADR-0045)"
+"fastapi_azure_auth".msg = "GR-AUTH-006: no identity-provider SDK; OIDC through app.core.auth (ADR-0045)"
 
 [tool.ruff.format]
 exclude = ["tests/rules/fixtures/**"]
@@ -132,7 +137,12 @@ name = "GR-AUTH-001 outbound HTTP only through the upstream factory and app.inte
 type = "forbidden"
 source_modules = ["app"]
 forbidden_modules = ["httpx2", "httpx"]
-ignore_imports = ["app.core.upstream -> httpx2", "app.integrations.** -> httpx2"]
+ignore_imports = [
+    "app.core.upstream -> httpx2",
+    "app.core.oidc -> httpx2",
+    "app.core.oidc_client -> httpx2",
+    "app.integrations.** -> httpx2",
+]
 unmatched_ignore_imports_alerting = "none"  # the template has no integration yet
 allow_indirect_imports = true
 

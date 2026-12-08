@@ -1,0 +1,7 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Type Value
+Service Order Desk,Service Order Desk,Model,Order Status,Order_Status,Stage of a service order in its lifecycle.,,2
+Service Order Desk,Service Order Desk,Model,Task Type,Task_Type,Kind of a service task; each value has its subtype.,,2
+Service Order Desk,Service Order Desk,Model,Signature Meaning,Signature_Meaning,What a signature on a service order confirms.,,2
+Service Order Desk,Service Order Desk,Model,User Role,User_Role,Responsibilities a user can hold.,,2
+Service Order Desk,Service Order Desk,Model,Hazard Class,Hazard_Class,How a part must be handled and stored.,,2
+Service Order Desk,Service Order Desk,Model,Percent Range,Percent_Range,A percentage between 0 and 100 inclusive.,,1

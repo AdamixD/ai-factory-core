@@ -58,6 +58,7 @@ import check_review_record as review_rules  # noqa: E402
 import check_roadmap as roadmap_rules  # noqa: E402
 import check_spec_artifacts as path_rules  # noqa: E402
 import factory_status as status_rules  # noqa: E402
+import process_rules  # noqa: E402  (paths from git: core.quotepath=off, #203 E-3)
 import review_summary  # noqa: E402
 
 SCHEMA = 1
@@ -130,7 +131,8 @@ def union_patterns() -> list[str]:
     patterns = []
     for line in read(GITATTRIBUTES).splitlines():
         parts = line.split()
-        if parts and not parts[0].startswith("#") and "merge=union" in parts[1:]:
+        # merge=union and the register driver (core ADR-0073) both merge parallel rows.
+        if parts and not parts[0].startswith("#") and {"merge=union", "merge=register"} & set(parts[1:]):
             patterns.append(parts[0])
     return patterns
 
@@ -285,13 +287,14 @@ def read_specs() -> list[dict]:
 def history(ref: str) -> list[dict]:
     """Commits of `ref`, newest first: SHA, date, subject and the paths each added or changed."""
     # not git(): str.strip() treats the separators \x1e and \x1f as whitespace
-    log = subprocess.run(["git", "log", "--no-renames", "--name-status", "--format=%x1e%H%x1f%cI%x1f%s", ref],
-                         check=True, capture_output=True, text=True).stdout
+    # paths as written (core.quotepath=off, UTF-8); a name git still quotes fails closed (#203 E-3)
+    log = process_rules.git_text("log", "--no-renames", "--name-status", "--format=%x1e%H%x1f%cI%x1f%s", ref)
     out = []
     for record in log.split("\x1e")[1:]:
         head, _, body = record.partition("\n")
         sha, date, subject = head.split("\x1f", 2)
-        changes = [line.split("\t", 1) for line in body.splitlines() if "\t" in line]
+        changes = [(s, process_rules.plain_path(p))
+                   for s, p in (line.split("\t", 1) for line in body.splitlines() if "\t" in line)]
         out.append({"added": [p for s, p in changes if s == "A"], "date": date, "paths": sorted({p for _, p in changes}),
                     "sha": sha, "subject": subject})
     return out
@@ -741,7 +744,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.json and not output:
             return serve(app, args.port, args.offline)
         doc = build(args.offline, args.mode)
-    except status_rules.NotARepository as error:
+    except (status_rules.NotARepository, process_rules.QuotedPath) as error:
         print(f"factory dashboard: {error}", file=sys.stderr)
         return 2
     except FileNotFoundError as error:

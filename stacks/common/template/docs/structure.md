@@ -15,7 +15,8 @@
 │   ├── roadmap.md       stage, gate and plan (only through af-roadmap; CI Roadmap)
 │   ├── ux/acceptance/   prototype acceptance records prototype-vN.md (af-prototype)
 │   ├── data-model.md    logical relational model (af-derive-model)
-│   └── generated/       schema.sql – PostgreSQL DDL generated from data-model.md (never edited; CI Data model)
+│   └── generated/       schema.sql – PostgreSQL DDL, data-model/ – the erwin export package and model.json,
+│                        both generated from data-model.md (never edited; CI Data model)
 ├── contracts/           openapi.yaml – the only canon of the API (from the data-model step)
 ├── tests/vectors/       invariant vectors <invariant>.json, shared by every stack (README.md;
 │                        CI Contract)

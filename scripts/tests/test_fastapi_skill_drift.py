@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import subprocess
 import sys
@@ -64,6 +66,19 @@ class Drift(unittest.TestCase):
         self.assertEqual(bumped, ["fastapi"])
         self.assertEqual(fetched, [("fastapi/fastapi", "0.165.1"), ("fastapi/fastapi", "0.165.2")])
         self.assertIn("-skill 0.165.1", body)
+        self.assertNotRegex(body, r"\b(ADR|FR|NFR)-\d")  # plain bot text (spec 355)
+
+    def test_open_issue_title_is_plain(self) -> None:
+        opened: list[tuple[str, str]] = []
+        report, open_issue = drift.report, drift.open_issue
+        drift.report = lambda base, head: ("body", ["fastapi", "pydantic"])  # type: ignore[assignment]
+        drift.open_issue = lambda title, body: opened.append((title, body))  # type: ignore[assignment]
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(drift.main(["--base", "HEAD~1", "--open-issue"]), 0)
+        finally:
+            drift.report, drift.open_issue = report, open_issue
+        self.assertEqual(opened, [("Review af-fastapi after the fastapi and pydantic bump", "body")])
 
 
 class OpenIssue(unittest.TestCase):

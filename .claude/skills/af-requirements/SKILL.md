@@ -30,10 +30,12 @@ withdrawals after the baseline; its format is in
 2. **Grill first** for add and change: when the requirement did not come out of a
    grilling session in this conversation, run the `af-grilling` skill before
    writing (core ADR-0019); a change request is grilled at product level.
-3. **Number**: the next free ID is one above the highest FR or NFR in the register
-   on the current `develop` (`git fetch` first); IDs of deprecated rows stay
-   taken. A change request takes the next free `CR-NNN` of `changes.md` the same
-   way.
+3. **Number**: `git fetch`, then `python3 scripts/next_id.py --kind FR` (or
+   `NFR`, `CR`): one above the highest ID on `develop`, in the working tree and in
+   every open pull request (core ADR-0069); IDs of deprecated rows stay taken. A
+   change request takes its `CR-NNN` the same way. A branch not pushed yet is
+   invisible to the script: with parallel sessions, take the ID from whoever
+   coordinates them.
 4. **Write** the rows:
    - **add**: append at the end of its table: short requirement, MoSCoW, roadmap
      phase, acceptance criterion in EARS (`WHEN … THE SYSTEM SHALL …`,
@@ -57,8 +59,12 @@ withdrawals after the baseline; its format is in
      `docs/domain-model.md` in the same pull request, in the format of the
      `af-grilling` skill's `references/domain-model-format.md`; otherwise leave both
      unchanged;
+   - **product description**: when the change alters the product's goals, scope,
+     non-goals or users, update `docs/product.md` in the same pull request, in the
+     format of the `af-grilling` skill's `references/product-format.md`
+     (core ADR-0022); the grilling checked the change against its scope first;
    - **Impact** names every document the change touches or makes stale: the
-     roadmap items, the GLOSSARY and domain model, and `docs/data-model.md`,
+     roadmap items, `docs/product.md`, the GLOSSARY and domain model, and `docs/data-model.md`,
      `docs/generated/schema.sql` and the contract when they exist; those three
      change only through `af-derive-model` (a "model change", core ADR-0039).
    Done when the row exists and every document in Impact is either changed in
@@ -66,6 +72,12 @@ withdrawals after the baseline; its format is in
 6. **Check the status rule** before saving:
    - `implemented`: set it yourself, only in the pull request that implements
      the requirement (its spec cites the ID), when the row is `accepted`;
+   - **accepted after implementation**: when the maintainer accepts a row whose
+     implementation is already on `develop`, the pull request that records the
+     acceptance sets `implemented` directly. Cite the evidence – the spec
+     directory and the merged pull request – in its description, and check on
+     `develop` that they exist; without evidence the row only becomes
+     `accepted` (core #354);
    - `accepted`, `verified` and `deprecated` (including through change and
      withdraw), and a change request's `accepted` or `rejected`: only on the
      maintainer's explicit instruction in this conversation. Otherwise leave the

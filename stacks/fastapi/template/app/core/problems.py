@@ -3,20 +3,26 @@
 Every error is `application/problem+json` with `type`, `title` and `status`. A 422 adds
 `errors[]` (one entry per invalid field, with a stable `code`); a 5xx carries only `type`,
 `title`, `status` and `trace_id`, and the details go to the log.
+
+A body that is not well-formed JSON gets one status, `MALFORMED_BODY_STATUS`; a body over the
+request body limit gets a 413 problem (`BodyLimit`, core T-30).
 """
 
 from __future__ import annotations
 
 import logging
 from http import HTTPStatus
-from typing import Any
+from typing import Any, Final, Literal
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.exc import DBAPIError
+from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.body_limit import RequestBodyLimitMiddleware
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.db import sqlstate
 from app.core.logging import trace_id_var
@@ -87,16 +93,27 @@ def problem(status: int, *, detail: str | None = None, **extra: object) -> JSONR
     return JSONResponse(body, status_code=status, media_type=MEDIA_TYPE)
 
 
-# FastAPI answers a body it cannot decode (not UTF-8) with this 400; like a JSON syntax error,
-# it is an invalid request, so it becomes the canon's 422 (ADR-0050).
+# The status of a body that is not well-formed JSON (a syntax error, bytes that are not UTF-8): 422
+# by default; 400 only when the product's canon declares 400 for it (af-derive-model's contract
+# rules). Change this constant, never the rule tests: they read it.
+MALFORMED_BODY_STATUS: Literal[400, 422] = 422
+
+# FastAPI answers a body it cannot decode with this 400; like a JSON syntax error, it is a
+# malformed body.
 UNPARSABLE_BODY = "There was an error parsing the body"
+JSON_INVALID: Final = "json_invalid"
+
+
+def malformed_body() -> JSONResponse:
+    """The one answer to a body that is not well-formed JSON (core T-30, #317)."""
+    errors = [{"pointer": "", "code": JSON_INVALID, "detail": "The body is not valid JSON."}]
+    return problem(MALFORMED_BODY_STATUS, detail="The request is not valid.", errors=errors)
 
 
 async def _http_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)
     if exc.status_code == HTTPStatus.BAD_REQUEST and exc.detail == UNPARSABLE_BODY:
-        errors = [{"pointer": "", "code": "json_invalid", "detail": "The body is not valid JSON."}]
-        return problem(422, detail="The request is not valid.", errors=errors)
+        return malformed_body()
     detail = exc.detail if isinstance(exc.detail, str) else None
     response = problem(exc.status_code, detail=detail)
     for name, value in (exc.headers or {}).items():
@@ -106,6 +123,8 @@ async def _http_error(_: Request, exc: Exception) -> JSONResponse:
 
 async def _validation_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)
+    if any(error["type"] == JSON_INVALID for error in exc.errors()):
+        return malformed_body()
     errors = [
         {
             "pointer": "/" + "/".join(str(part) for part in error["loc"][1:]),
@@ -136,9 +155,57 @@ async def _data_error(_: Request, exc: Exception) -> JSONResponse:
     return problem(500)
 
 
+def body_too_large(exc: BaseException) -> bool:
+    """Whether `exc` is a body limit's 413, also inside an exception group of one (core #370).
+
+    An endpoint that reads the raw body (`request.body()`, `request.stream()`) gets the limit's
+    `HTTPException` through `BaseHTTPMiddleware`, which wraps it in an exception group; FastAPI
+    unwraps that only for body parameters, so the group would otherwise become a 500.
+    """
+    while isinstance(exc, BaseExceptionGroup) and len(exc.exceptions) == 1:
+        exc = exc.exceptions[0]
+    return isinstance(exc, StarletteHTTPException) and exc.status_code == HTTPStatus.CONTENT_TOO_LARGE
+
+
 async def _unexpected(_: Request, exc: Exception) -> JSONResponse:
+    if body_too_large(exc):
+        return problem(HTTPStatus.CONTENT_TOO_LARGE)
     logger.error("unhandled_error", exc_info=exc)
     return problem(500)
+
+
+class BodyLimit:
+    """The application's request body limit; every 413 beneath it is a problem (GR-ERR-003, core T-30).
+
+    `create_app` installs it with `Settings.max_body_size` (`MAX_BODY_SIZE`). It runs Starlette's
+    limiter itself, because FastAPI's own `FastAPI(max_body_size=...)` limiter sits outside every
+    middleware and answers a declared oversize body with plain text. A 413 that is not a problem
+    document (from this limit or a router's or an operation's `max_body_size`) becomes one before
+    any byte reaches the client. A server or proxy in front may only have a higher limit.
+    """
+
+    def __init__(self, app: ASGIApp, max_body_size: int) -> None:
+        self.app = RequestBodyLimitMiddleware(app, max_body_size=max_body_size)
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        replaced = False
+
+        async def send_problem(message: Message) -> None:
+            nonlocal replaced
+            if replaced:
+                return  # the plain-text body of the replaced response
+            if message["type"] == "http.response.start" and message["status"] == HTTPStatus.CONTENT_TOO_LARGE:
+                content_type = Headers(raw=message.get("headers", [])).get("content-type", "")
+                if content_type.split(";")[0].strip() != MEDIA_TYPE:
+                    replaced = True
+                    await problem(HTTPStatus.CONTENT_TOO_LARGE)(scope, receive, send)
+                    return
+            await send(message)
+
+        await self.app(scope, receive, send_problem)
 
 
 def problem_schemas() -> dict[str, Any]:

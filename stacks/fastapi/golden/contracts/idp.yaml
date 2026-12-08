@@ -1,0 +1,21 @@
+# What the golden slice needs from its identity provider (ai-factory-core ADR-0045, US-27); the
+# identity team applies it. The services it calls are the OIDC upstreams of contracts/upstreams.yaml.
+schema: 1
+application:
+  name: golden
+  description: The golden slice of the fastapi stack package.
+  audience: api://golden
+roles:
+  - name: Item.Reader
+    description: Reads items.
+    members: [users, applications]
+  - name: Item.Author
+    description: Creates items.
+    members: [users]
+scopes:
+  - name: access_as_user
+    description: Act for the signed-in user.
+redirect-uris: []
+client:
+  authentication: private_key_jwt
+  key-ids: [golden-1]

@@ -5,6 +5,7 @@ decision-date: 2026-12-02
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0002, ADR-0019, ADR-0031
 ---
 # ADR-0042 No `sync/` exemption before product sync, and one bootstrap push
 

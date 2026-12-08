@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "products": [
-    {"repository": "AdamixD/ai-factory-formula-maker"}
+    {"repository": "AdamixD/ai-factory-formula-maker"},
+    {"repository": "AdamixD/ai-factory-report-service"}
   ]
 }

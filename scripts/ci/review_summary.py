@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
-"""Review summary: the review comment of a pull request (ADR-0041, ADR-0056, spec 091, spec 170).
+"""Review summary: the review comment of a pull request (ADR-0041, ADR-0056, ADR-0071, ADR-0072, spec 091, spec 170, spec 355).
 
 Renders the review of a pull request – the record specs/<feature>/review.md on the full path,
 the review line of the description (environment variable PR_BODY) on the lean path – into one
-comment marked `<!-- af-review -->`: the last round with its scope (`Scope: narrow` after round 3),
+comment marked `<!-- af-review -->`: the last round with its kind (`Kind: technical – …`, ADR-0071)
+and scope (`Scope: narrow` after round 3),
 its findings, the findings settled in earlier rounds and the findings moved to a Bug
 (`bug: #<issue>: …`). The same inputs give the same text. With --post the
 comment is created, or edited in place when the pull request already has one (`gh api`).
 
-The review is advisory (ADR-0010 L4): the comment says "AI review (advisory)" and
-"gate passed" or "gate failed", never that the change is approved.
+The heading is `AI review: <verdict>` of the last round (ADR-0072): `passed`, `passed with
+remarks`, `blocked`, or `no round yet`; the gate line says "gate passed" or "gate failed".
+The comment never says the change is approved, and it carries no ADR, FR or NFR IDs and no
+justification of itself: it is written for the reader of the pull request.
 
-Only a pull request into develop has a review record (FR-30, ADR-0041); a pull request into main
-(--target-branch main) gets one short line and the footer, with no gate line (Bug #217, ADR-0065):
+Only a pull request into develop has a review record (FR-46, ADR-0041); a pull request into main
+(--target-branch main) gets the heading `AI review: not needed` and one short line, with no gate
+line (Bug #217, ADR-0065):
 the hotfix line for a `hotfix/` head (--head-branch; the hotfix's second pull request, reviewed in
 its pull request into develop), else the release line. So does a sync pull request from core that
 scripts/ci/sync_exemption.py finds exempt (--head-branch; ADR-0064).
@@ -38,10 +42,17 @@ import check_review_record as record  # noqa: E402
 import process_rules  # noqa: E402
 
 MARKER = "<!-- af-review -->"
-TITLE = "### AI review (advisory)"
+TITLE = "### AI review"
 BOT = "github-actions[bot]"  # the author of the comment this job edits
-FOOTER = ("_The AI review is advisory (ADR-0010, ADR-0041): it judges what CI cannot check; "
-          "the maintainer decides the merge._")
+HEADINGS = {"pass": "passed", "pass with remarks": "passed with remarks", "blocked": "blocked"}
+NOT_NEEDED = f"{TITLE}: not needed"
+
+
+def heading(verdict: str | None) -> str:
+    """`### AI review: <state>` from the last round's verdict (ADR-0072)."""
+    if verdict is None:
+        return f"{TITLE}: no round yet"
+    return f"{TITLE}: {HEADINGS.get(verdict, verdict)}"
 
 
 def gate_line(gate: str) -> str:
@@ -75,6 +86,12 @@ def scope_of(line: str | None) -> str:
     return f" · scope **{scope}**" if scope else ""
 
 
+def kind_of(line: str | None) -> str:
+    """` · technical (ci)` or ` · technical (base merge)` for a technical round (ADR-0071), else nothing."""
+    match = record.KIND.match(line or "")
+    return f" · technical ({match.group(1)})" if match else ""
+
+
 def bugs_of(findings: list[record.Finding]) -> list[str]:
     """`#<issue> (<ID>)` of each P1 moved to a Bug (ADR-0056), in table order."""
     found = []
@@ -93,7 +110,7 @@ def table(header: list[str], rows: list[list[str]]) -> list[str]:
 def render_full(path: str, text: str, gate: str, link: str) -> str:
     rounds = record.rounds(text)
     if not rounds:
-        return "\n".join([MARKER, TITLE, "", gate_line(gate), "", f"`{path}` has no review round yet.", "", FOOTER, ""])
+        return "\n".join([MARKER, heading(None), "", gate_line(gate), "", f"`{path}` has no review round yet.", ""])
     last = rounds[-1]
     header, data = rows_of(last.body)
     findings = as_findings(header, data) if header else []
@@ -101,8 +118,9 @@ def render_full(path: str, text: str, gate: str, link: str) -> str:
     reviewers = last.lines.get("Reviewers", "Reviewers: –, –").removeprefix("Reviewers:").strip()
     mode, _, model = reviewers.partition(",")
     axis_col = header.index("axis") if "axis" in header else None
-    out = [MARKER, TITLE, "", gate_line(gate), "",
-           f"Record: [`{path}`]({link}) · round {last.number} at `{last.sha}`{scope_of(last.lines.get('Scope'))}"
+    out = [MARKER, heading(verdict), "", gate_line(gate), "",
+           f"Record: [`{path}`]({link}) · round {last.number} at `{last.sha}`{kind_of(last.lines.get('Kind'))}"
+           f"{scope_of(last.lines.get('Scope'))}"
            f" · verdict **{verdict}**", ""]
     if last.lines.get("Escalated"):
         out += [f"> {last.lines['Escalated']}", ""]
@@ -134,27 +152,25 @@ def render_full(path: str, text: str, gate: str, link: str) -> str:
         for r, (h, rows) in zip(rounds[:-1], tables):
             earlier = as_findings(h, rows) if h else []
             v = r.lines.get("Verdict", "Verdict: –").removeprefix("Verdict:").strip()
-            out.append(f"- Round {r.number} at `{r.sha}`: {v} ({severities(earlier)})")
+            out.append(f"- Round {r.number} at `{r.sha}`{kind_of(r.lines.get('Kind'))}: {v} ({severities(earlier)})")
         out += ["", "</details>", ""]
-    out += [FOOTER, ""]
     return "\n".join(out)
 
 
 def render_lean(body: str | None, gate: str) -> str:
     lines = record.LEAN_REVIEW.findall(body or "")
-    out = [MARKER, TITLE, "", gate_line(gate), ""]
+    out = [MARKER, heading(lines[-1][2] if lines else None), "", gate_line(gate), ""]
     if lines:
         number, sha, verdict = lines[-1]
         scope = re.search(r"^(Scope: narrow)\s*$", body or "", re.M)
-        out += [f"Record: the pull request description (lean path, ADR-0019) · round {number} at `{sha}`"
+        out += [f"Record: the pull request description (lean path) · round {number} at `{sha}`"
                 f"{scope_of(scope.group(1) if scope else None)} · verdict **{verdict}**", ""]
         header, rows = rows_of((body or "").splitlines())
         bugs = bugs_of(as_findings(header, rows) if header else [])
         if bugs:
             out += [f"Moved to bugs: {', '.join(bugs)}", ""]
     else:
-        out += ["Record: the pull request description has no review line yet (lean path, ADR-0019).", ""]
-    out += [FOOTER, ""]
+        out += ["Record: the pull request description has no review line yet (lean path).", ""]
     return "\n".join(out)
 
 
@@ -165,7 +181,7 @@ RELEASE_LINE = ("Release pull request into main: no review round; each change wa
 HOTFIX_LINE = ("Hotfix pull request into main: no review round; the change was reviewed in its pull request "
                "into develop.")
 
-SYNC_LINE = "Sync pull request from core: review not required (ADR-0064)."
+SYNC_LINE = "Sync pull request from core: no review round; the synced files were reviewed in core."
 
 
 def render(base: str, head: str, gate: str, repo: str, server: str, body: str | None,
@@ -173,9 +189,9 @@ def render(base: str, head: str, gate: str, repo: str, server: str, body: str | 
     if target == RELEASE:
         parsed = process_rules.parse_branch(head_branch)
         line = HOTFIX_LINE if parsed and parsed[0] == "hotfix" else RELEASE_LINE
-        return "\n".join([MARKER, TITLE, "", line, "", FOOTER, ""])
+        return "\n".join([MARKER, NOT_NEEDED, "", line, ""])
     if process_rules.skip_reason(base, head, target or process_rules.INTEGRATION, head_branch) == process_rules.SYNC_REASON:
-        return "\n".join([MARKER, TITLE, "", SYNC_LINE, "", FOOTER, ""])
+        return "\n".join([MARKER, NOT_NEEDED, "", SYNC_LINE, ""])
     merge_base = record.git("merge-base", base, head).strip()
     directories = record.new_spec_dirs(merge_base, head)
     if not directories:
@@ -221,6 +237,9 @@ def main(argv: list[str] | None = None) -> int:
                       args.target_branch, args.head_branch)
     except subprocess.CalledProcessError as exc:
         print(f"Review summary: git {' '.join(exc.cmd[1:])} failed: {exc.stderr.strip()}", file=sys.stderr)
+        return 2
+    except process_rules.QuotedPath as exc:
+        print(f"Review summary: {exc}", file=sys.stderr)
         return 2
     if not args.post:
         print(text, end="")

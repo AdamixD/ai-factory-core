@@ -2,7 +2,7 @@
 # Do not edit here: change stacks/common/managed/review.yml in core.
 name: review
 
-# Review record and the review comment (core FR-30, core ADR-0030, core ADR-0041). A workflow of its own
+# Review record and the review comment (core FR-46, core ADR-0030, core ADR-0041). A workflow of its own
 # because the lean path reads the pull request description: editing it re-runs only this.
 on:
   pull_request:
@@ -91,7 +91,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Sticky comment "AI review (advisory)" from the record
+      - name: Sticky comment "AI review" from the record
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}

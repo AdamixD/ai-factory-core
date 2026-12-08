@@ -39,11 +39,20 @@ bot user (`<slug>[bot]`).
 
 ## 4. Add a product
 1. Install the App on the new repository (section 2).
-2. A core pull request adds `{"repository": "<owner>/ai-factory-<name>"}` to
+2. A public product needs the repository Actions policy that allows `pull_request_target`,
+   or its `Core sync` never starts (`docs/runbooks/product-sync.md` section 4, "Core sync on a
+   public repository"; #307). The product's `docs/runbooks/bootstrap.md` (step 2) creates it for a new product.
+3. A core pull request adds `{"repository": "<owner>/ai-factory-<name>"}` to
    `.github/sync-products.json` (one owner for all entries; CI `Sources` checks the format).
-3. After the merge, dispatch `Product sync` with the current release tag, `product` = the new
-   repository and `dry_run` true; check the summary, then dispatch again with `dry_run` false
-   (or wait for the next release).
+   The change is outside `docs/`, so it takes the full Spec Kit path with a minimal spec: a
+   Task issue and a `chore/<issue>-<slug>` branch (constitution principle I, NFR-10; #322).
+4. After the merge, give the product the current release (also for a product created from an
+   older tag, which the next release would otherwise be the first to reach): dispatch
+   `Product sync` with the current release tag, `product` = the new repository and `dry_run`
+   true; check the summary, then, on the maintainer's yes, dispatch again with `dry_run` false.
+   The local sync (`docs/runbooks/product-sync.md` section 1) stays the fallback. A product
+   created by `factory init` from the current tag has nothing to sync: the dry run shows no
+   difference.
 
 A listed repository without the installation fails the whole run in its preflight, naming it.
 

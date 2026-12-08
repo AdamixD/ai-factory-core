@@ -63,6 +63,10 @@ first) and a requirements change.
   ADRs are `proposed`; never change an ADR's status yourself). `docs/roadmap.md`
   changes only through `af-roadmap`; a new requirement needs a roadmap item in the
   same pull request (CI `Roadmap`).
+- New IDs (ADR, FR, NFR, CR, E, US, T) come from `python3 scripts/next_id.py`: the next
+  free one across `develop`, the working tree and every open pull request (core
+  ADR-0069). It cannot see branches not pushed yet: with parallel sessions, whoever
+  coordinates them allocates those IDs.
 - Every issue has a type (core ADR-0040, core ADR-0043): Epic for the current
   epic, User Story for `US-<nn>`, Task for `T-<nn>` and any other work, Bug for a
   defect (`af-triage`; no roadmap row). `af-roadmap` creates the epic's and its
@@ -77,9 +81,10 @@ first) and a requirements change.
   and the backend passes the same files. A rule's cases live only in its vector; assert
   error codes, never messages; decimals are strings (core ADR-0051).
 - The data model has three levels (core ADR-0038): the conceptual
-  `docs/domain-model.md` (`af-grilling`), the logical `docs/data-model.md` and the
-  generated `docs/generated/schema.sql` (`af-derive-model`). Never edit
-  `schema.sql`: change the logical model and regenerate it (CI `Data model`). After
+  `docs/domain-model.md` (`af-grilling`), the logical `docs/data-model.md` in the data
+  model convention and the generated `docs/generated/schema.sql` and package
+  `docs/generated/data-model/` (`af-derive-model`; guardrails GR-DATA). Never edit a
+  generated file: change the logical model and regenerate them (CI `Data model`). After
   P3 a column, type, key or relationship changes only through `af-derive-model`
   (a "model change", core ADR-0039).
 - Commits and pull request titles: `<type>: #<issue> <description>`, with
@@ -109,7 +114,9 @@ python3 scripts/ci/check_roadmap.py
 python3 scripts/ci/check_contract.py --base origin/develop   # needs uv (uvx) when contracts/openapi.yaml exists
 python3 scripts/ci/check_vectors.py   # needs uv (uvx) when tests/vectors/ has files
 python3 scripts/data_model_ddl.py --check   # without --check it regenerates docs/generated/schema.sql
+python3 scripts/data_model_package.py --check   # without --check it regenerates docs/generated/data-model/
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD --head-branch "$(git branch --show-current)"
+python3 scripts/ci/check_breaking.py --title "<pull request title>" --base origin/develop --body-file <description file>   # a breaking change carries ! (core ADR-0074)
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
 ```

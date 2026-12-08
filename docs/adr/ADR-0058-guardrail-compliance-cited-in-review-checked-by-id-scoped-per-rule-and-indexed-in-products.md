@@ -5,6 +5,7 @@ decision-date: 2026-12-05
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0016, ADR-0030, ADR-0041
 ---
 # ADR-0058 Guardrail compliance – cited in review, checked by ID, scoped per rule and indexed in products
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Test scripts/update-pr-branch.sh and .gitattributes (ADR-0003) against a throwaway bare remote.
+# Test scripts/update-pr-branch.sh and .gitattributes (ADR-0003, the register driver of #360)
+# against a throwaway bare remote.
 # Usage: bash scripts/tests/test_update_branch.sh   (exit 0 = all cases pass)
 set -euo pipefail
 
@@ -11,6 +12,7 @@ trap 'rm -rf "$work"' EXIT
 
 REQ=docs/requirements/requirements.md
 IDX=docs/adr/README.md
+MAP=docs/roadmap.md
 
 git init -q --bare "$work/remote.git"
 git init -q -b develop "$work/clone"
@@ -25,6 +27,15 @@ cp "$repo_root/.gitattributes" .gitattributes
 cp "$repo_root/$REQ" "$REQ"
 cp "$repo_root/docs/requirements/changes.md" docs/requirements/changes.md  # change requests the register cites
 cp "$repo_root"/docs/adr/*.md docs/adr/
+cp "$repo_root/$MAP" "$MAP"
+python3 - "$MAP" <<'PY'  # the test's own roadmap rows, so it does not depend on the real items
+import sys
+lines = open(sys.argv[1], encoding="utf-8").read().split("\n")
+end = next(i for i in range(lines.index("## Now") + 3, len(lines)) if not lines[i].startswith("|"))
+lines[end:end] = [f"| T-8{n} | test item {n} | – | – | planned | – | – |" for n in range(3)]
+open(sys.argv[1], "w", encoding="utf-8").write("\n".join(lines))
+PY
+mkdir -p scripts && cp "$repo_root/scripts/merge_registers.py" scripts/  # for the hand merge (case 7)
 echo "seed" > notes.txt
 git add -A && git commit -q -m "chore: seed"
 git -c core.hooksPath=/dev/null push -q origin develop
@@ -33,7 +44,7 @@ seed="$(git rev-parse HEAD)"
 req() { echo "| $1 | $2 | Could | F1 | WHEN tested THE SYSTEM SHALL $2 | test | proposed |" >> "$REQ"; }
 adr() {
   printf -- '---\nstatus: proposed\n---\n# ADR-%s %s\n' "$1" "$2" > "docs/adr/ADR-$1-$2.md"
-  echo "| [ADR-$1](ADR-$1-$2.md) | $2 | proposed |" >> "$IDX"
+  echo "| [ADR-$1](ADR-$1-$2.md) | $2 | proposed | – |" >> "$IDX"  # the index has a "Refined by" column (#354)
 }
 branch() {  # branch <name> <command...>: commit on a new branch from the seed and push it
   local name="$1"; shift
@@ -52,6 +63,33 @@ mk_alpha() { req NFR-90 alpha; adr 9001 alpha; }
 mk_beta() { req NFR-91 beta; adr 9002 beta; }
 mk_dup() { req NFR-90 gamma; adr 9001 gamma; }
 mk_notes() { echo "from $1" > notes.txt; }
+cell() {  # cell <file> <id> <column> <value>: set one cell of the row whose first cell is <id>
+  python3 - "$@" <<'PY'
+import re, sys
+path, key, column, value = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
+lines = open(path, encoding="utf-8").read().split("\n")
+for i, line in enumerate(lines):
+    parts = re.split(r"(?<!\\)\|", line)
+    if line.startswith("|") and re.sub(r"^\[([^\]]+)\].*$", r"\1", parts[1].strip()) == key:
+        parts[column] = f" {value} "
+        lines[i] = "|".join(parts)
+        break
+else:
+    sys.exit(f"cell: no row {key} in {path}")
+open(path, "w", encoding="utf-8").write("\n".join(lines))
+PY
+}
+item() {  # item <id> <text>: append a planned row to the Now table of the roadmap
+  python3 - "$MAP" "$1" "$2" <<'PY'
+import sys
+path, key, text = sys.argv[1:]
+lines = open(path, encoding="utf-8").read().split("\n")
+start = lines.index("## Now")
+end = next(i for i in range(start + 3, len(lines)) if not lines[i].startswith("|"))
+lines.insert(end, f"| {key} | {text} | – | – | planned | – | – |")
+open(path, "w", encoding="utf-8").write("\n".join(lines))
+PY
+}
 branch feat/1-alpha mk_alpha
 branch feat/2-beta mk_beta
 branch feat/3-dup mk_dup
@@ -89,7 +127,7 @@ run 0 "up-to-date head is left alone" origin develop feat/2-beta
 if [ "$out" = "$after" ] && [ "$(remote_sha feat/2-beta)" = "$after" ]; then ok "nothing pushed"; else fail "head changed"; fi
 
 # 3. duplicate IDs: the update succeeds, the ID check fails
-run 0 "duplicate IDs update (union)" origin develop feat/3-dup
+run 0 "duplicate IDs update (both rows kept)" origin develop feat/3-dup
 rm -rf "$work/check" && mkdir "$work/check"
 git --git-dir="$work/remote.git" archive "$(remote_sha feat/3-dup)" | tar -x -C "$work/check"
 if report="$(python3 "$check" "$work/check")"; then fail "check_doc_ids passed with duplicates"
@@ -109,12 +147,58 @@ run 3 "conflict in another file stops the update" origin develop feat/5-notes-b
 if grep -q "notes.txt" "$work/err"; then ok "conflicting file is named"; else fail "conflict not named: $(cat "$work/err")"; fi
 if [ "$(remote_sha feat/5-notes-b)" = "$before" ]; then ok "remote head unchanged after conflict"; else fail "remote head moved"; fi
 
-# 5. refusals
+# 5. a row changed on the base next to rows appended on the head (#349, #357, #358):
+#    clean, one version of each row, the base's change kept
+git fetch -q origin develop
+seed="$(git rev-parse FETCH_HEAD)"  # the next branches start from the current develop
+first_adr="$(grep -oE '^\| \[ADR-[0-9]{4}\]' "$IDX" | head -1 | tr -d '|[] ')"
+mk_status() { cell "$IDX" "$first_adr" 3 superseded; cell "$MAP" T-80 7 "status changed on the base"; item T-90 "base item"; }
+mk_append() { adr 9005 epsilon; cell "$MAP" T-81 7 "notes changed on the head"; item T-91 "head item"; }
+branch feat/6-status mk_status
+branch feat/7-append mk_append
+land feat/6-status
+run 0 "changed rows next to appended rows update cleanly" origin develop feat/7-append
+index="$(in_remote feat/7-append "$IDX")"
+if [ "$(grep -c "^| \[$first_adr\]" <<< "$index")" = 1 ] && grep -q "^| \[$first_adr\].*| superseded |" <<< "$index"; then
+  ok "one $first_adr index row, with the base's status"; else fail "stale or doubled $first_adr row: $(grep "$first_adr\]" <<< "$index")"; fi
+roadmap="$(in_remote feat/7-append "$MAP")"
+order="$(grep -oE '^\| T-9[01] ' <<< "$roadmap" | tr -d '| ' | tr '\n' ' ')"
+if [ "$order" = "T-90 T-91 " ]; then ok "roadmap rows of both sides, base first: $order"; else fail "roadmap order: $order"; fi
+if grep -q "status changed on the base" <<< "$roadmap" && grep -q "notes changed on the head" <<< "$roadmap"; then
+  ok "roadmap changes of both sides kept"; else fail "a roadmap change is missing"; fi
+
+# 6. the same cell changed differently on both sides: exit 3 naming the ID, nothing pushed
+git fetch -q origin develop
+seed="$(git rev-parse FETCH_HEAD)"
+mk_state_a() { cell "$MAP" T-82 5 dropped; }
+mk_state_b() { cell "$MAP" T-82 5 ready; }
+branch feat/8-state-a mk_state_a
+branch feat/9-state-b mk_state_b
+land feat/8-state-a
+before="$(remote_sha feat/9-state-b)"
+run 3 "same cell changed on both sides stops the update" origin develop feat/9-state-b
+if grep -q "conflict on T-82" "$work/err" && grep -q "$MAP" "$work/err"; then ok "conflict names the file and T-82"; else fail "T-82 not named: $(cat "$work/err")"; fi
+if [ "$(remote_sha feat/9-state-b)" = "$before" ]; then ok "remote head unchanged after the row conflict"; else fail "remote head moved"; fi
+
+# 7. a merge by hand in a clone with the setup line of AGENTS.md (from a subdirectory)
+git config merge.register.driver 'python3 scripts/merge_registers.py %O %A %B %P'
+git fetch -q origin
+git switch -q -C feat/7-append origin/feat/7-append^2  # the head before the train updated it
+mkdir -p docs/sub && rc=0
+(cd docs/sub && git merge -q --no-edit origin/feat/7-append^1 >/dev/null 2>"$work/err") || rc=$?
+# The same rows as the train's result; the order is the branch's (it is the first parent here).
+if [ "$rc" = 0 ] && [ "$(git show HEAD:"$MAP" | sort)" = "$(sort <<< "$roadmap")" ]; then
+  ok "hand merge with the setup line merges the roadmap by ID"
+else fail "hand merge: exit $rc, $(cat "$work/err") $(diff <(git show HEAD:"$MAP" | sort) <(sort <<< "$roadmap"))"; git merge --abort 2>/dev/null || true; fi
+git config --unset merge.register.driver
+git switch -q develop
+
+# 8. refusals
 run 1 "expected head mismatch is refused" origin develop feat/2-beta --expect-head "$seed"
 run 1 "develop as head is refused" origin main develop
 run 64 "missing arguments is a usage error" origin develop
 
-# 6. the caller's checkout is untouched
+# 9. the caller's checkout is untouched
 if [ "$(git branch --show-current)" = "develop" ] && [ -z "$(git status --porcelain)" ]; then ok "caller's branch and working tree untouched"; else fail "caller's checkout changed"; fi
 if [ "$(git worktree list | wc -l | tr -d ' ')" = "1" ]; then ok "temporary worktrees removed"; else fail "worktree left behind"; fi
 

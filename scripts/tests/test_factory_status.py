@@ -137,9 +137,11 @@ class Base(unittest.TestCase):
 
     # repository shapes
 
-    def product(self, provides: tuple[str, ...] = ("ui",), stacks: str = "[react]") -> None:
+    def product(self, provides: tuple[str, ...] = ("ui",), stacks: str = "[react]", described: bool = True) -> None:
         self.write(".factory/factory.yaml", PROFILE.format(kind="product", stacks=stacks))
         self.capabilities(*provides)
+        if described:  # the one-page why of product-level grilling (core ADR-0022, #321)
+            self.write("docs/product.md", "# Demo\n\n## Problem\n\nA demo.\n")
 
     def capabilities(self, *provides: str) -> None:
         """`.factory/capabilities.json` as factory sync writes it (core ADR-0047)."""
@@ -247,21 +249,95 @@ class ProductWithoutFeature(Base):
         self.commit("seed")
         state = self.state()
         self.assertEqual(state["schema"], 1)
-        self.assertEqual(state["profile"], {"kind": "product", "product": "demo", "stacks": ["react"], "provides": ["ui"]})
+        self.assertEqual(state["profile"], {"kind": "product", "product": "demo", "stacks": ["react"], "provides": ["ui"],
+                                            "core_commit": None})
         self.assertIsNone(state["stage"]["current"])
         self.assertIn("no docs/roadmap.md", state["stage"]["reason"])
         self.assertEqual(state["step"], "no-feature")
         self.assertEqual(self.runs(state), ["af-intake"])
 
-    def test_no_accepted_requirement_names_product_grilling(self) -> None:
-        self.product()
+    def test_no_requirement_names_product_grilling(self) -> None:
+        self.product(described=False)
         self.sources(2)
-        self.register(("FR-01", "proposed"))
+        self.register()
         self.commit("seed")
         state = self.state()
         self.assertEqual(state["sources"]["registered"], 2)
-        self.assertEqual(state["requirements"], {"accepted": 0, "proposed": 1})
+        self.assertEqual(state["requirements"], {"accepted": 0, "proposed": 0})
         self.assertEqual(self.runs(state), ["af-grilling", "af-requirements"])
+        self.assertIn("docs/product.md", state["next"][0]["why"])
+
+    def test_only_proposed_rows_name_their_acceptance_not_grilling_again(self) -> None:
+        # C-6 (#203): grilling is done, the rows wait for the maintainer; no loop back to grilling
+        self.product()
+        self.sources(2)
+        self.register(("FR-01", "proposed"), ("FR-02", "proposed"))
+        self.commit("seed")
+        state = self.state()
+        self.assertEqual(state["requirements"], {"accepted": 0, "proposed": 2})
+        self.assertEqual(state["decisions"], {"adrs": [], "requirements": ["FR-01", "FR-02"]})
+        self.assertEqual(self.runs(state), ["af-requirements"])
+        self.assertIn("accept or change FR-01, FR-02", state["next"][0]["why"])
+
+    def test_proposed_decisions_are_named_beside_the_next_work_without_a_gate(self) -> None:
+        # core ADR-0069: visibility, never a gate
+        self.p1()
+        self.write("docs/adr/ADR-0002-b.md", "---\nstatus: proposed\ndate: 2026-12-08\n---\n# B\n")
+        self.write("docs/adr/ADR-0001-a.md", "---\nstatus: accepted\ndate: 2026-12-08\n---\n# A\n")
+        self.write("docs/requirements/requirements.md",
+                   (self.root / "docs/requirements/requirements.md").read_text(encoding="utf-8")
+                   + "| NFR-01 | Fast | Must | F1 | WHEN x THE SYSTEM SHALL y | SRC-01@v1 | proposed |\n")
+        self.commit("decisions")
+        state = self.state()
+        self.assertEqual(state["decisions"], {"adrs": ["ADR-0002"], "requirements": ["NFR-01"]})
+        self.assertEqual(self.runs(state), ["af-grilling", "af-adr", "af-requirements"])
+        self.assertIn("ADR-0002 proposed", state["next"][1]["why"])
+        self.assertIn("NFR-01 proposed", state["next"][2]["why"])
+        self.assertEqual(state["gates"], [])
+
+    def test_missing_product_description_is_named_beside_the_next_work(self) -> None:
+        self.p1()
+        (self.root / "docs/product.md").unlink()
+        self.commit("no product description")
+        state = self.state()
+        self.assertEqual(self.runs(state), ["af-grilling", "af-grilling"])
+        self.assertIn("write docs/product.md", state["next"][1]["why"])
+        self.assertEqual(state["gates"], [])
+
+    def core_lock(self, commit: str) -> None:
+        self.write(".factory/factory.lock", json.dumps({"schema": 1, "core": {"repository": "o/core", "tag": "v0.2.0",
+                                                                                "commit": commit}}) + "\n")
+
+    def test_a_core_lock_from_a_dirty_core_is_named_beside_the_next_work(self) -> None:  # spec 352 FR-007, #203 E-4
+        self.p1()
+        self.core_lock("a" * 40 + "-dirty")
+        self.commit("synced from a dirty core")
+        state = self.state()
+        self.assertEqual(state["profile"]["core_commit"], "a" * 40 + "-dirty")
+        self.assertEqual(self.runs(state), ["af-grilling", "factory sync --pr"])
+        self.assertIn("dirty core working tree", state["next"][1]["why"])
+        self.assertEqual(state["gates"], [])
+
+    def test_a_clean_or_unreadable_core_lock_is_not_named(self) -> None:
+        self.p1()
+        self.core_lock("a" * 40)
+        self.commit("synced")
+        state = self.state()
+        self.assertEqual(state["profile"]["core_commit"], "a" * 40)
+        self.assertEqual(self.runs(state), ["af-grilling"])
+        self.write(".factory/factory.lock", "{not json\n")
+        self.commit("broken lock")
+        self.assertIsNone(self.state()["profile"]["core_commit"])
+
+    def test_core_profile_has_no_core_commit(self) -> None:  # spec 352 FR-007: only a product has a core lock
+        self.core()
+        self.commit("seed")
+        self.assertNotIn("core_commit", self.state()["profile"])
+
+    def test_core_is_not_asked_for_a_product_description(self) -> None:
+        self.core()
+        self.commit("seed")
+        self.assertNotIn("docs/product.md", json.dumps(self.state()["next"]))
 
     def test_p0b_with_accepted_requirements_names_roadmap(self) -> None:
         self.product()
@@ -517,6 +593,24 @@ class FeatureSteps(Base):
         state = self.assertStep("review", ["af-code-review"])
         self.assertFalse(state["feature"]["review"]["covers_head"])
 
+    def test_merge_with_an_edit_after_review_needs_a_new_round(self) -> None:
+        self.review()
+        self.git("switch", "-q", "develop")
+        self.write("docs/b.md", "from develop\n")
+        self.commit("docs: #5 other")
+        self.git("switch", "-q", "feat/4-edit-formulas")
+        self.git("merge", "-q", "--no-edit", "develop")
+        self.assertTrue(self.state()["feature"]["review"]["covers_head"])  # a clean merge keeps the round (ADR-0071)
+        self.git("switch", "-q", "develop")
+        self.write("docs/c.md", "more\n")
+        self.commit("docs: #5 more")
+        self.git("switch", "-q", "feat/4-edit-formulas")
+        self.git("merge", "-q", "--no-commit", "develop")
+        self.write("src/a.py", "edited in the merge\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "--no-edit")
+        self.assertFalse(self.state()["feature"]["review"]["covers_head"])
+
     def test_pr_offline(self) -> None:
         self.review()
         state = self.assertStep("pr", ["af-pr"])
@@ -701,6 +795,33 @@ class FeatureSteps(Base):
 
 
 class OtherBranches(Base):
+    def p0_docs_branch(self, status: str) -> dict:
+        """A product at P0 (no roadmap) on the docs/ branch that records its requirement rows."""
+        self.product()
+        self.sources(1)
+        self.commit("seed")
+        self.feature_branch("docs/5-product-requirements")
+        self.register(("FR-01", status))
+        self.commit("docs: #5 record the requirements")
+        return self.state()
+
+    def test_p0_docs_branch_with_proposed_rows_names_their_acceptance_before_the_pull_request(self) -> None:
+        state = self.p0_docs_branch("proposed")  # C-6 (#203)
+        self.assertEqual((state["branch"]["path"], state["step"]), ("lean", "lean"))
+        self.assertEqual(self.runs(state), ["af-requirements", "af-pr"])
+        self.assertIn("FR-01", state["next"][0]["why"])
+
+    def test_p0_docs_branch_with_accepted_rows_names_the_roadmap_before_the_pull_request(self) -> None:
+        state = self.p0_docs_branch("accepted")
+        self.assertEqual(self.runs(state), ["af-roadmap", "af-pr"])
+
+    def test_docs_branch_with_a_roadmap_names_only_the_pull_request(self) -> None:
+        self.p1()
+        self.feature_branch("docs/5-fix-links")
+        self.write("docs/tech.md", "x\n")
+        self.commit("docs: #5 x")
+        self.assertEqual(self.runs(self.state()), ["af-pr"])
+
     def test_chore_branch_with_only_docs_changes_is_lean(self) -> None:
         self.p1()
         self.feature_branch("chore/8-wording")
@@ -709,6 +830,16 @@ class OtherBranches(Base):
         state = self.state()
         self.assertEqual((state["branch"]["path"], state["step"]), ("lean", "lean"))
         self.assertIsNone(state["feature"])
+
+    def test_non_ascii_docs_file_keeps_the_lean_path(self) -> None:  # spec 352 US1, #203 E-3
+        self.p1()
+        self.git("config", "core.quotepath", "true")
+        self.feature_branch("docs/5-sources")
+        self.write("docs/sources/Wymagania – wersja ł.md", "x\n")
+        self.commit("docs: #5 x")
+        state = self.state()
+        self.assertEqual((state["branch"]["path"], state["step"]), ("lean", "lean"))
+        self.assertEqual(state["branch"]["changed"], 1)
 
     def test_docs_branch_changing_scripts_takes_the_full_path(self) -> None:
         self.p1()

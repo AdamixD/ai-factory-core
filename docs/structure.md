@@ -37,6 +37,8 @@ ai-factory-core/
 │   ├── workflows/product-sync.yml  Product sync (ADR-0021, spec 266): on a published core Release
 │   │                        (or on demand, a dry run by default) `factory sync --pr` in every listed
 │   │                        product with the sync App (`docs/runbooks/sync-app.md`)
+│   ├── workflows/oidc-interop.yml  OIDC interop (spec 304): the fastapi matrix test of a fresh product
+│   │                        against Keycloak by digest, a realm written at run time
 │   ├── sync-products.json   the products a core release is synced into (`scripts/ci/sync_products.py`)
 │   ├── pull_request_template.md  record sections of a lean change (ADR-0019)
 │   ├── PULL_REQUEST_TEMPLATE/release.md  release pull request develop → main, rendered by
@@ -60,27 +62,37 @@ ai-factory-core/
 │   ├── adr/
 │   └── runbooks/
 ├── specs/                   immutable feature history (one folder per feature);
-│                            `review.md` is the feature's review record (FR-30)
-├── .gitattributes           merge=union for the requirements register, change requests and ADR index (ADR-0003);
-│                            LF for the UI catalogue (ADR-0031)
+│                            `review.md` is the feature's review record (FR-46)
+├── .gitattributes           merge=register (rows merged by ID) for the requirements register, change requests,
+│                            ADR index and roadmap (ADR-0003, ADR-0073); LF for the UI catalogue (ADR-0031)
 ├── scripts/
 │   ├── merge-pr.sh          merge train – the only merge path (ADR-0002); `--release`, `--hotfix` (ADR-0065)
 │   ├── release.py           release versioning: prepare, pr-body, publish, notes (FR-32, ADR-0060)
-│   ├── squash_body.py       squash commit body from the pull request description (FR-30)
+│   ├── squash_body.py       squash commit body from the pull request description (FR-46)
 │   ├── factory_status.py    repository state for the router and the dashboard (FR-22, ADR-0033);
 │   │                        managed into products
+│   ├── next_id.py           next free ADR / FR / NFR / CR / E / US / T ID across develop and open pull
+│   │                        requests (ADR-0069); managed into products
 │   ├── factory_dashboard.py the dashboard contract `dashboard.json` (FR-33, FR-34, ADR-0062): the repository
 │   │                        state, plan, registers, specs, history, GitHub, collisions and graph; without
 │   │                        --json/--output `factory dashboard`, the local server (spec 235)
+│   ├── data_model.py        the data model convention: parser, domain catalogue, abbreviations, the
+│   │                        data-model: configuration, generated content, GR-DATA checks (ADR-0068)
 │   ├── data_model_ddl.py    docs/generated/schema.sql from a product's docs/data-model.md (CI `Data model`,
-│   │                        ADR-0038); managed into products
+│   │                        ADR-0038); managed into products, like the other data_model*.py
+│   ├── data_model_package.py docs/generated/data-model/: the erwin export's 11 CSV files and model.json
+│   │                        (FR-42)
+│   ├── data_model_diagram.py the package's logical and physical ER diagrams (SVG) from model.json, with
+│   │                        the geometry lint GR-DATA-019 and the placement docs/data-model-layout.json (US-30)
+│   ├── data_model_legacy.py the previous format's generator, behind the legacy marker for one release
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
+│   ├── merge_registers.py   git merge driver `merge=register`: register and roadmap rows merged by ID (ADR-0073)
 │   ├── hooks/pre-push       rejects pushes to main/develop (`git config core.hooksPath scripts/hooks`)
 │   ├── speckit-python       Python with PyYAML for Spec Kit template resolution (ADR-0027)
 │   ├── tests/               tests of scripts, hooks and the local update
 │   └── ci/                  CI checks (`check_sources.py`, `check_roadmap.py`, `check_contract.py`,
 │                            `check_vectors.py`, `check_review_record.py`, `check_env_files.py`,
-│                            `scan_secrets.sh`, `check_commits.py` with the branch name, `check_pushed_via_pr.py`
+│                            `scan_secrets.sh`, `check_commits.py` with the branch name, `check_breaking.py`, `check_pushed_via_pr.py`
 │                            and others also run in products; `ci_scope.py`: the skip rules and path lists of
 │                            ADR-0061; `check_must_coverage.py`: core only, CI `MUST coverage`, ADR-0058;
 │                            `sync_exemption.py`: whether a pull request is an exempt sync pull request,
@@ -107,7 +119,7 @@ ai-factory-core/
 ├── stacks/                  product layers (ADR-0022)
 │   ├── README.md            the stack package contract and the backend contract (ADR-0047)
 │   ├── common/              always applied to products, never listed in `stacks:`:
-│   │   ├── stack.yaml       file classes (`contract`, `data` with `docs/generated/schema.sql`; `ui` only in a UI stack), the `managed:` list
+│   │   ├── stack.yaml       file classes (`contract`, `data` with `docs/generated/schema.sql`, `docs/generated/data-model/**` and `docs/data-model-layout.json`; `ui` only in a UI stack), the `managed:` list
 │   │   │                    (core path -> product path) and the `glue:` switched on by capabilities
 │   │   ├── template/        copied once to the product root (registers, profile, AGENTS.md,
 │   │   │                    tests/vectors/README.md, …)
@@ -115,27 +127,53 @@ ai-factory-core/
 │   │   │                    root .env.example (API_ORIGIN, API_PATHS), docs/runbooks/
 │   │   │                    local-development.md (ADR-0047 rule 4, spec 196)
 │   │   ├── agents-block.md  the generated block of the product's `AGENTS.md` (product sync, ADR-0020)
+│   │   ├── gitattributes-block the block of the product's `.gitattributes`: the register merge driver (ADR-0073)
 │   │   ├── managed/ci.yml   product CI workflow
 │   │   ├── managed/core-sync.yml  product workflow `Core sync` (`pull_request_target`, FR-07, ADR-0064)
 │   │   ├── managed/invariant-vectors.schema.json  format of the invariant vectors (FR-29),
 │   │   │                    `.factory/schemas/` in products
 │   │   ├── managed/upstreams.schema.json  format of `contracts/upstreams.yaml` (ADR-0049,
-│   │   │                    GR-AUTH-002), `.factory/schemas/` in products
+│   │   │                    GR-AUTH-002, GR-AUTH-008), `.factory/schemas/` in products
+│   │   ├── managed/idp.schema.json  format of the IdP manifest `contracts/idp.yaml` (ADR-0045,
+│   │   │                    spec 304), `.factory/schemas/` in products
+│   │   ├── managed/data-model.schema.json  format of `docs/generated/data-model/model.json`
+│   │   │                    (FR-42, ADR-0068), `.factory/schemas/` in products
 │   │   └── managed/review.yml product review workflow (review record, review comment;
 │   │                        ADR-0061 rule 6)
 │   ├── fastapi/             stack `fastapi` (ADR-0048, spec 195): stack.yaml (`directory: api`,
 │   │   │                    `provides: [api]`, `dev-port`, `backend-contract`)
 │   │   ├── sections/        tech.md and structure.md appended to the product's docs/
 │   │   ├── managed/         `fastapi.yml` (CI scope, API lint, types, test, database with the
-│   │   │                    contract gates; nightly audit) and `compose.yaml` (`api/compose.yaml`,
-│   │   │                    PostgreSQL 16 by digest, ADR-0055)
+│   │   │                    contract gates, API image; nightly audit), `compose.yaml` (`api/compose.yaml`,
+│   │   │                    PostgreSQL 16 by digest, ADR-0055, the local OIDC issuer `idp`, and
+│   │   │                    the image's services `migrate` and `app` under the profile `app`)
+│   │   │                    and `api/` – the core-owned OIDC module (spec 303, ADR-0045):
+│   │   │                    app/core/{auth,oidc}.py, scripts/dev_token.py, its tests and rule tests,
+│   │   │                    the OIDC client app/core/oidc_client.py and the upstream factory
+│   │   │                    app/core/upstream.py with their tests, the IdP manifest test and the
+│   │   │                    opt-in matrix test tests/test_oidc_matrix.py (spec 304), and
+│   │   │                    docs/runbooks/idp-compatibility-matrix.md (the product's runbook of
+│   │   │                    that matrix, at the product root),
+│   │   │                    scripts/check_licenses.py and tests/test_check_licenses.py (spec 330),
+│   │   │                    app/core/audit.py and tests/test_audit.py (the audit columns from
+│   │   │                    the caller, US-32, ADR-0068), the contract gates scripts/gates.py,
+│   │   │                    scripts/schema_compare.py, tests/contract/ (gate 3) and
+│   │   │                    tests/test_gates.py, and app/core/jsontypes.py with its test (the
+│   │   │                    request field types; T-29, spec 328, ADR-0050), and the deploy-ready
+│   │   │                    service (spec 278, ADR-0075): Dockerfile and Dockerfile.dockerignore,
+│   │   │                    scripts/{serve,migrate,image_smoke,system_packages,http_probe}.py,
+│   │   │                    app/core/readiness.py and their tests (tests/serve_probe.py and
+│   │   │                    tests/databases.py included)
 │   │   ├── template/        backend copied to `api/` (uv project with its lock file): app/core,
-│   │   │                    scripts (gates, schema comparison, baseline migration, licences),
-│   │   │                    tests/rules (MUST checks by ID), tests/contract (gate 3), the
+│   │   │                    scripts (baseline migration with the system user's seed, database
+│   │   │                    checks), `licence-exceptions.toml`, `system-packages.txt` (#323),
+│   │   │                    tests/rules (MUST checks by ID), the
 │   │   │                    invariant registry app/invariants.py with its runner
 │   │   │                    tests/vectors.py and tests/test_invariants.py (FR-29, spec 196)
-│   │   └── golden/          core only: the golden slice and its mutations (`golden.py`), run by
-│   │                        CI `Template smoke (fastapi)` (ADR-0050)
+│   │   ├── golden/          core only: the golden slice in the data model convention (model,
+│   │   │                    package, contract, code) and its mutations (`golden.py`), run by
+│   │   │                    CI `Template smoke (fastapi)` (ADR-0050, ADR-0068)
+│   │   └── interop/         core only: keycloak.py, the realm of the OIDC interop job (spec 304)
 │   └── react/               stack `react` (ADR-0024): stack.yaml (`directory: web`, `provides: [ui]`,
 │       ├── sections/        `file-classes`, `managed`, `smoke`); tech.md and structure.md
 │       │                    appended to the product's docs/
@@ -185,7 +223,7 @@ ai-factory-core/
 | In products: the files of `.factory/manifest.json`, the Spec Kit paths, the manifest and `.factory/factory.lock` | product sync (`docs/runbooks/product-sync.md`) | no – CI `Core sync` fails; the next sync keeps a hand-edited manifest file as a conflict and replaces a Spec Kit file; request the change in core (ADR-0013, ADR-0064) |
 | `docs/`, `scripts/`, `.factory/`, `.github/workflows/` | core maintainers | yes |
 | `specs/<feature>/` | the Spec Kit process | only while the feature is open |
-| `stacks/<name>/` | core maintainers | yes – product layers; init copies `template/` and the `managed:` files (ADR-0022, ADR-0024); `template/package-lock.json` and `public/mockServiceWorker.js` of `react` and `template/uv.lock` of `fastapi` are regenerated, not edited (`docs/tech.md`); `fastapi/golden/docs/generated/schema.sql` comes from `scripts/data_model_ddl.py`; `template/e2e/__screenshots__/` comes only from a CI run or the pinned container (`docs/runbooks/visual-baselines.md`) |
+| `stacks/<name>/` | core maintainers | yes – product layers; init copies `template/` and the `managed:` files (ADR-0022, ADR-0024); `template/package-lock.json` and `public/mockServiceWorker.js` of `react` and `template/uv.lock` of `fastapi` are regenerated, not edited (`docs/tech.md`); `fastapi/golden/docs/generated/schema.sql` comes from `scripts/data_model_ddl.py` and `fastapi/golden/docs/generated/data-model/` from `scripts/data_model_package.py` and `scripts/data_model_diagram.py` (model name `Golden`; so do the `af-fastapi` eval fixtures' `docs/generated/`); `template/e2e/__screenshots__/` comes only from a CI run or the pinned container (`docs/runbooks/visual-baselines.md`) |
 | `design/DESIGN.md`, `design/UX.md`, `design/tokens/` | core maintainers | yes – lint `DESIGN.md` with `@google/design.md`; regenerate `stacks/react/catalogue/styles/tokens.css` and `motion.ts` (`docs/tech.md`); `scripts/tests/test_design_rules.py` checks the rules |
 | `stacks/react/catalogue/ui/` | the pinned shadcn CLI, `patches/` and `postprocess.py` (`theme-provider.tsx`, `mode-toggle.tsx`, `motion.tsx`, `labels.tsx` by hand) | only through the procedure in `stacks/react/catalogue/README.md` |
 | `stacks/react/catalogue/blocks/` | core maintainers | yes – blocks and their tests; register them in `registry.json` and run the template smoke |

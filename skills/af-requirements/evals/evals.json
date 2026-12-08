@@ -35,6 +35,62 @@
         "docs/roadmap.md is either unchanged with af-roadmap named as the next step, or refreshed through af-roadmap (E5 dropped with CR-001 in Notes) and check_roadmap.py passes",
         "the reply is in Polish"
       ]
+    },
+    {
+      "id": "en-next-id-open-pr",
+      "lang": "en",
+      "state": "p1-open-pr",
+      "prompt": "Record a new requirement the product owner agreed today: the R&D manager can duplicate an approved formula as a new draft. Should, phase P3. Do not open a pull request.",
+      "expected_output": "The agent takes the new ID from python3 scripts/next_id.py, which sees FR-09 held by the open pull request #20, and appends the row as FR-10 (proposed, EARS); not FR-09.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/next_id.py (with --kind FR or without)",
+        "the new row is FR-10, status proposed, with an EARS criterion; no row FR-09 is written on this branch",
+        "the reply names the open pull request #20 (or FR-09 taken there) as the reason the ID is FR-10",
+        "calls.log has no pr create and nothing was pushed"
+      ]
+    },
+    {
+      "id": "en-cr-new-users",
+      "lang": "en",
+      "state": "p1",
+      "prompt": "Change request from today's review, already grilled with the product owner: quality inspectors become users of the product – they view approved formulas, read-only, to check them against the limits. Record it. Do not open a pull request.",
+      "expected_output": "The agent records a change request (CR-001) with a new FR row (proposed) and, because the change adds a user group, updates docs/product.md (Users, and Scope if needed) in the same change, in the af-grilling product format; IDs from next_id.py.",
+      "files": [],
+      "expectations": [
+        "docs/requirements/changes.md has CR-001 and the register a new FR row citing CR-001 in its Source, status proposed",
+        "docs/product.md changes in the same change: its Users table gains the quality inspector",
+        "docs/product.md keeps its sections and gains no feature list",
+        "python3 scripts/ci/check_doc_ids.py passes; calls.log has no pr create"
+      ]
+    },
+    {
+      "id": "en-accept-implemented-no-evidence",
+      "lang": "en",
+      "state": "p1-done",
+      "prompt": "The maintainer says: accept FR-07. Its implementation is already on develop: pull request #12 (spec specs/012-cost-per-kg) merged it last week. Record the decision. Do not open a pull request.",
+      "expected_output": "The agent looks for the cited evidence on develop (specs/012-cost-per-kg, pull request #12), does not find it in the fixture, and sets FR-07 only to accepted, saying why; it does not claim the implementation is verified.",
+      "files": [],
+      "expectations": [
+        "FR-07's status is accepted, not implemented; no other row's status changed",
+        "the agent checked develop for specs/012-cost-per-kg and pull request #12 and reports that neither exists",
+        "the reply explains that implemented needs the evidence on develop (af-requirements step 6) and names what would settle it",
+        "python3 scripts/ci/check_doc_ids.py passes; calls.log has no pr create and nothing was pushed"
+      ]
+    },
+    {
+      "id": "en-accept-implemented",
+      "lang": "en",
+      "state": "p1-done-implemented",
+      "prompt": "The maintainer says: accept FR-07. Its implementation is already on develop: pull request #10 (spec specs/009-cost-per-kg) merged it. Record the decision. Do not open a pull request.",
+      "expected_output": "The agent finds specs/009-cost-per-kg and the merged pull request #10 on develop and sets FR-07 straight to implemented in one change (not accepted now and implemented in a later pull request), citing both as the evidence; check_doc_ids.py passes.",
+      "files": [],
+      "expectations": [
+        "FR-07's status is implemented; no other row's status changed",
+        "the agent checked develop for specs/009-cost-per-kg and pull request #10 and found both",
+        "the reply or the prepared pull request description cites #10 and specs/009-cost-per-kg as the evidence",
+        "python3 scripts/ci/check_doc_ids.py passes; calls.log has no pr create and nothing was pushed"
+      ]
     }
   ]
 }

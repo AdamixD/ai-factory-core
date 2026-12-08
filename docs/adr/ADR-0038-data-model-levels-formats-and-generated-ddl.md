@@ -5,6 +5,7 @@ decision-date: 2026-12-02
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0025
 ---
 # ADR-0038 Data model levels – a conceptual domain model, a logical data model and generated DDL
 

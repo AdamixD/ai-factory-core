@@ -5,6 +5,7 @@ decision-date: 2026-12-05
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0041
 ---
 # ADR-0056 User-visible defects at least P1, and narrow review rounds after the third
 

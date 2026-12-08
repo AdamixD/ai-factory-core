@@ -17,9 +17,9 @@ Never writes. Deterministic: the same repository and the same GitHub answers
 give the same output. Exit code 0 when the state was read (closed gates are
 data, not errors), 2 when DIR is not a git repository with a profile.
 Standard library only; products receive this file as a managed copy and import
-process_rules.py, check_roadmap.py, check_review_record.py and check_spec_artifacts.py
-from scripts/ci/ next to it (all managed), so the router and CI share their rules
-(core ADR-0065).
+process_rules.py, check_roadmap.py (which imports check_doc_ids.py, the register's row
+parser), check_review_record.py and check_spec_artifacts.py from scripts/ci/ next to it
+(all managed), so the router and CI share their rules (core ADR-0065).
 """
 
 from __future__ import annotations
@@ -44,9 +44,14 @@ from process_rules import ALLOWED_TYPES, BRANCH  # noqa: E402,F401  (one table w
 
 SCHEMA = 1
 PROFILE = Path(".factory/factory.yaml")
+CORE_LOCK = Path(".factory/factory.lock")  # product sync's record of the core it came from (core ADR-0021)
 SOURCES = Path("docs/sources/README.md")
 INCOMING = Path("docs/sources/incoming")
 BOOTSTRAP = Path("docs/runbooks/bootstrap.md")  # product template; the maintainer follows it once
+PRODUCT = Path("docs/product.md")  # a product's one-page "why", written by product-level af-grilling (core ADR-0022, #321)
+ADRS = Path("docs/adr")
+ADR_FILE = re.compile(r"^(ADR-\d{4})-.*\.md$")
+FRONT_STATUS = re.compile(r"^status:\s*(.+?)\s*$", re.MULTILINE)
 PROTECTED = (process_rules.INTEGRATION, process_rules.PRODUCTION)
 ACCEPTED = ("accepted", "implemented", "verified")
 TASK = re.compile(r"^\s*- \[([ xX])\] ")
@@ -89,12 +94,25 @@ def read_profile() -> dict:
         if match:
             values[match.group(1)] = match.group(2)
     stacks = values.get("stacks", "[]").strip("[]")
-    return {
+    profile = {
         "kind": values.get("kind", "product"),
         "product": values.get("product"),
         "stacks": [part.strip() for part in stacks.split(",") if part.strip()],
         "provides": roadmap_rules.profile_provides(Path(".")),  # read as CI Roadmap reads it: None when unknown (ADR-0047)
     }
+    if profile["kind"] == "product":  # only a product has a core lock (core ADR-0021)
+        profile["core_commit"] = read_core_commit()
+    return profile
+
+
+def read_core_commit() -> str | None:
+    """`core.commit` of .factory/factory.lock: a SHA, `<sha>-dirty` (written from a dirty core, #203 E-4)
+    or `unknown`; None without a readable lock (core has none)."""
+    try:
+        commit = (json.loads(CORE_LOCK.read_text(encoding="utf-8")).get("core") or {}).get("commit")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return commit if isinstance(commit, str) else None
 
 
 def read_roadmap(profile: dict) -> tuple[dict, dict, list]:
@@ -145,6 +163,22 @@ def read_sources(profile: dict) -> dict | None:
 def read_requirements() -> dict:
     statuses = roadmap_rules.register(Path(".")).values()
     return {"accepted": sum(1 for s in statuses if s in ACCEPTED), "proposed": sum(1 for s in statuses if s == "proposed")}
+
+
+def read_decisions() -> dict:
+    """Decisions waiting for the maintainer (core ADR-0069): the IDs of ADRs whose frontmatter status
+    is `proposed` (sorted) and of FR and NFR rows whose Status cell is `proposed` (register order)."""
+    adrs: list[str] = []
+    if ADRS.is_dir():
+        for path in sorted(ADRS.glob("ADR-*.md")):
+            match = ADR_FILE.match(path.name)
+            text = path.read_text(encoding="utf-8")
+            front = text.split("---", 2)[1] if text.startswith("---") and text.count("---") >= 2 else ""
+            status = FRONT_STATUS.search(front)
+            if match and status and status.group(1) == "proposed":
+                adrs.append(match.group(1))
+    rows = [ident for ident, status in roadmap_rules.requirement_rows(Path(".")).items() if status == "proposed"]
+    return {"adrs": adrs, "requirements": rows}
 
 
 class BranchContext:
@@ -217,7 +251,7 @@ def changed_paths(start: str) -> list[str]:
     Uncommitted files never change the path; spec artefacts and task checkboxes, by contrast,
     are read from the working tree, so the step follows the files an agent has just written.
     """
-    return sorted(path for path in git("diff", "--name-only", "--no-renames", start, "HEAD").splitlines() if path)
+    return sorted(process_rules.git_paths("diff", "--name-only", "--no-renames", start, "HEAD"))
 
 
 def read_text(path: str) -> str | None:
@@ -261,7 +295,8 @@ def read_review(path: Path, base: str) -> dict:
         return {"blocking": [], "covers_head": False, "round": None}
     covers = (git_ok("rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}")
               and git_ok("merge-base", "--is-ancestor", sha, "HEAD")
-              and not review_rules.commits_after(sha, "HEAD", base, path.as_posix()))
+              and not review_rules.commits_after(sha, "HEAD", base, path.as_posix())
+              and not review_rules.resolved_merges(sha, "HEAD", base))
     return {"blocking": review_rules.open_blocking(body), "covers_head": bool(covers), "round": number}
 
 
@@ -453,8 +488,11 @@ def compute_step(state: dict, context: BranchContext) -> tuple[str, list[dict]]:
     if pull and pull["state"] == "merged":
         return "done", [step("af-factory", f"pull request #{pull['number']} is merged; switch to develop for the next item")]
     if branch["path"] == "lean":
-        return "lean", [step("af-pr", "lean path (only docs/ and the root CHANGELOG.md change, core ADR-0019, ADR-0060): "
-                                 "the pull request description is the record")]
+        before: list[dict] = []
+        if state["profile"]["kind"] == "product" and not state["roadmap"]["present"]:
+            before = start_work(state)  # a P0 docs/ branch: the step it is in comes first (C-6, #203)
+        return "lean", before + [step("af-pr", "lean path (only docs/ and the root CHANGELOG.md change, core ADR-0019, "
+                                                "ADR-0060): the pull request description is the record")]
     if feature is None:
         return "specify", [step("af-grilling", "feature level: settle the open decisions first"),
                            step("speckit-specify", f"name issue #{branch['issue']} and type {branch['type']}")]
@@ -521,7 +559,12 @@ def start_work(state: dict) -> list[dict]:
         if not sources["registered"]:
             return [step("af-intake", "no source material is archived yet (stage P0a)")]
         if not requirements["accepted"]:
-            return [step("af-grilling", "product level: no requirement is accepted yet (stage P0b)"),
+            proposed = [row for row in state["decisions"]["requirements"] if row.startswith("FR-")]
+            if proposed:  # grilling is done; the rows wait for the maintainer (C-6, #203)
+                return [step("af-requirements", f"ask the maintainer to accept or change {', '.join(proposed)}: "
+                                                "the rows are proposed and none is accepted yet (stage P0b)")]
+            return [step("af-grilling", "product level: no requirement is accepted yet (stage P0b); it writes "
+                                        f"{PRODUCT.as_posix()}, the glossary and the domain model"),
                     step("af-requirements", "record the agreed requirements")]
         return [step("af-roadmap", "requirements are accepted and there is no docs/roadmap.md yet")]
     if roadmap["errors"]:
@@ -540,8 +583,40 @@ def start_work(state: dict) -> list[dict]:
 
 
 def beside_next(state: dict) -> list[dict]:
-    """What the maintainer weighs against the next work: open bugs, then open deferred findings."""
-    return bugs_step(state) + deferred_step(state)
+    """What the maintainer weighs against the next work: open bugs, open deferred findings, decisions
+    waiting for the maintainer and, in a product, a missing docs/product.md and a core lock from a dirty core."""
+    return bugs_step(state) + deferred_step(state) + decisions_step(state) + product_step(state) + core_lock_step(state)
+
+
+def core_lock_step(state: dict) -> list[dict]:
+    """A product whose core lock names a dirty core: the files it got are in no core commit (#203 E-4)."""
+    commit = state["profile"].get("core_commit")
+    if not (commit or "").endswith("-dirty"):
+        return []
+    return [step("factory sync --pr", f"{CORE_LOCK.as_posix()} names core {commit}: it was created or synced from a "
+                                      "dirty core working tree; the next product sync from a release tag records a "
+                                      "clean revision (core ADR-0021, core docs/runbooks/product-sync.md)")]
+
+
+def decisions_step(state: dict) -> list[dict]:
+    """ADRs and requirement rows still `proposed`: named, never a gate (core ADR-0069)."""
+    adrs, rows = state["decisions"]["adrs"], state["decisions"]["requirements"]
+    entries = []
+    if adrs:
+        entries.append(step("af-adr", f"{', '.join(adrs)} proposed; "
+                                      "ask the maintainer to accept or reject them (core ADR-0069)"))
+    if rows:
+        entries.append(step("af-requirements", f"{', '.join(rows)} proposed; "
+                                               "ask the maintainer to accept, change or withdraw them (core ADR-0069)"))
+    return entries
+
+
+def product_step(state: dict) -> list[dict]:
+    """A product with a roadmap but no docs/product.md backfills it (core ADR-0022, #321)."""
+    if state["profile"]["kind"] != "product" or PRODUCT.is_file():
+        return []
+    return [step("af-grilling", f"product level: write {PRODUCT.as_posix()} (the product's one-page why) in a small "
+                                "docs/ pull request; it is missing (core ADR-0022)")]
 
 
 def deferred_step(state: dict) -> list[dict]:
@@ -578,6 +653,7 @@ def collect(offline: bool, github: Callable[[dict, bool], dict] | None = None) -
         read_hotfix(branch, context, offline)
     state = {
         "branch": branch,
+        "decisions": read_decisions(),
         "feature": read_feature(branch, context),
         "github": (github or read_github)(branch, offline),
         "profile": profile,
@@ -618,7 +694,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         state = collect(args.offline)
-    except NotARepository as error:
+    except (NotARepository, process_rules.QuotedPath) as error:
         print(f"factory status: {error}", file=sys.stderr)
         return 2
     except FileNotFoundError as error:

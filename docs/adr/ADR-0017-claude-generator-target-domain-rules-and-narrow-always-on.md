@@ -5,6 +5,7 @@ decision-date: 2026-11-29
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0016
 ---
 # ADR-0017 Claude target of the generator – one rules file per domain with `paths` and a narrow always-on set
 

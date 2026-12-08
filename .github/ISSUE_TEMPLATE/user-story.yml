@@ -15,7 +15,7 @@ body:
     attributes:
       label: Requirements
       description: FR IDs from docs/requirements/requirements.md that this story implements.
-      placeholder: FR-03, FR-04
+      placeholder: FR-04, FR-44
     validations:
       required: true
   - type: textarea

@@ -86,9 +86,18 @@ jobs:
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: python3 scripts/ci/check_commits.py --head-branch "$HEAD_REF"
+      # Into develop only: a pull request into main carries changes checked on their way into develop.
+      - name: A breaking change carries ! in the title (GR-GIT-009, core ADR-0074)
+        if: github.event.pull_request.base.ref != 'main'
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 scripts/ci/check_breaking.py --title "$PR_TITLE" --base "origin/$BASE_REF" --body="$PR_BODY"
 
-  # The branch's issue has a type its branch type takes (core ADR-0040, ADR-0043, ADR-0065);
-  # an untyped issue passes, a GitHub error fails. One table with the router's gate.
+  # The branch's issue has a type its branch type takes (core ADR-0040, ADR-0043, ADR-0065, ADR-0072);
+  # an untyped issue fails where the repository offers issue types and passes where it offers
+  # none; a GitHub error fails. One table with the router's gate.
   issue-type:
     name: Issue type
     if: github.event_name == 'pull_request'
@@ -178,7 +187,7 @@ jobs:
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-      - name: contracts/openapi.yaml is the only API canon, is valid, changes only with its spec and holds decimals as strings (ADR-0024, ADR-0050, GR-API-001)
+      - name: contracts/openapi.yaml is the only API canon, is valid, changes only with its spec, holds decimals as strings and names no surrogate key (ADR-0024, ADR-0050, ADR-0068, GR-API-001, GR-DATA-013)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
@@ -197,5 +206,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: docs/data-model.md follows the af-derive-model format and docs/generated/schema.sql is its output (ai-factory-core ADR-0038)
+      - name: GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068)
         run: python3 scripts/data_model_ddl.py --check
+      - name: GR-DATA-012 docs/generated/data-model/ is the model's package (11 CSV files of the erwin export and model.json) with the datatypes of schema.sql (ai-factory-core FR-42, ADR-0068)
+        run: python3 scripts/data_model_package.py --check
+      - name: GR-DATA-019 the ER diagrams in docs/generated/data-model/ are the model's and pass the geometry lint (ai-factory-core FR-42, ADR-0068)
+        run: python3 scripts/data_model_diagram.py --check

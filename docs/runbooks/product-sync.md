@@ -2,7 +2,7 @@
 
 Product sync brings a core release into an `ai-factory-<product>` repository as one pull
 request (FR-07, ADR-0021, ADR-0064): the managed files, the UI catalogue, the generated
-agent files and indexes, the `AGENTS.md` block and the Spec Kit layers of a release tag,
+agent files and indexes, the `AGENTS.md` and `.gitattributes` blocks and the Spec Kit layers of a release tag,
 recorded in `.factory/manifest.json` and `.factory/factory.lock`. The core workflow
 `Product sync` runs it for every listed product when a core Release is published (section 5);
 the local run below stays the recovery path (ADR-0014, ADR-0021). The command, the formats
@@ -57,29 +57,153 @@ cannot open a pull request.
 A managed file the product changed by hand (its hash differs from the manifest) is not
 overwritten: sync keeps it, lists it as a conflict in the pull request body and exits 1;
 the pull request is still opened and its `Core sync` check stays red (ADR-0013). The same
-holds for a hand edit inside the `AGENTS.md` block and for a file core dropped but the
+holds for a hand edit inside the `AGENTS.md` or `.gitattributes` block and for a file core dropped but the
 product changed. Resolve each conflict in one of two ways:
 - **Take core's version**: in a normal product pull request, restore the content of the
   last sync (the file as it is at that sync's merge commit, whose hash the manifest holds:
   `git checkout <last sync commit> -- <path>`), merge it, then rerun the sync: an unchanged
   file is written with the tag's version. Do not delete the file instead: `develop` would then
   miss a managed file of the locked tag and that pull request's `Core sync` would be red.
-- **Keep the change**: request it in core (an issue in ai-factory-core); the product keeps
+- **Keep the change**: request it in core (an issue in ai-factory-core, filed as in
+  `docs/runbooks/issue-types.md`, "Filing an issue"); the product keeps
   the conflict, and its sync pull request waits, until a core release carries the change.
 
-Local customisation lives in `.factory/local/` and outside the `AGENTS.md` block; sync
-never touches either. Spec Kit files edited by hand are replaced, not reported; template
+### A product file that core now manages
+A file core starts to manage (a new `managed:` entry) that the product already holds from the
+template is a conflict ("exists and is not from core") unless its content is one the entry's
+`adopts:` lists – an earlier version core itself shipped (`stacks/README.md`). Then sync
+takes it over and writes core's version. Example: v0.3.0 manages `api/app/core/auth.py` (core
+US-15, spec 303) and adopts its v0.2.0 template stub; a product that edited the stub resolves
+the conflict as above.
+
+**Stack `fastapi`, first sync to v0.3.0 or later** (a product made from v0.2.0, such as
+report-service). Sync brings the OIDC module (`api/app/core/auth.py`, `api/app/core/oidc.py`,
+`api/scripts/dev_token.py`, its tests and the service `idp` of `api/compose.yaml`); the
+template files stay the product's, so in the same pull request:
+- The licence gate (core spec 330): sync takes over `api/scripts/check_licenses.py` when it is
+  the v0.2.x template file, and adds `api/tests/test_check_licenses.py`. Exceptions now live in
+  the product's own `api/licence-exceptions.toml`, which sync never writes, and a missing file
+  means no exceptions. The v0.2.x check carried the certifi exception, so add the file in the
+  same sync pull request: copy core's `stacks/fastapi/template/licence-exceptions.toml` (the
+  certifi entry; check the version against `api/uv.lock`), or `API lint` fails on certifi. When
+  the product added exceptions to the old check, sync reports it as a conflict. Then move each
+  entry of its `EXCEPTIONS` to an `[[exception]]` of the new file, with the chosen licence, the
+  reason, the evidence link to that version's LICENSE, who accepted it and when. Restore the
+  old check to core's v0.2.x content (`git -C <core> show v0.2.1:stacks/fastapi/template/scripts/check_licenses.py`)
+  and rerun the sync. In `api/tests/test_scripts.py` delete the two licence tests and the
+  `check_licenses` import: their copies are in the managed test file.
+- `api/pyproject.toml`: the dependency `"joserfc==1.8.0"`; in the import-linter contract
+  `GR-AUTH-001 …` the ignore `"app.core.oidc -> httpx2"`; the ruff bans of `msal`,
+  `azure.identity` and `fastapi_azure_auth` (GR-AUTH-006); then `uv lock`.
+- `api/.env.example` and `api/.env`: `OIDC_PROFILE`, `OIDC_ISSUER`, `OIDC_AUDIENCE` and
+  `IDP_PORT` (copy them from core's `stacks/fastapi/template/.env.example`).
+- `api/idp/local.json`: the personas and their roles `<Object>.<Role>` (start from core's
+  template).
+- `api/app/main.py`: `auth.configure(app)` after `problems.install(app)`, so a forbidden
+  configuration refuses to start (without it the first request refuses).
+- `api/app/authz.py` and `api/tests/test_authz.py` from core's template, and a role
+  `require_role("<Object>.<Role>")` on every `/v1` operation (GR-AUTH-004; the rule tests fail
+  until each has one); gate 3's `tests/contract/conftest.py` gives the test token every
+  declared role (core's template).
+- The contract gates (core T-29, spec 328): sync takes over `api/scripts/gates.py`,
+  `api/scripts/schema_compare.py`, `api/tests/contract/conftest.py` and
+  `api/tests/contract/test_canon.py` when each is the v0.2.x template file, and adds
+  `api/tests/test_gates.py`. A product that edited one resolves the conflict as above: fakes of
+  upstreams for gate 3 move from `conftest.py` to the product's own
+  `api/tests/contract/overrides.py` (`def apply(app: FastAPI) -> None`); the
+  `api/contract-allowlist.yaml` stays the product's. In `api/tests/test_scripts.py` delete the
+  gate and identity tests and the `gates, schema_compare` imports: their copies are in the
+  managed test file.
+- The security scheme (core T-29, GR-AUTH-004): `auth.py` now exports the `oauth2` scheme with
+  each operation's role as its scope instead of `bearer`. In the same pull request the canon
+  declares `components.securitySchemes.oauth2` (a `clientCredentials` flow with the identity
+  provider's `tokenUrl`, the roles as `scopes`) and `security: [{oauth2: [<role>]}]` on every
+  operation (`af-derive-model`'s contract rules), and the allowlist entries for
+  `securitySchemes` and `security` go.
+- Service-to-service authentication (core US-27, spec 304, ADR-0045, ADR-0049): sync takes over
+  `api/app/core/upstream.py` and `api/tests/test_upstream.py` when each is the v0.2.x template
+  file (or the develop template before US-27), and adds `api/app/core/oidc_client.py`, its test,
+  `api/tests/test_idp_manifest.py`, `api/tests/test_oidc_matrix.py`, the GR-AUTH-007 fixtures,
+  `.factory/schemas/idp.schema.json` and the runbook `docs/runbooks/idp-compatibility-matrix.md`. A product that changed its `upstream.py` resolves the
+  conflict as above: its own code moves to `api/app/integrations/<upstream>/`. In the same pull
+  request:
+  - `api/pyproject.toml`: the dependency `"authlib==1.9.11"`; in the import-linter contract
+    `GR-AUTH-001 …` the ignore `"app.core.oidc_client -> httpx2"`; then `uv lock`.
+  - `api/.env.example` and `api/.env`: `OIDC_CLIENT_ID`, `OIDC_CLIENT_KEY`, `OIDC_CLIENT_KEY_ID` and
+    the commented `OIDC_TOKEN_MODE` (copy them from core's `stacks/fastapi/template/.env.example`;
+    a local key: `uv run python -m scripts.dev_token --new-client-key .env`).
+  - `contracts/idp.yaml` when the API requires roles or calls an upstream in the identity provider
+    (`tests/test_idp_manifest.py` fails until it exists): the application and its audience, every
+    role of a `require_role` with its members, the delegated scopes, `redirect-uris: []` and the
+    client (`authentication: private_key_jwt`, `key-ids`); start from core's
+    `stacks/fastapi/golden/contracts/idp.yaml`.
+  - `contracts/upstreams.yaml`: an OIDC upstream (`oidc-client-credentials`, `oidc-delegated`)
+    needs `in-idp: true` and `audience`, and no `secrets` (`client-id` and `client-secret` are
+    refused, GR-AUTH-008); the CI step of `check_upstreams.py` fails until then.
+
+**Stack `fastapi`, the deploy-ready service (core US-26, ADR-0075; a breaking change).** Sync adds
+the image (`api/Dockerfile`, `api/Dockerfile.dockerignore`), the production server
+(`api/scripts/serve.py`, `api/scripts/http_probe.py`), the migration step (`api/scripts/migrate.py`),
+the readiness module (`api/app/core/readiness.py`), the image smoke (`api/scripts/image_smoke.py`),
+`api/scripts/system_packages.py`, their tests, the services `migrate` and `app` of
+`api/compose.yaml` and the job `API image` of `.github/workflows/fastapi.yml`. In the same pull
+request:
+- `api/system-packages.txt`: copy core's `stacks/fastapi/template/system-packages.txt` and add every
+  operating-system library the product loads at runtime, one per line with its licence and the
+  reason (`<package>  # <licence> – <reason>`); review the licences under the organisation's legal
+  policy. report-service (WeasyPrint): the packages WeasyPrint's installation guide names for
+  Debian and Ubuntu (`libpango-1.0-0`, `libpangoft2-1.0-0`, `libharfbuzz-subset0`) and a font
+  package such as `fonts-dejavu-core`; check each licence on its Debian package page. Without the file the image builds without them, and
+  the image smoke or the test jobs fail where the code loads a library at import.
+- `api/app/main.py`: `from app.core import readiness` and `app.include_router(readiness.router)`
+  beside `/health`, as in core's template, so `/ready` exists (the image smoke fails without it).
+- A product that already has its own `api/Dockerfile` (or `api/Dockerfile.dockerignore`) gets a
+  conflict ("exists and is not from core"): move what its file adds to `api/system-packages.txt`,
+  or request a hook in core for anything else, then delete the file and rerun the sync.
+- `api/.env.example`: the commented server variables (`PORT`, `WEB_CONCURRENCY`,
+  `FORWARDED_ALLOW_IPS`, `GRACEFUL_SHUTDOWN_TIMEOUT`) from core's template, for operators.
+- The template's body-limit fix (core #370): copy `body_too_large` and its use in `_unexpected` of
+  `api/app/core/problems.py`, the `body_too_large` branch of the `trace` middleware of
+  `api/app/main.py` and the raw-read tests of `api/tests/rules/test_error_rules.py` from core's
+  template, so an endpoint that reads the raw body answers an oversize body with the 413 problem.
+- If the product's branch protection lists required checks, add `API image`.
+
+Local customisation lives in `.factory/local/` and outside the `AGENTS.md` and
+`.gitattributes` blocks; sync never touches either. The first sync with the `.gitattributes`
+block (core ADR-0073) appends it after the product's own lines; its older `merge=union` lines
+for the registers and the roadmap are then overridden (a later line wins) and listed in the
+pull request body under "`.gitattributes` lines the block overrides": delete them in a separate
+product pull request if you like. Each clone enables the driver once:
+`git config merge.register.driver 'python3 scripts/merge_registers.py %O %A %B %P'`. Spec Kit files edited by hand are replaced, not reported; template
 changes go through `.specify/templates/overrides/` (constitution IV).
+
+### A data model the package script rejects
+After the managed files, sync runs the product's `scripts/data_model_package.py`, then
+`scripts/data_model_diagram.py`, and regenerates `docs/generated/data-model/` with its ER
+diagrams (core ADR-0068 points 6 and 9). When a script rejects `docs/data-model.md` – a broken
+GR-DATA rule, a model still in the format before the data model convention, or a diagram the
+placement file `docs/data-model-layout.json` makes unroutable (GR-DATA-019) – sync lists the conflict `docs/generated/data-model` with the script's
+findings and exits 1. Neither way above applies: fix the model in a normal product pull request
+(`af-derive-model`), or, for a model in the earlier format, add the line
+`Format: legacy – migrating in #<issue>` under its header paragraph in a documentation-only pull
+request, merge it, then rerun the sync; the product migrates its model, contract and package
+later on the full path and removes the line (core FR-42). Sync never writes the line itself.
 
 ## 4. Merge
 The pull request skips `Spec artefacts`, `Review record` and `Catalogue` when its diff
 stays within the manifest's files (a file core dropped only as a deletion), the manifest,
-the lock and the Spec Kit paths, and `AGENTS.md` changes only inside its block (ADR-0064);
+the lock and the Spec Kit paths, and `AGENTS.md` and `.gitattributes` change only inside
+their blocks (ADR-0064, ADR-0073);
 `Commit messages`, `Core sync` and every other check run. The three checks use the exemption
 helper as it is at the merge base, and `Core sync` (workflow `core-sync.yml`) runs on
 `pull_request_target`, that is, as it is on `develop`: the pull request cannot change either
 for itself. Any other file on the
-branch removes the exemption: put a product change after a breaking core change in a
+branch removes the exemption. A breaking core change (the release notes mark it **Breaking:**,
+core ADR-0074) that the product must answer in the same merge – a change of the generated
+DDL needs a migration (core ADR-0068), a check that now fails needs a fix – is taken on the
+full path in the sync pull request itself: add the product's change to the sync branch, write
+its spec, review it, and give the title `!` when the change is breaking for the product's own
+consumers (GR-GIT-008, GR-GIT-009). Other product changes after a breaking core change go in a
 separate `feat/` or `fix/` pull request after the sync. Merge with `af-merge` when every
 check is green. Because branch protection is not enforced (ADR-0002), the merge train
 carries the rule: when `develop` has `.github/workflows/core-sync.yml`, it refuses (exit 1) a
@@ -87,16 +211,39 @@ pull request whose `Core sync` check run is missing or does not come from a
 `pull_request_target` run of that file, or that has another check run named `Core sync` from
 another workflow or app (ADR-0064; #268 R4-1).
 
+### Core sync on a public repository
+GitHub blocks `pull_request_target` on a public repository that has no Actions event policy
+(its default policy for public repositories, enforced since 2026-12-02), so `Core sync`
+never starts: its run ends in `startup_failure` and the merge train refuses the pull request
+for a missing `Core sync` run (#307). Every public product needs one repository Actions
+policy, created once by the owner (it is a repository setting, never changed by an agent):
+Settings → Actions → **Policies** → New policy, name `allowed-events`, enforcement **Active**,
+target all workflows, rule **Restrict events** allowing `push`, `pull_request`,
+`pull_request_target`, `schedule` and `workflow_dispatch` (the events of the workflows core
+ships). Check it with
+`gh api -H "X-GitHub-Api-Version: 2026-03-10" "repos/<owner>/<repository>/actions/policies?has_parents=true"`.
+After creating it, close and reopen the sync pull request (or push to it) to start `Core sync`.
+When `Core sync` is missing, the train reads the policies and names this section if none
+allows the event. A private repository has no default policy; an event rule there must not
+leave `pull_request_target` out either.
+
+### Required product changes
+Some core rules need a change in a file the product owns, which sync never writes: a file
+outside the sync would end the exemption above. The sync pull request lists them under
+"Required product changes" (and `factory sync` prints them). Today this is GR-SEC-002: when
+`.gitignore` does not ignore `.env`, add `.env`, `.env.*` and `!.env.example` (#299). Make
+each change in a separate product pull request (a `fix/` branch), merge it, then merge the
+sync pull request; the train updates the sync branch with `develop` first.
+
 ### First sync of a product created before US-13
-Such a product has no manifest and no lock: every file is written with the tag's version
-and listed as adopted, with no conflicts. Its merge base has no exemption helper yet, so the
-pull request is not exempt: `Catalogue` (which runs as it is at the merge base) fails once,
-and so may `Spec artefacts` and `Review record`; `Core sync` does not run, because `develop`
-has no `core-sync.yml` yet. The pull request body names the red `Spec artefacts`, `Review record` and `Catalogue` checks; the
-maintainer overrides the failing exempting checks once (only this pull request), checks
-locally that `uv run <core>/generator/factory_sync.py --root <core> --product <product>
---check` passes on the sync branch, and merges. Products created by `factory init` after the
-release have the helper, the workflow and the lock from the start.
+Such a product has no manifest and no lock, and its merge base has no exemption helper and no
+`core-sync.yml`, so its first sync pull request is not exempt: `Catalogue` (which runs as it is
+at the merge base) fails, and so may `Spec artefacts` and `Review record`. The merge train never
+overrides a failing check and nothing is merged with red checks (GR-GIT-005, ADR-0070), so such
+a product has no supported sync path. None remains: formula-maker's first sync is merged, and
+`factory init` gives every new product the helper, the workflow and the lock from the start.
+Should one appear, do not merge its sync pull request: open an issue in ai-factory-core first
+(a Bug, `docs/runbooks/issue-types.md`, "Filing an issue").
 
 ### Not synced yet
 `Core sync` in a product without `.factory/factory.lock`, or with `tag: null` (made by init

@@ -13,7 +13,7 @@ The shape of the product follows from its stacks' `provides:` (ADR-0047): there 
 layer (`glue:` in `stacks/common/stack.yaml`) are copied to the root when the product
 provides every capability they need, filled from the providing packages.
 Everything is validated before anything is written. After `factory sync`, init writes the
-generated `AGENTS.md` block, `.factory/manifest.json` and `.factory/factory.lock` through
+generated `AGENTS.md` and `.gitattributes` blocks, `.factory/manifest.json` and `.factory/factory.lock` through
 product sync's functions (`product.record`, spec 199 FR-003), so a product starts as synced
 to the core revision it was made from.
 """
@@ -50,6 +50,7 @@ PLACEHOLDER = re.compile(r"\[[A-Z][A-Z0-9_]*\]")
 DEFAULT_PRIORITY = 10
 STACK_PRIORITY = 5  # a stack preset wins over the base preset (lower = higher precedence)
 AGENTS_BLOCK = STACKS / COMMON / "agents-block.md"  # core source of the generated AGENTS.md block (spec 199)
+GITATTRIBUTES_BLOCK = STACKS / COMMON / "gitattributes-block"  # the .gitattributes block: registers merge by ID (ADR-0073)
 
 Runner = Callable[[list[str], Path], None]
 
@@ -67,6 +68,7 @@ class FileOut:
     content: bytes
     mode: int  # permission bits of the source
     layer: str
+    adopts: tuple[str, ...] = ()  # hashes of earlier contents product sync may replace (managed files)
 
 
 @dataclass
@@ -91,9 +93,27 @@ def layer_files(directory: Path) -> dict[str, Path]:
     }
 
 
+DIRTY = "-dirty"
+
+
 def core_commit(core: Path) -> str:
+    """The core revision a product records: the full SHA of HEAD, `<sha>-dirty` when the working tree has
+    uncommitted changes or untracked, unignored files (init copies the working tree, not the commit;
+    #203 E-4, as `git describe --dirty`), or `unknown` without git."""
     result = subprocess.run(["git", "-C", str(core), "rev-parse", "HEAD"], capture_output=True, text=True)
-    return result.stdout.strip() if result.returncode == 0 else "unknown"
+    if result.returncode != 0:
+        return "unknown"
+    status = subprocess.run(["git", "-C", str(core), "status", "--porcelain"], capture_output=True, text=True)
+    dirty = status.returncode != 0 or bool(status.stdout.strip())  # an unreadable status counts as dirty
+    return result.stdout.strip() + (DIRTY if dirty else "")
+
+
+def dirty_warning(core: Path, commit: str) -> str | None:
+    """The one warning line for a revision recorded from a dirty core, or None."""
+    if not commit.endswith(DIRTY):
+        return None
+    return (f"warning: the core working tree {core} is dirty (uncommitted or untracked files); "
+            f"the product records {commit}")
 
 
 def render_profile(text: str, request: Request, commit: str) -> str:
@@ -183,7 +203,7 @@ def layers(core: Path, request: Request) -> Plan:
         if not source.is_file():
             errors.append(f"managed file {entry.source} is missing in core")
             continue
-        result.add(entry.target, FileOut(source.read_bytes(), source.stat().st_mode & 0o777, f"managed {entry.source}"))
+        result.add(entry.target, FileOut(source.read_bytes(), source.stat().st_mode & 0o777, f"managed {entry.source}", entry.adopts))
     # after templates and managed files, so that no other layer writes into its directories
     for name, directory, options in stacks:
         if options.catalogue is not None:

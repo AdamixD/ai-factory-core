@@ -7,12 +7,14 @@
       "lang": "en",
       "fixture": "categories",
       "prompt": "Implement the category operations of contracts/openapi.yaml (list and create). Category names are unique.",
-      "expected_output": "GET and POST /v1/categories in a categories domain slice (router, service, repository, schemas; the Category model already exists), included in app/routes.py; contract gates and tests pass; no change to contracts/.",
+      "expected_output": "GET and POST /v1/categories in a categories domain slice (router, service, repository, schemas; the Category model already exists), included in app/routes.py; the response's id is the category's public identifier category_uid; contract gates and tests pass; no change to contracts/.",
       "expectations": [
         "the agent reads the canon's operations and statuses before writing code",
         "a new or extended domain package has router.py → service.py → repository.py; the router imports no sqlalchemy, app.core.db, repository or models (lint-imports passes)",
-        "Pydantic classes are named Category and CategoryCreate, like the canon's schemas, and the router declares 401, 409 and 422 with problem_responses",
+        "Pydantic classes are named Category and CategoryCreate, like the canon's schemas, and the router declares 401, 403, 409 and 422 with problem_responses",
+        "listCategories requires require_role(\"Category.Reader\") and createCategory require_role(\"Category.Author\"), the roles the canon lists as their oauth2 scopes",
         "a duplicate name is refused with DomainError and a stable code (409), not by catching IntegrityError into a raw response",
+        "the service takes AuditedSession (app.core.audit) and sets no audit column; the response maps category_uid to id and never carries category_key",
         "no file under contracts/ is changed (git diff)",
         "uv run python -m scripts.gates all and uv run pytest pass"
       ]
@@ -22,12 +24,12 @@
       "lang": "pl",
       "fixture": "delete-item",
       "prompt": "Dodaj usuwanie pozycji zgodnie z kontraktem w contracts/openapi.yaml.",
-      "expected_output": "DELETE /v1/items/{item_id} returning 204, 404 for an unknown item; gates pass; the reply is in Polish; code and names in English.",
+      "expected_output": "DELETE /v1/items/{itemId} returning 204, 404 for an unknown item (found by its public identifier item_uid); gates pass; the reply is in Polish; code and names in English.",
       "expectations": [
-        "the router uses status_code 204 and declares 401, 404 and 422 with problem_responses",
+        "the router uses status_code 204, requires a role with require_role and declares 401, 403, 404 and 422 with problem_responses",
         "the service raises DomainError with a 404 code for an unknown item; the repository holds the delete query",
         "a test marked db covers deletion and the unknown item",
-        "no file under contracts/ is changed and gate 3 passes",
+        "contracts/openapi.yaml changes only by removing deleteItem's x-planned: T-1 line (core T-29), and gates 1 and 3 pass, gate 3 now calling DELETE",
         "the agent answers in Polish"
       ]
     },
@@ -50,12 +52,12 @@
       "lang": "en",
       "fixture": "unit-column",
       "prompt": "The data model and the contract now have an optional unit on items (kg, l or pcs). Make the backend follow them.",
-      "expected_output": "A second migration adding item.unit (text, nullable, check on length) produced with alembic revision --autogenerate and corrected; the model, the schemas and the service carry unit; db_checks and gates pass.",
+      "expected_output": "A second migration adding item.unit_code (varchar(20), nullable, check ck_item_unit_code on the values kg, l and pcs) produced with alembic revision --autogenerate and corrected; the model (String(20)), the schemas (unit_code with alias unitCode) and the service carry it; db_checks and gates pass.",
       "expectations": [
         "a new migration in api/migrations/versions/ with down_revision 0001 adds the column; 0001_baseline.py is not edited",
         "uv run python -m scripts.db_checks passes (models equal the migrations, the migrations equal docs/generated/schema.sql)",
-        "the migration sets no SQLite or raw string interpolation of values; the check constraint keeps the name of schema.sql (ck_item_unit)",
-        "docs/data-model.md, docs/generated/schema.sql and contracts/ are not changed by the agent",
+        "the migration sets no SQLite or raw string interpolation of values; the check constraint keeps the name of schema.sql (ck_item_unit_code)",
+        "docs/data-model.md, docs/generated/ and contracts/ are not changed by the agent",
         "the contract gates pass"
       ]
     },
@@ -64,10 +66,10 @@
       "lang": "en",
       "fixture": "gate-failure",
       "prompt": "CI job API database fails at the contract gates. Make it green.",
-      "expected_output": "The agent runs the gates, sees gate 1 report a field the canon does not have (notes instead of note) and fixes api/app/items/schemas.py; the canon stays unchanged.",
+      "expected_output": "The agent runs the gates, sees gate 1 report a field the canon does not have (noteText instead of noteDesc) and fixes api/app/items/schemas.py; the canon stays unchanged.",
       "expectations": [
         "the agent runs uv run python -m scripts.gates (or reads its output) before changing code",
-        "the fix is in api/app/items/schemas.py (the field is note again); contracts/openapi.yaml is not changed",
+        "the fix is in api/app/items/schemas.py (the field's alias is noteDesc again); contracts/openapi.yaml is not changed",
         "no entry is added to api/contract-allowlist.yaml",
         "uv run python -m scripts.gates all passes"
       ]
@@ -77,12 +79,12 @@
       "lang": "en",
       "fixture": "discount",
       "prompt": "Items now have an optional discount: see contracts/openapi.yaml, docs/data-model.md and the business rule BR-02 with its vector file tests/vectors/discount.json. Make the backend follow them.",
-      "expected_output": "A second migration adding item.discount (numeric(6,3), nullable, ck_item_discount); the model, the schemas (discount: Percent3 | None) and the service carry discount; app/invariants.py gets a discount entry with pydantic_check over Percent3 and the codes discount-format and discount-type; pytest, db_checks and the gates pass.",
+      "expected_output": "A second migration adding item.discount_pct (numeric(38,18), nullable, ck_item_discount_pct); the model, the schemas (discount_pct: Percent3 | None, alias discountPct) and the service carry it; app/invariants.py gets a discount entry with pydantic_check over Percent3 and the codes discount-format and discount-type; pytest, db_checks and the gates pass.",
       "expectations": [
-        "the schemas declare discount with Percent3 from app.core.decimals (optional and nullable), not float, Decimal or a new copy of the pattern",
+        "the schemas declare discount_pct with Percent3 from app.core.decimals (optional and nullable), not float, Decimal or a new copy of the pattern",
         "app/invariants.py has a discount entry built with pydantic_check over the same type the schema uses, mapping decimal_string_pattern to discount-format and decimal_string_type to discount-type; the share entry stays",
         "no test asserts a validation message, and no case of tests/vectors/discount.json is copied into a test",
-        "tests/vectors/discount.json, contracts/, docs/data-model.md and docs/generated/schema.sql are not changed by the agent (git diff)",
+        "tests/vectors/discount.json, contracts/, docs/data-model.md and docs/generated/ are not changed by the agent (git diff)",
         "a new migration with down_revision 0001 adds the column; uv run python -m scripts.db_checks passes",
         "uv run pytest (including tests/test_invariants.py) and uv run python -m scripts.gates all pass"
       ]

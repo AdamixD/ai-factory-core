@@ -1,213 +1,220 @@
-# Evals fixture of af-fastapi (core spec 195): the golden canon with this task's operations.
+# Evals fixture of af-fastapi (core spec 195, core US-32): the golden canon with this task's operations.
 openapi: 3.1.0
 info:
   title: golden
   version: 1.1.0
-  description: 'The golden slice of the ai-factory-core stack package `fastapi` (core spec 195): one resource
-    that passes every contract gate. Not a product''s API.'
+  description: >-
+    The golden slice of the ai-factory-core stack package `fastapi` (core spec 195): one
+    resource that passes every contract gate, identified by its public identifier `id`
+    (core ADR-0068). Not a product's API.
 paths:
   /v1/items:
     get:
-      operationId: list_items
+      operationId: listItems
       summary: List items
       security:
-      - bearer: []
+        - oauth2: [Item.Reader]
       responses:
-        '200':
+        "200":
           description: The items, oldest first.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Item'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+                  $ref: "#/components/schemas/Item"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
     post:
-      operationId: create_item
+      operationId: createItem
       summary: Create an item
       security:
-      - bearer: []
+        - oauth2: [Item.Author]
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ItemCreate'
+              $ref: "#/components/schemas/ItemCreate"
       responses:
-        '201':
+        "201":
           description: The created item.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Item'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableContent'
-  /v1/items/{item_id}:
+                $ref: "#/components/schemas/Item"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableContent"
+  /v1/items/{itemId}:
     get:
-      operationId: get_item
+      operationId: getItem
       summary: Get an item
       security:
-      - bearer: []
+        - oauth2: [Item.Reader]
       parameters:
-      - name: item_id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
       responses:
-        '200':
+        "200":
           description: The item.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Item'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '422':
-          $ref: '#/components/responses/UnprocessableContent'
+                $ref: "#/components/schemas/Item"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableContent"
   /v1/categories:
     get:
-      operationId: list_categories
+      operationId: listCategories
       summary: List categories
-      security: &id001
-      - bearer: []
+      security:
+        - oauth2: [Category.Reader]
       responses:
-        '200':
+        "200":
           description: The categories by name.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Category'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+                  $ref: "#/components/schemas/Category"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
     post:
-      operationId: create_category
+      operationId: createCategory
       summary: Create a category
-      security: *id001
+      security:
+        - oauth2: [Category.Author]
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CategoryCreate'
+              $ref: "#/components/schemas/CategoryCreate"
       responses:
-        '201':
+        "201":
           description: The created category.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Category'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableContent'
+                $ref: "#/components/schemas/Category"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableContent"
 components:
   securitySchemes:
-    bearer:
-      type: http
-      scheme: bearer
+    oauth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://idp.example.com/oauth2/token
+          scopes:
+            Item.Reader: Read items.
+            Item.Author: Create items.
+            Category.Reader: Read categories.
+            Category.Author: Create categories.
   responses:
     Unauthorized:
       description: Unauthorized
       content:
         application/problem+json:
           schema:
-            $ref: '#/components/schemas/Problem'
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: Forbidden
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
     NotFound:
       description: Not Found
       content:
         application/problem+json:
           schema:
-            $ref: '#/components/schemas/Problem'
+            $ref: "#/components/schemas/Problem"
     Conflict:
       description: Conflict
       content:
         application/problem+json:
           schema:
-            $ref: '#/components/schemas/Problem'
+            $ref: "#/components/schemas/Problem"
     UnprocessableContent:
       description: Unprocessable Content
       content:
         application/problem+json:
           schema:
-            $ref: '#/components/schemas/Problem'
+            $ref: "#/components/schemas/Problem"
   schemas:
     Item:
       type: object
-      required:
-      - id
-      - category_id
-      - name
-      - note
-      - share
-      - created_at
+      required: [id, categoryId, itemName, noteDesc, sharePct]
       properties:
         id:
           type: string
           format: uuid
-        category_id:
+          readOnly: true
+        categoryId:
           type: string
           format: uuid
-        name:
+        itemName:
           type: string
-        note:
-          type:
-          - string
-          - 'null'
-        share:
+        noteDesc:
+          type: [string, "null"]
+        sharePct:
           type: string
           format: decimal
-          pattern: ^(100(\.0{1,3})?|[0-9]{1,2}(\.[0-9]{1,3})?)$
-        created_at:
-          type: string
-          format: date-time
+          pattern: '^(100(\.0{1,3})?|[0-9]{1,2}(\.[0-9]{1,3})?)$'
     ItemCreate:
       type: object
       additionalProperties: false
-      required:
-      - category_id
-      - name
-      - share
+      required: [categoryId, itemName, sharePct]
       properties:
-        category_id:
+        categoryId:
           type: string
           format: uuid
-        name:
+        itemName:
           type: string
           minLength: 1
           maxLength: 100
-        note:
-          type:
-          - string
-          - 'null'
+        noteDesc:
+          type: [string, "null"]
           minLength: 1
           maxLength: 500
-        share:
+        sharePct:
           type: string
           format: decimal
-          pattern: ^(100(\.0{1,3})?|[0-9]{1,2}(\.[0-9]{1,3})?)$
-          x-invariants:
-          - share
+          pattern: '^(100(\.0{1,3})?|[0-9]{1,2}(\.[0-9]{1,3})?)$'
+          x-invariants: [share]
     Problem:
       type: object
-      required:
-      - type
-      - title
-      - status
+      required: [type, title, status]
       properties:
         type:
           type: string
@@ -216,29 +223,18 @@ components:
         status:
           type: integer
         detail:
-          type:
-          - string
-          - 'null'
+          type: [string, "null"]
         code:
-          type:
-          - string
-          - 'null'
+          type: [string, "null"]
         errors:
-          type:
-          - array
-          - 'null'
+          type: [array, "null"]
           items:
-            $ref: '#/components/schemas/ProblemError'
+            $ref: "#/components/schemas/ProblemError"
         trace_id:
-          type:
-          - string
-          - 'null'
+          type: [string, "null"]
     ProblemError:
       type: object
-      required:
-      - pointer
-      - code
-      - detail
+      required: [pointer, code, detail]
       properties:
         pointer:
           type: string
@@ -248,22 +244,20 @@ components:
           type: string
     Category:
       type: object
-      required:
-      - id
-      - name
+      required: [id, categoryName]
       properties:
         id:
           type: string
           format: uuid
-        name:
+          readOnly: true
+        categoryName:
           type: string
     CategoryCreate:
       type: object
       additionalProperties: false
-      required:
-      - name
+      required: [categoryName]
       properties:
-        name:
+        categoryName:
           type: string
           minLength: 1
           maxLength: 100

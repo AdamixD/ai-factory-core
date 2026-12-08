@@ -108,7 +108,7 @@ No findings.
 
 Verdict: pass
 """
-REVIEW_COMMENT = ("<!-- af-review -->\n### AI review (advisory)\n\nCI `Review record`: **gate passed**\n\n"
+REVIEW_COMMENT = ("<!-- af-review -->\n### AI review: passed with remarks\n\nCI `Review record`: **gate passed**\n\n"
                   "Record: [`specs/007-x/review.md`](u) · round 2 at `abc1234` · verdict **pass with remarks**\n")
 
 
@@ -432,6 +432,13 @@ class GitHub(Base):
         self.assertEqual(factory_dashboard.review_of([{"body": lean}]),
                          {"gate": "failed", "round": 3, "verdict": "pass with remarks"})
 
+    def test_register_driver_files_count_as_union_files(self) -> None:  # #360
+        self.write(".gitattributes", "docs/roadmap.md merge=register\ndocs/a.md merge=union\n# x merge=register\n")
+        cwd = os.getcwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, cwd)
+        self.assertEqual(factory_dashboard.union_patterns(), ["docs/roadmap.md", "docs/a.md"])
+
     def test_collisions(self) -> None:
         self.seed()
         prs = [pr(40, "feat/4-a", ["scripts/formulas.py", "docs/requirements/requirements.md"]),
@@ -568,6 +575,33 @@ class FixtureTest(Base):
             return
         committed = FIXTURE.read_text(encoding="utf-8")
         self.assertTrue(result.stdout == committed, f"{FIXTURE.relative_to(REPO)} is not this scenario's document; run {FIXTURE_UPDATE}")
+
+
+class History(Base):
+    """Paths of the history as written (spec 352 US1, US2, #203 E-3)."""
+
+    def test_non_ascii_path_as_written(self) -> None:
+        self.git("config", "core.quotepath", "true")
+        self.write("docs/sources/Wymagania – ł.md", "x\n")
+        self.commit("docs: #5 sources")
+        with inside(self.root, os.environ["PATH"]):
+            commits = factory_dashboard.history("HEAD")
+        self.assertEqual((commits[0]["added"], commits[0]["paths"]), (["docs/sources/Wymagania – ł.md"],) * 2)
+
+    def test_quoted_path_fails_closed(self) -> None:
+        self.write('docs/a"b.md', "x\n")
+        self.commit("docs: #5 quoted")
+        with inside(self.root, os.environ["PATH"]), self.assertRaises(ValueError):
+            factory_dashboard.history("HEAD")
+
+    def test_the_command_reports_a_quoted_path_with_exit_2(self) -> None:  # spec 352 AC US2/1
+        self.seed()
+        self.write('docs/a"b.md', "x\n")
+        self.commit("docs: #5 quoted")
+        result = self.run_dashboard("--offline")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertRegex(result.stderr, r'^factory dashboard: git printed the quoted path "docs/a\\"b.md"')
+        self.assertNotIn("Traceback", result.stderr)
 
 
 class Errors(unittest.TestCase):

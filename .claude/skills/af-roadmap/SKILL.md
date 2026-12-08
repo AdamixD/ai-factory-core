@@ -33,7 +33,10 @@ applies as written.
   prototype or data model, so step 1 reads no `docs/sources/` and step 2 checks only
   the tag and the open deferred review findings.
 - **One epic per stage**: Now holds the current stage's epic and its items; the next
-  stage's epic and its items stand in Next, later stages' epics in Later.
+  stage's epic and its items stand in Next, later stages' epics in Later. An area epic
+  the maintainer schedules before the next stage's epic (in core, E7 for `v0.4.0`)
+  stands first in Next with its known items; at the stage move it becomes Now's epic
+  instead, and the stage's evidence is unchanged.
 - **Notes** may carry a trace `vault: F<n>.<m>` to the maintainer's design vault;
   core never reads the vault, and the trace is never a state nor an item's
   context (step 3).
@@ -58,7 +61,10 @@ applies as written.
    When moving the stage, confirm the gate's "Done when" holds (for P2 → P3 an
    acceptance record from `af-prototype`; for P3 → P4 the logical model
    `docs/data-model.md` with `python3 scripts/data_model_ddl.py --check` passing and a
-   valid `contracts/openapi.yaml`, both from `af-derive-model`). Every stage move also
+   valid `contracts/openapi.yaml`, both from `af-derive-model`; with a backend stack
+   (`api`), every operation of the canon is built or carries `x-planned: <item>` naming a
+   P4 item of this plan; for P4 → P5 with a backend stack, no `x-planned` marker is left in
+   the canon, core T-29). Every stage move also
    needs no open deferred review findings (gate `deferred-findings` of
    `python3 scripts/factory_status.py --json`; without GitHub, list them with
    `gh issue list --search "Deferred review findings of in:title" --state open` or stop;
@@ -107,6 +113,11 @@ applies as written.
    - **Change requests** (`docs/requirements/changes.md`): an item that no
      longer applies becomes `dropped` with the reason and the `CR-NNN`; new FR get
      items; IDs are never reused.
+   - **New IDs**: take each new `E<n>`, `US-<nn>` or `T-<nn>` from
+     `python3 scripts/next_id.py --kind E` (`US`, `T`) after `git fetch`: one above
+     the highest on `develop`, in the working tree and in every open pull request
+     (core ADR-0069); with parallel sessions, IDs for branches not pushed yet come
+     from whoever coordinates them.
    Done when `python3 scripts/ci/check_roadmap.py` prints `[ok] Roadmap` and
    `python3 scripts/ci/check_doc_ids.py` passes.
 4. **Propose issues** in one proposal: the current epic's issue when it has none,
@@ -123,7 +134,7 @@ applies as written.
    gh issue create --type "User Story" --parent <epic issue> --title "US-05 …" --body …
    gh issue create --type Task --parent <epic issue> --title "T-01 …" --body …
    ```
-   and write each `#<number>` into its row. When `gh` refuses a type because the
+   and write each `#<number>` into its row; never a label in place of the type. When `gh` refuses a type because the
    repository's owner has none of that name, create that issue again without
    `--type` (same title) and tell the maintainer to set the types up
    (`docs/runbooks/issue-types.md` in core; core ADR-0043). When the maintainer
@@ -133,9 +144,12 @@ applies as written.
 5. **Correct the issues**: the roadmap wins over GitHub (core ADR-0040). For each
    issue in Now (`gh issue view <n> --json issueType,parent`), list a wrong type or
    parent in step 4's proposal (or ask on its own when there is none) and, on the
-   yes, fix it with `gh issue edit <n> --type … --parent <epic issue>`. Bugs
+   yes, fix it with `gh issue edit <n> --type … --parent <epic issue>`. A label
+   that repeats the type (`bug`, `documentation`, `enhancement`) or a commit
+   prefix in the title (`fix: …`) is corrected the same way (`--remove-label`,
+   `--title`; core `docs/runbooks/issue-types.md`, "Filing an issue"). Bugs
    have no row and keep their own issues. Done when every Now issue has its type
-   (when the owner has it) and the epic as parent.
+   (when the owner has it), no such label and the epic as parent.
 6. **Report** in the conversation, in the maintainer's language: the stage and
    its gate, the current epic and its Now items in order, the issues created or
    corrected, the open questions with their `decide-at`, and the next step

@@ -10,10 +10,69 @@ directory: api
 provides: [api]       # capabilities (ADR-0047): api gives the Contract stage and one backend
 dev-port: 8000
 file-classes:
-  source: ["app/**", "migrations/**", "scripts/**", "tests/**"]
+  source: ["app/**", "migrations/**", "scripts/**", "tests/**", "Dockerfile", "Dockerfile.dockerignore", "system-packages.txt"]
 managed:
   - {from: stacks/fastapi/managed/fastapi.yml, to: .github/workflows/fastapi.yml}
   - {from: stacks/fastapi/managed/compose.yaml, to: api/compose.yaml}
+  # The licence gate (ADR-0024, core spec 330): core-owned, so licence-list fixes reach products;
+  # it adopts the v0.2.x template file. The product's exceptions live in api/licence-exceptions.toml.
+  - {from: stacks/fastapi/managed/api/scripts/check_licenses.py, to: api/scripts/check_licenses.py, adopts: [c592c3b45df7743c45708b8a20a8149aa3cc7eefb5e2e61e357457b9198446b7]}
+  - {from: stacks/fastapi/managed/api/tests/test_check_licenses.py, to: api/tests/test_check_licenses.py}
+  # The OIDC resource server (core US-15, ADR-0045): core-owned, refreshed by product sync.
+  # auth.py adopts the v0.2.0 template stub, so a product made before it takes the module over.
+  - {from: stacks/fastapi/managed/api/app/core/auth.py, to: api/app/core/auth.py, adopts: [828e8428db4ec743b8de69b3f0852fbf123dab55dafa6f86bcab463c3180ee0b]}
+  - {from: stacks/fastapi/managed/api/app/core/oidc.py, to: api/app/core/oidc.py}
+  - {from: stacks/fastapi/managed/api/scripts/dev_token.py, to: api/scripts/dev_token.py}
+  - {from: stacks/fastapi/managed/api/tests/oidc_issuer.py, to: api/tests/oidc_issuer.py}
+  - {from: stacks/fastapi/managed/api/tests/test_oidc.py, to: api/tests/test_oidc.py}
+  - {from: stacks/fastapi/managed/api/tests/test_oidc_smoke.py, to: api/tests/test_oidc_smoke.py}
+  - {from: stacks/fastapi/managed/api/tests/rules/test_oidc_rules.py, to: api/tests/rules/test_oidc_rules.py}
+  - {from: stacks/fastapi/managed/api/tests/rules/fixtures/GR-AUTH-006/invalid.py, to: api/tests/rules/fixtures/GR-AUTH-006/invalid.py}
+  - {from: stacks/fastapi/managed/api/tests/rules/fixtures/GR-AUTH-006/valid.py, to: api/tests/rules/fixtures/GR-AUTH-006/valid.py}
+  - {from: stacks/fastapi/managed/api/tests/rules/fixtures/GR-AUTH-007/invalid.py, to: api/tests/rules/fixtures/GR-AUTH-007/invalid.py}
+  - {from: stacks/fastapi/managed/api/tests/rules/fixtures/GR-AUTH-007/valid.py, to: api/tests/rules/fixtures/GR-AUTH-007/valid.py}
+  # Service-to-service authentication (core US-27, ADR-0045, ADR-0049): the OIDC client and the upstream
+  # factory are core-owned. upstream.py and its test adopt the v0.2.x and v0.3.0-development template
+  # files, so a product made before them takes them over; one changed by hand is a sync conflict.
+  - {from: stacks/fastapi/managed/api/app/core/oidc_client.py, to: api/app/core/oidc_client.py}
+  - {from: stacks/fastapi/managed/api/app/core/upstream.py, to: api/app/core/upstream.py, adopts: [7a31bfe9eecc57166154905f79f79a4d7cc249b61696b27df67acfd1004c80de, 26045ec321e7ac99d4f63202aca2868da79044c626dcbd4a1e9b623d66de2eaf]}
+  - {from: stacks/fastapi/managed/api/tests/test_upstream.py, to: api/tests/test_upstream.py, adopts: [100a66920a79e36b75bdb74f4ed6a1c673067fb1e58db4ca29b277211e15b254, 94a730600d9929ba8a2423b32c8f8f9de88693b65a3d7ba2265cf7618e8c5ec7]}
+  - {from: stacks/fastapi/managed/api/tests/test_oidc_client.py, to: api/tests/test_oidc_client.py}
+  - {from: stacks/fastapi/managed/api/tests/test_idp_manifest.py, to: api/tests/test_idp_manifest.py}
+  - {from: stacks/fastapi/managed/api/tests/test_oidc_matrix.py, to: api/tests/test_oidc_matrix.py}
+  - {from: stacks/fastapi/managed/docs/runbooks/idp-compatibility-matrix.md, to: docs/runbooks/idp-compatibility-matrix.md}
+  # The audit columns of the data model convention (core US-32, ADR-0068): core-owned, refreshed by
+  # product sync; the product's prefix and user table stay in its own app/core/db.py.
+  - {from: stacks/fastapi/managed/api/app/core/audit.py, to: api/app/core/audit.py}
+  - {from: stacks/fastapi/managed/api/tests/test_audit.py, to: api/tests/test_audit.py}
+  # The contract gates and the schema comparison (core T-29, ADR-0050, spec 328): core-owned, so gate fixes
+  # reach products; each adopts its v0.2.x template file. The product's api/contract-allowlist.yaml stays its own.
+  - {from: stacks/fastapi/managed/api/scripts/gates.py, to: api/scripts/gates.py, adopts: [a1bd7bb74edd9fc658812c0daae39634b14dc8d937cdb6ca779d8553b9674b69]}
+  - {from: stacks/fastapi/managed/api/scripts/schema_compare.py, to: api/scripts/schema_compare.py, adopts: [d749001efc1fc9faefebbc92ca60ecc4b18828fe1ff39b0ad0a796caa4e2734b]}
+  - {from: stacks/fastapi/managed/api/tests/contract/conftest.py, to: api/tests/contract/conftest.py, adopts: [697e0bcbce726143bbf4bf43b689fd7a273f967bc06bf0efab8d25062c2d8dac]}
+  - {from: stacks/fastapi/managed/api/tests/contract/test_canon.py, to: api/tests/contract/test_canon.py, adopts: [e9234142712c6c02699cb9f2f6d5e8943ed32dde301d23ee35e515dca85da8be]}
+  - {from: stacks/fastapi/managed/api/tests/test_gates.py, to: api/tests/test_gates.py}
+  # Request field types that refuse what Pydantic's lax mode accepts and the canon refuses (core T-29, #326).
+  - {from: stacks/fastapi/managed/api/app/core/jsontypes.py, to: api/app/core/jsontypes.py}
+  - {from: stacks/fastapi/managed/api/tests/test_jsontypes.py, to: api/tests/test_jsontypes.py}
+  # The deploy-ready service (core US-26, ADR-0075): the image built from the repository root (its
+  # ignore file is an allowlist), the production server, the migration step, the readiness probe and
+  # the image smoke; core-owned, refreshed by product sync. The product's system packages live in
+  # api/system-packages.txt (template, #323).
+  - {from: stacks/fastapi/managed/api/Dockerfile, to: api/Dockerfile}
+  - {from: stacks/fastapi/managed/api/Dockerfile.dockerignore, to: api/Dockerfile.dockerignore}
+  - {from: stacks/fastapi/managed/api/scripts/system_packages.py, to: api/scripts/system_packages.py}
+  - {from: stacks/fastapi/managed/api/tests/test_system_packages.py, to: api/tests/test_system_packages.py}
+  - {from: stacks/fastapi/managed/api/scripts/serve.py, to: api/scripts/serve.py}
+  - {from: stacks/fastapi/managed/api/scripts/http_probe.py, to: api/scripts/http_probe.py}
+  - {from: stacks/fastapi/managed/api/tests/serve_probe.py, to: api/tests/serve_probe.py}
+  - {from: stacks/fastapi/managed/api/tests/test_serve.py, to: api/tests/test_serve.py}
+  - {from: stacks/fastapi/managed/api/scripts/migrate.py, to: api/scripts/migrate.py}
+  - {from: stacks/fastapi/managed/api/tests/databases.py, to: api/tests/databases.py}
+  - {from: stacks/fastapi/managed/api/tests/test_migrate.py, to: api/tests/test_migrate.py}
+  - {from: stacks/fastapi/managed/api/app/core/readiness.py, to: api/app/core/readiness.py}
+  - {from: stacks/fastapi/managed/api/tests/test_readiness.py, to: api/tests/test_readiness.py}
+  - {from: stacks/fastapi/managed/api/scripts/image_smoke.py, to: api/scripts/image_smoke.py}
 smoke:
   - uv sync --locked
   - uv run ruff check --ignore-noqa .
@@ -22,18 +81,25 @@ smoke:
   - uv run lint-imports
   - uv run python -m scripts.check_licenses
   - test -f .env || cp .env.example .env
-  - docker compose -f compose.yaml up -d --wait db
+  - docker compose -f compose.yaml up -d --wait db idp
   - uv run pytest
+  - OIDC_SMOKE=1 uv run pytest tests/test_oidc_smoke.py
   - uv run python -m scripts.db_checks
   - uv run python -m scripts.gates all
+  - docker build -f Dockerfile -t api-smoke:local ..
+  - uv run python -m scripts.image_smoke --image api-smoke:local
   - docker compose -f compose.yaml down --volumes
+  - docker image rm api-smoke:local
 backend-contract:
   must-checks: {file: template/tests/rules/README.md, step: uv run pytest}
-  contract-gates: {file: template/scripts/gates.py, step: uv run python -m scripts.gates all}
+  contract-gates: {file: managed/api/scripts/gates.py, step: uv run python -m scripts.gates all}
   vectors: {file: template/tests/vectors.py, step: uv run pytest}
-  schema-comparison: {file: template/scripts/schema_compare.py, step: uv run python -m scripts.db_checks}
+  schema-comparison: {file: managed/api/scripts/schema_compare.py, step: uv run python -m scripts.db_checks}
   log-format: {file: template/tests/rules/test_logging_rules.py, step: uv run pytest}
-  upstream-factory: {file: template/app/core/upstream.py, step: uv run pytest}
-  auth-extension-point: {file: template/app/core/auth.py, step: uv run pytest}
-  compose-db: {file: managed/compose.yaml, step: docker compose -f compose.yaml up -d --wait db}
+  upstream-factory: {file: managed/api/app/core/upstream.py, step: uv run pytest}
+  auth-extension-point: {file: managed/api/app/core/auth.py, step: uv run pytest}
+  compose-db: {file: managed/compose.yaml, step: docker compose -f compose.yaml up -d --wait db idp}
   api-paths: {file: template/app/main.py, step: uv run pytest}   # dev-port 8000; /v1 and /health (tests/test_app.py)
+  image: {file: managed/api/Dockerfile, step: docker build -f Dockerfile -t api-smoke:local ..}   # built from the product root with api/system-packages.txt
+  migrate-step: {file: managed/api/scripts/migrate.py, step: uv run python -m scripts.image_smoke --image api-smoke:local}
+  readiness: {file: managed/api/app/core/readiness.py, step: uv run python -m scripts.image_smoke --image api-smoke:local}   # /ready with the database, beside /health

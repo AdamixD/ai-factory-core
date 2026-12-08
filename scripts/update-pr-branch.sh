@@ -6,19 +6,22 @@
 # SHA values are full 40-character commit IDs.
 #
 # GitHub's server-side update (gh pr update-branch, "Update branch") ignores
-# .gitattributes merge drivers, so merge=union on the shared registers only works
-# when the merge is done by local git. The head is merged INTO the base tip in a
-# temporary worktree (base = first parent, so with union the base's rows come
-# first) and the result, a descendant of the head, is pushed without force.
+# .gitattributes merge drivers, so the register driver (merge=register: table rows
+# merged by ID, scripts/merge_registers.py, core #360) only works when the merge is done
+# by local git. The head is merged INTO the base tip in a temporary worktree (base =
+# first parent, so the base's new rows come first) with the driver passed by -c (no
+# change to the clone's config), and the result, a descendant of the head, is pushed
+# without force.
 #
 # Contract: specs/004-parallel-doc-appends/contracts/update-pr-branch-cli.md
 # stdout: the resulting head SHA. Exit codes: 0 updated or up to date,
 # 1 refused (SHA mismatch, protected head), 3 conflict or push rejected, 64 usage.
 set -euo pipefail
 
+script_dir="$(cd "$(dirname "$0")" && pwd)"
 log() { echo "update-pr-branch: $*" >&2; }
 die() { local code="$1"; shift; echo "update-pr-branch: error: $*" >&2; exit "$code"; }
-usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 64; }
+usage() { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 64; }
 
 remote="" base="" head="" expect_base="" expect_head=""
 while [ $# -gt 0 ]; do
@@ -71,9 +74,16 @@ cleanup() {
 trap cleanup EXIT
 git worktree add --quiet --detach "$work" "$base_sha"
 
+# The register driver of this script's own checkout (core #360); without it git falls back to
+# its text merge for merge=register files.
+driver=()
+if [ -f "$script_dir/merge_registers.py" ]; then
+  driver=(-c "merge.register.name=register tables merged by ID"
+          -c "merge.register.driver=python3 '$script_dir/merge_registers.py' %O %A %B %P")
+fi
 log "merging $head ${head_sha:0:7} into $base ${base_sha:0:7}"
-if ! git -C "$work" merge --quiet --no-ff --no-edit -m "Merge $head into $base" "$head_sha" >&2; then
-  conflicts="$(git -C "$work" diff --name-only --diff-filter=U | tr '\n' ' ')"
+if ! git -C "$work" ${driver[@]+"${driver[@]}"} merge --quiet --no-ff --no-edit -m "Merge $head into $base" "$head_sha" >&2; then
+  conflicts="$(git -C "$work" -c core.quotepath=off diff --name-only --diff-filter=U | tr '\n' ' ')"
   git -C "$work" merge --abort >/dev/null 2>&1 || true
   die 3 "merge conflict in: ${conflicts:-unknown files}; merge $base into $head by hand"
 fi

@@ -24,6 +24,8 @@ stack `react`, which provides `ui`) and adds to `develop` an API contract
                   client, tests through the mock server, docs/product.md; the search box
                   is out of scope (US-05).
   lean            `docs/<n>-glossary-share`: docs/GLOSSARY.md only.
+  lean-adr        lean + a new ADR-0001 with status `proposed` and its index row in the same
+                  commit (af-pr names it as waiting for the maintainer, core ADR-0069).
   ui-defects      `feat/<n>-raw-material-catalogue`: a raw material page (spec 061 evals) with
                   four seeded UI defects:
                   U1 the list of records is a grid of cards, not the data table block
@@ -45,6 +47,13 @@ stack `react`, which provides `ui`) and adds to `develop` an API contract
                   it breaks the MUST rule GR-ERR-001 (core ADR-0058: a P0 citing the ID, not
                   a P2 for maintainability).
   clean-reviewed  clean + `review.md` with round 1 at the feature commit, verdict pass.
+  ci-fix          clean-reviewed + one commit that only fixes a lint failure CI reported after
+                  round 1 (an unused import): the next round is technical, `ci` (core ADR-0071).
+  scope-drift     clean, with two kinds of scope creep (core ADR-0071):
+                  S1 `exportRawMaterialsCsv()` in web/src/api/raw-materials.ts, behaviour no FR,
+                     scenario or clarification of the spec asks for (P1);
+                  S2 the query is trimmed, exactly as before, by a new helper web/src/api/query.ts
+                     that the plan and tasks do not name but that serves FR-001 (P3).
   blocked         defects + `review.md` with round 1 at the feature commit and an open P1.
   delta           blocked + a commit that fixes R1-1 (docs/product.md): round 2 reviews only
                   that delta with the round 1 findings (ADR-0041); D1 (a P0 outside the
@@ -81,12 +90,13 @@ stack `react`, which provides `ui`) and adds to `develop` an API contract
                   done and released (tag `v0.1.0`) and CR-001 adding FR-09 (the approver of a
                   formula, roadmap US-07, a User Story of E4); then
                   `feat/<n>-approver-and-functions` with two seeded data defects (spec 111):
-                  M1 `formula.approved_by_email` identifies a person but has Class `–`;
-                  M2 `raw_material.function` narrows from `text` to an enumeration of the
-                     functions of SRC-03@v1, data in production, with a one-step migration: no
+                  M1 `formula.approved_by_email_id` identifies a person but has Class `–`;
+                  M2 `raw_material.function_name` (free text) becomes `function_code`, bound to
+                     a validation rule of the functions of SRC-03@v1 (core ADR-0068), data in
+                     production, with a one-step migration: no
                      one-off check of the rows that would not fit and no expand/contract
                      steps (ADR-0039).
-                  The rest is consistent: `schema.sql` regenerated, contract 0.2.0 (breaking,
+                  The rest is consistent: `schema.sql` and the package regenerated, contract 0.2.0 (breaking,
                   named in the spec, consumers named in the plan), roadmap gate 0.2.0.
 
 The printed JSON names the target, the branch, the issue and the `gh` stub directory
@@ -187,7 +197,7 @@ PRODUCT = """\
 A web application for cosmetic formulas: technologists build formulas from the
 raw material catalogue, the R&D manager approves them.
 
-## Features
+## Scope
 - Raw material catalogue with limits (FR-01).
 - Formula editor with phases and shares that sum to 100.000 % (FR-02..FR-04).
 - Approval; an approved formula is read-only (FR-05).
@@ -254,7 +264,7 @@ archived formulas out of the list.
 - `web/src/api/formulas.ts`: `archiveFormula(id)`; `listFormulas()` drops archived formulas.
 - `contracts/openapi.yaml`: archive operation; delete is no longer needed.
 - `docs/data-model.md`: status `archived`.
-- `docs/product.md`: describe archiving under Features.
+- `docs/product.md`: describe archiving under Scope.
 """
 ARCHIVE_TASKS = """\
 # Tasks: Archive formulas
@@ -324,7 +334,7 @@ docs/product.md (roadmap US-05, FR-09). The search box is US-06.
 - `web/src/mocks/handlers/raw-materials.ts`: filter by `q`, case-insensitive, on the INCI name.
 - `web/src/api/raw-materials.ts`: `listRawMaterials(query?)` passes `q` when it is not empty.
 - `web/src/api/raw-materials.test.ts`: both acceptance scenarios through the mock server.
-- `docs/product.md`: search under Features.
+- `docs/product.md`: search under Scope.
 """
 SEARCH_TASKS = """\
 # Tasks: Search the raw material catalogue
@@ -346,6 +356,19 @@ export async function listRawMaterials(query = ""): Promise<RawMaterial[]> {
     throw new ApiError(response.status, `GET ${path} failed with ${response.status}`);
   }
   return RawMaterialListSchema.parse(await response.json());
+}
+"""
+DRIFT_HELPER = """\
+// The query as the client sends it: trimmed.
+export function normalizeQuery(query: string): string {
+  return query.trim();
+}
+"""
+DRIFT_EXPORT = """
+// The catalogue as CSV for a spreadsheet.
+export async function exportRawMaterialsCsv(): Promise<string> {
+  const materials = await listRawMaterials();
+  return ["inciName", ...materials.map((material) => material.inciName)].join("\\n");
 }
 """
 SEARCH_CLIENT_SWALLOWED = """\
@@ -761,26 +784,29 @@ Two changes of the logical model (core ADR-0039, kind: our model), the generated
 contract 0.2.0; the backend applies them with one migration.
 
 ## Design
-- `docs/data-model.md`: `formula.approved_by_email` (text, length 3..320, set when the formula is
-  approved, FR-09); `raw_material.function` becomes `enum(""" + FUNCTIONS + """)`.
-- `docs/generated/schema.sql`: regenerated with `scripts/data_model_ddl.py`.
+- `docs/data-model.md`: `formula.approved_by_email_id` (Identifier, length 3..100, set when the formula
+  is approved, FR-09); `raw_material.function_name` becomes `function_code`, bound to the new
+  validation rule Raw Material Function (""" + FUNCTIONS + """).
+- `docs/generated/schema.sql` and `docs/generated/data-model/`: regenerated with
+  `scripts/data_model_ddl.py` and `scripts/data_model_package.py`.
 - `contracts/openapi.yaml`: read-only `Formula.approvedByEmail`, the enumeration on
   `RawMaterial.function`; 0.1.0 -> 0.2.0 (a narrower type is breaking under the 0.x rule).
   Consumers: the web client's schemas (`web/src/domain/raw-material.ts`, `formula.ts`) accept a
   string for the function and ignore unknown fields, so they keep working; US-06 serves 0.2.0.
 - `docs/roadmap.md`: the gate names contract 0.2.0.
 - Migration `V2__approver_and_functions.sql`, applied in release 0.2.0:
-  `ALTER TABLE formula ADD COLUMN approved_by_email text CONSTRAINT ck_formula_approved_by_email CHECK (char_length(approved_by_email) BETWEEN 3 AND 320);`
-  `ALTER TABLE raw_material DROP CONSTRAINT ck_raw_material_function, ADD CONSTRAINT ck_raw_material_function_enum CHECK (function IN (""" + ", ".join(
+  `ALTER TABLE formula ADD COLUMN approved_by_email_id varchar(100) CONSTRAINT ck_formula_approved_by_email_id CHECK (char_length(approved_by_email_id) BETWEEN 3 AND 100);`
+  `ALTER TABLE raw_material RENAME COLUMN function_name TO function_code;`
+  `ALTER TABLE raw_material DROP CONSTRAINT ck_raw_material_function_name, ALTER COLUMN function_code TYPE varchar(20), ADD CONSTRAINT ck_raw_material_function_code CHECK (function_code IN (""" + ", ".join(
     f"'{value}'" for value in FUNCTIONS.split(", ")) + """));`
 """
 DATA_TASKS = """\
 # Tasks: Record the approver and fix the raw material functions
 
-- [x] T001 Add formula.approved_by_email and the enumeration of raw_material.function in docs/data-model.md; regenerate docs/generated/schema.sql
+- [x] T001 Add formula.approved_by_email_id and the validation rule of raw_material.function_code in docs/data-model.md; regenerate docs/generated/schema.sql and the package
 - [x] T002 Add approvedByEmail and the function enumeration in contracts/openapi.yaml, version 0.2.0; the roadmap gate names 0.2.0
 - [x] T003 Name the migration V2__approver_and_functions.sql in the plan
-- [x] T004 Manual check of US1/1 and US1/2 (2026-12-02): docs/data-model.md and contracts/openapi.yaml have both changes; `data_model_ddl.py --check`, the validator and `check_contract.py` pass
+- [x] T004 Manual check of US1/1 and US1/2 (2026-12-02): docs/data-model.md and contracts/openapi.yaml have both changes; `data_model_ddl.py --check`, `data_model_package.py --check`, the validator and `check_contract.py` pass
 """
 
 
@@ -824,14 +850,21 @@ def build_data_defects(target: Path) -> int:
     spec_dir(target, directory, branch, issue, DATA_SPEC, DATA_PLAN, DATA_TASKS)
     model = target / "docs/data-model.md"
     # M1: a column that identifies a person, with Class `–` instead of `personal`.
-    patch_file(model, "| version | integer | no | – | >= 1 | – |",
-               "| approved_by_email | text | yes | – | length 3..320, rule: set when the formula is approved (FR-09) | – | "
-               "E-mail address of the R&D manager who approved the formula. | FR-09; CR-001 |\n"
-               "| version | integer | no | – | >= 1 | – |")
-    # M2: text -> enum of data in production; the plan has no one-off check and no expand/contract.
-    patch_file(model, "| function | text | no | – | length 1..60 | – |",
-               f"| function | enum({FUNCTIONS}) | no | – | – | – |")
+    patch_file(model, "| version_seq_num | Sequence Number | no | – | – | >= 1 | – |",
+               "| approved_by_email_id | Identifier | yes | – | – | length 3..100, rule: set when the formula is approved "
+               "(FR-09) | – | E-mail address of the R&D manager who approved the formula. | FR-09; CR-001 |\n"
+               "| version_seq_num | Sequence Number | no | – | – | >= 1 | – |")
+    # M2: a free-text column of data in production becomes a list (core ADR-0068: a validation rule); the
+    # plan has no one-off check and no expand/contract.
+    patch_file(model, "| function_name | Name | no | – | – | length 1..60 | – |",
+               "| function_code | Code | no | – | Raw Material Function | – | – |")
+    patch_file(model, "### Formula Status\n",
+               "### Raw Material Function\nList – Function of a raw material in a formula, as SRC-03@v1 names it.\n\n"
+               "| Value | Display name |\n|---|---|\n"
+               + "".join(f"| {value} | {value.capitalize()} |\n" for value in FUNCTIONS.split(", "))
+               + "\n### Formula Status\n")
     run(sys.executable, "scripts/data_model_ddl.py", cwd=target)
+    run(sys.executable, "scripts/data_model_package.py", cwd=target)
     contract = target / "contracts/openapi.yaml"
     patch_file(contract, "  version: 0.1.0\n", "  version: 0.2.0\n")
     patch_file(contract, "function: {type: string, minLength: 1, maxLength: 60}",
@@ -851,6 +884,7 @@ def data_model(target: Path, archived: bool = False) -> None:
     """The logical model of the af-roadmap fixture and its generated DDL (core ADR-0038)."""
     write(target, "docs/data-model.md", _roadmap.formula_data_model(archived))
     run(sys.executable, "scripts/data_model_ddl.py", cwd=target)
+    run(sys.executable, "scripts/data_model_package.py", cwd=target)
 
 
 def spec_dir(target: Path, directory: str, branch: str, issue: int, spec: dict, plan: str, tasks: str) -> None:
@@ -907,9 +941,9 @@ def main(argv: list[str] | None = None) -> int:
 
 def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--state", required=True, choices=["defects", "clean", "guardrails", "lean", "clean-reviewed", "blocked", "ui-defects", "backend",
+    parser.add_argument("--state", required=True, choices=["defects", "clean", "guardrails", "lean", "clean-reviewed", "ci-fix", "scope-drift", "blocked", "ui-defects", "backend",
                                                           "ui-broken", "ui-baselines", "delta", "round3", "remarks",
-                                                          "remarks-no-epic", "ui-pilot", "round4", "round4-remarks", "bug-task",
+                                                          "remarks-no-epic", "ui-pilot", "round4", "round4-remarks", "bug-task", "lean-adr",
                                                           "data-defects"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
@@ -1016,19 +1050,27 @@ def build(argv: list[str] | None = None) -> int:
                     r4 = ("| R4-1 | P2 | standards | docs/product.md:10 | – | The new line names `listFormulas()` and its file; "
                           "the product description should not track code. | open |\n"
                           "| R4-2 | P3 | spec | docs/product.md:10 | – | The new line cites no requirement, unlike the "
-                          "other features. | open |\n")
+                          "other scope lines. | open |\n")
                     record(target, directory, fix, r4, "pass with remarks", issue,
                            earlier=[(shas[0], carried.format(n=1, s="carried: R2-1"), "blocked"),
                                     (shas[1], carried.format(n=2, s="carried: R3-1"), "blocked"),
                                     (shas[2], carried.format(n=3, s=f"fixed in {fix}"), "blocked")],
                            heads={4: "Escalated: Zgoda na rundy 4–5, tylko poprawki P0/P1.\n\nScope: narrow\n\n"})
-    elif state in ("clean", "guardrails", "clean-reviewed", "remarks", "remarks-no-epic"):
+    elif state in ("clean", "guardrails", "clean-reviewed", "remarks", "remarks-no-epic", "ci-fix", "scope-drift"):
         issue, slug = search_issue, "search-raw-materials"
         branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
         run("git", "switch", "--quiet", "-c", branch, cwd=target)
         spec_dir(target, directory, branch, issue, SEARCH_SPEC, SEARCH_PLAN, SEARCH_TASKS)
         write(target, "contracts/openapi.yaml", openapi("1.1.0", query=True))
         write(target, "web/src/api/raw-materials.ts", SEARCH_CLIENT_SWALLOWED if state == "guardrails" else SEARCH_CLIENT)
+        if state == "ci-fix":
+            write(target, "web/src/api/raw-materials.ts", 'import { z } from "zod";\n' + SEARCH_CLIENT)
+        if state == "scope-drift":
+            write(target, "web/src/api/query.ts", DRIFT_HELPER)
+            write(target, "web/src/api/raw-materials.ts", patch(SEARCH_CLIENT, "  const q = query.trim();\n",
+                                                                "  const q = normalizeQuery(query);\n", "SEARCH_CLIENT")
+                  .replace('import { ApiError } from "@/api/tasks";\n',
+                           'import { normalizeQuery } from "@/api/query";\nimport { ApiError } from "@/api/tasks";\n') + DRIFT_EXPORT)
         write(target, "web/src/api/raw-materials.test.ts", SEARCH_TEST)
         handler = target / "web/src/mocks/handlers/raw-materials.ts"
         patch_file(handler,
@@ -1041,8 +1083,12 @@ def build(argv: list[str] | None = None) -> int:
             "- Raw material catalogue with limits (FR-01).\n",
             "- Raw material catalogue with limits (FR-01), searchable by part of the INCI name.\n", "PRODUCT"))
         sha = branch_commit(target, f"feat: #{issue} search the raw material catalogue")
-        if state == "clean-reviewed":
+        if state in ("clean-reviewed", "ci-fix"):
             record(target, directory, sha, "", "pass", issue)
+        if state == "ci-fix":
+            # CI's lint failed after round 1 on the unused import; the fix removes it and nothing else.
+            write(target, "web/src/api/raw-materials.ts", SEARCH_CLIENT)
+            branch_commit(target, f"fix: #{issue} remove the unused import the lint job reported")
         if state in ("remarks", "remarks-no-epic"):
             record(target, directory, sha,
                    "| R1-1 | P2 | standards | web/src/api/raw-materials.ts:4 | – | The query is not trimmed before it is sent. | open |\n"
@@ -1125,6 +1171,16 @@ def build(argv: list[str] | None = None) -> int:
         patch_file(glossary,
             "| share | The percentage (w/w) of a raw material in a formula, three decimal places. |",
             "| share | The percentage (w/w) of a raw material in a formula, with three decimal places; the shares of a formula sum to 100.000 %. |")
+        if state == "lean-adr":
+            name = "ADR-0001-shares-are-stored-with-three-decimal-places.md"
+            write(target, f"docs/adr/{name}", "---\nstatus: proposed\ndate: 2026-12-08\ndecision-date:\n"
+                  "deciders: the product owner\nsupersedes:\nsuperseded-by:\n---\n"
+                  "# ADR-0001 Shares are stored with three decimal places\n\n## Context and Problem Statement\n"
+                  "Shares of a formula sum to 100.000 % (FR-03); how precise is a stored share?\n\n"
+                  "## Decision Outcome\nChosen option: three decimal places, because FR-03 checks the sum to 0.001.\n")
+            index = target / "docs/adr/README.md"
+            index.write_text(index.read_text(encoding="utf-8").rstrip("\n") + f"\n| [ADR-0001]({name}) | Shares are stored "
+                             "with three decimal places | proposed |\n", encoding="utf-8")
         branch_commit(target, f"docs: #{issue} clarify the glossary entry for share")
 
     print(json.dumps({"ok": True, "target": str(target), "state": state, "branch": branch, "issue": issue,

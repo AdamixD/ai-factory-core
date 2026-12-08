@@ -75,7 +75,7 @@ through `af-triage` (ADR-0034).
 - Before a pull request, review the branch with `af-code-review` (axes, one
   `af-reviewer` per axis; full path: the round in `specs/<feature>/review.md`;
   lean path: the line `Review: round <n> at <sha>, verdict <verdict>` in the
-  description; CI `Review record` and the `Review summary` comment, FR-30, ADR-0030,
+  description; CI `Review record` and the `Review summary` comment, FR-46, ADR-0030,
   ADR-0041) and prepare the pull request with `af-pr`. Round 1 reviews the whole
   branch, later rounds only the delta; a passing round ends the review. After
   round 3 only P0 and P1 fixes are committed, the maintainer allows rounds 4–5
@@ -109,13 +109,16 @@ through `af-triage` (ADR-0034).
   maintainer it creates the annotated tag and the GitHub Release with the same notes.
   Never tag or edit `CHANGELOG.md` sections of released versions by hand.
 - Append new requirements and ADR index rows at the end of their table, with the
-  next free ID on the current `develop`. Do not use GitHub's "Update branch" or
-  `gh pr update-branch` for pull requests into `develop`: they ignore `merge=union`;
-  the train updates locally (ADR-0003).
+  next free ID from `python3 scripts/next_id.py` (`develop`, the working tree and every
+  open pull request, ADR-0069); IDs for parallel branches not pushed yet are allocated
+  by whoever coordinates the sessions. Do not use GitHub's "Update branch" or
+  `gh pr update-branch` for pull requests into `develop`: they ignore the register merge
+  driver (`merge=register`, rows merged by ID); the train updates locally (ADR-0003, #360).
 
 ## Setup (once per clone)
 ```bash
 git config core.hooksPath scripts/hooks   # pre-push rejects pushes to main and develop
+git config merge.register.driver 'python3 scripts/merge_registers.py %O %A %B %P'   # registers and roadmap merge by ID (#360)
 ```
 
 ## Checks
@@ -129,6 +132,7 @@ python3 scripts/ci/check_env_files.py   # CI Secrets also scans the commits with
 python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest discover -s generator/tests -t generator
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD --head-branch "$(git branch --show-current)"
+python3 scripts/ci/check_breaking.py --title "<pull request title>" --base origin/develop --body-file <description file>   # a breaking change carries ! (ADR-0074)
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
 d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --stack react --skip-speckit "$d" && uv run generator/stack_smoke.py --stack react "$d"   # after changing stacks/ or design/; Node 26

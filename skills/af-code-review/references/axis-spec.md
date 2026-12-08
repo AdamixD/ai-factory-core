@@ -6,9 +6,11 @@ path) or the pull request description (lean path). Read the diff with
 
 Check, citing the ID in each finding:
 
-1. **Tasks.** Every task marked done in `tasks.md` is visible in the diff;
-   nothing in the diff goes beyond the tasks, the plan or the spec (scope creep
-   is P1, `I`).
+1. **Tasks.** Every task marked done in `tasks.md` is visible in the diff.
+   Scope creep (core ADR-0071): behaviour that no FR, acceptance scenario or
+   clarification of the spec asks for is P1 (`I`); a file or a task that
+   `plan.md` or `tasks.md` does not name but that serves the spec is P3 (cite
+   the plan or `tasks.md`).
 2. **Acceptance scenarios.** Each acceptance scenario of the spec has a test in
    the diff or a recorded manual check (for example an eval result in the spec
    directory). A scenario with neither: P1, cite `AC US<n>/<m>`.

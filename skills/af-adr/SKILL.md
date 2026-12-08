@@ -32,8 +32,11 @@ spec's Clarifications, a requirement row or the pull request description:
    and requirements the new one contradicts. Name each to the maintainer; an
    ADR it replaces goes into `supersedes`, a requirement it changes goes through
    the `af-requirements` skill.
-3. **Number**: one above the highest number in `docs/adr/` on the current
-   `develop` (`git fetch` first). Numbers are never reused.
+3. **Number**: `git fetch`, then `python3 scripts/next_id.py --kind ADR`: one above
+   the highest number on `develop`, in the working tree and in every open pull
+   request (core ADR-0069). A branch not pushed yet is invisible to it: with
+   parallel sessions, take the number from whoever coordinates them. Numbers are
+   never reused.
 4. **Write** `docs/adr/ADR-NNNN-<kebab-title>.md` from
    [assets/adr-template.md](assets/adr-template.md): status `proposed`, `date`
    today, `decision-date` empty, `deciders` the maintainer. Cite FR, NFR and ADR
@@ -41,11 +44,19 @@ spec's Clarifications, a requirement row or the pull request description:
    Confirmation names a check, or the review step that verifies the decision
    when no check exists.
 5. **Index**: append a row at the end of the index table in
-   `docs/adr/README.md`: link, title, `proposed`.
+   `docs/adr/README.md`: link, title, `proposed`, and `–` under "Refined by"
+   when the index has that column.
 6. **Supersede** (when the new ADR replaces one): set `supersedes: ADR-NNNN` in
    the new one. The old ADR changes only when the new one is accepted (below).
-7. **Verify**: run `python3 scripts/ci/check_doc_ids.py`. Done when it passes and
-   every ADR named in `supersedes` exists.
+7. **Refines** (when the new ADR narrows or extends an older one that stays in
+   force): set `refines: ADR-NNNN[, ADR-NNNN]` in the new one and add the new
+   ADR to the "Refined by" cell of each named ADR's index row (ascending,
+   comma-separated; `–` when none). When the index has no "Refined by" column,
+   add it to the header and every row first. Say "Refines ADR-NNNN" in More
+   Information as well. Supersede and refine exclude each other for one target.
+8. **Verify**: run `python3 scripts/ci/check_doc_ids.py`. Done when it passes:
+   every ADR named in `supersedes` and `refines` exists and the "Refined by"
+   cells match the `refines` fields (core #354).
 
 ## Status change
 
@@ -54,7 +65,8 @@ core ADR-0021", "reject core ADR-0021"). Then:
 - set `status` (`accepted` or `rejected`) and `decision-date` today, and the
   index row's status;
 - on acceptance of a superseding ADR, also set the old ADR's `status:
-  superseded` and `superseded-by: ADR-NNNN`, and its index row;
+  superseded` and `superseded-by: ADR-NNNN`, and its index row (the check fails
+  an accepted ADR whose `supersedes` targets are not marked);
 - old ADRs are never rewritten otherwise; a changed decision is a new ADR.
 
 A decision-only change touches only `docs/` and takes the lean path (core ADR-0019):
