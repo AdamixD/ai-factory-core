@@ -305,12 +305,12 @@ product and fail when the image smoke finds a defect.
   `docs/runbooks/product-sync.md` MUST describe the image, the hook and its licence line, macOS
   development, the server and its settings, the migration step, readiness and what an existing
   product does at sync.
+- **FR-015**: ADR-0075 (proposed) MUST record the platform-independent deploy shape of Q1–Q13 and
+  the roadmap row of US-26 MUST record the T-30 binding in its Notes.
 - **FR-016** (#370): `app/core/problems.py` MUST turn an exception group whose only member is a 413
   `HTTPException` into the 413 problem, in the `trace` middleware of `app/main.py` and in the
   handler of unexpected errors; a GR-ERR-003 rule test MUST cover a raw read and a streamed read
   over the limit.
-- **FR-015**: ADR-0075 (proposed) MUST record the platform-independent deploy shape of Q1–Q13 and
-  the roadmap row of US-26 MUST record the T-30 binding in its Notes.
 
 ### Key Entities
 

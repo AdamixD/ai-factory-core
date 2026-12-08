@@ -184,7 +184,11 @@ def test_every_worker_logs_json(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
         wait_until_healthy(process, port, log)
     finally:
         process.terminate()
-        process.wait(timeout=30)
+        try:
+            process.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
     entries = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
     for entry in entries:
         jsonschema.validate(entry, SCHEMA, format_checker=jsonschema.FormatChecker())

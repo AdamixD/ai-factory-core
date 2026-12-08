@@ -7,12 +7,12 @@ the limit and whether its size is declared or streamed (core T-30).
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from http import HTTPStatus
 
 import httpx2
 import pytest
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
@@ -192,6 +192,24 @@ def test_GR_ERR_003_a_raw_read_over_the_limit_is_a_413_problem(limited: TestClie
     too_large(limited.post(path, content=body_of(65), headers=JSON))
     too_large(limited.post(path, content=iter([body_of(40), body_of(40)]), headers=JSON))
     assert limited.post(path, content=body_of(64), headers=JSON).json() == {"bytes": 64}
+
+
+def test_GR_ERR_003_the_unexpected_error_handler_answers_a_wrapped_413_with_the_problem() -> None:
+    """Without the `trace` middleware, the exception group reaches `_unexpected` (core #370)."""
+    app = FastAPI()
+    problems.install(app)
+
+    @app.middleware("http")
+    async def passing(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+        return await call_next(request)  # a BaseHTTPMiddleware that wraps, as `trace` does
+
+    @app.post("/probe/raw")
+    async def raw(request: Request) -> dict[str, int]:
+        return {"bytes": len(await request.body())}
+
+    app.add_middleware(BodyLimit, max_body_size=64)
+    with TestClient(app, raise_server_exceptions=False) as client:
+        too_large(client.post("/probe/raw", content=iter([body_of(40), body_of(40)]), headers=JSON))
 
 
 def test_GR_ERR_003_an_operation_limit_is_a_413_problem(limited: TestClient) -> None:

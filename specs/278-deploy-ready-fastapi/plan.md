@@ -127,13 +127,13 @@ template files are older): new settings live in the managed module that reads th
     service_completed_successfully}}`. Calling `/v1` through the container with a local token needs an
     issuer the container reaches: documented as a limit; development keeps `uv run uvicorn`.
 11. **Image smoke** (managed `scripts/image_smoke.py`, run from `api/`): `--image TAG` (required).
-    Steps, each printed: `system_packages check`; `docker compose up -d --wait db`; create the
+    Steps, each printed: `system_packages names` (it validates every line); `docker compose up -d --wait db`; create the
     database `image_smoke_<hex>` through `docker compose exec -T db psql`; start `app` with
     `--no-deps` on a free `APP_PORT` (environment `API_IMAGE`, `DB_NAME`); wait for `/health` 200 (60
     s); `/ready` 503 problem; `docker compose run --rm --no-deps migrate` exit 0; `/ready` 200;
     declared limit+1 → 413 problem; a declared body of exactly the limit to `/health` → not 413
     (405: the server passed it to the application); `id -u` in the container ≠ 0; `dpkg-query -W`
-    for each listed package; logs of the app container are JSON lines. Always: remove `app`, drop
+    for each listed package; no `.env` file under `/srv` and `upstream.LIST` at `/srv/contracts/upstreams.yaml` (present exactly when the product has the file); logs of the app container are JSON lines; the `depends_on` conditions of `compose config`, then `--profile app up --wait app` runs `migrate` first (exit 0) and `/ready` is 200. Always: remove `app`, drop
     the database. Exit 1 on the first failure, naming it, with the container's log.
 12. **CI** (managed `fastapi.yml`): job `API image` with the skip pattern of the others; `env:
     DB_PASSWORD: ci`; steps: checkout, `docker/setup-buildx-action`, `docker/build-push-action` (`context: .`, `file:
