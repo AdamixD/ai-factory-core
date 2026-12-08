@@ -1,15 +1,14 @@
-"""The package's scripts refuse what they must (spec 195: AC US1/5, US2/6, US2/7, US3/6)."""
+"""The package's scripts refuse what they must (spec 195: AC US2/6, US2/7, US3/6)."""
 
 from __future__ import annotations
 
-import email.message
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-from scripts import baseline_migration, check_licenses, db_checks, gates
+from scripts import baseline_migration, db_checks, gates
 from tests.rules.lint import API
 
 SCHEMA = "CREATE TABLE thing (\n    id uuid NOT NULL\n);\nCREATE TYPE kind AS ENUM ('a');\n"
@@ -37,35 +36,6 @@ def test_a_second_baseline_and_a_missing_schema_are_refused(tmp_path: Path) -> N
     (versions / "0001_baseline.py").write_text("", encoding="utf-8")
     with pytest.raises(baseline_migration.BaselineRefused, match="migrations exist"):
         baseline_migration.write_baseline(schema, versions)
-
-
-class FakeDistribution:
-    def __init__(self, name: str, version: str, expression: str | None) -> None:
-        self.name, self.version = name, version
-        self.metadata = email.message.Message()
-        if expression:
-            self.metadata["License-Expression"] = expression
-
-
-def test_a_licence_outside_the_allowlist_is_named() -> None:
-    dists = [
-        FakeDistribution("good", "1.0", "MIT"),
-        FakeDistribution("copyleft", "2.1", "LGPL-3.0-only"),
-        FakeDistribution("tool", "3.0", "MPL-2.0"),
-        FakeDistribution("unknown", "0.1", None),
-    ]
-    found = check_licenses.problems(dists, runtime={"good", "copyleft"})  # type: ignore[arg-type]
-    assert found == [
-        "copyleft==2.1 (runtime): licence 'LGPL-3.0-only' is not allowed (ADR-0024)",
-        "unknown==0.1 (development): no licence in its metadata; review it and add it to EXCEPTIONS",
-    ]
-
-
-def test_licence_expressions() -> None:
-    assert check_licenses.allowed("MIT OR GPL-3.0", dev=False)
-    assert not check_licenses.allowed("MIT AND GPL-3.0", dev=False)
-    assert check_licenses.allowed("MPL-2.0", dev=True)
-    assert not check_licenses.allowed("MPL-2.0", dev=False)
 
 
 @pytest.fixture

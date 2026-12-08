@@ -139,9 +139,10 @@ ai-factory-core/
 │   │   │                    contract gates; nightly audit), `compose.yaml` (`api/compose.yaml`,
 │   │   │                    PostgreSQL 16 by digest, ADR-0055, and the local OIDC issuer `idp`)
 │   │   │                    and `api/` – the core-owned OIDC module (spec 303, ADR-0045):
-│   │   │                    app/core/{auth,oidc}.py, scripts/dev_token.py, its tests and rule tests
+│   │   │                    app/core/{auth,oidc}.py, scripts/dev_token.py, its tests and rule tests,
+│   │   │                    scripts/check_licenses.py and tests/test_check_licenses.py (spec 330)
 │   │   ├── template/        backend copied to `api/` (uv project with its lock file): app/core,
-│   │   │                    scripts (gates, schema comparison, baseline migration, licences),
+│   │   │                    scripts (gates, schema comparison, baseline migration), `licence-exceptions.toml`,
 │   │   │                    tests/rules (MUST checks by ID), tests/contract (gate 3), the
 │   │   │                    invariant registry app/invariants.py with its runner
 │   │   │                    tests/vectors.py and tests/test_invariants.py (FR-29, spec 196)
