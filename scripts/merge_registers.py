@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""merge_registers – a git merge driver that merges Markdown register tables by row ID (#360).
+"""merge_registers – a git merge driver that merges Markdown register tables by row ID (core #360, core ADR-0073).
 
 Usage (git runs it through `merge.register.driver`, see .gitattributes):
     python3 scripts/merge_registers.py %O %A %B %P
@@ -20,10 +20,10 @@ conflicted on every parallel pull request, so this driver merges them in two par
   from its table's header after the header's column count changed (a row in the old layout) is
   a conflict: markers around that row only and a message naming the ID. A new ID added on both
   sides with different rows keeps both rows (an ID collision; CI `Document IDs` reports it,
-  NFR-05).
+  core NFR-05).
 
-A table is keyed when every row's first cell (a link's text for `[ADR-0001](…)`) is an ID such as
-`FR-01`, `CR-001`, `ADR-0001`, `vault:ADR-0002`, `E4`, `US-29` or `T-39`, and no ID repeats in it;
+A table is keyed when every row's first cell (a link's text for `[ADR-NNNN](…)`) is an ID such as
+`FR-NN`, `NFR-NN`, `CR-NNN`, `ADR-NNNN`, `vault:ADR-NNNN`, `E<n>`, `US-NN` or `T-NN`, and no ID repeats in it;
 any other table is merged as text. A file whose keyed tables cannot be matched across the three
 versions (a duplicate ID across tables, a renamed heading above a table with changed rows) falls
 back to a plain three-way text merge. Rows new on one side keep that side's order: after the

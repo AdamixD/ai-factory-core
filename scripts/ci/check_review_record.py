@@ -381,7 +381,7 @@ REGISTER_DRIVER = Path(__file__).resolve().parents[1] / "merge_registers.py"
 
 def driver_config() -> list[str]:
     """The register merge driver for `merge=register` files, as the merge train and a set-up clone
-    use it (#360): without it git's text merge would see conflicts the driver resolved."""
+    use it (core #360): without it git's text merge would see conflicts the driver resolved."""
     if not REGISTER_DRIVER.is_file():
         return []
     return ["-c", f"merge.register.driver={sys.executable} '{REGISTER_DRIVER}' %O %A %B %P"]
@@ -389,7 +389,7 @@ def driver_config() -> list[str]:
 
 def resolved_merges(sha: str, head: str, base: str) -> list[tuple[str, str]]:
     """Merge commits after the reviewed SHA, not on the base, whose tree is not git's own merge of their
-    parents (with the register driver, #360): resolved conflicts, edits in the merge commit, or more
+    parents (with the register driver, core #360): resolved conflicts, edits in the merge commit, or more
     than two parents (ADR-0071)."""
     found: list[tuple[str, str]] = []
     for line in git("rev-list", "--merges", "--parents", f"{sha}..{head}", "--not", base).splitlines():

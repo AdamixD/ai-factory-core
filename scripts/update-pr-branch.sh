@@ -7,7 +7,7 @@
 #
 # GitHub's server-side update (gh pr update-branch, "Update branch") ignores
 # .gitattributes merge drivers, so the register driver (merge=register: table rows
-# merged by ID, scripts/merge_registers.py, #360) only works when the merge is done
+# merged by ID, scripts/merge_registers.py, core #360) only works when the merge is done
 # by local git. The head is merged INTO the base tip in a temporary worktree (base =
 # first parent, so the base's new rows come first) with the driver passed by -c (no
 # change to the clone's config), and the result, a descendant of the head, is pushed
@@ -74,7 +74,7 @@ cleanup() {
 trap cleanup EXIT
 git worktree add --quiet --detach "$work" "$base_sha"
 
-# The register driver of this script's own checkout (#360); without it git falls back to
+# The register driver of this script's own checkout (core #360); without it git falls back to
 # its text merge for merge=register files.
 driver=()
 if [ -f "$script_dir/merge_registers.py" ]; then

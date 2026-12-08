@@ -53,7 +53,16 @@ commits with it; the dashboard counts its files as union files for collisions.
    next to it; `check_review_record.py` adds the same `-c` to `git merge-tree` when
    `scripts/merge_registers.py` exists; `factory_dashboard.py` treats `merge=register` like
    `merge=union`.
-9. **Products.** Decided at D2 (spec Clarifications).
+9. **Products.** `scripts/merge_registers.py` in the common layer's `managed:` list. A second
+   block file next to `AGENTS.md` in `generator/factory/product.py` (`BLOCKS`: path → markers;
+   source `stacks/common/gitattributes-block`, optional so older core fixtures need none):
+   `expected()` renders it, `record()` (init) and `apply()` (sync) write it with `with_block()`
+   – appended last, replaced in place later – and the manifest keeps the hash of the block.
+   `overridden()` lists product lines outside the block that set an attribute the block sets
+   for the same pattern; the report and the pull request body show them. The template
+   `.gitattributes` loses its register section (init appends the block). `sync_exemption.py`
+   rule 5 runs for every block file; a test ties its markers to `product.py`'s. The generated
+   `AGENTS.md` block names the setup line.
 
 ## Project Structure
 

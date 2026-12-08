@@ -125,6 +125,7 @@ ai-factory-core/
 │   │   │                    root .env.example (API_ORIGIN, API_PATHS), docs/runbooks/
 │   │   │                    local-development.md (ADR-0047 rule 4, spec 196)
 │   │   ├── agents-block.md  the generated block of the product's `AGENTS.md` (product sync, ADR-0020)
+│   │   ├── gitattributes-block the block of the product's `.gitattributes`: the register merge driver (ADR-0073)
 │   │   ├── managed/ci.yml   product CI workflow
 │   │   ├── managed/core-sync.yml  product workflow `Core sync` (`pull_request_target`, FR-07, ADR-0064)
 │   │   ├── managed/invariant-vectors.schema.json  format of the invariant vectors (FR-29),

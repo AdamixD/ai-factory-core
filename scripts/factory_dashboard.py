@@ -131,7 +131,7 @@ def union_patterns() -> list[str]:
     patterns = []
     for line in read(GITATTRIBUTES).splitlines():
         parts = line.split()
-        # merge=union (products) and the register driver of core (#360) both merge parallel rows.
+        # merge=union and the register driver (core ADR-0073) both merge parallel rows.
         if parts and not parts[0].startswith("#") and {"merge=union", "merge=register"} & set(parts[1:]):
             patterns.append(parts[0])
     return patterns

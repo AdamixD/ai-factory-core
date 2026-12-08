@@ -26,7 +26,18 @@ index row beside its new version), #359 (the ADR index table doubled after a col
   a clone without it falls back to git's text merge (option A of three; not union plus a
   normaliser). Recorded as ADR-0073 (refines ADR-0003). `scripts/factory_dashboard.py` may
   count `merge=register` files like `merge=union` files for its collisions.
-- Q (D2): Do products get the driver through sync? → A: pending.
+- Q (D2): Do products get the driver through sync? → A: yes, every product, automatically ("the
+  best solution, regardless of the release freeze"): `scripts/merge_registers.py` is a managed
+  file and `.gitattributes` gets a block that product sync owns (begin and end markers, as the
+  `AGENTS.md` block), with `merge=register` for the four files and `merge=union` for
+  `docs/sources/README.md` (one row per version); init writes it, sync inserts it. Grounding
+  changed one point, agreed with the coordinator: sync appends the block after the product's
+  lines instead of deleting its old `merge=union` lines – the later line wins in gitattributes,
+  and deleting lines outside the block would end the sync pull request's review exemption
+  (ADR-0064); the report and the pull request body list the overridden lines. ADR-0073 records
+  it and also refines ADR-0022 and ADR-0064.
+- Q (D3): How does a session enable the driver? → A: settled by D1 – one setup line in AGENTS.md
+  (core) and in the generated `AGENTS.md` block (products).
 
 ### Session 2026-12-08 (clarify: technical answers within D1, recorded by the agent)
 
@@ -99,6 +110,28 @@ error names the ID; the remote head is unchanged.
 
 ---
 
+### User Story 4 - Products merge their registers the same way (Priority: P2)
+
+A product made by `factory init`, or synced from this core release, merges its registers and
+roadmap by ID too, with no step of its own beyond the clone setup line.
+
+**Why this priority**: products have the same registers and parallel sessions.
+
+**Independent Test**: `generator/tests/test_product_sync.py` (`GitattributesBlock`) and
+`scripts/tests/test_sync_exemption.py`.
+
+**Acceptance Scenarios**:
+
+1. **Given** a product with the old `merge=union` lines and its own extra lines, **When** it is
+   synced, **Then** the block is appended, git resolves the four files to `merge=register` and
+   the sources register to `merge=union`, the old lines and its own lines are unchanged and the
+   overridden ones are listed; **When** it is synced again, **Then** nothing changes.
+2. **Given** a sync pull request whose `.gitattributes` changes only inside the block, **Then** it
+   keeps its review exemption; **When** a line outside the block changes, **Then** it does not.
+3. **Given** a hand edit inside the block, **Then** sync reports a conflict.
+
+---
+
 ### User Story 3 - A session merging develop by hand gets the same result (Priority: P2)
 
 An agent or the maintainer runs `git merge origin/develop` on a work branch in their own clone.
@@ -153,6 +186,10 @@ file as the train.
   `specs/004-parallel-doc-appends/contracts/update-pr-branch-cli.md`.
 - **FR-007**: A session MUST be able to enable the same merge in its clone with one documented
   setup command.
+- **FR-009**: Products MUST receive the driver as a managed file and a sync-owned `.gitattributes`
+  block (init writes it, sync appends or replaces it, a hand edit inside is a conflict); sync
+  MUST NOT change the product's lines outside the block and MUST list those the block overrides;
+  the sync exemption MUST treat `.gitattributes` like `AGENTS.md` (rule 5).
 - **FR-008**: `.gitattributes`, `docs/tech.md` ("Shared registers"), `docs/structure.md`, AGENTS.md
   ("Setup") and a new ADR MUST describe the merge; ADR-0003's union for these files is replaced.
 
@@ -186,4 +223,6 @@ file as the train.
 | ADR-0002 | accepted | the merge train |
 | ADR-0069 | accepted | IDs on parallel branches |
 | ADR-0071 | accepted | technical review rounds caused by hand resolutions |
+| ADR-0022 | accepted | product file kinds: `.gitattributes` is a template file with a sync-owned block |
+| ADR-0064 | accepted | the sync exemption and its rule for block files |
 | NFR-05 | `docs/requirements/requirements.md` | parallel appends merge without manual resolution (extended here to changed rows and the roadmap) |
