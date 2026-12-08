@@ -129,8 +129,17 @@ truth.
    physical diagrams once US-30 adds them. A managed script beside
    `scripts/data_model_ddl.py`, sharing its parser, writes the package; CI `Data
    model` regenerates `schema.sql` and the package with `--check` and compares bytes.
-   The paths join file class `data`. The product sync step regenerates the package in
-   the sync pull request.
+   The paths join file class `data`.
+   - **Sync of the package** (amends ADR-0064): the paths under
+     `docs/generated/data-model/**` count as sync paths of a sync pull request, because
+     a managed script writes them and CI `Data model` regenerates them and compares them
+     byte for byte; the product sync step regenerates them. `docs/generated/schema.sql`
+     is not a sync path.
+   - **A DDL change is breaking**: a core change that changes the generated
+     `schema.sql` is marked as breaking in core's changelog, and the product takes that
+     sync on the full path with a migration and review, because a DDL change is a
+     database change and the product's schema comparison rejects it without a
+     migration.
 7. **Guardrails.** A new policy `policies/data-model/POLICY.md`, prefix `GR-DATA`,
    scope `kind:product`, applies to `data` (and `contract` for the API rule): naming,
    keys, definitions, domains, validation rules, audit columns, relationships, unit
@@ -158,11 +167,11 @@ truth.
 11. **Migration.** Core keeps the old format only as long as formula-maker's
     migration needs it: for one release, `Data model --check` accepts a model in the
     old format that carries the marker line `Format: legacy – migrating in #<issue>`,
-    generates its `schema.sql` as before, skips the package and warns. The sync pull
-    request that brings the release adds the marker, so it stays a pure sync
-    (ADR-0064); the product migrates its model, contract and package on the full path
-    and removes the marker; the core release after that migration removes the legacy
-    mode.
+    generates its `schema.sql` as before, skips the package and warns. The product
+    adds the marker in a documentation-only pull request before it syncs the release;
+    the sync never writes it, so the sync pull request stays within ADR-0064. The
+    product then migrates its model, contract and package on the full path and removes
+    the marker; the core release after that migration removes the legacy mode.
 
 Known limit: the package describes a PostgreSQL physical model. A product whose data
 lands on another platform needs a target-platform stack package that brings its own
@@ -179,6 +188,8 @@ physical datatypes; that is future work.
   columns, two identifiers on exposed tables).
 - Bad: formula-maker migrates its model and contract; core carries a legacy mode for
   one release.
+- Bad: a generator change that alters `schema.sql` makes every product's next sync a
+  full-path change with a migration.
 - Bad: byte-for-byte parity with an external export ties core to that export's layout;
   a change of the export needs a change here.
 - Bad: the package is PostgreSQL-only until a target-platform stack exists.
@@ -218,7 +229,8 @@ physical datatypes; that is future work.
 - Related: FR-28, FR-42, CR-009, ADR-0010, ADR-0022, ADR-0038, ADR-0039, ADR-0046,
   ADR-0055, ADR-0058, ADR-0064; roadmap T-27, US-29, US-30; issues #312, #313, #315.
 - Amends ADR-0038 (its naming rule under "Notation": abbreviations and keys follow
-  this convention); does not supersede it.
+  this convention) and ADR-0064 (the package paths count as sync paths, point 6);
+  supersedes neither.
 - Grilling with the maintainer on 2026-12-08.
 - The reference material (a synthetic data model kit with an example export) stays
   outside the repository; core writes its rules in its own words.
