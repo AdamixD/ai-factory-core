@@ -11,10 +11,8 @@ version: 0.1.0
 
 ```markdown
 # Incorrect
-## Order
 | OrderNumber | Entity Number | no | AK1 | – | – | – | Number of the order. | FR-01 |
 # Correct
-## service_order
 | order_num | Entity Number | no | AK1 | – | – | – | Number of the order printed on job cards. | FR-01 |
 ```
 Rationale: PostgreSQL folds and truncates unquoted names, so a name that breaks these limits differs between the model, the database and the export.
