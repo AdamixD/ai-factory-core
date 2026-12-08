@@ -46,3 +46,11 @@ overlay; FastAPI 0.165.2, Pydantic 2.14.4, Schemathesis 4.35.0, oasdiff v1.42.0)
   canon's flows. The identity provider's token endpoint comes from OIDC discovery at run time, which
   US-27 (client credentials) adds; the static export has no network.
 - Alternative: derive it per profile in `oidc.py` – rejected here: US-27's scope.
+
+## R6 – Constraints with a validating type
+
+- `Annotated[JsonInt, Field(ge=1)]`, where `JsonInt` wraps `int` in a before-validator, validates the
+  bound but exports `"ge": 1` instead of `"minimum": 1` (Pydantic 2.14); `x: JsonInt = Field(ge=1)`
+  and `Annotated[int, Field(ge=1), BeforeValidator(...)]` export `minimum`. Any wrapping validator
+  behaves the same, so the rule is "constraints on the field"; gate 1 reports the other form.
+- `strict=True` refuses `1.0`, which JSON Schema counts as an integer; rejected.

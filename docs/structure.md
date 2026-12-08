@@ -146,7 +146,8 @@ ai-factory-core/
 │   │   │                    app/core/audit.py and tests/test_audit.py (the audit columns from
 │   │   │                    the caller, US-32, ADR-0068), the contract gates scripts/gates.py,
 │   │   │                    scripts/schema_compare.py, tests/contract/ (gate 3) and
-│   │   │                    tests/test_gates.py (T-29, spec 328, ADR-0050)
+│   │   │                    tests/test_gates.py, and app/core/jsontypes.py with its test (the
+│   │   │                    request field types; T-29, spec 328, ADR-0050)
 │   │   ├── template/        backend copied to `api/` (uv project with its lock file): app/core,
 │   │   │                    scripts (baseline migration with the system user's seed, database
 │   │   │                    checks), `licence-exceptions.toml`,

@@ -14,7 +14,8 @@ api/
 │   │                        db (engine, session, Base, AUDIT_PREFIX, USER_TABLE), auth and oidc (managed:
 │   │                        tokens, roles), audit (managed: the audit columns from the caller), upstream
 │   │                        (client factory), adapters (fail-fast source records), migrations,
-│   │                        decimals (DecimalString, Percent3), invariants (pydantic_check)
+│   │                        decimals (DecimalString, Percent3), jsontypes (managed: request field
+│   │                        types Moment, Uuid, JsonInt, JsonBool), invariants (pydantic_check)
 │   ├── integrations/<name>/ the client of one upstream of contracts/upstreams.yaml
 │   └── <domain>/            router.py → service.py → repository.py, schemas.py (Pydantic,
 │                            named like the canon's schemas), models.py (SQLAlchemy)

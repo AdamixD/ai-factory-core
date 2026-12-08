@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [x] No [NEEDS CLARIFICATION] markers remain – G4 is pending with the maintainer and marked in Clarifications and FR-011
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details) – within a tooling feature
@@ -31,4 +31,4 @@
 
 ## Notes
 
-- G4 (#326) waits for the maintainer; User Story 4 is built after the answer.
+- G4 (#326) was answered after the spec was written (option A); the spec was updated.

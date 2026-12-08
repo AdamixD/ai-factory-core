@@ -15,8 +15,8 @@ managed `auth.py` now exports through `Security(..., scopes=[role])`, so gate 1 
 every operation (G3, #325). The schema comparison lets the model run ahead of the first migration
 until P5. `af-derive-model`'s contract rules derive the stack's forms (core's `Problem`, named
 components, `oauth2` roles, planned operations), `af-fastapi` names the P3 → P4 path and the
-single-member union pattern, `af-roadmap` the P4 → P5 gate. A managed module of request types for
-#326 follows the maintainer's answer to G4. The golden slice shows the new forms and gains two
+single-member union pattern, `af-roadmap` the P4 → P5 gate. A managed module of request types
+(`jsontypes.py`) refuses the lax JSON forms of #326 (G4). The golden slice shows the new forms and gains two
 mutations.
 
 ## Technical Context
@@ -77,7 +77,7 @@ stacks/fastapi/
 ├── managed/api/tests/contract/conftest.py, test_canon.py   moved; gate 3 excludes planned operations
 ├── managed/api/tests/test_gates.py    new: unit tests of the gates (the gate tests leave template test_scripts.py)
 ├── managed/api/app/core/auth.py       oauth2 scheme, Security scopes
-├── managed/api/app/core/<types>.py    #326 types (after G4)
+├── managed/api/app/core/jsontypes.py  #326 request types, with managed tests/test_jsontypes.py
 ├── template/tests/test_scripts.py     keeps baseline and db_checks tests
 ├── template/tests/rules/test_auth_rules.py   message names the oauth2 scheme
 ├── sections/tech.md, sections/structure.md
@@ -138,10 +138,11 @@ sync owns them from now on.
    path: first P4 story = baseline migration + a model per table; removing markers; gate failures;
    the single-member union pattern), `af-roadmap` (P3 → P4: every operation planned or implemented;
    P4 → P5: no marker), stack sections, `docs/structure.md`, the product-sync runbook.
-9. **#326 (G4, pending).** Option A: managed `api/app/core/jsontypes.py` with `Moment`, `Uuid`,
-   `JsonInt`, `JsonBool` as `Annotated` types whose `BeforeValidator` refuses the lax inputs and whose
-   core schema is the handler's (so `Field` constraints and the exported schema stay), plus its
-   managed test; golden `ItemCreate.categoryId` uses `Uuid`. Built only after the answer.
+9. **#326 (G4).** Managed `api/app/core/jsontypes.py` with `Moment`, `Uuid`, `JsonInt`, `JsonBool`
+   as `Annotated` types whose `BeforeValidator` refuses the lax inputs, keeps the base type's schema
+   and raises Pydantic's own error types (`int_type`, `uuid_type`, ...), plus its managed test; a
+   constraint goes on the field (`x: JsonInt = Field(ge=1)` exports `minimum`; inside `Annotated` it
+   exports `ge`, research R6); golden `ItemCreate.categoryId` uses `Uuid`.
 
 ## Complexity Tracking
 

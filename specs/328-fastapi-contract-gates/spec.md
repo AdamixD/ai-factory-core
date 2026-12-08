@@ -39,10 +39,11 @@ Pydantic's lax mode accepts JSON values the canon refuses (#326). The pull reque
   flow's URLs and the scope descriptions are environment documentation that gate 1 takes from the
   canon; gate 1 checks that the canon's scope names equal the roles the application declares. No
   allowlist; service-to-service calls stay US-27.
-- Q (G4, #326): Values Pydantic's lax mode accepts but the canon refuses? → A: pending (the maintainer
-  asked why option A, managed types with gate 3 as the check, beats option B, the same types with a
-  new MUST rule and a rule test). Until answered, this spec states option A; User Story 4 is built only
-  after the answer.
+- Q (G4, #326): Values Pydantic's lax mode accepts but the canon refuses? → A: managed types, gate 3
+  as the check. A managed module `api/app/core/jsontypes.py` (`Moment`, `Uuid`, `JsonInt`, `JsonBool`)
+  keeps `Field` constraints in the export (tested); `af-fastapi` tells request fields to use them;
+  gate 3's negative data is the check; no new GR rule (a static rule would need a GR ID and careful
+  scoping; the maintainer chose A after the comparison).
 - Q (G5): Should the contract gates become managed files? → A: yes. `gates.py`, `schema_compare.py`
   and `tests/contract/` (`conftest.py`, `test_canon.py`) become `managed:` files of the stack package,
   each adopting the hash of its template versions, so product sync refreshes them; the product's own
@@ -140,7 +141,7 @@ A product's request schemas use managed types that accept only the JSON forms th
 gate 3's negative data is refused as the canon says.
 
 **Why this priority**: the pilot wrote the same validators by hand (#326); P2 because gate 3 already
-reveals the gap and the decision (G4) is pending.
+reveals the gap.
 
 **Independent Test**: unit tests of each type with the values from #326; a golden request field uses
 one; the exported schema keeps `Field` constraints.
@@ -153,8 +154,9 @@ one; the exported schema keeps `Field` constraints.
 3. **Given** `JsonInt`, **When** the body holds `"1"` or `true`, **Then** it is refused; `1` and `1.0`
    are accepted as 1.
 4. **Given** `JsonBool`, **When** the body holds `"true"` or `1`, **Then** it is refused.
-5. **Given** `Annotated[JsonInt, Field(ge=1)]`, **When** the schema is exported, **Then** it keeps
-   `minimum: 1`.
+5. **Given** `copies: JsonInt = Field(ge=1)`, **When** the schema is exported, **Then** it keeps
+   `minimum: 1` (a constraint inside `Annotated[JsonInt, Field(...)]` exports `ge`, which gate 1
+   reports; `af-fastapi` names the field form).
 
 ---
 
@@ -220,7 +222,7 @@ v0.2.x product adopts each file by its hash.
   request types.
 - **FR-011**: A managed module MUST provide `Moment`, `Uuid`, `JsonInt` and `JsonBool` that refuse the
   lax values of #326, accept the canon's values (`1.0` as an integer) and keep `Field` constraints in
-  the exported schema. *(G4 pending.)*
+  the exported schema when the constraint is written on the field.
 - **FR-012**: `gates.py`, `schema_compare.py`, `tests/contract/conftest.py` and
   `tests/contract/test_canon.py` MUST be managed files of the stack package, adopting their template
   versions by hash.

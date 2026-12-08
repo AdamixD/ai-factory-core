@@ -185,6 +185,23 @@ schema; required ones have no default and no `...`. A closed set of values that 
 `Literal["kg", "l", "pcs"] | None` – no `json_schema_extra`; gate 1 reads `null` as one of the
 values, as the canon's `enum` lists it.
 
+**Request fields take the JSON types** of `app.core.jsontypes` (managed, core T-29): FastAPI
+validates a body in Pydantic's lax mode, which turns `"1"` or `true` into an integer, a number into
+a date-time and 32 hex digits into a UUID; the canon refuses them, and gate 3's negative data finds
+it. Constraints go on the field, so the export keeps `minimum`:
+
+```python
+# Incorrect
+due: datetime
+copies: Annotated[int, Field(ge=1)]
+# Correct
+from app.core.jsontypes import JsonBool, JsonInt, Moment, Uuid
+due_ts: Moment = Field(alias="dueTs")
+category_id: Uuid = Field(alias="categoryId")
+copies: JsonInt = Field(ge=1)
+urgent: JsonBool
+```
+
 **A union the canon names** (`oneOf` with a `discriminator`) is a `RootModel` named like the
 canon's schema – the one place for a `RootModel`. With one member today, Python has no union to
 write, so the class forces the canon's form and keeps the member's component:
