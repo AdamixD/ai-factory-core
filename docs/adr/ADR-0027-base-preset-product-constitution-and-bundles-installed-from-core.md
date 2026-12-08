@@ -5,6 +5,7 @@ decision-date: 2026-11-30
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0005
 ---
 # ADR-0027 Base preset, product constitution and bundles installed from core
 

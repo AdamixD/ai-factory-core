@@ -5,6 +5,7 @@ decision-date:
 deciders: <maintainer>
 supersedes:
 superseded-by:
+refines:
 ---
 # ADR-NNNN <Title: the decision, not the problem>
 

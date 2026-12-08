@@ -5,6 +5,7 @@ decision-date: 2026-12-01
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0006, ADR-0019
 ---
 # ADR-0034 Bug triage and the defect path
 

@@ -5,6 +5,7 @@ decision-date: 2026-11-29
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0005, ADR-0013
 ---
 # ADR-0021 Core-to-product sync – one channel, pushed from core tags
 

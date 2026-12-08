@@ -5,6 +5,7 @@ decision-date: 2026-11-29
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0016, ADR-0017
 ---
 # ADR-0020 `factory sync` v0 – scope, dependencies and deferred parts
 
