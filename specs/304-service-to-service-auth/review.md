@@ -45,6 +45,22 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | spec | scripts/ci/check_upstreams.py:59 | – | plan.md §4 still says `check_upstreams.py` is unchanged; it now picks the GR-AUTH-007 and GR-AUTH-008 hints from the validator's output. | open |
+| R3-1 | P3 | spec | scripts/ci/check_upstreams.py:59 | – | plan.md §4 still says `check_upstreams.py` is unchanged; it now picks the GR-AUTH-007 and GR-AUTH-008 hints from the validator's output. | carried: R4-1 |
+
+Verdict: pass with remarks
+
+## Round 4 – 2026-12-08 – `e2034e0`
+
+Escalated: Zgoda na rundę 4–5: przeniesienie runbooka
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P3 | spec | scripts/ci/check_upstreams.py:59 | – | plan.md §4 still says `check_upstreams.py` is unchanged; it now picks the GR-AUTH-007 and GR-AUTH-008 hints from the validator's output. | open |
 
 Verdict: pass with remarks
