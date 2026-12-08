@@ -59,8 +59,8 @@ v0.3.0).
   review is not a gate by itself; only the comment stops saying so.
 
 ### Other bot texts
-The sync issue and sync pull request bodies of `factory sync --pr`, the skill-drift issue of
-and `scripts/fastapi_skill_drift.py` say what happened and what to
+The sync issue and sync pull request bodies of `factory sync --pr` and the skill-drift issue of
+`scripts/fastapi_skill_drift.py` say what happened and what to
 do, without IDs aimed at the process. A rule ID the reader acts on (`GR-GIT-005`) and a runbook
 path stay.
 

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -89,6 +90,24 @@ class IssueType(unittest.TestCase):
         done = self.run_check("--head-branch", "fix/42-crash", "--repo", "o/r")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("issue #42 has no type, and o/r offers no issue types", done.stdout)
+
+    def test_disabled_types_count_as_none(self) -> None:
+        """The `--jq` filter keeps only enabled types; gh's own jq (`gh api --jq`) evaluates it."""
+        jq = shutil.which("jq")
+        if jq is None:
+            self.skipTest("jq is not installed")
+        self.gh("\n")
+        done = self.run_check("--head-branch", "fix/42-crash", "--repo", "o/r")
+        graphql = json.loads((self.bin / "graphql.json").read_text(encoding="utf-8"))
+        expression = graphql[graphql.index("--jq") + 1]
+        answer = {"data": {"repository": {"issueTypes": {"nodes": [
+            {"name": "Bug", "isEnabled": False}, {"name": "Task", "isEnabled": False}]}}}}
+        out = subprocess.run([jq, "-r", expression], input=json.dumps(answer), capture_output=True, text=True, check=True)
+        self.assertEqual(out.stdout.strip(), "")
+        answer["data"]["repository"]["issueTypes"]["nodes"][0]["isEnabled"] = True
+        out = subprocess.run([jq, "-r", expression], input=json.dumps(answer), capture_output=True, text=True, check=True)
+        self.assertEqual(out.stdout.strip(), "Bug")
+        self.assertEqual(done.returncode, 1)
 
     def test_untyped_issue_fails_when_the_types_cannot_be_read(self) -> None:
         self.gh("\n", types="", types_code=1)

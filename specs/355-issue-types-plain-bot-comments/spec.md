@@ -114,14 +114,14 @@ passed and, below, everything that passed or did not – without process vocabul
    `Review summary` runs, **Then** the comment starts with the hidden marker and reads
    `### AI review: passed`, the gate line, and `Record: the pull request description (lean path)
    · round 2 at \`a7af2bb\` · verdict **pass**`.
-4. **Given** a full-path record, **When** the comment is rendered, **Then** the per-axis table,
+2. **Given** a full-path record, **When** the comment is rendered, **Then** the per-axis table,
    the findings of the last round, the findings settled earlier and the folded earlier rounds
    are all there, under `### AI review: <verdict>`.
-5. **Given** a pull request into `main` or an exempt sync pull request, **When** the comment is
+3. **Given** a pull request into `main` or an exempt sync pull request, **When** the comment is
    rendered, **Then** it reads `### AI review: not needed` and one line.
-2. **Given** any record, **When** the comment is rendered, **Then** it contains neither
+4. **Given** any record, **When** the comment is rendered, **Then** it contains neither
    "advisory" nor an `ADR-`, `FR-` or `NFR-` ID, and never "approved".
-3. **Given** an existing comment from an earlier run, **When** the job runs again, **Then** the
+5. **Given** an existing comment from an earlier run, **When** the job runs again, **Then** the
    same comment is edited in place (marker `<!-- af-review -->`).
 
 ### User Story 5 - Other bot texts are plain (Priority: P3)
@@ -172,7 +172,8 @@ script.
 ### Measurable Outcomes
 
 - **SC-001**: 0 core issues without a type, with a kind label or with a commit-prefixed title.
-- **SC-002**: The review comment of a passing lean pull request is two lines below the marker.
+- **SC-002**: The review comment of a passing lean pull request is three lines below the marker
+  (heading, gate line, record line) and contains no "advisory" and no ADR, FR or NFR ID.
 
 ## Assumptions
 
