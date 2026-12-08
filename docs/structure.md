@@ -162,7 +162,8 @@ ai-factory-core/
 │   │   │                    request field types; T-29, spec 328, ADR-0050), and the deploy-ready
 │   │   │                    service (spec 278, ADR-0075): Dockerfile and Dockerfile.dockerignore,
 │   │   │                    scripts/{serve,migrate,image_smoke,system_packages,http_probe}.py,
-│   │   │                    app/core/readiness.py and their tests (tests/serve_probe.py included)
+│   │   │                    app/core/readiness.py and their tests (tests/serve_probe.py and
+│   │   │                    tests/databases.py included)
 │   │   ├── template/        backend copied to `api/` (uv project with its lock file): app/core,
 │   │   │                    scripts (baseline migration with the system user's seed, database
 │   │   │                    checks), `licence-exceptions.toml`, `system-packages.txt` (#323),

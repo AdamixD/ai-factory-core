@@ -40,7 +40,6 @@ import jsonschema
 
 from app.core.settings import get_settings
 from scripts import http_probe
-from scripts.http_probe import free_port
 
 API = Path(__file__).resolve().parents[1]
 LOG_SCHEMA = API / "tests" / "rules" / "log-entry.schema.json"
@@ -199,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     settings = get_settings()
     database = f"image_smoke_{secrets.token_hex(4)}"
-    port = free_port()
+    port = http_probe.free_port()
     psql = [
         "exec",
         "-T",

@@ -118,7 +118,7 @@ def recorder(commands: list[list[str]], code: int = 0) -> Callable[[list[str]], 
     return run
 
 
-def test_install_runs_apt_get_once_for_every_listed_name() -> None:
+def test_install_updates_then_installs_every_listed_name_at_once() -> None:
     """The CI jobs install the list through this one command (core #371 R3-2)."""
     commands: list[list[str]] = []
     assert install(["libpango-1.0-0", "libharfbuzz0b"], recorder(commands)) == 0
@@ -149,3 +149,27 @@ def test_install_refuses_a_bad_file_before_apt_get(
     path.write_text("libcairo2\n")
     assert main(["install", str(path)]) == 1
     assert "libcairo2 has no licence and reason" in capsys.readouterr().err
+
+
+def test_install_hands_the_validated_names_to_apt_get(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "system-packages.txt"
+    path.write_text(f"libpango-1.0-0  # LGPL-2.1-or-later {DASH} PDF\nlibharfbuzz0b  # MIT - shaping\n")
+    commands: list[list[str]] = []
+
+    def run(command: list[str], check: bool) -> subprocess.CompletedProcess[bytes]:
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    assert main(["install", str(path)]) == 0
+    assert commands[-1] == [
+        "sudo",
+        "apt-get",
+        "install",
+        "-y",
+        "--no-install-recommends",
+        "libpango-1.0-0",
+        "libharfbuzz0b",
+    ]
