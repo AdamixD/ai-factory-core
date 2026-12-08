@@ -20,8 +20,8 @@ yes and never merges: merging is a separate approval through `af-merge`.
    `develop` first (core ADR-0006, core ADR-0065):
    - `branch.target` `develop`: the hotfix branch never takes `develop`. Create
      `git switch -c fix/<N>-<slug> hotfix/<N>-<slug> && git merge origin/develop`
-     (a clean merge needs no new review round; resolved conflicts need a
-     technical `base merge` round of `af-code-review`, core ADR-0071) and run this
+     (a clean merge needs no new review round; resolved conflicts need a round
+     of `af-code-review`, technical `base merge` on the full path, core ADR-0071) and run this
      skill on `fix/<N>-<slug>`: base `develop`, `Closes #<N>`.
    - `branch.target` `main` (a pull request into `develop` for issue N is merged):
      the pull request from `hotfix/<N>-<slug>` into `main`, `Refs #<N>` and the
@@ -84,13 +84,14 @@ yes and never merges: merging is a separate approval through `af-merge`.
      (core ADR-0041). When the story's issue has a parent epic
      (`gh issue view <issue> --json parent`), add `--parent <epic>`: the findings
      show in the epic's progress and fall due at the product's next stage move
-     (core ADR-0054). Full path: in the last round and in every round after the
-     third (its new P2 and P3 findings are not fixed in this pull request,
-     core ADR-0056), then commit `review.md` alone
+     (core ADR-0054). Full path: in the last round and in every narrow round –
+     every review round after the third and every technical round (its new P2
+     and P3 findings are not fixed in this pull request, core ADR-0056, core
+     ADR-0071) – then commit `review.md` alone
      (`chore: #<issue> defer review findings to #<new>`); lean path: in the review
      summary. A P3 may stay `open` (knowingly dropped); a P2 may not. A finding
-     the author fixes now needs a delta round (`af-code-review`); after round 3
-     only P0 and P1 findings are fixed.
+     the author fixes now needs a delta round (`af-code-review`); after review
+     round 3 only P0 and P1 findings are fixed.
    - Complete the description: full path, the review line; lean path, the review
      summary under "How it was checked" (verdict, axes, findings and their status,
      overrides with their reasons) and the `Review:` line.
@@ -119,7 +120,8 @@ yes and never merges: merging is a separate approval through `af-merge`.
   without the yes of step 7.
 - A commit after the review (other than `review.md` or a clean merge of the
   base) needs a new round; CI `Review record` fails otherwise. A merge of the base
-  with resolved conflicts needs a technical `base merge` round, and a CI fix after
-  a passing round a technical `ci` round (core ADR-0071).
+  with resolved conflicts needs a round. On the full path that round, and the
+  round after a CI fix that follows a passing round, is a technical round
+  (`base merge` or `ci`); the lean path has no technical rounds (core ADR-0071).
 - The title becomes the squash subject: it must pass `check_commits.py` exactly
   as shown.

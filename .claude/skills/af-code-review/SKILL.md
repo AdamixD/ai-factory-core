@@ -65,32 +65,39 @@ One table row per finding, the same for every reviewer and for the record:
   review. Do not run a round only to confirm fixes of P2 or P3 findings; a
   commit after the last round that changes more than the record still needs a
   delta round.
-- **After round 3**, whatever its verdict, the author commits only fixes of open
-  P0 and P1 findings; the remaining P2 are deferred and P3 deferred or left open
-  (`af-pr`), so a passing round 3 ends the review.
-- **Escalation.** A round 4 runs only when round 3 is `blocked`, or when a commit
-  after a passing round 3 changes more than the record. Then stop and ask the
-  maintainer to override each open P0 and P1 with a reason, to move an open P1
-  to a Bug, or to allow more rounds. Their yes covers rounds 4 and 5: round 4
-  starts with `Escalated: <the maintainer's words, verbatim>`, round 5 needs no
-  new one. Every round after the fifth needs its own `Escalated:`.
-- **Narrow rounds.** Every round after the third records `Scope: narrow` and
-  reviews the delta as above. Only a P0 or P1 in lines the delta changes blocks,
-  plus a new P0 anywhere. A new P2 or P3 is not fixed in this pull request: it
-  stays `open` in the round for `af-pr` to defer (a P3 may stay open). A
-  passing narrow round ends the review without a confirming round.
-- **Technical rounds.** A round is technical when the previous round is not
-  `blocked` and its whole delta is either a fix of a failing CI check (`ci`) or
-  a merge of the base whose tree is not git's own merge of its parents – resolved
-  conflicts or an edit in the merge commit (`base merge`; the delta has no other
-  commit of the branch). It records `Kind: technical – <ci|base merge>: <one
-  sentence on what failed or conflicted>` and `Scope: narrow`, reviews as a
-  narrow round, and does not count toward the three review rounds: escalation and
-  `Scope: narrow` of review rounds follow the count of review rounds only. Two
+- **Counting** (core ADR-0071). On the full path a round is either a review
+  round or a technical round (below). "Round 3", "round 4" and "after the
+  third" in this skill count **review rounds** only; the heading number counts
+  all rounds. On the lean path there are no technical rounds: the `Review:`
+  line's number counts every round.
+- **After review round 3**, whatever its verdict, the author commits only fixes
+  of open P0 and P1 findings; the remaining P2 are deferred and P3 deferred or
+  left open (`af-pr`), so a passing review round 3 ends the review.
+- **Escalation.** A review round 4 runs only when review round 3 is `blocked`,
+  or when a commit after a passing review round 3 changes more than the record
+  and is no technical delta. Then stop and ask the maintainer to override each
+  open P0 and P1 with a reason, to move an open P1 to a Bug, or to allow more
+  rounds. Their yes covers review rounds 4 and 5: review round 4 starts with
+  `Escalated: <the maintainer's words, verbatim>`, review round 5 needs no new
+  one. Every review round after the fifth needs its own `Escalated:`.
+- **Narrow rounds.** Every review round after the third, and every technical
+  round, records `Scope: narrow` and reviews the delta as above. Only a P0 or
+  P1 in lines the delta changes blocks, plus a new P0 anywhere. A new P2 or P3
+  is not fixed in this pull request: it stays `open` in the round for `af-pr` to
+  defer (a P3 may stay open). A passing narrow round ends the review without a
+  confirming round.
+- **Technical rounds** (full path only). A round is technical when the previous
+  round is not `blocked` and its whole delta is either a fix of a failing CI
+  check (`ci`) or a merge of the base whose tree is not git's own merge of its
+  parents – resolved conflicts or an edit in the merge commit (`base merge`; the
+  delta has no other commit of the branch). It records `Kind: technical –
+  <ci|base merge>: <one sentence on what failed or conflicted>` and
+  `Scope: narrow`, reviews as a narrow round, and is not a review round. Two
   technical rounds need no escalation; before a third, and every later one, stop
-  and ask the maintainer, and record their words in its own `Escalated:`. A delta
-  that also fixes findings or changes behaviour is a review round. A clean merge
-  of the base needs no round at all.
+  and ask the maintainer, and record their words in its own `Escalated:`. A
+  delta that also fixes findings or changes behaviour is a review round. A clean
+  merge of the base needs no round at all. On the lean path the same deltas get
+  an ordinary round, counted by the `Review:` line's number.
 
 ## Steps
 
@@ -103,15 +110,16 @@ One table row per finding, the same for every reviewer and for the record:
    `$(git merge-base origin/<base> HEAD)..HEAD`. With one:
    - its verdict is `pass` or `pass with remarks` and no commit after its SHA
      changes more than the record: report "the review is complete" and stop;
-   - it is round 3 (`blocked`, or passed with a later commit that changes more
-     than the record) or round 5 or later, and the maintainer has not allowed
-     another round in this conversation: stop and ask (see "Rounds"; after an
-     escalated round 4, round 5 needs no new question);
-   - its verdict is not `blocked` and the delta is only a CI fix or a resolved
-     merge of the base: this is a technical round n + 1 (see "Rounds"); before a
-     third technical round, stop and ask;
+   - full path only: its verdict is not `blocked` and the delta is only a CI
+     fix or a resolved merge of the base: this is a technical round n + 1 (see
+     "Rounds"); before the third technical round, and every later one, stop and
+     ask unless the maintainer allowed it in this conversation;
+   - the next round would be review round 4, or review round 6 or later
+     (counted as in "Rounds"; on the lean path n + 1 itself), and the maintainer
+     has not allowed another round in this conversation: stop and ask (after an
+     escalated review round 4, review round 5 needs no new question);
    - otherwise this is round n + 1 on the delta `<its SHA>..HEAD`, narrow when it
-     is the fourth or a later review round (technical rounds are not counted).
+     is the fourth or a later review round.
    With no commits in the range, report "nothing to review" and stop.
 2. **Path and inputs.** Full path: the range adds a spec directory
    `specs/<feature>/`; the inputs are the range and that directory's `spec.md`,
@@ -167,7 +175,7 @@ One table row per finding, the same for every reviewer and for the record:
    returned the status of each previous finding and a table of new findings or
    `No findings.`
 6. **Merge.** This round's findings are the previous findings still open and
-   the new ones; a P2 or P3 of a round after the third is not carried into the
+   the new ones; a P2 or P3 of a narrow round is not carried into the
    next round: it stays in its own round for `af-pr`. Drop duplicates (same
    location and cause: keep the higher severity), number the findings
    `R<round>-<n>` in severity order, and set the verdict: `blocked` (any P0 or
@@ -183,7 +191,7 @@ One table row per finding, the same for every reviewer and for the record:
      reports), on a technical round the `Kind:` line, on every narrow round the
      line `Scope: narrow`, and on review round 4, every review round after the
      fifth and every technical round after the second the `Escalated:` line. For each finding `open`
-     in the previous round, except a P2 or P3 of a round after the third
+     in the previous round, except a P2 or P3 of a narrow round
      (it stays `open` there for `af-pr`, as in step 6), set its status there:
      `fixed in <sha>` when the reviewer reports it fixed (the last commit of the
      delta that changes its file, `git log -1 --no-merges --format=%h <previous SHA>..HEAD --not origin/<base> -- <file>`, else the
@@ -192,7 +200,8 @@ One table row per finding, the same for every reviewer and for the record:
      `chore: #<issue> record review round <n>` (core NFR-07, the issue from the branch
      name). A commit that changes only `review.md` does not need a new round.
    - Lean path: return the summary (verdict, axes, findings, the `Reviewers:`
-     line, and from round 4 `Scope: narrow` and the `Escalated:` line as above)
+     line, and from round 4 `Scope: narrow` and the `Escalated:` line, counted by
+     the `Review:` line's number: the lean path has no technical rounds)
      for the pull request description and the line
      `Review: round <n> at <sha>, verdict <verdict>`, which CI `Review record`
      reads; `af-pr` puts both under "How it was checked".
@@ -201,9 +210,9 @@ One table row per finding, the same for every reviewer and for the record:
    commits, then a delta round (or override them, or move a P1 to a Bug, see
    below); when it passes, the review is complete and `af-pr` defers or fixes
    the P2 and P3 findings (after round 3 it only defers them). After round 3,
-   name the escalation that covers the next round: round 5 runs under round 4's
-   `Escalated:`, a round 6 or later needs a new one (technical rounds not
-   counted); a third technical round needs its own.
+   name the escalation that covers the next round: review round 5 runs under
+   review round 4's `Escalated:`, review round 6 or later needs a new one, and a
+   third technical round needs its own.
 
 ## Overrides and bugs
 
@@ -213,7 +222,7 @@ wrote it in: do not translate, shorten or rephrase it (the language exception of
 core ADR-0037; the `standards` axis does not flag it). Only the
 maintainer overrides; never mark a finding overridden or fixed on your own
 judgement, and never edit a finding's severity to unblock a pull request.
-In a round after the third a P2 or P3 is not overridden: it is deferred, and a
+In a narrow round a P2 or P3 is not overridden: it is deferred, and a
 P3 may stay open (core ADR-0056).
 
 A P1 the maintainer does not want fixed in this pull request may move to a Bug
@@ -236,7 +245,8 @@ A P0 cannot move to a Bug: it is fixed or overridden. P2 and P3 findings keep
 
 - A new commit after a round (other than the record itself or a clean merge of
   the base) needs a new round; CI `Review record` fails otherwise. A merge of the
-  base with resolved conflicts needs a technical `base merge` round.
+  base with resolved conflicts needs a round: a technical `base merge` round on
+  the full path, an ordinary one on the lean path.
 - A finding about something CI already checks is noise; leave it out.
 - Round 1 reads the diff of the whole range, not only the last commit; a later
   round reads only its delta.

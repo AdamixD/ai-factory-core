@@ -86,7 +86,8 @@ Rules (CI `Review record`, `scripts/ci/check_review_record.py`, core ADR-0030, c
 - `Escalated: <the maintainer's words, verbatim>`: first line of review round 4 and of every
   review round after the fifth; the escalation of round 4 also covers round 5 (core ADR-0056).
   Also the first line of the third and of every later technical round (core ADR-0071).
-- `Kind: technical – <ci|base merge>: <one sentence>`: only on a technical round, after
+- `Kind: technical – <ci|base merge>: <one sentence>`: only on a technical round (full path only;
+  the lean path has none and its `Review:` line counts every round), after
   `Escalated:`. It follows a round that is not `blocked`, so it is never round 1; a `base merge`
   round's delta has no commit of the branch other than the record (core ADR-0071).
 - `Scope: narrow`: in every review round after the third (core ADR-0056) and every technical round.

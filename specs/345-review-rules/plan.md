@@ -66,9 +66,9 @@ get the new rules with their next sync (ADR-0064).
    through `af-requirements`; FR-30 stays `accepted` and its citations stay until the maintainer
    accepts CR-010 (as CR-004 in #170 / #176); `docs/tech.md` review record section.
    `CHANGELOG.md` is written by `scripts/release.py` at release, not by hand.
-9. **Router** (`scripts/factory_status.py`): `feature.review.covers_head` is false after a
+8. **Router** (`scripts/factory_status.py`): `feature.review.covers_head` is false after a
    resolved merge, the same rule as the gate.
-8. **Evals** (`skills/af-code-review/evals/`): state `scope-drift` (clean + an unplanned export
+9. **Evals** (`skills/af-code-review/evals/`): state `scope-drift` (clean + an unplanned export
    behaviour + an unplanned helper file) with `en-scope-drift`; state `ci-fix` (clean-reviewed +
    a lint-only commit) with `en-technical-round`. New states sit in the `clean` block of
    `fixture.py`, away from the data-axis code US-29 edits.
@@ -78,10 +78,12 @@ get the new rules with their next sync (ADR-0064).
 ```text
 scripts/ci/check_review_record.py        # rules 2–4
 scripts/ci/review_summary.py             # rule 5
+scripts/factory_status.py                # rule 8 (covers_head)
 scripts/tests/test_check_review_record.py
 scripts/tests/test_review_summary.py
+scripts/tests/test_factory_status.py
 skills/af-code-review/SKILL.md, references/axis-spec.md, references/review-record.md, evals/
-skills/af-pr/SKILL.md
+skills/af-pr/SKILL.md, skills/af-factory/references/status.md, docs/GLOSSARY.md
 docs/adr/ADR-0071-*.md, docs/adr/README.md, docs/requirements/requirements.md, docs/tech.md
 CHANGELOG.md, .claude/skills/af-* (generated)
 ```

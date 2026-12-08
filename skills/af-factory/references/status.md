@@ -27,8 +27,9 @@ its definition, and a change of meaning bumps `schema`.
 | `github` | `available`; `reason` when not (`offline`, `gh` missing, not authenticated, an error, a timeout), or, with `available` true, when `gh issue view` of the branch issue failed (`issue` is then `null` and the issue gates do not run); `pull_request` of the current branch (`number`, `base`, `state` `open` \| `closed` \| `merged`, `checks` `success` \| `failure` \| `pending` \| `none`) or `null`; `open_pull_requests`, `open_issues` (counts, `null` when unavailable); `open_bugs` (open issues of type Bug, `null` when unavailable or `gh` lists no types); `open_deferred` (open issues whose title starts with `Deferred review findings of`, whatever their type, core ADR-0054; `null` when unavailable, never read as zero); `issue` of the branch (`number`, `type` name or `null`, `parent` number or `null`; `null` without a branch issue, when unavailable, or when `gh` lists no issue types – then `open_bugs` is `null` too and the issue gates do not run) |
 
 A review round **covers HEAD** when its SHA is an ancestor of HEAD and every
-non-merge commit after it that is not on the base changes only `review.md` (the
-rule of CI `Review record`).
+non-merge commit after it that is not on the base changes only `review.md`, and
+every merge after it is git's own merge of its two parents – no resolved merge
+(the rule of CI `Review record`, core ADR-0071).
 
 ## Steps
 
