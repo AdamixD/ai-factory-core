@@ -79,6 +79,16 @@ the conflict as above.
 report-service). Sync brings the OIDC module (`api/app/core/auth.py`, `api/app/core/oidc.py`,
 `api/scripts/dev_token.py`, its tests and the service `idp` of `api/compose.yaml`); the
 template files stay the product's, so in the same pull request:
+- The licence gate (core spec 330): sync takes over `api/scripts/check_licenses.py` when it is
+  the v0.2.x template file, and adds `api/tests/test_check_licenses.py`. Exceptions now live in
+  the product's own `api/licence-exceptions.toml` (start from core's
+  `stacks/fastapi/template/licence-exceptions.toml`; a missing file means no exceptions). When
+  the product added exceptions to the old check, sync reports it as a conflict. Then move each
+  entry of its `EXCEPTIONS` to an `[[exception]]` of the new file, with the chosen licence, the
+  reason, the evidence link to that version's LICENSE, who accepted it and when. Restore the
+  old check to core's v0.2.x content (`git -C <core> show v0.2.1:stacks/fastapi/template/scripts/check_licenses.py`)
+  and rerun the sync. In `api/tests/test_scripts.py` delete the two licence tests and the
+  `check_licenses` import: their copies are in the managed test file.
 - `api/pyproject.toml`: the dependency `"joserfc==1.8.0"`; in the import-linter contract
   `GR-AUTH-001 …` the ignore `"app.core.oidc -> httpx2"`; the ruff bans of `msal`,
   `azure.identity` and `fastapi_azure_auth` (GR-AUTH-006); then `uv lock`.

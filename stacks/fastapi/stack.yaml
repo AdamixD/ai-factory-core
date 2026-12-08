@@ -14,6 +14,10 @@ file-classes:
 managed:
   - {from: stacks/fastapi/managed/fastapi.yml, to: .github/workflows/fastapi.yml}
   - {from: stacks/fastapi/managed/compose.yaml, to: api/compose.yaml}
+  # The licence gate (ADR-0024, core spec 330): core-owned, so licence-list fixes reach products;
+  # it adopts the v0.2.x template file. The product's exceptions live in api/licence-exceptions.toml.
+  - {from: stacks/fastapi/managed/api/scripts/check_licenses.py, to: api/scripts/check_licenses.py, adopts: [c592c3b45df7743c45708b8a20a8149aa3cc7eefb5e2e61e357457b9198446b7]}
+  - {from: stacks/fastapi/managed/api/tests/test_check_licenses.py, to: api/tests/test_check_licenses.py}
   # The OIDC resource server (core US-15, ADR-0045): core-owned, refreshed by product sync.
   # auth.py adopts the v0.2.0 template stub, so a product made before it takes the module over.
   - {from: stacks/fastapi/managed/api/app/core/auth.py, to: api/app/core/auth.py, adopts: [828e8428db4ec743b8de69b3f0852fbf123dab55dafa6f86bcab463c3180ee0b]}
