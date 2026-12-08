@@ -27,3 +27,17 @@ Reviewers: subagent, claude-opus-5-5
 | R2-1 | P3 | standards | scripts/ci/check_doc_ids.py:162 | – | The docstring says a "Refined by" cell is exactly the list or `–`, but `-` and an empty cell still pass as `–`. | open |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-08 – `814f4ca`
+
+Kind: technical – base merge: docs/roadmap.md conflicted with develop 86aaf1d (#356, #357) on the T-24 and T-25 rows; kept develop's T-25 row and this branch's T-24 and T-37 rows
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
