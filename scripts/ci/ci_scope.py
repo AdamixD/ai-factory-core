@@ -28,7 +28,7 @@ Subcommands, each printing `key=value` lines for $GITHUB_OUTPUT:
       of Review record on the head (HEAD_SHA in GITHUB_REPOSITORY, read with `gh api`) passed and
       verified the same review lines (the `Review fingerprint` notice it left).
 
-Changed paths of a pull request: `git diff --name-only --no-renames <merge base> <head>`.
+Changed paths of a pull request: `git -c core.quotepath=off diff --name-only --no-renames <merge base> <head>`.
 Exit code 0 = decided, 2 = usage or git error. Standard library only (and `gh` for review).
 """
 
@@ -135,11 +135,20 @@ def decide_product(event: str, target: str, ref: str, paths: list[str]) -> dict[
 
 
 def changed_paths(base: str, head: str) -> list[str]:
+    """Changed paths as written, UTF-8 whatever the locale. Standalone on purpose: CI runs this file
+    as it is at the merge base, alone, so it keeps its own copy of process_rules.git_paths
+    (core.quotepath=off, a quoted name fails closed; #203 E-3, pinned by test_process_rules.py)."""
     def git(*args: str) -> str:
-        return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
+        return subprocess.run(["git", "-c", "core.quotepath=off", *args], check=True, capture_output=True,
+                              encoding="utf-8").stdout
 
     merge_base = git("merge-base", base, head).strip()
-    return [p for p in git("diff", "--name-only", "--no-renames", merge_base, head).splitlines() if p]
+    paths = [p for p in git("diff", "--name-only", "--no-renames", merge_base, head).splitlines() if p]
+    quoted = [p for p in paths if p.startswith('"')]
+    if quoted:
+        raise ValueError(f"git printed the quoted path {quoted[0]}: a file name with a control character, "
+                         '`"` or `\\` is not supported (core.quotepath=off leaves it quoted)')
+    return paths
 
 
 # --- rule 6: review.yml on an edited description ------------------------------------------
@@ -218,6 +227,9 @@ def main(argv: list[str] | None = None) -> int:
             changed = changed_paths(args.base, args.head)
         except subprocess.CalledProcessError as exc:
             print(f"ci_scope: git {' '.join(exc.cmd[1:])} failed: {exc.stderr.strip()}", file=sys.stderr)
+            return 2
+        except ValueError as exc:
+            print(f"ci_scope: {exc}", file=sys.stderr)
             return 2
     if args.profile == "core":
         emit(decide_core(args.event, args.target, args.ref, changed))

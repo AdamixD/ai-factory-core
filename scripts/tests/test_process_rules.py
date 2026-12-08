@@ -5,6 +5,7 @@ Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -13,6 +14,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Callable
 from unittest import mock
 
 CI = Path(__file__).resolve().parents[1] / "ci"
@@ -96,6 +98,87 @@ class SpecDirectories(unittest.TestCase):
                 os.chdir(cwd)
 
 
+def repository(temp: str) -> Callable[..., None]:
+    """A git repository in temp with one seed commit; returns its git()."""
+    def git(*args: str) -> None:
+        subprocess.run(["git", *args], cwd=temp, env=ENV, check=True, capture_output=True)
+    git("init", "-q", "-b", "develop")
+    (Path(temp) / "seed.md").write_text("x\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "seed")
+    return git
+
+
+NON_ASCII = "docs/sources/Wymagania – wersja ł.md"
+
+
+class GitPaths(unittest.TestCase):
+    """The path reader (spec 352 FR-001, US1, US2)."""
+
+    def commit(self, temp: str, git, *names: str) -> None:
+        for name in names:
+            path = Path(temp) / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("y\n", encoding="utf-8")
+        git("add", "-A")
+        git("commit", "-q", "-m", "change")
+
+    def test_non_ascii_names_as_written(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            git = repository(temp)
+            self.commit(temp, git, NON_ASCII)
+            self.assertEqual(rules.git_paths("diff", "--name-only", "HEAD~1", "HEAD", cwd=temp), [NON_ASCII])
+            self.assertIn(NON_ASCII, rules.git_paths("ls-files", cwd=temp))
+            self.assertEqual(rules.git_paths("ls-tree", "-r", "--name-only", "HEAD", "docs/", cwd=temp), [NON_ASCII])
+            self.assertEqual(rules.git_paths("diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD", cwd=temp),
+                             [NON_ASCII])
+            self.assertEqual(rules.git_status_paths("diff", "--name-status", "--no-renames", "HEAD~1", "HEAD", cwd=temp),
+                             [("A", NON_ASCII)])
+
+    def test_quotepath_on_in_the_repository_config_is_overridden(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            git = repository(temp)
+            git("config", "core.quotepath", "true")
+            self.commit(temp, git, NON_ASCII)
+            self.assertEqual(rules.git_paths("diff", "--name-only", "HEAD~1", "HEAD", cwd=temp), [NON_ASCII])
+
+    def test_c_locale_decodes_utf8(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            git = repository(temp)
+            self.commit(temp, git, NON_ASCII)
+            # The child prints JSON (ASCII escapes): under the C locale its argv and stdout are ASCII, so the
+            # expected name is compared here, not passed in (Linux decodes argv with surrogate escapes).
+            code = ("import json, sys; sys.path.insert(0, sys.argv[1]); import process_rules as r; "
+                    "print(json.dumps(r.git_paths('diff', '--name-only', 'HEAD~1', 'HEAD', cwd=sys.argv[2])))")
+            env = {**ENV, "LC_ALL": "C", "LANG": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}
+            done = subprocess.run([sys.executable, "-c", code, str(CI), temp], env=env,
+                                  capture_output=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(json.loads(done.stdout), [NON_ASCII], done.stderr)
+
+    def test_quoted_name_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            git = repository(temp)
+            self.commit(temp, git, 'docs/a"b.md')
+            with self.assertRaises(rules.QuotedPath) as caught:
+                rules.git_paths("diff", "--name-only", "HEAD~1", "HEAD", cwd=temp)
+            self.assertIn('"docs/a\\"b.md"', str(caught.exception))
+            with self.assertRaises(rules.QuotedPath):
+                rules.git_status_paths("diff", "--name-status", "HEAD~1", "HEAD", cwd=temp)
+
+    def test_empty_output_is_an_empty_list(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            repository(temp)
+            self.assertEqual(rules.git_paths("diff", "--name-only", "HEAD", "HEAD", cwd=temp), [])
+            self.assertEqual(rules.git_status_paths("diff", "--name-status", "HEAD", "HEAD", cwd=temp), [])
+
+    def test_git_error_raises(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            repository(temp)
+            with self.assertRaises(subprocess.CalledProcessError):
+                rules.git_paths("diff", "--name-only", "no-such-rev", cwd=temp)
+
+
 class SkipReason(unittest.TestCase):
     def test_target_other_than_develop(self) -> None:
         with mock.patch.object(rules, "sync_exemption", exempt_helper(True)):
@@ -145,7 +228,52 @@ class DevelopPullRequest(unittest.TestCase):
 
 
 class PinnedCopies(unittest.TestCase):
-    """The copies that stay outside the module (spec 203 FR-003, FR-004)."""
+    """The copies that stay outside the module (spec 203 FR-003, FR-004; spec 352 FR-003)."""
+
+    PATH_LISTING = re.compile(r"--name-only|--name-status|\bls-files\b|\bls-tree\b")
+    STANDALONE = ("ci/check_catalogue_changes.py", "ci/sync_exemption.py", "ci/ci_scope.py")
+
+    def path_reads(self, path: Path) -> list[tuple[int, str]]:
+        """Lines that run a git command printing paths (comments, docstrings and messages skipped)."""
+        found = []
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            code = line.split("#", 1)[0] if path.suffix == ".sh" else line
+            if not self.PATH_LISTING.search(code):
+                continue
+            if path.suffix == ".py" and not re.search(r"[\"'](?:--name-only|--name-status|ls-files|ls-tree)[\"']", code):
+                continue  # prose, not an argument
+            if path.suffix == ".sh" and not re.search(r"\bgit\b", code):
+                continue
+            found.append((number, line))
+        return found
+
+    def test_standalone_copies_pass_quotepath_off(self) -> None:
+        for rel in self.STANDALONE:
+            reads = self.path_reads(CI.parent / rel)
+            with self.subTest(script=rel):
+                self.assertTrue(reads, f"scripts/{rel}: no git path read found; update this pin")
+        for rel in ("ci/check_catalogue_changes.py", "ci/sync_exemption.py"):
+            for number, line in self.path_reads(CI.parent / rel):
+                with self.subTest(script=rel, line=number):
+                    self.assertRegex(line, r"core\.quote[pP]ath=(?:off|false)",
+                                     f"scripts/{rel}:{number} reads paths from git without core.quotepath off")
+        source = (CI / "ci_scope.py").read_text(encoding="utf-8")
+        self.assertIn('"-c", "core.quotepath=off"', source, "scripts/ci/ci_scope.py git() lost core.quotepath=off")
+        self.assertIn('encoding="utf-8"', source, "scripts/ci/ci_scope.py git() lost the UTF-8 decoding")
+
+    def test_no_unprotected_path_read_in_scripts(self) -> None:
+        """Every git command of scripts/ and generator/factory/ that prints paths goes through the helper, -z or the inline option."""
+        allowed = re.compile(r"git_paths|git_status_paths|git_text|core\.quote[pP]ath=(?:off|false)|[\"']-z[\"']|\s-z\b")
+        files = [p for top in (CI.parent, ROOT / "generator/factory") for p in top.rglob("*")
+                 if p.suffix in (".py", ".sh") and "tests" not in p.parts]
+        self.assertGreater(len(files), 20)
+        for path in sorted(files):
+            if path.name == "ci_scope.py":
+                continue  # its git() passes the option (pinned above)
+            for number, line in self.path_reads(path):
+                with self.subTest(script=path.relative_to(ROOT).as_posix(), line=number):
+                    self.assertRegex(line, allowed, f"{path.relative_to(ROOT)}:{number} reads paths from git "
+                                                    "without process_rules.git_paths (core.quotepath=off, #203 E-3)")
 
     def test_sync_exemption_branch_equals_the_module(self) -> None:
         self.assertEqual(sync_exemption.SYNC_BRANCH.pattern, rules.SYNC_BRANCH.pattern,

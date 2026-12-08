@@ -142,6 +142,28 @@ class NextId(unittest.TestCase):
         state = self.ids(path=self.stub(pulls=pulls))
         self.assertEqual(state["warnings"], ["200 open pull requests listed, the limit: later ones were not read"])
 
+    def test_a_non_ascii_adr_name_on_develop_counts(self) -> None:  # spec 352 US1, #203 E-3
+        self.git("config", "core.quotepath", "true")
+        self.git("switch", "-q", "develop")
+        self.write("docs/adr/ADR-0075-zażółć-gęślą.md", "x\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "adr")
+        self.git("update-ref", "refs/remotes/origin/develop", "HEAD")
+        self.git("switch", "-q", "feat/9-work")
+        state = self.ids("--offline")
+        self.assertEqual((state["ids"]["ADR"]["next"], state["ids"]["ADR"]["source"]), ("ADR-0076", "origin/develop"))
+
+    def test_a_quoted_adr_name_fails_closed(self) -> None:  # spec 352 US2
+        self.git("switch", "-q", "develop")
+        self.write('docs/adr/ADR-0075-a"b.md', "x\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "adr")
+        self.git("update-ref", "refs/remotes/origin/develop", "HEAD")
+        self.git("switch", "-q", "feat/9-work")
+        result = self.run_ids("--offline")
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn("quoted path", result.stderr)
+
     def test_the_working_tree_counts_for_the_current_branch(self) -> None:
         self.write("docs/adr/ADR-0070-mine.md", "x\n")
         self.write("docs/requirements/changes.md", CHANGES.format(rows="| CR-009 | d | x | – | accepted |\n| CR-012 | d | x | – | proposed |\n"))

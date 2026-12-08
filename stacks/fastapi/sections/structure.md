@@ -11,7 +11,8 @@ api/
 │   ├── invariants.py        INVARIANTS: the registry of the invariant vectors (one entry per
 │   │                        tests/vectors/<invariant>.json of the product root)
 │   ├── core/                settings (the environment; oidc reads only OIDC_*), logging, problems,
-│   │                        db (engine, session, Base), auth and oidc (managed: tokens, roles), upstream
+│   │                        db (engine, session, Base, AUDIT_PREFIX, USER_TABLE), auth and oidc (managed:
+│   │                        tokens, roles), audit (managed: the audit columns from the caller), upstream
 │   │                        (client factory), adapters (fail-fast source records), migrations,
 │   │                        decimals (DecimalString, Percent3), invariants (pydantic_check)
 │   ├── integrations/<name>/ the client of one upstream of contracts/upstreams.yaml
@@ -19,7 +20,8 @@ api/
 │                            named like the canon's schemas), models.py (SQLAlchemy)
 ├── idp/local.json           personas of the local OIDC issuer (service idp of compose.yaml)
 ├── licence-exceptions.toml  hand-reviewed licence exceptions (the product's; read by scripts/check_licenses)
-├── scripts/                 check_licenses (managed), baseline_migration, schema_compare, db_checks,
+├── scripts/                 check_licenses (managed), baseline_migration (and the system user's seed),
+│                            schema_compare, db_checks,
 │                            dev_token (a persona's token from the local issuer)
 └── tests/
     ├── conftest.py          app, client, database (a throwaway database migrated to head)
@@ -30,8 +32,11 @@ api/
 
 - **One domain slice.** A feature adds `app/<domain>/` with the five modules and includes its
   router in `app/routes.py`. The router validates and maps; the service holds the rules and
-  the transaction; the repository is the only place with queries; models never leave the
-  repository and schemas never reach it.
+  the transaction (through `AuditedSession`, which fills the audit columns); the repository is the
+  only place with queries; models never leave the service and schemas never reach the repository.
+  A schema names its fields after the columns with the canon's camelCase names as aliases, and a
+  response is built from the row: `id` from `<table>_uid`, a reference `<parent>Id` from the
+  parent's `_uid`, never a surrogate key (ai-factory-core ADR-0068).
 - **The canon first.** Operations, schemas and statuses come from `contracts/openapi.yaml`;
   Pydantic class names equal the canon's schema names. When a gate says the code differs,
   fix the code, not the canon; the canon changes only with its feature's spec

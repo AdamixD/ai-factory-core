@@ -107,7 +107,7 @@ def succeeds(*args: str) -> bool:
 
 
 def changed_paths(start: str, end: str) -> list[str]:
-    return [p for p in git("-c", "core.quotepath=off", "diff", "--name-only", "--no-renames", start, end).splitlines() if p]
+    return process_rules.git_paths("diff", "--name-only", "--no-renames", start, end)
 
 
 def new_spec_dirs(merge_base: str, head: str) -> list[str]:
@@ -251,8 +251,8 @@ def cited_rules(body: list[str]) -> list[tuple[str, str]]:
 @functools.cache
 def known_rules(head: str) -> tuple[str, set[str]] | None:
     """(source, IDs) of the rules at the head: policies/*/POLICY.md, else the product index; None without both."""
-    if git("ls-tree", "--name-only", head, POLICIES).strip() == POLICIES:
-        paths = [p for p in git("ls-tree", "-r", "--name-only", head, f"{POLICIES}/").splitlines()
+    if process_rules.git_paths("ls-tree", "--name-only", head, POLICIES) == [POLICIES]:
+        paths = [p for p in process_rules.git_paths("ls-tree", "-r", "--name-only", head, f"{POLICIES}/")
                  if re.fullmatch(rf"{POLICIES}/[^/]+/POLICY\.md", p)]
         return f"{POLICIES}/", {rule for p in paths for rule in RULE_HEADING.findall(git("show", f"{head}:{p}"))}
     if succeeds("cat-file", "-e", f"{head}:{POLICY_INDEX}"):
@@ -350,7 +350,7 @@ def branch_paths(start: str, end: str, base: str) -> list[str]:
     """Files changed by the branch's own commits in start..end: no merges, no commits of the base."""
     found: set[str] = set()
     for commit in git("rev-list", "--no-merges", f"{start}..{end}", "--not", base).split():
-        found.update(git("-c", "core.quotepath=off", "diff-tree", "--no-commit-id", "--name-only", "-r", commit).splitlines())
+        found.update(process_rules.git_paths("diff-tree", "--no-commit-id", "--name-only", "-r", commit))
     return sorted(found)
 
 
@@ -369,7 +369,7 @@ def commits_after(sha: str, head: str, base: str, path: str) -> list[tuple[str, 
     """Non-merge commits after the reviewed SHA, not on the base, that change files other than `path`."""
     found: list[tuple[str, list[str]]] = []
     for commit in git("rev-list", "--no-merges", f"{sha}..{head}", "--not", base).split():
-        files = git("-c", "core.quotepath=off", "diff-tree", "--no-commit-id", "--name-only", "-r", commit).splitlines()
+        files = process_rules.git_paths("diff-tree", "--no-commit-id", "--name-only", "-r", commit)
         others = [f for f in files if f != path]
         if others:
             found.append((commit, others))
@@ -409,7 +409,7 @@ def fix_problem(where: str, finding: Finding, fix: str, reviewed: str, head: str
         return f"{where}: {finding.ident}: fixed in {fix}: commit does not come after the reviewed {reviewed}"
     if len(git("rev-list", "--parents", "-n", "1", fix).split()) > 2:
         return f"{where}: {finding.ident}: fixed in {fix}: a merge commit fixes nothing; name the commit that changes the finding"
-    files = git("-c", "core.quotepath=off", "diff-tree", "--no-commit-id", "--name-only", "-r", fix).splitlines()
+    files = process_rules.git_paths("diff-tree", "--no-commit-id", "--name-only", "-r", fix)
     if not [f for f in files if f != path]:
         return f"{where}: {finding.ident}: fixed in {fix}: the commit changes only {path}, not the finding"
     return None
@@ -606,6 +606,9 @@ def main(argv: list[str] | None = None) -> int:
             problems = check_lean(os.environ.get(BODY_VARIABLE), args.base, args.head)
     except subprocess.CalledProcessError as exc:
         print(f"{PREFIX} git {' '.join(exc.cmd[1:])} failed: {exc.stderr.strip()}", file=sys.stderr)
+        return 2
+    except process_rules.QuotedPath as exc:
+        print(f"{PREFIX} {exc}", file=sys.stderr)
         return 2
     if problems:
         for problem in problems:

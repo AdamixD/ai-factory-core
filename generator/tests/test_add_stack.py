@@ -130,6 +130,24 @@ class Adds(AddCase):
         self.assertEquivalent(grown, self.init_at("made", "ui", "be"))
         self.check(grown, unreleased=True)
 
+    def test_unreleased_from_a_dirty_core_records_dirty_and_warns(self) -> None:  # spec 352 US3, #203 E-4
+        git(self.root, "commit", "--quiet", "--allow-empty", "-m", "next")  # untagged
+        self.write("stacks/be/template/main.py", "app = 'uncommitted'\n")
+        grown = self.init_at("grown", "ui")  # the lock must name the same dirty core, or add refuses
+        code, out = self.add("be", grown, unreleased=True)
+        self.assertEqual(code, 0, out)
+        commit = git(self.root, "rev-parse", "HEAD") + "-dirty"
+        self.assertRegex(out, r"^warning: the core working tree \S+ is dirty .* records " + commit + "\n")
+        lock = json.loads((grown / product.CORE_LOCK).read_text(encoding="utf-8"))
+        self.assertEqual(lock["core"]["commit"], commit)
+
+    def test_a_release_add_refuses_a_dirty_core(self) -> None:  # spec 352 FR-006
+        grown = self.init_at("grown", "ui")
+        self.write("stacks/be/template/main.py", "app = 'uncommitted'\n")
+        code, out = self.add("be", grown)
+        self.assertEqual(code, stack.REFUSED, out)
+        self.assertIn("the core working tree is not clean", out)
+
     def test_profile_keeps_comments_and_other_keys(self) -> None:
         profile = self.product / ".factory/factory.yaml"
         text = profile.read_text(encoding="utf-8").replace("stacks: [ui]\n", "stacks: [ui]   # packages\n")

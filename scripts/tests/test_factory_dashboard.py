@@ -570,6 +570,33 @@ class FixtureTest(Base):
         self.assertTrue(result.stdout == committed, f"{FIXTURE.relative_to(REPO)} is not this scenario's document; run {FIXTURE_UPDATE}")
 
 
+class History(Base):
+    """Paths of the history as written (spec 352 US1, US2, #203 E-3)."""
+
+    def test_non_ascii_path_as_written(self) -> None:
+        self.git("config", "core.quotepath", "true")
+        self.write("docs/sources/Wymagania – ł.md", "x\n")
+        self.commit("docs: #5 sources")
+        with inside(self.root, os.environ["PATH"]):
+            commits = factory_dashboard.history("HEAD")
+        self.assertEqual((commits[0]["added"], commits[0]["paths"]), (["docs/sources/Wymagania – ł.md"],) * 2)
+
+    def test_quoted_path_fails_closed(self) -> None:
+        self.write('docs/a"b.md', "x\n")
+        self.commit("docs: #5 quoted")
+        with inside(self.root, os.environ["PATH"]), self.assertRaises(ValueError):
+            factory_dashboard.history("HEAD")
+
+    def test_the_command_reports_a_quoted_path_with_exit_2(self) -> None:  # spec 352 AC US2/1
+        self.seed()
+        self.write('docs/a"b.md', "x\n")
+        self.commit("docs: #5 quoted")
+        result = self.run_dashboard("--offline")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertRegex(result.stderr, r'^factory dashboard: git printed the quoted path "docs/a\\"b.md"')
+        self.assertNotIn("Traceback", result.stderr)
+
+
 class Errors(unittest.TestCase):
     def test_a_root_that_cannot_be_entered_exits_2(self) -> None:
         result = subprocess.run([sys.executable, str(SCRIPT), "--json", "--root", "/nonexistent/dashboard"],

@@ -73,7 +73,7 @@ git worktree add --quiet --detach "$work" "$base_sha"
 
 log "merging $head ${head_sha:0:7} into $base ${base_sha:0:7}"
 if ! git -C "$work" merge --quiet --no-ff --no-edit -m "Merge $head into $base" "$head_sha" >&2; then
-  conflicts="$(git -C "$work" diff --name-only --diff-filter=U | tr '\n' ' ')"
+  conflicts="$(git -C "$work" -c core.quotepath=off diff --name-only --diff-filter=U | tr '\n' ' ')"
   git -C "$work" merge --abort >/dev/null 2>&1 || true
   die 3 "merge conflict in: ${conflicts:-unknown files}; merge $base into $head by hand"
 fi

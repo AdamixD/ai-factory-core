@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import datetime
+import io
 import json
 import os
 import re
@@ -11,9 +13,11 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import yaml
-from factory.init import Request, init
+import factory_init
+from factory.init import Request, core_commit, dirty_warning, init
 
 from .helpers import RepoCase, policy
 
@@ -160,6 +164,62 @@ class CreatesProduct(InitCase):
     def test_existing_empty_directory_is_accepted(self) -> None:
         self.target.mkdir()
         self.assertEqual(self.run_init(), [])
+
+
+class CoreRevision(InitCase):
+    """The core revision a product records (spec 352 US3, FR-005; #203 E-4)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write(".gitignore", "local/\n")
+        self.core_git("init", "--quiet", "-b", "develop")
+        self.core_git("add", "-A")
+        self.core_git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "--quiet", "-m", "core")
+        self.sha = self.core_git("rev-parse", "HEAD").strip()
+
+    def core_git(self, *args: str) -> str:
+        return subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True, text=True).stdout
+
+    def records(self) -> list[str]:
+        self.assertEqual(self.run_init("ui"), [])
+        profile = re.search(r"^core-commit: (\S+)$", self.out(".factory/factory.yaml"), re.M).group(1)
+        return [profile, json.loads(self.out(".factory/factory.lock"))["core"]["commit"],
+                json.loads(self.out(".factory/manifest.json"))["core"]["commit"]]
+
+    def test_clean_core_records_the_sha(self) -> None:
+        self.assertEqual(self.records(), [self.sha] * 3)
+        self.assertIsNone(dirty_warning(self.root, core_commit(self.root)))
+
+    def test_modified_tracked_file_records_dirty(self) -> None:
+        self.write("stacks/ui/template/package.json", '{"uncommitted": true}\n')
+        self.assertEqual(self.records(), [self.sha + "-dirty"] * 3)
+        self.assertIn(f"{self.root} is dirty", dirty_warning(self.root, core_commit(self.root)))
+
+    def test_untracked_file_records_dirty(self) -> None:
+        self.write("stacks/ui/template/new.txt", "untracked\n")
+        self.assertEqual(self.records(), [self.sha + "-dirty"] * 3)
+
+    def test_ignored_file_alone_keeps_the_sha(self) -> None:
+        self.write("local/notes.txt", "ignored\n")
+        self.assertEqual(self.records(), [self.sha] * 3)
+
+    def run_cli(self) -> tuple[int, str]:
+        """`factory_init.py` in-process with this fixture as core; (exit code, stderr)."""
+        errors = io.StringIO()
+        with mock.patch.object(factory_init, "CORE", self.root), contextlib.redirect_stderr(errors), \
+                contextlib.redirect_stdout(io.StringIO()):
+            code = factory_init.main(["--product", "demo", "--stack", "ui", "--skip-speckit", str(self.target)])
+        return code, errors.getvalue()
+
+    def test_cli_prints_no_warning_for_a_clean_core(self) -> None:
+        self.assertEqual(self.run_cli(), (0, ""))
+
+    def test_cli_prints_one_warning_line_for_a_dirty_core(self) -> None:
+        self.write("stacks/ui/template/new.txt", "untracked\n")
+        code, errors = self.run_cli()
+        self.assertEqual(code, 0, errors)
+        self.assertEqual(errors.count("\n"), 1, errors)
+        self.assertRegex(errors, rf"^warning: the core working tree \S+ is dirty .* records {self.sha}-dirty\n$")
 
 
 class Refuses(InitCase):

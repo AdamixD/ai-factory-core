@@ -230,6 +230,9 @@ def main(argv: list[str] | None = None) -> int:
     except subprocess.CalledProcessError as exc:
         print(f"Review summary: git {' '.join(exc.cmd[1:])} failed: {exc.stderr.strip()}", file=sys.stderr)
         return 2
+    except process_rules.QuotedPath as exc:
+        print(f"Review summary: {exc}", file=sys.stderr)
+        return 2
     if not args.post:
         print(text, end="")
         return 0
