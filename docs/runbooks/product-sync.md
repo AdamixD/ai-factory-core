@@ -123,8 +123,8 @@ template files stay the product's, so in the same pull request:
 - Service-to-service authentication (core US-27, spec 304, ADR-0045, ADR-0049): sync takes over
   `api/app/core/upstream.py` and `api/tests/test_upstream.py` when each is the v0.2.x template
   file (or the develop template before US-27), and adds `api/app/core/oidc_client.py`, its test,
-  `api/tests/test_idp_manifest.py`, `api/tests/test_oidc_matrix.py`, the GR-AUTH-007 fixtures and
-  `.factory/schemas/idp.schema.json`. A product that changed its `upstream.py` resolves the
+  `api/tests/test_idp_manifest.py`, `api/tests/test_oidc_matrix.py`, the GR-AUTH-007 fixtures,
+  `.factory/schemas/idp.schema.json` and the runbook `docs/runbooks/idp-compatibility-matrix.md`. A product that changed its `upstream.py` resolves the
   conflict as above: its own code moves to `api/app/integrations/<upstream>/`. In the same pull
   request:
   - `api/pyproject.toml`: the dependency `"authlib==1.9.11"`; in the import-linter contract

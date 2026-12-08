@@ -2,7 +2,7 @@
 
 Managed by ai-factory-core (stack package `fastapi`): do not edit. Skipped unless `OIDC_MATRIX=1`.
 Before a product's release it runs against an Entra ID test tenant and PingFederate staging
-(ai-factory-core `docs/runbooks/idp-compatibility-matrix.md`); core CI runs it against Keycloak.
+(`docs/runbooks/idp-compatibility-matrix.md`, managed); ai-factory-core's own CI runs it against Keycloak.
 Each passing test confirms the profile values its docstring names.
 
 Environment: `OIDC_PROFILE`, `OIDC_ISSUER`, `OIDC_AUDIENCE` (this API), `OIDC_CLIENT_ID`,

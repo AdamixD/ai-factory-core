@@ -150,7 +150,9 @@ ai-factory-core/
 │   │   │                    app/core/{auth,oidc}.py, scripts/dev_token.py, its tests and rule tests,
 │   │   │                    the OIDC client app/core/oidc_client.py and the upstream factory
 │   │   │                    app/core/upstream.py with their tests, the IdP manifest test and the
-│   │   │                    opt-in matrix test tests/test_oidc_matrix.py (spec 304),
+│   │   │                    opt-in matrix test tests/test_oidc_matrix.py (spec 304), and
+│   │   │                    docs/runbooks/idp-compatibility-matrix.md (the product's runbook of
+│   │   │                    that matrix, at the product root),
 │   │   │                    scripts/check_licenses.py and tests/test_check_licenses.py (spec 330),
 │   │   │                    app/core/audit.py and tests/test_audit.py (the audit columns from
 │   │   │                    the caller, US-32, ADR-0068), the contract gates scripts/gates.py,

@@ -1,18 +1,22 @@
 # Runbook: compatibility matrix of the OIDC module (Entra ID, PingFederate)
 
-The OIDC module of the `fastapi` stack (`app/core/oidc.py`, `app/core/oidc_client.py`) describes each
-identity provider as a profile (ADR-0045). Values the module cannot check without a real tenant are
-listed in a profile's `unconfirmed`. This runbook runs the module's own flows against an Entra ID
-test tenant and PingFederate staging, so that differences between providers go into the profile
-and never into product code (ADR-0045 "Compatibility matrix"; core US-27, spec 304).
+Managed by ai-factory-core (stack package `fastapi`): do not edit; a change comes from core with
+product sync.
 
-- **When:** before a product's first release, before a release that changes the module or a
-  profile, and when the organisation changes its provider setup.
-- **Who:** a developer of the product with the organisation's identity team, which registers the
-  clients. Core CI runs the same test against Keycloak on every pull request (workflow
-  `oidc-interop.yml`); that proves the flows, not the providers' values.
-- **What it does not cover:** mTLS (RFC 8705) is not offered by the module yet (a roadmap item after
-  this matrix); sign-in with a browser (US-28).
+The OIDC module of this backend (`api/app/core/oidc.py`, `api/app/core/oidc_client.py`, both
+managed by ai-factory-core) describes each identity provider as a profile (ai-factory-core
+ADR-0045). Values the module cannot check without a real tenant are listed in a profile's
+`unconfirmed`. This runbook runs the module's own flows against an Entra ID test tenant and
+PingFederate staging, so that differences between providers go into the profile and never into
+this product's code (ai-factory-core ADR-0045 "Compatibility matrix" and US-27).
+
+- **When:** before this product's first release, before a release that takes a core release that
+  changes the module or a profile, and when the organisation changes its provider setup.
+- **Who:** a developer of this product with the organisation's identity team, which registers the
+  clients. ai-factory-core's own CI runs the same test against Keycloak on every core pull request
+  (a core-only job, not in this repository); that proves the flows, not the providers' values.
+- **What it does not cover:** mTLS (RFC 8705) is not offered by the module yet (ai-factory-core
+  US-33); sign-in with a browser (ai-factory-core US-28).
 
 ## 1. What the identity team registers
 
@@ -42,7 +46,7 @@ identity team gets the public part:
 
 ## 2. Run the flows
 
-In the product's `api/`, with the values of the tenant (never write them to a tracked file):
+In `api/`, with the values of the tenant (never write them to a tracked file):
 
 ```bash
 export OIDC_PROFILE=entra   # or ping
@@ -72,17 +76,23 @@ delegated and introspection flows are skipped.
 | `test_a_delegated_call_gets_a_token_for_the_upstream_naming_the_user` | `delegation` (on-behalf-of for `entra`, token exchange for `ping`) |
 | `test_introspection_answers_for_a_user_token` | `introspection` (skipped for `entra`, which has none) |
 
+The profiles live in ai-factory-core, so every result goes there as an issue in the core
+repository; this product never edits its managed `api/app/core/oidc.py`, and the change reaches it
+with the next product sync.
+
 - **All pass:** open a core issue (type Task) "Confirm the <entra|ping> profile from the matrix of
-  <date>" with the output; its pull request removes the confirmed names from the profile's
-  `unconfirmed` in `stacks/fastapi/managed/api/app/core/oidc.py`.
-- **A claim path or value differs:** a core Bug with the output; the fix changes the profile, never
-  product code (GR-AUTH-006).
+  <date>" with the output; its core pull request removes the confirmed names from the profile's
+  `unconfirmed`.
+- **A claim path or value differs:** a core issue (type Bug) with the output; the fix changes the
+  profile, never this product's code (GR-AUTH-006).
 - **PingFederate refuses token exchange** (`test_a_delegated_call_…` fails with
   `unsupported_grant_type` or `invalid_grant` while the processor policy exists): token exchange is
-  not available for this setup. Record it in the core issue and propose a new ADR that amends
-  ADR-0045's delegated call for PingFederate (the decision of the feature grilling of US-27,
-  2026-12-08); until it is accepted, no product uses `oidc-delegated` against PingFederate.
-- **The provider wants mTLS instead of `private_key_jwt`:** a core User Story for mTLS (RFC 8705).
+  not available for this setup. Record it in the core issue: core then proposes a new ADR that
+  amends core ADR-0045's delegated call for PingFederate (the maintainer's decision at US-27's feature
+  grilling, 2026-12-08); until it is accepted, this product does not use `oidc-delegated` against
+  PingFederate.
+- **The provider wants mTLS instead of `private_key_jwt`:** add the result to ai-factory-core US-33
+  (mTLS, RFC 8705).
 
 Results are recorded only in the core issue and the profile; tenant identifiers, client ids and
 tokens never go into a repository.

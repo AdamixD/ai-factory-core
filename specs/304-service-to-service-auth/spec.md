@@ -79,6 +79,10 @@ nothing of it by sync.
 - Q: Compatibility matrix? → A: a runbook `docs/runbooks/idp-compatibility-matrix.md` and a
   managed test `tests/test_oidc_matrix.py`, skipped unless `OIDC_MATRIX=1`, running the same
   flows against a real tenant before a product's release; its results fill the profile fields.
+- Q: Where does the matrix runbook live? → A: in each product, as a managed file of stack
+  `fastapi` (`docs/runbooks/idp-compatibility-matrix.md`), because product teams run it; core's
+  Keycloak job stays core-only (the maintainer through the coordinating session, 2026-12-08, after
+  the pull request opened).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -275,8 +279,8 @@ module or configure a client secret; the interoperability job passes against the
 - **FR-013**: Core CI MUST run an interoperability job in its own workflow file against a
   pinned Keycloak, checking `private_key_jwt` client credentials, token exchange and
   introspection with the stack's client module.
-- **FR-014**: A runbook MUST describe the compatibility matrix for an Entra ID test tenant and
-  PingFederate staging, and a managed opt-in test (`OIDC_MATRIX=1`) MUST run the module's flows
+- **FR-014**: A runbook managed into every product with stack `fastapi` MUST describe the
+  compatibility matrix for an Entra ID test tenant and PingFederate staging, and a managed opt-in test (`OIDC_MATRIX=1`) MUST run the module's flows
   against a configured real provider.
 - **FR-015**: The golden slice MUST call one `oidc-client-credentials` upstream through the
   factory, tested against a fake upstream and the in-process issuer.

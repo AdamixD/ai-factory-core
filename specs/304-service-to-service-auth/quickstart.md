@@ -37,4 +37,5 @@ Expected: every flow passes.
 
 ## Matrix against a real tenant
 
-`docs/runbooks/idp-compatibility-matrix.md`.
+`docs/runbooks/idp-compatibility-matrix.md` of the product (managed; core's source is
+`stacks/fastapi/managed/docs/runbooks/idp-compatibility-matrix.md`).

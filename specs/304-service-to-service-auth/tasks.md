@@ -54,7 +54,7 @@ Paths below are relative to the repository root; `M/` is `stacks/fastapi/managed
 - [x] T019 [P] [US5] [B] `skills/af-fastapi/SKILL.md`: OIDC modes, `on_behalf_of`, token mode, manifest, dev key (plan §8)
 - [x] T020 [US5] [C] Create `M/tests/test_oidc_matrix.py` (skipped unless `OIDC_MATRIX=1`) (plan §10)
 - [x] T021 [US5] [C] Create `stacks/fastapi/interop/keycloak.py` and `.github/workflows/oidc-interop.yml` (Keycloak of research R3); run it locally once (plan §10)
-- [x] T022 [US5] [C] Create `docs/runbooks/idp-compatibility-matrix.md` (plan §10)
+- [x] T022 [US5] [C] Create `stacks/fastapi/managed/docs/runbooks/idp-compatibility-matrix.md`, managed to the product's `docs/runbooks/` (plan §10)
 
 ## Phase 8: Golden slice and stack
 

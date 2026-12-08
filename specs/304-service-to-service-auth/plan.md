@@ -177,7 +177,9 @@ from the manifest (tests).
   `OIDC_MATRIX_UPSTREAM_AUDIENCE` (validated as a JWT of that audience), a delegated call with
   `OIDC_MATRIX_USER_TOKEN` (skipped without it), and introspection of the user token when the
   profile offers it; prints one result line per flow.
-- `docs/runbooks/idp-compatibility-matrix.md`: what the identity team registers per provider, the
+- `stacks/fastapi/managed/docs/runbooks/idp-compatibility-matrix.md` (managed, to the product's
+  `docs/runbooks/`; moved from core's `docs/runbooks/` at the maintainer's request on 2026-12-08,
+  since product teams run it): what the identity team registers per provider, the
   variables, how to get a user token, the command, which profile field each result confirms
   (`unconfirmed` shrinks), the PingFederate token-exchange step (amend ADR-0045 by a new ADR if
   missing) and where results are recorded.
@@ -232,7 +234,8 @@ stacks/fastapi/interop/keycloak.py (new, core only)
 stacks/common/managed/{upstreams.schema.json, idp.schema.json (new)}, stacks/common/stack.yaml
 policies/auth/POLICY.md, skills/af-fastapi/SKILL.md
 .github/workflows/oidc-interop.yml (new)
-docs/{tech.md, structure.md, runbooks/idp-compatibility-matrix.md (new)}
+docs/{tech.md, structure.md}
+stacks/fastapi/managed/docs/runbooks/idp-compatibility-matrix.md (new, to the product)
 ```
 
 **Structure Decision**: the module stays in the stack package (spec 303); core-only interop

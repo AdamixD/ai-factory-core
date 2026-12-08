@@ -6,7 +6,7 @@ change comes from core with product sync. The product's own rules are in `app/au
 A profile describes one identity provider; the service picks it from the environment
 (`OIDC_PROFILE`, `OIDC_ISSUER`, `OIDC_AUDIENCE`). This is the only module that names a
 provider's claims (GR-AUTH-006). Values marked unconfirmed wait for the compatibility matrix
-of a real tenant (`docs/runbooks/idp-compatibility-matrix.md` of ai-factory-core).
+of a real tenant (the product's `docs/runbooks/idp-compatibility-matrix.md`, managed).
 
 Tokens are validated locally (`OIDC_TOKEN_MODE=jwt`, the default) or, for a provider that issues
 reference tokens, by introspection (RFC 7662, `OIDC_TOKEN_MODE=introspection`) with the service's
