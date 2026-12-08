@@ -30,7 +30,17 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | stacks/fastapi/template/scripts/baseline_migration.py:62 | I, FR-004 | The new refusal of a user table without `subject_id` under a unique key is in neither FR-004 nor US3, nor in the script's docstring, `af-fastapi` or the stack's `tech.md`. | open |
-| R2-2 | P3 | data | stacks/fastapi/golden/docs/domain-model.md:16 | ADR-0038 | The user concept's Lifecycle cell still says only "created on the first write of the subject"; the seeded system user is not (also in the discount fixture). | open |
+| R2-1 | P1 | spec | stacks/fastapi/template/scripts/baseline_migration.py:62 | I, FR-004 | The new refusal of a user table without `subject_id` under a unique key is in neither FR-004 nor US3, nor in the script's docstring, `af-fastapi` or the stack's `tech.md`. | fixed in `8753a2d` |
+| R2-2 | P3 | data | stacks/fastapi/golden/docs/domain-model.md:16 | ADR-0038 | The user concept's Lifecycle cell still says only "created on the first write of the subject"; the seeded system user is not (also in the discount fixture). | fixed in `8753a2d` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-08 – `8753a2d`
+
+Axes: spec, standards, data
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
