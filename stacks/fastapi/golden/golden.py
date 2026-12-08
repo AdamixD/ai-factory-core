@@ -12,6 +12,8 @@ it names:
 | Mutation | Must fail |
 |---|---|
 | a response field missing from the canon | gate 1 (structure) |
+| a planned operation the application exposes (`x-planned`) | gate 1 (structure) |
+| an operation whose role differs from the canon's `oauth2` scope | gate 1 (structure) |
 | a required response field removed from a 1.0.0 canon | gate 2 (breaking) |
 | an operation answering a status the canon does not list | gate 3 (behaviour) |
 | `contracts/` changed without its feature's spec | the canon check (`check_contract.py`) |
@@ -121,6 +123,26 @@ def mutations(product: Path) -> list[Mutation]:
             ),
             [*gates, "structure"],
             "gate 1 (structure)",
+        ),
+        Mutation(
+            "a planned operation the application exposes",
+            lambda p: edit(
+                p / "contracts/openapi.yaml",
+                "summary: Get an item\n",
+                "summary: Get an item\n      x-planned: T-2\n",
+            ),
+            [*gates, "structure"],
+            "GET /v1/items/{itemId} is planned (T-2) but the application exposes it",
+        ),
+        Mutation(
+            "an operation whose role differs from the canon",
+            lambda p: edit(
+                p / "contracts/openapi.yaml",
+                "summary: Get an item\n      security:\n        - oauth2: [Item.Reader]",
+                "summary: Get an item\n      security:\n        - oauth2: [Item.Author]",
+            ),
+            [*gates, "structure"],
+            "gate 1 (structure): the application differs from the canon",
         ),
         Mutation(
             "a required response field removed from a 1.0.0 canon",

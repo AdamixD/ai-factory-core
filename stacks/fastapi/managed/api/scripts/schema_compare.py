@@ -1,5 +1,8 @@
 """Schema comparison (ADR-0039, ADR-0055): the migrations produce `docs/generated/schema.sql`.
 
+Managed by ai-factory-core (stack package `fastapi`, T-29): do not edit; a change comes from core
+with product sync.
+
 Builds two empty databases on the PostgreSQL of `compose.yaml`: one from `schema.sql`, one
 from `alembic upgrade head`. Compares tables, columns (type, nullability, default, identity), primary
 keys, foreign keys (with their delete rule), unique and check constraints and indexes
@@ -8,6 +11,9 @@ through `sqlalchemy.inspect`, and prints every difference with its table and col
 - No `schema.sql`, no model table and no migration: nothing is stored yet; skipped with a
   warning. With `No stored entities: <reason>` in `docs/data-model.md` it passes.
 - Model tables or migrations without `schema.sql`: fails (derive the model first).
+- `schema.sql` without any migration or model table: the model runs ahead of the code (core T-29,
+  the P3 pull request of `af-derive-model`); passes with a notice before stage P5 and fails at P5.
+  The first P4 story writes the baseline migration and a model for every table.
 
 Usage: uv run python -m scripts.schema_compare   (exit 0 = equal or skipped, 1 = different)
 """
@@ -31,6 +37,7 @@ from sqlalchemy import Engine, create_engine, inspect, text
 import app
 from app.core.db import Base, database_url
 from app.core.settings import get_settings
+from scripts.gates import FINAL_STAGE, current_stage
 
 API = Path(__file__).resolve().parents[1]
 ROOT = API.parent
@@ -152,6 +159,19 @@ def main() -> int:
             print(
                 "::warning title=Schema comparison skipped::no schema.sql, no model table and no migration yet"
             )
+        return 0
+    if not tables and not versions:
+        if current_stage() == FINAL_STAGE:
+            print(
+                f"error: stage {FINAL_STAGE}: docs/generated/schema.sql exists but there is no migration and "
+                "no model table; write the baseline migration (scripts/baseline_migration.py) and the models",
+                file=sys.stderr,
+            )
+            return 1
+        print(
+            "::notice title=Schema comparison::the data model runs ahead of the code: no migration and no "
+            "model table yet (the first P4 story writes the baseline migration and the models)"
+        )
         return 0
     admin = create_engine(database_url(get_settings(), "postgres"), isolation_level="AUTOCOMMIT")
     try:

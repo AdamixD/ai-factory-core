@@ -13,13 +13,30 @@ The backend is hand-written FastAPI measured against the design-first canon
 generated `docs/generated/schema.sql` (core ADR-0038, core ADR-0039, core ADR-0055). Checks, not prose,
 hold the rules: ruff runs with `--ignore-noqa` (no comment switches a rule off), mypy strict,
 import-linter layers, `tests/rules/` (one test per `MUST` rule, named with its ID), the database
-checks and three contract gates. Read `docs/tech.md` and `docs/structure.md`, section "Stack
-fastapi", before the first change.
+checks and three contract gates. The gates (`scripts/gates.py`, `scripts/schema_compare.py`,
+`tests/contract/`) come from core: managed, never edit them. Read `docs/tech.md` and
+`docs/structure.md`, section "Stack fastapi", before the first change.
+
+## From the contract to the backend (P3 → P4)
+
+The canon and the data model land at P3, before any backend code (`af-derive-model`); the backend
+follows over the P4 stories, each pull request green (core T-29):
+- At P3 every operation of the canon carries `x-planned: <item>`, the P4 roadmap item that builds
+  it: gates 1 and 3 leave it out, and the schema comparison passes with a notice while there is no
+  migration and no model table.
+- The first P4 story that touches the database writes the baseline migration and a model for every
+  table of `schema.sql` (the database checks compare all of them), then its own operations.
+- Each story removes the `x-planned` marker of every operation it builds, in the same pull request:
+  gate 1 fails on a planned operation the application exposes. A change of the canon's text goes
+  through the feature's spec as always (CI `Contract`).
+- At P5 no marker remains: the gates and the schema comparison fail on one (`af-roadmap` checks it
+  at the P4 → P5 gate).
 
 ## Build a domain slice
 
 1. **Start from the canon.** Find the operations in `contracts/openapi.yaml`: method, path,
-   `operationId`, request and response schemas, error statuses. A missing or wrong operation is
+   `operationId`, request and response schemas, error statuses, the role (`security`), and the
+   `x-planned` item of the ones this story builds. A missing or wrong operation is
    a change of the canon through its feature's spec (`af-derive-model`), never an edit to make
    the code pass. Done when you can list every status each operation returns.
 2. **Models and migration.** Tables come from `docs/data-model.md` (the data model convention,
@@ -168,6 +185,24 @@ schema; required ones have no default and no `...`. A closed set of values that 
 `Literal["kg", "l", "pcs"] | None` – no `json_schema_extra`; gate 1 reads `null` as one of the
 values, as the canon's `enum` lists it.
 
+**A union the canon names** (`oneOf` with a `discriminator`) is a `RootModel` named like the
+canon's schema – the one place for a `RootModel`. With one member today, Python has no union to
+write, so the class forces the canon's form and keeps the member's component:
+
+```python
+# Incorrect – exports Report as SalesReport's fields, not the canon's oneOf
+Report = SalesReport
+# Correct – two or more members
+class Report(RootModel[Annotated[SalesReport | AuditReport, Field(discriminator="report_type")]]): ...
+# Correct – one member until the second arrives (an additive change then)
+class Report(RootModel[SalesReport]):
+    @classmethod
+    def __get_pydantic_json_schema__(cls, schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
+        member = {"$ref": handler(schema)["$ref"]}
+        mapping = {"sales": member["$ref"]}
+        return {"oneOf": [member], "discriminator": {"propertyName": "reportType", "mapping": mapping}}
+```
+
 **Errors are problems with stable codes** (GR-ERR-001..004):
 
 ```python
@@ -207,16 +242,18 @@ add an inbound Basic or API-key scheme (GR-AUTH-003). Map an upstream's answers 
 statuses the canon lists for the operation (its 404 to the canon's 404); never invent one such as
 502 – a failure the canon does not name stays a 500 until the canon names it (core ADR-0063,
 proposed; core US-24, issue #246).
-Gate 3 needs a fake of the upstream: override the integration's dependency in
-`tests/contract/conftest.py`, never set real URLs or secrets there.
+Gate 3 needs a fake of the upstream: override the integration's dependency in the product's
+`tests/contract/overrides.py` (`def apply(app: FastAPI) -> None`, called by the managed
+`tests/contract/conftest.py`), never set real URLs or secrets there.
 
 **Authentication and roles** (GR-AUTH-004, GR-AUTH-005, GR-AUTH-006; core ADR-0045). `app/core/auth.py`
 and `app/core/oidc.py` come from core (managed: never edit them). Every `/v1` operation needs a
 role named `<Object>.<Role>` with a noun for the role: `Report.Reader`, `Report.Writer`,
 `Item.Author` – read from the token's roles claim for users and applications (client
-credentials) alike; scopes never grant a role, and a client-credentials scheme in the canon lists
-role names as its scopes. Read the caller through `Principal`, never a provider claim such as
-`oid` or an identity-provider SDK.
+credentials) alike; scopes never grant a role. The canon's `oauth2` scheme lists the roles as its
+scopes and each operation names its role (`security: [{oauth2: [Report.Writer]}]`); `require_role`
+exports the same, so gate 1 checks every operation's role. Read the caller through `Principal`,
+never a provider claim such as `oid` or an identity-provider SDK.
 
 ```python
 # Incorrect
@@ -269,7 +306,10 @@ INVARIANTS: dict[str, Check] = {
 
 | Check | What it means | Fix |
 |---|---|---|
-| gate 1 (structure) | the exported schema differs from the canon | the schema class, field, status or `problem_responses` – not the canon |
+| gate 1 (structure) | the exported schema differs from the canon | the schema class, field, status, role or `problem_responses` – not the canon |
+| gate 1: "is planned … but the application exposes it" | the story built a planned operation | remove its `x-planned` marker in the same pull request (a change of `contracts/` named in the spec) |
+| gate 1: "role … not a scope", "scope … no operation requires it" (GR-AUTH-004) | `require_role` and the canon's `oauth2` scopes disagree | the role in the code; a new role is a canon change through its feature's spec |
+| "stage P5: … is still planned", schema comparison at P5 | an operation or the migrations never arrived | build it, or remove it from the canon through a spec |
 | gate 2 (breaking) | the canon breaks its 1.0.0+ version | an additive change, or a new major served beside the old one (a decision) |
 | gate 3 (behaviour) | Schemathesis found a response the canon does not allow | the code path that returned it |
 | canon check (CI `Contract`) | `contracts/` changed and no spec of the pull request names it | name it in the spec, or revert the canon change |

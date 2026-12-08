@@ -1,4 +1,5 @@
-"""The package's scripts refuse what they must (spec 195: AC US2/6, US2/7, US3/6)."""
+"""The package's scripts refuse what they must (spec 195: AC US2/6, US2/7); the gates and the
+schema comparison are tested in the managed tests/test_gates.py."""
 
 from __future__ import annotations
 
@@ -12,7 +13,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import Engine, text
 
-from scripts import baseline_migration, db_checks, gates, schema_compare
+from scripts import baseline_migration, db_checks
 from tests.rules.lint import API
 
 SCHEMA = "CREATE TABLE thing (\n    id uuid NOT NULL\n);\nCREATE TYPE kind AS ENUM ('a');\n"
@@ -107,25 +108,6 @@ def test_a_user_table_without_a_unique_subject_id_refuses_the_baseline(tmp_path:
         baseline(tmp_path, USERS.replace("    CONSTRAINT ak1_app_user UNIQUE (subject_id)\n", ""))
 
 
-def test_the_schema_comparison_tells_identity_kinds_apart() -> None:
-    assert schema_compare.identity({"always": True, "start": 1}) == "always"
-    assert schema_compare.identity({"always": False, "start": 1}) == "by default"
-    assert schema_compare.identity(None) is None
-    rest: dict[str, object] = {
-        part: () for part in ("primary key", "foreign keys", "unique", "checks", "indexes")
-    }
-    always: dict[str, dict[str, object]] = {
-        "t": {"columns": {"t_key": ("BIGINT", False, "None", "always")}, **rest}
-    }
-    by_default: dict[str, dict[str, object]] = {
-        "t": {"columns": {"t_key": ("BIGINT", False, "None", "by default")}, **rest}
-    }
-    assert schema_compare.differences(always, by_default) == [
-        "table t, column t_key: schema.sql has ('BIGINT', False, 'None', 'always'), "
-        "the migrations have ('BIGINT', False, 'None', 'by default')"
-    ]
-
-
 @pytest.mark.db
 def test_the_seeded_system_user_references_itself_and_the_next_key_is_2(
     tmp_path: Path, db_engine: Engine
@@ -152,36 +134,6 @@ def test_the_seeded_system_user_references_itself_and_the_next_key_is_2(
         ).all()
         connection.execute(text(f'DROP SCHEMA "{scratch}" CASCADE'))
     assert [tuple(row) for row in rows] == [(1, "system", 1, 1), (2, "subject-a", 1, 1)]
-
-
-@pytest.fixture
-def no_canon(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    roadmap = tmp_path / "roadmap.md"
-    monkeypatch.setattr(gates, "CANON", tmp_path / "openapi.yaml")
-    monkeypatch.setattr(gates, "ROADMAP", roadmap)
-    return roadmap
-
-
-def test_the_gates_skip_only_while_nothing_is_exposed(
-    no_canon: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(gates, "exported", lambda: {"paths": {}})
-    assert gates.precondition() == "skip"
-
-
-def test_a_path_without_a_canon_fails(no_canon: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(gates, "exported", lambda: {"paths": {"/v1/things": {}}})
-    assert "1 path(s) but contracts/openapi.yaml does not exist" in str(gates.precondition())
-
-
-def test_from_stage_p4_a_missing_canon_fails(no_canon: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(gates, "exported", lambda: {"paths": {}})
-    no_canon.write_text(
-        "# Roadmap\n\n## Stage\n- Current: P4\n- Stages: P0a, P0b, P3, P4, P5\n", encoding="utf-8"
-    )
-    assert "stage P4: a product that provides api needs contracts/openapi.yaml" in str(gates.precondition())
-    no_canon.write_text("# Roadmap\n\n## Stage\n- Current: P3\n", encoding="utf-8")
-    assert gates.precondition() == "skip"
 
 
 def test_without_postgresql_database_tests_fail_with_the_hint(monkeypatch: pytest.MonkeyPatch) -> None:
