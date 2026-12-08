@@ -151,7 +151,9 @@ find the system user with key 1 referencing itself; the next inserted user gets 
 2. **Given** a user table with another `NOT NULL` column without a default, **When** the baseline is
    requested, **Then** it is refused naming the column and the rule (nullable or a default).
 3. **Given** a model without audit columns, **When** the baseline is written, **Then** it holds no seed.
-4. **Given** the baseline of the golden model, **When** Squawk lints it, **Then** it reports nothing
+4. **Given** a user table without `subject_id` under a unique key of its own, **When** the baseline
+   is requested, **Then** it is refused naming `subject_id` and the unique key.
+5. **Given** the baseline of the golden model, **When** Squawk lints it, **Then** it reports nothing
    (the inversion-entry indexes and foreign keys are on tables created in the same migration).
 
 ---
@@ -214,7 +216,9 @@ model passes `data_model_ddl.py --check` and `data_model_package.py --check` on 
 - **FR-004 (system user seed)**: `scripts/baseline_migration.py` MUST append the system user's row
   (key 1 by `OVERRIDING SYSTEM VALUE`, subject `system`, its audit user columns 1) to the baseline of a
   model with audit columns, advance the identity past it, and refuse (writing nothing) a user table
-  that has another `NOT NULL` column without a default, naming the column.
+  that has another `NOT NULL` column without a default, naming the column, or that lacks
+  `subject_id` under a unique key of its own (AK1: the system user and the helper find a user by
+  its subject).
 - **FR-005 (schema comparison)**: `scripts/schema_compare.py` MUST also compare identity columns
   (presence and `ALWAYS` / `BY DEFAULT`); `scripts/db_checks.py` MUST pass Squawk on a baseline of the
   convention.

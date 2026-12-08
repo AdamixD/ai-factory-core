@@ -13,7 +13,7 @@ erDiagram
 
 | Concept | Definition | System of record | Stored by this product | Lifecycle |
 |---|---|---|---|---|
-| user | A person or application that calls the golden API with a bearer token, or the system user that the baseline migration seeds. Created by the API on the first write of the subject, by the system user, and never deleted. | identity provider | yes | created on the first write of the subject |
+| user | A person or application that calls the golden API with a bearer token, or the system user that the baseline migration seeds. Created by the API on the first write of the subject, by the system user, and never deleted. | identity provider | yes | the system user seeded by the baseline migration; every other user created on the first write of its subject |
 | category | A group of items, kept by the golden slice while items belong to it. | golden | yes | – |
 | item | A thing stored by the golden slice, with its share in percent; a draft until it has a note. | golden | yes | draft until it has a note |
 

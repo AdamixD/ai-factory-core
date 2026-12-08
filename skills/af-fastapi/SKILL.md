@@ -134,8 +134,9 @@ it). A service takes `AuditedSession`; on flush the session sets `<prefix>_creat
 `<prefix>_update_by_<user>_key` on a new row and the update user and `<prefix>_update_ts` on a changed
 one, from the caller's row of the user table (`app_user`, created on the caller's first write by the
 system user). A job writes through `system_session(session)`. The baseline migration seeds the system
-user (key 1, subject `system`); a token with that subject is refused (403), and every column of the
-user table but its key, `subject_id` and the audit columns is nullable or has a default. A product
+user (key 1, subject `system`); a token with that subject is refused (403). The user table has
+`subject_id` under a unique key of its own (AK1), and every other column but its key and the audit
+columns is nullable or has a default; the baseline migration refuses it otherwise. A product
 whose `data-model.audit-prefix` or `user-table` differs sets `AUDIT_PREFIX` and `USER_TABLE` in
 `app/core/db.py`. A product whose baseline ran before the convention never edits it: a later
 migration adds the user table and the audit columns by expand/contract (core ADR-0039) and seeds

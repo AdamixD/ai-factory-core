@@ -8,9 +8,9 @@ When the user table of the data model (`data-model.user-table`, `app_user` by de
 `docs/generated/data-model/model.json`) has audit user columns, the baseline also seeds the system
 user after the schema: key 1 (`OVERRIDING SYSTEM VALUE`), `subject_id` `system`, its audit user
 columns referencing itself, and the identity moved past it (core US-32, ADR-0068). `app.core.audit`
-creates every other user row from the caller's subject alone, so a `NOT NULL` column of the user
-table without a default (other than its key, `subject_id` and the audit columns) refuses the
-baseline.
+creates every other user row from the caller's subject alone and finds it by that subject, so a
+user table without `subject_id` under a unique key of its own (AK1), or with a `NOT NULL` column
+without a default other than its key, `subject_id` and the audit columns, refuses the baseline.
 
 Usage: uv run python -m scripts.baseline_migration   (exit 0 = written, 1 = refused)
 """
