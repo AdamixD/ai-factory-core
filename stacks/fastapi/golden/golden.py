@@ -30,6 +30,9 @@ it names:
 | `basic` on an upstream with `in-idp: true` | the list check (GR-AUTH-002) |
 | a `/v1` operation without a role | the rule tests (GR-AUTH-004) |
 | a provider claim name (`oid`) in application code | the rule tests (GR-AUTH-006) |
+| application code reading the caller's token (`inbound_token`) | the rule tests (GR-AUTH-007) |
+| a client secret in an OIDC upstream's entry | the list check (GR-AUTH-008) |
+| a required role missing from `contracts/idp.yaml` | the manifest test (core US-27) |
 | a wrong vector case (`12.3456` marked valid) | the vector runner (pytest, FR-29) |
 
 PostgreSQL runs from the product's managed `api/compose.yaml` (DB_PORT and
@@ -313,6 +316,38 @@ def mutations(product: Path) -> list[Mutation]:
             ),
             ["uv", "run", "pytest", "-q", "-p", "no:cacheprovider", "tests/rules/test_oidc_rules.py"],
             "GR-AUTH-006",
+        ),
+        Mutation(
+            "application code reading the caller's token",
+            lambda p: edit(
+                api / "app/items/service.py",
+                "        return repository.list_all(self.session)\n",
+                "        return repository.list_all(self.session)\n\n\n"
+                "def relay(principal: Principal) -> str | None:\n    return principal.inbound_token\n",
+            ),
+            ["uv", "run", "pytest", "-q", "-p", "no:cacheprovider", "tests/rules/test_oidc_rules.py"],
+            "GR-AUTH-007",
+        ),
+        Mutation(
+            "a client secret in an OIDC upstream's entry",
+            lambda p: edit(
+                p / "contracts/upstreams.yaml",
+                "    audience: api://ledger\n",
+                "    audience: api://ledger\n    secrets: {client-secret: LEDGER_CLIENT_SECRET}\n",
+            ),
+            ["python3", "scripts/ci/check_upstreams.py"],
+            "contracts/upstreams.yaml",
+            cwd=".",
+        ),
+        Mutation(
+            "a required role missing from the IdP manifest",
+            lambda p: edit(
+                p / "contracts/idp.yaml",
+                "  - name: Item.Author\n    description: Creates items.\n    members: [users]\n",
+                "",
+            ),
+            ["uv", "run", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_idp_manifest.py"],
+            "role Item.Author is required by the API but not declared",
         ),
         Mutation(
             "a wrong vector case",

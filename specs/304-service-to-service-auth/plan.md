@@ -63,7 +63,9 @@ Post-design re-check: unchanged.
   "audience"` (research R5) and `introspection: bool`: `entra` (on-behalf-of, scope-default,
   False), `ping` (token-exchange, audience, True), `local-entra` (as `entra`), `local-ping` (as
   `ping`); `unconfirmed` of `entra` and `ping` add `delegation`, `request`, `introspection`,
-  `assertion-audience`.
+  `assertion-audience`, `key-header`. `key_header` names the client key in the assertion: `kid`, or
+  `x5t#S256` for `entra` / `local-entra` (Entra ID identifies a certificate credential by its
+  SHA-256 thumbprint; found while writing the matrix runbook).
 - `Principal` gains `inbound_token: str | None` with `repr=False, compare=False, hash=False`; the
   validators set it; only `app.core.oidc_client` reads it (GR-AUTH-007).
 - `OidcSettings` gains `token_mode: "jwt" | "introspection" = "jwt"`, `client_id: str = ""`,
@@ -124,11 +126,14 @@ issues an opaque token; `/introspect` (client authenticated) answers `active` an
 
 ### 6. Local issuer and smoke
 
-`stacks/fastapi/template/idp/local.json`: the `service` client stays; its claims gain the roles a
-called service checks. `stacks/fastapi/managed/api/tests/test_oidc_smoke.py` gains one
-client-credentials and one delegated call to a fake upstream (`MockTransport`) with a token
-source on the real local issuer and an ephemeral key (R2: wire format only); `scripts/dev_token.py`
-gains `--new-client-key` (R7). The smoke list in `stack.yaml` is unchanged.
+`stacks/fastapi/template/idp/local.json` is unchanged: the service's own client is `local-api`
+(`.env.example`), which is not a persona, because the local issuer replaces every claim of a token
+whose client matches a persona's mapping, the user of a delegated token included.
+`stacks/fastapi/managed/api/tests/test_oidc_smoke.py` gains one client-credentials and one
+delegated call to a fake upstream (`MockTransport`) with a token source on the real local issuer
+and an ephemeral key (R2: wire format and the user of the delegated token; the local issuer puts
+no audience in a service's token); `scripts/dev_token.py` gains `--new-client-key` (R7). The smoke
+list in `stack.yaml` is unchanged.
 
 ### 7. IdP manifest
 
@@ -236,10 +241,13 @@ tooling sits next to `golden/` in `stacks/fastapi/interop/`.
 
 | Part | Files | After |
 |---|---|---|
-| A – client core (this session) | §1, §2, §3, §4, §5, §6, §11 template and `stack.yaml` | – |
-| B – manifest and rules (sub-session) | §7 schema and test, `stacks/common/stack.yaml` line, §8 policy, rules test and fixtures, `af-fastapi` | the names fixed in this plan (`Principal.inbound_token`, `OidcSettings` fields) |
-| C – matrix and interop (this session) | §10, the runbook, docs | A |
-| D – golden (this session) | §9 | A, B |
+| A – client core | §1, §2, §3, §4, §5, §6, §11 template and `stack.yaml` | – |
+| B – manifest and rules | §7 schema and test, `stacks/common/stack.yaml` line, §8 policy, rules test and fixtures, `af-fastapi` | the names fixed in this plan (`Principal.inbound_token`, `OidcSettings` fields) |
+| C – matrix and interop | §10, the runbook, docs | A |
+| D – golden | §9 | A, B |
+
+All four parts ran in this session in the order A, B, C, D: a session started by another session
+cannot start sub-sessions of its own.
 
 ## Complexity Tracking
 

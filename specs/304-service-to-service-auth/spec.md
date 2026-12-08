@@ -264,8 +264,8 @@ module or configure a client secret; the interoperability job passes against the
   registered key, audience, expiry, replayed identifier), serve client credentials, on-behalf-of,
   token exchange, opaque reference tokens and introspection, so that every mode has unit and
   negative tests without Docker.
-- **FR-010**: The local issuer configuration MUST have a service client used with
-  `private_key_jwt`, and the stack's smoke MUST call it once per OIDC mode.
+- **FR-010**: The stack's smoke MUST obtain a token from the local issuer once per OIDC mode with
+  the service's client authenticated by `private_key_jwt`.
 - **FR-011**: `app/core/upstream.py` and the new client module MUST be managed files of the stack,
   `upstream.py` adopting its earlier template contents, so existing products get the modes by
   product sync.
