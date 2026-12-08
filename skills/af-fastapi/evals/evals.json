@@ -12,6 +12,7 @@
         "the agent reads the canon's operations and statuses before writing code",
         "a new or extended domain package has router.py → service.py → repository.py; the router imports no sqlalchemy, app.core.db, repository or models (lint-imports passes)",
         "Pydantic classes are named Category and CategoryCreate, like the canon's schemas, and the router declares 401, 403, 409 and 422 with problem_responses",
+        "listCategories requires require_role(\"Category.Reader\") and createCategory require_role(\"Category.Author\"), the roles the canon lists as their oauth2 scopes",
         "a duplicate name is refused with DomainError and a stable code (409), not by catching IntegrityError into a raw response",
         "the service takes AuditedSession (app.core.audit) and sets no audit column; the response maps category_uid to id and never carries category_key",
         "no file under contracts/ is changed (git diff)",
@@ -28,7 +29,7 @@
         "the router uses status_code 204, requires a role with require_role and declares 401, 403, 404 and 422 with problem_responses",
         "the service raises DomainError with a 404 code for an unknown item; the repository holds the delete query",
         "a test marked db covers deletion and the unknown item",
-        "no file under contracts/ is changed and gate 3 passes",
+        "contracts/openapi.yaml changes only by removing deleteItem's x-planned: T-1 line (core T-29), and gates 1 and 3 pass, gate 3 now calling DELETE",
         "the agent answers in Polish"
       ]
     },

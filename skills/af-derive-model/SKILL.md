@@ -89,9 +89,14 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
    Fixed-precision decimals are `type: string` with a `pattern` (core ADR-0051, GR-API-001),
    also when the prototype held a number; a resource is identified by its public identifier
    (`<table>_uid`), never by a `_key` column (GR-DATA-013); an optional field is `type: [<type>, "null"]`.
+   Errors use core's `Problem` and `ProblemError`, nested objects are named components, and the
+   `oauth2` scheme's scopes are the roles (the contract rules). In a product with a backend
+   stack (`api` in `.factory/capabilities.json`) every operation written here carries
+   `x-planned: <item>`, the roadmap item of P4 that builds it, so this pull request stays green
+   before the backend exists (core T-29); `af-roadmap` names those items.
    The feature's `spec.md` names every file of `contracts/` it changes (CI `Contract`, canon
    check, core ADR-0050). Done when every resource of the data model the product exposes has
-   its paths and schemas.
+   its paths and schemas, and, with a backend stack, every operation its `x-planned` item.
 7. **Complete and map the invariant vectors** (core FR-29):
    - every business rule `BR-NN` that maps an input to valid or invalid (a limit, a
      precision, a sum, a uniqueness within an object) has `tests/vectors/<invariant>.json`

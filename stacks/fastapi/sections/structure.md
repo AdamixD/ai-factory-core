@@ -14,19 +14,21 @@ api/
 │   │                        db (engine, session, Base, AUDIT_PREFIX, USER_TABLE), auth and oidc (managed:
 │   │                        tokens, roles), audit (managed: the audit columns from the caller), upstream
 │   │                        (client factory), adapters (fail-fast source records), migrations,
-│   │                        decimals (DecimalString, Percent3), invariants (pydantic_check)
+│   │                        decimals (DecimalString, Percent3), jsontypes (managed: request field
+│   │                        types Moment, Uuid, JsonInt, JsonBool), invariants (pydantic_check)
 │   ├── integrations/<name>/ the client of one upstream of contracts/upstreams.yaml
 │   └── <domain>/            router.py → service.py → repository.py, schemas.py (Pydantic,
 │                            named like the canon's schemas), models.py (SQLAlchemy)
 ├── idp/local.json           personas of the local OIDC issuer (service idp of compose.yaml)
 ├── licence-exceptions.toml  hand-reviewed licence exceptions (the product's; read by scripts/check_licenses)
-├── scripts/                 check_licenses (managed), baseline_migration (and the system user's seed),
-│                            schema_compare, db_checks,
-│                            dev_token (a persona's token from the local issuer)
+├── scripts/                 check_licenses, gates and schema_compare (managed: the contract gates and
+│                            the schema comparison), baseline_migration (and the system user's seed),
+│                            db_checks, dev_token (a persona's token from the local issuer)
 └── tests/
     ├── conftest.py          app, client, database (a throwaway database migrated to head)
     ├── vectors.py           the runner of the invariant vectors (test_vector_runner.py proves it)
     ├── test_invariants.py   the product's vectors against app/invariants.py, one test per case
+    ├── contract/            gate 3 (managed); overrides.py: the product's fakes of upstreams
     └── rules/               one test per MUST rule, named with its ID, with fixtures
 ```
 
@@ -37,8 +39,9 @@ api/
   A schema names its fields after the columns with the canon's camelCase names as aliases, and a
   response is built from the row: `id` from `<table>_uid`, a reference `<parent>Id` from the
   parent's `_uid`, never a surrogate key (ai-factory-core ADR-0068).
-- **The canon first.** Operations, schemas and statuses come from `contracts/openapi.yaml`;
-  Pydantic class names equal the canon's schema names. When a gate says the code differs,
+- **The canon first.** Operations, schemas, statuses and roles come from `contracts/openapi.yaml`;
+  Pydantic class names equal the canon's schema names. An operation marked `x-planned: <item>`
+  is built by that roadmap item, whose pull request removes the marker (ai-factory-core T-29). When a gate says the code differs,
   fix the code, not the canon; the canon changes only with its feature's spec
   (ai-factory-core ADR-0050).
 - **Fixed-precision decimals** are strings with a pattern in the canon and a named `Decimal`

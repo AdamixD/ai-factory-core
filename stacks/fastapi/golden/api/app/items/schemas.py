@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.decimals import Percent3
+from app.core.jsontypes import Uuid
 
 if TYPE_CHECKING:
     from app.items import models
@@ -24,7 +25,7 @@ if TYPE_CHECKING:
 class ItemCreate(BaseModel):
     model_config = ConfigDict(extra="forbid", serialize_by_alias=True)
 
-    category_id: uuid.UUID = Field(alias="categoryId")
+    category_id: Uuid = Field(alias="categoryId")  # request fields refuse lax JSON (core T-29)
     item_name: str = Field(alias="itemName", min_length=1, max_length=100)
     note_desc: str | None = Field(default=None, alias="noteDesc", min_length=1, max_length=500)
     share_pct: Percent3 = Field(alias="sharePct")

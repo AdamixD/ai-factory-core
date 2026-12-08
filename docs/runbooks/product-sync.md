@@ -105,6 +105,21 @@ template files stay the product's, so in the same pull request:
   `require_role("<Object>.<Role>")` on every `/v1` operation (GR-AUTH-004; the rule tests fail
   until each has one); gate 3's `tests/contract/conftest.py` gives the test token every
   declared role (core's template).
+- The contract gates (core T-29, spec 328): sync takes over `api/scripts/gates.py`,
+  `api/scripts/schema_compare.py`, `api/tests/contract/conftest.py` and
+  `api/tests/contract/test_canon.py` when each is the v0.2.x template file, and adds
+  `api/tests/test_gates.py`. A product that edited one resolves the conflict as above: fakes of
+  upstreams for gate 3 move from `conftest.py` to the product's own
+  `api/tests/contract/overrides.py` (`def apply(app: FastAPI) -> None`); the
+  `api/contract-allowlist.yaml` stays the product's. In `api/tests/test_scripts.py` delete the
+  gate and identity tests and the `gates, schema_compare` imports: their copies are in the
+  managed test file.
+- The security scheme (core T-29, GR-AUTH-004): `auth.py` now exports the `oauth2` scheme with
+  each operation's role as its scope instead of `bearer`. In the same pull request the canon
+  declares `components.securitySchemes.oauth2` (a `clientCredentials` flow with the identity
+  provider's `tokenUrl`, the roles as `scopes`) and `security: [{oauth2: [<role>]}]` on every
+  operation (`af-derive-model`'s contract rules), and the allowlist entries for
+  `securitySchemes` and `security` go.
 
 Local customisation lives in `.factory/local/` and outside the `AGENTS.md` block; sync
 never touches either. Spec Kit files edited by hand are replaced, not reported; template
