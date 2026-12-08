@@ -123,7 +123,7 @@ core_sync_source() {
     --jq '.check_runs[] | select(.name == "Core sync") | "\(.id)\t\(.app.slug // "none")\t\(.check_suite.id // "none")"')" \
     || { echo "refused cannot read the Core sync check runs of ${sha:0:7}"; return; }
   if [ -z "$runs" ]; then
-    echo "refused no Core sync check run on ${sha:0:7}, but $base has $CORE_SYNC_WORKFLOW"
+    echo "refused no Core sync check run on ${sha:0:7}, but $base has $CORE_SYNC_WORKFLOW$(event_policy_note)"
     return
   fi
   while IFS=$'\t' read -r id app suite; do
@@ -144,6 +144,37 @@ core_sync_source() {
     echo "refused Core sync must come only from a pull_request_target run of $CORE_SYNC_WORKFLOW (ADR-0064): $bad"
   else
     echo ok
+  fi
+}
+
+# Why `Core sync` may not have started (#307, spec 327): GitHub blocks `pull_request_target` on a
+# public repository that has no Actions event policy, and any active event rule that omits it blocks
+# it too. Prints "" when the policies allow the event, else a note naming the policy to create and
+# the runbook; a read that fails says so. Only the message changes: the refusal stays (ADR-0064).
+POLICY_RUNBOOK="docs/runbooks/product-sync.md section 4 (Core sync on a public repository)"
+POLICY_API_VERSION="2026-03-10"
+event_policy_note() {
+  local ids id visibility rules allowed="" blocked=""
+  if ! ids="$(gh api -H "X-GitHub-Api-Version: $POLICY_API_VERSION" "repos/$repo/actions/policies?has_parents=true" \
+      --jq '.policies[] | select(.enforcement == "active") | .id' 2>/dev/null)"; then
+    echo "; the Actions policies of $repo could not be read: check that one allows pull_request_target ($POLICY_RUNBOOK)"
+    return
+  fi
+  for id in $ids; do
+    if ! rules="$(gh api -H "X-GitHub-Api-Version: $POLICY_API_VERSION" "repos/$repo/actions/policies/$id" \
+        --jq '[.rules[]? | select(.type == "restrict_action_events") | (.parameters.allowed_events // []) | index("pull_request_target") != null] | map(tostring) | join(" ")' 2>/dev/null)"; then
+      echo "; the Actions policy $id of $repo could not be read: check that it allows pull_request_target ($POLICY_RUNBOOK)"
+      return
+    fi
+    case " $rules " in *" false "*) blocked="$blocked${blocked:+, }$id" ;; esac
+    case " $rules " in *" true "*) allowed=1 ;; esac
+  done
+  if [ -n "$blocked" ]; then
+    echo "; the Actions policy $blocked of $repo does not allow pull_request_target: add it to the policy's events ($POLICY_RUNBOOK)"
+  elif [ -z "$allowed" ]; then
+    visibility="$(gh api "repos/$repo" --jq .visibility 2>/dev/null || true)"
+    [ "$visibility" = private ] || [ "$visibility" = internal ] \
+      || echo "; $repo has no Actions policy that allows pull_request_target, which GitHub blocks on public repositories by default: create one ($POLICY_RUNBOOK)"
   fi
 }
 

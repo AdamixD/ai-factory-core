@@ -58,6 +58,9 @@ SUBJECT = "chore: #{issue} sync ai-factory-core {tag}"
 RUNBOOK = "docs/runbooks/product-sync.md"
 CATALOGUE_CHECK = "scripts/ci/check_catalogue_changes.py"
 EXEMPTION_HELPER = "scripts/ci/sync_exemption.py"
+# GR-SEC-002 (CI `Secrets`, scripts/ci/check_env_files.py): `.gitignore` is the product's, so sync
+# only names the missing rules; writing it would end the sync exemption (ADR-0064, spec 327).
+ENV_RULES = "`.gitignore`: add `.env`, `.env.*` and `!.env.example` (GR-SEC-002, CI `Secrets`)"
 OK, FAILED, REFUSED, USAGE = 0, 1, 2, 64
 MALFORMED = "malformed"
 SYMLINK = "symlink"  # a managed path that is a symbolic link never equals core's file
@@ -295,6 +298,7 @@ class Report:
     adopted: list[str] = field(default_factory=list)
     removed: list[str] = field(default_factory=list)
     conflicts: list[tuple[str, str]] = field(default_factory=list)  # (path, reason)
+    required: list[str] = field(default_factory=list)  # product changes sync never makes (#299)
 
     @property
     def touched(self) -> list[str]:
@@ -458,7 +462,13 @@ class ProductSync:
         for rel, content in ((MANIFEST, render_manifest(source, manifest)), (CORE_LOCK, render_core_lock(source))):
             if self.write(rel, Wanted(content, None)):
                 report.changed.append(rel)
+        report.required = self.required_changes()
         return report
+
+    def required_changes(self) -> list[str]:
+        """Changes to product-owned files that the product's CI needs and sync never makes (#299)."""
+        ignored = self.git("check-ignore", "-q", "--no-index", ".env").returncode == 0  # as check_env_files.py
+        return [] if ignored else [ENV_RULES]
 
     def print_report(self, report: Report) -> None:
         for kind, paths in (("changed", report.changed), ("adopted", report.adopted), ("removed", report.removed)):
@@ -470,6 +480,10 @@ class ProductSync:
         self.out(f"{status} product sync {report.version} ({len(report.touched)} change(s), {len(report.conflicts)} conflict(s))")
         if report.conflicts:
             self.out(f"  resolve each conflict ({RUNBOOK}): take core's version, or request the change in core")
+        for change in report.required:
+            self.out(f"  required product change: {change}")
+        if report.required:
+            self.out(f"  make it in a separate product pull request before the sync merges ({RUNBOOK})")
 
     def sync(self) -> int:
         report = self.apply(self.source())
@@ -617,11 +631,16 @@ class ProductSync:
             lines += ["", f"### Conflicts ({len(report.conflicts)})", *(f"- `{rel}` – {reason}" for rel, reason in report.conflicts),
                       "", f"Resolve each conflict per `{RUNBOOK}`: take core's version, or request the change in core. "
                       "CI `Core sync` stays red until then."]
+        if report.required:
+            lines += ["", f"### Required product changes ({len(report.required)})", *(f"- [ ] {change}" for change in report.required),
+                      "", "Sync never writes these product files (a file outside the sync would end its exemption, ADR-0064): "
+                      f"make each change in a separate product pull request and merge it before this one ({RUNBOOK})."]
         if not self.base_has(EXEMPTION_HELPER):
             checks = "`Spec artefacts`, `Review record`" + (" and `Catalogue`" if self.base_has(CATALOGUE_CHECK) else "")
             lines += ["", f"First sync of a product created before ai-factory-core US-13: the merge base has no sync helper "
-                      f"and no `Core sync` workflow, so {checks} may fail once; the maintainer runs the local `--check` "
-                      f"and overrides those checks once ({RUNBOOK})."]
+                      f"and no `Core sync` workflow, so {checks} may fail once. The merge train never overrides a check: "
+                      f"the maintainer runs the local `--check` and merges this pull request by hand with the train's subject "
+                      f"and body (ai-factory-core ADR-0070, {RUNBOOK})."]
         return "\n".join(lines) + "\n"
 
     def pull_request(self) -> int:

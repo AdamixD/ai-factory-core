@@ -353,10 +353,15 @@ Run from a core checkout at a release tag against a product clone (steps:
   `develop`: `Closes #<N>`, the Release link, the changed, adopted, removed and conflicting
   files, and for a product whose merge base has no exemption helper, the checks that may fail
   once (`Spec artefacts`, `Review record`, and `Catalogue` when the merge base has
-  `scripts/ci/check_catalogue_changes.py`), which the maintainer overrides once after a local
-  `--check` (ADR-0064; the line depends only on the helper, #268 R4-7).
+  `scripts/ci/check_catalogue_changes.py`); the train never overrides them, so the maintainer
+  merges that one pull request by hand with the train's subject and body after a local
+  `--check` (ADR-0064, ADR-0070; the line depends only on the helper, #268 R4-7). A section
+  "Required product changes" lists changes to product-owned files that the product's CI needs
+  and sync never writes: today the GR-SEC-002 `.env` ignore rules, when `git check-ignore`
+  does not ignore `.env` (#299, spec 327).
 - **Output and exit codes**: one line per file `changed|adopted|removed|conflict <path>` and
-  `[ok] product sync vX.Y.Z (N change(s), M conflict(s))` or `[FAIL] …`; `--check` prints
+  `[ok] product sync vX.Y.Z (N change(s), M conflict(s))` or `[FAIL] …`, then
+  `required product change: <change>` per required product change (not a failure); `--check` prints
   `<path>: differs|mode differs|missing|not regenerated|conflict` (a symlinked managed file is a
   conflict) and `[ok] product matches
   ai-factory-core vX.Y.Z`. `0` done or no difference; `1` invalid sources, differences or
@@ -395,14 +400,19 @@ Run from a core checkout at a release tag against a product clone (steps:
   pass as skipped and `Review summary` writes one line; `Commit messages` and every other check
   run, and the exemption is safe only with `Core sync`. Product CI copies the merge base's
   `sync_exemption.py` next to each of these checks; without one (the first sync of an older
-  product) nothing is exempt and the maintainer overrides the red checks once
-  (`docs/runbooks/product-sync.md`). Anything else on a `sync/` head is checked like `feat/`
+  product) nothing is exempt and the maintainer merges it by hand (ADR-0070,
+  `docs/runbooks/product-sync.md`). Anything else on a `sync/` head is checked like `feat/`
   (ADR-0042).
 - **Merge train** (ADR-0064, #268 R4-1): into `develop`, when the base has
   `.github/workflows/core-sync.yml`, `scripts/merge-pr.sh` refuses (exit 1) unless the head has a
   `Core sync` check run and every one comes from the GitHub Actions app in a
   `pull_request_target` run of that file (check run `app.slug` and `check_suite.id`, then
-  `actions/runs?check_suite_id=` `event` and `path`); a base it cannot read refuses too.
+  `actions/runs?check_suite_id=` `event` and `path`); a base it cannot read refuses too. With
+  no `Core sync` run, the refusal reads the repository's Actions policies
+  (`GET /repos/{owner}/{repo}/actions/policies?has_parents=true`, API version `2026-03-10`) and
+  names the policy to create or change when none allows `pull_request_target` (GitHub's default
+  policy blocks it on public repositories; #307, spec 327); a policy it cannot read is named
+  as unread.
 - **Core workflow `Product sync`** (`.github/workflows/product-sync.yml`, spec 266, ADR-0021):
   on `release: published` (the Release must be a non-prerelease `vX.Y.Z`; never a dry run) and
   `workflow_dispatch` (`tag`, `dry_run` default true, `product`). `GITHUB_TOKEN` `contents:
