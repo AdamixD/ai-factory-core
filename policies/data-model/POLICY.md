@@ -2,7 +2,7 @@
 domain: data-model
 scope: kind:product
 applies-to: [data, contract]
-version: 0.1.0
+version: 0.2.0
 ---
 # Policy: data-model
 
@@ -210,3 +210,25 @@ Rationale: a running product and its consumers cannot switch at the same instant
 | report_file_id | Identifier | no | – | – | – | – | Key of the rendered report in the object store. | GLOSSARY order |
 ```
 Rationale: large values bloat rows, backups and replication; the row keeps only what the database needs to find the content.
+
+### GR-DATA-019
+**MUST** – The logical and physical ER diagrams `<Model>_logical.svg` and `<Model>_physical.svg` in `docs/generated/data-model/` equal the output of `scripts/data_model_diagram.py` and pass its geometry lint: no overlapping boxes, no line through a box or a table name, no two lines on one segment, every line end on its table's border and no two ends at one point.
+
+```text
+# Incorrect
+a table box dragged in an SVG editor; docs/generated/data-model/Service Order Desk_logical.svg edited by hand
+# Correct
+docs/data-model-layout.json pins the table's cell, then python3 scripts/data_model_diagram.py
+```
+Rationale: a diagram that disagrees with the model, or whose lines run under boxes or on top of each other, misleads every reader who never opens the CSV files (ADR-0068 point 9).
+
+### GR-DATA-020
+**SHOULD** – Before handoff both diagrams are opened and checked by eye: every name readable inside its box, related tables next to each other, every line traceable from parent to child; where not, the placement file `docs/data-model-layout.json` moves the tables and the diagrams are regenerated.
+
+```text
+# Incorrect
+the lint passes, so the diagrams were not opened
+# Correct
+both SVGs opened in a browser; the hub table pinned to the left edge in docs/data-model-layout.json; regenerated
+```
+Rationale: the lint proves the geometry, not that a person can read the diagram; the eye check is cheap at handoff and expensive after review.

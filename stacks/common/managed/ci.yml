@@ -201,3 +201,5 @@ jobs:
         run: python3 scripts/data_model_ddl.py --check
       - name: GR-DATA-012 docs/generated/data-model/ is the model's package (11 CSV files of the erwin export and model.json) with the datatypes of schema.sql (ai-factory-core FR-42, ADR-0068)
         run: python3 scripts/data_model_package.py --check
+      - name: GR-DATA-019 the ER diagrams in docs/generated/data-model/ are the model's and pass the geometry lint (ai-factory-core FR-42, ADR-0068)
+        run: python3 scripts/data_model_diagram.py --check

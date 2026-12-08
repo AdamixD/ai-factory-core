@@ -110,10 +110,11 @@ never touches either. Spec Kit files edited by hand are replaced, not reported; 
 changes go through `.specify/templates/overrides/` (constitution IV).
 
 ### A data model the package script rejects
-After the managed files, sync runs the product's `scripts/data_model_package.py` and
-regenerates `docs/generated/data-model/` (core ADR-0068 point 6). When the script rejects
-`docs/data-model.md` – a broken GR-DATA rule, or a model still in the format before the data
-model convention – sync lists the conflict `docs/generated/data-model` with the script's
+After the managed files, sync runs the product's `scripts/data_model_package.py`, then
+`scripts/data_model_diagram.py`, and regenerates `docs/generated/data-model/` with its ER
+diagrams (core ADR-0068 points 6 and 9). When a script rejects `docs/data-model.md` – a broken
+GR-DATA rule, a model still in the format before the data model convention, or a diagram the
+placement file `docs/data-model-layout.json` makes unroutable (GR-DATA-019) – sync lists the conflict `docs/generated/data-model` with the script's
 findings and exits 1. Neither way above applies: fix the model in a normal product pull request
 (`af-derive-model`), or, for a model in the earlier format, add the line
 `Format: legacy – migrating in #<issue>` under its header paragraph in a documentation-only pull

@@ -53,17 +53,17 @@ the written placement reproduces the automatic diagrams; invalid files fail.
 
 ## Phase 6: User Story 4 – policy, skill and format (P3; after US-29 PR 1 is on `develop`)
 
-- [ ] T017 [US4] `policies/data-model/POLICY.md`: GR-DATA-019 (MUST) and GR-DATA-020 (SHOULD) with examples and rationale, appended after GR-DATA-018; run `uv run generator/factory_sync.py`
+- [x] T017 [US4] `policies/data-model/POLICY.md`: GR-DATA-019 (MUST) and GR-DATA-020 (SHOULD) with examples and rationale, appended after GR-DATA-018; run `uv run generator/factory_sync.py`
 - [ ] T018 [US4] `skills/af-derive-model/SKILL.md`: the diagram command and `--check` in Derive step 5 and Change step 3; `## Handoff checklist` at the end with the visual check citing GR-DATA-020 and the placement file; `skills/af-derive-model/evals/evals.json` if an eval names the steps
 - [ ] T019 [US4] `skills/af-derive-model/references/data-model-format.md`: replace the Mermaid `erDiagram` section and its rental-desk example by links to `generated/data-model/<Model>_logical.svg` and `_physical.svg`; a section on `docs/data-model-layout.json` (contracts/layout-file.md); the fixture's `data-model.md` follows if it carries a Mermaid block (coordinate with US-29 through the coordinator if that file changed meanwhile)
 
 ## Phase 7: Hooks (after US-29 PR 1 is on `develop` and this branch updated)
 
-- [ ] T020 `stacks/common/stack.yaml`: `managed:` + `scripts/data_model_diagram.py`; file class `data` + `docs/data-model-layout.json`
-- [ ] T021 `stacks/common/managed/ci.yml`: job `data-model`, step `GR-DATA-019 …` running `python3 scripts/data_model_diagram.py --check` after the package step (contracts/cli.md)
-- [ ] T022 `.github/workflows/ci.yml`: job `data-model`: generate and `--check` the format example's diagrams; `--check` the fixture's expected diagrams (step names cite GR-DATA-019)
-- [ ] T023 `generator/factory/data_model.py`: run `scripts/data_model_diagram.py` after the package script; test in `generator/tests/` beside the package test
-- [ ] T024 `docs/tech.md`, `docs/structure.md` (placement file, SVGs), `docs/roadmap.md` (US-30 state) rows citing FR-42, ADR-0068
+- [x] T020 `stacks/common/stack.yaml`: `managed:` + `scripts/data_model_diagram.py`; file class `data` + `docs/data-model-layout.json`
+- [x] T021 `stacks/common/managed/ci.yml`: job `data-model`, step `GR-DATA-019 …` running `python3 scripts/data_model_diagram.py --check` after the package step (contracts/cli.md)
+- [x] T022 `.github/workflows/ci.yml`: job `data-model`: generate and `--check` the format example's diagrams; `--check` the fixture's expected diagrams (step names cite GR-DATA-019)
+- [x] T023 `generator/factory/data_model.py`: run `scripts/data_model_diagram.py` after the package script; test in `generator/tests/` beside the package test
+- [x] T024 `docs/tech.md`, `docs/structure.md` (placement file, SVGs), `docs/roadmap.md` (US-30 state) rows citing FR-42, ADR-0068
 
 ## Phase 8: Polish
 

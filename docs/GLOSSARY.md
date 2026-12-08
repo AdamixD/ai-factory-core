@@ -49,5 +49,5 @@
 | data domain | A named column type of the data model with its physical and logical datatype, length, scale and name suffix, from a domain catalogue; called a domain in erwin and in the data model format, not to be confused with a policy domain (ADR-0068). | – |
 | validation rule | A named list of valid values or a range that columns of the data model reference; a closed list is one rule, not an inline enumeration (ADR-0068). | – |
 | table kind | The role of a table in the data model: master, transaction, association, event, technical or subtype; it decides its audit columns (ADR-0068). | – |
-| data model package | `docs/generated/data-model/`: `model.json`, the 11 CSV files of the erwin Web Portal export and the ER diagrams, generated from `docs/data-model.md` by `scripts/data_model_package.py` and checked in CI `Data model` (ADR-0068, FR-42). | – |
+| data model package | `docs/generated/data-model/`: `model.json`, the 11 CSV files of the erwin Web Portal export and the ER diagrams, generated from `docs/data-model.md` by `scripts/data_model_package.py` and `scripts/data_model_diagram.py` and checked in CI `Data model` (ADR-0068, FR-42). | – |
 | public identifier | The `uuid` column `<table>_uid` of a table the API exposes; the contract identifies the table's rows by it, never by the surrogate key `<table>_key` (ADR-0068). | – |

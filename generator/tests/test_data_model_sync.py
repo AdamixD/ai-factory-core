@@ -1,4 +1,4 @@
-"""Product sync regenerates the data model package (core ADR-0068 point 6, FR-42, spec 312)."""
+"""Product sync regenerates the data model package and its diagrams (core ADR-0068 points 6 and 9, FR-42, specs 312 and 337)."""
 
 from __future__ import annotations
 
@@ -41,6 +41,18 @@ class Regenerate(unittest.TestCase):
         self.assertEqual(report.conflicts, [])
         self.assertIn("docs/generated/data-model/model.json", report.changed)
         self.assertEqual(len(report.changed), 12)
+        again = Report()
+        data_model.regenerate(self.product, subprocess_shell, again)
+        self.assertEqual((again.changed, again.conflicts), ([], []))
+
+    def test_writes_the_diagrams_when_the_product_has_the_script(self) -> None:
+        shutil.copy(CORE / "scripts/data_model_diagram.py", self.product / "scripts/data_model_diagram.py")
+        shutil.copy(FIXTURE / "data-model.md", self.product / "docs/data-model.md")
+        report = Report()
+        data_model.regenerate(self.product, subprocess_shell, report)
+        self.assertEqual(report.conflicts, [])
+        self.assertIn("docs/generated/data-model/Service Order Desk_physical.svg", report.changed)
+        self.assertEqual(len(report.changed), 14)
         again = Report()
         data_model.regenerate(self.product, subprocess_shell, again)
         self.assertEqual((again.changed, again.conflicts), ([], []))

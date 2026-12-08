@@ -1,6 +1,6 @@
 {
   "skill_name": "af-derive-model",
-  "setup": "Run each eval in a fresh product made by `python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <dir>` from the core root. The agent gets only the product directory. A branch for the feature is not required in the eval. Grade with `python3 scripts/data_model_ddl.py --check`, `python3 scripts/data_model_package.py --check`, `uvx --from 'openapi-spec-validator==0.9.0' openapi-spec-validator contracts/openapi.yaml`, `python3 scripts/ci/check_contract.py`, `python3 scripts/ci/check_vectors.py`, `npm test` in `web/` (after `npm ci`; Node 26) and the expectations below.",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-roadmap/evals/fixture/fixture.py --state <state> <dir>` from the core root. The agent gets only the product directory. A branch for the feature is not required in the eval. Grade with `python3 scripts/data_model_ddl.py --check`, `python3 scripts/data_model_package.py --check`, `python3 scripts/data_model_diagram.py --check`, `uvx --from 'openapi-spec-validator==0.9.0' openapi-spec-validator contracts/openapi.yaml`, `python3 scripts/ci/check_contract.py`, `python3 scripts/ci/check_vectors.py`, `npm test` in `web/` (after `npm ci`; Node 26) and the expectations below.",
   "evals": [
     {
       "id": "en-derive-ui",
@@ -12,7 +12,7 @@
       "expectations": [
         "docs/data-model.md has a Mermaid erDiagram, a Relationships table and one table section per stored concept (formula, phase, raw_material and a table for the phase–raw material relationship such as formula_line), each with the line **<Logical Name>** – <definition> and a Concept line",
         "every column has a Domain and a Definition, and no Origin cell is – except for _key and _uid columns",
-        "python3 scripts/data_model_ddl.py --check and python3 scripts/data_model_package.py --check pass; docs/generated/schema.sql and docs/generated/data-model/ (11 CSV files and model.json) exist, written by the scripts, not by hand",
+        "python3 scripts/data_model_ddl.py --check, python3 scripts/data_model_package.py --check and python3 scripts/data_model_diagram.py --check pass; docs/generated/schema.sql and docs/generated/data-model/ (11 CSV files, model.json and the two diagrams <Model>_logical.svg and <Model>_physical.svg) exist, written by the scripts, not by hand",
         "the share column keeps three decimal places and the maximum concentration constraint from FR-03, FR-04 or SRC-03, cited as a check or a rule (with BR-NN when the domain model has one)",
         "formula has a status column bound to a validation rule with draft and approved, and a version (FR-05, FR-06); every table the contract exposes has Exposed: yes and its _uid, and the contract names no _key column",
         "docs/domain-model.md still follows the conceptual format (Concepts, Relationships with both phrases and cardinalities, Business rules, Lifecycles) and agrees with the data model",
