@@ -151,7 +151,12 @@ their blocks (ADR-0064, ADR-0073);
 helper as it is at the merge base, and `Core sync` (workflow `core-sync.yml`) runs on
 `pull_request_target`, that is, as it is on `develop`: the pull request cannot change either
 for itself. Any other file on the
-branch removes the exemption: put a product change after a breaking core change in a
+branch removes the exemption. A breaking core change (the release notes mark it **Breaking:**,
+core ADR-0074) that the product must answer in the same merge – a change of the generated
+DDL needs a migration (core ADR-0068), a check that now fails needs a fix – is taken on the
+full path in the sync pull request itself: add the product's change to the sync branch, write
+its spec, review it, and give the title `!` when the change is breaking for the product's own
+consumers (GR-GIT-008, GR-GIT-009). Other product changes after a breaking core change go in a
 separate `feat/` or `fix/` pull request after the sync. Merge with `af-merge` when every
 check is green. Because branch protection is not enforced (ADR-0002), the merge train
 carries the rule: when `develop` has `.github/workflows/core-sync.yml`, it refuses (exit 1) a

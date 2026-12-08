@@ -169,6 +169,14 @@ jobs:
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: python3 scripts/ci/check_commits.py --head-branch "$HEAD_REF"
+      # Into develop only: a pull request into main carries changes checked on their way into develop.
+      - name: A breaking change carries ! in the title (GR-GIT-009, NFR-12, ADR-0074)
+        if: github.event.pull_request.base.ref != 'main'
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 scripts/ci/check_breaking.py --title "$PR_TITLE" --base "origin/$BASE_REF" --body="$PR_BODY"
 
   # The branch's issue has a type its branch type takes (core ADR-0040, ADR-0043, ADR-0065, ADR-0072);
   # an untyped issue fails where the repository offers issue types and passes where it offers

@@ -22,6 +22,7 @@ python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_sources.py
 python3 scripts/ci/check_env_files.py
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD --head-branch "$(git branch --show-current)"
+python3 scripts/ci/check_breaking.py --title "<pull request title>" --base origin/develop --body-file <description file>   # a breaking change carries ! (core ADR-0074)
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_vectors.py
 ```

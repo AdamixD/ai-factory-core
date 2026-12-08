@@ -715,6 +715,28 @@ bash cannot import it and product CI runs the last two from the merge base. The 
 branch update creates them). A tool such as npm commitlint was not adopted: one
 regular expression does not justify Node in core.
 
+**Breaking changes (NFR-12, ADR-0074, GR-GIT-008, GR-GIT-009).** ADR-0074 is the one definition:
+a change is breaking when a consumer that worked before needs a change of its own – for core the
+products that sync it, for a product its API clients, its data in production and its operators.
+A breaking pull request carries `!` in its title. A step of CI `Commit messages` (core and,
+managed, products; pull requests into `develop` only) runs `scripts/ci/check_breaking.py
+--title <title> --base origin/<base> --body=<description>` (standard library): it reads the diff
+from the merge base and picks the signals by `kind:` of `.factory/factory.yaml`. Core fails on S1
+(the expected DDL of an unchanged model changes: a generator fixture `<dir>/expected/schema.sql`
+beside `<dir>/data-model.md`, or a golden `<dir>/docs/generated/schema.sql`), S2 (a `to:` of a
+`managed:` list or a policy domain goes), S3 (a skill or an agent goes) and S4 (a capability goes
+from `provides:`), and warns on W1 (a workflow, a `scripts/ci/` script or a `scripts/data_model*.py`
+products run changes), W2 (a managed schema), W3 (a policy gains a `MUST`), W4
+(`generator/factory/profile.py`) and W5 (an expected DDL changes with its model). A product fails
+on P1 (`docs/generated/schema.sql` drops a table or a column, changes a column's type, makes an
+existing column NOT NULL or adds a NOT NULL column without a default to an existing table; the
+parser reads the generated format of the data model convention) and warns on P2 (the API canon
+changes; `oasdiff breaking` of the `fastapi` gates fails from contract 1.0.0) and P3 (a variable
+goes from `.env.example`). A title with `!` passes and lists the signals as notices; without it a
+FAIL signal fails unless the description has a line `Not breaking: <reason>`, which review weighs.
+Exit `0` ok, `1` a FAIL signal unmarked, `2` usage or git error. In `0.y.z` a breaking change raises
+the minor version, a fix included (`cliff.toml`, ADR-0060 as refined by ADR-0074).
+
 Scripts read paths from git through `process_rules.git_paths` / `git_status_paths` (`git -c
 core.quotepath=off`, UTF-8 whatever the locale; a name git still quotes – a control character,
 `"` or `\` – fails closed with an error naming it; #203 E-3, spec 352); `ci_scope.py`, which CI
@@ -787,6 +809,7 @@ no policy defines fails. `--list` prints each layer, rule and the checks that co
 | GR-GIT-003 | `Commit messages` (branch name) | `Commit messages` (branch name) | – |
 | GR-GIT-004 | `Through a pull request`; the pre-push hook test | `Through a pull request` | – |
 | GR-GIT-005 | `Base is current` | `Base is current` | – |
+| GR-GIT-009 | `Commit messages` (breaking change, `check_breaking.py`) | `Commit messages` (breaking change, `check_breaking.py`) | – |
 | GR-SEC-001, GR-SEC-002 | `Secrets` | `Secrets` | – |
 | GR-ERR-001, GR-ERR-002 | – | – | `eslint.rules.test.ts` (`no-empty` without empty catch, `preserve-caught-error` with `requireCatchParameter`, set in `eslint.config.js`) |
 | GR-ERR-003, GR-ERR-004 | – | – | – (scope `provides:api`) |
@@ -914,7 +937,7 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   issue that does not exist or is not of type Bug, ADR-0056; defers P2/P3 it does
   not fix to one Task issue, `Deferred review findings of #<issue>`, under the
   story issue's parent epic when it has one, ADR-0054), `check_commits.py`,
-  `check_spec_artifacts.py`,
+  `check_breaking.py` (a breaking change carries `!`, ADR-0074), `check_spec_artifacts.py`,
   `check_review_record.py`; pushes and runs `gh pr create` only on the
   maintainer's explicit yes, never merges and names `af-merge`.
 
@@ -1148,6 +1171,7 @@ python3 scripts/ci/check_doc_ids.py
 python3 scripts/ci/check_speckit_drift.py            # needs network
 python3 scripts/ci/check_speckit_drift.py --offline  # version, integrity, extension copies
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD --head-branch "$(git branch --show-current)"
+python3 scripts/ci/check_breaking.py --title "<pull request title>" --base origin/develop --body-file <description file>
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
 bash scripts/tests/test_merge_pr_body.sh

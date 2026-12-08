@@ -32,6 +32,12 @@ yes and never merges: merging is a separate approval through `af-merge`.
 3. **Title.** `<type>: #<issue> <description>` from the branch (core NFR-07,
    GR-GIT-001): the type and issue from the branch name, the description in the
    imperative, lowercase, without a trailing period, at most about 70 characters.
+   A change that is breaking for the repository's consumers (core ADR-0074; for core
+   the products that sync it, for a product its API clients, its data in production
+   and its operators) gets `!` after the type (`feat!: #12 …`, GR-GIT-008) and a
+   sentence in "What and why" on what a consumer does about it. When
+   `check_breaking.py` flags a signal that is not breaking, keep the title and add
+   the line `Not breaking: <reason>` to the description instead (GR-GIT-009).
    The release-prep pull request of core (on `chore/<issue>-release-vX.Y.Z`)
    is titled `chore(release): #<issue> vX.Y.Z` (core ADR-0060). Both pull requests
    of a hotfix are titled `fix: #<N> <description>` (`hotfix:` is no commit type).
@@ -97,6 +103,8 @@ yes and never merges: merging is a separate approval through `af-merge`.
      overrides with their reasons) and the `Review:` line.
 6. **Checks.** Run, from the repository root:
    - `python3 scripts/ci/check_commits.py --title "<title>" --range origin/<base>..HEAD`
+   - `python3 scripts/ci/check_breaking.py --title "<title>" --base origin/<base> --body-file <description file>`
+     (into `develop`, when the script exists)
    - `python3 scripts/ci/check_spec_artifacts.py --base origin/<base> --head-branch "<branch>"`
    - `PR_BODY="$(cat <description file>)" python3 scripts/ci/check_review_record.py --base origin/<base> --head-branch "<branch>"`
      (when the script exists; on the lean path it reads the description from
