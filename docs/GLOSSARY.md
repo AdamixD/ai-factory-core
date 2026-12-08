@@ -46,3 +46,8 @@
 | invariant vector | A product's `tests/vectors/<invariant>.json`: one business rule's cases as data (`input`, `valid`, an `errorCode` when invalid) that every implementation of the rule must pass – the prototype from P1, the backend from P4 (FR-29, ADR-0016). | – |
 | stack package | `stacks/<name>/` in core: a building block of a product with its directory, template, sections, managed files, smoke and `provides:`; it never names another package (ADR-0024, ADR-0047, `stacks/README.md`). | stack |
 | capability | What a stack package gives a product, declared in `provides:`: `ui` (a user interface: the prototype stages, the UI skills, file class `ui`) or `api` (a backend, one per product); published to products in `.factory/capabilities.json` (ADR-0047). | – |
+| convention profile | The naming and key rules a product's data model follows, `standard` (core's default) or `enterprise`, chosen in the `data-model:` block of `.factory/factory.yaml` (ADR-0068). | – |
+| domain | A named column type of the data model with its physical and logical datatype, length, scale and name suffix, from a domain catalogue (ADR-0068). | – |
+| validation rule | A named list of valid values or a range that columns of the data model reference; a closed list is one rule, not an inline enumeration (ADR-0068). | – |
+| table kind | The role of a table in the data model: master, transaction, association, event, technical or subtype; it decides its audit columns and whether the logical diagram shows it (ADR-0068). | – |
+| data model package | `docs/generated/data-model/`: `model.json` and the CSV files of the erwin Web Portal export, generated from `docs/data-model.md` and checked in CI `Data model` (ADR-0068). | – |
