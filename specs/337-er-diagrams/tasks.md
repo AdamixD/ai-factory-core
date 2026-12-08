@@ -13,43 +13,43 @@ named with its ID; SC-001, SC-002).
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm `scripts/tests/fixtures/data-model/service-order/expected/data-model/model.json` (US-29's fixture output) is format 1 and current (`python3 scripts/data_model_package.py --check` with the fixture's model and configuration); the tests read it, and this feature only adds SVGs beside it
+- [x] T001 Confirm `scripts/tests/fixtures/data-model/service-order/expected/data-model/model.json` (US-29's fixture output) is format 1 and current (`python3 scripts/data_model_package.py --check` with the fixture's model and configuration); the tests read it, and this feature only adds SVGs beside it
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T002 `scripts/data_model_diagram.py`: module docstring (US-30, ADR-0068 point 9, FR-42, GR-DATA-019), constants of contracts/svg.md and research.md R2 (grid, row rhythm, sizes, colours, dash), the metric tables and `text_width()` (research.md R1)
-- [ ] T003 `scripts/data_model_diagram.py`: `load_model()` – read `model.json`, refuse `format` ≠ 1 or a missing key with a message naming the field (contracts/cli.md)
-- [ ] T004 `scripts/data_model_diagram.py`: `build_view()` – boxes, rows and lines per data-model.md `View`, `Box`, `Line` (row text `View.row text`, colour `View.row colour`, ends `Line.parent_end` / `Line.child_end`, subtype group as one net), and `measure()` per research.md R2 with box growth for enough line ends
-- [ ] T005 `scripts/data_model_diagram.py`: `place_auto()` per research.md R3 (bands, ranks, barycentre, user table at the left edge of the physical diagram) and `geometry()` (cells → pixels for a gap)
-- [ ] T006 `scripts/data_model_diagram.py`: `Router` per research.md R4 (flat grid, ring of ends, negotiated A*, nets, self relationships, subtype ends) and the gap loop
-- [ ] T007 `scripts/data_model_diagram.py`: `lint()` per research.md R6 and contracts/cli.md messages (data-model.md `Finding`)
-- [ ] T008 `scripts/data_model_diagram.py`: `render()` per contracts/svg.md (deterministic order and formatting, research.md R5)
+- [x] T002 `scripts/data_model_diagram.py`: module docstring (US-30, ADR-0068 point 9, FR-42, GR-DATA-019), constants of contracts/svg.md and research.md R2 (grid, row rhythm, sizes, colours, dash), the metric tables and `text_width()` (research.md R1)
+- [x] T003 `scripts/data_model_diagram.py`: `load_model()` – read `model.json`, refuse `format` ≠ 1 or a missing key with a message naming the field (contracts/cli.md)
+- [x] T004 `scripts/data_model_diagram.py`: `build_view()` – boxes, rows and lines per data-model.md `View`, `Box`, `Line` (row text `View.row text`, colour `View.row colour`, ends `Line.parent_end` / `Line.child_end`, subtype group as one net), and `measure()` per research.md R2 with box growth for enough line ends
+- [x] T005 `scripts/data_model_diagram.py`: `place_auto()` per research.md R3 (bands, ranks, barycentre, user table at the left edge of the physical diagram) and `geometry()` (cells → pixels for a gap)
+- [x] T006 `scripts/data_model_diagram.py`: `Router` per research.md R4 (flat grid, ring of ends, negotiated A*, nets, self relationships, subtype ends) and the gap loop
+- [x] T007 `scripts/data_model_diagram.py`: `lint()` per research.md R6 and contracts/cli.md messages (data-model.md `Finding`)
+- [x] T008 `scripts/data_model_diagram.py`: `render()` per contracts/svg.md (deterministic order and formatting, research.md R5)
 
 ## Phase 3: User Story 1 – the diagrams (P1)
 
 **Goal**: both SVGs for any valid `model.json`. **Independent test**: the fixture's two diagrams
 equal the committed expected files and pass the lint.
 
-- [ ] T009 [US1] `scripts/data_model_diagram.py`: `main()` – options and default paths, writing both files only when the bytes change, messages and exit codes of contracts/cli.md (default mode)
-- [ ] T010 [P] [US1] `scripts/tests/test_data_model_diagram.py`: views (logical hides technical tables and audit columns and their lines; physical shows all; row texts `(FK)`, `(IF1,AK1.1)`, `(AK1.2)`; FK colour; end kinds from cardinality and null option; dashed non-identifying; the user table alone in the leftmost column of the physical diagram), metrics, subtype symbol (X only when exclusive), self relationship, one-table model without lines, and the script imports only standard-library modules (FR-016)
-- [ ] T011 [US1] Generate `Service Order Desk_logical.svg` and `Service Order Desk_physical.svg` into `scripts/tests/fixtures/data-model/service-order/expected/data-model/`; test: regenerating gives identical bytes twice and equals the files (SC-001), and takes under 10 s (SC-003; the local target of 3 s is the plan's)
-- [ ] T012 [US1] Visual check of both fixture SVGs against the reference examples (contracts/svg.md; rendered to PNG locally, not committed); fix what differs
+- [x] T009 [US1] `scripts/data_model_diagram.py`: `main()` – options and default paths, writing both files only when the bytes change, messages and exit codes of contracts/cli.md (default mode)
+- [x] T010 [P] [US1] `scripts/tests/test_data_model_diagram.py`: views (logical hides technical tables and audit columns and their lines; physical shows all; row texts `(FK)`, `(IF1,AK1.1)`, `(AK1.2)`; FK colour; end kinds from cardinality and null option; dashed non-identifying; the user table alone in the leftmost column of the physical diagram), metrics, subtype symbol (X only when exclusive), self relationship, one-table model without lines, and the script imports only standard-library modules (FR-016)
+- [x] T011 [US1] Generate `Service Order Desk_logical.svg` and `Service Order Desk_physical.svg` into `scripts/tests/fixtures/data-model/service-order/expected/data-model/`; test: regenerating gives identical bytes twice and equals the files (SC-001), and takes under 10 s (SC-003; the local target of 3 s is the plan's)
+- [x] T012 [US1] Visual check of both fixture SVGs against the reference examples (contracts/svg.md; rendered to PNG locally, not committed); fix what differs
 
 ## Phase 4: User Story 2 – CI keeps the diagrams true (P1)
 
 **Goal**: `--check` and the lint fail with GR-DATA-019. **Independent test**: each defect and each
 stale or orphan file gives exactly its finding.
 
-- [ ] T013 [US2] `scripts/data_model_diagram.py`: `--check` (missing, differing, orphan diagrams; no write) per contracts/cli.md
-- [ ] T014 [P] [US2] `scripts/tests/test_data_model_diagram.py`: `test_gr_data_019_*` – one test per error kind (overlap, line through a box, through a name, shared segment, end off border, shared end point, subtype net exempt), each warning (crossings, long line), stale diagram, orphan diagram, no model and no diagram passes, exit codes
+- [x] T013 [US2] `scripts/data_model_diagram.py`: `--check` (missing, differing, orphan diagrams; no write) per contracts/cli.md
+- [x] T014 [P] [US2] `scripts/tests/test_data_model_diagram.py`: `test_gr_data_019_*` – one test per error kind (overlap, line through a box, through a name, shared segment, end off border, shared end point, subtype net exempt), each warning (crossings, long line), stale diagram, orphan diagram, no model and no diagram passes, exit codes
 
 ## Phase 5: User Story 3 – manual placement (P2)
 
 **Goal**: pinned cells and `--write-layout`. **Independent test**: pinned tables keep their cells;
 the written placement reproduces the automatic diagrams; invalid files fail.
 
-- [ ] T015 [US3] `scripts/data_model_diagram.py`: `load_layout()` and `apply_layout()` per contracts/layout-file.md (validation messages, per-diagram overrides, collisions to the next free column) and `--write-layout`
-- [ ] T016 [P] [US3] `scripts/tests/test_data_model_diagram.py`: placement round trip, two pinned tables, every error of contracts/layout-file.md, a placement that forces wider gaps
+- [x] T015 [US3] `scripts/data_model_diagram.py`: `load_layout()` and `apply_layout()` per contracts/layout-file.md (validation messages, per-diagram overrides, collisions to the next free column) and `--write-layout`
+- [x] T016 [P] [US3] `scripts/tests/test_data_model_diagram.py`: placement round trip, two pinned tables, every error of contracts/layout-file.md, a placement that forces wider gaps
 
 ## Phase 6: User Story 4 – policy, skill and format (P3; after US-29 PR 1 is on `develop`)
 

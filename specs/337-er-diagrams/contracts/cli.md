@@ -20,23 +20,31 @@ python3 scripts/data_model_diagram.py [--model-json docs/generated/data-model/mo
 
 Exit codes: 0 ok, 1 findings or outdated files, 2 usage. Warnings never change the exit code.
 
-## Messages (stdout, one per line, sorted within a diagram)
+## Messages
+
+Prefix `Data model diagrams:`; `ok` and `wrote` lines on stdout, findings on stderr.
 
 ```text
-Data model diagrams: wrote <path> (<n> tables, <m> lines)
-ERROR GR-DATA-019 <diagram>: boxes <a> and <b> overlap
-ERROR GR-DATA-019 <diagram>: line R/<id> (<parent> -> <child>) passes through <box>
-ERROR GR-DATA-019 <diagram>: line R/<id> passes through the name of <box>
-ERROR GR-DATA-019 <diagram>: lines R/<a> and R/<b> share a segment at x=<x> | y=<y>
-ERROR GR-DATA-019 <diagram>: line R/<id> does not end on the border of <box>
-ERROR GR-DATA-019 <diagram>: lines R/<a> and R/<b> end at one point (<x>, <y>)
-ERROR GR-DATA-019 <diagram>: no route for R/<id> (<parent> -> <child>) at the largest gap
-ERROR GR-DATA-019 <path> is outdated: run python3 scripts/data_model_diagram.py
-ERROR GR-DATA-019 <path> has no model.json
-ERROR GR-DATA-019 docs/data-model-layout.json: <key>: <reason>
-WARN GR-DATA-019 <diagram>: <n> line crossings for <t> tables
-WARN GR-DATA-019 <diagram>: line R/<id> is <l> px long, more than half the perimeter <p> px
+Data model diagrams: wrote <dir> (<Model>_logical.svg, <Model>_physical.svg)
+Data model diagrams: ok (2 diagrams current)
+Data model diagrams: ERROR GR-DATA-019 <diagram>: boxes <a> and <b> overlap
+Data model diagrams: ERROR GR-DATA-019 <diagram>: line R/<id> (<parent> -> <child>) passes through <box>
+Data model diagrams: ERROR GR-DATA-019 <diagram>: line R/<id> (<parent> -> <child>) passes through the name of <box>
+Data model diagrams: ERROR GR-DATA-019 <diagram>: lines R/<a> and R/<b> share a segment at x=<x> | y=<y>
+Data model diagrams: ERROR GR-DATA-019 <diagram>: line R/<id> (<parent> -> <child>) does not end on the border of <box>
+Data model diagrams: ERROR GR-DATA-019 <diagram>: lines R/<a> and R/<b> end at one point (<x>, <y>)
+Data model diagrams: ERROR GR-DATA-019 <diagram>: no route for R/<id> (<parent> -> <child>) at the largest gap (200 px); move tables apart in the placement file
+Data model diagrams: ERROR GR-DATA-019 <path> is missing | is outdated: run python3 scripts/data_model_diagram.py
+Data model diagrams: ERROR GR-DATA-019 <path> is not a diagram of the current model: remove it
+Data model diagrams: ERROR GR-DATA-019 <path> has no <model.json>; remove it
+Data model diagrams: ERROR GR-DATA-019 <model.json>: format must be 1; regenerate it with scripts/data_model_package.py
+Data model diagrams: ERROR GR-DATA-019 <placement file>: <key>: <reason>
+Data model diagrams: WARN GR-DATA-019 <diagram>: <n> line crossings for <t> tables
+Data model diagrams: WARN GR-DATA-019 <diagram>: line R/<id> (<parent> -> <child>) is <l> px long, more than half the perimeter <p> px
 ```
+
+A subtype symbol is named `the subtype symbol of <supertype>`. In default mode a left-over
+`*_logical.svg` / `*_physical.svg` of another model name is removed; `--check` reports it.
 
 ## CI and sync (after US-29 PR 1 is on `develop`)
 
