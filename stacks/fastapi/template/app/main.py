@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import FastAPI, Request, Response
 from fastapi.routing import APIRoute
 
-from app.core import auth, problems
+from app.core import auth, problems, readiness
 from app.core.logging import configure_logging, trace_id_from, trace_id_var
 from app.core.settings import get_settings
 from app.routes import v1
@@ -48,6 +48,8 @@ def create_app() -> FastAPI:
     @app.get("/health", include_in_schema=False)
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    app.include_router(readiness.router)  # GET /ready: the database and its migrations (core US-26)
 
     # Outermost of the application's middleware; FastAPI(...) itself takes no max_body_size (core T-30).
     app.add_middleware(problems.BodyLimit, max_body_size=settings.max_body_size)
