@@ -1,19 +1,20 @@
-# Evals fixture of af-fastapi (core spec 195, core US-32): the golden canon with this task's operations.
-openapi: 3.1.0
+# Evals fixture of af-fastapi (core spec 195, US-32, T-29): the golden canon, whose deleteItem is planned (x-planned: T-1).
+openapi: 3.1.1
 info:
   title: golden
-  version: 1.1.0
+  version: 1.0.0
   description: >-
     The golden slice of the ai-factory-core stack package `fastapi` (core spec 195): one
     resource that passes every contract gate, identified by its public identifier `id`
-    (core ADR-0068). Not a product's API.
+    (core ADR-0068), with the roles of the managed `auth.py` as `oauth2` scopes and one planned
+    operation (core T-29). Not a product's API.
 paths:
   /v1/items:
     get:
       operationId: listItems
       summary: List items
       security:
-        - bearer: []
+        - oauth2: [Item.Reader]
       responses:
         "200":
           description: The items, oldest first.
@@ -31,7 +32,7 @@ paths:
       operationId: createItem
       summary: Create an item
       security:
-        - bearer: []
+        - oauth2: [Item.Author]
       requestBody:
         required: true
         content:
@@ -56,18 +57,18 @@ paths:
         "422":
           $ref: "#/components/responses/UnprocessableContent"
   /v1/items/{itemId}:
+    parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
     get:
       operationId: getItem
       summary: Get an item
       security:
-        - bearer: []
-      parameters:
-        - name: itemId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - oauth2: [Item.Reader]
       responses:
         "200":
           description: The item.
@@ -86,18 +87,12 @@ paths:
     delete:
       operationId: deleteItem
       summary: Delete an item
+      x-planned: T-1
       security:
-        - bearer: []
-      parameters:
-        - name: itemId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - oauth2: [Item.Author]
       responses:
         "204":
-          description: Deleted.
+          description: The item is deleted.
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -108,9 +103,16 @@ paths:
           $ref: "#/components/responses/UnprocessableContent"
 components:
   securitySchemes:
-    bearer:
-      type: http
-      scheme: bearer
+    oauth2:
+      type: oauth2
+      description: >-
+        Tokens of the identity provider; the scopes are the application roles (GR-AUTH-004).
+      flows:
+        clientCredentials:
+          tokenUrl: https://idp.example.com/oauth2/token
+          scopes:
+            Item.Reader: Read items.
+            Item.Author: Create and delete items.
   responses:
     Unauthorized:
       description: Unauthorized

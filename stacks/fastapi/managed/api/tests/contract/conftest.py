@@ -1,7 +1,14 @@
-"""Gate 3 (ADR-0050): Schemathesis loads the canon file and calls the application in process."""
+"""Gate 3 (ADR-0050): Schemathesis loads the canon file and calls the application in process.
+
+Managed by ai-factory-core (stack package `fastapi`, T-29): do not edit. The product's own
+overrides for gate 3 (a fake of each upstream, never a real URL or secret) live in
+`tests/contract/overrides.py`, a function `apply(app: FastAPI) -> None` this fixture calls when the
+module exists.
+"""
 
 from __future__ import annotations
 
+import importlib
 from collections.abc import Callable, Iterator
 from typing import Annotated
 
@@ -15,6 +22,7 @@ from app.core.db import database_url, get_session
 from app.core.settings import get_settings
 
 TOKEN = "contract-test"
+OVERRIDES = "tests.contract.overrides"  # the product's, optional
 
 
 def bearer_principal(roles: frozenset[str]) -> Callable[..., Principal]:
@@ -32,6 +40,17 @@ def bearer_principal(roles: frozenset[str]) -> Callable[..., Principal]:
     return principal
 
 
+def apply_overrides(application: FastAPI) -> None:
+    """Call the product's `tests/contract/overrides.py` `apply(app)` when the module exists."""
+    try:
+        overrides = importlib.import_module(OVERRIDES)
+    except ModuleNotFoundError as exc:
+        if exc.name != OVERRIDES:
+            raise
+        return
+    overrides.apply(application)
+
+
 @pytest.fixture(scope="session")
 def contract_app(database: str) -> Iterator[FastAPI]:
     from app.main import create_app
@@ -47,5 +66,6 @@ def contract_app(database: str) -> Iterator[FastAPI]:
     application.dependency_overrides[get_session] = session
     roles = frozenset(role for found in declared_roles(application).values() for role in found)
     application.dependency_overrides[current_principal] = bearer_principal(roles)
+    apply_overrides(application)
     yield application
     engine.dispose()

@@ -67,6 +67,22 @@ def test_without_a_token_401_with_the_challenge(api: TestClient) -> None:
     assert answer.headers["content-type"].startswith("application/problem+json")
 
 
+def test_another_scheme_than_bearer_401(api: TestClient) -> None:
+    for header in ("Basic dXNlcjpwYXNz", "Bearer", "token"):
+        answer = api.get("/v1/probe", headers={"Authorization": header})
+        assert answer.status_code == 401, header
+        assert answer.headers["www-authenticate"] == "Bearer"
+
+
+def test_the_schema_declares_the_role_as_the_oauth2_scope(api: TestClient) -> None:
+    """GR-AUTH-004, core T-29: contract gate 1 compares each operation's role with the canon."""
+    schema = api.get("/openapi.json").json()
+    assert schema["paths"]["/v1/probe"]["get"]["security"] == [{"oauth2": ["Probe.Reader"]}]
+    scheme = schema["components"]["securitySchemes"]["oauth2"]
+    assert scheme["type"] == "oauth2"
+    assert set(scheme["flows"]) == {"clientCredentials"}
+
+
 def test_without_the_role_403(api: TestClient, issuer: Issuer) -> None:
     answer = api.get("/v1/probe", headers=issuer.bearer(roles=["Probe.Writer"]))
     assert answer.status_code == 403

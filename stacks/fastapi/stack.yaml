@@ -33,6 +33,16 @@ managed:
   # product sync; the product's prefix and user table stay in its own app/core/db.py.
   - {from: stacks/fastapi/managed/api/app/core/audit.py, to: api/app/core/audit.py}
   - {from: stacks/fastapi/managed/api/tests/test_audit.py, to: api/tests/test_audit.py}
+  # The contract gates and the schema comparison (core T-29, ADR-0050, spec 328): core-owned, so gate fixes
+  # reach products; each adopts its v0.2.x template file. The product's api/contract-allowlist.yaml stays its own.
+  - {from: stacks/fastapi/managed/api/scripts/gates.py, to: api/scripts/gates.py, adopts: [a1bd7bb74edd9fc658812c0daae39634b14dc8d937cdb6ca779d8553b9674b69]}
+  - {from: stacks/fastapi/managed/api/scripts/schema_compare.py, to: api/scripts/schema_compare.py, adopts: [d749001efc1fc9faefebbc92ca60ecc4b18828fe1ff39b0ad0a796caa4e2734b]}
+  - {from: stacks/fastapi/managed/api/tests/contract/conftest.py, to: api/tests/contract/conftest.py, adopts: [697e0bcbce726143bbf4bf43b689fd7a273f967bc06bf0efab8d25062c2d8dac]}
+  - {from: stacks/fastapi/managed/api/tests/contract/test_canon.py, to: api/tests/contract/test_canon.py, adopts: [e9234142712c6c02699cb9f2f6d5e8943ed32dde301d23ee35e515dca85da8be]}
+  - {from: stacks/fastapi/managed/api/tests/test_gates.py, to: api/tests/test_gates.py}
+  # Request field types that refuse what Pydantic's lax mode accepts and the canon refuses (core T-29, #326).
+  - {from: stacks/fastapi/managed/api/app/core/jsontypes.py, to: api/app/core/jsontypes.py}
+  - {from: stacks/fastapi/managed/api/tests/test_jsontypes.py, to: api/tests/test_jsontypes.py}
 smoke:
   - uv sync --locked
   - uv run ruff check --ignore-noqa .
@@ -49,9 +59,9 @@ smoke:
   - docker compose -f compose.yaml down --volumes
 backend-contract:
   must-checks: {file: template/tests/rules/README.md, step: uv run pytest}
-  contract-gates: {file: template/scripts/gates.py, step: uv run python -m scripts.gates all}
+  contract-gates: {file: managed/api/scripts/gates.py, step: uv run python -m scripts.gates all}
   vectors: {file: template/tests/vectors.py, step: uv run pytest}
-  schema-comparison: {file: template/scripts/schema_compare.py, step: uv run python -m scripts.db_checks}
+  schema-comparison: {file: managed/api/scripts/schema_compare.py, step: uv run python -m scripts.db_checks}
   log-format: {file: template/tests/rules/test_logging_rules.py, step: uv run pytest}
   upstream-factory: {file: template/app/core/upstream.py, step: uv run pytest}
   auth-extension-point: {file: managed/api/app/core/auth.py, step: uv run pytest}

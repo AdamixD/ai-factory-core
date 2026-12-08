@@ -144,11 +144,14 @@ ai-factory-core/
 │   │   │                    app/core/{auth,oidc}.py, scripts/dev_token.py, its tests and rule tests,
 │   │   │                    scripts/check_licenses.py and tests/test_check_licenses.py (spec 330),
 │   │   │                    app/core/audit.py and tests/test_audit.py (the audit columns from
-│   │   │                    the caller, US-32, ADR-0068)
+│   │   │                    the caller, US-32, ADR-0068), the contract gates scripts/gates.py,
+│   │   │                    scripts/schema_compare.py, tests/contract/ (gate 3) and
+│   │   │                    tests/test_gates.py, and app/core/jsontypes.py with its test (the
+│   │   │                    request field types; T-29, spec 328, ADR-0050)
 │   │   ├── template/        backend copied to `api/` (uv project with its lock file): app/core,
-│   │   │                    scripts (gates, schema comparison, baseline migration with the system
-│   │   │                    user's seed), `licence-exceptions.toml`,
-│   │   │                    tests/rules (MUST checks by ID), tests/contract (gate 3), the
+│   │   │                    scripts (baseline migration with the system user's seed, database
+│   │   │                    checks), `licence-exceptions.toml`,
+│   │   │                    tests/rules (MUST checks by ID), the
 │   │   │                    invariant registry app/invariants.py with its runner
 │   │   │                    tests/vectors.py and tests/test_invariants.py (FR-29, spec 196)
 │   │   └── golden/          core only: the golden slice in the data model convention (model,

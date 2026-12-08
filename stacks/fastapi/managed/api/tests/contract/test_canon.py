@@ -1,8 +1,10 @@
 """Gate 3 (ADR-0050): the application behaves as `contracts/openapi.yaml` says.
 
+Managed by ai-factory-core (stack package `fastapi`, T-29): do not edit.
 Run by `uv run python -m scripts.gates behaviour` (pull requests: 25 examples per operation;
 nightly `--full`: 100). The schema is the canon file; loading it from the application instead
-would compare the code with itself.
+would compare the code with itself. Planned operations (`x-planned`, core T-29) are left out
+until the pull request that builds them removes the marker.
 """
 
 from __future__ import annotations
@@ -27,7 +29,9 @@ def canon(contract_app: FastAPI) -> schemathesis.BaseSchema:
     return schema
 
 
-schema = schemathesis.pytest.from_fixture("canon")
+schema = schemathesis.pytest.from_fixture("canon").exclude(
+    func=lambda context: "x-planned" in context.operation.definition.raw
+)
 
 
 @schema.parametrize()
