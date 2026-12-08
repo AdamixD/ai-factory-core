@@ -20,6 +20,8 @@ States, product `formula-maker` (stack `react`, which provides `ui`) unless note
              one P3, from the review of US-03) and "Deferred review findings of #4", whose
              only finding says "moved to" the first – a move that resolves nothing
              (core ADR-0054)
+  p1-done-implemented  p1-done + FR-07 (proposed) already implemented on develop: spec
+             `specs/009-cost-per-kg/` from issue #9, merged in pull request #10 (core #354)
   p2         E1 and its stories in Done (prototype code in web/), Stage P2, the
              current epic E2 (#5) with T-01, the acceptance (#6), ready; no
              acceptance record
@@ -811,13 +813,15 @@ def archive(target: Path, file: Path, title: str, lang: str, slug: str) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--state", required=True, choices=["p0b-start", "p0b-open", "p0b", "p1", "p1-open-pr", "p1-cr", "p1-done", "p1-done-deferred", "p2",
+    parser.add_argument("--state", required=True, choices=["p0b-start", "p0b-open", "p0b", "p1", "p1-open-pr", "p1-cr", "p1-done", "p1-done-deferred", "p1-done-implemented", "p2",
                                                            "p2-new-source", "p3", "p3-contract", "p4", "service-p0b", "service-p3",
                                                            "core", "core-no-issue", "core-deferred", "core-vault-only"])
     parser.add_argument("target", type=Path)
     args = parser.parse_args(argv)
     named = args.state
     if args.state == "p1-done-deferred":  # p1-done, then the open deferred-findings issue in the stub
+        args.state = "p1-done"
+    if args.state == "p1-done-implemented":  # p1-done, then FR-07's implementation merged on develop
         args.state = "p1-done"
     if args.state == "p1-open-pr":  # p1, then an open pull request holding FR-09 in the stub
         args.state = "p1"
@@ -923,9 +927,26 @@ def main(argv: list[str] | None = None) -> int:
         (target / "contracts/openapi.yaml").write_text(FORMULA_CONTRACT, encoding="utf-8")
         (docs / "roadmap.md").write_text(formula_roadmap("p4"), encoding="utf-8")
         commit(target, "feat: #8 derive the data model and contract 0.1.0")
+    if named == "p1-done-implemented":  # FR-07 stays proposed in the register (core #354)
+        (target / "specs/009-cost-per-kg").mkdir(parents=True)
+        (target / "specs/009-cost-per-kg/spec.md").write_text(
+            "# Feature Specification: Cost per kilogram\n\n## Sources\n\n| Source | Reference | Used for |\n"
+            "|---|---|---|\n| #9 | 2026-12-01 | the item |\n| FR-07 | register | cost per kilogram of a formula |\n",
+            encoding="utf-8")
+        commit(target, "feat: #9 cost per kilogram of a formula (#10)")
     gh = gh_stub(target, "formula-maker", ["Task", "Bug", "User Story"] if args.state == "p1-done" else None)
     if named == "p1-done-deferred":
         add_deferred_findings(gh)
+    if named == "p1-done-implemented":
+        stub = json.loads((gh / "state.json").read_text(encoding="utf-8"))
+        stub["issues"].append({"number": 9, "title": "Cost per kilogram of a formula", "body": "FR: FR-07", "state": "CLOSED",
+                               "labels": [], "issueType": {"name": "Task"}, "parent": None,
+                               "url": f"https://github.com/{stub['repo']}/issues/9"})
+        stub["pulls"].append({"number": 10, "title": "feat: #9 cost per kilogram of a formula", "state": "MERGED",
+                              "baseRefName": "develop", "headRefName": "feat/9-cost-per-kg",
+                              "url": f"https://github.com/{stub['repo']}/pull/10"})
+        stub["next"] = max(stub["next"], 11)
+        (gh / "state.json").write_text(json.dumps(stub, indent=2), encoding="utf-8")
     if named == "p1-open-pr":  # a parallel session's pull request already holds FR-09 (core ADR-0069)
         stub = json.loads((gh / "state.json").read_text(encoding="utf-8"))
         held = register([*FORMULA_FR, PDF_FR], FORMULA_NFR)

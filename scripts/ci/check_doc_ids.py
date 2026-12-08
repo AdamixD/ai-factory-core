@@ -6,7 +6,8 @@
   by the other ADR's `supersedes`; a `superseded` ADR names its successor; an accepted ADR's
   `supersedes` targets are `superseded` by it. An ADR does not refine itself (#354).
 - docs/adr/README.md lists every ADR exactly once, with the status from its file, and its
-  "Refined by" column lists the ADRs whose `refines` name the row (ascending, `–` when none).
+  "Refined by" column lists the ADRs whose `refines` name the row, exactly as `ADR-0002, ADR-0005`
+  (ascending, comma and space) or `–` when none.
   An index without the column passes while no ADR has `refines` (#354).
 - Requirement IDs (FR-NN, NFR-NN) in docs/requirements/requirements.md are unique, their
   status is `proposed`, `accepted`, `implemented`, `verified`, `deprecated` or
@@ -43,7 +44,7 @@ NONE = ("–", "-", "")
 REQ_STATUS = re.compile(r"^(?:proposed|accepted|implemented|verified|deprecated(?: \(→ ((?:FR|NFR)-\d{2,})\))?)$")
 SPECS = Path("specs")
 SOURCE_ID = re.compile(r"(?<![\w:/-])((?:FR|NFR|ADR|CR)-(\d+))\b")
-PREFIXED = ("core ", "vault:")
+PREFIXED = ("core ",)  # `vault:ADR-…` is excluded by the lookbehind of SOURCE_ID
 REQ_ROW = re.compile(r"^\|\s*((?:FR|NFR)-\d{2,})\s*\|")
 CR_ROW = re.compile(r"^\|\s*(CR-\d{3,})\s*\|")
 CR_REF = re.compile(r"\bCR-\d{3,}\b")
@@ -78,6 +79,11 @@ def adr_refs(value: str) -> tuple[list[str], list[str]]:
         else:
             bad.append(token)
     return numbers, bad
+
+
+def adr_ids(root: Path) -> set[str]:
+    """`ADR-NNNN` of every well-named ADR file."""
+    return {f"ADR-{m.group(1)}" for p in (root / ADR_DIR).glob("ADR-*.md") if (m := ADR_NAME.match(p.name))}
 
 
 def check_adrs(root: Path) -> list[str]:
@@ -153,9 +159,8 @@ def check_adrs(root: Path) -> list[str]:
         if number in statuses and status != statuses[number]:
             errors.append(f"index status for ADR-{number} is {status!r}, file says {statuses[number]!r}")
         if has_column:
-            refs, bad = adr_refs(cell or "")
-            actual = "–" if cell in NONE else ", ".join(f"ADR-{r}" for r in sorted(refs))
-            if cell is None or (bad and cell not in NONE) or actual != expected[number]:
+            actual = "–" if cell in NONE else cell
+            if actual != expected[number]:
                 errors.append(f"index 'Refined by' for ADR-{number} is {(cell or '')!r}, expected {expected[number]!r}")
     errors += [f"ADR-{n} listed {c} times in index" for n, c in listed.items() if c > 1]
     errors += [f"ADR-{n} missing from index" for n in numbers if n not in listed]
@@ -209,8 +214,7 @@ def check_specs(root: Path) -> list[str]:
     specs = sorted((root / SPECS).glob("*/spec.md")) if (root / SPECS).is_dir() else []
     if not specs:
         return []
-    adrs = {f"ADR-{m.group(1)}" for p in (root / ADR_DIR).glob("ADR-*.md") if (m := ADR_NAME.match(p.name))}
-    known = requirement_ids(root) | change_request_ids(root) | adrs
+    known = requirement_ids(root) | change_request_ids(root) | adr_ids(root)
     errors: list[str] = []
     for spec in specs:
         rel = spec.relative_to(root).as_posix()

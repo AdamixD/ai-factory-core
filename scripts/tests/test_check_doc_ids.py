@@ -206,6 +206,13 @@ class AdrLinksCase(LinksBase):
         self.adrs({"0001": adr(), "0002": adr()}, HEAD4 + row("0001", refined="ADR-0002") + row("0002"))
         self.assert_fails("adr", "index 'Refined by' for ADR-0001 is 'ADR-0002', expected '–'")
 
+    def test_unsorted_or_unseparated_refiners_fail(self) -> None:
+        files = {"0001": adr(), "0002": adr(refines="ADR-0001"), "0003": adr(refines="ADR-0001")}
+        for cell in ("ADR-0003, ADR-0002", "ADR-0002 ADR-0003"):
+            with self.subTest(cell=cell):
+                self.adrs(files, HEAD4 + row("0001", refined=cell) + row("0002") + row("0003"))
+                self.assert_fails("adr", f"index 'Refined by' for ADR-0001 is {cell!r}, expected 'ADR-0002, ADR-0003'")
+
     def test_row_without_cell_in_four_column_index_fails(self) -> None:
         self.adrs({"0001": adr()}, HEAD4 + row("0001", refined=None))
         self.assert_fails("adr", "index 'Refined by' for ADR-0001 is '', expected '–'")

@@ -25,7 +25,7 @@
 ## Phase 4: User Story 3 – the skills (P2)
 
 - [x] T010 [US3] `skills/af-adr/SKILL.md` (Refines step, index column, verify) and `assets/adr-template.md` (`refines:`); eval `en-adr-refines` in `skills/af-adr/evals/evals.json`
-- [x] T011 [US3] `skills/af-requirements/SKILL.md` step 6 (`implemented` at acceptance with evidence); eval `en-accept-implemented` in `skills/af-requirements/evals/evals.json`
+- [x] T011 [US3] `skills/af-requirements/SKILL.md` step 6 (`implemented` at acceptance with evidence); evals `en-accept-implemented` (evidence on `develop`: `implemented`, new fixture state `p1-done-implemented` in `skills/af-roadmap/evals/fixture/fixture.py`) and `en-accept-implemented-no-evidence` (`accepted` only) in `skills/af-requirements/evals/evals.json`
 - [x] T012 [US3] `uv run generator/factory_sync.py` (generated copies)
 
 ## Phase 5: Polish

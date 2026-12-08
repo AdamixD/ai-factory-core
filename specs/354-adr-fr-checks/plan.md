@@ -71,7 +71,9 @@ without `## Sources`, spec-local `FR-001` and `core ADR-…` citations. Standard
    `implemented` bullet gains the acceptance case: on the maintainer's instruction to accept a
    row whose implementation is already on `develop`, set `implemented` in the same pull request
    and cite the evidence (spec directory, pull request) in the description or the row's source.
-   One eval each. `factory sync` regenerates `.claude/skills/`.
+   One eval for `af-adr`; two for `af-requirements` (the evidence on `develop` and without it), the first on a
+   new fixture state `p1-done-implemented` of `skills/af-roadmap/evals/fixture/fixture.py`. `factory sync`
+   regenerates `.claude/skills/`.
 8. **Docs** (FR-012): `docs/adr/README.md` frontmatter and CI bullets; the register's rules
    (status flow, CI bullet) in `docs/requirements/requirements.md`; the module docstring of the
    check. Product templates (`stacks/common/template/docs/…`) are not changed: they reach a
@@ -90,6 +92,7 @@ docs/requirements/requirements.md           # rules header only
 docs/roadmap.md                             # T-24, T-37 rows
 skills/af-adr/SKILL.md, assets/adr-template.md, evals/evals.json
 skills/af-requirements/SKILL.md, evals/evals.json
+skills/af-roadmap/evals/fixture/fixture.py   # state p1-done-implemented
 .claude/skills/af-adr/**, .claude/skills/af-requirements/** (generated)
 ```
 
