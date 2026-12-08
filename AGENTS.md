@@ -109,7 +109,9 @@ through `af-triage` (ADR-0034).
   maintainer it creates the annotated tag and the GitHub Release with the same notes.
   Never tag or edit `CHANGELOG.md` sections of released versions by hand.
 - Append new requirements and ADR index rows at the end of their table, with the
-  next free ID on the current `develop`. Do not use GitHub's "Update branch" or
+  next free ID from `python3 scripts/next_id.py` (`develop`, the working tree and every
+  open pull request, ADR-0069); IDs for parallel branches not pushed yet are allocated
+  by whoever coordinates the sessions. Do not use GitHub's "Update branch" or
   `gh pr update-branch` for pull requests into `develop`: they ignore `merge=union`;
   the train updates locally (ADR-0003).
 

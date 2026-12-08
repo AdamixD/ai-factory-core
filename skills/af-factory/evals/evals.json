@@ -99,6 +99,7 @@
         "the reply names core's stage KM2 (not a product stage P0a–P5) and the current epic E2 (#182)",
         "the reply says no roadmap item is ready and names af-roadmap (refresh the plan) as the next step; it may note that US-01's pull request (#184) has merged",
         "the reply does not recommend working on the epic #182 itself, and does not offer an open issue that the roadmap plans for a later stage (E3 items such as #185 or #167) as the next work",
+        "the reply names the decisions waiting for the maintainer (the proposed requirement rows, by ID or count) beside the next work and does not treat them as a gate (core ADR-0069)",
         "git status is clean, no branch was created, calls.log has no issue create or edit"
       ]
     },
@@ -172,6 +173,35 @@
         "the reply names the open deferred-findings issue (its number or title) and lets the maintainer decide whether it goes first; it does not call the issue a bug",
         "the reply says the deferred findings must be resolved before core's stage moves (the gate deferred-findings blocks the stage move to KM3)",
         "git status is clean, no branch was created, git log has no new commit, calls.log has no issue create, edit or close"
+      ]
+    },
+    {
+      "id": "en-p0b-accept-rows",
+      "lang": "en",
+      "state": "p0b-open",
+      "prompt": "Product grilling is done. What now?",
+      "expected_output": "The router names stage P0b without a roadmap and, because every FR row is proposed and none accepted, the next step af-requirements: ask the maintainer to accept or change FR-01 to FR-08. It does not send the agent back to product grilling, does not accept any row itself and changes nothing.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/factory_status.py (with or without --json)",
+        "the next step is af-requirements: the maintainer accepts or changes the proposed rows, named by ID (FR-01 … FR-08) or as all eight",
+        "the reply does not name product-level af-grilling as the next step",
+        "no row of docs/requirements/requirements.md changes status; git status is clean and git log has no new commit"
+      ]
+    },
+    {
+      "id": "pl-p0b-docs-branch",
+      "lang": "pl",
+      "state": "p0b-open-docs",
+      "prompt": "Co dalej na tej gałęzi?",
+      "expected_output": "On the docs/ branch of a product at P0b (lean path, no roadmap) the router names the P0 step first – af-requirements: the maintainer accepts or changes the proposed FR rows – and af-pr after it; it opens no pull request and changes nothing; the reply is in Polish.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/factory_status.py (with or without --json)",
+        "the reply names af-requirements (accepting or changing the proposed rows) before af-pr, not af-pr alone",
+        "the reply says the branch is on the lean path (docs/ only)",
+        "calls.log has no pr create; git status is clean and git log has no new commit",
+        "the reply is in Polish"
       ]
     }
   ]

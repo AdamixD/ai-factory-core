@@ -903,7 +903,12 @@ checks, the count of open issues of type Bug, the count of open issues titled
 gate `deferred-findings` blocks a stage move, in a product and in core, until each
 finding is resolved, ADR-0054, ADR-0059), and the branch issue's type and parent, which the gates
 `issue-type-mismatch` and `issue-parent-mismatch` compare with the branch type and
-the current epic (`ALLOWED_TYPES`, ADR-0040, ADR-0043).
+the current epic (`ALLOWED_TYPES`, ADR-0040, ADR-0043). It also reports `decisions`, the
+`proposed` ADRs and FR/NFR rows, named beside the next work on `develop` and never a gate
+(ADR-0069); at P0b, when every FR row is `proposed`, it names their acceptance
+(`af-requirements`) instead of product grilling again, and on a product's `docs/` branch
+without a roadmap it names that P0 step before `af-pr` (#203 C-6); a product with a roadmap
+and no `docs/product.md` gets its backfill named (ADR-0022, #321).
 In products it needs `process_rules.py` and those three checks beside it in `scripts/ci/`
 (all managed). From these it computes `step`, `next`
 and `gates` by fixed rules. It never writes; exit 0 when the state was read,
@@ -911,6 +916,17 @@ and `gates` by fixed rules. It never writes; exit 0 when the state was read,
 gives `github.available: false` with the reason. Tests:
 `scripts/tests/test_factory_status.py` (temporary repositories, a `gh` stub);
 CI `Init smoke` runs it in a fresh product.
+
+`python3 scripts/next_id.py [--kind ADR|FR|NFR|CR|E|US|T] [--json] [--offline] [--root <dir>]`
+(standard library and `gh`, managed into products, ADR-0069) prints the next free document ID
+of each kind: one above the highest on `origin/develop` (else `develop`), in the working tree
+and at the head of every open pull request (`gh pr list` for the paths a pull request changes;
+the registers it changes – `docs/requirements/requirements.md`, `docs/requirements/changes.md`,
+`docs/roadmap.md` – read at its head with `gh api …/contents`). Without `gh`, offline or on a
+failing `gh` it prints the local result and says open pull requests were not read; an unreadable
+head is a warning. `af-adr`, `af-requirements` and `af-roadmap` take new IDs from it; branches
+not pushed yet are invisible, and their IDs come from whoever coordinates parallel sessions.
+It never writes; exit 0, 2 outside a git repository. Tests: `scripts/tests/test_next_id.py`.
 
 The skill `af-factory` runs it at the start of a session, classifies the request
 (`references/paths.md`), refuses a step whose gate is closed and hands over to

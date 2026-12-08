@@ -6,6 +6,9 @@ requirements after the baseline; `af-requirements`). Here grilling also sharpens
 the language of the product, kept in `docs/GLOSSARY.md` and
 `docs/domain-model.md`.
 
+Product grilling writes three documents: the product's why (`docs/product.md`), its
+language (`docs/GLOSSARY.md`) and its concepts (`docs/domain-model.md`).
+
 ## During the session
 
 - **Challenge against the glossary.** When a term conflicts with
@@ -26,6 +29,23 @@ the language of the product, kept in `docs/GLOSSARY.md` and
 - **Collect requirements.** Each capability or quality the product must have
   becomes a candidate FR or NFR row with an EARS acceptance criterion; record
   them with the `af-requirements` skill after the round settles them.
+
+## Writing the product description
+
+At P0b, after intake and **before** the requirements are recorded, product grilling settles
+the product's why and writes `docs/product.md` in the format of
+[product-format.md](product-format.md): problem, users, North Star and input metrics, goals,
+scope, non-goals, constraints (repository visibility, data, platform), links and sources –
+at most one page, no feature list. Ask for each part the sources do not settle; write it only
+from the product's sources and the product owner's answers. Each candidate FR then traces to a
+goal (`G-<n>`); a requirement that serves no goal is a question in the round (a missing goal,
+or out of scope).
+
+For a **change request**, check the change against Scope and Non-goals first: a change that
+leaves them is a decision for the product owner before any row is written. When the change
+alters goals, scope, non-goals or users, `af-requirements` updates `docs/product.md` in the
+same pull request. A product without the file (made before this format) backfills it in a
+small `docs/` pull request at its next work.
 
 ## Writing the glossary
 

@@ -69,6 +69,8 @@ ai-factory-core/
 │   ├── squash_body.py       squash commit body from the pull request description (FR-30)
 │   ├── factory_status.py    repository state for the router and the dashboard (FR-22, ADR-0033);
 │   │                        managed into products
+│   ├── next_id.py           next free ADR / FR / NFR / CR / E / US / T ID across develop and open pull
+│   │                        requests (ADR-0069); managed into products
 │   ├── factory_dashboard.py the dashboard contract `dashboard.json` (FR-33, FR-34, ADR-0062): the repository
 │   │                        state, plan, registers, specs, history, GitHub, collisions and graph; without
 │   │                        --json/--output `factory dashboard`, the local server (spec 235)
