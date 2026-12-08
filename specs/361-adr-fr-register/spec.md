@@ -126,9 +126,9 @@ shape.
   the replacement.
 - E6 (GitHub Copilot target) cites FR-03 today; CI `Roadmap` rejects a deprecated requirement, and
   FR-44 covers Claude Code only.
-- Example IDs in fixtures and product-facing references (`FR-03` in a fixture, the issue-form
-  placeholders of the product template) are a product's own IDs, not citations of core; they stay.
-  Core's own issue forms suggest a current ID.
+- Example IDs in fixtures and product-facing references (`FR-03` in a fixture) are a product's own
+  IDs, not citations of core; they stay. The issue forms suggest a current ID: core's forms and the
+  product template's are kept equal by a test, so both change.
 - GR-GIT-007 has no status field of its own: ADR-0072 records it, so accepting the ADR accepts it.
 - FR-46 is set `implemented` (implementation merged in #359, spec 355); FR-44 and FR-45 too when
   the maintainer accepts their wording (evidence: specs 025, 052, 027).

@@ -41,9 +41,10 @@ rewrite core's `docs/product.md` in the product format.
    FR-44 and FR-45 appended after FR-46; FR-03 and FR-10 `deprecated`. Citations: the docstring
    of `generator/factory/index.py` (FR-03 → FR-44), `skills/af-handoff/SKILL.md` (`core FR-10` →
    `core FR-45`), `docs/tech.md`, the roadmap FR columns of E1, E3, US-08, US-09 (FR-44) and E6
-   (`–`, its FR is written at its grilling), and the placeholders of core's own issue forms
-   (`.github/ISSUE_TEMPLATE/bug.yml`, `user-story.yml`: FR-03 → FR-44). Fixture IDs and the product
-   template's issue forms (`stacks/common/template/`) stay (a product's own IDs).
+   (`–`, its FR is written at its grilling), and the placeholders of the issue forms
+   (`.github/ISSUE_TEMPLATE/bug.yml`, `user-story.yml`: FR-03 → FR-44), in core and in the product
+   template (`stacks/common/template/.github/ISSUE_TEMPLATE/`), which
+   `scripts/tests/test_issue_forms.py` keeps equal. Fixture IDs stay (a product's own).
 3. **T-38's records.** ADR-0072 frontmatter (`accepted`, decision date) and "More Information",
    its index row; CR-012 `accepted`; FR-46 `implemented`; FR-43 `deprecated (→ FR-46)`.
    GR-GIT-007 has no status of its own. FR-43 → FR-46 on the citing lines only: `AGENTS.md`,
