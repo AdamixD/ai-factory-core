@@ -1,0 +1,11 @@
+Model Details: File Name,Mart Path,ER360 Path,Created On,Created By,Status,Latest Version
+Schemas: Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment
+ER Diagrams: Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment
+Domains: Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment
+Tables: Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Entity.Logical.Dimension SCD Type,Entity.Logical.Data Refresh Period,Entity.Logical.Entity Released On Production
+Columns: Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Position,Physical Datatype,Physical Datatype Length,Physical Datatype Scale,Logical Datatype,Logical Datatype Length,Logical Datatype Scale,Nullability,Attribute.Logical.Measure additiveness,Attribute.Logical.Dimension SCD Type,Domain Name
+Relationships: Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Type,Null Option Type,Cardinality
+Indexes: Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Generate As Constraint,Index Type
+Index Members: Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Position,Sort Order
+Validation Rules: Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Type Value
+Valid Values: Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Display Name

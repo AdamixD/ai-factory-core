@@ -1,0 +1,16 @@
+# Fictitious configuration of the service-order golden fixture (core US-29); no real values.
+schema: 1
+product: service-desk
+kind: product
+data-model:
+  name: Service Order Desk
+  schema: service_desk
+  export:
+    file-name: Service Order Desk
+    mart-path: Models/Example/Service Order Desk
+    er360-path: Portal/Example/Service Order Desk
+    created-by: modeller.example
+    created-on: 12/08/2026 09:00 AM
+    latest-version: 3
+  entity-defaults:
+    refresh-period: Daily

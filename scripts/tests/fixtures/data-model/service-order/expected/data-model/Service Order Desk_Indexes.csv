@@ -1,0 +1,75 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Generate As Constraint,Index Type
+App User,app_user,Table,XPKApp User,,,,true,PK
+App User,app_user,Table,XAK1App User,,,,true,AK1
+App User,app_user,Table,XIF1App User,,,,true,IF1
+App User,app_user,Table,XIF2App User,,,,true,IF2
+App User,app_user,Table,XIF3App User,,,,true,IF3
+Change Entry,change_entry,Table,XPKChange Entry,,,,true,PK
+Change Entry,change_entry,Table,XIF1Change Entry,,,,true,IF1
+Depot,depot,Table,XPKDepot,,,,true,PK
+Depot,depot,Table,XAK1Depot,,,,true,AK1
+Depot,depot,Table,XAK2Depot,,,,true,AK2
+Depot,depot,Table,XIF1Depot,,,,true,IF1
+Depot,depot,Table,XIF2Depot,,,,true,IF2
+Inspection Task,inspection_task,Table,XPKInspection Task,,,,true,PK
+Inspection Task,inspection_task,Table,XIF1Inspection Task,,,,true,IF1
+Inspection Task,inspection_task,Table,XIF2Inspection Task,,,,true,IF2
+Order Signature,order_signature,Table,XPKOrder Signature,,,,true,PK
+Order Signature,order_signature,Table,XIF1Order Signature,,,,true,IF1
+Order Signature,order_signature,Table,XIF2Order Signature,,,,true,IF2
+Order Signature,order_signature,Table,XIF3Order Signature,,,,true,IF3
+Order Signature,order_signature,Table,XIF4Order Signature,,,,true,IF4
+Outbox Event,outbox_event,Table,XPKOutbox Event,,,,true,PK
+Outbox Event,outbox_event,Table,XIF1Outbox Event,,,,true,IF1
+Part,part,Table,XPKPart,,,,true,PK
+Part,part,Table,XAK1Part,,,,true,AK1
+Part,part,Table,XAK2Part,,,,true,AK2
+Part,part,Table,XIF1Part,,,,true,IF1
+Part,part,Table,XIF2Part,,,,true,IF2
+Part,part,Table,XIF3Part,,,,true,IF3
+Part Replacement Task,part_replacement_task,Table,XPKPart Replacement Task,,,,true,PK
+Part Replacement Task,part_replacement_task,Table,XIF1Part Replacement Task,,,,true,IF1
+Part Replacement Task,part_replacement_task,Table,XIF2Part Replacement Task,,,,true,IF2
+Part Replacement Task,part_replacement_task,Table,XIF3Part Replacement Task,,,,true,IF3
+Role,role,Table,XPKRole,,,,true,PK
+Role,role,Table,XAK1Role,,,,true,AK1
+Role,role,Table,XIF1Role,,,,true,IF1
+Role,role,Table,XIF2Role,,,,true,IF2
+Service Bay,service_bay,Table,XPKService Bay,,,,true,PK
+Service Bay,service_bay,Table,XAK1Service Bay,,,,true,AK1
+Service Bay,service_bay,Table,XIF1Service Bay,,,,true,IF1
+Service Bay,service_bay,Table,XIF2Service Bay,,,,true,IF2
+Service Bay,service_bay,Table,XIF3Service Bay,,,,true,IF3
+Service Bay,service_bay,Table,XIF4Service Bay,,,,true,IF4
+Service Bay Tool Association,service_bay_tool_assoc,Table,XPKService Bay Tool Association,,,,true,PK
+Service Bay Tool Association,service_bay_tool_assoc,Table,XIF1Service Bay Tool Association,,,,true,IF1
+Service Bay Tool Association,service_bay_tool_assoc,Table,XIF2Service Bay Tool Association,,,,true,IF2
+Service Bay Tool Association,service_bay_tool_assoc,Table,XIF3Service Bay Tool Association,,,,true,IF3
+Service Bay Tool Association,service_bay_tool_assoc,Table,XIF4Service Bay Tool Association,,,,true,IF4
+Service Order,service_order,Table,XPKService Order,,,,true,PK
+Service Order,service_order,Table,XAK1Service Order,,,,true,AK1
+Service Order,service_order,Table,XAK2Service Order,,,,true,AK2
+Service Order,service_order,Table,XIF1Service Order,,,,true,IF1
+Service Order,service_order,Table,XIF2Service Order,,,,true,IF2
+Service Order,service_order,Table,XIF3Service Order,,,,true,IF3
+Service Order,service_order,Table,XIF4Service Order,,,,true,IF4
+Service Order,service_order,Table,XIF5Service Order,,,,true,IF5
+Service Order,service_order,Table,XIF6Service Order,,,,true,IF6
+Service Task,service_task,Table,XPKService Task,,,,true,PK
+Service Task,service_task,Table,XIF1Service Task,,,,true,IF1
+Service Task,service_task,Table,XIF2Service Task,,,,true,IF2
+Service Task,service_task,Table,XIF3Service Task,,,,true,IF3
+Service Task,service_task,Table,XIF4Service Task,,,,true,IF4
+Tool,tool,Table,XPKTool,,,,true,PK
+Tool,tool,Table,XAK1Tool,,,,true,AK1
+Tool,tool,Table,XIF1Tool,,,,true,IF1
+Tool,tool,Table,XIF2Tool,,,,true,IF2
+Unit-Of-Measure,uom,Table,XPKUnit-Of-Measure,,,,true,PK
+Unit-Of-Measure,uom,Table,XAK1Unit-Of-Measure,,,,true,AK1
+Unit-Of-Measure,uom,Table,XIF1Unit-Of-Measure,,,,true,IF1
+Unit-Of-Measure,uom,Table,XIF2Unit-Of-Measure,,,,true,IF2
+User Role Association,user_role_assoc,Table,XPKUser Role Association,,,,true,PK
+User Role Association,user_role_assoc,Table,XIF1User Role Association,,,,true,IF1
+User Role Association,user_role_assoc,Table,XIF2User Role Association,,,,true,IF2
+User Role Association,user_role_assoc,Table,XIF3User Role Association,,,,true,IF3
+User Role Association,user_role_assoc,Table,XIF4User Role Association,,,,true,IF4

@@ -1,0 +1,5 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment
+Service Order Desk,Service Order Desk,Model,Users and Roles,Users and Roles,,
+Service Order Desk,Service Order Desk,Model,Depot and Tools,Depot and Tools,,
+Service Order Desk,Service Order Desk,Model,Service Order,Service Order,,
+Service Order Desk,Service Order Desk,Model,Technical Tables,Technical Tables,,
