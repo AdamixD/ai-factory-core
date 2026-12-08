@@ -81,8 +81,10 @@ report-service). Sync brings the OIDC module (`api/app/core/auth.py`, `api/app/c
 template files stay the product's, so in the same pull request:
 - The licence gate (core spec 330): sync takes over `api/scripts/check_licenses.py` when it is
   the v0.2.x template file, and adds `api/tests/test_check_licenses.py`. Exceptions now live in
-  the product's own `api/licence-exceptions.toml` (start from core's
-  `stacks/fastapi/template/licence-exceptions.toml`; a missing file means no exceptions). When
+  the product's own `api/licence-exceptions.toml`, which sync never writes, and a missing file
+  means no exceptions. The v0.2.x check carried the certifi exception, so add the file in the
+  same sync pull request: copy core's `stacks/fastapi/template/licence-exceptions.toml` (the
+  certifi entry; check the version against `api/uv.lock`), or `API lint` fails on certifi. When
   the product added exceptions to the old check, sync reports it as a conflict. Then move each
   entry of its `EXCEPTIONS` to an `[[exception]]` of the new file, with the chosen licence, the
   reason, the evidence link to that version's LICENSE, who accepted it and when. Restore the

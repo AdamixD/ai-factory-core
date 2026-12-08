@@ -104,7 +104,34 @@ def test_the_exceptions_file_is_read_and_checked(tmp_path: Path) -> None:
     ]
 
 
-def test_the_template_exceptions_file_is_valid() -> None:
-    found, errors = check_licenses.load_exceptions()
-    assert errors == []
-    assert all(entry.evidence.startswith("https://") for entry in found.values())
+def test_a_duplicate_a_non_array_and_an_invalid_file_are_refused(tmp_path: Path) -> None:
+    path = tmp_path / "licence-exceptions.toml"
+    entry = (
+        '[[exception]]\npackage = "x==1"\nlicence = "MIT"\nreason = "r"\nevidence = "https://e"\n'
+        'accepted-by = "a"\naccepted-on = 2026-12-08\n'
+    )
+    path.write_text(entry + entry, encoding="utf-8")
+    found, errors = check_licenses.load_exceptions(path)
+    assert list(found) == ["x==1"]
+    assert errors == ["licence-exceptions.toml: x==1 is listed twice"]
+    path.write_text('exception = "none"\n', encoding="utf-8")
+    assert check_licenses.load_exceptions(path) == (
+        {},
+        ["licence-exceptions.toml: 'exception' must be an array of tables ([[exception]])"],
+    )
+    path.write_text("[[exception]\n", encoding="utf-8")
+    found, errors = check_licenses.load_exceptions(path)
+    assert found == {}
+    assert len(errors) == 1
+    assert errors[0].startswith("licence-exceptions.toml: not valid TOML")
+
+
+def test_an_exception_holds_for_a_package_without_licence_metadata() -> None:
+    dists = [FakeDistribution("bare", "1.0", None)]
+    exceptions = {"bare==1.0": exception("bare==1.0", "MIT")}
+    assert check_licenses.problems(dists, {"bare"}, exceptions) == []  # type: ignore[arg-type]
+
+
+def test_the_exceptions_file_is_valid() -> None:
+    """The product's own `licence-exceptions.toml` (core's template in a new product)."""
+    assert check_licenses.load_exceptions()[1] == []
