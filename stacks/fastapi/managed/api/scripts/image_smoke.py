@@ -14,7 +14,9 @@ Runs the image of `--image` through the services `migrate` and `app` of `compose
 5. a declared body over `MAX_BODY_SIZE` gets the application's 413 problem document through the
    production server, and a declared body of exactly the limit reaches the application (core T-30);
 6. the process is not root, and every listed system package is installed;
-7. every line the container logged is a JSON log entry (GR-LOG-001).
+7. the image holds no `.env` file and reads `contracts/upstreams.yaml` where the code looks for it;
+8. every line the container logged is a JSON log entry (GR-LOG-001);
+9. `--profile app up app` runs the migration step first and starts the server after it.
 
 The container and the database are removed afterwards, whatever the result.
 
@@ -65,10 +67,6 @@ def compose(env: Sequence[str], *args: str, check: bool = True) -> subprocess.Co
     return result
 
 
-def header(response: http_probe.Response, name: str) -> str:
-    return next((value for key, value in response.headers.items() if key.lower() == name), "")
-
-
 def expect(condition: bool, what: str) -> None:
     if not condition:
         raise SmokeFailed(what)
@@ -76,11 +74,10 @@ def expect(condition: bool, what: str) -> None:
 
 
 def expect_problem(response: http_probe.Response, status: int, what: str) -> None:
-    content_type = header(response, "content-type").split(";")[0].strip()
-    body = json.loads(response.body or b"null") if content_type == PROBLEM else None
+    body = response.json() if response.media_type == PROBLEM else None
     expect(
         response.status == status and isinstance(body, dict) and body.get("status") == status,
-        f"{what}: {status} {PROBLEM} (got {response.status} {content_type or 'no content type'})",
+        f"{what}: {status} {PROBLEM} (got {response.status} {response.media_type or 'no content type'})",
     )
 
 
@@ -91,24 +88,24 @@ def wait_for_health(port: int) -> None:
             if http_probe.request("127.0.0.1", port, "GET", "/health", timeout=2.0).status == 200:
                 print("ok: the server started and /health answers 200")
                 return
-        except OSError:
-            pass
+        except OSError, http_probe.ProbeError:
+            pass  # not listening yet, or the port proxy closed the connection while the server starts
         time.sleep(1.0)
     raise SmokeFailed(f"/health did not answer 200 within {START_TIMEOUT:.0f} s")
 
 
 def system_packages() -> list[str]:
-    script = [sys.executable, "scripts/system_packages.py"]
-    check = subprocess.run([*script, "check"], cwd=API, capture_output=True, text=True, check=False)
-    if check.returncode != 0:
-        raise SmokeFailed(f"system-packages.txt: {(check.stdout + check.stderr).strip()}")
-    names = subprocess.run([*script, "names"], cwd=API, capture_output=True, text=True, check=True)
+    """The names of `system-packages.txt`; `names` refuses a line without a licence or a reason."""
+    command = [sys.executable, "scripts/system_packages.py", "names"]
+    names = subprocess.run(command, cwd=API, capture_output=True, text=True, check=False)
+    if names.returncode != 0:
+        raise SmokeFailed(f"system-packages.txt: {(names.stdout + names.stderr).strip()}")
     print("ok: every line of system-packages.txt names a package, its licence and a reason")
     return names.stdout.split()
 
 
 def has_migrations() -> bool:
-    return any(path.suffix == ".py" for path in (API / "migrations" / "versions").glob("*.py"))
+    return any((API / "migrations" / "versions").glob("*.py"))
 
 
 def check_logs(env: Sequence[str]) -> None:
@@ -154,7 +151,42 @@ def run_checks(env: Sequence[str], port: int, limit: int, packages: list[str]) -
     if packages:
         installed = compose(env, "exec", "-T", "app", "dpkg-query", "-W", *packages, check=False)
         expect(installed.returncode == 0, f"the system packages are installed: {' '.join(packages)}")
+    in_image(env)
     check_logs(env)
+    compose_order(env, port)
+
+
+def in_image(env: Sequence[str]) -> None:
+    """No `.env` file in the image, and the upstream list where `app/core/upstream.py` reads it."""
+    found = compose(env, "exec", "-T", "app", "find", "/srv", "-name", ".env", "-o", "-name", ".env.*")
+    expect(not found.stdout.strip(), f"no .env file in the image (found: {found.stdout.split() or 'none'})")
+    script = "from app.core.upstream import LIST; print(LIST, LIST.is_file())"
+    where = compose(env, "exec", "-T", "app", "python", "-c", script).stdout.split()
+    present = (API.parent / "contracts" / "upstreams.yaml").is_file()
+    expect(
+        where == ["/srv/contracts/upstreams.yaml", str(present)],
+        f"the image reads contracts/upstreams.yaml at /srv/contracts/ (present: {present}; got {where})",
+    )
+
+
+def compose_order(env: Sequence[str], port: int) -> None:
+    """`app` waits for `migrate` to complete, and `migrate` for a healthy `db` (FR-010)."""
+    config = json.loads(compose(env, "config", "--format", "json").stdout)["services"]
+    expect(
+        config["app"]["depends_on"]["migrate"]["condition"] == "service_completed_successfully"
+        and config["migrate"]["depends_on"]["db"]["condition"] == "service_healthy",
+        "compose.yaml: app depends on migrate completing, migrate on a healthy db",
+    )
+    compose(env, "rm", "--stop", "--force", "app")
+    compose(env, "up", "-d", "--wait", "--no-build", "--pull", "never", "app")
+    states = [json.loads(line) for line in compose(env, "ps", "-a", "--format", "json").stdout.splitlines()]
+    migrate = [state for state in states if state.get("Service") == "migrate"]
+    expect(
+        bool(migrate) and all(state.get("ExitCode") == 0 for state in migrate),
+        "`--profile app up app` ran the migration step first, and it exited 0",
+    )
+    ready = http_probe.request("127.0.0.1", port, "GET", "/ready", timeout=10.0)
+    expect(ready.status == 200, f"/ready of the app started by compose: 200 (got {ready.status})")
 
 
 def env_files(overrides: Path) -> list[str]:
@@ -198,12 +230,19 @@ def main(argv: list[str] | None = None) -> int:
             compose(env, "up", "-d", "--wait", "db")
             compose(env, *psql, f'CREATE DATABASE "{database}"')
             run_checks(env, port, settings.max_body_size, packages)
-        except (SmokeFailed, OSError, subprocess.CalledProcessError) as exc:
+        except (
+            SmokeFailed,
+            OSError,
+            ValueError,
+            KeyError,
+            http_probe.ProbeError,
+            subprocess.CalledProcessError,
+        ) as exc:
             print(f"image smoke failed: {exc}", file=sys.stderr)
             print(compose(env, "logs", "--no-log-prefix", "app", check=False).stdout, file=sys.stderr)
             return 1
         finally:
-            compose(env, "rm", "--stop", "--force", "app", check=False)
+            compose(env, "rm", "--stop", "--force", "app", "migrate", check=False)
             compose(env, *psql, f'DROP DATABASE IF EXISTS "{database}" WITH (FORCE)', check=False)
     print("image smoke passed")
     return 0

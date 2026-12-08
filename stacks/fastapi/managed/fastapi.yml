@@ -223,7 +223,6 @@ jobs:
           if [ "$EVENT" = schedule ] || [ "$EVENT" = workflow_dispatch ]; then set -- --full; fi
           uv run python -m scripts.gates all "$@"
 
-
   # The image of api/Dockerfile (managed), built from the repository root and run as the platform
   # will run it (core US-26, ADR-0075): never published here; the registry comes with deployment.
   image:
@@ -261,6 +260,14 @@ jobs:
         if: needs.scope.outputs.api != 'skip'
         with:
           working-directory: api
+      - name: System packages of api/system-packages.txt (#323, core US-26; the image installs the same list)
+        if: needs.scope.outputs.api != 'skip'
+        run: |
+          packages="$(python3 scripts/system_packages.py names)"
+          if [ -n "$packages" ]; then
+            sudo apt-get update -q
+            echo "$packages" | xargs sudo apt-get install -y --no-install-recommends
+          fi
       - name: Install from the lock file
         if: needs.scope.outputs.api != 'skip'
         run: uv sync --locked

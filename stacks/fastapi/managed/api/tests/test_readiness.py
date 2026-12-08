@@ -208,3 +208,30 @@ def test_a_database_that_does_not_answer_is_not_ready_within_5_seconds(
     assert_not_ready(response.status_code, response.headers["content-type"], response.json())
     assert failures(caplog) == ["database_unavailable"]
     gc.collect()  # the leaked socket is finalized inside this test, under its warning filter
+
+
+@pytest.mark.db
+def test_ready_never_calls_the_identity_provider(database: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The issuer is a socket nobody answers: `/ready` stays 200 and never connects to it (FR-008)."""
+    from app.core import auth
+    from app.main import create_app
+
+    with socket.socket() as issuer:
+        issuer.bind(("127.0.0.1", 0))
+        issuer.listen()
+        issuer.setblocking(False)
+        monkeypatch.setenv("OIDC_PROFILE", "local-entra")
+        monkeypatch.setenv("OIDC_ISSUER", f"http://127.0.0.1:{issuer.getsockname()[1]}/local-entra")
+        auth.get_validator.cache_clear()
+        try:
+            app = create_app()
+            probe = readiness.Probe(database_url(get_settings(), database))
+            app.dependency_overrides[readiness.get_probe] = lambda: probe
+            with TestClient(app, raise_server_exceptions=False) as client:
+                response = client.get("/ready")
+            probe.engine.dispose()
+        finally:
+            auth.get_validator.cache_clear()
+        assert response.status_code == 200, response.text
+        with pytest.raises(BlockingIOError):
+            issuer.accept()  # no connection reached the identity provider

@@ -144,8 +144,9 @@ ai-factory-core/
 │   │   │                    `provides: [api]`, `dev-port`, `backend-contract`)
 │   │   ├── sections/        tech.md and structure.md appended to the product's docs/
 │   │   ├── managed/         `fastapi.yml` (CI scope, API lint, types, test, database with the
-│   │   │                    contract gates; nightly audit), `compose.yaml` (`api/compose.yaml`,
-│   │   │                    PostgreSQL 16 by digest, ADR-0055, and the local OIDC issuer `idp`)
+│   │   │                    contract gates, API image; nightly audit), `compose.yaml` (`api/compose.yaml`,
+│   │   │                    PostgreSQL 16 by digest, ADR-0055, the local OIDC issuer `idp`, and
+│   │   │                    the image's services `migrate` and `app` under the profile `app`)
 │   │   │                    and `api/` – the core-owned OIDC module (spec 303, ADR-0045):
 │   │   │                    app/core/{auth,oidc}.py, scripts/dev_token.py, its tests and rule tests,
 │   │   │                    the OIDC client app/core/oidc_client.py and the upstream factory
@@ -158,10 +159,13 @@ ai-factory-core/
 │   │   │                    the caller, US-32, ADR-0068), the contract gates scripts/gates.py,
 │   │   │                    scripts/schema_compare.py, tests/contract/ (gate 3) and
 │   │   │                    tests/test_gates.py, and app/core/jsontypes.py with its test (the
-│   │   │                    request field types; T-29, spec 328, ADR-0050)
+│   │   │                    request field types; T-29, spec 328, ADR-0050), and the deploy-ready
+│   │   │                    service (spec 278, ADR-0075): Dockerfile and Dockerfile.dockerignore,
+│   │   │                    scripts/{serve,migrate,image_smoke,system_packages,http_probe}.py,
+│   │   │                    app/core/readiness.py and their tests (tests/serve_probe.py included)
 │   │   ├── template/        backend copied to `api/` (uv project with its lock file): app/core,
 │   │   │                    scripts (baseline migration with the system user's seed, database
-│   │   │                    checks), `licence-exceptions.toml`,
+│   │   │                    checks), `licence-exceptions.toml`, `system-packages.txt` (#323),
 │   │   │                    tests/rules (MUST checks by ID), the
 │   │   │                    invariant registry app/invariants.py with its runner
 │   │   │                    tests/vectors.py and tests/test_invariants.py (FR-29, spec 196)

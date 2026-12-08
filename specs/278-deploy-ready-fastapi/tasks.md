@@ -23,7 +23,7 @@ managed test, written first. Paths below are under `stacks/fastapi/` unless they
 ## Phase 3: Part C – CI, smoke, contract and docs (US5)
 
 - [x] T010 [P] [C] [US5] `managed/api/scripts/image_smoke.py` (plan 11)
-- [x] T011 [P] [C] [US5] `managed/fastapi.yml`: job `API image`, system packages steps (plan 12)
+- [x] T011 [P] [C] [US5] `managed/fastapi.yml`: job `API image`, system packages steps; its entry in `scripts/tests/test_ci_scope.py` (plan 12)
 - [x] T012 [C] `stack.yaml` managed entries, file classes, smoke, backend contract; `stacks/README.md` keys (plan 13)
 - [x] T013 [P] [C] `docs/adr/ADR-0075-*.md` and its row in `docs/adr/README.md`
 - [x] T014 [P] [C] `sections/tech.md`, `sections/structure.md`, `skills/af-fastapi/SKILL.md`, `template/.env.example`, `docs/runbooks/product-sync.md` (plan 14)

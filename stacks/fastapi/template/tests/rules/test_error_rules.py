@@ -12,7 +12,7 @@ from http import HTTPStatus
 
 import httpx2
 import pytest
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
@@ -37,6 +37,14 @@ def routes(app: FastAPI) -> None:
     @app.post("/probe/small", max_body_size=32)
     def small(body: Probe) -> Probe:
         return body
+
+    @app.post("/probe/raw")
+    async def raw(request: Request) -> dict[str, int]:
+        return {"bytes": len(await request.body())}
+
+    @app.post("/probe/stream")
+    async def stream(request: Request) -> dict[str, int]:
+        return {"bytes": sum([len(chunk) async for chunk in request.stream()])}
 
     @app.get("/probe/domain")
     def domain() -> None:
@@ -176,6 +184,14 @@ def test_GR_ERR_003_a_declared_oversize_body_is_a_413_problem(limited: TestClien
 
 def test_GR_ERR_003_a_streamed_oversize_body_is_a_413_problem(limited: TestClient) -> None:
     too_large(limited.post("/probe/validated", content=iter([body_of(40), body_of(40)]), headers=JSON))
+
+
+@pytest.mark.parametrize("path", ["/probe/raw", "/probe/stream"])
+def test_GR_ERR_003_a_raw_read_over_the_limit_is_a_413_problem(limited: TestClient, path: str) -> None:
+    """An endpoint that reads the body itself, declared or streamed (core #370)."""
+    too_large(limited.post(path, content=body_of(65), headers=JSON))
+    too_large(limited.post(path, content=iter([body_of(40), body_of(40)]), headers=JSON))
+    assert limited.post(path, content=body_of(64), headers=JSON).json() == {"bytes": 64}
 
 
 def test_GR_ERR_003_an_operation_limit_is_a_413_problem(limited: TestClient) -> None:

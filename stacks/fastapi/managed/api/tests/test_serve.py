@@ -138,3 +138,56 @@ def test_a_refused_configuration_fails_the_start_with_a_json_entry() -> None:
         jsonschema.validate(entry, SCHEMA, format_checker=jsonschema.FormatChecker())
     assert entries[-1]["event"] == "server_failed"
     assert "OIDC_PROFILE" in entries[-1]["error"]
+
+
+def test_the_server_settings_reach_uvicorn(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`PORT`, `WEB_CONCURRENCY`, `FORWARDED_ALLOW_IPS` and `GRACEFUL_SHUTDOWN_TIMEOUT` (FR-005)."""
+    from scripts import serve
+
+    calls: list[tuple[str, dict[str, object]]] = []
+    monkeypatch.setattr(serve, "configure_logging", lambda *_args: None)  # keep pytest's log handlers
+    monkeypatch.setattr("uvicorn.run", lambda app, **options: calls.append((app, options)))
+    for name, value in {
+        "PORT": "8123",
+        "WEB_CONCURRENCY": "3",
+        "FORWARDED_ALLOW_IPS": "10.0.0.0/8",
+        "GRACEFUL_SHUTDOWN_TIMEOUT": "7",
+    }.items():
+        monkeypatch.setenv(name, value)
+    serve.main(["--host", "192.0.2.1"])  # a documentation address; nothing binds it
+    assert calls == [
+        (
+            "app.main:app",
+            {
+                "host": "192.0.2.1",
+                "port": 8123,
+                "workers": 3,
+                "proxy_headers": True,
+                "forwarded_allow_ips": "10.0.0.0/8",
+                "timeout_graceful_shutdown": 7,
+                "log_config": None,
+                "server_header": False,
+            },
+        )
+    ]
+
+
+def test_every_worker_logs_json(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """`WEB_CONCURRENCY` above 1: each worker process configures the JSON logs."""
+    monkeypatch.setenv("WEB_CONCURRENCY", "2")  # the subprocess inherits the environment
+    port = free_port()
+    log = tmp_path / "server.log"
+    command = [sys.executable, "-m", "scripts.serve", "--app", "tests.serve_probe:app", "--port", str(port)]
+    with log.open("wb") as stderr:
+        process = subprocess.Popen(command, cwd=API, stdout=subprocess.DEVNULL, stderr=stderr)
+    try:
+        wait_until_healthy(process, port, log)
+    finally:
+        process.terminate()
+        process.wait(timeout=30)
+    entries = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+    for entry in entries:
+        jsonschema.validate(entry, SCHEMA, format_checker=jsonschema.FormatChecker())
+    messages = [str(entry.get("message", "")) for entry in entries]
+    assert any(message.startswith("Started parent process") for message in messages), messages
+    assert sum(message.startswith("Started server process") for message in messages) == 2, messages

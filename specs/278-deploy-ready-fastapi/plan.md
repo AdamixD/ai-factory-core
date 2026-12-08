@@ -136,11 +136,10 @@ template files are older): new settings live in the managed module that reads th
     for each listed package; logs of the app container are JSON lines. Always: remove `app`, drop
     the database. Exit 1 on the first failure, naming it, with the container's log.
 12. **CI** (managed `fastapi.yml`): job `API image` with the skip pattern of the others; `env:
-    DB_PASSWORD: ci`; steps: checkout, system packages on the runner are not needed here (the image
-    installs them), `docker/setup-buildx-action`, `docker/build-push-action` (`context: .`, `file:
+    DB_PASSWORD: ci`; steps: checkout, `docker/setup-buildx-action`, `docker/build-push-action` (`context: .`, `file:
     api/Dockerfile`, `load: true`, `push: false`, `tags: api:ci`, `cache-from: type=gha`,
     `cache-to: type=gha,mode=max`), setup-uv, `uv sync --locked`, `uv run python -m
-    scripts.image_smoke --image api:ci`. `API test` and `API database` gain the system packages step.
+    scripts.image_smoke --image api:ci`. `API test`, `API database` and `API image` get the system packages step (FR-004); `scripts/tests/test_ci_scope.py` lists the job `image` under `CI scope`, so its steps follow the skip rule (ADR-0061).
 13. **stack.yaml**: managed entries for every new managed file; `file-classes.source` gains
     `Dockerfile`, `Dockerfile.dockerignore`, `system-packages.txt`; `smoke:` gains, before `docker
     compose … down`: `docker build -f Dockerfile -t api-smoke:local ..` and `uv run python -m

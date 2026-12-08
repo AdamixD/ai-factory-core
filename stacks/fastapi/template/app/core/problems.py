@@ -155,7 +155,21 @@ async def _data_error(_: Request, exc: Exception) -> JSONResponse:
     return problem(500)
 
 
+def body_too_large(exc: BaseException) -> bool:
+    """Whether `exc` is a body limit's 413, also inside an exception group of one (core #370).
+
+    An endpoint that reads the raw body (`request.body()`, `request.stream()`) gets the limit's
+    `HTTPException` through `BaseHTTPMiddleware`, which wraps it in an exception group; FastAPI
+    unwraps that only for body parameters, so the group would otherwise become a 500.
+    """
+    while isinstance(exc, BaseExceptionGroup) and len(exc.exceptions) == 1:
+        exc = exc.exceptions[0]
+    return isinstance(exc, StarletteHTTPException) and exc.status_code == HTTPStatus.CONTENT_TOO_LARGE
+
+
 async def _unexpected(_: Request, exc: Exception) -> JSONResponse:
+    if body_too_large(exc):
+        return problem(HTTPStatus.CONTENT_TOO_LARGE)
     logger.error("unhandled_error", exc_info=exc)
     return problem(500)
 
