@@ -684,7 +684,7 @@ class ProductSync:
             lines += ["", f"### `{GITATTRIBUTES}` lines the block overrides ({len(report.overridden)})",
                       *(f"- `{line}`" for line in report.overridden),
                       "", f"The block at the end of `{GITATTRIBUTES}` overrides these lines (a later line wins), so the "
-                      "registers merge by row ID (ai-factory-core ADR-0073). Sync never edits lines outside its block: "
+                      "registers and the roadmap merge by row ID. Sync never edits lines outside its block: "
                       "delete them in a separate product pull request if you like."]
         if not self.base_has(EXEMPTION_HELPER):
             checks = "`Spec artefacts`, `Review record`" + (" and `Catalogue`" if self.base_has(CATALOGUE_CHECK) else "")

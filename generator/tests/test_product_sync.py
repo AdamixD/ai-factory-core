@@ -680,6 +680,17 @@ class PullRequest(ProductCase):
     def remote_log(self, branch: str) -> list[str]:
         return git(self.product_remote, "log", "--format=%s", f"develop..{branch}").splitlines()
 
+    def test_body_lists_the_gitattributes_lines_the_block_overrides(self) -> None:  # core #360
+        self.pwrite(".gitattributes", "docs/roadmap.md merge=union\n*.png binary\n")
+        self.commit_product()
+        self.release("v0.4.0", {"stacks/common/gitattributes-block": "docs/roadmap.md merge=register\n"})
+        code, out = self.sync(pr=True)
+        self.assertEqual(code, 0, out)
+        body = self.prs()[0]["body"]
+        self.assertIn("### `.gitattributes` lines the block overrides (1)\n- `docs/roadmap.md merge=union`\n", body)
+        self.assertNotIn("*.png", body)
+        self.assertNotRegex(body, r"\b(ADR|FR|NFR)-\d")
+
     def test_creates_issue_branch_commit_and_pull_request(self) -> None:
         code, out = self.sync(pr=True)
         self.assertEqual(code, 0, out)
