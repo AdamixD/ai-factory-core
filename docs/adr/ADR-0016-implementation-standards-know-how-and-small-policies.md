@@ -5,6 +5,7 @@ decision-date: 2026-11-29
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0010
 ---
 # ADR-0016 Implementation standards – know-how, small policies and their verification
 

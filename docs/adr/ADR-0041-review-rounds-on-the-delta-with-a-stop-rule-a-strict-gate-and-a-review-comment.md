@@ -5,6 +5,7 @@ decision-date: 2026-12-02
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0030, ADR-0037
 ---
 # ADR-0041 Review rounds on the delta with a stop rule, a strict gate and a review comment
 

@@ -5,6 +5,7 @@ decision-date: 2026-12-02
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0025
 ---
 # ADR-0044 Core roadmap in the repository, synced one way to the design vault, implemented after the pilot passes P2
 

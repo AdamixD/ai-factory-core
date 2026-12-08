@@ -5,6 +5,7 @@ decision-date: 2026-12-05
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0010, ADR-0046
 ---
 # ADR-0057 Secret leaks – push protection on public repositories ahead of a CI check that cites GR-SEC-001 and GR-SEC-002
 

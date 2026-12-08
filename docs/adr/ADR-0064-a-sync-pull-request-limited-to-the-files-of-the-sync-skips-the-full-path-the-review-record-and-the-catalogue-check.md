@@ -5,6 +5,7 @@ decision-date: 2026-12-07
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
+refines: ADR-0019, ADR-0021, ADR-0031, ADR-0042
 ---
 # ADR-0064 A sync pull request limited to the files of the sync skips the full path, the review record and the catalogue check
 
