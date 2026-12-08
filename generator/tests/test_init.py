@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import datetime
+import io
 import json
 import os
 import re
@@ -10,10 +12,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest import mock
 from pathlib import Path
+from unittest import mock
 
 import yaml
+import factory_init
 from factory.init import Request, core_commit, dirty_warning, init
 
 from .helpers import RepoCase, policy
@@ -202,11 +205,6 @@ class CoreRevision(InitCase):
 
     def run_cli(self) -> tuple[int, str]:
         """`factory_init.py` in-process with this fixture as core; (exit code, stderr)."""
-        import contextlib
-        import io
-
-        import factory_init
-
         errors = io.StringIO()
         with mock.patch.object(factory_init, "CORE", self.root), contextlib.redirect_stderr(errors), \
                 contextlib.redirect_stdout(io.StringIO()):

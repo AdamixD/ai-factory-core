@@ -587,6 +587,15 @@ class History(Base):
         with inside(self.root, os.environ["PATH"]), self.assertRaises(ValueError):
             factory_dashboard.history("HEAD")
 
+    def test_the_command_reports_a_quoted_path_with_exit_2(self) -> None:  # spec 352 AC US2/1
+        self.seed()
+        self.write('docs/a"b.md', "x\n")
+        self.commit("docs: #5 quoted")
+        result = self.run_dashboard("--offline")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertRegex(result.stderr, r'^factory dashboard: git printed the quoted path "docs/a\\"b.md"')
+        self.assertNotIn("Traceback", result.stderr)
+
 
 class Errors(unittest.TestCase):
     def test_a_root_that_cannot_be_entered_exits_2(self) -> None:

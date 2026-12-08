@@ -329,6 +329,11 @@ class ProductWithoutFeature(Base):
         self.commit("broken lock")
         self.assertIsNone(self.state()["profile"]["core_commit"])
 
+    def test_core_profile_has_no_core_commit(self) -> None:  # spec 352 FR-007: only a product has a core lock
+        self.core()
+        self.commit("seed")
+        self.assertNotIn("core_commit", self.state()["profile"])
+
     def test_core_is_not_asked_for_a_product_description(self) -> None:
         self.core()
         self.commit("seed")
