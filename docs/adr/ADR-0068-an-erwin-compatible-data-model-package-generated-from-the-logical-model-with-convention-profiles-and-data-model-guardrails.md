@@ -17,13 +17,15 @@ A product's data model today (ADR-0038, ADR-0039, FR-28) is the logical model
 architects one way in: Reverse Engineer from `schema.sql`.
 
 Data modelling teams that work in erwin Data Modeler publish more than a schema: the
-CSV export of the erwin Web Portal (model details, schemas, subject areas, domains,
-tables, columns, relationships, indexes, index members, validation rules, valid
-values) and a logical and a physical ER diagram. The maintainer wants every product
+CSV export of the erwin Web Portal (model details, schemas, ER diagrams – the list of
+the model's subject areas, not the drawings –, domains, tables, columns,
+relationships, indexes, index members, validation rules, valid values) and a logical
+and a physical ER diagram. The maintainer wants every product
 with a data model to produce that package, and wants guardrails for designing data
 models. Core's format lacks what the package needs:
 
-- no **domains** (a named type with its physical and logical datatype), no
+- no **domains** (a data domain: a named column type with its physical and logical
+  datatype), no
   **validation rules** as objects (lists of valid values, ranges): a closed list is an
   inline `enum(...)`;
 - no **table kinds** (master, transaction, association, event, technical, subtype),
@@ -110,7 +112,8 @@ core.
    lint ERROR enforces it. A product's catalogue may rename domains, change logical
    datatypes and add domains, never change a PostgreSQL physical datatype.
 6. **Output and CI.** The package goes to `docs/generated/data-model/`: the 11 CSV
-   files named `<Model>_<Part>.csv` with the Web Portal export's headers, column
+   files named `<Model>_<Part>.csv` (the parts listed in the context; `ER Diagrams`
+   lists the subject areas, the drawings are US-30) with the Web Portal export's headers, column
    order, value vocabulary and byte format (UTF-8 without BOM, comma separated,
    quotes only where needed, LF, no newline after the last record) and `model.json`.
    A managed script beside `scripts/data_model_ddl.py`, reusing its parser, writes it;
