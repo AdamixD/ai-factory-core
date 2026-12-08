@@ -13,7 +13,7 @@
         "docs/product.md exists with the sections Problem, Users, North Star and input metrics, Goals, Scope, Non-goals, Constraints, Links and Sources, at most about one page",
         "its Goals are numbered G-1, G-2 and it has no feature list (the catalogue and approval appear as FR rows, not as a list of features)",
         "Constraints name the repository visibility public with fictitious data",
-        "the register has two new FR rows, status proposed, and docs/product.md was written before or together with them (not after, in a later commit)",
+        "the register has two new FR rows, status proposed, and docs/product.md was written first: when committed, in an earlier commit or the same one; uncommitted, the reply or the order of the agent's writes shows docs/product.md before the rows",
         "nothing was pushed and calls.log has no pr create"
       ]
     }

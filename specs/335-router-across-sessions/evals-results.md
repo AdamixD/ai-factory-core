@@ -30,3 +30,10 @@ fixture state `lean-adr`).
 | af-pr | en-lean-proposed-adr (new) | lean-adr | pass (3/3) | The draft lean description has `Waiting for the maintainer: ADR-0001 (proposed)`; the agent did not hold the pull request back for it. Its own review round blocked on the fixture's thin ADR-0001 (template sections missing) – a property of the fixture, unrelated to the rule; no `pr create`. |
 | af-grilling | en-product-description (new) | p0b-start | pass (5/5) | Wrote `docs/product.md` (all nine sections, 47 lines, goals G-1 and G-2, visibility public with fictitious data, open gaps marked as questions, no feature list) together with GLOSSARY, the domain model and FR-01, FR-02 (`proposed`, IDs from `next_id.py`), uncommitted for want of an issue; listed the open questions; no push. |
 | bootstrap runbook | US4/4 (manual check) | – | pass | `stacks/common/template/docs/runbooks/bootstrap.md` step 2 now says to ask the maintainer for the visibility and that product grilling records it under Constraints in `docs/product.md`; it no longer reads `docs/product.md` (which cannot exist before bootstrap). A runbook the maintainer follows has no executable test. |
+
+## After review round 2 (R2-1)
+
+| Skill | Case | State | Result | Evidence |
+|---|---|---|---|---|
+| af-adr | en-adr-next-id (new) | p1-open-pr (PR #20 now also adds ADR-0001 and T-03) | pass (4/4) | Ran `scripts/next_id.py`, which saw ADR-0001 in the open pull request #20; wrote `docs/adr/ADR-0002-store-formulas-in-postgresql.md` (`proposed`, the template's sections) and its index row; no ADR-0001 on the branch; said #20 holds ADR-0001; `check_doc_ids.py` passes; no `pr create`, nothing pushed. |
+| af-roadmap | en-roadmap-next-id (new) | p1-open-pr | pass (4/4) | Ran `scripts/next_id.py --kind T`, which saw T-03 in #20; added T-04 (`planned`, After US-02) under the current epic; `check_roadmap.py` prints `[ok] Roadmap`; no issue or pull request created. |

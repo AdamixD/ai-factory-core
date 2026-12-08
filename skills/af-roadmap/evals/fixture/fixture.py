@@ -11,8 +11,8 @@ States, product `formula-maker` (stack `react`, which provides `ui`) unless note
   p0b        sources, accepted requirements, glossary, domain model; no roadmap
   p1         p0b + roadmap at P1: the current epic E1 (no issue yet) in Now,
              US-01 done, US-02 ready
-  p1-open-pr p1 + an open pull request #20 (`docs/20-pdf-export`) that adds FR-09 to the
-             register; the stub serves the register at its head (`gh api …/contents`)
+  p1-open-pr p1 + an open pull request #20 (`docs/20-pdf-export`) that adds FR-09, ADR-0001
+             and the roadmap task T-03; the stub serves the files at its head (`gh api …/contents`)
   p1-cr      p1 + FR-06 deprecated by FR-09 through CR-001 (variants instead of versions)
   p1-done    p1 with every user story done and E1 done, Stage still P1; the owner
              has no issue type Epic (the stub refuses `--type Epic`, core ADR-0043)
@@ -903,9 +903,12 @@ def main(argv: list[str] | None = None) -> int:
         held = register([*FORMULA_FR, PDF_FR], FORMULA_NFR)
         stub["pulls"].append({"number": 20, "title": "docs: #20 record the PDF export requirement", "state": "OPEN",
                               "headRefName": "docs/20-pdf-export", "headRefOid": "a20a20a", "baseRefName": "develop",
-                              "files": [{"path": "docs/requirements/requirements.md"}, {"path": "docs/roadmap.md"}],
+                              "files": [{"path": "docs/requirements/requirements.md"}, {"path": "docs/roadmap.md"},
+                                        {"path": "docs/adr/ADR-0001-render-the-pdf-export-on-the-server.md"},
+                                        {"path": "docs/adr/README.md"}],
                               "contents": {"docs/requirements/requirements.md": held,
-                                           "docs/roadmap.md": (docs / "roadmap.md").read_text(encoding="utf-8")}})
+                                           "docs/roadmap.md": (docs / "roadmap.md").read_text(encoding="utf-8")
+                                           + "| T-03 | Check the PDF layout with the product owner | FR-09 | – | planned | – | – |\n"}})
         (gh / "state.json").write_text(json.dumps(stub, indent=2), encoding="utf-8")
     print(json.dumps({"ok": True, "target": str(target), "state": named, "gh": str(gh)}))
     return 0
