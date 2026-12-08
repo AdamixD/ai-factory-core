@@ -170,3 +170,29 @@ template files are older): new settings live in the managed module that reads th
 Files are disjoint; the interfaces between the parts are the commands and names above (decisions 1,
 3–5, 7, 8, 10). A and B never edit `pyproject.toml`, `uv.lock`, `stack.yaml` or docs; a need there is
 reported to this session.
+
+## Deviations found while implementing
+
+- **Probe app** (decision 6): `tests/serve_probe.py` takes the body as a parameter
+  (`Annotated[bytes, Body(media_type="application/octet-stream")]`), the way product operations do,
+  instead of `await request.body()`. A raw read of a chunked body over the limit answers 500, not
+  413, because the template's `trace` middleware (Starlette's `BaseHTTPMiddleware`) wraps the
+  limiter's exception in an exception group that FastAPI unwraps only for body parameters. That is a
+  defect of T-30's template files, outside this change; reported to the coordinating session.
+- **Server** (decision 4): `serve.py` logs a failed start (a refused OIDC configuration) as the JSON
+  event `server_failed` and exits 1, instead of a bare traceback (GR-LOG-001); `ServerSettings` also
+  reads `.env`, as `Settings` does.
+- **Image** (decision 1): the user has a home directory (fontconfig and similar libraries write a
+  cache there), `USER 10001:10001`; no `# syntax=` line, so no unpinned frontend image is pulled.
+  `system_packages.py` also refuses a duplicate name and lists every bad line before it fails.
+- **Readiness** (decision 8): `check()` also catches `OSError`: pg8000 lets a timeout of its SSL
+  request through unwrapped. A pooled connection that hangs costs the pre-ping and a reconnect, so
+  the worst case is about 4 s (SC-003 allows 5 s).
+- **Migration step** (decision 7): it reads the version table with plain SQL (`to_regclass`) and
+  `run()` takes an optional `alembic.ini`, so a test proves a failing migration exits 1 and releases
+  the lock.
+- **Compose** (decision 10): `app` has a healthcheck on `/health` (not `/ready`), so `up --wait`
+  works and the image smoke can start `app` before the migration step.
+- **Golden slice**: it builds the image and runs the image smoke with its baseline migration, so core
+  CI proves `/ready` 503 before the migration step and 200 after it (the fresh template has no
+  migration, where the connection alone decides).
