@@ -11,9 +11,9 @@ version: 0.1.0
 
 ```markdown
 # Incorrect
-| OrderNumber | Entity Number | no | AK1 | – | – | – | Number of the order. | FR-01 |
+| OrderNumber | Entity Number | no | AK1 | – | – | – | Number of the order. | GLOSSARY order |
 # Correct
-| order_num | Entity Number | no | AK1 | – | – | – | Number of the order printed on job cards. | FR-01 |
+| order_num | Entity Number | no | AK1 | – | – | – | Number of the order printed on job cards. | GLOSSARY order |
 ```
 Rationale: PostgreSQL folds and truncates unquoted names, so a name that breaks these limits differs between the model, the database and the export.
 
@@ -22,7 +22,7 @@ Rationale: PostgreSQL folds and truncates unquoted names, so a name that breaks 
 
 ```markdown
 # Incorrect
-| order_id | Identifier | no | PK | – | – | – | Order number used as the key. | FR-01 |
+| order_id | Identifier | no | PK | – | – | – | Order number used as the key. | GLOSSARY order |
 # Correct
 | service_order_key | Surrogate Key | no | PK | – | – | – | Surrogate key of the order. | – |
 ```
@@ -33,9 +33,9 @@ Rationale: one key shape makes every foreign key, index and join predictable, an
 
 ```markdown
 # Incorrect
-| lead_user | Surrogate Key | yes | FK | – | – | – | The lead technician. | FR-02 |
+| lead_user | Surrogate Key | yes | FK | – | – | – | The lead technician. | GLOSSARY order |
 # Correct
-| lead_technician_app_user_key | Surrogate Key | yes | FK | – | – | – | The technician who leads the work. | FR-02 |
+| lead_technician_app_user_key | Surrogate Key | yes | FK | – | – | – | The technician who leads the work. | GLOSSARY order |
 ```
 Rationale: the name alone tells which table a column points to and in which role, in the model, the database and the export.
 
@@ -44,9 +44,9 @@ Rationale: the name alone tells which table a column points to and in which role
 
 ```markdown
 # Incorrect
-| order_status | text | no | – | – | – | – | Stage of the order. | FR-03 |
+| order_status | text | no | – | – | – | – | Stage of the order. | GLOSSARY order |
 # Correct
-| order_status_code | Code | no | – | Order Status | – | – | Stage of the order in its lifecycle. | FR-03 |
+| order_status_code | Code | no | – | Order Status | – | – | Stage of the order in its lifecycle. | GLOSSARY order |
 ```
 Rationale: the domain fixes the physical and the logical datatype, so the package, the DDL and the export never contradict each other.
 
@@ -55,9 +55,9 @@ Rationale: the domain fixes the physical and the logical datatype, so the packag
 
 ```markdown
 # Incorrect
-| order_number | Entity Number | no | AK1 | – | – | – | Number of the order. | FR-01 |
+| order_number | Entity Number | no | AK1 | – | – | – | Number of the order. | GLOSSARY order |
 # Correct
-| order_num | Entity Number | no | AK1 | – | – | – | Number of the order. | FR-01 |
+| order_num | Entity Number | no | AK1 | – | – | – | Number of the order. | GLOSSARY order |
 ```
 Rationale: one spelling per word across every model makes names searchable and the derived logical names consistent.
 
@@ -78,9 +78,9 @@ Rationale: generated audit columns have the same names, types, position and rela
 
 ```markdown
 # Incorrect
-| depot_name | Name | no | – | – | – | – | Name of the depot. | FR-02 |
+| depot_name | Name | no | – | – | – | – | Name of the depot. | GLOSSARY order |
 # Correct
-| depot_name | Name | no | AK1 | – | – | – | Name of the depot, unique across the desk. | FR-02 |
+| depot_name | Name | no | AK1 | – | – | – | Name of the depot, unique across the desk. | GLOSSARY order |
 ```
 Rationale: without a natural key the surrogate key lets duplicates of the same thing in, and nobody can find a row by what people call it.
 
@@ -89,9 +89,9 @@ Rationale: without a natural key the surrogate key lets duplicates of the same t
 
 ```markdown
 # Incorrect
-| order_status_code | enum(draft, done) | no | – | – | – | – | Stage of the order. | FR-03 |
+| order_status_code | enum(draft, done) | no | – | – | – | – | Stage of the order. | GLOSSARY order |
 # Correct
-| order_status_code | Code | no | – | Order Status | – | – | Stage of the order in its lifecycle. | FR-03 |
+| order_status_code | Code | no | – | Order Status | – | – | Stage of the order in its lifecycle. | GLOSSARY order |
 ```
 Rationale: a rule is an object of the export with its values and display names; an inline list is invisible to the data modelling team.
 
@@ -101,15 +101,15 @@ Rationale: a rule is an object of the export with its values and display names; 
 ```markdown
 # Incorrect
 **Depot** – Depot table.
-| depot_name | Name | no | AK1 | – | – | – | Depot Name | FR-02 |
+| depot_name | Name | no | AK1 | – | – | – | Depot Name | GLOSSARY order |
 # Correct
 **Depot** – A service location where vehicles are repaired, kept by administrators.
-| depot_name | Name | no | AK1 | – | – | – | Name of the depot, unique across the desk. | FR-02 |
+| depot_name | Name | no | AK1 | – | – | – | Name of the depot, unique across the desk. | GLOSSARY order |
 ```
 Rationale: the definitions are the documentation of the export; placeholders and typographic characters make it unreadable after a round trip.
 
 ### GR-DATA-010
-**MUST** – A table the API exposes says `Exposed: yes` and has exactly one public identifier `<table>_uid` (domain Public Identifier, Null `no`, an alternate key of its own); no other table has one.
+**MUST** – A table the API exposes says `Exposed: yes` and has exactly one public identifier `<table>_uid` (domain Public Identifier, Null `no`, an alternate key of its own); no other table has one, and no two columns of an exposed table map to the same API name (`id` for the public identifier, `<parent>Id` for a foreign key `<parent>_key`, camelCase otherwise).
 
 ```markdown
 # Incorrect
@@ -120,7 +120,7 @@ Kind: transaction · Subject areas: Orders · Exposed: yes
 | service_order_key | Surrogate Key | no | PK | – | – | – | Surrogate key of the order. | – |
 | service_order_uid | Public Identifier | no | AK2 | – | – | – | Identifier of the order in the API. | – |
 ```
-Rationale: a sequential key is guessable and reveals volumes; the API needs an identifier that is neither.
+Rationale: a sequential key is guessable and reveals volumes; the API needs an identifier that is neither, and a name two columns share in the API is ambiguous for every client.
 
 ### GR-DATA-011
 **MUST** – A supertype names its discriminator column, bound to a list rule, and whether its subtypes are exclusive; each subtype names its supertype, a discriminator value of that rule and has one subtype relationship to it.
@@ -160,10 +160,10 @@ Rationale: the surrogate key is internal; once it is in the contract, clients de
 
 ```markdown
 # Incorrect
-| weight_qty | Quantity | no | – | – | – | – | Weight of the part. | FR-04 |
+| weight_qty | Quantity | no | – | – | – | – | Weight of the part. | GLOSSARY order |
 # Correct
-| weight_qty | Quantity | no | – | – | – | – | Weight of the part, in the unit of weight_uom_key. | FR-04 |
-| weight_uom_key | Surrogate Key | no | FK | – | – | – | Unit of measure of the weight. | FR-04 |
+| weight_qty | Quantity | no | – | – | – | – | Weight of the part, in the unit of weight_uom_key. | GLOSSARY order |
+| weight_uom_key | Surrogate Key | no | FK | – | – | – | Unit of measure of the weight. | GLOSSARY order |
 ```
 Rationale: a number without its unit or currency is read wrongly by the next system; some tables pair them across rows, so the lint only warns.
 
@@ -172,9 +172,9 @@ Rationale: a number without its unit or currency is read wrongly by the next sys
 
 ```markdown
 # Incorrect
-| user_name | Name | no | – | – | – | – | Name of the user. | FR-01 |
+| user_name | Name | no | – | – | – | – | Name of the user. | GLOSSARY order |
 # Correct
-| user_name | Name | no | – | – | – | personal | Name of the user. | FR-01 |
+| user_name | Name | no | – | – | – | personal | Name of the user. | GLOSSARY order |
 ```
 Rationale: the class drives retention, masking and access decisions; only a person can judge what a value reveals.
 
@@ -205,8 +205,8 @@ Rationale: a running product and its consumers cannot switch at the same instant
 
 ```markdown
 # Incorrect
-| report_file_bin | Binary | no | – | – | – | – | The rendered report of up to 50 MB. | FR-05 |
+| report_file_bin | Binary | no | – | – | – | – | The rendered report of up to 50 MB. | GLOSSARY order |
 # Correct
-| report_file_id | Identifier | no | – | – | – | – | Key of the rendered report in the object store. | FR-05 |
+| report_file_id | Identifier | no | – | – | – | – | Key of the rendered report in the object store. | GLOSSARY order |
 ```
 Rationale: large values bloat rows, backups and replication; the row keeps only what the database needs to find the content.

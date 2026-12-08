@@ -1262,7 +1262,8 @@ def check_gr_data_009(model: Model) -> list[Finding]:
 
 
 def check_gr_data_010(model: Model) -> list[Finding]:
-    """A table the API exposes has exactly one public identifier <table>_uid; no other table has one."""
+    """A table the API exposes has exactly one public identifier <table>_uid, no other table has one, and no
+    two columns of an exposed table map to the same API name."""
     out: list[Finding] = []
     for t in model.tables:
         uids = [c for c in t.columns if c.physical.endswith("_uid") or model.is_core(c, PUBLIC_IDENTIFIER)]
@@ -1280,7 +1281,29 @@ def check_gr_data_010(model: Model) -> list[Finding]:
         if not model.is_core(c, PUBLIC_IDENTIFIER) or c.nullable or not alone:
             out.append(err("GR-DATA-010", f"{t.physical}.{name}", f"the public identifier has domain {PUBLIC_IDENTIFIER}, "
                            "Null 'no' and an alternate key of its own"))
+        seen: dict[str, str] = {}
+        for col in t.columns:
+            api = api_name(model, t, col)
+            if api is None:
+                continue
+            if api in seen:
+                out.append(err("GR-DATA-010", f"{t.physical}.{col.physical}",
+                               f"maps to the API name {api!r} like {seen[api]}; rename one of them"))
+            seen.setdefault(api, col.physical)
     return out
+
+
+def api_name(model: Model, table: Table, col: Column) -> str | None:
+    """The property name the API gives a column of an exposed table (maintainer 2026-12-08): `id` for
+    the public identifier, `<parent>Id` for a foreign key (`<x>_key` -> `<x>Id`), camelCase for the
+    rest; None for the table's own surrogate key, which never reaches the API (GR-DATA-013)."""
+    if col.physical == f"{table.physical}_uid":
+        return "id"
+    if model.is_core(col, SURROGATE_KEY):
+        if not col.fk:
+            return None
+        return camel(col.physical[: -len("_key")] + "_id") if col.physical.endswith("_key") else camel(col.physical)
+    return camel(col.physical)
 
 
 def check_gr_data_011(model: Model) -> list[Finding]:

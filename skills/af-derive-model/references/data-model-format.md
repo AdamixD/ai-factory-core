@@ -245,7 +245,10 @@ The guardrails are GR-DATA (`.factory/policies.md`); the lint names the ID of ev
   `app_user`, a master table every model with audit columns defines).
 - A table the API exposes says `Exposed: yes` and has exactly one public identifier
   `<table>_uid` (Public Identifier, `Null: no`, an alternate key of its own); no other table has
-  one, and the contract never names a `_key` column (GR-DATA-010, GR-DATA-013).
+  one, and the contract never names a `_key` column (GR-DATA-010, GR-DATA-013). The API calls
+  the public identifier `id`, a foreign key `<parent>_key` `<parent>Id` and every other column
+  by its name in camelCase; no two columns of an exposed table may map to the same API name
+  (an Identifier `vendor_id` next to a foreign key `vendor_key`, GR-DATA-010).
 - A closed list is a validation rule, never `enum(...)`; every rule is used by a column; one rule
   per concept (GR-DATA-008). A lifecycle becomes a status column bound to a list rule of its
   states.

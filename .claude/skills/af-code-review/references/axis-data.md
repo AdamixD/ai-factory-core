@@ -2,7 +2,8 @@
 
 Selected when a changed path matches class `data` in
 `.factory/file-classes.json` (`docs/data-model.md`, `docs/domain-model.md`,
-`docs/generated/schema.sql` and the globs a stack adds, such as migrations).
+`docs/generated/schema.sql`, `docs/generated/data-model/**` and the globs a stack adds,
+such as migrations).
 Inputs: the range and the feature's spec, plan and tasks (or the description).
 
 Read `docs/domain-model.md`, `docs/GLOSSARY.md`, the requirements the spec
@@ -41,8 +42,19 @@ Check, citing the ID:
    the domain model or `relationship <phrase>`; definitions equal the GLOSSARY's
    meanings in both models; every business rule `BR-NN` is cited by a `check:`, a
    `rule:` or an Origin; every relationship has both phrases and both cardinalities;
-   names use no abbreviation but `ID`, `URL`, `VAT`. A missing concept or a
-   definition that differs: P1; an uncited rule or an abbreviation: P2.
+   names follow the abbreviation list of the data model convention (GR-DATA-005). A
+   missing concept or a definition that differs: P1; an uncited rule: P2.
+8. **Data model guardrails** (GR-DATA, `.factory/policies.md`; core ADR-0068). CI
+   `Data model` and `Contract` guarantee GR-DATA-001…013: cite the ID of a finding
+   the lint would have caught (P0). Judge the SHOULDs no check covers: a quantity
+   without its unit or an amount without its currency (GR-DATA-014), a column whose
+   Class misses personal, special or confidential data (GR-DATA-015), a real value
+   in an example, a fixture or the `data-model:` block of a public repository
+   (GR-DATA-016), a change of a released model not done by expand/contract
+   (GR-DATA-017), binary content over about one megabyte kept in the row
+   (GR-DATA-018): P2 each, P1 when it loses data or exposes it. A table the contract
+   exposes without `Exposed: yes`, or a contract identifier that is not the table's
+   public identifier: P1 (GR-DATA-010, GR-DATA-013).
 
 Not this axis: API shape (`contract`), whether the spec asked for the change
 (`spec`).

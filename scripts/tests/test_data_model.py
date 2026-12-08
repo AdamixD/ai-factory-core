@@ -233,6 +233,18 @@ class GuardrailChecks(unittest.TestCase):
         self.assertRule("GR-DATA-010", MINI.replace("Kind: transaction · Subject areas: Main", "Kind: transaction · Subject areas: Main · Exposed: yes"))
         self.assertRule("GR-DATA-010", MINI.replace("| item_group_uid | Public Identifier | no | AK2 |", "| item_group_uid | Public Identifier | yes | AK2 |"))
 
+    def test_gr_data_010_api_names_do_not_collide(self) -> None:
+        exposed = MINI.replace("Kind: transaction · Subject areas: Main", "Kind: transaction · Subject areas: Main · Exposed: yes")
+        exposed = exposed.replace("| item_key | Surrogate Key | no | PK | – | – | – | Surrogate key of the item. | – |\n",
+                                  "| item_key | Surrogate Key | no | PK | – | – | – | Surrogate key of the item. | – |\n"
+                                  "| item_uid | Public Identifier | no | AK1 | – | – | – | Identifier of the item in the API. | – |\n")
+        model, findings = build(exposed)
+        self.assertEqual(rules(findings), set(), [str(f) for f in findings])
+        self.assertEqual(dm.api_name(model, model.table("item"), model.table("item").column("item_group_key")), "itemGroupId")
+        clash = exposed.replace("| item_status_code |", "| item_group_id | Identifier | yes | – | – | – | – | Identifier of the group in a partner system. | FR-07 |\n| item_status_code |")
+        mine = self.assertRule("GR-DATA-010", clash)
+        self.assertIn("'itemGroupId'", str(mine[0]))
+
     def test_gr_data_011_subtypes(self) -> None:
         self.assertRule("GR-DATA-011", MINI.replace("Kind: transaction · Subject areas: Main", "Kind: transaction · Subject areas: Main · Discriminator: item_status_code (exclusive)"))
         self.assertRule("GR-DATA-011", MINI.replace("Kind: transaction · Subject areas: Main", "Kind: transaction · Subject areas: Main · Supertype: item_group · Discriminator value: draft"))

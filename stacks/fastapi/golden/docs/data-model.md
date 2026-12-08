@@ -3,7 +3,7 @@
 The logical relational model of the golden slice of the ai-factory-core stack package
 `fastapi`: two tables that exercise every gate (spec 195). Not a product.
 
-Format: legacy – migrating in #312
+Format: legacy – migrating in #336
 
 ```mermaid
 erDiagram
