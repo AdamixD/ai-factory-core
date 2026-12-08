@@ -1,0 +1,436 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2776" height="1600" viewBox="0 0 2776 1600" font-family="Calibri, Carlito, sans-serif">
+<title>Service Order Desk - physical (service_desk)</title>
+<rect x="0" y="0" width="2776" height="1600" fill="#fff"/>
+<g fill="none" stroke="#000" stroke-width="1">
+<path d="M 1104 248 L 1104 352" stroke-dasharray="15,3"/>
+<path d="M 1109 256 L 1099 256"/>
+<path d="M 1099 352 L 1104 341"/>
+<path d="M 1109 352 L 1104 341"/>
+<circle cx="1104" cy="336" r="3" fill="#fff"/>
+<path d="M 1288 216 L 1256 216 L 1256 368 L 1224 368" stroke-dasharray="15,3"/>
+<path d="M 1280 221 L 1280 211"/>
+<circle cx="1272" cy="216" r="3" fill="#fff"/>
+<path d="M 1224 363 L 1235 368"/>
+<path d="M 1224 373 L 1235 368"/>
+<circle cx="1240" cy="368" r="3" fill="#fff"/>
+<path d="M 1000 544 L 1000 688 L 920 688"/>
+<path d="M 1005 552 L 995 552"/>
+<path d="M 920 683 L 931 688"/>
+<path d="M 920 693 L 931 688"/>
+<circle cx="936" cy="688" r="3" fill="#fff"/>
+<path d="M 848 264 L 848 544 L 888 544 L 888 672"/>
+<path d="M 853 272 L 843 272"/>
+<path d="M 883 672 L 888 661"/>
+<path d="M 893 672 L 888 661"/>
+<circle cx="888" cy="656" r="3" fill="#fff"/>
+<path d="M 1000 248 L 1000 296 L 928 296 L 928 320 L 704 320 L 704 344 L 360 344 L 360 384 L 312 384" stroke-dasharray="15,3"/>
+<path d="M 1005 256 L 995 256"/>
+<circle cx="1000" cy="264" r="3" fill="#fff"/>
+<path d="M 312 379 L 323 384"/>
+<path d="M 312 389 L 323 384"/>
+<circle cx="328" cy="384" r="3" fill="#fff"/>
+<path d="M 248 528 L 248 712 L 376 712"/>
+<path d="M 253 536 L 243 536"/>
+<path d="M 376 717 L 365 712"/>
+<path d="M 376 707 L 365 712"/>
+<circle cx="360" cy="712" r="3" fill="#fff"/>
+<path d="M 528 216 L 528 672"/>
+<path d="M 533 224 L 523 224"/>
+<path d="M 523 672 L 528 661"/>
+<path d="M 533 672 L 528 661"/>
+<circle cx="528" cy="656" r="3" fill="#fff"/>
+<path d="M 1224 232 L 1272 232 L 1272 288 L 1560 288 L 1560 600 L 1728 600 L 1728 672" stroke-dasharray="15,3"/>
+<path d="M 1232 227 L 1232 237"/>
+<path d="M 1723 672 L 1728 661"/>
+<path d="M 1733 672 L 1728 661"/>
+<circle cx="1728" cy="656" r="3" fill="#fff"/>
+<path d="M 1208 544 L 1208 648 L 1496 648 L 1496 728 L 1592 728" stroke-dasharray="15,3"/>
+<path d="M 1213 552 L 1203 552"/>
+<circle cx="1208" cy="560" r="3" fill="#fff"/>
+<path d="M 1592 733 L 1581 728"/>
+<path d="M 1592 723 L 1581 728"/>
+<circle cx="1576" cy="728" r="3" fill="#fff"/>
+<path d="M 312 464 L 920 464 L 920 640 L 1264 640 L 1264 664 L 1528 664 L 1528 712 L 1592 712" stroke-dasharray="15,3"/>
+<path d="M 320 459 L 320 469"/>
+<circle cx="328" cy="464" r="3" fill="#fff"/>
+<path d="M 1592 717 L 1581 712"/>
+<path d="M 1592 707 L 1581 712"/>
+<circle cx="1576" cy="712" r="3" fill="#fff"/>
+<path d="M 1512 232 L 1512 320 L 1568 320 L 1568 616 L 1720 616 L 1720 672" stroke-dasharray="15,3"/>
+<path d="M 1517 240 L 1507 240"/>
+<circle cx="1512" cy="248" r="3" fill="#fff"/>
+<path d="M 1715 672 L 1720 661"/>
+<path d="M 1725 672 L 1720 661"/>
+<circle cx="1720" cy="656" r="3" fill="#fff"/>
+<path d="M 1728 984 L 1728 1072"/>
+<path d="M 1733 992 L 1723 992"/>
+<path d="M 1723 1072 L 1728 1061"/>
+<path d="M 1733 1072 L 1728 1061"/>
+<path d="M 1723 1056 L 1733 1056"/>
+<path d="M 312 488 L 912 488 L 912 608 L 1288 608 L 1288 1048 L 1544 1048 L 1544 1104 L 1592 1104" stroke-dasharray="15,3"/>
+<path d="M 320 483 L 320 493"/>
+<circle cx="328" cy="488" r="3" fill="#fff"/>
+<path d="M 1592 1109 L 1581 1104"/>
+<path d="M 1592 1099 L 1581 1104"/>
+<circle cx="1576" cy="1104" r="3" fill="#fff"/>
+<path d="M 1664 1264 L 1664 1328"/>
+<path d="M 1664 1352 L 1664 1400 L 2072 1400 L 2072 1440"/>
+<path d="M 1664 1352 L 1664 1400 L 1584 1400 L 1584 1472 L 1616 1472"/>
+<path d="M 1496 232 L 1496 312 L 1904 312 L 1904 1032 L 2168 1032 L 2168 1456 L 2096 1456" stroke-dasharray="15,3"/>
+<path d="M 1501 240 L 1491 240"/>
+<circle cx="1496" cy="248" r="3" fill="#fff"/>
+<path d="M 2096 1451 L 2107 1456"/>
+<path d="M 2096 1461 L 2107 1456"/>
+<circle cx="2112" cy="1456" r="3" fill="#fff"/>
+<path d="M 1512 584 L 1512 1480 L 1616 1480" stroke-dasharray="15,3"/>
+<path d="M 1517 592 L 1507 592"/>
+<path d="M 1616 1485 L 1605 1480"/>
+<path d="M 1616 1475 L 1605 1480"/>
+<circle cx="1600" cy="1480" r="3" fill="#fff"/>
+<path d="M 1528 208 L 1592 208 L 1592 608 L 1536 608 L 1536 1056 L 1552 1056 L 1552 1456 L 1616 1456" stroke-dasharray="15,3"/>
+<path d="M 1536 203 L 1536 213"/>
+<path d="M 1616 1461 L 1605 1456"/>
+<path d="M 1616 1451 L 1605 1456"/>
+<circle cx="1600" cy="1456" r="3" fill="#fff"/>
+<path d="M 1344 232 L 1344 352" stroke-dasharray="15,3"/>
+<path d="M 1349 240 L 1339 240"/>
+<path d="M 1339 352 L 1344 341"/>
+<path d="M 1349 352 L 1344 341"/>
+<circle cx="1344" cy="336" r="3" fill="#fff"/>
+<path d="M 1832 968 L 2048 968 L 2048 1072" stroke-dasharray="15,3"/>
+<path d="M 1840 963 L 1840 973"/>
+<path d="M 2043 1072 L 2048 1061"/>
+<path d="M 2053 1072 L 2048 1061"/>
+<circle cx="2048" cy="1056" r="3" fill="#fff"/>
+<path d="M 312 496 L 904 496 L 904 600 L 1280 600 L 1280 1040 L 1568 1040 L 1568 1016 L 2080 1016 L 2080 1072" stroke-dasharray="15,3"/>
+<path d="M 320 491 L 320 501"/>
+<path d="M 2075 1072 L 2080 1061"/>
+<path d="M 2085 1072 L 2080 1061"/>
+<circle cx="2080" cy="1056" r="3" fill="#fff"/>
+<path d="M 600 216 L 600 616 L 1520 616 L 1520 1024 L 2064 1024 L 2064 1072" stroke-dasharray="15,3"/>
+<path d="M 605 224 L 595 224"/>
+<circle cx="600" cy="232" r="3" fill="#fff"/>
+<path d="M 2059 1072 L 2064 1061"/>
+<path d="M 2069 1072 L 2064 1061"/>
+<circle cx="2064" cy="1056" r="3" fill="#fff"/>
+<path d="M 72 512 L 40 512 L 40 560 L 88 560 L 88 528" stroke-dasharray="15,3"/>
+<path d="M 64 517 L 64 507"/>
+<path d="M 93 528 L 88 539"/>
+<path d="M 83 528 L 88 539"/>
+<circle cx="88" cy="544" r="3" fill="#fff"/>
+<path d="M 72 496 L 32 496 L 32 568 L 104 568 L 104 528" stroke-dasharray="15,3"/>
+<path d="M 64 501 L 64 491"/>
+<path d="M 109 528 L 104 539"/>
+<path d="M 99 528 L 104 539"/>
+<circle cx="104" cy="544" r="3" fill="#fff"/>
+<path d="M 296 352 L 296 200 L 376 200" stroke-dasharray="15,3"/>
+<path d="M 291 344 L 301 344"/>
+<path d="M 376 205 L 365 200"/>
+<path d="M 376 195 L 365 200"/>
+<circle cx="360" cy="200" r="3" fill="#fff"/>
+<path d="M 272 352 L 272 248 L 392 248 L 392 216" stroke-dasharray="15,3"/>
+<path d="M 267 344 L 277 344"/>
+<path d="M 397 216 L 392 227"/>
+<path d="M 387 216 L 392 227"/>
+<circle cx="392" cy="232" r="3" fill="#fff"/>
+<path d="M 272 528 L 272 696 L 376 696" stroke-dasharray="15,3"/>
+<path d="M 277 536 L 267 536"/>
+<path d="M 376 701 L 365 696"/>
+<path d="M 376 691 L 365 696"/>
+<circle cx="360" cy="696" r="3" fill="#fff"/>
+<path d="M 232 528 L 232 704 L 376 704" stroke-dasharray="15,3"/>
+<path d="M 237 536 L 227 536"/>
+<path d="M 376 709 L 365 704"/>
+<path d="M 376 699 L 365 704"/>
+<circle cx="360" cy="704" r="3" fill="#fff"/>
+<path d="M 312 408 L 952 408 L 952 232 L 984 232" stroke-dasharray="15,3"/>
+<path d="M 320 403 L 320 413"/>
+<path d="M 984 237 L 973 232"/>
+<path d="M 984 227 L 973 232"/>
+<circle cx="968" cy="232" r="3" fill="#fff"/>
+<path d="M 232 352 L 232 280 L 632 280 L 632 216 L 648 216 L 648 32 L 952 32 L 952 88 L 984 88" stroke-dasharray="15,3"/>
+<path d="M 227 344 L 237 344"/>
+<path d="M 984 93 L 973 88"/>
+<path d="M 984 83 L 973 88"/>
+<circle cx="968" cy="88" r="3" fill="#fff"/>
+<path d="M 312 400 L 984 400" stroke-dasharray="15,3"/>
+<path d="M 320 395 L 320 405"/>
+<path d="M 984 405 L 973 400"/>
+<path d="M 984 395 L 973 400"/>
+<circle cx="968" cy="400" r="3" fill="#fff"/>
+<path d="M 312 416 L 984 416" stroke-dasharray="15,3"/>
+<path d="M 320 411 L 320 421"/>
+<path d="M 984 421 L 973 416"/>
+<path d="M 984 411 L 973 416"/>
+<circle cx="968" cy="416" r="3" fill="#fff"/>
+<path d="M 256 352 L 256 264 L 664 264 L 664 312 L 1312 312 L 1312 232" stroke-dasharray="15,3"/>
+<path d="M 251 344 L 261 344"/>
+<path d="M 1317 232 L 1312 243"/>
+<path d="M 1307 232 L 1312 243"/>
+<circle cx="1312" cy="248" r="3" fill="#fff"/>
+<path d="M 312 376 L 936 376 L 936 288 L 1264 288 L 1264 280 L 1328 280 L 1328 232" stroke-dasharray="15,3"/>
+<path d="M 320 371 L 320 381"/>
+<path d="M 1333 232 L 1328 243"/>
+<path d="M 1323 232 L 1328 243"/>
+<circle cx="1328" cy="248" r="3" fill="#fff"/>
+<path d="M 312 392 L 648 392 L 648 248 L 680 248" stroke-dasharray="15,3"/>
+<path d="M 320 387 L 320 397"/>
+<path d="M 680 253 L 669 248"/>
+<path d="M 680 243 L 669 248"/>
+<circle cx="664" cy="248" r="3" fill="#fff"/>
+<path d="M 288 352 L 288 320 L 696 320 L 696 264" stroke-dasharray="15,3"/>
+<path d="M 283 344 L 293 344"/>
+<path d="M 701 264 L 696 275"/>
+<path d="M 691 264 L 696 275"/>
+<circle cx="696" cy="280" r="3" fill="#fff"/>
+<path d="M 312 512 L 656 512 L 656 608 L 904 608 L 904 672" stroke-dasharray="15,3"/>
+<path d="M 320 507 L 320 517"/>
+<path d="M 899 672 L 904 661"/>
+<path d="M 909 672 L 904 661"/>
+<circle cx="904" cy="656" r="3" fill="#fff"/>
+<path d="M 296 528 L 296 560 L 648 560 L 648 696 L 680 696" stroke-dasharray="15,3"/>
+<path d="M 301 536 L 291 536"/>
+<path d="M 680 701 L 669 696"/>
+<path d="M 680 691 L 669 696"/>
+<circle cx="664" cy="696" r="3" fill="#fff"/>
+<path d="M 312 504 L 880 504 L 880 592 L 1272 592 L 1272 640 L 1544 640 L 1544 720 L 1592 720" stroke-dasharray="15,3"/>
+<path d="M 320 499 L 320 509"/>
+<path d="M 1592 725 L 1581 720"/>
+<path d="M 1592 715 L 1581 720"/>
+<circle cx="1576" cy="720" r="3" fill="#fff"/>
+<path d="M 216 528 L 216 632 L 592 632 L 592 624 L 912 624 L 912 632 L 1504 632 L 1504 736 L 1592 736" stroke-dasharray="15,3"/>
+<path d="M 221 536 L 211 536"/>
+<path d="M 1592 741 L 1581 736"/>
+<path d="M 1592 731 L 1581 736"/>
+<circle cx="1576" cy="736" r="3" fill="#fff"/>
+<path d="M 288 528 L 288 1048 L 1280 1048 L 1280 1064 L 1536 1064 L 1536 1120 L 1592 1120" stroke-dasharray="15,3"/>
+<path d="M 293 536 L 283 536"/>
+<path d="M 1592 1125 L 1581 1120"/>
+<path d="M 1592 1115 L 1581 1120"/>
+<circle cx="1576" cy="1120" r="3" fill="#fff"/>
+<path d="M 256 528 L 256 1040 L 1272 1040 L 1272 1056 L 1528 1056 L 1528 1096 L 1592 1096" stroke-dasharray="15,3"/>
+<path d="M 261 536 L 251 536"/>
+<path d="M 1592 1101 L 1581 1096"/>
+<path d="M 1592 1091 L 1581 1096"/>
+<circle cx="1576" cy="1096" r="3" fill="#fff"/>
+<path d="M 312 432 L 896 432 L 896 576 L 1256 576 L 1256 568 L 1288 568" stroke-dasharray="15,3"/>
+<path d="M 320 427 L 320 437"/>
+<path d="M 1288 573 L 1277 568"/>
+<path d="M 1288 563 L 1277 568"/>
+<circle cx="1272" cy="568" r="3" fill="#fff"/>
+<path d="M 312 448 L 936 448 L 936 584 L 1248 584 L 1248 552 L 1288 552" stroke-dasharray="15,3"/>
+<path d="M 320 443 L 320 453"/>
+<path d="M 1288 557 L 1277 552"/>
+<path d="M 1288 547 L 1277 552"/>
+<circle cx="1272" cy="552" r="3" fill="#fff"/>
+<path d="M 312 472 L 928 472 L 928 656 L 1528 656 L 1528 632 L 1872 632 L 1872 960 L 2056 960 L 2056 1072" stroke-dasharray="15,3"/>
+<path d="M 320 467 L 320 477"/>
+<path d="M 2051 1072 L 2056 1061"/>
+<path d="M 2061 1072 L 2056 1061"/>
+<circle cx="2056" cy="1056" r="3" fill="#fff"/>
+<path d="M 264 352 L 264 256 L 640 256 L 640 328 L 968 328 L 968 280 L 1248 280 L 1248 264 L 2216 264 L 2216 232" stroke-dasharray="15,3"/>
+<path d="M 259 344 L 269 344"/>
+<path d="M 2221 232 L 2216 243"/>
+<path d="M 2211 232 L 2216 243"/>
+<circle cx="2216" cy="248" r="3" fill="#fff"/>
+<path d="M 248 352 L 248 272 L 656 272 L 656 304 L 1232 304 L 1232 272 L 2472 272 L 2472 232 L 2504 232" stroke-dasharray="15,3"/>
+<path d="M 243 344 L 253 344"/>
+<path d="M 2504 237 L 2493 232"/>
+<path d="M 2504 227 L 2493 232"/>
+<circle cx="2488" cy="232" r="3" fill="#fff"/>
+</g>
+<text x="74" y="346" font-size="16.08" font-weight="bold">app_user</text>
+<rect x="72" y="352" width="240" height="176" fill="#fff" stroke="#000"/>
+<text x="80" y="370" font-size="13.4">app_user_key</text>
+<path d="M 72 379 L 312 379" stroke="#000"/>
+<text x="80" y="397" font-size="13.4">subject_id</text>
+<text x="80" y="414" font-size="13.4">user_name</text>
+<text x="80" y="431" font-size="13.4" fill="#0048be">preferred_depot_key (FK)</text>
+<text x="80" y="448" font-size="13.4">last_login_ts</text>
+<text x="80" y="465" font-size="13.4">audit_create_ts</text>
+<text x="80" y="482" font-size="13.4" fill="#0048be">audit_create_by_app_user_key (FK)</text>
+<text x="80" y="499" font-size="13.4">audit_update_ts</text>
+<text x="80" y="516" font-size="13.4" fill="#0048be">audit_update_by_app_user_key (FK)</text>
+<text x="2506" y="66" font-size="16.08" font-weight="bold">change_entry</text>
+<rect x="2504" y="72" width="240" height="176" fill="#fff" stroke="#000"/>
+<text x="2512" y="90" font-size="13.4">change_entry_key</text>
+<path d="M 2504 99 L 2744 99" stroke="#000"/>
+<text x="2512" y="117" font-size="13.4">changed_table_name</text>
+<text x="2512" y="134" font-size="13.4">changed_row_id</text>
+<text x="2512" y="151" font-size="13.4">before_val</text>
+<text x="2512" y="168" font-size="13.4">after_val</text>
+<text x="2512" y="185" font-size="13.4">reason_desc</text>
+<text x="2512" y="202" font-size="13.4">change_ts</text>
+<text x="2512" y="219" font-size="13.4">audit_create_ts</text>
+<text x="2512" y="236" font-size="13.4" fill="#0048be">audit_create_by_app_user_key (FK)</text>
+<text x="986" y="66" font-size="16.08" font-weight="bold">depot</text>
+<rect x="984" y="72" width="240" height="176" fill="#fff" stroke="#000"/>
+<text x="992" y="90" font-size="13.4">depot_key</text>
+<path d="M 984 99 L 1224 99" stroke="#000"/>
+<text x="992" y="117" font-size="13.4">depot_uid</text>
+<text x="992" y="134" font-size="13.4">depot_name</text>
+<text x="992" y="151" font-size="13.4">partner_depot_id</text>
+<text x="992" y="168" font-size="13.4">active_flag</text>
+<text x="992" y="185" font-size="13.4">audit_create_ts</text>
+<text x="992" y="202" font-size="13.4" fill="#0048be">audit_create_by_app_user_key (FK)</text>
+<text x="992" y="219" font-size="13.4">audit_update_ts</text>
+<text x="992" y="236" font-size="13.4" fill="#0048be">audit_update_by_app_user_key (FK)</text>
+<text x="1930" y="1434" font-size="16.08" font-weight="bold">inspection_task</text>
+<rect x="1928" y="1440" width="168" height="128" fill="#fff" stroke="#000"/>
+<text x="1936" y="1458" font-size="13.4" fill="#0048be">service_order_key (FK)</text>
+<text x="1936" y="1475" font-size="13.4" fill="#0048be">task_seq_num (FK)</text>
+<path d="M 1928 1484 L 2096 1484" stroke="#000"/>
+<text x="1936" y="1502" font-size="13.4">checklist_code</text>
+<text x="1936" y="1519" font-size="13.4">passed_flag</text>
+<text x="1936" y="1536" font-size="13.4">measured_qty</text>
+<text x="1936" y="1553" font-size="13.4" fill="#0048be">measured_uom_key (FK)</text>
+<text x="1898" y="1066" font-size="16.08" font-weight="bold">order_signature</text>
+<rect x="1896" y="1072" width="240" height="192" fill="#fff" stroke="#000"/>
+<text x="1904" y="1090" font-size="13.4">order_signature_key</text>
+<path d="M 1896 1099 L 2136 1099" stroke="#000"/>
+<text x="1904" y="1117" font-size="13.4" fill="#0048be">service_order_key (FK)</text>
+<text x="1904" y="1134" font-size="13.4">signature_meaning_code</text>
+<text x="1904" y="1151" font-size="13.4" fill="#0048be">signer_app_user_key (FK)</text>
+<text x="1904" y="1168" font-size="13.4" fill="#0048be">signer_role_key (FK)</text>
+<text x="1904" y="1185" font-size="13.4">signature_ts</text>
+<text x="1904" y="1202" font-size="13.4">signed_payload_hash</text>
+<text x="1904" y="1219" font-size="13.4">signature_image_bin</text>
+<text x="1904" y="1236" font-size="13.4">audit_create_ts</text>
+<text x="1904" y="1253" font-size="13.4" fill="#0048be">audit_create_by_app_user_key (FK)</text>
+<text x="2202" y="66" font-size="16.08" font-weight="bold">outbox_event</text>
+<rect x="2200" y="72" width="240" height="160" fill="#fff" stroke="#000"/>
+<text x="2208" y="90" font-size="13.4">outbox_event_key</text>
+<path d="M 2200 99 L 2440 99" stroke="#000"/>
+<text x="2208" y="117" font-size="13.4">aggregate_type_name</text>
+<text x="2208" y="134" font-size="13.4">aggregate_id</text>
+<text x="2208" y="151" font-size="13.4">event_type_name</text>
+<text x="2208" y="168" font-size="13.4">payload_json</text>
+<text x="2208" y="185" font-size="13.4">published_ts</text>
+<text x="2208" y="202" font-size="13.4">audit_create_ts</text>
+<text x="2208" y="219" font-size="13.4" fill="#0048be">audit_create_by_app_user_key (FK)</text>
+<text x="1290" y="346" font-size="16.08" font-weight="bold">part</text>
+<rect x="1288" y="352" width="240" height="232" fill="#fff" stroke="#000"/>
+<text x="1296" y="370" font-size="13.4">part_key</text>
+<path d="M 1288 379 L 1528 379" stroke="#000"/>
+<text x="1296" y="397" font-size="13.4">part_uid</text>
+<text x="1296" y="414" font-size="13.4">part_num</text>
+<text x="1296" y="431" font-size="13.4">part_name</text>
+<text x="1296" y="448" font-size="13.4">hazard_class_code</text>
+<text x="1296" y="465" font-size="13.4" fill="#0048be">stock_uom_key (FK)</text>
+<text x="1296" y="482" font-size="13.4">unit_price_amt</text>
+<text x="1296" y="499" font-size="13.4">currency_code</text>
+<text x="1296" y="516" font-size="13.4">audit_create_ts</text>
+<text x="1296" y="533" font-size="13.4" fill="#0048be">audit_create_by_app_user_key (FK)</text>
+<text x="1296" y="550" font-size="13.4">audit_update_ts</text>
+<text x="1296" y="567" font-size="13.4" fill="#0048be">audit_update_by_app_user_key (FK)</text>
+<text x="1618" y="1434" font-size="16.08" font-weight="bold">part_replacement_task</text>
+<rect x="1616" y="1440" width="184" height="112" fill="#fff" stroke="#000"/>
+<text x="1624" y="1458" font-size="13.4" fill="#0048be">service_order_key (FK)</text>
+<text x="1624" y="1475" font-size="13.4" fill="#0048be">task_seq_num (FK)</text>
+<path d="M 1616 1484 L 1800 1484" stroke="#000"/>
+<text x="1624" y="1502" font-size="13.4" fill="#0048be">part_key (FK)</text>
+<text x="1624" y="1519" font-size="13.4">replaced_qty</text>
+<text x="1624" y="1536" font-size="13.4" fill="#0048be">replaced_uom_key (FK)</text>
+<text x="378" y="66" font-size="16.08" font-weight="bold">role</text>
+<rect x="376" y="72" width="240" height="144" fill="#fff" stroke="#000"/>
+<text x="384" y="90" font-size="13.4">role_key</text>
+<path d="M 376 99 L 616 99" stroke="#000"/>
+<text x="384" y="117" font-size="13.4">role_code</text>
+<text x="384" y="134" font-size="13.4">role_desc</text>
+<text x="384" y="151" font-size="13.4">audit_create_ts</text>
+<text x="384" y="168" font-size="13.4" fill="#0048be">audit_create_by_app_user_key (FK)</text>
+<text x="384" y="185" font-size="13.4">audit_update_ts</text>
+<text x="384" y="202" font-size="13.4" fill="#0048be">audit_update_by_app_user_key (FK)</text>
+<text x="986" y="346" font-size="16.08" font-weight="bold">service_bay</text>
+<rect x="984" y="352" width="240" height="192" fill="#fff" stroke="#000"/>
+<text x="992" y="370" font-size="13.4">service_bay_key</text>
+<path d="M 984 379 L 1224 379" stroke="#000"/>
+<text x="992" y="397" font-size="13.4" fill="#0048be">depot_key (FK)</text>
+<text x="992" y="414" font-size="13.4">bay_name</text>
+<text x="992" y="431" font-size="13.4">max_axle_load_qty</text>
+<text x="992" y="448" font-size="13.4" fill="#0048be">load_uom_key (FK)</text>
+<text x="992" y="465" font-size="13.4">active_flag</text>
+<text x="992" y="482" font-size="13.4">audit_create_ts</text>
+<text x="992" y="499" font-size="13.4" fill="#0048be">audit_create_by_app_user_key (FK)</text>
+<text x="992" y="516" font-size="13.4">audit_update_ts</text>
+<text x="992" y="533" font-size="13.4" fill="#0048be">audit_update_by_app_user_key (FK)</text>
+<text x="682" y="666" font-size="16.08" font-weight="bold">service_bay_tool_assoc</text>
+<rect x="680" y="672" width="240" height="128" fill="#fff" stroke="#000"/>
+<text x="688" y="690" font-size="13.4" fill="#0048be">service_bay_key (FK)</text>
+<text x="688" y="707" font-size="13.4" fill="#0048be">tool_key (FK)</text>
+<path d="M 680 716 L 920 716" stroke="#000"/>
+<text x="688" y="734" font-size="13.4">audit_create_ts</text>
+<text x="688" y="751" font-size="13.4" fill="#0048be">audit_create_by_app_user_key (FK)</text>
+<text x="688" y="768" font-size="13.4">audit_update_ts</text>
+<text x="688" y="785" font-size="13.4" fill="#0048be">audit_update_by_app_user_key (FK)</text>
+<text x="1594" y="666" font-size="16.08" font-weight="bold">service_order</text>
+<rect x="1592" y="672" width="240" height="312" fill="#fff" stroke="#000"/>
+<text x="1600" y="690" font-size="13.4">service_order_key</text>
+<path d="M 1592 699 L 1832 699" stroke="#000"/>
+<text x="1600" y="717" font-size="13.4">service_order_uid</text>
+<text x="1600" y="734" font-size="13.4">order_num</text>
+<text x="1600" y="751" font-size="13.4">order_status_code</text>
+<text x="1600" y="768" font-size="13.4" fill="#0048be">depot_key (FK)</text>
+<text x="1600" y="785" font-size="13.4" fill="#0048be">service_bay_key (FK)</text>
+<text x="1600" y="802" font-size="13.4" fill="#0048be">lead_technician_app_user_key (FK)</text>
+<text x="1600" y="819" font-size="13.4">planned_start_ts</text>
+<text x="1600" y="836" font-size="13.4">actual_end_ts</text>
+<text x="1600" y="853" font-size="13.4">estimated_labor_qty</text>
+<text x="1600" y="870" font-size="13.4" fill="#0048be">labor_uom_key (FK)</text>
+<text x="1600" y="887" font-size="13.4">completion_pct</text>
+<text x="1600" y="904" font-size="13.4">remark_txt</text>
+<text x="1600" y="921" font-size="13.4">audit_create_ts</text>
+<text x="1600" y="938" font-size="13.4" fill="#0048be">audit_create_by_app_user_key (FK)</text>
+<text x="1600" y="955" font-size="13.4">audit_update_ts</text>
+<text x="1600" y="972" font-size="13.4" fill="#0048be">audit_update_by_app_user_key (FK)</text>
+<text x="1594" y="1066" font-size="16.08" font-weight="bold">service_task</text>
+<rect x="1592" y="1072" width="240" height="192" fill="#fff" stroke="#000"/>
+<text x="1600" y="1090" font-size="13.4" fill="#0048be">service_order_key (FK)</text>
+<text x="1600" y="1107" font-size="13.4">task_seq_num</text>
+<path d="M 1592 1116 L 1832 1116" stroke="#000"/>
+<text x="1600" y="1134" font-size="13.4">task_type_code</text>
+<text x="1600" y="1151" font-size="13.4">task_desc</text>
+<text x="1600" y="1168" font-size="13.4" fill="#0048be">complete_by_app_user_key (FK)</text>
+<text x="1600" y="1185" font-size="13.4">completion_ts</text>
+<text x="1600" y="1202" font-size="13.4">audit_create_ts</text>
+<text x="1600" y="1219" font-size="13.4" fill="#0048be">audit_create_by_app_user_key (FK)</text>
+<text x="1600" y="1236" font-size="13.4">audit_update_ts</text>
+<text x="1600" y="1253" font-size="13.4" fill="#0048be">audit_update_by_app_user_key (FK)</text>
+<text x="682" y="66" font-size="16.08" font-weight="bold">tool</text>
+<rect x="680" y="72" width="240" height="192" fill="#fff" stroke="#000"/>
+<text x="688" y="90" font-size="13.4">tool_key</text>
+<path d="M 680 99 L 920 99" stroke="#000"/>
+<text x="688" y="117" font-size="13.4">tool_name</text>
+<text x="688" y="134" font-size="13.4">mfr_name</text>
+<text x="688" y="151" font-size="13.4">serial_num</text>
+<text x="688" y="168" font-size="13.4">calibration_due_date</text>
+<text x="688" y="185" font-size="13.4">sharable_flag</text>
+<text x="688" y="202" font-size="13.4">audit_create_ts</text>
+<text x="688" y="219" font-size="13.4" fill="#0048be">audit_create_by_app_user_key (FK)</text>
+<text x="688" y="236" font-size="13.4">audit_update_ts</text>
+<text x="688" y="253" font-size="13.4" fill="#0048be">audit_update_by_app_user_key (FK)</text>
+<text x="1290" y="66" font-size="16.08" font-weight="bold">uom</text>
+<rect x="1288" y="72" width="240" height="160" fill="#fff" stroke="#000"/>
+<text x="1296" y="90" font-size="13.4">uom_key</text>
+<path d="M 1288 99 L 1528 99" stroke="#000"/>
+<text x="1296" y="117" font-size="13.4">uom_code</text>
+<text x="1296" y="134" font-size="13.4">uom_name</text>
+<text x="1296" y="151" font-size="13.4">base_conversion_ratio</text>
+<text x="1296" y="168" font-size="13.4">audit_create_ts</text>
+<text x="1296" y="185" font-size="13.4" fill="#0048be">audit_create_by_app_user_key (FK)</text>
+<text x="1296" y="202" font-size="13.4">audit_update_ts</text>
+<text x="1296" y="219" font-size="13.4" fill="#0048be">audit_update_by_app_user_key (FK)</text>
+<text x="378" y="666" font-size="16.08" font-weight="bold">user_role_assoc</text>
+<rect x="376" y="672" width="240" height="128" fill="#fff" stroke="#000"/>
+<text x="384" y="690" font-size="13.4" fill="#0048be">app_user_key (FK)</text>
+<text x="384" y="707" font-size="13.4" fill="#0048be">role_key (FK)</text>
+<path d="M 376 716 L 616 716" stroke="#000"/>
+<text x="384" y="734" font-size="13.4">audit_create_ts</text>
+<text x="384" y="751" font-size="13.4" fill="#0048be">audit_create_by_app_user_key (FK)</text>
+<text x="384" y="768" font-size="13.4">audit_update_ts</text>
+<text x="384" y="785" font-size="13.4" fill="#0048be">audit_update_by_app_user_key (FK)</text>
+<path d="M 1648 1328 A 16 16 0 0 0 1680 1328 Z" fill="#fff" stroke="#000"/>
+<path d="M 1658 1330 L 1670 1341 M 1670 1330 L 1658 1341" stroke="#000"/>
+<path d="M 1664 1344 L 1664 1352" stroke="#000"/>
+<text x="1684" y="1340" font-size="12.06">task_type_code</text>
+</svg>

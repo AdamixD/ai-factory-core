@@ -16,7 +16,7 @@ a source.
 ```text
 docs/domain-model.md ─┐
 web/src/domain/*.ts ──┼─> docs/data-model.md ─┬─> docs/generated/schema.sql (generated)
-docs/sources/ (no UI)                          ├─> docs/generated/data-model/ (11 CSV + model.json, generated)
+docs/sources/ (no UI)                          ├─> docs/generated/data-model/ (11 CSV + model.json + 2 ER diagrams, generated)
                                                └─> contracts/openapi.yaml (0.x) ─> validator
 tests/vectors/*.json ─────────────────────────────> x-invariants in the contract (core FR-29)
 ```
@@ -76,11 +76,14 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
    personal data has its class (GR-DATA-015), and organisation values (model name, schema,
    export metadata) are in the `data-model:` block of `.factory/factory.yaml`, never in the
    model (GR-DATA-016).
-5. **Generate the DDL and the package**: `python3 scripts/data_model_ddl.py` and
-   `python3 scripts/data_model_package.py`, then both with `--check`. Fix the model for
-   every ERROR it names (a GR-DATA ID); explain every WARN in the pull request; never edit
-   `docs/generated/schema.sql` or `docs/generated/data-model/`. Done when both checks pass
-   (a product that stores nothing has neither).
+5. **Generate the DDL, the package and the diagrams**: `python3 scripts/data_model_ddl.py`,
+   `python3 scripts/data_model_package.py` and `python3 scripts/data_model_diagram.py`, then
+   each with `--check`. Fix the model for every ERROR it names (a GR-DATA ID); a diagram
+   ERROR of GR-DATA-019 that the model does not cause is fixed in the placement file
+   `docs/data-model-layout.json` (the format reference, "Diagram placement"); explain every
+   WARN in the pull request; never edit `docs/generated/schema.sql` or
+   `docs/generated/data-model/`. Done when the three checks pass (a product that stores
+   nothing has none of the files).
 6. **Write `contracts/openapi.yaml`** by the contract rules; a draft the feature's plan
    puts in `specs/<feature>/contracts/` changes in the same pull request as the canon.
    Fixed-precision decimals are `type: string` with a `pattern` (core ADR-0051, GR-API-001),
@@ -114,11 +117,12 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
    ```bash
    python3 scripts/data_model_ddl.py --check
    python3 scripts/data_model_package.py --check
+   python3 scripts/data_model_diagram.py --check
    uvx --from 'openapi-spec-validator==0.9.0' openapi-spec-validator contracts/openapi.yaml
    python3 scripts/ci/check_contract.py --base origin/develop
    python3 scripts/ci/check_vectors.py
    ```
-   Done when all five pass.
+   Done when all six pass.
 9. **Compare with the prototype** (with a UI): for each Zod schema and its contract
    schema, compare field names, types, formats, required-ness, limits, enumerations and
    error codes. A decimal moved from a number to a string in step 7 is decided
@@ -128,17 +132,22 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
    which is right. Fix the model and the contract, or record the prototype change as a
    follow-up. Done when no difference is undecided.
 10. **Handoff checklist** before the report:
-    - both `--check` commands pass with no ERROR; every WARN is explained;
+    - the three `--check` commands pass with no ERROR; every WARN is explained;
     - every table has a kind, a definition and a primary key; every master table has AK1;
       every exposed table has its `_uid` and the contract uses no `_key` name;
     - every closed list is a validation rule used by a column; no rule is unused;
     - the package holds 11 CSV files and `model.json`; no organisation value is in the model;
-    - the Mermaid diagram shows every table and written relationship (until the generated
-      diagrams of core US-30).
+    - both diagrams `<Model>_logical.svg` and `<Model>_physical.svg` are opened in a browser
+      (GR-DATA-020): every name readable inside its box, related tables next to each other,
+      every line traceable from parent to child, the subtype symbol under its supertype;
+      where not, pin cells in `docs/data-model-layout.json`
+      (`python3 scripts/data_model_diagram.py --write-layout` writes the current placement as
+      a start), regenerate and look again.
 11. **Report**: the tables and the endpoints in a few lines, the vectors added and the rules
     without a vector (with the reason), the decisions taken, that data
-    architects can review the model from the package in `docs/generated/data-model/` (or, in
-    erwin, Reverse Engineer from `docs/generated/schema.sql`), and the next step: run
+    architects can review the model from the package and its two diagrams in
+    `docs/generated/data-model/` (or, in erwin, Reverse Engineer from
+    `docs/generated/schema.sql`), that the diagrams were checked by eye, and the next step: run
     `af-roadmap` to pass the P3 gate.
 
 ## Change (P3–P5)
@@ -162,8 +171,9 @@ The router sends a "model change" here after grilling settled it (`af-factory`'s
    `/speckit-specify`, because the contract changes. Done when you are on the branch.
 3. **Change the models**: `docs/data-model.md` in its format, and `docs/domain-model.md`
    when a concept, relationship, rule or lifecycle changes. Regenerate with
-   `python3 scripts/data_model_ddl.py` and `python3 scripts/data_model_package.py` and pass
-   both `--check`. A model still in the previous format with the legacy marker migrates
+   `python3 scripts/data_model_ddl.py`, `python3 scripts/data_model_package.py` and
+   `python3 scripts/data_model_diagram.py`, pass the three `--check`, and check both diagrams
+   by eye (Derive step 10, GR-DATA-020). A model still in the previous format with the legacy marker migrates
    first (the format reference, "The previous format"). Done when both models agree and the
    checks pass.
 4. **Change the contract** and its version: until the backend is accepted the `0.x`

@@ -295,6 +295,12 @@ jobs:
           python3 scripts/data_model_package.py "${args[@]}"
           python3 scripts/data_model_package.py --check "${args[@]}"
           test "$(ls "$RUNNER_TEMP/package" | wc -l)" = 12
+      - name: GR-DATA-019 the example's and the fixture's ER diagrams are generated, current and pass the geometry lint (FR-42, ADR-0068)
+        run: |
+          python3 scripts/data_model_diagram.py --model-json "$RUNNER_TEMP/package/model.json"
+          python3 scripts/data_model_diagram.py --check --model-json "$RUNNER_TEMP/package/model.json"
+          test "$(ls "$RUNNER_TEMP/package" | wc -l)" = 14
+          python3 scripts/data_model_diagram.py --check --model-json scripts/tests/fixtures/data-model/service-order/expected/data-model/model.json --out-dir scripts/tests/fixtures/data-model/service-order/expected/diagrams
       - name: The tables, comments, identity keys, public identifiers, inversion entries, foreign keys and checks are in the database
         run: |
           q() { psql -v ON_ERROR_STOP=1 -tAc "$1"; }
@@ -364,9 +370,11 @@ jobs:
           grep -q '"docs/generated/schema.sql"' .factory/file-classes.json
           grep -q '"docs/generated/data-model/\*\*"' .factory/file-classes.json
           grep -q 'name: Data model' .github/workflows/ci.yml
-          test -f scripts/data_model.py && test -f scripts/data_model_legacy.py && test -f .factory/schemas/data-model.schema.json
+          grep -q '"docs/data-model-layout.json"' .factory/file-classes.json
+          test -f scripts/data_model.py && test -f scripts/data_model_legacy.py && test -f scripts/data_model_diagram.py && test -f .factory/schemas/data-model.schema.json
           python3 scripts/data_model_ddl.py --check   # no data model before P3
           python3 scripts/data_model_package.py --check
+          python3 scripts/data_model_diagram.py --check
           python3 scripts/ci/check_doc_ids.py
           python3 scripts/ci/check_sources.py
           python3 scripts/ci/check_roadmap.py

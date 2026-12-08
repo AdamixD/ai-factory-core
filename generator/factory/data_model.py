@@ -4,7 +4,8 @@ The paths under `docs/generated/data-model/` count as sync paths of a sync pull 
 (`scripts/ci/sync_exemption.py`) because a managed script writes them and CI `Data model`
 regenerates and compares them byte for byte. After product sync has written the managed files,
 `regenerate()` runs the product's own copy of `scripts/data_model_package.py` – the one this sync
-just wrote – and reports the package files it changed. `docs/generated/schema.sql` is not
+just wrote – then, when the product has it, `scripts/data_model_diagram.py` (the ER diagrams,
+core US-30, GR-DATA-019), and reports the package files they changed. `docs/generated/schema.sql` is not
 regenerated: a change of the generated DDL is a database change the product takes on the full path.
 
 A product without a data model, or without the script, has nothing to regenerate. A model the
@@ -21,6 +22,7 @@ from pathlib import Path
 from typing import Callable
 
 SCRIPT = "scripts/data_model_package.py"
+DIAGRAMS = "scripts/data_model_diagram.py"
 MODEL = "docs/data-model.md"
 PACKAGE = "docs/generated/data-model"
 
@@ -45,11 +47,14 @@ def _run(product: Path, shell: Shell) -> tuple[list[str], list[tuple[str, str]]]
     if not (product / SCRIPT).is_file() or not (product / MODEL).is_file():
         return [], []
     before = _snapshot(product)
-    done = shell([sys.executable, SCRIPT], product)
-    if done.returncode != 0:
-        findings = [line for line in (done.stderr + done.stdout).splitlines() if line.strip()]
-        reason = "; ".join(findings[:3]) + (f" … and {len(findings) - 3} more" if len(findings) > 3 else "")
-        return [], [(PACKAGE, f"{SCRIPT} failed: {reason or f'exit {done.returncode}'}")]
+    for script in (SCRIPT, DIAGRAMS):
+        if script == DIAGRAMS and not (product / DIAGRAMS).is_file():
+            continue
+        done = shell([sys.executable, script], product)
+        if done.returncode != 0:
+            findings = [line for line in (done.stderr + done.stdout).splitlines() if line.strip()]
+            reason = "; ".join(findings[:3]) + (f" … and {len(findings) - 3} more" if len(findings) > 3 else "")
+            return [], [(PACKAGE, f"{script} failed: {reason or f'exit {done.returncode}'}")]
     after = _snapshot(product)
     changed = sorted(p for p in set(before) | set(after) if before.get(p) != after.get(p))
     return changed, []

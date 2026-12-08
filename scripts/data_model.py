@@ -856,8 +856,10 @@ def parse(text: str, model: Model, findings: list[Finding]) -> None:
         findings.append(Finding(None, "ERROR", "model", "the model has tables and says 'No stored entities'; keep one"))
     elif not model.tables and not stores_nothing and not findings:
         findings.append(Finding(None, "ERROR", "model", "no table: a product that stores nothing writes 'No stored entities: <reason>.'"))
-    if model.tables and not DIAGRAM.search(text):
-        findings.append(Finding(None, "ERROR", "model", "missing the Mermaid erDiagram of the tables and relationships"))
+    if DIAGRAM.search(text):
+        findings.append(Finding(None, "WARN", "model", "a hand-written Mermaid erDiagram: the generated diagrams "
+                                "docs/generated/data-model/<Model>_logical.svg and _physical.svg replace it "
+                                "(core US-30); link them instead (the format reference, Parts)"))
 
 
 # --- generated content ------------------------------------------------------------------------

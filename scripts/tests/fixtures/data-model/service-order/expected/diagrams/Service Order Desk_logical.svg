@@ -1,0 +1,242 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1696" height="1352" viewBox="0 0 1696 1352" font-family="Calibri, Carlito, sans-serif">
+<title>Service Order Desk - logical (service_desk)</title>
+<rect x="0" y="0" width="1696" height="1352" fill="#fff"/>
+<g fill="none" stroke="#000" stroke-width="1">
+<path d="M 680 168 L 680 272" stroke-dasharray="15,3"/>
+<path d="M 685 176 L 675 176"/>
+<path d="M 675 272 L 680 261"/>
+<path d="M 685 272 L 680 261"/>
+<circle cx="680" cy="256" r="3" fill="#fff"/>
+<path d="M 872 152 L 872 232 L 752 232 L 752 272" stroke-dasharray="15,3"/>
+<path d="M 877 160 L 867 160"/>
+<circle cx="872" cy="168" r="3" fill="#fff"/>
+<path d="M 747 272 L 752 261"/>
+<path d="M 757 272 L 752 261"/>
+<circle cx="752" cy="256" r="3" fill="#fff"/>
+<path d="M 576 400 L 576 464 L 512 464 L 512 552 L 552 552"/>
+<path d="M 581 408 L 571 408"/>
+<path d="M 552 557 L 541 552"/>
+<path d="M 552 547 L 541 552"/>
+<circle cx="536" cy="552" r="3" fill="#fff"/>
+<path d="M 472 184 L 472 544 L 552 544"/>
+<path d="M 477 192 L 467 192"/>
+<path d="M 552 549 L 541 544"/>
+<path d="M 552 539 L 541 544"/>
+<circle cx="536" cy="544" r="3" fill="#fff"/>
+<path d="M 584 152 L 520 152 L 520 248 L 280 248 L 280 288 L 232 288" stroke-dasharray="15,3"/>
+<path d="M 576 157 L 576 147"/>
+<circle cx="568" cy="152" r="3" fill="#fff"/>
+<path d="M 232 283 L 243 288"/>
+<path d="M 232 293 L 243 288"/>
+<circle cx="248" cy="288" r="3" fill="#fff"/>
+<path d="M 80 384 L 80 480 L 32 480 L 32 536 L 64 536"/>
+<path d="M 85 392 L 75 392"/>
+<path d="M 64 541 L 53 536"/>
+<path d="M 64 531 L 53 536"/>
+<circle cx="48" cy="536" r="3" fill="#fff"/>
+<path d="M 200 136 L 200 240 L 264 240 L 264 512 L 280 512 L 280 536 L 240 536"/>
+<path d="M 205 144 L 195 144"/>
+<path d="M 240 531 L 251 536"/>
+<path d="M 240 541 L 251 536"/>
+<circle cx="256" cy="536" r="3" fill="#fff"/>
+<path d="M 744 152 L 816 152 L 816 480 L 1040 480 L 1040 560 L 1128 560" stroke-dasharray="15,3"/>
+<path d="M 752 147 L 752 157"/>
+<path d="M 1128 565 L 1117 560"/>
+<path d="M 1128 555 L 1117 560"/>
+<circle cx="1112" cy="560" r="3" fill="#fff"/>
+<path d="M 752 400 L 752 464 L 1072 464 L 1072 576 L 1128 576" stroke-dasharray="15,3"/>
+<path d="M 757 408 L 747 408"/>
+<circle cx="752" cy="416" r="3" fill="#fff"/>
+<path d="M 1128 581 L 1117 576"/>
+<path d="M 1128 571 L 1117 576"/>
+<circle cx="1112" cy="576" r="3" fill="#fff"/>
+<path d="M 232 368 L 528 368 L 528 472 L 1080 472 L 1080 544 L 1128 544" stroke-dasharray="15,3"/>
+<path d="M 240 363 L 240 373"/>
+<circle cx="248" cy="368" r="3" fill="#fff"/>
+<path d="M 1128 549 L 1117 544"/>
+<path d="M 1128 539 L 1117 544"/>
+<circle cx="1112" cy="544" r="3" fill="#fff"/>
+<path d="M 1040 152 L 1040 240 L 1104 240 L 1104 480 L 1256 480 L 1256 520" stroke-dasharray="15,3"/>
+<path d="M 1045 160 L 1035 160"/>
+<circle cx="1040" cy="168" r="3" fill="#fff"/>
+<path d="M 1251 520 L 1256 509"/>
+<path d="M 1261 520 L 1256 509"/>
+<circle cx="1256" cy="504" r="3" fill="#fff"/>
+<path d="M 1264 768 L 1264 856"/>
+<path d="M 1269 776 L 1259 776"/>
+<path d="M 1259 856 L 1264 845"/>
+<path d="M 1269 856 L 1264 845"/>
+<path d="M 1259 840 L 1269 840"/>
+<path d="M 216 384 L 216 480 L 504 480 L 504 816 L 1080 816 L 1080 872 L 1136 872" stroke-dasharray="15,3"/>
+<path d="M 221 392 L 211 392"/>
+<circle cx="216" cy="400" r="3" fill="#fff"/>
+<path d="M 1136 877 L 1125 872"/>
+<path d="M 1136 867 L 1125 872"/>
+<circle cx="1120" cy="872" r="3" fill="#fff"/>
+<path d="M 1192 984 L 1192 1080"/>
+<path d="M 1192 1104 L 1192 1152 L 1568 1152 L 1568 1192"/>
+<path d="M 1192 1104 L 1192 1152 L 1328 1152 L 1328 1192"/>
+<path d="M 1056 128 L 1400 128 L 1400 1192 L 1392 1192 L 1392 1208 L 1424 1208" stroke-dasharray="15,3"/>
+<path d="M 1064 123 L 1064 133"/>
+<circle cx="1072" cy="128" r="3" fill="#fff"/>
+<path d="M 1424 1213 L 1413 1208"/>
+<path d="M 1424 1203 L 1413 1208"/>
+<circle cx="1408" cy="1208" r="3" fill="#fff"/>
+<path d="M 1048 432 L 1048 1208 L 1128 1208" stroke-dasharray="15,3"/>
+<path d="M 1053 440 L 1043 440"/>
+<path d="M 1128 1213 L 1117 1208"/>
+<path d="M 1128 1203 L 1117 1208"/>
+<circle cx="1112" cy="1208" r="3" fill="#fff"/>
+<path d="M 1024 152 L 1024 216 L 1112 216 L 1112 512 L 1088 512 L 1088 1224 L 1128 1224" stroke-dasharray="15,3"/>
+<path d="M 1029 160 L 1019 160"/>
+<path d="M 1128 1229 L 1117 1224"/>
+<path d="M 1128 1219 L 1117 1224"/>
+<circle cx="1112" cy="1224" r="3" fill="#fff"/>
+<path d="M 904 152 L 904 272" stroke-dasharray="15,3"/>
+<path d="M 909 160 L 899 160"/>
+<path d="M 899 272 L 904 261"/>
+<path d="M 909 272 L 904 261"/>
+<circle cx="904" cy="256" r="3" fill="#fff"/>
+<path d="M 1360 752 L 1424 752 L 1424 904 L 1456 904" stroke-dasharray="15,3"/>
+<path d="M 1368 747 L 1368 757"/>
+<path d="M 1456 909 L 1445 904"/>
+<path d="M 1456 899 L 1445 904"/>
+<circle cx="1440" cy="904" r="3" fill="#fff"/>
+<path d="M 232 352 L 520 352 L 520 456 L 848 456 L 848 832 L 1120 832 L 1120 816 L 1416 816 L 1416 888 L 1456 888" stroke-dasharray="15,3"/>
+<path d="M 240 347 L 240 357"/>
+<path d="M 1456 893 L 1445 888"/>
+<path d="M 1456 883 L 1445 888"/>
+<circle cx="1440" cy="888" r="3" fill="#fff"/>
+<path d="M 216 120 L 272 120 L 272 832 L 840 832 L 840 840 L 1112 840 L 1112 808 L 1408 808 L 1408 880 L 1456 880" stroke-dasharray="15,3"/>
+<path d="M 224 115 L 224 125"/>
+<circle cx="232" cy="120" r="3" fill="#fff"/>
+<path d="M 1456 885 L 1445 880"/>
+<path d="M 1456 875 L 1445 880"/>
+<circle cx="1440" cy="880" r="3" fill="#fff"/>
+</g>
+<text x="66" y="266" font-size="16.08" font-weight="bold">App User</text>
+<rect x="64" y="272" width="168" height="112" fill="#fff" stroke="#000"/>
+<text x="72" y="290" font-size="13.4">App User Key</text>
+<path d="M 64 299 L 232 299" stroke="#000"/>
+<text x="72" y="317" font-size="13.4">Subject Identifier (AK1.1)</text>
+<text x="72" y="334" font-size="13.4">User Name</text>
+<text x="72" y="351" font-size="13.4" fill="#0048be">Preferred Depot Key (FK)</text>
+<text x="72" y="368" font-size="13.4">Last Login Timestamp</text>
+<text x="586" y="50" font-size="16.08" font-weight="bold">Depot</text>
+<rect x="584" y="56" width="160" height="112" fill="#fff" stroke="#000"/>
+<text x="592" y="74" font-size="13.4">Depot Key</text>
+<path d="M 584 83 L 744 83" stroke="#000"/>
+<text x="592" y="101" font-size="13.4">Depot UID (AK2.1)</text>
+<text x="592" y="118" font-size="13.4">Depot Name (AK1.1)</text>
+<text x="592" y="135" font-size="13.4">Partner Depot Identifier</text>
+<text x="592" y="152" font-size="13.4">Active Flag</text>
+<text x="1426" y="1186" font-size="16.08" font-weight="bold">Inspection Task</text>
+<rect x="1424" y="1192" width="240" height="128" fill="#fff" stroke="#000"/>
+<text x="1432" y="1210" font-size="13.4" fill="#0048be">Service Order Key (FK)</text>
+<text x="1432" y="1227" font-size="13.4" fill="#0048be">Task Sequence Number (FK)</text>
+<path d="M 1424 1236 L 1664 1236" stroke="#000"/>
+<text x="1432" y="1254" font-size="13.4">Checklist Code</text>
+<text x="1432" y="1271" font-size="13.4">Passed Flag</text>
+<text x="1432" y="1288" font-size="13.4">Measured Quantity</text>
+<text x="1432" y="1305" font-size="13.4" fill="#0048be">Measured Unit-Of-Measure Key (FK)</text>
+<text x="1458" y="850" font-size="16.08" font-weight="bold">Order Signature</text>
+<rect x="1456" y="856" width="176" height="160" fill="#fff" stroke="#000"/>
+<text x="1464" y="874" font-size="13.4">Order Signature Key</text>
+<path d="M 1456 883 L 1632 883" stroke="#000"/>
+<text x="1464" y="901" font-size="13.4" fill="#0048be">Service Order Key (FK)</text>
+<text x="1464" y="918" font-size="13.4">Signature Meaning Code</text>
+<text x="1464" y="935" font-size="13.4" fill="#0048be">Signer App User Key (FK)</text>
+<text x="1464" y="952" font-size="13.4" fill="#0048be">Signer Role Key (FK)</text>
+<text x="1464" y="969" font-size="13.4">Signature Timestamp</text>
+<text x="1464" y="986" font-size="13.4">Signed Payload Hash</text>
+<text x="1464" y="1003" font-size="13.4">Signature Image Binary</text>
+<text x="850" y="266" font-size="16.08" font-weight="bold">Part</text>
+<rect x="848" y="272" width="216" height="160" fill="#fff" stroke="#000"/>
+<text x="856" y="290" font-size="13.4">Part Key</text>
+<path d="M 848 299 L 1064 299" stroke="#000"/>
+<text x="856" y="317" font-size="13.4">Part UID (AK2.1)</text>
+<text x="856" y="334" font-size="13.4">Part Number (AK1.1)</text>
+<text x="856" y="351" font-size="13.4">Part Name</text>
+<text x="856" y="368" font-size="13.4">Hazard Class Code</text>
+<text x="856" y="385" font-size="13.4" fill="#0048be">Stock Unit-Of-Measure Key (FK)</text>
+<text x="856" y="402" font-size="13.4">Unit Price Amount</text>
+<text x="856" y="419" font-size="13.4">Currency Code</text>
+<text x="1130" y="1186" font-size="16.08" font-weight="bold">Part Replacement Task</text>
+<rect x="1128" y="1192" width="232" height="112" fill="#fff" stroke="#000"/>
+<text x="1136" y="1210" font-size="13.4" fill="#0048be">Service Order Key (FK)</text>
+<text x="1136" y="1227" font-size="13.4" fill="#0048be">Task Sequence Number (FK)</text>
+<path d="M 1128 1236 L 1360 1236" stroke="#000"/>
+<text x="1136" y="1254" font-size="13.4" fill="#0048be">Part Key (FK)</text>
+<text x="1136" y="1271" font-size="13.4">Replaced Quantity</text>
+<text x="1136" y="1288" font-size="13.4" fill="#0048be">Replaced Unit-Of-Measure Key (FK)</text>
+<text x="82" y="50" font-size="16.08" font-weight="bold">Role</text>
+<rect x="80" y="56" width="136" height="80" fill="#fff" stroke="#000"/>
+<text x="88" y="74" font-size="13.4">Role Key</text>
+<path d="M 80 83 L 216 83" stroke="#000"/>
+<text x="88" y="101" font-size="13.4">Role Code (AK1.1)</text>
+<text x="88" y="118" font-size="13.4">Role Description</text>
+<text x="562" y="266" font-size="16.08" font-weight="bold">Service Bay</text>
+<rect x="560" y="272" width="208" height="128" fill="#fff" stroke="#000"/>
+<text x="568" y="290" font-size="13.4">Service Bay Key</text>
+<path d="M 560 299 L 768 299" stroke="#000"/>
+<text x="568" y="317" font-size="13.4" fill="#0048be">Depot Key (FK) (IF1,AK1.1)</text>
+<text x="568" y="334" font-size="13.4">Bay Name (AK1.2)</text>
+<text x="568" y="351" font-size="13.4">Maximum Axle Load Quantity</text>
+<text x="568" y="368" font-size="13.4" fill="#0048be">Load Unit-Of-Measure Key (FK)</text>
+<text x="568" y="385" font-size="13.4">Active Flag</text>
+<text x="554" y="514" font-size="16.08" font-weight="bold">Service Bay Tool Association</text>
+<rect x="552" y="520" width="232" height="56" fill="#fff" stroke="#000"/>
+<text x="560" y="538" font-size="13.4" fill="#0048be">Service Bay Key (FK)</text>
+<text x="560" y="555" font-size="13.4" fill="#0048be">Tool Key (FK)</text>
+<path d="M 552 564 L 784 564" stroke="#000"/>
+<text x="1130" y="514" font-size="16.08" font-weight="bold">Service Order</text>
+<rect x="1128" y="520" width="232" height="248" fill="#fff" stroke="#000"/>
+<text x="1136" y="538" font-size="13.4">Service Order Key</text>
+<path d="M 1128 547 L 1360 547" stroke="#000"/>
+<text x="1136" y="565" font-size="13.4">Service Order UID (AK2.1)</text>
+<text x="1136" y="582" font-size="13.4">Order Number (AK1.1)</text>
+<text x="1136" y="599" font-size="13.4">Order Status Code</text>
+<text x="1136" y="616" font-size="13.4" fill="#0048be">Depot Key (FK)</text>
+<text x="1136" y="633" font-size="13.4" fill="#0048be">Service Bay Key (FK)</text>
+<text x="1136" y="650" font-size="13.4" fill="#0048be">Lead Technician App User Key (FK)</text>
+<text x="1136" y="667" font-size="13.4">Planned Start Timestamp</text>
+<text x="1136" y="684" font-size="13.4">Actual End Timestamp</text>
+<text x="1136" y="701" font-size="13.4">Estimated Labor Quantity</text>
+<text x="1136" y="718" font-size="13.4" fill="#0048be">Labor Unit-Of-Measure Key (FK)</text>
+<text x="1136" y="735" font-size="13.4">Completion Percent</text>
+<text x="1136" y="752" font-size="13.4">Remark Text</text>
+<text x="1138" y="850" font-size="16.08" font-weight="bold">Service Task</text>
+<rect x="1136" y="856" width="216" height="128" fill="#fff" stroke="#000"/>
+<text x="1144" y="874" font-size="13.4" fill="#0048be">Service Order Key (FK)</text>
+<text x="1144" y="891" font-size="13.4">Task Sequence Number</text>
+<path d="M 1136 900 L 1352 900" stroke="#000"/>
+<text x="1144" y="918" font-size="13.4">Task Type Code</text>
+<text x="1144" y="935" font-size="13.4">Task Description</text>
+<text x="1144" y="952" font-size="13.4" fill="#0048be">Complete By App User Key (FK)</text>
+<text x="1144" y="969" font-size="13.4">Completion Timestamp</text>
+<text x="306" y="50" font-size="16.08" font-weight="bold">Tool</text>
+<rect x="304" y="56" width="184" height="128" fill="#fff" stroke="#000"/>
+<text x="312" y="74" font-size="13.4">Tool Key</text>
+<path d="M 304 83 L 488 83" stroke="#000"/>
+<text x="312" y="101" font-size="13.4">Tool Name</text>
+<text x="312" y="118" font-size="13.4">Manufacturer Name (AK1.1)</text>
+<text x="312" y="135" font-size="13.4">Serial Number (AK1.2)</text>
+<text x="312" y="152" font-size="13.4">Calibration Due Date</text>
+<text x="312" y="169" font-size="13.4">Sharable Flag</text>
+<text x="858" y="50" font-size="16.08" font-weight="bold">Unit-Of-Measure</text>
+<rect x="856" y="56" width="200" height="96" fill="#fff" stroke="#000"/>
+<text x="864" y="74" font-size="13.4">Unit-Of-Measure Key</text>
+<path d="M 856 83 L 1056 83" stroke="#000"/>
+<text x="864" y="101" font-size="13.4">Unit-Of-Measure Code (AK1.1)</text>
+<text x="864" y="118" font-size="13.4">Unit-Of-Measure Name</text>
+<text x="864" y="135" font-size="13.4">Base Conversion Ratio</text>
+<text x="66" y="514" font-size="16.08" font-weight="bold">User Role Association</text>
+<rect x="64" y="520" width="176" height="56" fill="#fff" stroke="#000"/>
+<text x="72" y="538" font-size="13.4" fill="#0048be">App User Key (FK)</text>
+<text x="72" y="555" font-size="13.4" fill="#0048be">Role Key (FK)</text>
+<path d="M 64 564 L 240 564" stroke="#000"/>
+<path d="M 1176 1080 A 16 16 0 0 0 1208 1080 Z" fill="#fff" stroke="#000"/>
+<path d="M 1186 1082 L 1198 1093 M 1198 1082 L 1186 1093" stroke="#000"/>
+<path d="M 1192 1096 L 1192 1104" stroke="#000"/>
+<text x="1212" y="1092" font-size="12.06">Task Type Code</text>
+</svg>

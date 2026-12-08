@@ -80,6 +80,8 @@ ai-factory-core/
 │   │                        ADR-0038); managed into products, like the other data_model*.py
 │   ├── data_model_package.py docs/generated/data-model/: the erwin export's 11 CSV files and model.json
 │   │                        (FR-42)
+│   ├── data_model_diagram.py the package's logical and physical ER diagrams (SVG) from model.json, with
+│   │                        the geometry lint GR-DATA-019 and the placement docs/data-model-layout.json (US-30)
 │   ├── data_model_legacy.py the previous format's generator, behind the legacy marker for one release
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
 │   ├── hooks/pre-push       rejects pushes to main/develop (`git config core.hooksPath scripts/hooks`)
@@ -114,7 +116,7 @@ ai-factory-core/
 ├── stacks/                  product layers (ADR-0022)
 │   ├── README.md            the stack package contract and the backend contract (ADR-0047)
 │   ├── common/              always applied to products, never listed in `stacks:`:
-│   │   ├── stack.yaml       file classes (`contract`, `data` with `docs/generated/schema.sql` and `docs/generated/data-model/**`; `ui` only in a UI stack), the `managed:` list
+│   │   ├── stack.yaml       file classes (`contract`, `data` with `docs/generated/schema.sql`, `docs/generated/data-model/**` and `docs/data-model-layout.json`; `ui` only in a UI stack), the `managed:` list
 │   │   │                    (core path -> product path) and the `glue:` switched on by capabilities
 │   │   ├── template/        copied once to the product root (registers, profile, AGENTS.md,
 │   │   │                    tests/vectors/README.md, …)

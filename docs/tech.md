@@ -26,7 +26,7 @@
 | Stack `fastapi` (in products) | Python 3.14, FastAPI (sync endpoints, native OpenTelemetry opt-in), Pydantic 2 schemas apart from SQLAlchemy 2 typed models, pg8000 (behind SQLAlchemy only), Alembic, httpx2 (upstream factory, `TestClient`), PostgreSQL 16 (`postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a`, managed `api/compose.yaml` and job `db`); `Percent3` and the pytest runner of the invariant vectors (spec 196); the OIDC resource server (spec 303, ADR-0045): joserfc 1.8.0 (local JWT validation), the local issuer `ghcr.io/navikt/mock-oauth2-server:7.0.2@sha256:95966a61e512c003daa3c884623665c2bbf04f46f85ce97d7ee659384d804202` (service `idp` of the managed `api/compose.yaml`; 8.0.0 not adopted: it changed the issuer port and Host handling), core-owned modules as managed files adopting the v0.2.0 stub (`adopts:`); ruff with `--ignore-noqa`, mypy strict, ty non-blocking, import-linter, Squawk, Schemathesis, oasdiff; uv with `uv.lock` | FR-39, FR-40, NFR-11; ADR-0048, ADR-0049, ADR-0050, ADR-0052, ADR-0055; template in `stacks/fastapi/template/`, exact pins in its `pyproject.toml` and `uv.lock` (chosen in `specs/195-fastapi-stack/plan.md`); one digest kept by `scripts/tests/test_backend_packages.py` |
 | Glue `[ui, api]` (in products with both) | root `compose.yaml` including `api/compose.yaml` (Docker Compose 2.20+ for `include:`), root `.env.example` (`API_ORIGIN`, `API_PATHS`, default `/v1`) read by the `react` dev proxy, `VITE_API_BASE_URL` for the web client's base URL (same origin by default), `docs/runbooks/local-development.md` | FR-29, FR-36; ADR-0047, ADR-0055; `stacks/common/glue/ui-api/`, switched on by `glue:` of `stacks/common/stack.yaml` (spec 196) |
 | Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format, light colours in OKLCH, linted by `@google/design.md` 0.4.0) and the DTCG sidecars `design/tokens/dark.tokens.json` and `motion.tokens.json`; the stack's `scripts/tokens.mjs` generates `src/styles/tokens.css`, `src/styles/motion.ts` and the DTCG export; the UX standard `design/UX.md` | managed into UI products as `.factory/design/`; core CI uploads the DTCG export (artefact `design-tokens-dtcg`); FR-23; ADR-0031, ADR-0032, ADR-0036 |
-| Product checks | `check_roadmap.py` (CI `Roadmap`, in core too with core's stages, ADR-0044), `check_contract.py` (CI `Contract`: one canon, valid, changed only with its spec, decimals as strings, no surrogate-key name – ADR-0050, GR-API-001, GR-DATA-013), `check_vectors.py` (the invariant vectors, FR-29), `check_upstreams.py` (`contracts/upstreams.yaml` against the managed `upstreams.schema.json`, GR-AUTH-002, ADR-0049), `data_model_ddl.py` and `data_model_package.py` with their module `data_model.py` (CI `Data model`: the data model convention, GR-DATA, the generated `docs/generated/schema.sql` and package, ADR-0038, ADR-0068), `check_catalogue_changes.py` (CI `Catalogue` of `react` products, FR-20, ADR-0031), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx`; vector validation with `check-jsonschema` 0.39.0 (Apache-2.0, PyPI 2026-10-26) through `uvx`, only when vector files exist | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
+| Product checks | `check_roadmap.py` (CI `Roadmap`, in core too with core's stages, ADR-0044), `check_contract.py` (CI `Contract`: one canon, valid, changed only with its spec, decimals as strings, no surrogate-key name – ADR-0050, GR-API-001, GR-DATA-013), `check_vectors.py` (the invariant vectors, FR-29), `check_upstreams.py` (`contracts/upstreams.yaml` against the managed `upstreams.schema.json`, GR-AUTH-002, ADR-0049), `data_model_ddl.py` and `data_model_package.py` with their module `data_model.py` (CI `Data model`: the data model convention, GR-DATA, the generated `docs/generated/schema.sql` and package, ADR-0038, ADR-0068), `data_model_diagram.py` (CI `Data model`: the package's logical and physical ER diagrams and their geometry lint, GR-DATA-019, US-30), `check_catalogue_changes.py` (CI `Catalogue` of `react` products, FR-20, ADR-0031), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx`; vector validation with `check-jsonschema` 0.39.0 (Apache-2.0, PyPI 2026-10-26) through `uvx`, only when vector files exist | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
 | Document conversion (in products) | MarkItDown 0.1.9 (MIT) through `uvx`, called by `af-intake`; EML with a standard-library script | ADR-0023; no OCR |
 | Products' target platform | Azure | relevant to stack packages, not to core itself |
 
@@ -327,10 +327,12 @@ Run from a core checkout at a release tag against a product clone (steps:
   commit), `.factory/speckit.lock.json`, the generated outputs of `build()` (section above)
   and the `AGENTS.md` block (the text of `stacks/common/agents-block.md` between
   `<!-- AI-FACTORY:BEGIN -->` and `<!-- AI-FACTORY:END -->`, appended when absent; text outside
-  is never changed). Then it runs the product's own `scripts/data_model_package.py` and
-  regenerates the data model package `docs/generated/data-model/` (`generator/factory/data_model.py`,
-  ADR-0068 point 6); a model the script rejects (a GR-DATA ERROR, or the previous format without
-  the legacy marker) is reported as a conflict, so the sync fails until the product repairs its
+  is never changed). Then it runs the product's own `scripts/data_model_package.py`, then
+  `scripts/data_model_diagram.py` when the product has it, and regenerates the data model package
+  `docs/generated/data-model/` with its ER diagrams (`generator/factory/data_model.py`, ADR-0068
+  points 6 and 9); a model a script rejects (a GR-DATA ERROR, the previous format without the
+  legacy marker, or a diagram the placement file makes unroutable, GR-DATA-019) is reported as a
+  conflict, so the sync fails until the product repairs its
   model or adds the marker in a documentation-only pull request; `docs/generated/schema.sql` is
   never regenerated. Never a `template/`, `glue/` or `sections/` file, the constitution,
   `.specify/templates/overrides/` or `.factory/local/` (ADR-0013). Spec Kit is installed at
@@ -528,8 +530,15 @@ comments); `scripts/data_model_package.py` writes `docs/generated/data-model/`: 
 files of the erwin Web Portal export in its headers and byte format and `model.json`
 (`.factory/schemas/data-model.schema.json`, format 1, read by the diagrams of US-30 and by CI
 `Contract` for GR-DATA-013). The logical model stays the source of truth at every stage;
-migrations of the backend stack apply the DDL (F2.1 compares them). Product CI `Data model`
-runs both scripts with `--check`; no `docs/data-model.md` (before P3) passes unless a generated
+migrations of the backend stack apply the DDL (F2.1 compares them). `scripts/data_model_diagram.py`
+reads `model.json` and the optional hand-written placement `docs/data-model-layout.json` (grid
+cells per table, product-owned) and writes `<Model>_logical.svg` and `<Model>_physical.svg` beside
+the CSV files: Information Engineering notation in the style of the reference export's diagrams
+(Calibri with built-in metrics, so the output is byte-stable), subject areas as bands, parents
+above children, orthogonal lines routed around every box (every audit relationship drawn in the
+physical diagram), and a geometry lint – no overlapping boxes, no line through a box or a name,
+no shared segment, line ends on their box (GR-DATA-019; the eye check is GR-DATA-020). Product CI
+`Data model` runs the three scripts with `--check`; no `docs/data-model.md` (before P3) passes unless a generated
 file exists, and a model with `No stored entities` has neither output. A model in the previous
 format passes only with the line `Format: legacy – migrating in #<issue>` (generated by
 `scripts/data_model_legacy.py` as before, no package, a warning naming FR-42), for one release
@@ -538,8 +547,10 @@ Core CI `Data model` generates the DDL and the package of the format's example a
 DDL to PostgreSQL 16 in a service container (`postgres:16.16` pinned by digest), asserting the
 tables, comments, identity keys, public identifiers, inversion entries, foreign keys and rule
 checks; the unit tests are `scripts/tests/test_data_model.py` (one per GR-DATA check),
-`test_data_model_package.py` (the service-order golden fixture, headers and byte format) and
-`test_data_model_legacy.py`. Product sync regenerates the package
+`test_data_model_package.py` (the service-order golden fixture, headers and byte format),
+`test_data_model_diagram.py` (the fixture's expected diagrams, every GR-DATA-019 finding, the
+placement file) and `test_data_model_legacy.py`; core CI also generates and checks the example's
+diagrams. Product sync regenerates the package and its diagrams
 (`generator/factory/data_model.py`); its paths are sync paths, `schema.sql` is not, and a core
 change that changes the generated DDL is breaking (ADR-0064 as amended by ADR-0068). erwin Data
 Modeler reads the package, or the DDL by Reverse Engineer (ADR-0038).
@@ -761,6 +772,7 @@ no policy defines fails. `--list` prints each layer, rule and the checks that co
 | GR-LOG-001..003 | – | – | – (the logging policy has `scope: provides:api`; a browser application has no logger or log aggregator, maintainer 2026-12-06) |
 | GR-DATA-001..012 | – (scope `kind:product`; unit tests `test_gr_data_NNN_…` in `scripts/tests/`) | `Data model` (`data_model_ddl.py --check`, `data_model_package.py --check`) | – |
 | GR-DATA-013 | – (unit tests in `test_check_contract.py`) | `Contract` | – |
+| GR-DATA-019 | – (unit tests `test_gr_data_019_…` in `test_data_model_diagram.py`) | `Data model` (`data_model_diagram.py --check`) | – |
 
 A policy's `version` is bumped by impact (maintainer 2026-12-06, spec 189): PATCH for wording or
 an example, MINOR for a new rule or a changed scope or level, MAJOR for a removed rule.
@@ -797,7 +809,7 @@ with its base (`develop`, `main` for a hotfix) along **axes**: `spec` and
 `standards` always, `contract` when a changed path matches class `contract`, `data`
 when one matches class `data` (globs from `.factory/file-classes.json`; the common
 layer declares `data`: `docs/data-model.md`, `docs/domain-model.md`,
-`docs/generated/schema.sql`, `docs/generated/data-model/**`), and `ui` when one
+`docs/generated/schema.sql`, `docs/generated/data-model/**`, `docs/data-model-layout.json`), and `ui` when one
 matches class `ui` (FR-24, ADR-0037; a change without one gets no `ui` axis and no line
 about it). Each axis runs in a fresh context in the agent
 `af-reviewer` (`agents/af-reviewer.md`: `Read, Grep, Glob, Bash`, preloaded
