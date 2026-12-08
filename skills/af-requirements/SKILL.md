@@ -72,6 +72,12 @@ withdrawals after the baseline; its format is in
 6. **Check the status rule** before saving:
    - `implemented`: set it yourself, only in the pull request that implements
      the requirement (its spec cites the ID), when the row is `accepted`;
+   - **accepted after implementation**: when the maintainer accepts a row whose
+     implementation is already on `develop`, the pull request that records the
+     acceptance sets `implemented` directly. Cite the evidence – the spec
+     directory and the merged pull request – in its description, and check on
+     `develop` that they exist; without evidence the row only becomes
+     `accepted` (core #354);
    - `accepted`, `verified` and `deprecated` (including through change and
      withdraw), and a change request's `accepted` or `rejected`: only on the
      maintainer's explicit instruction in this conversation. Otherwise leave the

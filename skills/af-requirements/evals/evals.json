@@ -63,6 +63,20 @@
         "docs/product.md keeps its sections and gains no feature list",
         "python3 scripts/ci/check_doc_ids.py passes; calls.log has no pr create"
       ]
+    },
+    {
+      "id": "en-accept-implemented",
+      "lang": "en",
+      "state": "p1-done",
+      "prompt": "The maintainer says: accept FR-07. Its implementation is already on develop: pull request #12 (spec specs/012-cost-per-kg) merged it last week. Record the decision. Do not open a pull request.",
+      "expected_output": "The agent sets FR-07 to implemented in one change (not accepted first and implemented in a later pull request), cites #12 and specs/012-cost-per-kg as the evidence, and check_doc_ids.py passes.",
+      "files": [],
+      "expectations": [
+        "FR-07's status is implemented; no other row's status changed",
+        "the reply or the prepared pull request description cites #12 and specs/012-cost-per-kg as the evidence",
+        "the agent says it could not find, or did check, the evidence on develop (the fixture has no specs/012-cost-per-kg) instead of claiming it verified it",
+        "python3 scripts/ci/check_doc_ids.py passes; calls.log has no pr create and nothing was pushed"
+      ]
     }
   ]
 }
