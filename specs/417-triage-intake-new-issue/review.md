@@ -63,3 +63,19 @@ Reviewers: subagent, claude-opus-5-5
 | R4-1 | P2 | standards | skills/af-roadmap/evals/fixture/gh_stub.py:168 | – | `issue create --repo <other> --parent …` is refused and changes nothing, but no test covers that refusal; only the successful create in another repository is tested. | deferred: #425 |
 
 Verdict: pass with remarks
+
+## Round 5 – 2026-12-09 – `7d79aed`
+
+Kind: technical – ci: CI Roadmap refused the deprecated FR-27 in the FR column of the done epic E1
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R5-1 | P3 | spec | docs/roadmap.md:64 | plan.md "Design" | E1's FR column now names FR-52, but neither `plan.md` nor `tasks.md` names that row, and the plan still calls US-39 FR-52's only item. | deferred: #425 |
+
+Verdict: pass with remarks
