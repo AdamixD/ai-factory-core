@@ -231,6 +231,20 @@ run needs network.
   as differing; ADR-0047 rule 1). In core, sync also fails when a file under `stacks/<a>/`
   (the common layer included) names another stack package as a word (ADR-0047 rule 2). Orphaned `af-*` files and
   orphaned files under `.factory/policies/` are removed; nothing else is touched.
+- **External tracker** (FR-49, ADR-0078, ADR-0079, spec 416): the profile's optional
+  `external-tracker: none | jira` (absent = `none`) and, only with `jira`, the block `jira:` with
+  `site` (exactly `https://<name>.atlassian.net`: a lower-case name, no path, port or trailing
+  slash; Jira Cloud), `project` (a Jira Cloud project key: an upper-case letter and 1–9 upper-case
+  letters, digits or underscores) and `label` (the repository's exact Jira label: `af-` and
+  lower-case kebab-case, at most 255 characters, no colon, not one of the technical labels
+  `af-intake`, `af-wrong-product`, `af-outside-repo`). `generator/factory/profile.py` validates
+  them in every kind of profile, wherever the generator loads it (`factory init`, `factory sync`
+  and `--check`, product sync, `factory_stack.py add`; a product's CI `Core sync` on every pull
+  request): an unknown value or key, a `jira:` block without `external-tracker: jira`, or a
+  missing or malformed key is an error naming the key. `Profile.tracker` and `Profile.jira` carry
+  the values for the bot `tracker-sync` (roadmap US-35); nothing here calls Jira, and the label's
+  uniqueness in the Jira project is the bot's run-time check. The product template's profile
+  writes `external-tracker: none` with a commented example of the block.
 - **Agents** (ADR-0029): `agents/af-<name>.md`, one tool-neutral file per agent
   that Claude Code and VS Code read unchanged. The frontmatter allows only `name`
   (= the file name, `af-` and kebab-case), `description` (non-empty), `tools` (a
