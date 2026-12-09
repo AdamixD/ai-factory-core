@@ -233,8 +233,8 @@ a registered intake issue, run twice.
   moved there by a person): not an intake; the state correction of US-36 applies.
 - A ticket marked "in progress" by an interrupted run whose issue was never created: the next run
   creates it; one that matches an issue's marker: adopted.
-- An intake issue deleted or transferred in GitHub: the ticket's Ref cannot be read; an alarm, no new
-  issue (a person decides).
+- An intake issue deleted or transferred in GitHub: its Ref is no longer in the repository; the run
+  reports it like a removed row (spec 429) and creates no new issue (a person decides).
 - GitHub silently drops the label on creation (an account without push access): the bot reads the
   issue back and raises an alarm when the label `intake` is missing.
 - A description that Jira does not return in the Atlassian document format, or nodes the

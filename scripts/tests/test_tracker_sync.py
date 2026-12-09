@@ -81,7 +81,7 @@ class ProfileReading(Repo):
             PROFILE + "  token: x\n": "unknown key jira.token",
             PROFILE.replace("af-demo", "demo"): "jira.label 'demo' must start with af-",
             PROFILE.replace("af-demo", "af:demo"): "must not contain a colon",
-            PROFILE.replace("af-demo", "af-intake"): "technical labels",
+            PROFILE.replace("af-demo", "intake"): "must start with af-",
             PROFILE.replace("af-demo", "af-Demo"): "must be lower-case",
             PROFILE.replace("af-demo", "af--demo"): "kebab-case",
             PROFILE.replace("https://example.atlassian.net", "https://example.atlassian.net/"): "jira.site",

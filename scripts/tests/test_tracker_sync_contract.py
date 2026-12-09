@@ -57,6 +57,12 @@ VALID = {
     "get_user_property": ({"propertyKey": "ai-factory.demo.app"},
                           {"accountId": "712020:aaaabbbb-cccc-dddd-eeee-ffff00001111"}, None),
     "versions": ({"projectIdOrKey": "FIN"}, {}, None),
+    # the intake gate (spec 435)
+    "link_issues": ({}, {}, {"type": {"name": "Relates"}, "inwardIssue": {"key": "FIN-1"},
+                             "outwardIssue": {"key": "FIN-1"}}),
+    "delete_remote_link": ({"issueIdOrKey": "FIN-1"}, {"globalId": "ai-factory:demo/app/T-01"}, None),
+    "delete_issue_property": ({"issueIdOrKey": "FIN-1", "propertyKey": "ai-factory"}, {}, None),
+    "user_property_keys": ({}, {"accountId": "712020:aaaabbbb-cccc-dddd-eeee-ffff00001111"}, None),
 }
 
 

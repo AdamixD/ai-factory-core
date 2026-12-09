@@ -27,7 +27,7 @@ Independent test: a labelled ticket in "Ready for AI Intake Review" gives one is
 
 Independent test: changes before a claim reach the block; after a claim, one comment per change; the closed issue sets Done with its resolution.
 
-- [ ] T008 [US2] `scripts/tests/test_tracker_sync_intake.py`: the block and the title follow an unclaimed ticket and the text outside the markers stays; a claimed ticket gives one comment per change and none without; markers removed → alarm; Done, Won't Do, Duplicate after the issue closes; a manual move corrected; a ticket changed after its issue closed → no write; an intake issue that GitHub no longer returns → alarm; red before T009 (spec FR-005, FR-006, SC-003)
+- [ ] T008 [US2] `scripts/tests/test_tracker_sync_intake.py`: the block and the title follow an unclaimed ticket and the text outside the markers stays; a claimed ticket gives one comment per change and none without; markers removed → alarm; Done, Won't Do, Duplicate after the issue closes; a manual move corrected; a ticket changed after its issue closed → no write; an intake issue that GitHub no longer returns → reported, no new issue; red before T009 (spec FR-005, FR-006, SC-003)
 - [ ] T009 [US2] `scripts/tracker_sync.py`: `Projection._follow` (search of registered intakes, compare, edit or comment, fingerprints in the register entry) (spec FR-006)
 
 ## Phase 5: User Story 3 – "not this product" (P2)
