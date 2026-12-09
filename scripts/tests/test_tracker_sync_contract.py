@@ -116,7 +116,8 @@ class FakeAnswersAsJira(unittest.TestCase):
             with urllib.request.urlopen(request, timeout=5) as answer:
                 return answer.status
         except urllib.error.HTTPError as error:
-            return error.code
+            with error:
+                return error.code
 
     def test_fake_refuses_what_the_pin_does_not_define(self) -> None:
         cases = [

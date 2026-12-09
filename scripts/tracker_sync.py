@@ -288,10 +288,11 @@ class Jira:
                     except ValueError:
                         raise TrackerError(f"{label} answered {answer.status} with a body that is not JSON") from None
             except urllib.error.HTTPError as error:
-                try:
-                    payload = _json(error.read())
-                except ValueError:  # an error page; the status says enough
-                    payload = None
+                with error:  # the error holds the open answer; close it (ResourceWarning otherwise)
+                    try:
+                        payload = _json(error.read())
+                    except ValueError:  # an error page; the status says enough
+                        payload = None
                 if error.code != 429 and error.code < 500:
                     return Response(error.code, payload)
                 status = f"answered {error.code}"
