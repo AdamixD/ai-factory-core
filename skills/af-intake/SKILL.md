@@ -77,3 +77,45 @@ original's language: they are data in another language, which keeps its language
    the previous one and which requirements cite the previous version
    (`grep -rn "SRC-NN@v" docs specs`). Requirement changes go through the
    `af-requirements` skill.
+
+## Withdrawing an intake issue
+
+An intake issue (label `intake`, from a Jira ticket or written by hand) can be
+withdrawn in the chat at any time (core FR-51, core ADR-0082): follow the router's
+withdrawal (`af-factory`). `python3 scripts/withdraw.py <#N or the Jira key>
+--reason "<reason>"` previews it, and on the person's yes `--yes` carries it out:
+- before intake (no pull request): the issue closes as not planned with the record;
+- during intake (an open intake pull request): that pull request closes first, then
+  the issue;
+- after triage handed it over (closed as completed): the issues whose body starts with
+  `From #N` are withdrawn by their own kind, and the intake issue only gets the
+  record – it stays closed as completed. When one of them is refused (its work is
+  merged into `develop`), the intake issue gets no record: the record would withdraw
+  every issue that names it, and merged code wins.
+Stop any intake of a withdrawn issue: nothing more is archived for it.
+
+## Not this product
+
+An intake issue from Jira (its body holds `<!-- jira:start KEY -->`) can belong to another
+product, since several repositories share one Jira project (core FR-53, core ADR-0079,
+core ADR-0083). When someone says so in the chat:
+1. Check that they have write access: `gh api repos/{owner}/{repo}/collaborators/<login>/permission
+   --jq .permission` prints `admin`, `maintain` or `write`; otherwise refuse and change nothing.
+2. Refuse when the intake was handed over: the issue is closed as completed, or an issue whose body
+   starts with `From #N` exists (`gh issue list --state all --search "\"From #N\" in:body"`). Only a
+   withdrawal applies then (router, core FR-51).
+3. Ask for the reason and, if known, the right product. Show what happens: the open intake pull
+   request closes, the issue closes as not planned, and the next `tracker-sync` run takes the
+   ticket back to Refining without this repository's label, with the label `wrong-product`; someone
+   in Jira sets the right `af-…` label and moves it to "Ready for AI Intake Review".
+4. Only on their confirmation, in this order:
+   ```bash
+   gh pr close <intake pull request> --comment "Not this product: <reason> (by @<login>)."   # when one is open
+   gh issue comment N --body "Not this product: <reason> (by @<login>[, on behalf of <name>])."
+   gh issue edit N --add-label wrong-product
+   gh issue close N --reason "not planned"
+   ```
+   The comment comes first: the bot copies the reason after `Not this product:` from the issue's
+   last such comment into its comment on the Jira ticket. The label is the bot's signal: when a
+   step fails after it, the bot still releases the ticket and closes the issue. Stop any intake
+   of the issue: nothing more is archived for it.

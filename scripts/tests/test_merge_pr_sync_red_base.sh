@@ -36,6 +36,7 @@ checks() {
 }
 case "$args" in
   "repo view"*) echo "example/repo" ;;
+  "issue view"*) echo '{"number": 1, "state": "OPEN", "stateReason": null, "body": "", "comments": []}' ;;  # not withdrawn (test_merge_pr_withdrawn.sh)
   "pr view"*"--json body"*) echo "Closes #11" ;;
   "pr view"*"--json commits"*) echo "change" ;;
   "pr view"*"--json headRefOid"*)  # FAKE_HEAD_LATER: the head from the third read on (it moved)

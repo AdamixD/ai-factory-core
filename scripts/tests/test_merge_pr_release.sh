@@ -24,6 +24,7 @@ cat > "$work/bin/gh" <<'GH'
 args="$*"
 case "$args" in
   "repo view"*) echo "example/repo" ;;
+  "issue view"*) echo '{"number": 1, "state": "OPEN", "stateReason": null, "body": "", "comments": []}' ;;  # not withdrawn (test_merge_pr_withdrawn.sh)
   "pr view"*"--json headRefOid"*) echo "$FAKE_DEVELOP" ;;
   "pr view"*) printf 'OPEN\tfalse\tmain\tdevelop\tfalse\t%s\n' "chore(release): #7 v1.2.0" ;;
   "pr update-branch"*) printf '%s\n' "$args" > "$FAKE_UPDATE_LOG" ;;

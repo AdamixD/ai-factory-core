@@ -75,7 +75,7 @@ through `af-triage` (ADR-0034).
 - Before a pull request, review the branch with `af-code-review` (axes, one
   `af-reviewer` per axis; full path: the round in `specs/<feature>/review.md`;
   lean path: the line `Review: round <n> at <sha>, verdict <verdict>` in the
-  description; CI `Review record` and the `Review summary` comment, FR-46, ADR-0030,
+  description; CI `Review record` and the `Review summary` comment, FR-48, ADR-0030,
   ADR-0041) and prepare the pull request with `af-pr`. Round 1 reviews the whole
   branch, later rounds only the delta; a passing round ends the review. After
   round 3 only P0 and P1 fixes are committed, the maintainer allows rounds 4–5
@@ -96,8 +96,9 @@ through `af-triage` (ADR-0034).
   lacks a type, the issue has none and keeps its usual title. Setting the types
   up on a new owner: `docs/runbooks/issue-types.md`.
 - Commits and pull request titles: Conventional Commits with the issue number
-  (`feat: #12 add router`; CI `Commit messages`, NFR-07) and `Co-Authored-By` when
-  an agent contributed (not checked by CI).
+  (`feat: #12 add router`; CI `Commit messages`, NFR-13) and `Co-Authored-By` when
+  an agent contributed (not checked by CI). A title's type fits its branch and its
+  only scope is `chore(release)` on a release head (GR-GIT-001).
 - Do not push, open pull requests or change repository settings without the
   maintainer's explicit approval.
 - `main` and `develop` are protected by convention (ADR-0002): never push to them;
@@ -135,6 +136,8 @@ python3 scripts/ci/check_commits.py --title "<pull request title>" --range origi
 python3 scripts/ci/check_breaking.py --title "<pull request title>" --base origin/develop --body-file <description file>   # a breaking change carries ! (ADR-0074)
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
+python3 scripts/ci/check_consistency.py   # the roadmap and the registers against GitHub (router gate consistency, release gate; FR-47, ADR-0076)
+python3 scripts/clean_merged.py   # after a merge: lists branches and worktrees of ended pull requests; --yes only on the maintainer's yes
 d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --stack react --skip-speckit "$d" && uv run generator/stack_smoke.py --stack react "$d"   # after changing stacks/ or design/; Node 26
 npm --prefix dashboard ci && npm --prefix dashboard run lint && npm --prefix dashboard run typecheck && npm --prefix dashboard test && npm --prefix dashboard run build   # after changing dashboard/ or the catalogue; Node 26
 npm --prefix dashboard run e2e   # end-to-end tests with axe; baselines: npm --prefix dashboard run e2e:update (docker) or e2e:accept (docs/runbooks/visual-baselines.md)

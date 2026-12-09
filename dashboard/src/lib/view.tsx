@@ -1,13 +1,14 @@
-import { CircleAlertIcon, ExternalLinkIcon, TriangleAlertIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { ContractError, useDashboard } from "@/api/dashboard";
+import { CircleAlertIcon, ExternalLinkIcon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { ContractError, type LiveFailure, type Part, type Source, useDashboard, useProvenance } from "@/api/dashboard";
 import { StatusBadge } from "@/components/blocks/data-table";
-import { useLocale } from "@/components/blocks/i18n";
+import { useFormat, useLocale } from "@/components/blocks/i18n";
 import { ErrorState, LoadingState } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type Dashboard, statusTone } from "@/domain/dashboard";
-import { useText } from "@/lib/text";
+import { type Text, useText } from "@/lib/text";
 
 // Pieces every view of the dashboard shares.
 
@@ -134,26 +135,129 @@ export function WithDashboard({ shape, children }: { shape: Shape; children: (da
   );
 }
 
-/** Why the GitHub part is missing or incomplete (FR-22: unavailable is data, not an error). */
+/** Why the GitHub part is missing or incomplete (FR-22: unavailable is data, not an error), and why a live read failed (US-41). */
 export function GitHubNotice({ dashboard }: { dashboard: Dashboard }) {
   const t = useText();
   const { github } = dashboard;
-  if (!github.available) {
-    return (
-      <Alert>
-        <CircleAlertIcon />
-        <AlertTitle>{t.github.unavailableTitle}</AlertTitle>
-        <AlertDescription>{t.github.unavailable(github.reason ?? "–")}</AlertDescription>
-      </Alert>
-    );
+  return (
+    <>
+      <LiveNotice />
+      {!github.available ? (
+        <Alert>
+          <CircleAlertIcon />
+          <AlertTitle>{t.github.unavailableTitle}</AlertTitle>
+          <AlertDescription>{t.github.unavailable(github.reason ?? "–")}</AlertDescription>
+        </Alert>
+      ) : github.truncated ? (
+        <Alert>
+          <CircleAlertIcon />
+          <AlertDescription>{t.github.truncated}</AlertDescription>
+        </Alert>
+      ) : null}
+    </>
+  );
+}
+
+// --- sources (US-41, ADR-0084) --------------------------------------------------------------
+
+/** A moment in the locale's short form: the time alone today, the date and time on another day. */
+function useClock(): (at: number) => string {
+  const locale = useLocale();
+  const format = useFormat();
+  const time = new Intl.DateTimeFormat(locale, { timeStyle: "short" });
+  const today = new Date().toDateString();
+  return (at) => (new Date(at).toDateString() === today ? time.format(at) : format.dateTime(new Date(at)));
+}
+
+/** What a part of the page shows, for a sentence: "the live read of 9:00 AM". */
+function shownText(source: Source, t: Text, time: (at: number) => string): string {
+  if (source.kind === "live") return t.source.shownLive(time(source.at));
+  return source.branch && source.head ? t.source.shownSnapshot(source.branch, source.head, time(source.at)) : t.source.shownSnapshotUnknown(time(source.at));
+}
+
+function sourceLabel(source: Source, t: Text, time: (at: number) => string): string {
+  if (source.kind === "live") return t.source.live(time(source.at));
+  if (source.kind === "local") return t.source.local(time(source.at));
+  return source.branch && source.head ? t.source.snapshot(source.branch, source.head, time(source.at)) : t.source.snapshotUnknown(time(source.at));
+}
+
+/**
+ * The source and time of a panel's data: one label per distinct source of the parts it shows,
+ * and the "Refresh" button when a live source provides one of them (US-41).
+ */
+export function PanelSource({ parts }: { parts: readonly Part[] }) {
+  const provenance = useProvenance();
+  const t = useText();
+  const time = useClock();
+  const [asked, setAsked] = useState(false);
+  if (!provenance) return null;
+  const labels = [...new Set(parts.map((part) => sourceLabel(provenance.parts[part], t, time)))];
+  const live = provenance.live && parts.some((part) => provenance.live?.parts.includes(part)) ? provenance.live : null;
+  return (
+    <div data-panel-source className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+      <span>
+        <Inline text={labels.join(" · ")} />
+      </span>
+      {live ? (
+        <>
+          {live.blocked ? <span>{t.source.blockedUntil(time(live.blocked.reset))}</span> : null}
+          {/* Each Refresh the user asked for is announced: "Refreshing…", then the time of the read
+              (a failure comes as the alert of GitHubNotice). */}
+          <span className="sr-only" aria-live="polite">
+            {asked ? (live.refreshing ? t.source.refreshing : provenance.live?.failure ? "" : t.source.refreshed(time(provenance.parts["pull-requests"].at))) : ""}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setAsked(true);
+              live.refresh();
+            }}
+            disabled={live.refreshing || live.blocked !== null}
+          >
+            <RefreshCwIcon data-icon="inline-start" aria-hidden />
+            {live.refreshing ? t.source.refreshing : t.source.refresh}
+          </Button>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/** The banner of a failed live read: what to do, and what the list shows meanwhile (UX-TEXT-02). */
+function failureText(failure: LiveFailure, shown: string, t: Text, time: (at: number) => string): { title: string; description: string } {
+  switch (failure.kind) {
+    case "limit":
+      return { title: t.live.limitTitle, description: failure.reset !== null ? t.live.limit(time(failure.reset), shown) : t.live.limitUnknown(shown) };
+    case "not-found":
+      return { title: t.live.notFoundTitle, description: t.live.notFound(shown) };
+    case "network":
+      return { title: t.live.networkTitle, description: t.live.network(shown) };
+    case "unreadable":
+      return { title: t.live.unreadableTitle, description: t.live.unreadable(shown) };
+    case "page":
+      return { title: t.live.pageTitle, description: t.live.page(shown) };
+    default:
+      return { title: t.live.httpTitle, description: t.live.http(shown) };
   }
-  if (github.truncated) {
-    return (
-      <Alert>
-        <CircleAlertIcon />
-        <AlertDescription>{t.github.truncated}</AlertDescription>
-      </Alert>
-    );
-  }
-  return null;
+}
+
+/** Why the last live read was refused or failed; the panels keep their previous source. */
+function LiveNotice() {
+  const provenance = useProvenance();
+  const t = useText();
+  const time = useClock();
+  const failure = provenance?.live?.failure;
+  if (!provenance || !failure) return null;
+  const shown = shownText(provenance.parts["pull-requests"], t, time);
+  const { title, description } = failureText(failure, shown, t, time);
+  return (
+    <Alert>
+      <CircleAlertIcon />
+      <AlertTitle>{title}</AlertTitle>
+      <AlertDescription>
+        <Inline text={description} />
+      </AlertDescription>
+    </Alert>
+  );
 }

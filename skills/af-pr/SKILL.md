@@ -7,7 +7,7 @@ description: "Prepare and, on the maintainer's yes, open a pull request: review 
 
 Every change reaches `develop` (and a hotfix then `main`) through a pull request
 (core ADR-0002, core ADR-0065). This skill prepares it so CI passes and the record is complete
-(core NFR-07, core NFR-10, core ADR-0019, core FR-46). It opens the pull request only on an explicit
+(core NFR-13, core NFR-10, core ADR-0019, core FR-48). It opens the pull request only on an explicit
 yes and never merges: merging is a separate approval through `af-merge`.
 
 ## Steps
@@ -16,7 +16,12 @@ yes and never merges: merging is a separate approval through `af-merge`.
    and the base from `python3 scripts/factory_status.py --json`: the open pull
    request's `github.pull_request.base`, else `branch.target`; do not restate it.
    On `develop` or `main` itself, stop: the change needs a work branch. Run
-   `git fetch origin <base>`. A `hotfix/<N>-<slug>` branch takes two pull requests,
+   `git fetch origin <base>` first, so that the state reads the roadmap on the base.
+   **Withdrawn work**: when `gates` holds `withdrawn` (the branch issue, its intake
+   issue or its row on `develop` is withdrawn, core FR-51, core ADR-0082), stop before
+   drafting anything: name the reason the gate gives (who withdrew it and why) and say
+   that the work is withdrawn; never reopen the issue or the row, and a change of mind
+   is a new intake. The merge train refuses it too. A `hotfix/<N>-<slug>` branch takes two pull requests,
    `develop` first (core ADR-0006, core ADR-0065):
    - `branch.target` `develop`: the hotfix branch never takes `develop`. Create
      `git switch -c fix/<N>-<slug> hotfix/<N>-<slug> && git merge origin/develop`
@@ -29,9 +34,15 @@ yes and never merges: merging is a separate approval through `af-merge`.
 2. **Path.** Lean when the range `origin/<base>...HEAD` changes only `docs/`
    (core ADR-0019; in core also the root `CHANGELOG.md`, core NFR-10); full otherwise, with the spec directory `specs/<feature>/` the
    branch adds.
-3. **Title.** `<type>: #<issue> <description>` from the branch (core NFR-07,
-   GR-GIT-001): the type and issue from the branch name, the description in the
-   imperative, lowercase, without a trailing period, at most about 70 characters.
+3. **Title.** `<type>: #<issue> <description>` from the branch (core NFR-13,
+   GR-GIT-001): the issue from the branch name; the type one the branch type
+   allows – the branch type itself, `fix` on `feat/` for a Task that fixes
+   defects, `ci`, `test` or `build` on `fix/` and `chore/`, `fix` on `hotfix/`,
+   `chore` on `sync/` and `spike/`. The description says what the change does, in
+   the imperative, lowercase, without a trailing period, at most 70 characters
+   (longer warns in CI); write it from the branch slug and the change, never copy
+   the issue title. No scope: the area goes in the description, and the one
+   scope, `chore(release)`, belongs to the release heads below.
    A change that is breaking for the repository's consumers (core ADR-0074; for core
    the products that sync it, for a product its API clients, its data in production
    and its operators) gets `!` after the type (`feat!: #12 …`, GR-GIT-008) and a
@@ -43,7 +54,11 @@ yes and never merges: merging is a separate approval through `af-merge`.
    of a hotfix are titled `fix: #<N> <description>` (`hotfix:` is no commit type).
 4. **Description** from `.github/pull_request_template.md`: start with
    `Closes #<issue>` (a release prep of core: `Refs #<issue>`, because the release
-   issue closes after the tag, `docs/runbooks/release.md`; a hotfix into `main`: `Refs #<N>`), drop the HTML comments, keep the headings. Draft it before
+   issue closes after the tag, `docs/runbooks/release.md`; a hotfix into `main`: `Refs #<N>`;
+   partial work on an item: `Refs #<issue>`), drop the HTML comments, keep the headings.
+   A pull request that closes its item's issue sets the item's roadmap row `done` in a
+   commit of its own, and an `accepted` FR whose items have then all ended `implemented`
+   (`af-roadmap`, `af-requirements`; CI `Roadmap`, core ADR-0076). Draft it before
    the review: on the lean path the review checks it against the diff (core spec 057 FR-003).
    - Full path: `Spec: \`specs/<feature>/\``, then one or two sentences per
      section; "How it was checked" names the checks run and, after step 5, the
@@ -95,7 +110,8 @@ yes and never merges: merging is a separate approval through `af-merge`.
      and P3 findings are not fixed in this pull request, core ADR-0056,
      core ADR-0071) – then commit `review.md` alone
      (`chore: #<issue> defer review findings to #<new>`); lean path: in the review
-     summary. A P3 may stay `open` (knowingly dropped); a P2 may not. A finding
+     summary. No finding stays `open`, a P3 neither: CI `Review record` fails an
+     open finding in the last round (core ADR-0076). A finding
      the author fixes now needs a delta round (`af-code-review`); after review
      round 3 only P0 and P1 findings are fixed.
    - Complete the description: full path, the review line; lean path, the review
@@ -109,6 +125,8 @@ yes and never merges: merging is a separate approval through `af-merge`.
    - `PR_BODY="$(cat <description file>)" python3 scripts/ci/check_review_record.py --base origin/<base> --head-branch "<branch>"`
      (when the script exists; on the lean path it reads the description from
      `PR_BODY`).
+   - `PR_BODY="$(cat <description file>)" python3 scripts/ci/check_roadmap.py --head-branch "<branch>"`
+     (the `done` row and the FR statuses, core ADR-0076).
    Fix what fails (a commit message is fixed only with the maintainer's consent,
    since that rewrites history) and run them again.
 7. **Show and ask.** Show the title, the description, the path, the review
@@ -131,5 +149,7 @@ yes and never merges: merging is a separate approval through `af-merge`.
   with resolved conflicts needs a round. On the full path that round, and the
   round after a CI fix that follows a passing round, is a technical round
   (`base merge` or `ci`); the lean path has no technical rounds (core ADR-0071).
-- The title becomes the squash subject: it must pass `check_commits.py` exactly
-  as shown.
+- The title becomes the squash subject: it must pass `check_commits.py` with
+  `--head-branch` exactly as shown. An issue title such as "T-44 Consistent pull
+  request titles" is not a description: `feat!: #380 tie pull request titles to
+  branch types` is.

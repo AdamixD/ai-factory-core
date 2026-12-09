@@ -86,7 +86,15 @@ applies as written.
      open branch or pull request is `in-progress`; a `planned` item whose `after:`
      items are all `done`, that has no open question and whose context is in the
      repository becomes `ready`. The current epic's state follows its items (the
-     reference's table).
+     reference's table). Between refreshes the pull request that closes an item's
+     issue (`Closes #<issue>`) sets its row `done` itself, and CI `Roadmap` fails it
+     otherwise; a requirement whose items have all ended (`done` or `dropped`, one
+     `done`) is `implemented` (af-requirements; CI `Roadmap` checks it). In core,
+     `scripts/release.py prepare` sets the release Task's row `done`, and on a minor
+     release the current epic's – the one write to this file outside this skill
+     (core ADR-0076). `python3 scripts/ci/check_consistency.py` lists the rows, issues and
+     `proposed` decisions that disagree with GitHub; the router's gate `consistency`
+     blocks the stage move until they agree.
    - **Context in the repository** (core ADR-0044): a contributor who sees only
      the repository must be able to start a `ready` item. With an issue, its body
      (`gh issue view <n> --json body`) carries the sections of the reference's
@@ -113,6 +121,15 @@ applies as written.
    - **Change requests** (`docs/requirements/changes.md`): an item that no
      longer applies becomes `dropped` with the reason and the `CR-NNN`; new FR get
      items; IDs are never reused.
+   - **Withdrawn work** (core FR-51, core ADR-0082; the router's withdrawal,
+     `scripts/withdraw.py`): set each row the script listed `dropped`, with its record
+     line `Withdrawn by @<login> (on behalf of <name>): <reason>` in Notes. For an
+     epic, its `E` row and its unfinished rows; its `done` rows stay. Never set
+     `dropped` on work merged into `develop` (the script refuses it): it ends `done`
+     on what exists, or a revert comes as new work. The change goes in a small `docs/`
+     pull request on the branch of the Task `Record the withdrawal of <subject>` the
+     script opened (`Closes #<task>`; never a branch of the withdrawn issue, which the
+     gate `withdrawn` stops), merged through `af-merge`; `dropped` wins over a live branch.
    - **New IDs**: take each new `E<n>`, `US-<nn>` or `T-<nn>` from
      `python3 scripts/next_id.py --kind E` (`US`, `T`) after `git fetch`: one above
      the highest on `develop`, in the working tree and in every open pull request

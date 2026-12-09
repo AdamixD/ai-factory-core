@@ -1,22 +1,26 @@
 # Git (generated from policies/git/POLICY.md – do not edit)
 
-- GR-GIT-001 MUST: A commit subject and a pull request title follow Conventional Commits with the issue number after the colon: `<type>[(scope)][!]: #<issue> <description>`.
+- GR-GIT-001 MUST: A commit subject and a pull request title follow Conventional Commits with the issue number after the colon: `<type>[(scope)][!]: #<issue> <description>`. A pull request title also fits its head branch: its type is one the branch type allows (`feat/` feat or fix; `fix/` fix, ci, test or build; `chore/` chore, ci, test or build; `docs/` docs; `refactor/` refactor; `hotfix/` fix; `sync/` and `spike/` chore; head `develop` chore), its only scope is `chore(release)`, which a release-prep branch `chore/<N>-release-vX.Y.Z` and head `develop` require, and its description is written for the change, not copied from the issue title; one longer than 70 characters warns.
 
   ```text
   # Incorrect
   Fixed login bug
   fix(auth): reject expired refresh tokens (#42)
+  docs: #42 add formula versions          (on feat/42-formula-versions)
+  fix(api): #42 reject expired refresh tokens
   # Correct
-  fix(auth): #42 reject expired refresh tokens
+  fix: #42 reject expired refresh tokens   (on fix/42-expired-tokens)
+  feat: #42 add formula versions          (on feat/42-formula-versions)
+  chore(release): #57 v0.4.0              (on chore/57-release-v0.4.0)
   ```
 
 - GR-GIT-002 SHOULD: A commit made with an AI agent ends with a `Co-Authored-By:` trailer naming the agent.
 
   ```text
   # Incorrect
-  feat(api): add formula versions (#57)
+  feat: #57 add formula versions
   # Correct
-  feat(api): add formula versions (#57)
+  feat: #57 add formula versions
 
   Co-Authored-By: Claude <noreply@anthropic.com>
   ```
@@ -71,9 +75,9 @@
 
   ```text
   # Incorrect
-  feat(api): #57 rename the order field total to amount
+  feat: #57 rename the order field total to amount
   # Correct
-  feat(api)!: #57 rename the order field total to amount
+  feat!: #57 rename the order field total to amount
   ```
 
 - GR-GIT-009 MUST: A pull request into `develop` whose diff has a failing breaking-change signal of core ADR-0074 carries `!` in its title, or a line `Not breaking: <reason>` in its description.

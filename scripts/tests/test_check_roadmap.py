@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -260,6 +261,15 @@ class Roadmap(RoadmapCase):
         self.roadmap()
         self.assertEqual(self.run_check().returncode, 0, self.run_check().stdout)
 
+    def test_withdrawn_epic_keeps_its_done_items(self) -> None:  # core spec 418, ADR-0082
+        notes = "Withdrawn by @maintainer: the customer cancelled"
+        self.now[0] = self.now[0].replace("| in-progress | #2 | – |", f"| dropped | #2 | {notes} |")
+        self.assertFails("epic E1 is dropped but US-02 is ready; drop it too or finish it (ADR-0082)")
+        self.now[2] = self.now[2].replace("| ready | – | – |", f"| dropped | – | {notes} |")
+        self.roadmap()
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+
     def test_finished_epic_moves_to_done(self) -> None:
         epic, us1, us2 = self.now
         self.done = [epic.replace("| in-progress |", "| done |"), us1, us2.replace("| ready |", "| done |").replace("| – | – |", "| #4 | – |")]
@@ -336,6 +346,101 @@ class ReadyContext(RoadmapCase):
         self.assertPasses()
         self.now[-1] = self.now[-1].replace("| ready | #7 |", "| planned | – |")
         self.assertPasses()
+
+
+class PullRequestRules(RoadmapCase):
+    """Rules 12 and 13 (spec 373 US1, core ADR-0076): a finished item leaves no stale row or status."""
+
+    def run_pr(self, branch: str | None, body: str | None) -> subprocess.CompletedProcess[str]:
+        self.roadmap()
+        args = [sys.executable, str(CHECK), str(self.root)] + (["--head-branch", branch] if branch else [])
+        env = {key: value for key, value in os.environ.items() if key != "PR_BODY"}
+        if body is not None:
+            env["PR_BODY"] = body
+        return subprocess.run(args, capture_output=True, text=True, env=env)
+
+    def test_closing_pull_request_needs_the_done_row(self) -> None:
+        self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | in-progress | #12 | – |"
+        result = self.run_pr("feat/12-edit-phases", "Closes #12\n\nSpec: …")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("US-02 is in-progress, but the pull request closes #12: set it done", result.stdout)
+
+    def test_fixes_and_resolves_close_too(self) -> None:
+        self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | in-progress | #12 | – |"
+        for body in ("fixes #12", "This RESOLVES #12.", "Resolved: #12"):
+            with self.subTest(body=body):
+                self.assertEqual(self.run_pr("feat/12-edit-phases", body).returncode, 1)
+
+    def test_refs_is_partial_work(self) -> None:
+        self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | in-progress | #12 | – |"
+        result = self.run_pr("chore/12-release-v0.2.0", "Refs #12")
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_done_row_passes(self) -> None:
+        self.now[0] = "| E1 | Prototype v1 on mocks | – | – | done | #2 | – |"
+        self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | done | #12 | – |"
+        self.next[0] = "| E2 | Acceptance of prototype v1 | FR-01, FR-02 | US-02 | planned | – | – |"
+        result = self.run_pr("feat/12-edit-phases", "Closes #12")
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_another_items_issue_closed_by_a_keyword_fails(self) -> None:
+        """#381 closed #246 (US-24, planned) with "fix #246's type" in its description (core ADR-0076)."""
+        self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | ready | #246 | – |"
+        result = self.run_pr("docs/375-move-stage", "Closes #375\n\nCreate the epic and fix #246's type.")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("US-02 is ready, but the description closes its issue #246: set it done, or reword", result.stdout)
+        self.assertEqual(self.run_pr("docs/375-move-stage", "Closes #375\n\nCorrect the type of #246.").returncode, 0)
+
+    def test_issue_without_a_row_or_no_work_branch_is_not_checked(self) -> None:
+        self.assertEqual(self.run_pr("fix/40-crash", "Closes #40").returncode, 0)  # a Bug has no row
+        self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | in-progress | #12 | – |"
+        self.assertEqual(self.run_pr("develop", "Closes #12").returncode, 0)  # a release pull request
+        self.assertEqual(self.run_pr(None, None).returncode, 0)  # a push: no description
+        self.assertEqual(self.run_pr("feat/13-other", "Refs #12").returncode, 0)  # another item's issue, not closed
+
+    def test_only_closing_checks_rule_12_alone(self) -> None:
+        """The review workflow re-runs rule 12 on an edited description (FR-47, ADR-0076)."""
+        self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | in-progress | #12 | – |"
+        self.later.clear()  # FR-04 in no item: an error of the whole check, not of rule 12
+        self.roadmap()
+        args = [sys.executable, str(CHECK), str(self.root), "--only-closing", "--head-branch", "feat/12-edit-phases"]
+        closing = subprocess.run(args, capture_output=True, text=True, env={**os.environ, "PR_BODY": "Closes #12"})
+        self.assertEqual(closing.returncode, 1, closing.stdout)
+        self.assertIn("US-02 is in-progress, but the pull request closes #12", closing.stdout)
+        self.assertNotIn("FR-04", closing.stdout)
+        partial = subprocess.run(args, capture_output=True, text=True, env={**os.environ, "PR_BODY": "Refs #12"})
+        self.assertEqual(partial.returncode, 0, partial.stdout)
+
+    def test_requirement_of_ended_items_is_implemented(self) -> None:
+        self.now[0] = "| E1 | Prototype v1 on mocks | – | – | done | #2 | – |"
+        self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | done | – | – |"
+        self.next[0] = "| E2 | Acceptance of prototype v1 | FR-01 | US-02 | dropped | – | CR-004 |"
+        self.assertFails("FR-02 is accepted, but every item that cites it has ended (US-02 done)",
+                         "FR-01 is accepted, but every item that cites it has ended (US-01 done, E2 dropped)")
+
+    def test_requirement_with_an_open_item_may_stay_accepted(self) -> None:
+        self.roadmap()  # the first requirement: US-01 done, E2 planned
+        self.assertEqual(self.run_check().returncode, 0, self.run_check().stdout)
+
+    def test_implemented_or_verified_requirement_passes(self) -> None:
+        self.write("docs/requirements/requirements.md", REGISTER.replace("| SRC-01@v1 §3 | accepted |",
+                                                                         "| SRC-01@v1 §3 | verified |"))
+        self.now[0] = "| E1 | Prototype v1 on mocks | – | – | done | #2 | – |"
+        self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | done | – | – |"
+        self.next[0] = "| E2 | Acceptance of prototype v1 | FR-01 | US-02 | planned | – | – |"
+        self.roadmap()
+        self.assertEqual(self.run_check().returncode, 0, self.run_check().stdout)
+
+    def test_proposed_requirement_waits_for_the_maintainer(self) -> None:
+        self.later[0] = "| E5 | Backend: allergens | FR-04 | E2 | done | – | – |"  # FR-04 is proposed
+        self.roadmap()
+        self.assertNotIn("FR-04 is", self.run_check().stdout)
+
+    def test_only_dropped_items_leave_the_status(self) -> None:
+        self.next[0] = "| E2 | Acceptance of prototype v1 | FR-01 | US-02 | planned | – | – |"
+        self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | dropped | – | CR-004 |"
+        self.roadmap()
+        self.assertNotIn("FR-02 is accepted", self.run_check().stdout)
 
 
 if __name__ == "__main__":

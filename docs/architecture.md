@@ -65,6 +65,18 @@ flowchart TB
   library, managed into products), names the step and the next skill, and refuses
   steps whose gate is closed; bugs go through `af-triage` first (ADR-0033,
   ADR-0034).
+- **Withdrawal (FR-51, ADR-0082):** work is withdrawn in the chat: the router
+  recognises the intent for a Jira key, an issue or a roadmap row and runs
+  `scripts/withdraw.py`, whose preview the person confirms before `--yes` closes the
+  work's pull requests first and then the issues as not planned, each with the record
+  `Withdrawn by @<login> (on behalf of <name>): <reason>` and the marker
+  `<!-- af-withdrawn -->`; `af-roadmap` sets the rows `dropped` on the branch of the Task
+  `Record the withdrawal of …` the script opens (a withdrawn issue's branches are stopped). Work merged into
+  `develop` is refused. One rule, `scripts/ci/withdrawal_rules.py` (the issue closed as
+  not planned, its row `dropped` on `develop`, the record, or the same for its intake
+  issue), feeds the router's gates `withdrawn` and `withdrawn-merge` and the merge
+  train's refusal, so a parallel session cannot finish withdrawn work; a reopened
+  withdrawn issue stays withdrawn and shows as an alarm.
 - **Product sync (FR-07, ADR-0021, ADR-0064):** product-mode `factory sync`, run from a
   core checkout at a published release tag, re-applies the managed files, the catalogue,
   the generated files, the `AGENTS.md` and `.gitattributes` blocks (the second sets the register
@@ -80,6 +92,26 @@ flowchart TB
   (`docs/runbooks/sync-app.md`); the local run stays the recovery path
   (`docs/runbooks/product-sync.md`). The merge train accepts `Core sync` only from that
   `pull_request_target` workflow.
+- **Jira overlay (FR-49, ADR-0078):** a product that sets `external-tracker: jira` mirrors
+  `develop` and `main` into a Jira project through one deterministic bot, `tracker-sync`
+  (`scripts/tracker_sync.py`, standard library, no LLM, never commits), the only writer to Jira.
+  It runs in its own managed workflow `tracker-sync.yml` (one `concurrency` group; after a push to
+  `develop` or `main`, on a schedule in working hours, on dispatch), separate from CI and the merge
+  train, which never call Jira. Its job `Jira` runs only with the overlay on, with the GitHub
+  Environment `jira` that gives the platform account's token to `develop` and `main` only; it
+  reaches Jira only through the gateway `api.atlassian.com/ex/jira/<cloudId>`. Mode `bootstrap`
+  checks the project before any write (`docs/runbooks/jira-overlay.md`). The projection (modes
+  `project` and `full`, spec 429) reads the repository – issues and pull requests through the
+  GitHub API with read access, the roadmap of `develop`, ancestry and tags from the full history –
+  computes one ticket per roadmap row and Bug issue with its state (ADR-0081), and writes Jira
+  only: tickets registered in the creating call, the register in the platform account's
+  properties, corrections with a fuse; its alarms live in the run's report, which the router reads
+  (US-38). The intake gate (spec 435, FR-53) runs in the same modes: a person's ticket in "Ready
+  for AI Intake Review" with exactly this repository's label becomes one GitHub issue with the
+  label `intake` and the ticket's text between markers, written with the workflow's `issues:
+  write` token; the issue follows the ticket until an intake session claims it; "not this
+  product" (the label `wrong-product`, set in the chat) sends the ticket back to Refining; tickets
+  no repository can take are warnings (ADR-0079, ADR-0080, ADR-0083).
 - **Managed and local layers (ADR-0013):** sync writes only the files of the manifest and
   the Spec Kit paths; a managed file changed locally (hash differs from the manifest) is
   not overwritten but listed as a conflict in the sync pull request, and `Core sync` stays

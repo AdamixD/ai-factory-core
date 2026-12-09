@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/blocks/states";
 import { Badge } from "@/components/ui/badge";
 import { type Dashboard, githubUrl, SPEC_KIT_STEPS, specKitPosition } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
-import { Code, ExternalLink, Inline, Status, WithDashboard } from "@/lib/view";
+import { Code, ExternalLink, Inline, PanelSource, Status, WithDashboard } from "@/lib/view";
 
 // My branch (ADR-0062, the local mode only): the current branch and feature, its Spec Kit step,
 // the artefacts present, the review round and the next command, from `factory_status.py`
@@ -32,6 +32,7 @@ function Branch({ dashboard }: { dashboard: Dashboard }) {
         <EmptyState icon={<GitBranchIcon />} title={t.branch.noFeatureTitle} description={t.branch.noFeatureDescription(status.branch.name ?? "–")} />
         <PageSections>
           <PageSection title={t.branch.nextTitle} description={t.branch.nextDescription}>
+            <PanelSource parts={["document"]} />
             <NextSteps dashboard={dashboard} />
           </PageSection>
         </PageSections>
@@ -40,37 +41,43 @@ function Branch({ dashboard }: { dashboard: Dashboard }) {
   }
   return (
     <>
-      <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-4">
-        <dt className="text-sm text-muted-foreground">{t.branch.branch}</dt>
-        <dd className="sm:col-span-3 flex flex-wrap items-center gap-2">
-          <span className="font-mono">{status.branch.name}</span>
-          {status.branch.uncommitted > 0 ? <Badge variant="outline">{t.branch.uncommitted(status.branch.uncommitted)}</Badge> : null}
-        </dd>
-        {status.branch.issue ? (
-          <>
-            <dt className="text-sm text-muted-foreground">{t.branch.issue}</dt>
-            <dd className="sm:col-span-3">
-              <ExternalLink href={githubUrl(dashboard, "issues", status.branch.issue)} mono>{`#${status.branch.issue}`}</ExternalLink>
-            </dd>
-          </>
-        ) : null}
-        {status.branch.path ? (
-          <>
-            <dt className="text-sm text-muted-foreground">{t.branch.path}</dt>
-            <dd className="sm:col-span-3">{t.branch.paths[status.branch.path]}</dd>
-          </>
-        ) : null}
-      </dl>
+      <div className="flex flex-col gap-3">
+        <PanelSource parts={["document"]} />
+        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-4">
+          <dt className="text-sm text-muted-foreground">{t.branch.branch}</dt>
+          <dd className="sm:col-span-3 flex flex-wrap items-center gap-2">
+            <span className="font-mono">{status.branch.name}</span>
+            {status.branch.uncommitted > 0 ? <Badge variant="outline">{t.branch.uncommitted(status.branch.uncommitted)}</Badge> : null}
+          </dd>
+          {status.branch.issue ? (
+            <>
+              <dt className="text-sm text-muted-foreground">{t.branch.issue}</dt>
+              <dd className="sm:col-span-3">
+                <ExternalLink href={githubUrl(dashboard, "issues", status.branch.issue)} mono>{`#${status.branch.issue}`}</ExternalLink>
+              </dd>
+            </>
+          ) : null}
+          {status.branch.path ? (
+            <>
+              <dt className="text-sm text-muted-foreground">{t.branch.path}</dt>
+              <dd className="sm:col-span-3">{t.branch.paths[status.branch.path]}</dd>
+            </>
+          ) : null}
+        </dl>
+      </div>
       <PageSections>
         <PageSection title={t.branch.stepsTitle} description={t.branch.stepsDescription}>
+          <PanelSource parts={["document"]} />
           <Steps step={status.step} />
         </PageSection>
         {status.feature ? (
           <PageSection title={t.branch.artefactsTitle} description={t.branch.artefactsDescription}>
+            <PanelSource parts={["document"]} />
             <Artefacts dashboard={dashboard} />
           </PageSection>
         ) : null}
         <PageSection title={t.branch.nextTitle} description={t.branch.nextDescription}>
+          <PanelSource parts={["document"]} />
           <NextSteps dashboard={dashboard} />
         </PageSection>
       </PageSections>

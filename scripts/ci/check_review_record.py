@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Review record check (FR-46, ADR-0030, ADR-0041, ADR-0056, ADR-0058, ADR-0071; spec 057 FR-014, spec 091, spec 170, spec 188).
+"""Review record check (FR-48, ADR-0030, ADR-0041, ADR-0056, ADR-0058, ADR-0071; spec 057 FR-014, spec 091, spec 170, spec 188).
 
 Full path – a pull request into develop that adds a spec directory specs/<name>/ (NFR-10)
 must carry specs/<name>/review.md, written by `af-code-review`, in which:
@@ -13,15 +13,16 @@ must carry specs/<name>/review.md, written by `af-code-review`, in which:
 - review rounds (those without `Kind:`) are counted apart: a review round after the third is
   narrow (ADR-0056), and review round 4 and every review round after the fifth have
   `Escalated: <the maintainer's words>` (one escalation covers rounds 4 and 5); a narrow round –
-  every technical round too – has `Scope: narrow`, holds no P2 other than `deferred: #<issue>`
-  and no P3 other than that or `open`;
+  every technical round too – has `Scope: narrow` and holds no P2 or P3 other than
+  `deferred: #<issue>`;
 - every finding row has a severity P0..P3 and a status `open`, `fixed in <sha>`,
   `overridden: <reason>`, `carried: R<n>-<m>`, `deferred: #<issue>` (P2/P3 only) or
   `bug: #<issue>: <the maintainer's words>` (P1 only, ADR-0056);
 - a round before the last has no open P0/P1; each `carried:` names a row of the next round
   of the same or higher severity; each `fixed in <sha>` names a commit on the branch, after
   that round's SHA, that changes more than review.md;
-- the last round has no `fixed in` or `carried:`, no open P0, P1 or P2, and is `blocked`
+- the last round has no `fixed in` or `carried:`, no open finding (a P3 is fixed, overridden or
+  deferred like a P2, core ADR-0076), and is `blocked`
   only when each of its P0 findings is `overridden` and each P1 `overridden` or `bug:`;
 - the last round's SHA is on the branch, followed only by merge commits, commits of the base
   and commits that change nothing but review.md; each of those merges has two parents and the tree
@@ -495,9 +496,9 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
                 if f.severity == "P2" and not DEFERRED.match(f.status):
                     problems.append(f"{where}: {f.ident}: a P2 finding {kind} must be 'deferred: #<issue>', "
                                     f"not fixed in this pull request ({cite})")
-                elif f.severity == "P3" and not (DEFERRED.match(f.status) or f.status == "open"):
-                    problems.append(f"{where}: {f.ident}: a P3 finding {kind} must be 'deferred: #<issue>' or open, "
-                                    f"not fixed in this pull request ({cite})")
+                elif f.severity == "P3" and not DEFERRED.match(f.status):
+                    problems.append(f"{where}: {f.ident}: a P3 finding {kind} must be 'deferred: #<issue>', "
+                                    f"not fixed in this pull request nor left open ({cite}, core ADR-0076)")
     last = len(found) - 1
     for k, (r, findings) in enumerate(zip(found, parsed)):
         where = f"{path} round {r.number}"
@@ -520,9 +521,10 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
             else:
                 if fixed or carried:
                     problems.append(f"{where}: {f.ident}: '{f.status}' in the last round; a fix after the last round needs a new round")
-                elif f.status == "open" and f.severity in ("P0", "P1", "P2") and not (f.severity == "P2" and narrow[k]):
+                elif f.status == "open" and not (f.severity in ("P2", "P3") and narrow[k]):
                     hint = ("fix it and review again, or record the maintainer's override" if f.severity in BLOCKING
-                            else "fix it, defer it to an issue (deferred: #<issue>) or record an override")
+                            else "fix it, defer it to an issue (deferred: #<issue>) or record an override; "
+                                 "no finding stays open (core ADR-0076)")
                     problems.append(f"{where}: {f.ident}: open {f.severity} finding ({hint})")
     if found and found[-1].lines.get("Verdict", "").removeprefix("Verdict:").strip() == "blocked":
         if not all(resolved(f) for f in parsed[-1] if f.severity in BLOCKING):
@@ -545,7 +547,7 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
 def check_dir(directory: str, base: str, head: str, merge_base: str | None = None) -> list[str]:
     path = f"{directory}/{RECORD}"
     if not succeeds("cat-file", "-e", f"{head}:{path}"):
-        return [f"{path}: missing; run af-code-review on the branch and commit the round (FR-46)"]
+        return [f"{path}: missing; run af-code-review on the branch and commit the round (FR-48)"]
     found = rounds(git("show", f"{head}:{path}"))
     if not found:
         return [f"{path}: no round '## Round <n> – <YYYY-MM-DD> – `<sha>`'"]

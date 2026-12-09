@@ -1,0 +1,226 @@
+# Runbook: turning the Jira overlay on
+
+A repository turns the Jira overlay on in `.factory/factory.yaml` (FR-49, ADR-0078). The bot
+`tracker-sync` (`scripts/tracker_sync.py`, run by the managed workflow
+`.github/workflows/tracker-sync.yml`) is then the only writer to the Jira project; CI and the
+merge train never call Jira. Products link to this runbook; it lives only in core.
+
+Three people take part. Only steps 1 and 2 need an administrator, once.
+
+| Step | Who | What |
+|---|---|---|
+| 1 | Organisation administrator (admin.atlassian.com) | the service account "AI Factory" and its scoped API token |
+| 2 | Project administrator (Jira) | the account in the project with an ordinary role; the 10 states, the types, the resolutions and the link type |
+| 3 | Repository maintainer | the profile keys and the GitHub Environment `jira` |
+| 4 | Repository maintainer | `bootstrap` until it reports no gap |
+
+## 1. The service account and its token
+
+In admin.atlassian.com, Directory → Service accounts: create "AI Factory", give it access to
+the Jira app of the site, then create an **API token with scopes**: app Jira, the classic scopes
+`read:jira-work`, `write:jira-work` and `read:jira-user`, nothing else (no Confluence, no admin
+scopes), and an expiry date. Hand the token to the maintainer over a channel that keeps no copy
+(GR-SEC-003 if it leaks). A scoped token works only through the gateway
+`https://api.atlassian.com/ex/jira/<cloudId>`, which the bot uses; it authenticates with Bearer,
+or Basic with the account's e-mail when `JIRA_USER` is set (step 3).
+
+A personal scoped token of a project member is a fallback for a short trial only (ADR-0078).
+
+## 2. The Jira project
+
+The project administrator:
+- adds the service account to the project with an ordinary role that holds Browse projects,
+  Create, Edit, Transition, Resolve and Link issues and Add comments, and no administration;
+- makes sure that Epic, Story, Task and Bug have these 10 states in their workflow (Initiative
+  too, the recommended intake type; ADR-0079, ADR-0081): New, Refining, Ready for AI Intake Review,
+  AI Intake Review, Approved Backlog, To Do, In Progress, In Review, Ready for Deployment, Done;
+- keeps the default resolutions Done, Won't Do and Duplicate and the link type "Relates"
+  (relates to / relates to).
+
+## 3. The profile and the Environment
+
+In `.factory/factory.yaml` (the rules are in `docs/tech.md`, "External tracker"):
+
+```yaml
+external-tracker: jira
+jira:
+  site: https://example.atlassian.net
+  project: FIN
+  label: af-invoices      # this repository's exact Jira label
+```
+
+The Environment `jira` holds the token and lets only `develop` and `main` use it (ADR-0078). It
+changes the repository's settings: the maintainer runs this, or an agent on the maintainer's
+explicit yes.
+
+```bash
+repo=<owner>/<repo>
+gh api -X PUT "repos/$repo/environments/jira" --input - <<'JSON'
+{"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+JSON
+gh api -X POST "repos/$repo/environments/jira/deployment-branch-policies" -f name=develop -f type=branch
+gh api -X POST "repos/$repo/environments/jira/deployment-branch-policies" -f name=main -f type=branch
+gh secret set JIRA_TOKEN --env jira --repo "$repo"          # paste the token at the prompt
+gh variable set JIRA_USER --env jira --repo "$repo" --body "<service account e-mail>"   # only for Basic
+```
+
+Check: `gh api "repos/$repo/environments/jira/deployment-branch-policies" --jq '.branch_policies[].name'`
+prints `develop` and `main`. A dispatch from any other branch is refused by the Environment.
+
+A repository without `external-tracker: jira` needs none of this: the workflow's `Profile` job
+sees the overlay is off and its `Jira` job never runs, so GitHub creates no Environment.
+
+## 4. bootstrap
+
+`bootstrap` checks the project before the bot writes to it: the states per issue type, the issue
+types' hierarchy levels (Epic 1; Story, Task and Bug 0), the account's permissions, the
+resolutions, the link type, the repository label's search and the token's scope (a deliberately
+invalid write that Jira refuses, and a Confluence call that must be refused). It writes nothing.
+It stops with a list of gaps; fix them in Jira (step 2) and run it again. Warnings (Initiative
+without the states, an account with administration rights) do not stop it.
+
+In the workflow, after steps 1–3:
+
+```bash
+gh workflow run tracker-sync.yml --repo "$repo" --ref develop -f mode=bootstrap -f dry-run=false
+gh run watch --repo "$repo" "$(gh run list --repo "$repo" --workflow tracker-sync.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+```
+
+The report is in the run's summary. Locally, from a clone of the repository (core's own trial:
+"Core's own trial (T-50)" below):
+
+```bash
+read -rs JIRA_TOKEN && export JIRA_TOKEN      # not in the shell history
+python3 scripts/tracker_sync.py --mode bootstrap --dry-run --root .   # reads only; the write probe "not checked"
+python3 scripts/tracker_sync.py --mode bootstrap --root .
+unset JIRA_TOKEN
+```
+
+Exit code 0: no gap; 1: gaps; 2: a configuration, usage or connection error (the message names
+it). `--json` prints the report for a script.
+
+## Core's own trial (T-50)
+
+The trial of the overlay runs on ai-factory-core itself (the maintainer, 2026-12-09; roadmap T-50,
+spec 430): the Jira Free site `https://af-site.atlassian.net`, the company-managed project `AF`
+(the 10 states of ADR-0081, Initiative, the intake filter) and the label `af-core`. Core's
+`.factory/factory.yaml` names them already. It is turned on in three stages:
+
+| Stage | When | What runs |
+|---|---|---|
+| 1 | now (T-54) | `bootstrap`, dry-run first, from a clone on the maintainer's machine |
+| 2 | after US-36 | mode `project` and `full`: an item of its own copies the managed workflow into core's `.github/workflows/`, with the Environment `jira` of step 3 |
+| 3 | after US-37 and US-38 | the intake gate |
+
+Until stage 2, core has no `tracker-sync` workflow: the profile keys start no schedule and no job,
+CI and the merge train never call Jira (ADR-0078), and a missing `JIRA_TOKEN` turns no check red
+(`scripts/tests/test_core_jira_profile.py`).
+
+Stage 1, once the token of step 1 exists (or, for a short trial only, a personal scoped token;
+ADR-0078). From the root of an up-to-date clone of core (`develop`):
+
+```bash
+read -rs JIRA_TOKEN && export JIRA_TOKEN      # paste the token; not in the shell history
+export JIRA_USER=<account e-mail>             # only when the token needs Basic (step 1)
+python3 scripts/tracker_sync.py --mode bootstrap --dry-run --root .
+unset JIRA_TOKEN JIRA_USER
+```
+
+The dry-run reads `AF` and sends no write: the write probe is reported "not checked". Exit 0: no
+gap; 1: gaps – fix them in Jira (step 2) and run it again; 2: a configuration, usage or connection
+error (the message names it). Then run the same command without `--dry-run`: it still writes
+nothing to Jira, but sends the deliberately invalid write that checks the token's scope. Keep the
+token out of chat, issues and commits (GR-SEC-001; GR-SEC-003 if it leaks). The secret
+`JIRA_TOKEN` of the Environment `jira` (step 3) is needed only from stage 2.
+
+## After bootstrap
+
+The workflow runs mode `project` after every push to `develop` and `main`, `full` hourly from
+Monday to Friday 06:17–16:17 UTC, and any mode when dispatched (`-f mode=full`, `-f dry-run=true`
+to see the writes first). What the projection computes and writes is in `docs/tech.md`, "Bot
+`tracker-sync`" (spec 429).
+
+### The first projection
+
+The first run creates a ticket for every roadmap row (the Done section too) and every Bug issue,
+and moves each to its state: in a repository with a long history a few minutes and many
+notifications to watchers of the project. Look at it first, then run it:
+
+```bash
+gh workflow run tracker-sync.yml --repo "$repo" --ref develop -f mode=full -f dry-run=true
+gh run download --repo "$repo" -n tracker-sync-report "$(gh run list --repo "$repo" --workflow tracker-sync.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+jq '.actions, .planned | length' tracker-sync-report.json
+gh workflow run tracker-sync.yml --repo "$repo" --ref develop -f mode=full -f dry-run=false
+```
+
+A local dry-run reads the same (a clone with `main`, `develop` and the tags; `GH_TOKEN` with read
+access to the repository's issues and pull requests):
+
+```bash
+JIRA_TOKEN=… GH_TOKEN="$(gh auth token)" python3 scripts/tracker_sync.py --mode full --dry-run --root .
+```
+
+A run interrupted at any point (a timeout, a Jira outage) is finished by the next one; it never
+creates a second ticket for a roadmap row or an issue.
+
+### Release versions
+
+The bot adds a ticket's fixVersion only from a Jira version that already exists, named like the
+release tag (`v0.4.0`) or without its `v` (`0.4.0`); it never creates one. The project
+administrator (or a member with the permission) creates the version for a release; the next
+`full` run adds it to the tickets that the release made Done.
+
+### Alarms
+
+A run with an alarm fails (red in Actions, with GitHub's failure notification), prints one error
+annotation per alarm and lists them in the job summary and in the artifact `tracker-sync-report`,
+which the router reads. Every run lists every open alarm.
+
+| Alarm | What to do |
+|---|---|
+| fuse: a ticket moved by hand again after two corrections within 7 days | find who or which Jira rule moves it; the bot corrects it again after the date in the alarm |
+| no path of transitions from X to Y | move the ticket by hand, or let the project administrator add the transition |
+| left Done but keeps the resolution | clear the resolution in Jira; the workflow does not clear it when leaving Done |
+| a ticket carries the label but is registered to another repository | the label is not unique: give one of the repositories another `jira.label` (ADR-0079) |
+| a registered ticket that Jira does not return | it was deleted or moved; the bot does not re-create it – restore it in Jira, or remove its registration (the chat flows of US-37 and US-40) |
+| an intake issue's markers are gone | someone edited the body; put back `<!-- jira:start KEY -->` … `<!-- jira:end -->` (any text between them) and the next run refills the block |
+| GitHub dropped the label `intake` on a new issue | the workflow's token lacks `issues: write` or push access: fix the job's permissions and add the label by hand |
+| Jira refused to create or edit a ticket | read the message; usually a gap `bootstrap` reports (a type, a field, a permission) |
+
+### Intake from Jira
+
+A person writes a ticket in the project (the recommended type is Initiative, Task as the fallback),
+sets exactly one repository label (`af-<product>`) and moves it to "Ready for AI Intake Review".
+The next run of that repository's bot (at most an hour in working hours, or at once with
+`gh workflow run tracker-sync.yml --repo "$repo" --ref develop -f mode=project`) creates one issue
+with the label `intake` and the ticket's text, labels the ticket `intake` and moves it to AI
+Intake Review. Until someone is assigned to the issue (the intake session claims it), edits of the
+ticket reach the issue; afterwards each change gives one comment on the issue. When the intake
+issue closes (handed over, withdrawn or a duplicate), the ticket is Done.
+
+The technical labels (ADR-0083) are the same in Jira and GitHub: `intake`, `wrong-product` and
+`outside-repo`. A ticket in "Ready for AI Intake Review" with no repository label, several, or one
+that matches no repository whose bot has run is listed as a warning in every run of every
+repository of the project and gets no write: fix its labels, or set `outside-repo` when it belongs
+to no repository.
+
+**Not this product.** In the chat ("issue #12 belongs to another product"), `af-intake` checks the
+write access, asks for the reason, comments it on the issue (`Not this product: <reason>`), labels
+the issue `wrong-product` and closes it as not planned. The next run releases the ticket: no
+registration, no repository label, the label `wrong-product`, state Refining and a comment with
+the reason. Set the right `af-…` label and move it to "Ready
+for AI Intake Review"; that repository's bot takes it and removes `wrong-product`.
+
+**Label migration** (from the core release with spec 435): the GitHub label of an intake issue is `intake`, no
+longer `af-intake`. A repository with issues labelled `af-intake` renames it once; the issues
+keep the label:
+
+```bash
+gh label edit af-intake --name intake --repo "$repo"
+```
+
+### Changing the label
+
+Changing `jira.label` in the profile makes the next run replace the old label with the new one
+on every ticket of the register; no comment is written. A person who removes or changes the label
+on a ticket gets it back with one comment (ADR-0079).

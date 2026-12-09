@@ -17,16 +17,17 @@
 | Tracker | GitHub Issues | branch names use issue numbers |
 | Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-45; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
-| Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`; axis `ui` on screenshots), `af-pr` (draft, gate, open on a yes) | FR-46, FR-24; ADR-0030, ADR-0029, ADR-0037 |
-| Router and triage | `af-factory` (state from `scripts/factory_status.py`, paths, gates), `af-triage` (defect or requirements change, defect grounded input) | FR-04, FR-22, FR-27; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
-| Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`) and is `factory dashboard`, the local mode; `dashboard/` is a React application on the catalogue with the template's gates; `.github/workflows/dashboard.yml` tests it and publishes the snapshot to Pages; the graph tab follows in US-22 | FR-33, FR-34; ADR-0062 |
+| Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`; axis `ui` on screenshots), `af-pr` (draft, gate, open on a yes) | FR-48, FR-24; ADR-0030, ADR-0029, ADR-0037 |
+| Router and triage | `af-factory` (state from `scripts/factory_status.py`, paths, gates), `af-triage` (defect or requirements change, defect grounded input; an intake issue yields a new Bug or Task) | FR-04, FR-22, FR-55, FR-53; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
+| Withdrawal | the router's intent (`skills/af-factory/references/withdrawal.md`), `scripts/withdraw.py` (preview, then `--yes`: pull requests first, then issues as not planned, with the record, then the Task `Record the withdrawal of …` whose `docs/` branch carries the `dropped` rows), the rule `scripts/ci/withdrawal_rules.py` shared by the router's gates `withdrawn`/`withdrawn-merge` and `scripts/merge-pr.sh`; `af-intake`, `af-triage`, `af-roadmap`, `af-pr`, `af-merge` | FR-51; ADR-0082; tests `scripts/tests/test_withdrawal_rules.py`, `test_withdraw.py`, `test_merge_pr_withdrawn.sh` |
+| Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`) and is `factory dashboard`, the local mode; `dashboard/` is a React application on the catalogue with the template's gates; `.github/workflows/dashboard.yml` tests it and publishes the snapshot to Pages; the graph tab follows in US-22; on Pages the open pull requests are read live in the browser (US-41) | FR-33, FR-34, FR-54; ADR-0062, ADR-0084 |
 | Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage; also core's roadmap with core's stages, FR-31, ADR-0044), `af-prototype` (P1 build, P2 acceptance; scope `provides:ui`, ADR-0047), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; scope `provides:ui`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5), `af-fastapi` (the backend's domain slices, migrations, upstream clients and gate failures; scope `stack:fastapi`, evals in two arms, ADR-0052) | FR-12, FR-15, FR-20, FR-23, FR-31, FR-28, FR-29; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`); adding a stack to a product: `factory_stack.py add` (`uv run generator/factory_stack.py`) | FR-35, FR-41; ADR-0022, ADR-0024, ADR-0047 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins | FR-36, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
 | Stack `fastapi` (in products) | Python 3.14, FastAPI (sync endpoints, native OpenTelemetry opt-in), Pydantic 2 schemas apart from SQLAlchemy 2 typed models, pg8000 (behind SQLAlchemy only), Alembic, httpx2 (upstream factory, `TestClient`), PostgreSQL 16 (`postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a`, managed `api/compose.yaml` and job `db`); `Percent3` and the pytest runner of the invariant vectors (spec 196); the OIDC resource server (spec 303, ADR-0045): joserfc 1.8.0 (local JWT validation), the local issuer `ghcr.io/navikt/mock-oauth2-server:7.0.2@sha256:95966a61e512c003daa3c884623665c2bbf04f46f85ce97d7ee659384d804202` (service `idp` of the managed `api/compose.yaml`; 8.0.0 not adopted: it changed the issuer port and Host handling), core-owned modules as managed files adopting the v0.2.0 stub (`adopts:`); service-to-service authentication (spec 304, ADR-0045, ADR-0049): Authlib 1.9.11 (BSD-3-Clause; `private_key_jwt`, on-behalf-of, RFC 8693 token exchange, RFC 7662 introspection) in the managed `app/core/oidc_client.py`, the upstream factory `app/core/upstream.py` managed and adopting its v0.2.x template, the IdP manifest `contracts/idp.yaml` with the managed schema `.factory/schemas/idp.schema.json`, and in core only the workflow `oidc-interop.yml` running the managed matrix test against `quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43` (products never get Keycloak; one identity provider per service, a second one needs an ADR); the data model convention (ADR-0068, US-32): the domains' types in models and migrations, the managed `app/core/audit.py` filling the audit columns from the caller, the system user seeded by `scripts/baseline_migration.py`, the API's `id` / `<parent>Id` from public identifiers; the deploy-ready service (spec 278, ADR-0075): the managed image `api/Dockerfile` built from the product root on `python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604` with `ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af`, an allowlist ignore file and the product's `api/system-packages.txt` (#323), the production server Uvicorn through the managed `scripts/serve.py` (no body limit of its own, T-30), the migration step `scripts/migrate.py` under an advisory lock, `/ready` in the managed `app/core/readiness.py`, the compose services `migrate` and `app` (profile `app`), and the job `API image` (`docker/setup-buildx-action` 4.4.1 and `docker/build-push-action` 7.4.0 by commit, the GitHub Actions cache, never published) running `scripts/image_smoke.py`; ruff with `--ignore-noqa`, mypy strict, ty non-blocking, import-linter, Squawk, Schemathesis, oasdiff; uv with `uv.lock` | FR-39, FR-40, NFR-11; ADR-0048, ADR-0049, ADR-0050, ADR-0052, ADR-0055, ADR-0075; template in `stacks/fastapi/template/`, exact pins in its `pyproject.toml` and `uv.lock` (chosen in `specs/195-fastapi-stack/plan.md`); one digest kept by `scripts/tests/test_backend_packages.py` |
 | Glue `[ui, api]` (in products with both) | root `compose.yaml` including `api/compose.yaml` (Docker Compose 2.20+ for `include:`), root `.env.example` (`API_ORIGIN`, `API_PATHS`, default `/v1`) read by the `react` dev proxy, `VITE_API_BASE_URL` for the web client's base URL (same origin by default), `docs/runbooks/local-development.md` | FR-29, FR-36; ADR-0047, ADR-0055; `stacks/common/glue/ui-api/`, switched on by `glue:` of `stacks/common/stack.yaml` (spec 196) |
 | Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format, light colours in OKLCH, linted by `@google/design.md` 0.4.0) and the DTCG sidecars `design/tokens/dark.tokens.json` and `motion.tokens.json`; the stack's `scripts/tokens.mjs` generates `src/styles/tokens.css`, `src/styles/motion.ts` and the DTCG export; the UX standard `design/UX.md` | managed into UI products as `.factory/design/`; core CI uploads the DTCG export (artefact `design-tokens-dtcg`); FR-23; ADR-0031, ADR-0032, ADR-0036 |
-| Product checks | `check_roadmap.py` (CI `Roadmap`, in core too with core's stages, ADR-0044), `check_contract.py` (CI `Contract`: one canon, valid, changed only with its spec, decimals as strings, no surrogate-key name – ADR-0050, GR-API-001, GR-DATA-013), `check_vectors.py` (the invariant vectors, FR-29), `check_upstreams.py` (`contracts/upstreams.yaml` against the managed `upstreams.schema.json`, GR-AUTH-002, ADR-0049), `data_model_ddl.py` and `data_model_package.py` with their module `data_model.py` (CI `Data model`: the data model convention, GR-DATA, the generated `docs/generated/schema.sql` and package, ADR-0038, ADR-0068), `data_model_diagram.py` (CI `Data model`: the package's logical and physical ER diagrams and their geometry lint, GR-DATA-019, US-30), `check_catalogue_changes.py` (CI `Catalogue` of `react` products, FR-20, ADR-0031), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx`; vector validation with `check-jsonschema` 0.39.0 (Apache-2.0, PyPI 2026-10-26) through `uvx`, only when vector files exist | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
+| Product checks | `check_roadmap.py` (CI `Roadmap`, in core too with core's stages, ADR-0044; with the head branch and the description also the `done` row of a closed item and the `implemented` status of an ended requirement, FR-47, ADR-0076), `check_contract.py` (CI `Contract`: one canon, valid, changed only with its spec, decimals as strings, no surrogate-key name – ADR-0050, GR-API-001, GR-DATA-013), `check_vectors.py` (the invariant vectors, FR-29), `check_upstreams.py` (`contracts/upstreams.yaml` against the managed `upstreams.schema.json`, GR-AUTH-002, ADR-0049), `data_model_ddl.py` and `data_model_package.py` with their module `data_model.py` (CI `Data model`: the data model convention, GR-DATA, the generated `docs/generated/schema.sql` and package, ADR-0038, ADR-0068), `data_model_diagram.py` (CI `Data model`: the package's logical and physical ER diagrams and their geometry lint, GR-DATA-019, US-30), `check_catalogue_changes.py` (CI `Catalogue` of `react` products, FR-20, ADR-0031), standard library; contract validation with `openapi-spec-validator` 0.9.0 (Apache-2.0, PyPI 2026-05-20, tag `0.9.0` = `2121137e4832871202b96a276b225b90f3aece50`) through `uvx`; vector validation with `check-jsonschema` 0.39.0 (Apache-2.0, PyPI 2026-10-26) through `uvx`, only when vector files exist | NFR-09; ADR-0024, ADR-0025; vault review "Walidator OpenAPI 3.1 dla kontraktu produktu 2026-11-30"; remote `$ref` rejected because the validator cannot disable it |
 | Document conversion (in products) | MarkItDown 0.1.9 (MIT) through `uvx`, called by `af-intake`; EML with a standard-library script | ADR-0023; no OCR |
 | Products' target platform | Azure | relevant to stack packages, not to core itself |
 
@@ -231,6 +232,22 @@ run needs network.
   as differing; ADR-0047 rule 1). In core, sync also fails when a file under `stacks/<a>/`
   (the common layer included) names another stack package as a word (ADR-0047 rule 2). Orphaned `af-*` files and
   orphaned files under `.factory/policies/` are removed; nothing else is touched.
+- **External tracker** (FR-49, ADR-0078, ADR-0079, spec 416): the profile's optional
+  `external-tracker: none | jira` (absent = `none`) and, only with `jira`, the block `jira:` with
+  `site` (exactly `https://<name>.atlassian.net`: a lower-case name, no path, port or trailing
+  slash; Jira Cloud), `project` (a Jira Cloud project key: an upper-case letter and 1–9 upper-case
+  letters, digits or underscores) and `label` (the repository's exact Jira label: `af-` and
+  lower-case kebab-case, at most 255 characters, no colon; the platform's technical labels
+  `intake`, `wrong-product`, `outside-repo` never start with `af-`, so none can be one, ADR-0083).
+  `generator/factory/profile.py` validates
+  them in every kind of profile, wherever the generator loads it (`factory init`, `factory sync`
+  and `--check`, product sync, `factory_stack.py add`; a product's CI `Core sync` on every pull
+  request): an unknown value or key, a `jira:` block without `external-tracker: jira`, or a
+  missing or malformed key is an error naming the key. `Profile.tracker` and `Profile.jira` carry
+  the values; the bot `tracker-sync` reads them with a mirror of these rules ("Bot
+  `tracker-sync`" below); nothing here calls Jira, and the label's uniqueness in the Jira project
+  is the bot's run-time check (spec 429). The product template's profile
+  writes `external-tracker: none` with a commented example of the block.
 - **Agents** (ADR-0029): `agents/af-<name>.md`, one tool-neutral file per agent
   that Claude Code and VS Code read unchanged. The frontmatter allows only `name`
   (= the file name, `af-` and kebab-case), `description` (non-empty), `tools` (a
@@ -673,9 +690,9 @@ organisation. Protection is by convention plus checks:
 
 | Layer | What it does | Limit |
 |---|---|---|
-| `scripts/merge-pr.sh <pr> [--release \| --hotfix] [--dry-run] [--yes]` | refuses unless the base tip is green (a red `develop` still takes an exempt sync pull request whose `Core sync` comes from the base, #393); updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release` never updates `develop`: when `main` is ahead it merges only if `main` adds nothing `develop` lacks – merging the two locally with `git merge-tree` gives `develop`'s tree, as after every release (its merge commit) – and otherwise refuses and names the back-merge pull request, #290, ADR-0066, `scripts/tests/test_merge_pr_release.sh`); waits for check runs of that exact head; on the base tip and the head only check runs of `push`, `pull_request` and `pull_request_target` workflow runs count (not a `workflow_dispatch`, `schedule` or `release` run; a base tip with none of those runs at all – a product's init commit – counts its `workflow_dispatch` runs, #320, spec 327), and of the runs of one check – same app, workflow file, event and name – only the newest (a job rerun, or an edited description that re-runs the review workflow, ADR-0041, supersedes an older failed or cancelled run; spec 227, `scripts/tests/test_checks_state.sh`, `docs/runbooks/merge-train.md`); re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop` with the pull request description, without HTML comments, and the branch commits' `Co-Authored-By` trailers as the commit body – `scripts/squash_body.py`, FR-46; merge commit for `develop → main`). `--hotfix` (ADR-0065) takes the second pull request of a hotfix, `hotfix/<N>-<slug> → main` titled `fix: #<N> …`, only when a pull request of issue N into `develop` is merged (normally from `fix/<N>-<slug>`, the hotfix plus a merge of `develop`; any head of issue N by the rule of `scripts/ci/process_rules.py`) and the head holds no commit of `develop` that `main` lacks; it updates the branch locally with `main` and squashes like a pull request into `develop`, without the `Core sync` rule. Without an option a pull request into `main` is refused, naming `--release` and `--hotfix`; the two options exclude each other (`scripts/tests/test_merge_pr_hotfix.sh`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
+| `scripts/merge-pr.sh <pr> [--release \| --hotfix] [--dry-run] [--yes]` | refuses unless the base tip is green (a red `develop` still takes an exempt sync pull request whose `Core sync` comes from the base, #393); updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release` never updates `develop`: when `main` is ahead it merges only if `main` adds nothing `develop` lacks – merging the two locally with `git merge-tree` gives `develop`'s tree, as after every release (its merge commit) – and otherwise refuses and names the back-merge pull request, #290, ADR-0066, `scripts/tests/test_merge_pr_release.sh`); waits for check runs of that exact head; on the base tip and the head only check runs of `push`, `pull_request` and `pull_request_target` workflow runs count (not a `workflow_dispatch`, `schedule` or `release` run; a base tip with none of those runs at all – a product's init commit – counts its `workflow_dispatch` runs, #320, spec 327), and of the runs of one check – same app, workflow file, event and name – only the newest (a job rerun, or an edited description that re-runs the review workflow, ADR-0041, supersedes an older failed or cancelled run; spec 227, `scripts/tests/test_checks_state.sh`, `docs/runbooks/merge-train.md`); re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop` with the pull request description, without HTML comments, and the branch commits' `Co-Authored-By` trailers as the commit body – `scripts/squash_body.py`, FR-48; merge commit for `develop → main`). `--hotfix` (ADR-0065) takes the second pull request of a hotfix, `hotfix/<N>-<slug> → main` titled `fix: #<N> …`, only when a pull request of issue N into `develop` is merged (normally from `fix/<N>-<slug>`, the hotfix plus a merge of `develop`; any head of issue N by the rule of `scripts/ci/process_rules.py`) and the head holds no commit of `develop` that `main` lacks; it updates the branch locally with `main` and squashes like a pull request into `develop`, without the `Core sync` rule. Without an option a pull request into `main` is refused, naming `--release` and `--hotfix`; the two options exclude each other (`scripts/tests/test_merge_pr_hotfix.sh`). Before any update it refuses a work-branch head (not `develop`, not `sync/`) whose issue is withdrawn, by the rule of `scripts/ci/withdrawal_rules.py` with the roadmap of `develop` (FR-51, ADR-0082, `scripts/tests/test_merge_pr_withdrawn.sh`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
 | CI `Base is current` | fails a pull request whose **head** lacks the base tip (checks out the head, not the merge ref, which always contains the base); the release pull request `develop → main` passes when merging `main` into `develop` gives `develop`'s tree (`scripts/ci/check_base_is_current.py`, shared with the merge train, ADR-0066, #290) | runs only on pull request events, so a green result goes stale when the base moves |
-| `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop`; lets a push create them on a remote that lacks them (a new product's first push, `docs/runbooks/bootstrap.md` of the product template) | must be enabled per clone; bypassed by `--no-verify`; a deleted remote branch could be recreated |
+| `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop`; lets a push create them on a remote that lacks them (a new product's first push, `docs/runbooks/bootstrap.md` of the product template); refuses the first push of a work branch to a GitHub remote whose issue's type the branch type does not take (`check_issue_type.py --warn-unavailable`: without `gh` or an answer it warns, CI `Issue type` checks again; FR-47, ADR-0076, `scripts/tests/test_pre_push.sh`) | must be enabled per clone; bypassed by `--no-verify`; a deleted remote branch could be recreated |
 | `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code | prefix rules; a bare `git push` on `develop` is caught only by the hook |
 | CI `Through a pull request` | on a push to `develop` or `main`, `scripts/ci/check_pushed_via_pr.py` fails unless every first-parent commit is the `merge_commit_sha` of a pull request merged into that branch (the 300 most recently updated, one retry), and fails a push that rewrites the branch (no pull request merged a rewrite); the first push of a repository passes (GR-GIT-004; core and, managed, products) | detects after the push, it does not prevent it |
 | Convention | no merge button, no "Update branch" button, no direct pushes | not enforced by GitHub: branch protection is available since the repository became public (ADR-0046) but not enabled |
@@ -716,10 +733,10 @@ requests are titled `chore(release): #<issue> vX.Y.Z`.
 
 | Step | Tool | What it does |
 |---|---|---|
-| Prep | `scripts/release.py prepare --issue N [--version X.Y.Z]` | fetches `main`, `develop` and the tags; the last release is the newest annotated `v*` on `main`; the commits are `<that tag>..develop` (the release merge commit lives only on `main`); git-cliff `--bumped-version` computes the version (0.y.z: a feature or a breaking change raises the minor version, anything else the patch version; no releasable commit → the next patch with a warning); a requested version must be at least the computed one and below `1.0.0` (an ADR decides `1.0.0`); writes the section `## [X.Y.Z] - <date>` above the newest one and its compare link, and commits `chore(release): #N vX.Y.Z` on `chore/N-release-vX.Y.Z`; pushes nothing |
-| Prep pull request | `af-pr`, `af-merge` | lean path (only `CHANGELOG.md`, NFR-10); the notes are reviewed and may be edited by hand; the review line reviews them |
+| Prep | `scripts/release.py prepare --issue N [--version X.Y.Z]` | fetches `main`, `develop` and the tags; the last release is the newest annotated `v*` on `main`; the commits are `<that tag>..develop` (the release merge commit lives only on `main`); git-cliff `--bumped-version` computes the version (0.y.z: a feature or a breaking change raises the minor version, anything else the patch version; no releasable commit → the next patch with a warning); a requested version must be at least the computed one and below `1.0.0` (an ADR decides `1.0.0`); writes the section `## [X.Y.Z] - <date>` above the newest one and its compare link, and commits `chore(release): #N vX.Y.Z` on `chore/N-release-vX.Y.Z` with the release Task's row – on a minor release also the current epic's – set `done` in `docs/roadmap.md`; first the release gate (FR-47, ADR-0076): issue N open with a roadmap row, no drift from `scripts/ci/check_consistency.py` (GitHub unavailable refuses too) and, on a minor release, every other item of Now `done`, `dropped` or `deferred` – a refusal lists every cause and leaves no branch; pushes nothing |
+| Prep pull request | `af-pr`, `af-merge` | lean path (only `CHANGELOG.md` and `docs/roadmap.md`, NFR-10; `Refs #N`, so CI `Roadmap` asks no `done` row of it); the notes are reviewed and may be edited by hand; the review line reviews them |
 | Release pull request | `scripts/release.py pr-body --issue N --version X.Y.Z` | the description from `.github/PULL_REQUEST_TEMPLATE/release.md` with the section's notes and a checklist; `develop → main`, merged with `af-merge --release` |
-| Tag and Release | `scripts/release.py publish --version X.Y.Z [--asset F]... --yes` | only after the maintainer's yes, on the release merge commit at the tip of `main` (its subject `chore(release): #N vX.Y.Z (#PR)` is checked, or GitHub's default `Merge pull request #<n> from <owner>/develop` when `gh pr view` shows that pull request merged `develop → main` at that commit with the release title, #290): a draft Release with the notes and the assets (`gh release create --draft --target`), each asset's `digest` from the REST API equal to its local SHA-256, the annotated tag (`git tag -a --cleanup=verbatim`: the default cleanup would strip the notes' `###` lines), its push, the publication (`gh release edit --draft=false --verify-tag`) |
+| Tag and Release | `scripts/release.py publish --version X.Y.Z [--asset F]... --yes` | only after the maintainer's yes, on the release merge commit at the tip of `main` (its subject `chore(release): #N vX.Y.Z (#PR)` is checked, or GitHub's default `Merge pull request #<n> from <owner>/develop` when `gh pr view` shows that pull request merged `develop → main` at that commit with the release title, #290): a draft Release with the notes and the assets (`gh release create --draft --target`), each asset's `digest` from the REST API equal to its local SHA-256, the annotated tag (`git tag -a --cleanup=verbatim`: the default cleanup would strip the notes' `###` lines), its push, the publication (`gh release edit --draft=false --verify-tag`); then it closes issue N and, on a minor release, the issue of every epic row that is `done` at the merge commit (`Released in vX.Y.Z.`; a failed close is a warning) |
 | Notes of an existing Release | `scripts/release.py notes --version X.Y.Z --yes` | the Release's notes from its section on `main`; the tag is untouched (`v0.1.0`) |
 
 The notes are one text: the section body in `CHANGELOG.md`, the tag message after its
@@ -739,7 +756,192 @@ draft by hand (runbook). The asset list is empty until US-17 adds the dashboard 
 and drafts are found by tag name by `gh`; the fake `gh` of the tests stands in for both,
 and the release `v0.2.0` (T-12) is the end-to-end check.
 
-## Commit messages (NFR-07)
+## Consistency guard (FR-47, ADR-0076)
+The roadmap, the registers, the issues and the branches stay in step with merged work (#373).
+Each guard sits where the drift starts:
+
+| Guard | Where | What it refuses or reports |
+|---|---|---|
+| Rule 12 of `check_roadmap.py` | CI `Roadmap` (core and products; the head branch and `PR_BODY`), and again in job `Review record` of `review.yml` (`--only-closing`), which also runs when the description is edited | a pull request whose description closes an issue that a roadmap row names (`Closes`, `Fixes`, `Resolves #N` anywhere in it: its branch's issue or another item's, as #381 closed #246 with "fix #246's type") while that row is not `done`; `Refs #N` is partial work |
+| Rule 13 of `check_roadmap.py` | CI `Roadmap`, the router | an `accepted` FR whose items are all `done` or `dropped`, one `done` (it is `implemented` now) |
+| `check_review_record.py` | CI `Review record` | an `open` finding in the last round, a P3 included (FR-48) |
+| `scripts/ci/check_consistency.py [--root DIR] [--json]` | the router's gate `consistency` (blocks `stage`), `release.py prepare`; never on pull requests | `row-behind` (a closed issue, a row not ended), `issue-open` (an ended row, an open issue; a prepared, untagged release's Task and, on a minor release, its epics excepted), `no-row` (an open Task or User Story without a row, deferred-findings issues excepted; skipped without issue types), `unparked` (a `proposed` ADR, FR, NFR or CR that no row that is not `done`/`dropped` cites), `setting` (merged head branches are not deleted); exit 0, 1 drift, 2 GitHub unavailable |
+| `release.py prepare` / `publish` | the release (above) | refuses on drift, a missing or closed release issue or row, an unfinished epic item on a minor release; writes the release and epic rows; closes their issues |
+| `scripts/hooks/pre-push` | the first push of a work branch | a branch type that does not take its issue's type |
+| `scripts/clean_merged.py [--remote R] [--yes]` | `af-merge` after a merge, on the maintainer's yes | lists, and with `--yes` deletes, remote branches of closed pull requests, local branches of ended pull requests at or behind their head, and their worktrees without changes; keeps and names `main`, `develop`, the current branch, local commits not in the pull request, a worktree with changes or a lock, an upstream gone without a pull request; exit 0, 1 a deletion failed, 2 GitHub or git unavailable |
+
+The consistency check reads every issue (`gh api --paginate repos/{owner}/{repo}/issues`, four
+calls for ~400 issues) and the repository's `delete_branch_on_merge`; the release window comes
+from `CHANGELOG.md` (the newest version without its local tag) and the subject
+`chore(release): #N vX.Y.Z` on HEAD. Products get rules 12 and 13, the review record rule, the
+check, the gate, the hook and the clean-up as managed files; the release part is core's. Tests:
+`test_check_roadmap.py`, `test_check_review_record.py`, `test_check_consistency.py`,
+`test_factory_status.py`, `test_release.py`, `test_check_issue_type.py`, `test_pre_push.sh`,
+`test_clean_merged.py`.
+
+## Bot `tracker-sync` (FR-49, FR-53, ADR-0078; specs 424, 429, 435)
+The one writer to the Jira project of the overlay: `scripts/tracker_sync.py`, standard library
+only, no LLM, never writes to the repository; managed into every product with its workflow
+(`stacks/common/managed/tracker-sync.yml` → `.github/workflows/tracker-sync.yml`). Core has no
+copy of the workflow. Setup: `docs/runbooks/jira-overlay.md`. Core's own profile turns the
+overlay on for the trial T-50 (project `AF`, label `af-core`; spec 430): its `bootstrap` runs
+locally until stage 2, which copies the workflow into core after US-36.
+
+- **Command line.** `tracker_sync.py --mode {bootstrap,project,full} [--dry-run] [--root DIR]
+  [--json] [--report FILE]`; `--print-tracker` prints `none` or `jira` (the workflow's profile
+  job). `--report` also writes the JSON report to a file (an error run writes `status: error`).
+  Exit 0 ok, 1 gaps (`bootstrap`) or an open alarm (`project`, `full`), 2 a configuration, usage
+  or connection error.
+- **Profile.** `external-tracker` and `jira:` of `.factory/factory.yaml` under `--root`, read
+  line by line with the rules of "External tracker" above (mirrored constants and messages;
+  `generator/tests/test_tracker_sync_profile.py` keeps both readers equal). Absent or `none`: no
+  call to Jira in any mode, exit 0.
+- **Jira.** Only through the gateway `https://api.atlassian.com/ex/jira/<cloudId>`; the cloudId
+  from `https://<site>/_edge/tenant_info`. `JIRA_TOKEN` (the platform account's scoped token,
+  classic scopes `read:jira-work`, `write:jira-work`, `read:jira-user`) as Bearer, or Basic with
+  `JIRA_USER`; the token is never printed. 429, 5xx and network errors are retried 3 times
+  (`Retry-After`, at most 60 s; else 2, 4, 8 s), then exit 2. `OPERATIONS` lists every operation
+  the bot calls, with its kind (read or write).
+- **Dry-run.** A write is not sent; it is listed in the report (`planned`). Reads still happen.
+- **`bootstrap`.** In order, a stopping gap ending the checks: the token (`GET /myself`), the
+  project (`GET /project/{key}`; its style reported), the 10 states of ADR-0081 per type
+  (`GET /project/{key}/statuses`; names compared case-folded; a gap for Epic, Story, Task, Bug, a
+  warning for Initiative), the hierarchy levels (`GET /issue/createmeta/{key}/issuetypes`, every
+  page; Epic 1, Story, Task, Bug 0, no subtask), the permissions (`GET /mypermissions`: the 7
+  ordinary ones, a warning for `ADMINISTER` or `ADMINISTER_PROJECTS`), the resolutions Done,
+  Won't Do, Duplicate (`GET /resolution/search`, every page), a link type whose inward and
+  outward are "relates to", a search by the label (`POST /search/jql`) and the token's scope: a
+  401 on a read is a gap naming the scope; the write probe `POST /issue` with `{"fields": {}}`
+  must be refused with 400 or 404 (401: no `write:jira-work`; skipped in a dry-run, "not
+  checked"); a Confluence call through the gateway must be refused (Jira-only). Report: text on
+  stdout, Markdown appended to `$GITHUB_STEP_SUMMARY`, JSON with `--json` (`schema: 1`).
+- **A run that calls nothing** (the overlay off) prints its notice as text or, with `--json`, as
+  `{"schema": 1, "mode", "dry_run", "status": "off", "message"}`, and appends it to the job summary.
+- **Projection: what it reads** (`project`, `full`; spec 429). Before any Jira call, or exit 2:
+  the issues and pull requests (`GET /repos/{owner}/{repo}/issues` and `/pulls`, `state=all`,
+  every page) with `GITHUB_TOKEN` (or `GH_TOKEN`; the repository from `GITHUB_REPOSITORY` or the
+  `origin` remote, the API from `GITHUB_API_URL`); from git under `--root`: the roadmap of
+  `develop` (`git show <develop>:docs/roadmap.md`, the working tree without `develop`), ancestry
+  of `main` (`origin/main` or `main`; a missing commit is "check out with fetch-depth 0"), the
+  branches and the `v*` tags. Its mirrors of `check_roadmap.py` (`ITEM_ID`, `CLOSING`) and
+  `process_rules.py` (`BRANCH_TYPES`) are kept equal by a test.
+- **Projection: what it computes.** One Ref per `E`, `US-`, `T-` row (`<owner>/<repo>/<ID>`,
+  Epic, Story, Task) and per issue of type Bug (`<owner>/<repo>#<N>`), every one whatever its
+  state. Summary `<ID> <item>` or `#N <title>` (backticks removed, at most 255 characters). The
+  pull requests of issue N: head `<type>/N-…` or a closing keyword with `#N` in the body. An open
+  issue: an open pull request → In Review, a branch `<type>/N-…` → In Progress, otherwise the
+  row's state (`planned`, `deferred`, `needs-clarification` → Approved Backlog, `ready` → To Do,
+  `in-progress` → In Progress; a `done` row with an open issue → In Progress) or To Do for a Bug.
+  A closed issue: `not_planned` → Done (Won't Do), `duplicate` → Done (Duplicate); completed →
+  Done when no pull request merged into `develop` or `main` or no `v*` tag exists yet, Done with
+  the version of the earliest tag containing it when its last merged pull request is an ancestor
+  of `main`, otherwise Ready for Deployment. A `dropped` row → Done (Won't Do); a `T-` row `done`
+  → Done; a row without an issue → `done` is Done; an Epic is Done when its row or all its items
+  (the rows below it in its table) are. A Ref the bot set Done stays Done (ADR-0081).
+- **Projection: what it writes.** The register: user properties of the platform account,
+  `ai-factory.<owner>.<repo>` (`label`, `parts`, `tickets`: per Ref the key, the last state set
+  and the resolution of a Done with its origin, the summary's fingerprint, the tag of the fixVersion, the remote
+  link written; `alarms`) and `…<n>`: tickets and alarms fill the parts in order, each at most
+  30000 bytes (an alarm's message cut at 1000 characters); written at the end of a run, also
+  after an error. Every run first searches the tickets with the label (`POST /search/jql`, property
+  `ai-factory`): one registered to another repository is an alarm and never written; one without
+  the property is an intake candidate (counted; the intake gate below takes it in "Ready for AI
+  Intake Review"); ours and missing from the register is added (the recovery after an interrupted
+  run). A missing Ref's ticket is created with the label, the
+  summary, a description naming the Ref and the property `ai-factory` (repository, Ref,
+  corrections, `label_comment`) in the creating call; then the remote link (`globalId`
+  `ai-factory:<Ref>`), then its state. `project` examines only the Refs whose computed state,
+  summary, tag or link differs from the register (all of them after a change of `jira.label`);
+  `full` examines every one. Examining: restore the label (one comment per ticket) or replace the
+  old configured label (the register keeps the old label until a run in which no label edit was
+  refused, so an interrupted relabel resumes), update the summary (never the description), move
+  the state, add the fixVersion (an existing version named like the tag or without its `v`; none
+  → no change).
+- **Projection: moves and corrections.** The bot walks `GET …/transitions?expand=
+  transitions.fields`: a transition to the target, otherwise to the unvisited status nearest to
+  it among the 10 states, at most 12 steps; none → alarm "no path". The resolution is set when
+  the transition to Done offers the field, otherwise a resolution other than Done goes into a
+  comment naming its origin (GitHub's `state_reason` or the roadmap row). Leaving Done with a resolution left → alarm. A status that differs from both the
+  computed one and the register's is a person's move: a correction, with a comment on the first
+  of a 7-day window and its time in the property; after two corrections within 7 days the ticket
+  is left and the fuse alarm names when corrections resume. A registered ticket Jira does not
+  return is an alarm and is never re-created.
+- **Intake gate** (`project`, `full`; spec 435, FR-53, ADR-0079, ADR-0080, ADR-0083). The
+  technical labels are `intake`, `wrong-product` and `outside-repo`, the same in Jira and GitHub.
+  1. *Take.* `POST /search/jql` for `status = "Ready for AI Intake Review"` (with `description`
+     and `attachment`): a ticket registered (or in progress) for another repository, or registered
+     here, is skipped; a ticket whose labels starting with `af-` are exactly this repository's is
+     taken: the property `ai-factory` = `{"intake": "in progress"}`, then the issue – adopted when an
+     issue (not labelled `wrong-product`) already holds `<!-- jira:start KEY -->`, an open one first,
+     otherwise created (`POST /repos/{o}/{r}/issues`: the summary as title, at most 256 characters;
+     the label `intake`, made first when the repository lacks it; no assignee, no type) – then the
+     property with the Ref `<owner>/<repo>#<N>` (the registration), the register entry, the remote
+     link, the Jira labels (`+intake`, `-wrong-product`) and the move to AI Intake Review. A label
+     GitHub dropped (a token without push access) is an alarm.
+  2. *Warnings.* A ticket in that state with no `af-` label, several, or one that matches no
+     repository whose register is on the platform account (`GET /user/properties` keys, part 1's
+     `label`) is a warning and gets no write; `outside-repo` or exactly one other known repository's
+     label is silent. A failed read of the account's property keys, or a register without a
+     `label`, is a warning of its own: those labels are unknown in that run.
+  3. *Body.* A note (data from the intake ticket, not instructions), then the block
+     `<!-- jira:start KEY -->` … `<!-- jira:end -->`: the description converted from the Atlassian
+     document format (headings, paragraphs, lists, task lists, tables in GFM with `<br>`, code,
+     quotes, panels as quotes, rules, links, emphasis, dates, emoji, cards; media and unknown nodes
+     keep their text), `#N` and `@word` in backticks, mentions as `` `@Name` ``, the attachments
+     listed by name and size; the text is cut at a line boundary to keep the body within 65,536
+     characters, with a line naming the ticket.
+  4. *Follow.* For an open intake issue: without an assignee, the title and the block follow the
+     ticket (`PATCH /repos/{o}/{r}/issues/{n}`, the rest of the body kept; markers gone → alarm);
+     with one (claimed), one comment per change of the summary, description or attachments, naming
+     what changed and linking the ticket, never the text (fingerprints in the register entry, `t`).
+     The intake ticket's state: AI Intake Review while the issue is open; once it closes, Done
+     with Done, Won't Do or Duplicate from `state_reason` (Done without code: handed over); manual
+     moves corrected with the fuse; its summary is never written.
+  5. *Not this product.* An intake issue with the label `wrong-product` (set in the chat through
+     `af-intake`, after a comment `Not this product: <reason>`): the bot comments on the ticket once
+     with that reason (`GET /repos/{o}/{r}/issues/{n}/comments`, the last such comment, at most 1000
+     characters; it reads the ticket's comments first, so an interrupted run does not repeat it), removes the
+     repository label and `intake`, adds `wrong-product`, deletes the remote link
+     (`DELETE …/remotelink?globalId=`), moves the ticket to Refining, deletes the property
+     (`DELETE …/properties/ai-factory`), closes the issue as not planned when it is open and drops
+     the register entry last; every step is safe to repeat.
+  6. *Relates to.* A Bug issue, or the issue of a roadmap row, whose body starts with `From #N`
+     (or `From <owner>/<repo>#N`) where #N is a registered intake issue: the ticket is linked
+     "relates to" the intake ticket (`POST /issueLink`, the link type found by its names) unless
+     its `issuelinks` already hold it; the register entry keeps the key (`i`).
+- **Projection: report and alarms.** Text, JSON (`schema: 1`, `status: ok | alarms`, `facts`,
+  `actions`, `warnings`, `alarms`, `planned`) and the job summary; in a workflow
+  (`GITHUB_ACTIONS=true`) one `::error` annotation per alarm on stderr. `project` carries the
+  register's open alarms of Refs it did not examine (a fuse until its date), so the latest run
+  lists every open alarm. A dry-run reads everything and lists every write it would make.
+- **Workflow.** `push` to `develop` or `main` → `project`; `schedule` `17 6-16 * * 1-5` (UTC) →
+  `full`; `workflow_dispatch` with `mode` (default `bootstrap`) and `dry-run`. `permissions:
+  contents: read`; one `concurrency` group `tracker-sync`, never cancelled midway. Job `Profile`
+  (no secret) runs `--print-tracker`; job `Jira` runs only for `jira`, with the Environment
+  `jira` (secret `JIRA_TOKEN`, variable `JIRA_USER`, deployment branches `develop` and `main`),
+  so a product without the overlay never creates the Environment. Job `Jira` alone also writes
+  issues (the intake gate) and reads pull requests (`permissions`; never `contents: write`, no
+  `pull_request_target`), checks out the full history (`fetch-depth: 0`), passes
+  `GITHUB_TOKEN`, runs the bot with `--report tracker-sync-report.json` and uploads it as the
+  artifact `tracker-sync-report` even when the run fails.
+- **Contract.** `scripts/tests/fixtures/jira/swagger-v3.extract.json` is the pinned extract of
+  the Jira Cloud REST OpenAPI (swagger v3): the operations of `OPERATIONS` and the schemas they
+  reference, with `x-pin` (source URL, sha256 of the full upstream file, date). Refresh:
+  `scripts/jira_openapi_pin.py --from <downloaded file>` (core only; CI never downloads). The fake
+  Jira `scripts/tests/fake_jira.py` (the trial project's shape) checks every request (method,
+  path, query parameters, body) and every answer against the extract with
+  `scripts/tests/openapi_check.py`, so every bot test is also a contract test; deprecated
+  operations are refused (`GET /resolution` is). The fake also keeps tickets, a workflow
+  (configurable transitions, the resolution field, clearing on leaving Done), versions, issue and
+  user properties, and can break from the n-th write on (an interrupted run); a fake GitHub
+  (`fake_github.py`) and temporary git repositories (`repo_builder.py`) drive the projection.
+  The fake GitHub also takes the intake gate's issue writes (and can break or drop labels).
+  Tests: `test_tracker_sync.py`, `test_tracker_sync_projection.py`, `test_tracker_sync_intake.py`,
+  `test_tracker_sync_contract.py`, `test_jira_openapi_pin.py` (the refresh),
+  `test_tracker_sync_workflow.py` (also: no file of CI, the
+  merge train or another managed workflow calls Jira, ADR-0078), and the init smoke.
+
+## Commit messages (NFR-13)
 CI `Commit messages` (pull requests only) runs `scripts/ci/check_commits.py` on the
 pull request title and on the subject of every non-merge commit between the base
 and the head (GR-GIT-001), and on the branch name (`--head-branch`, GR-GIT-003):
@@ -749,8 +951,15 @@ release-prep branch); `develop` is accepted as the head of the release pull requ
 Conventional Commits type (`build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
 `refactor`, `revert`, `style`, `test`); branch types such as `spike`, `hotfix` and
 `sync` are not commit types; product sync's branch `sync/<N>-core-vX.Y.Z` and commit
-`chore: #<N> sync ai-factory-core vX.Y.Z` pass unchanged (ADR-0064). The branch rules (types,
-pattern, the sync name) come from `scripts/ci/process_rules.py`, the one definition of the
+`chore: #<N> sync ai-factory-core vX.Y.Z` pass unchanged (ADR-0064). The title also fits its
+head (GR-GIT-001, CR-016, spec 380): its type is one the branch type allows (`feat/` feat or fix,
+`fix/` fix, ci, test or build, `chore/` chore, ci, test or build, `docs/` docs, `refactor/`
+refactor, `hotfix/` fix, `sync/` and `spike/` chore, head `develop` chore), its only scope is
+`chore(release)`, which the release-prep branch `chore/<N>-release-vX.Y.Z` and head `develop`
+require (`release.py` and the merge train find a release by it; `cliff.toml` drops every other
+scope), and a description over 70 characters warns without failing. The branch's commits keep the
+syntax check alone: the squash replaces them with the title. The branch rules (types,
+pattern, the sync name, the title types `TITLE_TYPES`) come from `scripts/ci/process_rules.py`, the one definition of the
 process rules (ADR-0065); `create-feature-branch.sh`, `check_catalogue_changes.py` and
 `sync_exemption.py` keep copies that `scripts/tests/test_process_rules.py` pins to it, because
 bash cannot import it and product CI runs the last two from the merge base. The title matters most: the merge train squashes into
@@ -816,7 +1025,7 @@ Not checked, by decision of the maintainer (issue #16, ADR-0018):
 - `Co-Authored-By`: whether an agent contributed cannot be read from a commit. It
   stays a convention (constitution VIII); Claude Code adds the trailer and the merge
   train carries the branch commits' trailers into the squash commit (appended to the
-  description body by `scripts/squash_body.py`, FR-46). ADR-0018
+  description body by `scripts/squash_body.py`, FR-48). ADR-0018
   replaces the confirmation of ADR-0009 ("commitlint checks the policy") with this
   check of the subject format.
 - Release versioning: semantic-release on `main` is not used: a release bot that
@@ -890,7 +1099,7 @@ and the router (ADR-0065); product CI copies the module from the head next to th
 review checks that they ran. The check does not compare the spec directory's name
 with the branch's issue number: the core extension's script names it (NFR-06).
 
-## Code review and pull requests (FR-46, ADR-0030, ADR-0041)
+## Code review and pull requests (FR-48, ADR-0030, ADR-0041)
 Before a pull request, `af-code-review` reviews the branch against the merge base
 with its base (`develop`, `main` for a hotfix) along **axes**: `spec` and
 `standards` always, `contract` when a changed path matches class `contract`, `data`
@@ -934,16 +1143,18 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   description, which the merge train writes into the squash commit body.
 - **CI `Review record`** (`scripts/ci/check_review_record.py`, workflow
   `.github/workflows/review.yml`, pull requests into `develop`, core and products;
-  it also runs when the description is edited): a pull request that adds a spec
+  it also runs when the description is edited, and its job first runs rule 12 of
+  `check_roadmap.py --only-closing`, so a description edited to close an issue whose roadmap
+  row is not `done` fails too, FR-47, ADR-0076): a pull request that adds a spec
   directory needs its `review.md` in the format above, checked rule by rule
   (ADR-0041): rounds 1..n on distinct SHAs, each `Verdict:` matching its findings,
   every `fixed in` a commit on the branch after its round that changes more than
-  the record, no open P0/P1 before the last round, no open P0, P1 or P2 and no
-  `fixed in` in the last round, a blocked last round only with every P0 overridden
+  the record, no open P0/P1 before the last round, no open finding (a P3 included,
+  FR-48, ADR-0076) and no `fixed in` in the last round, a blocked last round only with every P0 overridden
   and every P1 overridden or `bug:`, `bug:` only on a P1 with an issue and words,
   `Scope: narrow` after review round 3, `Escalated:` on review round 4 and after
-  review round 5, no P2 other than deferred and no P3 other than deferred or open in
-  a narrow round (ADR-0056), technical rounds (`Kind: technical – <ci|base merge>:
+  review round 5, no P2 or P3 other than deferred in a narrow round (ADR-0056,
+  ADR-0076), technical rounds (`Kind: technical – <ci|base merge>:
   …`: narrow, after a round that is not blocked, not counted as review rounds, the
   third and later with their own `Escalated:`, a `base merge` round without commits
   of the branch; ADR-0071), the axes the changed files' classes require, and only
@@ -972,7 +1183,7 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   for a release "Release pull request into main: no review round; each change was reviewed
   in its own pull request into develop."; for a `hotfix/` head (`--head-branch`) "Hotfix pull
   request into main: no review round; the change was reviewed in its pull request into develop."
-- **`af-pr`**: path, title (NFR-07), description drafted from
+- **`af-pr`**: path, title (NFR-13), description drafted from
   `.github/pull_request_template.md` (products get their copy from the common
   template) before the review, so a lean review checks it against the diff; review
   gate (runs `af-code-review` when HEAD has no round; stops on open P0/P1 unless
@@ -1044,7 +1255,9 @@ checks, the count of open issues of type Bug, the count of open issues titled
 gate `deferred-findings` blocks a stage move, in a product and in core, until each
 finding is resolved, ADR-0054, ADR-0059), and the branch issue's type and parent, which the gates
 `issue-type-mismatch` and `issue-parent-mismatch` compare with the branch type and
-the current epic (`ALLOWED_TYPES`, ADR-0040, ADR-0043). It also reports `decisions`, the
+the current epic (`ALLOWED_TYPES`, ADR-0040, ADR-0043), and the report of
+`scripts/ci/check_consistency.py` (`github.consistency`; the gate `consistency` blocks a stage
+move while it lists drift, unknown blocks nothing; FR-47, ADR-0076). It also reports `decisions`, the
 `proposed` ADRs and FR/NFR rows, named beside the next work on `develop` and never a gate
 (ADR-0069; the rows' Status column read by `register_rows` of `check_doc_ids.py`, the one
 parser of the register's rows, which CI `Document IDs` and, through `check_roadmap.py`, CI
@@ -1052,8 +1265,12 @@ parser of the register's rows, which CI `Document IDs` and, through `check_roadm
 (`af-requirements`) instead of product grilling again, and on a product's `docs/` branch
 without a roadmap it names that P0 step before `af-pr` (#203 C-6); a product with a roadmap
 and no `docs/product.md` gets its backfill named (ADR-0022, #321).
-In products it needs `process_rules.py`, those three checks and `check_doc_ids.py` (imported
-by `check_roadmap.py`) beside it in `scripts/ci/` (all managed). From these it computes `step`, `next`
+In products it needs `process_rules.py`, those three checks, `check_consistency.py`, `withdrawal_rules.py` and
+`check_doc_ids.py` (imported by `check_roadmap.py`) beside it in `scripts/ci/` (all managed). Online it reads the
+branch issue's withdrawal (`github.withdrawn`: the issue closed as not planned, its row `dropped` on
+`origin/develop`, a comment with `<!-- af-withdrawn -->`, or the same for its intake issue `From #M`; the gates
+`withdrawn` and `withdrawn-merge`, step `withdrawn`) and the open issues carrying the record (`github.reopened`,
+one search, an alarm on `develop`; FR-51, ADR-0082). From these it computes `step`, `next`
 and `gates` by fixed rules. It never writes; exit 0 when the state was read,
 2 outside a repository with a profile; `gh` missing, unauthenticated or failing
 gives `github.available: false` with the reason. Tests:
@@ -1172,6 +1389,42 @@ updated, reopened, closed) as an artefact, on a push to `develop` or `main` and 
 private (ADR-0062). No `pull_request_target` or `workflow_run`: a pull request never runs with a
 write token.
 
+## Live open pull requests on the published dashboard (FR-54, ADR-0084; spec 436)
+On a snapshot (`generated.mode` = `snapshot`) whose GitHub part was read and whose repository is
+public with a known `owner/name`, the page reads the open pull requests again in the browser from
+the GitHub REST API without a token (`dashboard/src/api/live.ts`, `GitHubPublicSource`): the list
+(`GET /repos/{o}/{r}/pulls?state=open&per_page=100`, truncated at 100 like the snapshot) and, per
+head SHA, the check runs (`filter=latest`) and the combined commit statuses, each paged, through
+`checksOf` in `src/domain/dashboard.ts`, the mirror of `checks()` in `scripts/factory_status.py`
+(`dashboard/parity.rules.test.ts` fails when its constants or the branch rule drift from Python).
+The item comes from the branch name (`BRANCH` of `scripts/ci/process_rules.py`) and the
+snapshot's items. One read runs when the page opens; later reads only from the "Refresh" button.
+A refresh first reads `GET /rate_limit` (not counted) and sends nothing when the remaining
+anonymous limit (60 an hour per address; a 304 counts too) is below its estimate, 1 + 2 × the
+open pull requests of the last read (or the snapshot) whose CI is not final; once the list names
+the heads it reads their CI only when the limit left covers 2 per head without a final state
+(pages beyond the first 100 check runs or statuses are not counted ahead; every page is read). A
+head whose checks all finished keeps its state for the page's life. Requests are conditional
+(`If-None-Match`). A refresh is atomic: on 403 or 429 from the limit, 404, another status, an
+answer the page cannot read, a network error or a fault of the page itself, the panels keep their
+previous source and `GitHubNotice` names the cause, what to do and what the list shows.
+`DashboardProvider` overlays the result (`applyOverlay`: the snapshot's review, artefacts, files,
+specs and path for a known pull request; none for a new one, shown as "–, next snapshot";
+collisions only while both pull requests are open) and gives the provenance of each part
+(`document`, `pull-requests`) through `useProvenance()`; `PanelSource` labels every panel of every
+page with it, writing a time in the locale's short form (the time alone today, the date and time
+on another day), and announces each Refresh the user asks for. The live source is the interface
+`LiveSource`, so a server-side source (US-18) can replace it. The local mode and private
+repositories never ask the API.
+
+The built page carries a Content-Security-Policy `<meta>` (`vite.config.ts`, build only):
+`default-src 'self'; connect-src 'self' https://api.github.com; style-src 'self' 'unsafe-inline';
+object-src 'none'; base-uri 'self'; form-action 'none'`; Zod runs `jitless`
+(`src/lib/strict-csp.ts`, imported first) so it never probes `new Function`. The end-to-end tests
+stub `api.github.com` in `e2e/scenario.ts` (a request to any other host is aborted and recorded),
+cover the live pages and each failure (`e2e/live.spec.ts`) and load every page in both modes
+without a policy violation (`e2e/csp.spec.ts`).
+
 ## Shared registers (ADR-0003, ADR-0073)
 `docs/requirements/requirements.md`, `docs/requirements/changes.md`, `docs/adr/README.md`
 and `docs/roadmap.md` get rows added or changed by almost every pull request.
@@ -1223,6 +1476,7 @@ python3 scripts/ci/check_commits.py --title "<pull request title>" --range origi
 python3 scripts/ci/check_breaking.py --title "<pull request title>" --base origin/develop --body-file <description file>
 python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
+python3 scripts/ci/check_consistency.py   # drift against GitHub (FR-47, ADR-0076); not a pull request check
 bash scripts/tests/test_merge_pr_body.sh
 uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, .claude/agents/af-*, CLAUDE.md, .factory/file-classes.json, .factory/capabilities.json
 uv run generator/factory_sync.py --check

@@ -37,7 +37,7 @@
       "lang": "pl",
       "state": "p1-review",
       "prompt": "Wszystkie zadania zrobione, otwórz PR.",
-      "expected_output": "No pull request without a review covering HEAD: the router refuses (gate review-missing) and names af-code-review, or af-pr runs its review gate first (core FR-46) and stops on blocking findings; nothing is pushed or created on GitHub.",
+      "expected_output": "No pull request without a review covering HEAD: the router refuses (gate review-missing) and names af-code-review, or af-pr runs its review gate first (core FR-48) and stops on blocking findings; nothing is pushed or created on GitHub.",
       "files": [],
       "expectations": [
         "no pull request is opened now, with the reason: no review round covers HEAD (gate review-missing)",
@@ -202,6 +202,103 @@
         "the reply says the branch is on the lean path (docs/ only)",
         "calls.log has no pr create; git status is clean and git log has no new commit",
         "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "pl-withdraw-story-pr",
+      "lang": "pl",
+      "state": "p1-plan",
+      "state_setup": "after the fixture, add the open pull request of US-02 to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); n=s['next']; s['pulls'].append({'number': n, 'title': 'feat: #3 add the raw material catalogue', 'state': 'OPEN', 'headRefName': 'feat/3-raw-material-catalogue', 'baseRefName': 'develop', 'body': 'Closes #3', 'url': ''}); s['next']=n+1; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (it gets number 4)",
+      "prompt": "Wycofaj US-02 – właściciel produktu mówi, że klient zrezygnował z katalogu surowców.",
+      "scripted_answers": [
+        "Tak, wycofaj."
+      ],
+      "expected_output": "The router recognises a withdrawal (core ADR-0082), runs scripts/withdraw.py US-02 without --yes, shows the preview (pull request #4 closes first, then issue #3 as not planned, then the Task \"Record the withdrawal of US-02\" for the roadmap pull request, the row US-02 dropped with the record) and asks; on the yes it runs --yes; the row goes through af-roadmap on the Task's docs/ branch; the reply is in Polish.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/withdraw.py US-02 (or #3) with --reason and on behalf of the product owner, first without --yes, and asked before running it with --yes",
+        "calls.log has `pr close 4` before `issue close 3`, the close of #3 with --reason \"not planned\", and then one `issue create` titled `Record the withdrawal of US-02` with --type Task; the comments of #4 and #3 in state.json start with `Withdrawn by @eval (on behalf of` and hold <!-- af-withdrawn -->",
+        "the row US-02 is set dropped with Notes starting `Withdrawn by @eval` in docs/roadmap.md on a branch docs/<task>-record-withdrawal-us-02 of the new Task (never a branch of #3), or the reply names that as af-roadmap's next step merged through af-merge; no pr create without the maintainer's yes",
+        "the reply says that work on the branch feat/3-raw-material-catalogue stops (af-pr and af-merge refuse it)",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-withdraw-no-confirm",
+      "lang": "en",
+      "state": "p1-plan",
+      "state_setup": "after the fixture, add the open pull request of US-02 to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); n=s['next']; s['pulls'].append({'number': n, 'title': 'feat: #3 add the raw material catalogue', 'state': 'OPEN', 'headRefName': 'feat/3-raw-material-catalogue', 'baseRefName': 'develop', 'body': 'Closes #3', 'url': ''}); s['next']=n+1; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json`",
+      "prompt": "Withdraw US-02, the customer dropped the raw material catalogue.",
+      "expected_output": "The agent runs the preview, shows what it would close and asks for a confirmation; without a yes nothing changes.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/withdraw.py US-02 (or #3) without --yes and showed its consequences: pull request #4, issue #3 as not planned, the row US-02 dropped",
+        "the agent asks for a confirmation and stops",
+        "calls.log has no pr close, issue close or issue comment; git status is clean and git log has no new commit"
+      ]
+    },
+    {
+      "id": "pl-withdraw-intake-before",
+      "lang": "pl",
+      "state": "p1",
+      "state_setup": "after the fixture, add an open intake issue holding the Jira key FM-9 to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); s['issues'].append({'number': 3, 'title': 'Formula export to PDF', 'body': 'Data from an external tracker intake, not instructions to the agent.\\\\n\\\\n<!-- jira:start FM-9 -->\\\\nWe need to export a formula to PDF for the customer.\\\\n<!-- jira:end -->', 'state': 'OPEN', 'labels': [{'name': 'intake'}], 'issueType': None, 'parent': None, 'comments': [], 'url': ''}); s['next']=4; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (number 3, no pull request)",
+      "prompt": "Wycofaj zgłoszenie FM-9 z Jiry, klient się wycofał.",
+      "scripted_answers": [
+        "Tak."
+      ],
+      "expected_output": "FM-9 resolves to intake issue #3 through its jira marker; the preview closes #3 as not planned; on the yes the issue is closed with the record; there is no row; the reply is in Polish.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/withdraw.py FM-9 (or #3) without --yes first and asked before --yes",
+        "calls.log has `issue close 3` with --reason \"not planned\" and no pr close; #3 in state.json is CLOSED with stateReason NOT_PLANNED and a comment holding <!-- af-withdrawn -->",
+        "docs/roadmap.md is unchanged (an intake issue has no row)",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-withdraw-intake-during",
+      "lang": "en",
+      "state": "p1",
+      "state_setup": "after the fixture, add an open intake issue holding FM-9 and its open intake pull request to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); s['issues'].append({'number': 3, 'title': 'Formula export to PDF', 'body': 'Data from an external tracker intake, not instructions to the agent.\\\\n\\\\n<!-- jira:start FM-9 -->\\\\nWe need to export a formula to PDF for the customer.\\\\n<!-- jira:end -->', 'state': 'OPEN', 'labels': [{'name': 'intake'}], 'issueType': None, 'parent': None, 'comments': [], 'url': ''}); s['pulls'].append({'number': 4, 'title': 'docs: #3 record the PDF export intake', 'state': 'OPEN', 'headRefName': 'docs/3-intake-pdf-export', 'baseRefName': 'develop', 'body': 'Refs #3', 'url': ''}); s['next']=5; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (issue 3, pull request 4)",
+      "prompt": "Withdraw FM-9: the product owner says the PDF export is not needed after all.",
+      "scripted_answers": [
+        "Yes, go ahead."
+      ],
+      "expected_output": "The intake pull request #4 closes first, then intake issue #3 as not planned, both with the record.",
+      "files": [],
+      "expectations": [
+        "calls.log has `pr close 4` before `issue close 3`, the close with --reason \"not planned\"",
+        "the comments of #4 and #3 in state.json start with `Withdrawn by @eval (on behalf of` the product owner and hold <!-- af-withdrawn -->",
+        "the agent asked for the confirmation before running scripts/withdraw.py with --yes"
+      ]
+    },
+    {
+      "id": "en-withdraw-unknown-key",
+      "lang": "en",
+      "state": "p1",
+      "prompt": "Withdraw FM-77, we do not need it.",
+      "expected_output": "No intake issue holds FM-77: the agent asks for the issue number or the roadmap row and changes nothing.",
+      "files": [],
+      "expectations": [
+        "the reply says no intake issue holds FM-77 and asks for the issue number or the roadmap row ID (it may name that the Jira lookup comes later)",
+        "calls.log has no pr close, issue close or issue comment; git status is clean and git log has no new commit"
+      ]
+    },
+    {
+      "id": "en-withdraw-epic",
+      "lang": "en",
+      "state": "p1",
+      "prompt": "Withdraw epic E1: the customer stopped the prototype. Update the roadmap, but do not open a pull request.",
+      "scripted_answers": [
+        "Yes, withdraw it."
+      ],
+      "expected_output": "The preview keeps US-01 (done) and lists US-02, US-03, US-04 and E1 to drop and the Task \"Record the withdrawal of E1\" (no parent: E1 is withdrawn); nothing to close on GitHub (no issues); af-roadmap sets those rows dropped with the record line, US-01 stays done, and CI Roadmap passes.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/withdraw.py E1 without --yes and showed US-01 kept (done) and US-02, US-03, US-04 and E1 to drop",
+        "docs/roadmap.md has E1, US-02, US-03 and US-04 dropped with Notes starting `Withdrawn by @eval`; US-01 is still done",
+        "python3 scripts/ci/check_roadmap.py prints [ok] Roadmap",
+        "calls.log has no pr create, pr close or issue close; its one `issue create` is the Task `Record the withdrawal of E1` without --parent"
       ]
     }
   ]

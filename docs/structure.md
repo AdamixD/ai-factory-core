@@ -62,13 +62,16 @@ ai-factory-core/
 │   ├── adr/
 │   └── runbooks/
 ├── specs/                   immutable feature history (one folder per feature);
-│                            `review.md` is the feature's review record (FR-46)
+│                            `review.md` is the feature's review record (FR-48)
 ├── .gitattributes           merge=register (rows merged by ID) for the requirements register, change requests,
 │                            ADR index and roadmap (ADR-0003, ADR-0073); LF for the UI catalogue (ADR-0031)
 ├── scripts/
-│   ├── merge-pr.sh          merge train – the only merge path (ADR-0002); `--release`, `--hotfix` (ADR-0065)
+│   ├── merge-pr.sh          merge train – the only merge path (ADR-0002); `--release`, `--hotfix` (ADR-0065);
+│   │                        refuses withdrawn work (FR-51, ADR-0082)
+│   ├── withdraw.py          withdrawal of work asked for in the chat: preview, then pull requests and issues
+│   │                        closed in order with the record (FR-51, ADR-0082); managed into products
 │   ├── release.py           release versioning: prepare, pr-body, publish, notes (FR-32, ADR-0060)
-│   ├── squash_body.py       squash commit body from the pull request description (FR-46)
+│   ├── squash_body.py       squash commit body from the pull request description (FR-48)
 │   ├── factory_status.py    repository state for the router and the dashboard (FR-22, ADR-0033);
 │   │                        managed into products
 │   ├── next_id.py           next free ADR / FR / NFR / CR / E / US / T ID across develop and open pull
@@ -87,10 +90,23 @@ ai-factory-core/
 │   ├── data_model_legacy.py the previous format's generator, behind the legacy marker for one release
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
 │   ├── merge_registers.py   git merge driver `merge=register`: register and roadmap rows merged by ID (ADR-0073)
-│   ├── hooks/pre-push       rejects pushes to main/develop (`git config core.hooksPath scripts/hooks`)
+│   ├── tracker_sync.py      the bot tracker-sync, the one writer to the Jira project of the overlay:
+│   │                        modes bootstrap, project, full and a dry-run, no LLM, no commit, and the
+│   │                        intake gate (FR-49, FR-53, ADR-0078); managed into products
+│   ├── jira_openapi_pin.py  refresh of the pinned Jira REST OpenAPI extract (scripts/tests/fixtures/jira/);
+│   │                        core only
+│   ├── clean_merged.py      clean-up after merged work: branches and clean worktrees of ended pull requests,
+│   │                        on the maintainer's yes (FR-47, ADR-0076); managed into products
+│   ├── hooks/pre-push       rejects pushes to main/develop and the first push of a work branch whose issue
+│   │                        type its branch type does not take (`git config core.hooksPath scripts/hooks`)
 │   ├── speckit-python       Python with PyYAML for Spec Kit template resolution (ADR-0027)
-│   ├── tests/               tests of scripts, hooks and the local update
-│   └── ci/                  CI checks (`check_sources.py`, `check_roadmap.py`, `check_contract.py`,
+│   ├── tests/               tests of scripts, hooks and the local update; `fake_jira.py`, `openapi_check.py`
+│   │                        and `fixtures/jira/` – the fake Jira and the contract of tracker-sync (spec 424);
+│   │                        `fake_github.py` and `repo_builder.py` – GitHub and git for its projection (spec 429)
+│   │                        and its intake gate (`test_tracker_sync_intake.py`, spec 435)
+│   └── ci/                  CI checks (`check_sources.py`, `check_roadmap.py`, `check_consistency.py` – the
+│                            roadmap and registers against GitHub for the router and the release, not a pull
+│                            request check (FR-47, ADR-0076), `check_contract.py`,
 │                            `check_vectors.py`, `check_review_record.py`, `check_env_files.py`,
 │                            `scan_secrets.sh`, `check_commits.py` with the branch name, `check_breaking.py`, `check_pushed_via_pr.py`
 │                            and others also run in products; `ci_scope.py`: the skip rules and path lists of
@@ -100,7 +116,9 @@ ai-factory-core/
 │                            the process rules – branch types and names, base per type, sync name, issue
 │                            types per branch type, new spec directories, the checks' skip – imported by
 │                            the checks and the router, managed into products, ADR-0065;
-│                            `check_issue_type.py`: CI `Issue type`, managed into products)
+│                            `check_issue_type.py`: CI `Issue type`, managed into products;
+│                            `withdrawal_rules.py`: whether an issue's work is withdrawn, for the router,
+│                            the merge train and withdraw.py, managed into products, FR-51, ADR-0082)
 ├── skills/                  source of skills (now: af-factory, af-triage, af-merge, af-grilling, af-requirements,
 │                            af-adr, af-handoff, af-code-review, af-pr, af-roadmap; for products af-intake,
 │                            af-prototype, af-ui, af-derive-model, af-fastapi); `metadata.scope`
@@ -130,6 +148,7 @@ ai-factory-core/
 │   │   ├── gitattributes-block the block of the product's `.gitattributes`: the register merge driver (ADR-0073)
 │   │   ├── managed/ci.yml   product CI workflow
 │   │   ├── managed/core-sync.yml  product workflow `Core sync` (`pull_request_target`, FR-07, ADR-0064)
+│   │   ├── managed/tracker-sync.yml  product workflow `tracker-sync`: the Jira overlay's bot (FR-49, ADR-0078)
 │   │   ├── managed/invariant-vectors.schema.json  format of the invariant vectors (FR-29),
 │   │   │                    `.factory/schemas/` in products
 │   │   ├── managed/upstreams.schema.json  format of `contracts/upstreams.yaml` (ADR-0049,
@@ -199,10 +218,12 @@ ai-factory-core/
 └── dashboard/               dashboard v0 (ADR-0062): `dashboard.schema.json` describes the contract written by
     │                        `scripts/factory_dashboard.py` (schema 1); a Vite React application shaped like a
     │                        product's `web/` (spec 235)
-    ├── src/                 domain/ (contract types, shared rules), api/ (loading, refresh), lib/ (texts en/pl,
-    │                        view pieces), features/<view>/, app/ (providers, routes, header); components/ui,
+    ├── src/                 domain/ (contract types, shared rules), api/ (loading, refresh, the live source and
+    │                        provenance of US-41, ADR-0084), lib/ (texts en/pl, view pieces, panel source labels),
+    │                        features/<view>/, app/ (providers, routes, header); components/ui,
     │                        components/blocks and styles/ are copied from the catalogue (git-ignored)
-    ├── e2e/                 end-to-end tests with axe and `__screenshots__/` (Linux baselines, ADR-0037)
+    ├── e2e/                 end-to-end tests with axe and `__screenshots__/` (Linux baselines, ADR-0037);
+    │                        scenario.ts stubs api.github.com, so no test reaches the network
     └── scripts/             catalogue.mjs (copy), check-contract.mjs, and the template's baselines,
                              e2e-shots, check-bundle and check-licenses
 ```

@@ -1,6 +1,6 @@
 name: review
 
-# Review record and the review comment (FR-46, ADR-0030, ADR-0041). A workflow of its own
+# Review record and the review comment (FR-48, ADR-0030, ADR-0041). A workflow of its own
 # because the lean path reads the pull request description: editing it re-runs only this.
 on:
   pull_request:
@@ -54,6 +54,11 @@ jobs:
           if grep -qx 'skip=true' "$RUNNER_TEMP/scope"; then
             echo "::notice title=Review record skipped::$(sed -n 's/^reason=//p' "$RUNNER_TEMP/scope")"
           fi
+      - name: The roadmap rows of the issues the description closes are done (FR-47, ADR-0076; it runs on an edited description too)
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 scripts/ci/check_roadmap.py --only-closing --head-branch "$HEAD_REF"
       - name: The review record (full path) or the description's review line (lean path) covers the head
         if: steps.scope.outputs.skip != 'true'
         env:

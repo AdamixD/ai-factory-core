@@ -5,7 +5,7 @@ import { PageContainer, PageHeader } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
 import { type Dashboard, githubUrl, statusTone } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
-import { ExternalLink, GitHubNotice, Inline, WithDashboard } from "@/lib/view";
+import { ExternalLink, GitHubNotice, Inline, PanelSource, WithDashboard } from "@/lib/view";
 import { changesSearch, decisionsSearch, findingsSearch, requirementsSearch } from "./search";
 
 // Registers (ADR-0062): FR and NFR, ADR and CR with their statuses, and the open deferred review
@@ -114,7 +114,14 @@ function RegisterPage({ title, description, children }: { title: string; descrip
   return (
     <PageContainer>
       <PageHeader title={title} description={description} />
-      <WithDashboard shape="table">{children}</WithDashboard>
+      <WithDashboard shape="table">
+        {(dashboard) => (
+          <div className="flex flex-col gap-3">
+            <PanelSource parts={["document"]} />
+            {children(dashboard)}
+          </div>
+        )}
+      </WithDashboard>
     </PageContainer>
   );
 }

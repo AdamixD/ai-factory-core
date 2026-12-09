@@ -33,11 +33,34 @@ function moduleList(): Plugin {
   };
 }
 
+// The Content-Security-Policy of the built page (US-41, ADR-0084). GitHub Pages sets no headers,
+// so the policy is a <meta> element, first in <head>; the dev server goes without it (its client
+// injects scripts and a websocket). The page reads dashboard.json beside it and, on a snapshot of a
+// public repository, the GitHub REST API; nothing else.
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "connect-src 'self' https://api.github.com",
+  "style-src 'self' 'unsafe-inline'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+].join("; ");
+
+function contentSecurityPolicy(): Plugin {
+  return {
+    name: "content-security-policy",
+    apply: "build",
+    transformIndexHtml: () => [
+      { tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: CONTENT_SECURITY_POLICY }, injectTo: "head-prepend" },
+    ],
+  };
+}
+
 export default defineConfig({
   // Relative asset paths: the same bundle runs under a GitHub Pages sub-path and from
   // `factory dashboard` (ADR-0062).
   base: "./",
-  plugins: [react(), tailwindcss(), moduleList()],
+  plugins: [contentSecurityPolicy(), react(), tailwindcss(), moduleList()],
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname, "src") },
   },

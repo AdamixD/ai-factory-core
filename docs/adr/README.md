@@ -35,6 +35,11 @@ migrated later (F1.7); a migrated ADR names its `vault:ADR-NNNN` in "More Inform
 | vault:ADR-0025 | ADR-0049 |
 | vault:ADR-0026 | ADR-0047 |
 | vault:ADR-0027 | ADR-0055 |
+| vault:ADR-0032 | ADR-0078 |
+| vault:ADR-0033 | ADR-0079 |
+| vault:ADR-0034 | ADR-0080 |
+| vault:ADR-0035 | ADR-0081 |
+| vault:ADR-0036 | ADR-0082 |
 
 Product-scoped vault:ADR-0015 and vault:ADR-0020 stay summarised in ADR-0001 and
 move to product repositories.
@@ -73,7 +78,7 @@ move to product repositories.
 | [ADR-0027](ADR-0027-base-preset-product-constitution-and-bundles-installed-from-core.md) | Base preset, product constitution and bundles installed from core | accepted | – |
 | [ADR-0029](ADR-0029-tool-neutral-agent-sources-and-the-claude-agents-target.md) | Tool-neutral agent sources and the Claude agents target | accepted | ADR-0030 |
 | [ADR-0033](ADR-0033-router-as-a-thin-dispatcher-with-state-from-factory-status.md) | Router as a thin dispatcher with state from `factory status` | accepted | – |
-| [ADR-0034](ADR-0034-bug-triage-and-the-defect-path.md) | Bug triage and the defect path | accepted | ADR-0040 |
+| [ADR-0034](ADR-0034-bug-triage-and-the-defect-path.md) | Bug triage and the defect path | accepted | ADR-0040, ADR-0079 |
 | [ADR-0030](ADR-0030-review-axes-with-a-generic-reviewer-and-a-review-record.md) | Review axes with a generic reviewer and a review record | accepted | ADR-0041, ADR-0058 |
 | [ADR-0031](ADR-0031-design-system-catalogue-owned-by-core.md) | Design system – a UI catalogue owned by core, distributed through one channel with a lock | accepted | ADR-0042, ADR-0064 |
 | [ADR-0032](ADR-0032-visual-foundation-base-ui-rhea-geist-dark-mode-and-motion.md) | Visual foundation – Base UI, shadcn style rhea at 13 px, Geist, dark mode and motion tokens | accepted | – |
@@ -83,10 +88,10 @@ move to product repositories.
 | [ADR-0038](ADR-0038-data-model-levels-formats-and-generated-ddl.md) | Data model levels – a conceptual domain model, a logical data model and generated DDL | accepted | ADR-0039 |
 | [ADR-0039](ADR-0039-data-model-changes-at-any-stage-including-after-production.md) | Data model changes at any stage – announced changes, the logical model as the source of truth and expand/contract after production | accepted | – |
 | [ADR-0040](ADR-0040-work-item-types-epic-user-story-bug-and-task.md) | Work item types – epic, user story, bug and task as native GitHub issue types, the current epic as the parent | accepted | ADR-0043 |
-| [ADR-0041](ADR-0041-review-rounds-on-the-delta-with-a-stop-rule-a-strict-gate-and-a-review-comment.md) | Review rounds on the delta with a stop rule, a strict gate and a review comment | accepted | ADR-0056, ADR-0058, ADR-0071, ADR-0072 |
+| [ADR-0041](ADR-0041-review-rounds-on-the-delta-with-a-stop-rule-a-strict-gate-and-a-review-comment.md) | Review rounds on the delta with a stop rule, a strict gate and a review comment | accepted | ADR-0056, ADR-0058, ADR-0071, ADR-0072, ADR-0076 |
 | [ADR-0042](ADR-0042-no-sync-exemption-before-product-sync-and-a-bootstrap-push.md) | No `sync/` exemption before product sync, and one bootstrap push | accepted | ADR-0064 |
 | [ADR-0043](ADR-0043-issue-types-set-up-per-owner-feature-renamed-to-user-story-and-epic-added.md) | Issue types set up per owner – GitHub's Feature renamed to User Story, Epic added, one fallback | accepted | ADR-0072 |
-| [ADR-0044](ADR-0044-core-roadmap-in-the-repository-with-a-one-way-sync-to-the-design-vault.md) | Core roadmap in the repository, synced one way to the design vault, implemented after the pilot passes P2 | accepted | – |
+| [ADR-0044](ADR-0044-core-roadmap-in-the-repository-with-a-one-way-sync-to-the-design-vault.md) | Core roadmap in the repository, synced one way to the design vault, implemented after the pilot passes P2 | accepted | ADR-0076 |
 | [ADR-0045](ADR-0045-authentication-and-authorisation-on-oidc-independent-of-the-identity-provider.md) | Authentication and authorisation on OIDC, independent of the identity provider | accepted | – |
 | [ADR-0046](ADR-0046-public-core-and-pilot-repositories-with-fictitious-data.md) | Public core and pilot repositories, with fictitious data only in the pilots | accepted | ADR-0057 |
 | [ADR-0047](ADR-0047-product-profile-derived-from-stack-packages-stacks-as-building-blocks.md) | Product profile derived from stack packages – stacks as building blocks | accepted | ADR-0075 |
@@ -98,13 +103,13 @@ move to product repositories.
 | [ADR-0053](ADR-0053-visual-baselines-before-the-review-round-rendered-in-ci-for-the-reviewed-head.md) | Visual baselines before the review round, rendered in CI for the reviewed head | accepted | – |
 | [ADR-0054](ADR-0054-deferred-review-findings-shown-by-the-router-and-due-at-the-stage-gate.md) | Deferred review findings shown by the router and due at the stage gate | accepted | – |
 | [ADR-0055](ADR-0055-postgresql-as-the-default-product-database.md) | PostgreSQL as the default product database | accepted | – |
-| [ADR-0056](ADR-0056-user-visible-defects-at-least-p1-and-narrow-review-rounds-after-the-third.md) | User-visible defects at least P1, and narrow review rounds after the third | accepted | ADR-0071 |
+| [ADR-0056](ADR-0056-user-visible-defects-at-least-p1-and-narrow-review-rounds-after-the-third.md) | User-visible defects at least P1, and narrow review rounds after the third | accepted | ADR-0071, ADR-0076 |
 | [ADR-0057](ADR-0057-secret-leaks-push-protection-before-the-ci-check.md) | Secret leaks – push protection on public repositories ahead of a CI check that cites GR-SEC-001 and GR-SEC-002 | accepted | – |
 | [ADR-0058](ADR-0058-guardrail-compliance-cited-in-review-checked-by-id-scoped-per-rule-and-indexed-in-products.md) | Guardrail compliance – cited in review, checked by ID, scoped per rule and indexed in products | accepted | – |
 | [ADR-0059](ADR-0059-deferred-findings-gate-at-core-stage-moves.md) | Deferred-findings gate at core's stage moves | accepted | – |
-| [ADR-0060](ADR-0060-release-versioning-with-git-cliff-a-release-prep-pull-request-and-notes-in-the-tag-and-the-github-release.md) | Release versioning with git-cliff, a release-prep pull request, and the notes in the tag and the GitHub Release | accepted | ADR-0074 |
+| [ADR-0060](ADR-0060-release-versioning-with-git-cliff-a-release-prep-pull-request-and-notes-in-the-tag-and-the-github-release.md) | Release versioning with git-cliff, a release-prep pull request, and the notes in the tag and the GitHub Release | accepted | ADR-0074, ADR-0076 |
 | [ADR-0061](ADR-0061-ci-on-github-hosted-runners-while-repositories-are-public-a-self-hosted-runner-for-private-ones-and-ci-that-skips-only-what-a-change-cannot-affect.md) | CI on GitHub-hosted runners while repositories are public, a self-hosted runner for private ones, and CI that skips only what a change cannot affect | accepted | – |
-| [ADR-0062](ADR-0062-dashboard-v0-a-core-tool-on-a-dashboard-json-contract-with-a-live-local-mode-a-ci-snapshot-and-a-typed-knowledge-graph.md) | Dashboard v0: a core tool on a `dashboard.json` contract, with a live local mode, a CI snapshot and a typed knowledge graph | accepted | – |
+| [ADR-0062](ADR-0062-dashboard-v0-a-core-tool-on-a-dashboard-json-contract-with-a-live-local-mode-a-ci-snapshot-and-a-typed-knowledge-graph.md) | Dashboard v0: a core tool on a `dashboard.json` contract, with a live local mode, a CI snapshot and a typed knowledge graph | accepted | ADR-0084 |
 | [ADR-0063](ADR-0063-an-operation-served-from-an-upstream-documents-502-and-504-problems-in-the-api-canon.md) | An operation served from an upstream documents 502 and 504 problems in the API canon | accepted | – |
 | [ADR-0064](ADR-0064-a-sync-pull-request-limited-to-the-files-of-the-sync-skips-the-full-path-the-review-record-and-the-catalogue-check.md) | A sync pull request limited to the files of the sync skips the full path, the review record and the catalogue check | accepted | ADR-0073, ADR-0074, ADR-0077 |
 | [ADR-0065](ADR-0065-a-hotfix-reaches-main-through-the-merge-train-after-its-pull-request-into-develop-and-a-pull-request-into-main-gets-no-gate-line.md) | A hotfix reaches main through the merge train after its pull request into develop, and a pull request into main gets no gate line | accepted | – |
@@ -119,3 +124,11 @@ move to product repositories.
 | [ADR-0074](ADR-0074-one-definition-of-a-breaking-change-for-core-and-products-marked-with-a-bang-and-checked-from-the-diff.md) | One definition of a breaking change for core and products, marked with `!` and checked from the diff | accepted | – |
 | [ADR-0075](ADR-0075-a-deploy-ready-backend-image-production-server-separate-migration-step-and-readiness.md) | A deploy-ready backend: one managed image, a production server, a separate migration step and readiness | accepted | – |
 | [ADR-0077](ADR-0077-a-red-develop-takes-the-sync-pull-request-that-fixes-it.md) | A red develop takes the sync pull request that fixes it | accepted | – |
+| [ADR-0076](ADR-0076-the-plan-and-the-records-stay-in-step-with-merged-work-through-pull-request-checks-a-consistency-check-and-the-release-gate.md) | The plan and the records stay in step with merged work through pull request checks, a consistency check and the release gate | accepted | – |
+| [ADR-0078](ADR-0078-jira-is-an-overlay-that-mirrors-develop-and-main-written-by-one-deterministic-bot-with-a-platform-account.md) | Jira is an overlay that mirrors develop and main, written by one deterministic bot with a platform account | accepted | – |
+| [ADR-0079](ADR-0079-a-jira-intake-is-an-unregistered-ticket-with-the-repository-label-and-every-ticket-the-bot-creates-is-registered-with-its-ref.md) | A Jira intake is an unregistered ticket with the repository label, and every ticket the bot creates is registered with its Ref | accepted | ADR-0083 |
+| [ADR-0080](ADR-0080-a-jira-intake-becomes-an-issue-with-the-ticket-text-1-to-1-and-the-session-fetches-attachments-and-comments-into-a-cache.md) | A Jira intake becomes an issue with the ticket text 1:1, and the session fetches attachments and comments into a cache | accepted | ADR-0083 |
+| [ADR-0081](ADR-0081-jira-states-follow-the-repository-done-comes-only-from-the-repository-and-the-bot-corrects-manual-moves-with-a-fuse.md) | Jira states follow the repository: Done comes only from the repository, and the bot corrects manual moves with a fuse | accepted | – |
+| [ADR-0082](ADR-0082-work-is-withdrawn-in-the-chat-with-the-agent-and-merged-code-wins-over-a-withdrawal.md) | Work is withdrawn in the chat with the agent, and merged code wins over a withdrawal | accepted | – |
+| [ADR-0084](ADR-0084-the-published-dashboard-reads-open-pull-requests-live-in-the-browser-from-the-anonymous-github-api-behind-a-replaceable-source.md) | The published dashboard reads open pull requests live in the browser from the anonymous GitHub API, behind a replaceable source | accepted | – |
+| [ADR-0083](ADR-0083-the-platforms-technical-labels-are-intake-wrong-product-and-outside-repo-without-a-prefix-and-the-same-in-jira-and-github.md) | The platform's technical labels are `intake`, `wrong-product` and `outside-repo`, without a prefix and the same in Jira and GitHub | accepted | – |

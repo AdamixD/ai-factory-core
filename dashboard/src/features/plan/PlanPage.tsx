@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { BOARD, boardItems, currentEpic, type Dashboard, githubUrl, type Horizon, HORIZONS, type Item } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
-import { ExternalLink, Inline, Status, WithDashboard } from "@/lib/view";
+import { ExternalLink, Inline, PanelSource, Status, WithDashboard } from "@/lib/view";
 import { planSearch } from "./search";
 
 // Plan (ADR-0062): the roadmap as a board – planned, ready, in progress, done – with links to
@@ -38,7 +38,14 @@ export function PlanPage() {
           </ToggleGroup>
         }
       />
-      <WithDashboard shape="board">{(dashboard) => <Board dashboard={dashboard} horizon={horizon} />}</WithDashboard>
+      <WithDashboard shape="board">
+        {(dashboard) => (
+          <div className="flex flex-col gap-3">
+            <PanelSource parts={["document"]} />
+            <Board dashboard={dashboard} horizon={horizon} />
+          </div>
+        )}
+      </WithDashboard>
     </PageContainer>
   );
 }

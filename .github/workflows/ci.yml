@@ -80,8 +80,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: docs/roadmap.md follows the af-roadmap format with core's stages and covers every requirement (FR-31, ADR-0044)
-        run: python3 scripts/ci/check_roadmap.py
+      - name: docs/roadmap.md follows the af-roadmap format with core's stages and covers every requirement; a pull request that closes its item's issue carries the done row, and a requirement whose items ended is implemented (FR-31, ADR-0044)
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 scripts/ci/check_roadmap.py ${HEAD_REF:+--head-branch "$HEAD_REF"}
 
   secrets:
     name: Secrets
@@ -171,15 +174,14 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Title and commits follow Conventional Commits with the issue number (GR-GIT-001, NFR-07)
+      # The title's type fits its branch, its only scope is chore(release) (GR-GIT-001); the branch
+      # is <type>/<issue>-<slug> (GR-GIT-003).
+      - name: Title, commits and branch follow Conventional Commits with the issue number (GR-GIT-001, GR-GIT-003, NFR-13)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD"
-      - name: The branch is named <type>/<issue>-<slug> (GR-GIT-003)
-        env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: python3 scripts/ci/check_commits.py --head-branch "$HEAD_REF"
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD" --head-branch "$HEAD_REF"
       # Into develop only: a pull request into main carries changes checked on their way into develop.
       - name: A breaking change carries ! in the title (GR-GIT-009, NFR-12, ADR-0074)
         if: github.event.pull_request.base.ref != 'main'
@@ -399,6 +401,9 @@ jobs:
           python3 scripts/ci/check_doc_ids.py --base develop   # the managed copy beside process_rules.py (#388)
           python3 scripts/ci/check_sources.py
           python3 scripts/ci/check_roadmap.py
+          PR_BODY="Closes #2" python3 scripts/ci/check_roadmap.py --head-branch docs/2-first-requirement   # rule 12 without a roadmap (core ADR-0076)
+          test -f scripts/ci/check_consistency.py && test -f scripts/clean_merged.py   # the consistency guard, managed (FR-47, ADR-0076)
+          python3 scripts/clean_merged.py --help > /dev/null
           # secrets (GR-SEC-001/002, ADR-0057): the job, and .env ignored from the first commit
           grep -q 'name: Secrets' .github/workflows/ci.yml && grep -q 'GITLEAKS_SHA256' .github/workflows/ci.yml
           test -x scripts/ci/scan_secrets.sh && grep -q "core ADR-0067" .gitleaks.toml   # the managed allowlist (#296)
@@ -408,7 +413,11 @@ jobs:
           test -f .factory/schemas/invariant-vectors.schema.json && test -f tests/vectors/README.md
           grep -q 'scripts/ci/check_vectors.py' .github/workflows/ci.yml
           python3 scripts/ci/check_vectors.py | grep -qF '[ok] Vectors (no vectors)'
-          python3 scripts/ci/check_commits.py --title "docs: #2 add the first requirement" --range develop..HEAD
+          python3 scripts/ci/check_commits.py --title "docs: #2 add the first requirement" --range develop..HEAD --head-branch docs/2-first-requirement
+          # the title fits its branch and has no scope but chore(release) (GR-GIT-001, NFR-13, spec 380)
+          if python3 scripts/ci/check_commits.py --title "feat(api): #57 add formula versions" --head-branch feat/57-formula-versions; then exit 1; fi
+          if python3 scripts/ci/check_commits.py --title "feat: #2 add the first requirement" --head-branch docs/2-first-requirement; then exit 1; fi
+          grep -qF 'head-branch "$HEAD_REF"' .github/workflows/ci.yml && grep -q 'title_problems' scripts/ci/check_commits.py
           python3 scripts/ci/check_spec_artifacts.py --base develop --head-branch docs/2-first-requirement
           test -f .github/workflows/review.yml && grep -q 'name: Review summary' .github/workflows/review.yml
           grep -q 'review --action "$ACTION"' .github/workflows/review.yml && test -f scripts/ci/ci_scope.py   # ADR-0061 rule 6
@@ -435,7 +444,7 @@ jobs:
           # a P0 docs/ branch names its P0 step first, then af-pr (#203 C-6): no source is archived yet
           assert state["step"] == "lean" and [n["run"] for n in state["next"]] == ["af-intake", "af-pr"], (state["step"], state["next"])
           assert set(state["decisions"]) == {"adrs", "requirements"}, state["decisions"]
-          assert state["github"] == {"available": False, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline"}
+          assert state["github"] == {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline", "reopened": None, "withdrawn": None}
           PY
           test -z "$(git status --porcelain)"
       - name: The product has its constitution, the Sources section and bundle ai-factory (ADR-0027)
@@ -461,6 +470,9 @@ jobs:
         run: |
           test -f "$PRODUCT/.factory/manifest.json" && test -f "$PRODUCT/.factory/factory.lock"
           test -f "$PRODUCT/scripts/ci/sync_exemption.py" && grep -q 'name: Core sync' "$PRODUCT/.github/workflows/core-sync.yml"
+          # the bot tracker-sync (FR-49, ADR-0078, spec 424): managed into the product; with the overlay off it calls nothing
+          test -f "$PRODUCT/scripts/tracker_sync.py" && grep -q 'name: tracker-sync' "$PRODUCT/.github/workflows/tracker-sync.yml"
+          python3 "$PRODUCT/scripts/tracker_sync.py" --mode full --root "$PRODUCT" | grep -q 'overlay is off'
           uv run generator/factory_sync.py --root . --product "$PRODUCT" --check --unreleased
       - name: factory init with the react stack installs its preset and bundle (FR-02, ADR-0027)
         if: needs.scope.outputs.init != 'skip'
@@ -806,11 +818,11 @@ jobs:
         run: bash scripts/tests/test_update_branch.sh
       - name: Work branch and spec directory from the issue (ADR-0004)
         run: bash scripts/tests/test_create_feature_branch.sh
-      - name: Commit message and branch name check (GR-GIT-001, GR-GIT-003, NFR-07)
+      - name: Commit message and branch name check (GR-GIT-001, GR-GIT-003, NFR-13)
         run: bash scripts/tests/test_check_commits.sh
       - name: Spec artefacts check (NFR-10)
         run: bash scripts/tests/test_check_spec_artifacts.sh
-      - name: Merge train squash body from the description (FR-46)
+      - name: Merge train squash body from the description (FR-48)
         run: bash scripts/tests/test_merge_pr_body.sh
       - name: Merge train counts the latest run of each check (ADR-0041)
         run: bash scripts/tests/test_checks_state.sh
@@ -822,5 +834,7 @@ jobs:
         run: bash scripts/tests/test_merge_pr_hotfix.sh
       - name: Merge train never updates develop for a release (#290, ADR-0066)
         run: bash scripts/tests/test_merge_pr_release.sh
+      - name: Merge train refuses withdrawn work (FR-51, ADR-0082)
+        run: bash scripts/tests/test_merge_pr_withdrawn.sh
       - name: Secret scan range for each event (GR-SEC-001, ADR-0057)
         run: bash scripts/tests/test_scan_secrets.sh

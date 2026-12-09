@@ -23,6 +23,11 @@ or the ADR index is expected to update cleanly.
    that `main` lacks (core ADR-0006, core ADR-0065).
 2. **Preview**: run `scripts/merge-pr.sh <pr> --dry-run`. Done when it exits 0;
    on any other exit code, report its error line to the maintainer and stop.
+   A refusal that names withdrawn work (`#<N> is withdrawn: …`, core FR-51,
+   core ADR-0082: the issue of the head branch, its intake issue or its row on `develop`)
+   is final for this pull request: report who withdrew it and why, never reopen the
+   issue or the row, and leave the pull request to be closed (`scripts/withdraw.py`
+   closes the work's pull requests); a change of mind is a new intake.
 3. **Confirm**: show the maintainer the preview (base, head, behind-by, merge
    method) and ask whether to merge. Continue only on an explicit yes given in
    this session for this pull request.
@@ -31,6 +36,10 @@ or the ADR index is expected to update cleanly.
 5. **Report**: the merge result, or the exit code and the step that stopped the
    train (1 refused, 2 checks failed, 3 update or merge failed, 4 base kept moving
    or timeout). After a merge, sync locally: `git switch <base> && git pull --ff-only`.
+   Then clean up (core ADR-0076): run `python3 scripts/clean_merged.py` and show the
+   maintainer what it would delete (branches and clean worktrees of merged or closed
+   pull requests) and keep; only on their explicit yes run it with `--yes`. Done when
+   it exits 0.
 6. **Tag and Release** (a release in core only, core FR-32, core ADR-0060): after a
    `--release` merge, ask the maintainer once whether to create the annotated tag
    and the GitHub Release `vX.Y.Z` (the version is in the title

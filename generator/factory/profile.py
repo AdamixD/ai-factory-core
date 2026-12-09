@@ -7,6 +7,10 @@ A stack declares its capabilities in `provides:` (ADR-0047): `ui` (needed by fil
 a product follows from its stacks; the profile has no `ui` (ADR-0047 rule 1). A
 `kind: core` profile may declare its own `file-classes:` (globs from the repository
 root, spec 061 FR-001).
+
+The external tracker (FR-49, ADR-0078, ADR-0079, spec 416): `external-tracker: none | jira`
+(absent = `none`) and, only with `jira`, the block `jira:` with `site`, `project` and `label`.
+They are validated here, wherever the generator loads the profile; nothing here calls Jira.
 """
 
 from __future__ import annotations
@@ -27,6 +31,22 @@ DIRECTORY = re.compile(r"[a-z][a-z0-9-]*")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 API = "api"  # a backend: directory `api`, one per product (ADR-0047 rule 5)
 
+TRACKERS = ("none", "jira")  # external-tracker values; absent = none (ADR-0078)
+JIRA_KEYS = ("site", "project", "label")
+LABEL_MAX = 255  # Jira's limit for a label
+LABEL = re.compile(r"af-[a-z0-9]+(?:-[a-z0-9]+)*")
+JIRA_SITE = re.compile(r"https://[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.atlassian\.net")  # Jira Cloud only
+JIRA_PROJECT = re.compile(r"[A-Z][A-Z0-9_]{1,9}")  # Jira Cloud's project key rule
+
+
+@dataclass(frozen=True)
+class Jira:
+    """The `jira:` block of a profile with `external-tracker: jira` (ADR-0078)."""
+
+    site: str  # https://<name>.atlassian.net
+    project: str  # project key
+    label: str  # the repository's exact Jira label (ADR-0079)
+
 
 @dataclass(frozen=True)
 class Profile:
@@ -35,6 +55,8 @@ class Profile:
     globs: dict[str, tuple[str, ...]]  # file class -> globs of all selected stacks, in profile order
     kind: str | None = None  # core | product
     provides: dict[str, tuple[str, ...]] = field(default_factory=dict)  # stack -> capabilities, profile order
+    tracker: str = "none"  # external-tracker: none | jira (ADR-0078)
+    jira: Jira | None = None  # set only for a valid jira: block with tracker jira
 
     @property
     def capabilities(self) -> tuple[str, ...]:
@@ -226,6 +248,72 @@ def stack_globs(spec: dict, path: Path, prefix: str, errors: list[str], *, ui_al
     return globs
 
 
+def label_error(label: str) -> str | None:
+    """The first rule of ADR-0079 and spec 416 FR-005 that a repository label breaks, or None. The platform's
+    technical labels (`intake`, `wrong-product`, `outside-repo`) never start with `af-`, so none can pass (ADR-0083)."""
+    if len(label) > LABEL_MAX:
+        return f"has {len(label)} characters; Jira allows at most {LABEL_MAX}"
+    if ":" in label:
+        return "must not contain a colon (colons break JQL, ADR-0079)"
+    if not label.startswith("af-"):
+        return "must start with af- (ADR-0079)"
+    if label != label.lower():
+        return "must be lower-case"
+    if not LABEL.fullmatch(label):
+        return "must be af- and lower-case kebab-case: letters and digits joined by single hyphens, as in af-invoices"
+    return None
+
+
+def external_tracker(data: dict, errors: list[str]) -> tuple[str, Jira | None]:
+    """`external-tracker` and the `jira:` block of a profile (FR-49, ADR-0078, ADR-0079, spec 416).
+
+    Every problem is one error naming its key; `Jira` is returned only for a block without errors.
+    """
+    tracker = "none"
+    if "external-tracker" in data:
+        value = data["external-tracker"]
+        if isinstance(value, str) and value in TRACKERS:
+            tracker = value
+        else:
+            errors.append(f"{PROFILE}: external-tracker must be none | jira, not {value!r} (ADR-0078)")
+    if tracker != "jira":
+        if "jira" in data:
+            errors.append(f"{PROFILE}: jira is allowed only with `external-tracker: jira` (ADR-0078)")
+        return tracker, None
+    block = data.get("jira")
+    if "jira" not in data:
+        errors.append(f"{PROFILE}: jira: is required with external-tracker: jira (site, project and label; ADR-0078)")
+        return tracker, None
+    if not isinstance(block, dict):
+        errors.append(f"{PROFILE}: jira must be a mapping of {', '.join(JIRA_KEYS)} (ADR-0078)")
+        return tracker, None
+    count = len(errors)
+    for key in block:
+        if key not in JIRA_KEYS:
+            errors.append(f"{PROFILE}: unknown key jira.{key} (known: {', '.join(JIRA_KEYS)})")
+    values: dict[str, str] = {}
+    for key in JIRA_KEYS:
+        if key not in block:
+            errors.append(f"{PROFILE}: jira.{key} is required with external-tracker: jira (ADR-0078)")
+        elif not isinstance(block[key], str):
+            errors.append(f"{PROFILE}: jira.{key} must be a string, not {block[key]!r}")
+        else:
+            values[key] = block[key]
+    if "site" in values and not JIRA_SITE.fullmatch(values["site"]):
+        errors.append(f"{PROFILE}: jira.site {values['site']!r} must be https://<name>.atlassian.net "
+                      "(a lower-case name, no path, port or trailing slash; Jira Cloud)")
+    if "project" in values and not JIRA_PROJECT.fullmatch(values["project"]):
+        errors.append(f"{PROFILE}: jira.project {values['project']!r} must be a Jira project key: an upper-case letter "
+                      "followed by 1-9 upper-case letters, digits or underscores")
+    if "label" in values:
+        problem = label_error(values["label"])
+        if problem:
+            errors.append(f"{PROFILE}: jira.label {values['label']!r} {problem}")
+    if len(errors) > count:
+        return tracker, None
+    return tracker, Jira(values["site"], values["project"], values["label"])
+
+
 def load_profile(source: Path, target: Path | None = None) -> tuple[Profile, list[str]]:
     """Profile of `target` (default: `source`); stack packages come from `source`.
 
@@ -272,11 +360,14 @@ def load_profile(source: Path, target: Path | None = None) -> tuple[Profile, lis
                 target_globs.extend(p for p in patterns if p not in target_globs)
         else:
             errors.append(f"{PROFILE}: file-classes is allowed only for kind: core (products get them from their stacks)")
+    tracker, jira = external_tracker(data, errors)
     profile = Profile(
         stacks=tuple(stacks),
         type=product_type if isinstance(product_type, str) else None,
         globs={cls: tuple(patterns) for cls, patterns in globs.items()},
         kind=kind if isinstance(kind, str) else None,
         provides=provides,
+        tracker=tracker,
+        jira=jira,
     )
     return profile, errors

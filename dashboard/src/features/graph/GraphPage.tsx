@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type Dashboard, githubUrl, type GraphNode, HORIZONS, NODE_TYPES, type NodeType } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
-import { ExternalLink, Inline, Status, WithDashboard } from "@/lib/view";
+import { ExternalLink, Inline, PanelSource, Status, WithDashboard } from "@/lib/view";
 import { GraphCanvas } from "./GraphCanvas";
 import {
   defaultNode,
@@ -38,7 +38,14 @@ export function GraphPage() {
   return (
     <PageContainer>
       <PageHeader title={t.pages.graph} description={t.graph.description} />
-      <WithDashboard shape="sections">{(dashboard) => <Graph dashboard={dashboard} search={search} setSearch={setSearch} />}</WithDashboard>
+      <WithDashboard shape="sections">
+        {(dashboard) => (
+          <div className="flex flex-col gap-3">
+            <PanelSource parts={["document"]} />
+            <Graph dashboard={dashboard} search={search} setSearch={setSearch} />
+          </div>
+        )}
+      </WithDashboard>
     </PageContainer>
   );
 }

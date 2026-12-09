@@ -1207,6 +1207,8 @@
     ],
     "github": {
       "available": true,
+      "consistency": null,
+      "consistency_reason": "gh api --paginate failed: HTTP 404: Not Found",
       "issue": {
         "number": 4,
         "parent": null,
@@ -1217,7 +1219,9 @@
       "open_issues": 2,
       "open_pull_requests": 4,
       "pull_request": null,
-      "reason": null
+      "reason": null,
+      "reopened": [],
+      "withdrawn": null
     },
     "next": [
       {
