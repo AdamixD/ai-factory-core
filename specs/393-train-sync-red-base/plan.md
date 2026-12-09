@@ -42,7 +42,7 @@ requires `Core sync` from the base and repeats the helper on the merged head.
   product change, and `develop-bare` is `develop` without the helper.
 - `scripts/tests/test_process_rules.py`: `SYNC_BRANCH_RE` matches the same names as
   `process_rules.SYNC_BRANCH`.
-- Docs: `docs/tech.md` (the sync section's merge-train bullets and the branch protection table),
+- Docs: `docs/runbooks/merge-train.md` (the exception), `docs/tech.md` (the sync section's merge-train bullets and the branch protection table),
   `docs/runbooks/product-sync.md` section 4 (the case and the one-off recovery), ADR-0077 and
   its index row, with ADR-0002 and ADR-0064 refined by it.
 - Not changed: `scripts/ci/sync_exemption.py`, `stacks/common/managed/ci.yml` and `review.yml`,

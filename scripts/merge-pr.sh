@@ -15,7 +15,8 @@
 #    GitHub's server-side update ignores merge=union (ADR-0003). --release never updates develop
 #    (#290, ADR-0066): main may be ahead only by commits that add nothing develop lacks.
 # 4. into develop: when the base has .github/workflows/core-sync.yml, refuse unless every
-#    `Core sync` check run of the head comes from its pull_request_target run (ADR-0064)
+#    `Core sync` check run of the head comes from its pull_request_target run (ADR-0064); onto a
+#    red develop (step 2) refuse without that workflow, and unless the merged head is still exempt
 # 5. confirm (unless --yes), then merge only that head (--match-head-commit):
 #    squash into develop and for --hotfix, merge commit for develop -> main (--release); a squash
 #    commit's body is the pull request description without HTML comments, followed
@@ -33,7 +34,7 @@ NO_CHECKS_GRACE_SECONDS="${MERGE_PR_NO_CHECKS_GRACE_SECONDS:-90}"
 log() { echo "merge-pr: $*"; }
 die() { local code="$1"; shift; echo "merge-pr: error: $*" >&2; exit "$code"; }
 usage() {
-  sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
   exit 64
 }
 
@@ -174,12 +175,15 @@ sync_exemption_of() { # sync_exemption_of <head sha>
   git cat-file -e "$sha^{commit}" 2>/dev/null || { echo "not ${sha:0:7} is not in this clone after the fetch"; return; }
   dir="$(mktemp -d)"
   if ! git show "$remote/$base:$SYNC_HELPER" > "$dir/sync_exemption.py" 2>/dev/null; then
-    rm -rf "$dir"; echo "not $base has no $SYNC_HELPER"; return
-  fi
-  if ! out="$(python3 -B "$dir/sync_exemption.py" --base "$remote/$base" --head "$sha" --head-branch "$head" 2>&1)"; then
-    rm -rf "$dir"; echo "not $SYNC_HELPER failed: ${out//$'\n'/ }"; return
+    out="no helper"
+  elif ! out="$(python3 -B "$dir/sync_exemption.py" --base "$remote/$base" --head "$sha" --head-branch "$head" 2>&1)"; then
+    out="failed: ${out//$'\n'/ }"
   fi
   rm -rf "$dir"
+  case "$out" in
+    "no helper") echo "not $base has no $SYNC_HELPER"; return ;;
+    failed:*) echo "not $SYNC_HELPER $out"; return ;;
+  esac
   exempt="$(sed -n 's/^exempt=//p' <<< "$out")"
   reason="$(sed -n 's/^reason=//p' <<< "$out")"
   if [ "$exempt" = true ]; then echo "exempt $reason"; else echo "not ${reason:-$SYNC_HELPER gave no decision}"; fi
