@@ -3,12 +3,15 @@
 
 `fixture.py` copies it to `<target>.bin/gh` next to `state.json` (seeded issues,
 pull requests and labels) and appends one JSON line per call to `calls.log`.
-Supported: auth status, repo view, issue list|view|create|edit, pr list, api …/contents/<path>?ref=<sha>
+Supported: auth status, repo view, issue list|view|create|edit|comment|close, pr list, api …/contents/<path>?ref=<sha>
 (a pull request's `contents` at its `headRefOid`),
 label list|create, with `--json <fields>` (no `--jq`). Issues carry `issueType`
 (`{"name": …}` or null) and `parent` (`{"number": …}` or null): `issue create`
 takes `--type` and `--parent`, `issue edit <n>` takes `--type`, `--remove-type`,
-`--parent` and `--remove-parent`. A type not in the state's `issue_types` (default
+`--parent` and `--remove-parent`. `issue comment <n>` takes `--body` or `--body-file` and
+appends to the issue's `comments`; `issue close <n>` takes `--reason` (`completed`, the
+default, or `not planned`) and `--comment`, and sets `state` CLOSED and `stateReason`
+COMPLETED or NOT_PLANNED (core #417). A type not in the state's `issue_types` (default
 Task, Bug, User Story, Epic) is refused as GitHub refuses it (core ADR-0043).
 Anything else is logged and exits 1. Standard library only.
 """
@@ -26,7 +29,7 @@ LOG = HERE / "calls.log"
 VALUE_FLAGS = {"--title", "-t", "--body", "-b", "--body-file", "-F", "--label", "-l", "--state", "-s",
                "--json", "--limit", "-L", "--search", "-S", "--repo", "-R", "--base", "-B", "--assignee",
                "-a", "--milestone", "-m", "--color", "-c", "--description", "-d", "--author", "--head", "-H",
-               "--type", "--parent"}
+               "--type", "--parent", "--reason", "-r", "--comment"}
 DEFAULT_TYPES = ["Task", "Bug", "User Story", "Epic"]
 
 
@@ -170,6 +173,32 @@ def main(argv: list[str]) -> int:
                     match[0]["title"] = flag(flags, "--title", "-t")
                 STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
                 out = match[0]["url"]
+    elif command in ("issue comment", "issue close"):
+        number = issue_number(positional[2]) if len(positional) > 2 else None
+        match = [i for i in state["issues"] if i["number"] == number]
+        reason = flag(flags, "--reason", "-r", default="completed").lower()
+        if not match:
+            code, out = 1, f"GraphQL: Could not resolve to an issue with the number of {number}."
+        elif command == "issue close" and reason not in ("completed", "not planned"):
+            code, out = 1, f"invalid argument \"{reason}\" for \"-r, --reason\" flag"
+        elif command == "issue close" and match[0]["state"] == "CLOSED":
+            out = f"! Issue #{number} ({match[0]['title']}) is already closed"
+        else:
+            issue = match[0]
+            body = flag(flags, "--comment", "-c") if command == "issue close" else flag(flags, "--body", "-b")
+            body_file = "" if command == "issue close" else flag(flags, "--body-file", "-F")
+            if body_file:
+                body = sys.stdin.read() if body_file == "-" else Path(body_file).read_text(encoding="utf-8")
+            if body:
+                issue.setdefault("comments", []).append({"body": body})
+            if command == "issue close":
+                issue["state"] = "CLOSED"
+                issue["stateReason"] = "NOT_PLANNED" if reason == "not planned" else "COMPLETED"
+            elif not body:
+                code, out = 1, "gh stub: --body or --body-file is required (non-interactive)"
+            if not code:
+                STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+                out = f"{issue['url']}#issuecomment-1" if command == "issue comment" else f"✓ Closed issue #{number}"
     elif command == "pr list":
         wanted = flag(flags, "--state", "-s", default="open").lower()
         head = flag(flags, "--head", "-H")

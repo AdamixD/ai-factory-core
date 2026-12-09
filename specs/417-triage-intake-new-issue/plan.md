@@ -7,7 +7,7 @@
 `af-triage` step 5 retypes an issue that already is the report. For an issue with the label
 `af-intake` it now proposes a new Bug (defect) or Task (requirements change) whose body starts
 with `From #<N>`, and on one yes creates it, comments on the intake issue and closes it as
-completed, never changing its type (ADR-0079, FR-50). CR-016 replaces FR-27 with FR-52, which adds
+completed, never changing its type (ADR-0079, FR-50). CR-017 replaces FR-27 with FR-52, which adds
 that exception. The eval `gh` stub learns `issue comment` and `issue close`, and two evals cover
 the intake cases.
 
@@ -33,11 +33,11 @@ files. US-40 (#418) changes `af-triage` after this merges.
 | Principle | Result |
 |---|---|
 | I. Spec Kit path | Pass – full path (`skills/`, a test) |
-| II. `docs/` living state | Pass – register (CR-016, FR-52, FR-27 deprecated), GLOSSARY, `docs/tech.md`, roadmap row US-39 `done` in this pull request |
-| III. Stable IDs | Pass – CR-016 and FR-52 from `scripts/next_id.py`, appended at the end of their tables |
+| II. `docs/` living state | Pass – register (CR-017, FR-52, FR-27 deprecated), GLOSSARY, `docs/tech.md`, roadmap row US-39 `done` in this pull request |
+| III. Stable IDs | Pass – CR-017 and FR-52 from `scripts/next_id.py`, appended at the end of their tables |
 | V. One source | Pass – edit `skills/af-triage/`, then `uv run generator/factory_sync.py` |
 | VI. Guardrails are checks | Pass – no MUST rule changes; the evals and the stub test check the behaviour |
-| VII. Decisions recorded | Pass – ADR-0079 (accepted) covers the decision; the grilling answers are the spec's Clarifications and CR-016's origin |
+| VII. Decisions recorded | Pass – ADR-0079 (accepted) covers the decision; the grilling answers are the spec's Clarifications and CR-017's origin |
 | VIII. English | Pass – artefacts in English; the eval's intake text is fixture data |
 
 ## Design
@@ -75,7 +75,7 @@ files. US-40 (#418) changes `af-triage` after this merges.
   needs no change; `--reason`/`-r` and `--comment` are added.
 - **`scripts/tests/test_gh_stub.py`** (new): runs the stub in a temporary directory: create,
   comment, close with a reason, view with `--json state,stateReason,comments,labels,issueType`.
-- **Registers**: `docs/requirements/changes.md` CR-016 (change, FR-27 → FR-52, accepted);
+- **Registers**: `docs/requirements/changes.md` CR-017 (change, FR-27 → FR-52, accepted);
   `docs/requirements/requirements.md` FR-52 appended (Must, F4, FR-27's text with the exception,
   status `implemented`, since US-39 – its only item – is `done` in this pull request, FR-47), FR-27
   `deprecated (→ FR-52)`.

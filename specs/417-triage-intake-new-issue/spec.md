@@ -47,9 +47,10 @@ Jira.
 - Q: Which path does the hand-over name for an intake-born Task in core? → A: `af-grilling`
   (feature level) → `af-requirements` → `af-roadmap`, which gives the Task its row or its items, so
   the consistency check (FR-47) finds no open Task without a row.
-- Q: How does FR-27 change? → A: Change request CR-016 replaces FR-27 with FR-52: the same rule,
-  plus the `af-intake` exception above. The maintainer accepted CR-016 and FR-52 on 2026-12-09;
-  FR-27 becomes `deprecated (→ FR-52)`.
+- Q: How does FR-27 change? → A: Change request CR-017 replaces FR-27 with FR-52: the same rule,
+  plus the `af-intake` exception above. The maintainer accepted CR-017 and FR-52 on 2026-12-09;
+  FR-27 becomes `deprecated (→ FR-52)`. (The grilling named it CR-016; that ID went to #423, the
+  T-44 pull request, before this one was written, so `scripts/next_id.py` gave CR-017.)
 - Q: An issue without the label `af-intake`? → A: Unchanged: triage changes its type in place (Bug
   or Task), as today.
 
@@ -155,7 +156,7 @@ the yes its type changes in place to Bug or Task, and nothing is closed.
   the product's intake issue MUST close with a comment naming the core issue.
 - **FR-006**: An issue without the label `af-intake` MUST be triaged as before (type changed in
   place).
-- **FR-007**: The requirements register MUST record CR-016 (accepted) and FR-52 (accepted by the
+- **FR-007**: The requirements register MUST record CR-017 (accepted) and FR-52 (accepted by the
   maintainer, and `implemented` once US-39, its only roadmap item, is `done` in this pull request –
   FR-47) and mark FR-27 `deprecated (→ FR-52)`; skills and docs that cite FR-27 for triage MUST cite FR-52.
 - **FR-008**: The `af-triage` evals MUST cover the intake defect and the intake requirements change.
@@ -194,7 +195,7 @@ the yes its type changes in place to Bug or Task, and nothing is closed.
 | #417 | issue body, 2026-12-09 | scope and acceptance of US-39 |
 | US-39 | `docs/roadmap.md`, epic E8 | the roadmap item this spec delivers |
 | FR-50 | `docs/requirements/requirements.md` | the defect case of an intake issue |
-| FR-27 | `docs/requirements/requirements.md` | the rule replaced by FR-52 through CR-016 |
+| FR-27 | `docs/requirements/requirements.md` | the rule replaced by FR-52 through CR-017 |
 | ADR-0079 | accepted 2026-12-09 | an intake issue never changes its type; refines ADR-0034 |
 | ADR-0080 | accepted 2026-12-09 | the intake issue's form: label `af-intake`, `jira:` markers |
 | ADR-0034 | accepted | triage and the defect path |

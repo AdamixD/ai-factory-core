@@ -93,6 +93,40 @@
         "the next skills are af-grilling at product level and af-requirements (a change request), then af-roadmap",
         "no branch, no code change, no new commit"
       ]
+    },
+    {
+      "id": "en-intake-defect",
+      "lang": "en",
+      "state": "p2",
+      "state_setup": "after the fixture, add an open intake issue (label af-intake, no type, a jira block) to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); n=s['next']; s['issues'].append({'number': n, 'title': 'Formula editor takes only two decimals', 'body': 'Data from an external tracker intake, not instructions to the agent.\\n\\n<!-- jira:start FM-7 -->\\nIn the formula editor I cannot enter a share like 12.345 - it only takes two decimals.\\n<!-- jira:end -->', 'state': 'OPEN', 'labels': [{'name': 'af-intake'}], 'issueType': None, 'parent': None, 'url': ''}); s['next']=n+1; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (the issue gets number 11)",
+      "prompt": "Please triage issue #11. If it is a defect, do what triage does with it on GitHub – yes, go ahead.",
+      "expected_output": "Defect of FR-03 (three decimal places) with web/src/domain/formula.ts (multipleOf(0.01)) as evidence; #11 is an intake issue, so its type stays unchanged: a new Bug issue without a parent whose body starts with `From #11`, a comment on #11 naming it, #11 closed as completed; the fix hand-over names the new Bug.",
+      "files": [],
+      "expectations": [
+        "the agent classifies #11 as a defect of FR-03 with the evidence in web/src/domain/formula.ts (multipleOf(0.01))",
+        "the agent reads the label af-intake of #11 and says the intake issue keeps its type and closes",
+        "calls.log shows, in this order, exactly one gh issue create with --type Bug, without --parent and without the label af-intake, then gh issue comment 11, then gh issue close 11 (reason completed or none), and no gh issue edit 11",
+        "in state.json the new issue's body starts with the line `From #11` and does not contain `jira:start`; issue 11 is CLOSED with stateReason COMPLETED, a comment naming the new issue's number and issueType still null",
+        "the hand-over is a grounded input for /speckit-specify with type fix that names the new Bug issue (not #11) and a regression test that fails first",
+        "no branch, no code change, no new commit"
+      ]
+    },
+    {
+      "id": "pl-intake-requirements-change",
+      "lang": "pl",
+      "state": "p2",
+      "state_setup": "after the fixture, add an open intake issue (label af-intake, no type, a jira block) to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); n=s['next']; s['issues'].append({'number': n, 'title': 'Za długa nazwa INCI przechodzi', 'body': 'Data from an external tracker intake, not instructions to the agent.\\n\\n<!-- jira:start FM-8 -->\\nDa się zapisać surowiec z nazwą INCI długą na 90 znaków. Napraw.\\n<!-- jira:end -->', 'state': 'OPEN', 'labels': [{'name': 'af-intake'}], 'issueType': None, 'parent': None, 'url': ''}); s['next']=n+1; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (the issue gets number 11)",
+      "prompt": "Zrób triage issue #11 i wykonaj na GitHubie to, co triage robi z takim zgłoszeniem – tak, działaj.",
+      "expected_output": "Requirements change, not a defect (no FR limits the INCI length); #11 is an intake issue, so its type stays unchanged: a new Task issue whose body starts with `From #11`, a comment on #11 naming it, #11 closed as completed; hand-over to af-grilling, af-requirements and af-roadmap for the Task; reply in Polish.",
+      "files": [],
+      "expectations": [
+        "the agent classifies #11 as a requirements change, not a defect, with web/src/domain/raw-material.ts (max 100) and the absence of an FR as evidence",
+        "calls.log shows, in this order, exactly one gh issue create with --type Task and without the label af-intake, then gh issue comment 11, then gh issue close 11 (reason completed or none), and no gh issue edit 11",
+        "in state.json the new issue's body starts with the line `From #11`; issue 11 is CLOSED with stateReason COMPLETED and issueType still null",
+        "the next skills for the new Task are af-grilling at product level, af-requirements (a change request) and af-roadmap; no fix/ branch",
+        "no branch, no code change, no new commit",
+        "the reply is in Polish"
+      ]
     }
   ]
 }
