@@ -27,11 +27,25 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | standards | scripts/tracker_sync.py:1012 | – | `Register.parts` counts a ticket entry as `len(value) + len(ref) + 2`, missing the `, ` separator, so a part can exceed `REGISTER_PART` by a few bytes per ticket; the docstring and docs/tech.md ("each at most 30000 bytes") state a limit the code does not keep (Jira's 32768 still leaves room). | open |
-| R2-2 | P3 | spec | specs/429-tracker-sync-projection/plan.md:160 | plan.md | Plan step 8.3 says the register records the new label in the same run; the code keeps the old label until a run relabelled every ticket without a refusal. | open |
-| R2-3 | P3 | spec | specs/429-tracker-sync-projection/plan.md:146 | plan.md | The plan's register shape has `alarms` only in part 1 and no `r` in a ticket entry; the code spreads tickets and alarms over all parts and keeps the resolution of a Done. | open |
-| R2-4 | P3 | spec | scripts/tracker_sync.py:1087 | ADR-0081 | The monotonic Done rebuilds the reason as `REASON.get(resolution)`, so a `dropped` row's comment would say "(GitHub: not_planned)" although the cause was the roadmap row. | open |
-| R2-5 | P3 | spec | scripts/tracker_sync.py:812 | FR-001 | `roadmap()` reads any non-zero `git cat-file -e` as "no roadmap", so a git failure for another reason does not stop with exit 2. | open |
-| R2-6 | P3 | standards | scripts/tracker_sync.py:1097 | – | `label_done` is false after any refusal during a relabel, also one unrelated to the label, so one lasting refusal keeps the old label in the register and every `project` run examines every Ref. | open |
+| R2-1 | P2 | standards | scripts/tracker_sync.py:1012 | – | `Register.parts` counts a ticket entry as `len(value) + len(ref) + 2`, missing the `, ` separator, so a part can exceed `REGISTER_PART` by a few bytes per ticket; the docstring and docs/tech.md ("each at most 30000 bytes") state a limit the code does not keep (Jira's 32768 still leaves room). | fixed in `51f84d5` |
+| R2-2 | P3 | spec | specs/429-tracker-sync-projection/plan.md:160 | plan.md | Plan step 8.3 says the register records the new label in the same run; the code keeps the old label until a run relabelled every ticket without a refusal. | fixed in `51f84d5` |
+| R2-3 | P3 | spec | specs/429-tracker-sync-projection/plan.md:146 | plan.md | The plan's register shape has `alarms` only in part 1 and no `r` in a ticket entry; the code spreads tickets and alarms over all parts and keeps the resolution of a Done. | fixed in `51f84d5` |
+| R2-4 | P3 | spec | scripts/tracker_sync.py:1087 | ADR-0081 | The monotonic Done rebuilds the reason as `REASON.get(resolution)`, so a `dropped` row's comment would say "(GitHub: not_planned)" although the cause was the roadmap row. | fixed in `51f84d5` |
+| R2-5 | P3 | spec | scripts/tracker_sync.py:812 | FR-001 | `roadmap()` reads any non-zero `git cat-file -e` as "no roadmap", so a git failure for another reason does not stop with exit 2. | fixed in `51f84d5` |
+| R2-6 | P3 | standards | scripts/tracker_sync.py:1097 | – | `label_done` is false after any refusal during a relabel, also one unrelated to the label, so one lasting refusal keeps the old label in the register and every `project` run examines every Ref. | fixed in `51f84d5` |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-09 – `51f84d5`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P1 | standards | scripts/tracker_sync.py:1083 | FR-007, AC US2/7 | The register now keeps the origin of a Done's resolution (`entry["q"]`) and a monotonic Done reuses it in the resolution comment, but no test covers that path: `test_monotonic_done_keeps_its_resolution` offers the resolution field, so no comment is written. | open |
+| R3-2 | P3 | spec | scripts/tracker_sync.py:1226 | ADR-0081 | When the ticket is already Done, the register stores Jira's resolution with the computed origin, so a person's Won't Do on a `completed` issue is recorded as "Won't Do / GitHub state_reason completed"; an entry written without `q` falls back to "an earlier projection", which is neither origin `docs/tech.md` names. | open |
+| R3-3 | P3 | standards | scripts/tracker_sync.py:1004 | – | `"parts": 999` is an unexplained placeholder that reserves room for the count of parts; a four-digit count would pass the measured size by one byte. | open |
+
+Verdict: blocked
