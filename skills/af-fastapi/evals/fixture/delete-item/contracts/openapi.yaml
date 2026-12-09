@@ -167,6 +167,7 @@ components:
     ItemCreate:
       type: object
       additionalProperties: false
+      x-invariants: [large-share-note]
       required: [categoryId, itemName, sharePct]
       properties:
         categoryId:
