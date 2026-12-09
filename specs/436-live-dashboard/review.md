@@ -55,6 +55,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | standards | dashboard/src/lib/view.tsx:208 | – | The live region's text is a three-level nested ternary on one line and reads `provenance.live?.failure` although the narrowed `live` is in scope; a helper or a constant would read more clearly. | open |
+| R3-1 | P3 | standards | dashboard/src/lib/view.tsx:208 | – | The live region's text is a three-level nested ternary on one line and reads `provenance.live?.failure` although the narrowed `live` is in scope; a helper or a constant would read more clearly. | deferred: #437 |
 
 Verdict: pass with remarks
