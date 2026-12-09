@@ -736,7 +736,9 @@ jobs:
         run: python3 stacks/fastapi/golden/golden.py run "$RUNNER_TEMP/api-smoke"
       # Only core's CI names both packages: the golden slice's tests/vectors/share.json (the API's
       # Percent3) must pass in vitest too, with the pattern of PERCENT3_PATTERN (spec 196 FR-008).
-      - name: The golden share vectors pass in vitest against a zod entry with the Percent3 pattern (FR-29, ADR-0016)
+      # note.json waits for its planned operation on the API side (#395); a product with a UI has
+      # the web entry from P3 on, so the web registry holds it here.
+      - name: The golden share and note vectors pass in vitest against zod entries, share with the Percent3 pattern (FR-29, ADR-0016, #395)
         if: needs.scope.outputs.template != 'skip' && contains(matrix.stacks, 'react')
         working-directory: ${{ runner.temp }}/api-smoke/web
         run: |
@@ -752,6 +754,7 @@ jobs:
               invalid_format: "share-format",
               invalid_type: "share-type",
             }),
+            note: zodCheck(z.string().min(1).max(500), { too_small: "note-length", too_big: "note-length" }),
           };
           TS
           } > "$RUNNER_TEMP/invariants.ts"
@@ -800,6 +803,8 @@ jobs:
         run: bash scripts/tests/test_checks_state.sh
       - name: Merge train trusts only the base's Core sync (ADR-0064, #268 R4-1)
         run: bash scripts/tests/test_merge_pr_core_sync.sh
+      - name: Merge train takes a pure sync pull request onto a red develop (#393, ADR-0077, ADR-0064)
+        run: bash scripts/tests/test_merge_pr_sync_red_base.sh
       - name: Merge train merges a hotfix into main after its develop pull request (ADR-0065)
         run: bash scripts/tests/test_merge_pr_hotfix.sh
       - name: Merge train never updates develop for a release (#290, ADR-0066)

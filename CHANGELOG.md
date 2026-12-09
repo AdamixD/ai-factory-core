@@ -10,6 +10,29 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 before 1.0.0 a feature or a breaking change raises the minor version and anything else
 the patch version.
 
+## [0.3.3] - 2026-12-09
+
+For products:
+
+- A `fastapi` product at P3 whose canon is fully planned, with or without a UI, has a red
+  `API database` check until it syncs `v0.3.3`; the sync needs no change in the product (#396).
+- The merge train takes an exempt sync pull request onto a `develop` that a managed file made
+  red (ADR-0077); a product whose `develop` is red that way takes this sync once with the sync
+  branch's own train (`docs/runbooks/product-sync.md`, section 4) (#393).
+- A `fastapi` product made by `factory init` from `v0.3.3` lets the vector of a planned
+  operation wait for its registry entry until the operation is built; an older product takes
+  `api/tests/vectors.py` and `api/tests/test_invariants.py` from the `v0.3.3` template, which sync
+  never writes (#395).
+- The bootstrap runbook of a new product says that event-triggered workflows may start hours
+  after the repository is created; products already bootstrapped need nothing (#394).
+
+### Fixed
+
+- Run the canon test through the gates only (#396, #399)
+- Let the merge train take the sync that fixes a red develop (#393, #400)
+- Expect delayed workflows in the bootstrap runbook (#394, #402)
+- Let a vector wait for its planned operation (#395, #401)
+
 ## [0.3.2] - 2026-12-09
 
 A product whose merged specs cite in `## Sources` an ID it does not have, such as a core ADR,
@@ -163,6 +186,7 @@ request (`product-sync.md`, the same section):
 - Render summary without screenshots, Polish block, whole footer (#76, #123)
 - Run the react template's end-to-end tests on their own server and port (#142, #143)
 
+[0.3.3]: https://github.com/AdamixD/ai-factory-core/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/AdamixD/ai-factory-core/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/AdamixD/ai-factory-core/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/AdamixD/ai-factory-core/compare/v0.2.1...v0.3.0
