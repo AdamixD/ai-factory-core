@@ -42,7 +42,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | standards | scripts/tests/test_tracker_sync.py:349 | – | `test_read_scope_fact` binds a lambda to `facts` with `# noqa: E731`; a helper method beside `gaps` and `warnings` reads better and needs no suppression. | open |
-| R3-2 | P3 | spec | specs/424-tracker-sync-foundation/tasks.md:55 | tasks.md T019 | T019 is done by `d22d6db` (US-35 `done` with `#424` in the roadmap) but still unchecked in tasks.md. | open |
+| R3-1 | P3 | standards | scripts/tests/test_tracker_sync.py:349 | – | `test_read_scope_fact` binds a lambda to `facts` with `# noqa: E731`; a helper method beside `gaps` and `warnings` reads better and needs no suppression. | deferred: #426 |
+| R3-2 | P3 | spec | specs/424-tracker-sync-foundation/tasks.md:55 | tasks.md T019 | T019 is done by `d22d6db` (US-35 `done` with `#424` in the roadmap) but still unchecked in tasks.md. | deferred: #426 |
 
 Verdict: pass with remarks
