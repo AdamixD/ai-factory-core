@@ -808,7 +808,7 @@ class Git:
         """docs/roadmap.md of develop (a run after a push to main sees the same rows), None when develop
         has none; the working tree only when there is no develop at all (a local run in a fresh clone)."""
         if self.develop:
-            if not self._out("ls-tree", "--name-only", self.develop, "--", str(ROADMAP)).strip():
+            if not self._out("ls-tree", "-z", "--name-only", self.develop, "--", str(ROADMAP)).strip():
                 return None
             return self._out("show", f"{self.develop}:{ROADMAP}")
         path = self.root / ROADMAP

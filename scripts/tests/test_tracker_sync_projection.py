@@ -409,7 +409,7 @@ class States(Projected):
         with mock.patch.object(tracker_sync.Git, "_run", no_tree):
             code, _, err = self.run_bot()
         self.assertEqual(code, 2)  # a git failure is not "no roadmap"
-        self.assertIn("git ls-tree --name-only failed", err)
+        self.assertIn("git ls-tree -z failed", err)
 
     def test_no_roadmap_on_develop_projects_the_bugs(self) -> None:
         self.repo.git("rm", "-q", "docs/roadmap.md")
