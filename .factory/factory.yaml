@@ -23,3 +23,8 @@ branches:
   integration: develop
   production: main
   template: "{type}/{number}-{slug}"  # number = GitHub issue, not padded; core extension ai-factory (ADR-0004)
+external-tracker: jira    # none | jira (FR-49, ADR-0078): the trial T-50 runs on core itself (spec 430)
+jira:                     # stage 1: bootstrap --dry-run, locally (docs/runbooks/jira-overlay.md)
+  site: https://af-site.atlassian.net
+  project: AF
+  label: af-core          # core's exact Jira label (ADR-0079)
