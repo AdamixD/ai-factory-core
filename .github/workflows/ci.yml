@@ -770,7 +770,7 @@ jobs:
           mv "$RUNNER_TEMP/invariants.ts" "$registry"
           npm test -- --run src/domain/invariants.test.ts
           sed -i '/^  note: zodCheck(/d' "$registry"
-          ! grep -q 'note: zodCheck(' "$registry"
+          if grep -q 'note: zodCheck(' "$registry"; then echo "::error::the note entry is still in $registry"; exit 1; fi
           npm test -- --run --reporter=verbose src/domain/invariants.test.ts | tee "$RUNNER_TEMP/waits.txt"
           grep -q 'waits for its planned operations (x-planned).*tests/vectors/note.json' "$RUNNER_TEMP/waits.txt"
 
