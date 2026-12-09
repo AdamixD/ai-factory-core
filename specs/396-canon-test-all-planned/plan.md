@@ -26,9 +26,11 @@ effective marker expression.
   names are unchanged (MUST coverage reads them).
 - `generator/tests/test_fastapi_workflow.py` (new): reads every `pytest` command of the workflow,
   takes its last `-m` (else the `-m` of the template's `addopts`), evaluates it against the markers
-  of the `pytestmark` line of `test_canon.py` and requires that it is not selected; the step of
+  of the `pytestmark` line of `test_canon.py`, and against `contract` alone, and requires that neither is
+  selected; the step of
   `API database` must still select `db`. The expression is evaluated with `and`, `or`, `not`,
-  parentheses and marker names only.
+  parentheses and marker names only (anything else raises), and a `run:` line continued with `\` is
+  one command.
 - `stacks/fastapi/sections/tech.md`: the CI row says that the canon test runs only in the gates step.
 - Not changed: `test_canon.py`, `scripts/gates.py` (it already skips a fully planned canon, spec 328
   FR-003), the template's `pyproject.toml`.

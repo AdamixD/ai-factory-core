@@ -7,3 +7,4 @@
 - [x] T003 `stacks/fastapi/sections/tech.md`: the CI row (spec FR-003)
 - [x] T004 The checks of `AGENTS.md`: the stack smoke and the golden run of `fastapi`, the unit tests (spec SC-002, SC-003)
 - [ ] T005 The review round (`af-code-review`)
+- [x] T006 Review round 1: a contract test without `db` is checked in every step, the expression is checked before `eval`, continued lines are joined (R1-1 to R1-3)

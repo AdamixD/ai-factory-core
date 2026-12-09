@@ -23,12 +23,19 @@ WORKFLOW = PACKAGE / "managed" / "fastapi.yml"
 CANON_TEST = PACKAGE / "managed" / "api" / "tests" / "contract" / "test_canon.py"
 PYPROJECT = PACKAGE / "template" / "pyproject.toml"
 WORDS = {"and", "or", "not"}
+NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+EXPRESSION = re.compile(rf"{NAME.pattern}|[()\s]")
 
 
 def selected(expression: str, markers: set[str]) -> bool:
     """Whether pytest's `-m` expression selects a test carrying `markers`."""
-    python = re.sub(r"[A-Za-z_][A-Za-z0-9_]*", lambda m: m[0] if m[0] in WORDS else str(m[0] in markers), expression)
-    return bool(eval(python, {"__builtins__": {}}))  # noqa: S307 - True/False, and, or, not, parentheses only
+    if not expression.strip():
+        return True
+    tokens = EXPRESSION.findall(expression)
+    if "".join(tokens) != expression:
+        raise ValueError(f"not a marker expression of names, and, or, not and parentheses: {expression!r}")
+    python = "".join(str(t in markers) if NAME.fullmatch(t) and t not in WORDS else t for t in tokens)
+    return bool(eval(python, {"__builtins__": {}}))  # noqa: S307 - checked above: True, False, and, or, not, parentheses
 
 
 def marker_expression(command: list[str], default: str) -> str:
@@ -52,7 +59,7 @@ def pytest_steps(workflow: dict) -> list[tuple[str, list[str]]]:
     found = []
     for job in (workflow.get("jobs") or {}).values():
         for step in job.get("steps") or []:
-            for line in str(step.get("run") or "").splitlines():
+            for line in str(step.get("run") or "").replace("\\\n", " ").splitlines():
                 words = shlex.split(line, comments=True)
                 if "pytest" in words:
                     found.append((str(job.get("name")), words))
@@ -72,22 +79,31 @@ class ContractTestsRunThroughTheGatesOnly(unittest.TestCase):
         self.assertFalse(selected("db and not contract", {"db", "contract"}))
         self.assertTrue(selected("db and not contract", {"db"}))
         self.assertTrue(selected("not (db or contract)", set()))
+        self.assertTrue(selected("", {"db"}), "no -m selects every test")
+        with self.assertRaises(ValueError):
+            selected("db + 1", {"db"})
+
+    def test_a_continued_line_is_one_command(self) -> None:
+        workflow = {"jobs": {"x": {"name": "X", "steps": [{"run": "uv run pytest \\\n  -m 'db and not contract'\n"}]}}}
+        self.assertEqual(pytest_steps(workflow), [("X", ["uv", "run", "pytest", "-m", "db and not contract"])])
 
     def test_the_canon_test_is_a_contract_test_on_the_database(self) -> None:
         self.assertEqual(canon_markers(), {"contract", "db"})
         self.assertFalse(selected(addopts_expression(), canon_markers()), "addopts leaves contract tests out")
 
-    def test_no_workflow_step_collects_the_canon_test(self) -> None:
+    def test_no_workflow_step_collects_a_contract_test(self) -> None:
         workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
         steps = pytest_steps(workflow)
         self.assertTrue(steps, "the workflow runs pytest")
         default = addopts_expression()
         for job, command in steps:
-            with self.subTest(job=job, command=" ".join(command)):
-                self.assertFalse(
-                    selected(marker_expression(command, default), canon_markers()),
-                    "gate 3 runs the canon test (scripts/gates.py behaviour); exclude `contract` here",
-                )
+            expression = marker_expression(command, default)
+            for markers in (canon_markers(), {"contract"}):
+                with self.subTest(job=job, command=" ".join(command), markers=sorted(markers)):
+                    self.assertFalse(
+                        selected(expression, markers),
+                        "gate 3 runs the contract tests (scripts/gates.py behaviour); exclude `contract` here",
+                    )
 
     def test_the_database_job_still_runs_the_database_tests(self) -> None:
         workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
