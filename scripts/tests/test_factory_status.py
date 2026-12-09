@@ -150,7 +150,8 @@ class Base(unittest.TestCase):
     def core(self, roadmap: bool = True, now: str = CORE_NOW, epic: str = "in-progress") -> None:
         """Core with its roadmap at KM2 (core ADR-0044); `roadmap=False` for a core without one."""
         self.write(".factory/factory.yaml", PROFILE.format(kind="core", stacks="[]"))
-        self.register(("FR-01", "accepted"), ("FR-02", "accepted"))
+        # US-01, the first requirement's item, is done: rule 13 wants it implemented
+        self.register(("FR-01", "implemented"), ("FR-02", "accepted"))
         if roadmap:
             self.write("docs/roadmap.md", CORE_ROADMAP.format(table=TABLE, now=now, epic=epic))
 
@@ -189,11 +190,13 @@ class Base(unittest.TestCase):
                 head_error: str | None = None, raw: str | None = None, bugs: int = 0, deferred: int = 0,
                 view: dict | None = None, untyped: bool = False, view_error: str | None = None,
                 merged: list[dict] | None = None, open_develop: list[dict] | None = None,
-                base_error: str | None = None) -> str:
+                base_error: str | None = None, consistency: dict | None = None) -> str:
         """A `gh` on PATH that answers the calls of the script; returns PATH.
 
         Of `issues`, the first `bugs` are Bugs and the next `deferred` are Tasks titled
-        "Deferred review findings of #…" (core ADR-0054); the rest are Tasks with other titles."""
+        "Deferred review findings of #…" (core ADR-0054); the rest are Tasks with other titles.
+        `consistency` answers the consistency check's calls (`issues`: rows of [number, state, reason, type,
+        is pull request, title], `delete`: the repository setting); without it they fail (unknown)."""
         listed = [{"number": n, "issueType": {"name": "Bug" if n <= bugs else "Task"},
                    "title": (f"Deferred review findings of #{100 + n}" if bugs < n <= bugs + deferred
                              else f"Deferred work on issue {n}")}
@@ -201,7 +204,7 @@ class Base(unittest.TestCase):
         data = {"pr": pr, "prs": [{"number": n} for n in range(1, prs + 1)],
                 "issues": listed, "fail": fail, "head_error": head_error, "raw": raw, "view": view,
                 "untyped": untyped, "view_error": view_error, "merged": merged or [],
-                "open_develop": open_develop or [], "base_error": base_error}
+                "open_develop": open_develop or [], "base_error": base_error, "consistency": consistency}
         (self.bin / "data.json").write_text(json.dumps(data), encoding="utf-8")
         stub = self.bin / "gh"
         stub.write_text(
@@ -236,6 +239,11 @@ class Base(unittest.TestCase):
             "    print(data['view_error'], file=sys.stderr); sys.exit(1)\n"
             "elif args[:2] == ['issue', 'view'] and data.get('view') is not None:\n"
             "    print(json.dumps(data['view']))\n"
+            "elif args[:2] == ['api', '--paginate'] and data.get('consistency') is not None:\n"
+            "    for issue in data['consistency']['issues']:\n"
+            "        print(json.dumps(issue))\n"
+            "elif args[:2] == ['api', 'repos/{owner}/{repo}'] and data.get('consistency') is not None:\n"
+            "    print(data['consistency'].get('delete', 'true'))\n"
             "else:\n"
             "    sys.exit(2)\n",
             encoding="utf-8")
@@ -614,7 +622,8 @@ class FeatureSteps(Base):
     def test_pr_offline(self) -> None:
         self.review()
         state = self.assertStep("pr", ["af-pr"])
-        self.assertEqual(state["github"], {"available": False, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None,
+        self.assertEqual(state["github"], {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None,
+                                           "open_deferred": None, "open_issues": None,
                                            "open_pull_requests": None, "pull_request": None, "reason": "offline"})
 
     def test_pr_without_pull_request(self) -> None:
@@ -773,7 +782,8 @@ class FeatureSteps(Base):
 
     def test_pr_list_error_makes_github_unavailable(self) -> None:
         state = self.state(offline=False, path=self.gh_stub(head_error="HTTP 502: Bad Gateway", prs=1, issues=1))
-        self.assertEqual(state["github"], {"available": False, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None,
+        self.assertEqual(state["github"], {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None,
+                                           "open_deferred": None, "open_issues": None,
                                            "open_pull_requests": None, "pull_request": None,
                                            "reason": "HTTP 502: Bad Gateway"})
         self.assertEqual(state["step"], "specify")
@@ -1076,6 +1086,37 @@ class OtherBranches(Base):
         state = self.state(offline=False, path=self.gh_stub(issues=2, deferred=1, fail="HTTP 502"))
         self.assertIsNone(state["github"]["open_deferred"])
         self.assertNotIn("deferred-findings", self.gates(state))
+
+    def test_consistency_drift_gates_the_stage(self) -> None:
+        """FR-47, ADR-0076 (spec 373 US3): drift against GitHub is a gate on the stage move."""
+        self.core()
+        self.commit("seed")
+        issues = [[184, "closed", "completed", "User Story", False, "Core roadmap"],
+                  [191, "closed", "completed", "Task", False, "Release v0.1.0"],
+                  [295, "open", "", "Task", False, "Authorship"]]
+        state = self.state(offline=False, path=self.gh_stub(issues=1, consistency={"issues": issues}))
+        drift = state["github"]["consistency"]["drift"]
+        self.assertEqual([(d["kind"], d["subject"]) for d in drift], [("row-behind", "T-01"), ("no-row", "#295")])
+        self.assertEqual(self.gates(state), {"consistency": "stage"})
+        reason = state["gates"][0]["reason"]
+        self.assertIn("2 drift(s)", reason)
+        self.assertIn("row-behind T-01: #191 is closed but the row is ready; fix: set T-01 done with af-roadmap", reason)
+        self.assertIn("(and 1 more)", reason)
+
+    def test_no_drift_no_gate_and_unknown_never_blocks(self) -> None:
+        self.core()
+        self.commit("seed")
+        issues = [[184, "closed", "completed", "User Story", False, "Core roadmap"],
+                  [191, "open", "", "Task", False, "Release v0.1.0"]]
+        state = self.state(offline=False, path=self.gh_stub(issues=1, consistency={"issues": issues}))
+        self.assertEqual(state["github"]["consistency"], {"drift": [], "skipped": []})
+        self.assertNotIn("consistency", self.gates(state))
+        state = self.state(offline=False, path=self.gh_stub(issues=1))  # the stub fails the check's calls
+        self.assertIsNone(state["github"]["consistency"])
+        self.assertTrue(state["github"]["consistency_reason"])
+        self.assertTrue(state["github"]["available"])
+        self.assertNotIn("consistency", self.gates(state))
+        self.assertIsNone(self.state()["github"]["consistency"])  # offline
 
     def test_core_feature_needs_a_roadmap_item(self) -> None:
         self.core()

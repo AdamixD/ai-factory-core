@@ -30,10 +30,20 @@ Errors:
 11. a `ready` item without an issue cites no context in the repository: no FR,
     no `ADR-NNNN` with a file `docs/adr/ADR-NNNN*.md` (in a product `core ADR-NNNN`
     does not count) and no existing path under `docs/` or `specs/` in Item or
-    Notes; a vault trace or URL is not context (ADR-0044).
+    Notes; a vault trace or URL is not context (ADR-0044);
+12. a pull request of a work branch whose description closes an issue (`Closes`, `Fixes` or
+    `Resolves #<issue>`, GitHub's closing keywords, anywhere in it) leaves that issue's row not
+    `done` – the branch's own issue or another item's (`--head-branch` and the description in
+    PR_BODY; `Refs #<issue>` marks partial work; core FR-47, ADR-0076);
+13. a requirement is still `accepted` while every item that cites it is `done` or `dropped` and
+    at least one is `done`: it is `implemented` now (core FR-47, ADR-0076; a `proposed` one waits for
+    the maintainer, and `scripts/ci/check_consistency.py` reports it).
 
 Without `docs/roadmap.md` the check passes (a product makes its plan at the P0 → P1
 gate). Core's roadmap follows the same format and rules with core's stages.
+Usage: check_roadmap.py [root] [--head-branch NAME] [--only-closing]   (PR_BODY: the description)
+  --only-closing checks rule 12 alone: the review workflow runs it again when the description is
+  edited, which CI `Roadmap` does not see.
 Exit code 0 = ok, 1 = errors. Standard library only; products run it with plain
 python3.
 """
@@ -42,6 +52,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from dataclasses import dataclass
@@ -49,6 +60,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_doc_ids as doc_ids  # noqa: E402  (the register's row parser, #338; managed beside this file)
+import process_rules  # noqa: E402  (the work branch name, core ADR-0065; managed beside this file)
 
 ROADMAP = Path("docs/roadmap.md")
 REGISTER = Path("docs/requirements/requirements.md")
@@ -71,6 +83,10 @@ ISSUE = re.compile(r"#[1-9]\d*")
 ADR_REF = re.compile(r"(core\s+)?\bADR-(\d{4})\b")
 REPO_PATH = re.compile(r"(?<![\w/.:-])((?:docs|specs)/[^\s`)]*)")
 DECIDE_AT = re.compile(r"decide-at:\s*([A-Za-z0-9]+)")
+# GitHub's keywords that close an issue from a pull request description (core FR-47, ADR-0076)
+CLOSING = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#([1-9]\d*)\b", re.IGNORECASE)
+BODY_VARIABLE = "PR_BODY"
+ENDED = ("done", "dropped")
 NONE = ("–", "-", "")
 
 
@@ -343,7 +359,54 @@ def check_ready_context(items: list[Item], root: Path, core: bool) -> list[str]:
             if item.state == "ready" and item.issue is None and not has_context(item, root, core)]
 
 
-def check(root: Path) -> list[str] | None:
+def closing_issues(body: str) -> set[int]:
+    """The issue numbers a pull request description closes with GitHub's keywords (`Closes #12`)."""
+    return {int(number) for number in CLOSING.findall(body or "")}
+
+
+def check_pull_request(items: list[Item], head_branch: str | None, body: str | None) -> list[str]:
+    """Rule 12: every roadmap item whose issue the pull request closes is `done` in it.
+
+    The branch's own issue, and any other an item names: GitHub closes an issue on `fix #N` anywhere in
+    the description (#381 closed #246 with "fix #246's type"), so a closed item never stays behind."""
+    parsed = process_rules.parse_branch(head_branch)
+    if parsed is None or body is None:
+        return []
+    own = parsed[1]
+    closed = closing_issues(body)
+    errors: list[str] = []
+    for item in items:
+        if item.issue not in closed or item.state == "done":
+            continue
+        if item.issue == own:
+            errors.append(f"{ROADMAP}:{item.line}: {item.id} is {item.state}, but the pull request closes #{own}: set it "
+                          f"done in this pull request (Refs #{own} marks partial work; core ADR-0076)")
+        else:
+            errors.append(f"{ROADMAP}:{item.line}: {item.id} is {item.state}, but the description closes its issue "
+                          f"#{item.issue}: set it done, or reword – GitHub closes an issue on 'close', 'fix' or "
+                          f"'resolve' followed by #{item.issue} anywhere in the description (core ADR-0076)")
+    return errors
+
+
+def check_statuses(items: list[Item], rows: dict[str, str]) -> list[str]:
+    """Rule 13: an accepted requirement whose items have all ended, one of them done, is implemented."""
+    citing: dict[str, list[Item]] = {}
+    for item in items:
+        for fr in item.fr:
+            citing.setdefault(fr, []).append(item)
+    errors: list[str] = []
+    for fr, cited in citing.items():
+        status = rows.get(fr)
+        if status != "accepted":
+            continue
+        if all(item.state in ENDED for item in cited) and any(item.state == "done" for item in cited):
+            names = ", ".join(f"{item.id} {item.state}" for item in cited)
+            errors.append(f"{ROADMAP}: {fr} is {status}, but every item that cites it has ended ({names}): "
+                          f"set it implemented with af-requirements (core ADR-0076)")
+    return errors
+
+
+def check(root: Path, head_branch: str | None = None, body: str | None = None) -> list[str] | None:
     """Errors, or None when the repository has no roadmap yet."""
     path = root / ROADMAP
     if not path.is_file():
@@ -355,16 +418,32 @@ def check(root: Path) -> list[str] | None:
     errors += found_errors
     errors += check_items(items, stages)
     errors += check_epic(items)
-    errors += check_requirements(items, register(root))
+    rows = register(root)
+    errors += check_requirements(items, rows)
     errors += check_ready_context(items, root, is_core(root))
+    errors += check_pull_request(items, head_branch, body)
+    errors += check_statuses(items, rows)
     return errors
+
+
+def check_closing(root: Path, head_branch: str | None, body: str | None) -> list[str] | None:
+    """Rule 12 alone, for the review workflow, which runs again when the description is edited."""
+    path = root / ROADMAP
+    if not path.is_file():
+        return None
+    items, _ = parse_items(sections(path.read_text(encoding="utf-8").splitlines()))
+    return check_pull_request(items, head_branch, body)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("root", nargs="?", type=Path, default=Path("."), help="repository root (default: .)")
+    parser.add_argument("--head-branch", help=f"the pull request's head branch (rule 12; the description in ${BODY_VARIABLE})")
+    parser.add_argument("--only-closing", action="store_true",
+                        help="check rule 12 only (the review workflow re-runs it when the description is edited)")
     args = parser.parse_args(argv)
-    errors = check(args.root)
+    body = os.environ.get(BODY_VARIABLE) if args.head_branch else None
+    errors = (check_closing if args.only_closing else check)(args.root, args.head_branch, body)
     if errors is None:
         print("[ok] Roadmap: no roadmap")
         return 0

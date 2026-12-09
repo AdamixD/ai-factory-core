@@ -43,7 +43,11 @@ yes and never merges: merging is a separate approval through `af-merge`.
    of a hotfix are titled `fix: #<N> <description>` (`hotfix:` is no commit type).
 4. **Description** from `.github/pull_request_template.md`: start with
    `Closes #<issue>` (a release prep of core: `Refs #<issue>`, because the release
-   issue closes after the tag, `docs/runbooks/release.md`; a hotfix into `main`: `Refs #<N>`), drop the HTML comments, keep the headings. Draft it before
+   issue closes after the tag, `docs/runbooks/release.md`; a hotfix into `main`: `Refs #<N>`;
+   partial work on an item: `Refs #<issue>`), drop the HTML comments, keep the headings.
+   A pull request that closes its item's issue sets the item's roadmap row `done` in a
+   commit of its own, and an `accepted` FR whose items have then all ended `implemented`
+   (`af-roadmap`, `af-requirements`; CI `Roadmap`, core ADR-0076). Draft it before
    the review: on the lean path the review checks it against the diff (core spec 057 FR-003).
    - Full path: `Spec: \`specs/<feature>/\``, then one or two sentences per
      section; "How it was checked" names the checks run and, after step 5, the
@@ -95,7 +99,8 @@ yes and never merges: merging is a separate approval through `af-merge`.
      and P3 findings are not fixed in this pull request, core ADR-0056,
      core ADR-0071) – then commit `review.md` alone
      (`chore: #<issue> defer review findings to #<new>`); lean path: in the review
-     summary. A P3 may stay `open` (knowingly dropped); a P2 may not. A finding
+     summary. No finding stays `open`, a P3 neither: CI `Review record` fails an
+     open finding in the last round (core ADR-0076). A finding
      the author fixes now needs a delta round (`af-code-review`); after review
      round 3 only P0 and P1 findings are fixed.
    - Complete the description: full path, the review line; lean path, the review
@@ -109,6 +114,8 @@ yes and never merges: merging is a separate approval through `af-merge`.
    - `PR_BODY="$(cat <description file>)" python3 scripts/ci/check_review_record.py --base origin/<base> --head-branch "<branch>"`
      (when the script exists; on the lean path it reads the description from
      `PR_BODY`).
+   - `PR_BODY="$(cat <description file>)" python3 scripts/ci/check_roadmap.py --head-branch "<branch>"`
+     (the `done` row and the FR statuses, core ADR-0076).
    Fix what fails (a commit message is fixed only with the maintainer's consent,
    since that rewrites history) and run them again.
 7. **Show and ask.** Show the title, the description, the path, the review
