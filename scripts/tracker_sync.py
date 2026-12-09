@@ -41,7 +41,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Mapping
 
 PROFILE = Path(".factory/factory.yaml")
 GATEWAY = "https://api.atlassian.com"
@@ -496,16 +496,17 @@ def bootstrap(jira: Jira, target: Target) -> Report:
             if not by_name:
                 check.gaps.append("the create metadata lists no issue type: the account cannot create issues "
                                   "(CREATE_ISSUES)")
-            for name, level in BOT_TYPES.items() if by_name else ():
-                found = by_name.get(_fold(name))
-                if found is None:
-                    check.gaps.append(f"the account cannot create {name} (not in the create metadata)")
-                elif found.get("subtask"):
-                    check.gaps.append(f"{name} is a subtask type")
-                elif found.get("hierarchyLevel") != level:
-                    check.gaps.append(f"{name} is at hierarchy level {found.get('hierarchyLevel')}, not {level}")
-                else:
-                    check.facts.append(f"{name}: level {level}")
+            else:
+                for name, level in BOT_TYPES.items():
+                    found = by_name.get(_fold(name))
+                    if found is None:
+                        check.gaps.append(f"the account cannot create {name} (not in the create metadata)")
+                    elif found.get("subtask"):
+                        check.gaps.append(f"{name} is a subtask type")
+                    elif found.get("hierarchyLevel") != level:
+                        check.gaps.append(f"{name} is at hierarchy level {found.get('hierarchyLevel')}, not {level}")
+                    else:
+                        check.facts.append(f"{name}: level {level}")
             intake = by_name.get(_fold(INTAKE_TYPE))
             if intake is not None:
                 check.facts.append(f"{INTAKE_TYPE}: level {intake.get('hierarchyLevel')}")
@@ -607,7 +608,7 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None, env: dict | None = None, *, site_url: str | None = None,
+def main(argv: list[str] | None = None, env: Mapping[str, str] | None = None, *, site_url: str | None = None,
          gateway: str = GATEWAY, sleep: Callable[[float], None] = time.sleep) -> int:
     """`site_url` and `gateway` are for the tests' fake Jira only; a run uses the profile's site."""
     env = os.environ if env is None else env
@@ -640,7 +641,7 @@ def main(argv: list[str] | None = None, env: dict | None = None, *, site_url: st
     return 1 if report.gaps else 0
 
 
-def _summary(env, markdown: str) -> None:
+def _summary(env: Mapping[str, str], markdown: str) -> None:
     """Append to the workflow's job summary when the bot runs in a workflow (FR-010)."""
     path = env.get("GITHUB_STEP_SUMMARY")
     if path:
@@ -648,7 +649,7 @@ def _summary(env, markdown: str) -> None:
             handle.write(markdown)
 
 
-def _notice(args: argparse.Namespace, env, status: str, message: str) -> int:
+def _notice(args: argparse.Namespace, env: Mapping[str, str], status: str, message: str) -> int:
     """A run that calls nothing: the message as text or JSON, and in the job summary; exit 0."""
     if args.json:
         print(json.dumps({"schema": 1, "mode": args.mode, "dry_run": args.dry_run, "status": status,

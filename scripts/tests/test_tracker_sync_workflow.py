@@ -51,6 +51,21 @@ class Workflow(unittest.TestCase):
         self.assertIn("python3 scripts/tracker_sync.py --print-tracker", profile)
         self.assertIn("tracker: ${{ steps.read.outputs.tracker }}", profile)
 
+    def test_profile_step_output_and_message(self) -> None:
+        run = run_block(steps(job(WORKFLOW, "profile"))[1])
+        for tracker, message in (("none", "the overlay is off, job Jira is skipped and nothing calls Jira"),
+                                 ("jira", "job Jira runs")):
+            with self.subTest(tracker=tracker), tempfile.TemporaryDirectory() as tmp:
+                stub = Path(tmp, "scripts")
+                stub.mkdir()
+                (stub / "tracker_sync.py").write_text(f"print({tracker!r})\n", encoding="utf-8")
+                output = Path(tmp, "output")
+                env = {**os.environ, "GITHUB_OUTPUT": str(output)}
+                result = subprocess.run(["bash", "-c", run], cwd=tmp, env=env, capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(output.read_text(encoding="utf-8"), f"tracker={tracker}\n")
+                self.assertIn(f"external-tracker: {tracker} – {message}", result.stdout)
+
     def test_jira_job_only_with_the_overlay(self) -> None:
         jira = job(WORKFLOW, "jira")
         self.assertIn("    needs: profile\n", jira)

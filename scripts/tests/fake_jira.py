@@ -81,6 +81,7 @@ class FakeJira:
         self.requests: list[dict] = []
         self.fail_next: list[tuple] = []  # (status, headers[, raw body]) answered before routing
         self.created = 0
+        self.refuse: set[str] = set()  # operationIds answered 401 "scope does not match" (a granular token)
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -158,7 +159,7 @@ class FakeJira:
         if not self._authenticated(handler):
             return self._answer(handler, operation, 401, {"errorMessages": ["Client must be authenticated"], "errors": {}})
         needed = openapi_check.classic_scopes(operation)
-        if needed and not set(needed) & set(self.project["scopes"]):
+        if (needed and not set(needed) & set(self.project["scopes"])) or operation["operationId"] in self.refuse:
             return self._answer(handler, operation, 401,
                                 {"errorMessages": ["Unauthorized; scope does not match"], "errors": {}})
         body = json.loads(raw) if raw else None

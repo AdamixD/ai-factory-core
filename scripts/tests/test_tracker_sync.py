@@ -345,6 +345,15 @@ class Bootstrap(WithFake):
         self.assertEqual(code, 2)
         self.assertIn("with a body that is not JSON", err)
 
+    def test_read_scope_fact(self) -> None:
+        facts = lambda report: next(c for c in report["checks"] if c["id"] == "scope")["facts"]  # noqa: E731
+        fact = "read:jira-user and read:jira-work: no read was refused for its scope"
+        self.assertIn(fact, facts(self.bootstrap()[1]))
+        self.fake.refuse = {"getIssueLinkTypes"}  # a later read refused for its scope
+        report = self.assert_one_gap("Jira answered 401: the token lacks read:jira-work")
+        self.assertEqual(next(c for c in report["checks"] if c["gaps"])["id"], "link")
+        self.assertNotIn(fact, facts(report))
+
     def test_not_jira_only(self) -> None:
         self.fake.project["confluence"] = True
         self.assert_one_gap("not Jira-only")
