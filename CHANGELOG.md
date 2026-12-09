@@ -10,6 +10,15 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 before 1.0.0 a feature or a breaking change raises the minor version and anything else
 the patch version.
 
+## [0.3.1] - 2026-12-09
+
+A product made by `factory init` on `v0.3.0` with the `fastapi` stack has a red `API image`
+check until it syncs `v0.3.1`; the sync needs no change in the product.
+
+### Fixed
+
+- Run the image smoke on a fresh PostgreSQL volume (#382, #384)
+
 ## [0.3.0] - 2026-12-08
 
 This release has four breaking changes for products (ADR-0074), each marked **Breaking:**
@@ -144,6 +153,7 @@ request (`product-sync.md`, the same section):
 - Render summary without screenshots, Polish block, whole footer (#76, #123)
 - Run the react template's end-to-end tests on their own server and port (#142, #143)
 
+[0.3.1]: https://github.com/AdamixD/ai-factory-core/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/AdamixD/ai-factory-core/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/AdamixD/ai-factory-core/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/AdamixD/ai-factory-core/compare/v0.1.0...v0.2.0
