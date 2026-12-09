@@ -65,6 +65,36 @@ class BranchNames(unittest.TestCase):
     def test_allowed_types_cover_every_branch_type(self) -> None:
         self.assertEqual(set(rules.ALLOWED_TYPES), set(rules.BRANCH_TYPES))
 
+    def test_title_types_cover_every_head(self) -> None:  # spec 380 FR-001, FR-007
+        commit_types = {"build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test"}
+        self.assertEqual(set(rules.TITLE_TYPES), set(rules.BRANCH_TYPES) | {rules.RELEASE_HEAD})
+        for head, allowed in rules.TITLE_TYPES.items():
+            with self.subTest(head=head):
+                self.assertTrue(allowed and set(allowed) <= commit_types)
+
+    def test_release_branch_is_the_one_release_py_creates(self) -> None:
+        source = (ROOT / "scripts/release.py").read_text(encoding="utf-8")
+        self.assertIn('branch = f"chore/{args.issue}-release-v{name}"', source)
+        self.assertTrue(rules.is_release_head("chore/409-release-v0.3.4"))
+        self.assertTrue(rules.is_release_head("develop"))
+        for name in ("chore/12-x", "chore/409-release-v0.3", "fix/409-release-v0.3.4", "main", None):
+            with self.subTest(name=name):
+                self.assertFalse(rules.is_release_head(name))
+
+    def test_title_problems(self) -> None:
+        cases = {
+            ("feat", None, "feat/12-x"): 0, ("fix", None, "feat/12-x"): 0, ("docs", None, "feat/12-x"): 1,
+            ("ci", None, "chore/30-x"): 0, ("test", None, "fix/7-x"): 0, ("fix", None, "hotfix/41-x"): 0,
+            ("perf", None, "refactor/50-x"): 1, ("chore", None, "sync/57-core-v0.2.0"): 0,
+            ("chore", "release", "develop"): 0, ("chore", None, "develop"): 1, ("feat", None, "develop"): 1,
+            ("chore", "release", "chore/409-release-v0.3.4"): 0, ("chore", None, "chore/409-release-v0.3.4"): 1,
+            ("chore", "release", "chore/30-x"): 1, ("fix", "fastapi", "fix/403-x"): 1,
+            ("fix", "ci", None): 1, ("chore", "release", None): 0, ("docs", None, "Feat/1-x"): 0,
+        }
+        for (title_type, scope, head), count in cases.items():
+            with self.subTest(title_type=title_type, scope=scope, head=head):
+                self.assertEqual(len(rules.title_problems(title_type, scope, head)), count)
+
     def test_sync_branch(self) -> None:
         match = rules.SYNC_BRANCH.match("sync/57-core-v0.2.0")
         self.assertEqual(match.groups(), ("57", "0.2.0"))
