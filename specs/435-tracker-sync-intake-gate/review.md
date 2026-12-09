@@ -52,6 +52,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | standards | scripts/tracker_sync.py:1796 | – | The register warning's wording for a failed read (`GET /user/properties answered <status>`) has no test; the fake lists only existing keys, and the test asserts only the common prefix. | open |
+| R3-1 | P3 | standards | scripts/tracker_sync.py:1796 | – | The register warning's wording for a failed read (`GET /user/properties answered <status>`) has no test; the fake lists only existing keys, and the test asserts only the common prefix. | deferred: #445 |
 
 Verdict: pass with remarks
