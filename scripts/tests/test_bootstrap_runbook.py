@@ -19,7 +19,8 @@ def step(number: int) -> str:
     """One numbered step of the runbook, whitespace folded."""
     text = RUNBOOK.read_text(encoding="utf-8")
     found = re.search(rf"^{number}\. \*\*.*?(?=^{number + 1}\. \*\*|\Z)", text, re.MULTILINE | re.DOTALL)
-    assert found, f"{RUNBOOK.relative_to(ROOT)} has no step {number}"
+    if found is None:
+        raise AssertionError(f"{RUNBOOK.relative_to(ROOT)} has no step {number}")
     return " ".join(found[0].split())
 
 
@@ -37,7 +38,14 @@ class BootstrapRunbook(unittest.TestCase):
         self.assertIn("`workflow_dispatch`", text)
         self.assertIn("gh run list", text)
         self.assertRegex(text, r"--event (push|pull_request)")
-        self.assertIn("not the Actions events policy", text)
+        for cause in ("not the Actions events policy", "the webhooks", "the rulesets", "Actions settings"):
+            self.assertIn(cause, text)
+
+    def test_step_7_says_what_to_do_with_a_pull_request_without_checks(self) -> None:
+        text = step(7)
+        self.assertIn('"no checks" (exit 4)', text)  # scripts/merge-pr.sh, wait_for_checks
+        self.assertIn("push to the pull request (or close and reopen it)", text)
+        self.assertIn("run the train again", text)
 
     def test_step_2_advises_against_a_name_renamed_away_the_same_day(self) -> None:
         text = step(2)
