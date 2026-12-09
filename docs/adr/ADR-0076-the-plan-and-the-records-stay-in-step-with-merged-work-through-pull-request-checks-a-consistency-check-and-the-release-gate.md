@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-09
-decision-date:
+decision-date: 2026-12-09
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -119,3 +119,4 @@ Chosen option: "1", decided by the maintainer on 2026-12-09 in the feature grill
 ## More Information
 - Related: FR-31, FR-32, FR-46, FR-47, FR-48, CR-014, ADR-0002, ADR-0021, ADR-0040, ADR-0043,
   ADR-0054, ADR-0059, ADR-0064, ADR-0065, ADR-0072, ADR-0074; spec `specs/373-consistency-guard/`.
+- Merged as `proposed` in #398 and accepted by the maintainer on 2026-12-09 (#420).
