@@ -24,8 +24,18 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | skills/af-fastapi/SKILL.md:332 | FR-005 | The "Invariant vectors" paragraph of `af-fastapi`, which a product's agent reads when it builds the backend, does not say how a product made before v0.3.3 gets the runner. | open |
-| R2-2 | P3 | spec | stacks/fastapi/sections/tech.md:16 | FR-005 | `docs/tech.md` and the stack's `tech.md` also offer "or registers the entry at P3", while `af-derive-model` offers only the template files and says to write no backend code at P3. | open |
-| R2-3 | P3 | standards | stacks/fastapi/template/app/invariants.py:6 | – | The reworded docstring line is 120 characters long; rewrap the paragraph. | open |
+| R2-1 | P1 | spec | skills/af-fastapi/SKILL.md:332 | FR-005 | The "Invariant vectors" paragraph of `af-fastapi`, which a product's agent reads when it builds the backend, does not say how a product made before v0.3.3 gets the runner. | fixed in `449e776` |
+| R2-2 | P3 | spec | stacks/fastapi/sections/tech.md:16 | FR-005 | `docs/tech.md` and the stack's `tech.md` also offer "or registers the entry at P3", while `af-derive-model` offers only the template files and says to write no backend code at P3. | fixed in `449e776` |
+| R2-3 | P3 | standards | stacks/fastapi/template/app/invariants.py:6 | – | The reworded docstring line is 120 characters long; rewrap the paragraph. | fixed in `449e776` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-09 – `449e776`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
