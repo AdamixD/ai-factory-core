@@ -33,7 +33,7 @@ filter_commits = true
 tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
 topo_order = false
 sort_commits = "oldest"
-# NFR-07 subjects carry the issue first: "feat: #12 add x (#34)" -> "feat: add x (#12, #34)".
+# NFR-13 subjects carry the issue first: "feat: #12 add x (#34)" -> "feat: add x (#12, #34)".
 commit_preprocessors = [
   { pattern = '(?m)\A([a-z]+(\([^)]*\))?!?): #(\d+) (.*) \(#(\d+)\)$', replace = "${1}: ${4} (#${3}, #${5})" },
   { pattern = '(?m)\A([a-z]+(\([^)]*\))?!?): #(\d+) (.*)$', replace = "${1}: ${4} (#${3})" },

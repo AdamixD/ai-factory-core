@@ -762,7 +762,7 @@ check, the gate, the hook and the clean-up as managed files; the release part is
 `test_factory_status.py`, `test_release.py`, `test_check_issue_type.py`, `test_pre_push.sh`,
 `test_clean_merged.py`.
 
-## Commit messages (NFR-07)
+## Commit messages (NFR-13)
 CI `Commit messages` (pull requests only) runs `scripts/ci/check_commits.py` on the
 pull request title and on the subject of every non-merge commit between the base
 and the head (GR-GIT-001), and on the branch name (`--head-branch`, GR-GIT-003):
@@ -772,8 +772,15 @@ release-prep branch); `develop` is accepted as the head of the release pull requ
 Conventional Commits type (`build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
 `refactor`, `revert`, `style`, `test`); branch types such as `spike`, `hotfix` and
 `sync` are not commit types; product sync's branch `sync/<N>-core-vX.Y.Z` and commit
-`chore: #<N> sync ai-factory-core vX.Y.Z` pass unchanged (ADR-0064). The branch rules (types,
-pattern, the sync name) come from `scripts/ci/process_rules.py`, the one definition of the
+`chore: #<N> sync ai-factory-core vX.Y.Z` pass unchanged (ADR-0064). The title also fits its
+head (GR-GIT-001, CR-016, spec 380): its type is one the branch type allows (`feat/` feat or fix,
+`fix/` fix, ci, test or build, `chore/` chore, ci, test or build, `docs/` docs, `refactor/`
+refactor, `hotfix/` fix, `sync/` and `spike/` chore, head `develop` chore), its only scope is
+`chore(release)`, which the release-prep branch `chore/<N>-release-vX.Y.Z` and head `develop`
+require (`release.py` and the merge train find a release by it; `cliff.toml` drops every other
+scope), and a description over 70 characters warns without failing. The branch's commits keep the
+syntax check alone: the squash replaces them with the title. The branch rules (types,
+pattern, the sync name, the title types `TITLE_TYPES`) come from `scripts/ci/process_rules.py`, the one definition of the
 process rules (ADR-0065); `create-feature-branch.sh`, `check_catalogue_changes.py` and
 `sync_exemption.py` keep copies that `scripts/tests/test_process_rules.py` pins to it, because
 bash cannot import it and product CI runs the last two from the merge base. The title matters most: the merge train squashes into
@@ -997,7 +1004,7 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   for a release "Release pull request into main: no review round; each change was reviewed
   in its own pull request into develop."; for a `hotfix/` head (`--head-branch`) "Hotfix pull
   request into main: no review round; the change was reviewed in its pull request into develop."
-- **`af-pr`**: path, title (NFR-07), description drafted from
+- **`af-pr`**: path, title (NFR-13), description drafted from
   `.github/pull_request_template.md` (products get their copy from the common
   template) before the review, so a lean review checks it against the diff; review
   gate (runs `af-code-review` when HEAD has no round; stops on open P0/P1 unless

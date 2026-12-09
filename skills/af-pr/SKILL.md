@@ -7,7 +7,7 @@ description: "Prepare and, on the maintainer's yes, open a pull request: review 
 
 Every change reaches `develop` (and a hotfix then `main`) through a pull request
 (core ADR-0002, core ADR-0065). This skill prepares it so CI passes and the record is complete
-(core NFR-07, core NFR-10, core ADR-0019, core FR-48). It opens the pull request only on an explicit
+(core NFR-13, core NFR-10, core ADR-0019, core FR-48). It opens the pull request only on an explicit
 yes and never merges: merging is a separate approval through `af-merge`.
 
 ## Steps
@@ -29,9 +29,15 @@ yes and never merges: merging is a separate approval through `af-merge`.
 2. **Path.** Lean when the range `origin/<base>...HEAD` changes only `docs/`
    (core ADR-0019; in core also the root `CHANGELOG.md`, core NFR-10); full otherwise, with the spec directory `specs/<feature>/` the
    branch adds.
-3. **Title.** `<type>: #<issue> <description>` from the branch (core NFR-07,
-   GR-GIT-001): the type and issue from the branch name, the description in the
-   imperative, lowercase, without a trailing period, at most about 70 characters.
+3. **Title.** `<type>: #<issue> <description>` from the branch (core NFR-13,
+   GR-GIT-001): the issue from the branch name; the type one the branch type
+   allows – the branch type itself, `fix` on `feat/` for a Task that fixes
+   defects, `ci`, `test` or `build` on `fix/` and `chore/`, `fix` on `hotfix/`,
+   `chore` on `sync/` and `spike/`. The description says what the change does, in
+   the imperative, lowercase, without a trailing period, at most 70 characters
+   (longer warns in CI); write it from the branch slug and the change, never copy
+   the issue title. No scope: the area goes in the description, and the one
+   scope, `chore(release)`, belongs to the release heads below.
    A change that is breaking for the repository's consumers (core ADR-0074; for core
    the products that sync it, for a product its API clients, its data in production
    and its operators) gets `!` after the type (`feat!: #12 …`, GR-GIT-008) and a
@@ -138,5 +144,7 @@ yes and never merges: merging is a separate approval through `af-merge`.
   with resolved conflicts needs a round. On the full path that round, and the
   round after a CI fix that follows a passing round, is a technical round
   (`base merge` or `ci`); the lean path has no technical rounds (core ADR-0071).
-- The title becomes the squash subject: it must pass `check_commits.py` exactly
-  as shown.
+- The title becomes the squash subject: it must pass `check_commits.py` with
+  `--head-branch` exactly as shown. An issue title such as "T-44 Consistent pull
+  request titles" is not a description: `feat!: #380 tie pull request titles to
+  branch types` is.
