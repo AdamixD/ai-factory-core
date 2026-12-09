@@ -6,7 +6,8 @@ info:
     The golden slice of the ai-factory-core stack package `fastapi` (core spec 195): one
     resource that passes every contract gate, identified by its public identifier `id`
     (core ADR-0068), with the roles of the managed `auth.py` as `oauth2` scopes and one planned
-    operation (core T-29). Not a product's API.
+    operation (core T-29), one of them with a vector that waits for its registry entry (core #395).
+    Not a product's API.
 paths:
   /v1/items:
     get:
@@ -98,6 +99,33 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: noteItem
+      summary: Add a note to an item
+      x-planned: T-2
+      security:
+        - oauth2: [Item.Author]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ItemNote"
+      responses:
+        "200":
+          description: The item with its note.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableContent"
         "422":
           $ref: "#/components/responses/UnprocessableContent"
 components:
@@ -184,6 +212,16 @@ components:
           format: decimal
           pattern: '^(100(\.0{1,3})?|[0-9]{1,2}(\.[0-9]{1,3})?)$'
           x-invariants: [share]
+    ItemNote:
+      type: object
+      additionalProperties: false
+      required: [noteDesc]
+      properties:
+        noteDesc:
+          type: string
+          minLength: 1
+          maxLength: 500
+          x-invariants: [note]
     Problem:
       type: object
       required: [type, title, status]

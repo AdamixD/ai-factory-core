@@ -36,6 +36,7 @@ PostgreSQL volume, as a product's `API image` job runs it (#382):
 | a client secret in an OIDC upstream's entry | the list check (GR-AUTH-008) |
 | a required role missing from `contracts/idp.yaml` | the manifest test (core US-27) |
 | a wrong vector case (`12.3456` marked valid) | the vector runner (pytest, FR-29) |
+| a built operation whose vector has no registry entry (`x-planned` removed) | the vector runner (pytest, #395) |
 
 PostgreSQL runs from the product's managed `api/compose.yaml` (DB_PORT and
 COMPOSE_PROJECT_NAME may be set). Exit code 0 = as expected, 1 = a step or a mutation did not
@@ -387,6 +388,12 @@ def mutations(product: Path) -> list[Mutation]:
             ),
             ["uv", "run", "pytest", "tests/test_invariants.py"],
             'case "four decimals": expected valid, got invalid with "share-format"',
+        ),
+        Mutation(  # the vector of a planned operation waits for its entry only while it is planned
+            "a built operation whose vector has no registry entry",
+            lambda p: edit(p / "contracts/openapi.yaml", "      x-planned: T-2\n", ""),
+            ["uv", "run", "pytest", "tests/test_invariants.py"],
+            'tests/vectors/note.json: no entry "note" in app/invariants.py',
         ),
     ]
 

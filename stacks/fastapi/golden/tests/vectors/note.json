@@ -1,0 +1,9 @@
+{
+  "invariant": "note",
+  "description": "An item's note has 1 to 500 characters. Planned (x-planned: T-2): no registry entry until the operation is built.",
+  "rules": ["BR-02"],
+  "cases": [
+    { "name": "one character", "input": "a", "valid": true },
+    { "name": "empty", "input": "", "valid": false, "errorCode": "note-length" }
+  ]
+}
