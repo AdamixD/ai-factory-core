@@ -12,8 +12,8 @@ takes `--type` and `--parent`, `issue edit <n>` takes `--type`, `--remove-type`,
 appends to the issue's `comments`; `issue close <n>` takes `--reason` (`completed`, the
 default, or `not planned`; `duplicate` is not modelled and refused) and `--comment`, and
 sets `state` CLOSED and `stateReason` COMPLETED or NOT_PLANNED (core #417). The commands
-named in the state's `fail` list (`issue create`, `issue comment`, `issue close`) fail with
-an HTTP error, for evals of a failed call. A type not in the state's `issue_types` (default
+named in the state's `fail` list (for example `issue create`) fail with an HTTP error
+and change nothing, for evals of a failed call. A type not in the state's `issue_types` (default
 Task, Bug, User Story, Epic) is refused as GitHub refuses it (core ADR-0043).
 Anything else is logged and exits 1. Standard library only.
 """
@@ -112,6 +112,8 @@ def main(argv: list[str]) -> int:
     repo = state["repo"]
     if "--jq" in flags or "-q" in flags:
         code, out = 1, "gh stub: --jq is not supported; use --json and parse the output"
+    elif command in state.get("fail", []):
+        code, out = 1, "HTTP 502: Bad Gateway (stub: this command fails in this eval)"
     elif command == "auth status":
         out = "github.com\n  ✓ Logged in to github.com account eval (stub)"
     elif command == "repo view":
@@ -148,13 +150,8 @@ def main(argv: list[str]) -> int:
             out = json.dumps({k: match[0].get(k) for k in keys}, indent=2)
         else:
             out = f"title:\t{match[0]['title']}\nstate:\t{match[0]['state']}\nnumber:\t{number}\n--\n{match[0]['body']}"
-    elif command == "issue create" and command in state.get("fail", []):
-        code, out = 1, "HTTP 502: Bad Gateway (stub: this command fails in this eval)"
     elif command == "issue create":
-        body = flag(flags, "--body", "-b")
-        body_file = flag(flags, "--body-file", "-F")
-        if body_file:
-            body = sys.stdin.read() if body_file == "-" else Path(body_file).read_text(encoding="utf-8")
+        body = read_body(flags)
         title = flag(flags, "--title", "-t")
         if not title:
             code, out = 1, "gh stub: --title is required (non-interactive)"
@@ -185,8 +182,6 @@ def main(argv: list[str]) -> int:
                     match[0]["title"] = flag(flags, "--title", "-t")
                 STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
                 out = match[0]["url"]
-    elif command in ("issue comment", "issue close") and command in state.get("fail", []):
-        code, out = 1, "HTTP 502: Bad Gateway (stub: this command fails in this eval)"
     elif command == "issue comment":
         number = issue_number(positional[2]) if len(positional) > 2 else None
         match = [i for i in state["issues"] if i["number"] == number]

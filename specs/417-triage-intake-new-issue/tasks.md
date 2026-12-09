@@ -33,6 +33,10 @@
 - [x] T011 [P] Roadmap row US-39 `done`, FR column `FR-50, FR-52` in `docs/roadmap.md`
 - [x] T012 `uv run generator/factory_sync.py` (regenerates `.claude/skills/af-triage/`), then the checks of `AGENTS.md` (unit tests, sync `--check`, doc IDs, sources, spec artefacts, consistency)
 
+## Phase 6: Review rounds 1–2
+
+- [x] T013 Evals `en-intake-no-yes`, `en-intake-closed`, `en-intake-create-fails` and `en-intake-core-defect` in `skills/af-triage/evals/evals.json`, the stub's `fail` list in `skills/af-roadmap/evals/fixture/gh_stub.py` and its test in `scripts/tests/test_gh_stub.py` (R1-1, R1-2, R2-1, R2-2; FR-004, FR-005, AC US1/2)
+
 ## Dependencies
 
 T001 → T002, T005, T007. T003 → T004 → T005; T006 → T007. T009 → T010, T011. T012 last.

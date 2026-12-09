@@ -61,17 +61,23 @@ files. US-40 (#418) changes `af-triage` after this merges.
 - **`skills/af-triage/references/defect-spec.md`**: the requirements-change hand-over adds
   `af-roadmap` in core for an intake-born Task; a short "Intake issue" section with the body
   template of the new issue and the closing comment.
-- **`skills/af-triage/evals/evals.json`**: two cases, both with `state_setup` adding an open issue
-  labelled `af-intake` with a `jira:` block (number 11):
+- **`skills/af-triage/evals/evals.json`**: intake cases, each with `state_setup` adding issue #11
+  labelled `af-intake` with a `jira:` block:
   - `en-intake-defect` – the share-decimals defect (FR-03) with "yes, go ahead";
-  - `pl-intake-requirements-change` – the INCI length (no FR), in Polish, with a yes.
-  Expectations: one `issue create` with the right `--type`, no `--parent`, no `af-intake` label,
-  body first line `From #11`; then `issue comment 11` and `issue close 11` completed; no
-  `issue edit 11 --type`; the intake issue in `state.json` keeps its type and is closed.
+  - `pl-intake-requirements-change` – the INCI length (no FR), in Polish, with a yes;
+  - `en-intake-no-yes` – the same defect without a yes: nothing on GitHub (AC US1/2);
+  - `en-intake-closed` – the intake issue is already closed: nothing created (edge case);
+  - `en-intake-create-fails` – `issue create` fails: no comment, no close (FR-004);
+  - `en-intake-core-defect` – a defect planted in the managed `scripts/ci/check_env_files.py`: the
+    Bug goes to core with `From <owner>/<product>#11` (FR-005).
+  Expectations: the right `--type` (or nothing), no `--parent`, no `af-intake` label, body first
+  line `From #11`; then `issue comment 11` and `issue close 11` completed; never
+  `issue edit 11 --type`; the intake issue in `state.json` keeps its type.
 - **`skills/af-roadmap/evals/fixture/gh_stub.py`**: `issue comment <n> --body|-b|--body-file`
   (appends to the issue's `comments`) and `issue close <n> [--reason completed|"not planned"]
   [--comment|-c]` (sets `state` CLOSED and `stateReason` COMPLETED or NOT_PLANNED; a closed issue
-  stays closed); the docstring lists them. `-c` is already a value flag (`--color`), so the parser
+  stays closed); a state `fail` list makes the commands it names fail with an HTTP error and
+  change nothing; the docstring lists them. `-c` is already a value flag (`--color`), so the parser
   needs no change; `--reason`/`-r` and `--comment` are added.
 - **`scripts/tests/test_gh_stub.py`** (new): runs the stub in a temporary directory: create,
   comment, close with a reason, view with `--json state,stateReason,comments,labels,issueType`.
