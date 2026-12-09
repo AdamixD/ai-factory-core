@@ -23,6 +23,16 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | standards | docs/tech.md:507 | – | The rewrap of R1-3 joined the first words of the paragraph to the heading line: `## Invariant vectors (…) A product's business rules travel`, so the heading renders with them and the paragraph starts mid-sentence. | open |
+| R2-1 | P2 | standards | docs/tech.md:507 | – | The rewrap of R1-3 joined the first words of the paragraph to the heading line: `## Invariant vectors (…) A product's business rules travel`, so the heading renders with them and the paragraph starts mid-sentence. | fixed in `8e135e0` |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-09 – `8e135e0`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
