@@ -8,7 +8,8 @@ in `.factory/factory.yaml`, which names the files of its model package), then pr
 every gate – the data model checks included (core US-32) – and that each mutation fails the step
 that should catch it, and that it leaves the cheap checks (ruff, import layers) green except the one
 it names. The image is built and smoke-tested with the slice's baseline migration (core US-26), so
-`/ready` is proven 503 before the migration step and 200 after it:
+`/ready` is proven 503 before the migration step and 200 after it, and smoke-tested again on a fresh
+PostgreSQL volume, as a product's `API image` job runs it (#382):
 
 | Mutation | Must fail |
 |---|---|
@@ -84,6 +85,21 @@ CHECKS = [
     # The image with a real migration (core US-26): /ready is 503 until the migration step has run.
     ("image", ["docker", "build", "-q", "-f", "Dockerfile", "-t", IMAGE, ".."]),
     ("image smoke", ["uv", "run", "python", "-m", "scripts.image_smoke", "--image", IMAGE]),
+    # As in a product's `API image` job (#382): no database before the smoke. It starts `db` on a
+    # fresh volume, which must hold the product's database afterwards, not the throwaway one.
+    (
+        "image smoke, fresh volume",
+        [
+            "sh",
+            "-c",
+            (
+                "docker compose -f compose.yaml down --volumes"
+                f" && uv run python -m scripts.image_smoke --image {IMAGE}"
+                ' && docker compose -f compose.yaml exec -T db psql -U "${DB_USER:-postgres}"'
+                ' -d "${DB_NAME:-app}" -c "SELECT 1"'
+            ),
+        ],
+    ),
 ]
 AT_ROOT = ("data model", "model package", "diagrams")  # CHECKS run at the product root, not in api/
 CHEAP = ("ruff", "import layers")  # CHECKS rerun after each mutation: a mutation breaks only its own
