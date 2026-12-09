@@ -48,3 +48,17 @@ Reviewers: subagent, claude-opus-5-5
 No findings.
 
 Verdict: pass
+
+## Round 4 – 2026-12-09 – `808ff0f`
+
+Kind: technical – ci: CI Init smoke compared the router's offline `github` block with the old exact dict, without the keys `reopened` and `withdrawn`
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
