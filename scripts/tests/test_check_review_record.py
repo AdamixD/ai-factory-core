@@ -284,7 +284,7 @@ class ReviewRecord(RecordRepo):
         self.assertFails("R1-1: open P2 finding (fix it, defer it")
 
     def test_open_p3_in_the_last_round_fails(self) -> None:
-        """Core T-41 (#373): no finding stays open, a P3 included (spec 373 US2)."""
+        """FR-48, ADR-0076 (spec 373): no finding stays open, a P3 included (spec 373 US2)."""
         self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P2", "deferred: #12") + row("R1-2", "P3", "open")))
         self.assertFails("R1-2: open P3 finding (fix it, defer it to an issue (deferred: #<issue>) or record an "
                          "override; no finding stays open")

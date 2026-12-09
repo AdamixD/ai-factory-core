@@ -43,7 +43,7 @@ expect reject "delete main by empty refspec"   :main
 expect accept "push a work branch"             feat/1-test
 expect accept "push a branch named develop-x"  HEAD:develop-x
 
-# Core T-41: the first push of a work branch checks its issue's type (a fake gh on PATH).
+# FR-47, ADR-0076: the first push of a work branch checks its issue's type (a fake gh on PATH).
 # The fetch URL names a GitHub repository; pushes go to the local bare remote.
 git remote set-url origin https://github.com/example/repo.git
 git remote set-url --push origin "$work/remote.git"

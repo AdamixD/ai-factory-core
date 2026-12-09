@@ -551,12 +551,12 @@ def close_issues(repo: str, target: str, name: str) -> None:
     try:
         found = consistency.release_issue(Path("."), target, name)
     except consistency.Unavailable as error:
-        log(f"warning: {error}")
-        found = None
-    if found is not None:
-        numbers.append(found)
+        log(f"warning: {error}; close the release issue by hand")
     else:
-        log(f"warning: no commit 'chore(release): #<issue> v{name}' on {target[:7]}; close the release issue by hand")
+        if found is not None:
+            numbers.append(found)
+        else:
+            log(f"warning: no commit 'chore(release): #<issue> v{name}' on {target[:7]}; close the release issue by hand")
     older = [v for v in consistency.changelog_versions(show(target, CHANGELOG) or "") if v < parse_version(name)]
     if consistency.closes_epic(parse_version(name), older[-1] if older else None):
         text = show(target, ROADMAP) or ""

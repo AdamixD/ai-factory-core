@@ -409,16 +409,17 @@ class Prepare(ReleaseCase):
     def test_gate_refuses_without_gh_and_leaves_no_branch(self) -> None:
         """A missing gh is a refusal like any GitHub failure, never a traceback (FR-47)."""
         self.commits("fix: #9 a bug (#10)")
-        bare = self.tmp / "bin-without-gh"
+        bare = self.tmp / "bin-without-gh"  # only git and uv: no system directory, which may hold gh
         bare.mkdir()
         for tool in ("git", "uv"):
             found = shutil.which(tool)
             if found is None:
                 self.skipTest(f"{tool} is not installed")
             (bare / tool).symlink_to(found)
+        self.assertIsNone(shutil.which("gh", path=str(bare)))
         self.assertGateRefuses("issue #204 cannot be read: gh could not run",
                                "the consistency check could not read GitHub: gh (GitHub CLI) is not installed",
-                               PATH=f"{bare}{os.pathsep}/usr/bin{os.pathsep}/bin")
+                               PATH=str(bare))
 
     def test_dirty_tree_is_refused(self) -> None:
         self.commits("fix: #9 a bug (#10)")
@@ -512,7 +513,7 @@ class Publish(PublishCase):
         return json.loads(self.state.read_text()).get("issues", {}) if self.state.exists() else {}
 
     def test_publish_closes_the_release_issue(self) -> None:
-        """Core T-41 (spec 373 US4): the release Task closes at publish; the epic row is not done here."""
+        """Core FR-47, ADR-0076 (spec 373 US4): the release Task closes at publish; the epic row is not done here."""
         result = self.publish("--yes")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.issues()["204"], {"state": "CLOSED", "comment": "Released in v0.2.0."})

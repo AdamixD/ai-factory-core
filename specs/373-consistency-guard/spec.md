@@ -250,8 +250,9 @@ expected branches and worktrees and keeps the rest.
 
 ### Edge Cases
 
-- A pull request with several closing keywords: only the branch's own issue decides the row rule;
-  other closed issues are the global check's.
+- A pull request with several closing keywords: every closed issue that a roadmap row names needs
+  its row `done`, the branch's own and any other item's (clarify session); a closed issue without
+  a row (a Bug) is outside the rule.
 - A row with several `#` issues does not exist (one issue per row); an item without an issue is
   outside the issue rules.
 - An issue closed as "not planned": its row must be `dropped` or `done` (either ends the item).

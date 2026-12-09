@@ -707,7 +707,7 @@ Each guard sits where the drift starts:
 
 | Guard | Where | What it refuses or reports |
 |---|---|---|
-| Rule 12 of `check_roadmap.py` | CI `Roadmap` (core and products; the head branch and `PR_BODY`) | a pull request whose description closes an issue that a roadmap row names (`Closes`, `Fixes`, `Resolves #N` anywhere in it: its branch's issue or another item's, as #381 closed #246 with "fix #246's type") while that row is not `done`; `Refs #N` is partial work |
+| Rule 12 of `check_roadmap.py` | CI `Roadmap` (core and products; the head branch and `PR_BODY`), and again in job `Review record` of `review.yml` (`--only-closing`), which also runs when the description is edited | a pull request whose description closes an issue that a roadmap row names (`Closes`, `Fixes`, `Resolves #N` anywhere in it: its branch's issue or another item's, as #381 closed #246 with "fix #246's type") while that row is not `done`; `Refs #N` is partial work |
 | Rule 13 of `check_roadmap.py` | CI `Roadmap`, the router | an `accepted` FR whose items are all `done` or `dropped`, one `done` (it is `implemented` now) |
 | `check_review_record.py` | CI `Review record` | an `open` finding in the last round, a P3 included (FR-48) |
 | `scripts/ci/check_consistency.py [--root DIR] [--json]` | the router's gate `consistency` (blocks `stage`), `release.py prepare`; never on pull requests | `row-behind` (a closed issue, a row not ended), `issue-open` (an ended row, an open issue; a prepared, untagged release's Task and, on a minor release, its epics excepted), `no-row` (an open Task or User Story without a row, deferred-findings issues excepted; skipped without issue types), `unparked` (a `proposed` ADR, FR, NFR or CR that no row that is not `done`/`dropped` cites), `setting` (merged head branches are not deleted); exit 0, 1 drift, 2 GitHub unavailable |
@@ -919,7 +919,9 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   description, which the merge train writes into the squash commit body.
 - **CI `Review record`** (`scripts/ci/check_review_record.py`, workflow
   `.github/workflows/review.yml`, pull requests into `develop`, core and products;
-  it also runs when the description is edited): a pull request that adds a spec
+  it also runs when the description is edited, and its job first runs rule 12 of
+  `check_roadmap.py --only-closing`, so a description edited to close an issue whose roadmap
+  row is not `done` fails too, FR-47, ADR-0076): a pull request that adds a spec
   directory needs its `review.md` in the format above, checked rule by rule
   (ADR-0041): rounds 1..n on distinct SHAs, each `Verdict:` matching its findings,
   every `fixed in` a commit on the branch after its round that changes more than

@@ -231,8 +231,8 @@ class Base(unittest.TestCase):
             "    print('unknown field issueType', file=sys.stderr); sys.exit(1)\n"
             "elif args[:2] == ['issue', 'list']: print(json.dumps([{k: v for k, v in i.items() if not (data['untyped'] and k == 'issueType')} for i in data['issues']]))\n"
             "elif args[:2] == ['issue', 'view']: print(json.dumps({'number': 1, 'issueType': None, 'parent': None}))\n"
-            "elif args[:2] == ['api', '--paginate']: pass  # the consistency check's issues (core ADR-0076): none\n"
-            "elif args[:2] == ['api', 'repos/{owner}/{repo}']: print('true')\n"
+            "elif args[:1] == ['api']:  # the consistency check (core ADR-0076): unknown, so the scenario has no gate\n"
+            "    print('HTTP 404: Not Found', file=sys.stderr); sys.exit(1)\n"
             "else: print('[]')\n", encoding="utf-8")
         stub.chmod(0o755)
         return f"{self.bin}{os.pathsep}{os.environ['PATH']}"

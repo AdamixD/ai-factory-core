@@ -1088,7 +1088,7 @@ class OtherBranches(Base):
         self.assertNotIn("deferred-findings", self.gates(state))
 
     def test_consistency_drift_gates_the_stage(self) -> None:
-        """Core T-41 (spec 373 US3): drift against GitHub is a gate on the stage move."""
+        """FR-47, ADR-0076 (spec 373 US3): drift against GitHub is a gate on the stage move."""
         self.core()
         self.commit("seed")
         issues = [[184, "closed", "completed", "User Story", False, "Core roadmap"],

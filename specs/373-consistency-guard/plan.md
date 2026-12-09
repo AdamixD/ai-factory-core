@@ -156,6 +156,10 @@ push (Q8) or the router (Q10); nothing deletes without a yes (Q9)
 
 - `.github/workflows/ci.yml` and `stacks/common/managed/ci.yml`, job `Roadmap`: env `PR_BODY` and
   `HEAD_REF` from the pull request event, `--head-branch "$HEAD_REF"` when set.
+- `.github/workflows/review.yml` and `stacks/common/managed/review.yml`, job `Review record`: a step
+  runs `check_roadmap.py --only-closing --head-branch "$HEAD_REF"` (rule 12 alone), because
+  `review.yml` also runs when the description is edited and `ci.yml` does not (review R1-6); in
+  products it runs from a copy in `$RUNNER_TEMP`, as the job's other checks.
 - `stacks/common/stack.yaml` `managed:` gains `scripts/ci/check_consistency.py` and
   `scripts/clean_merged.py`.
 - `stacks/common/template/docs/runbooks/bootstrap.md`: turn on "Automatically delete head
