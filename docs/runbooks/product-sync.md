@@ -235,6 +235,33 @@ outside the sync would end the exemption above. The sync pull request lists them
 each change in a separate product pull request (a `fix/` branch), merge it, then merge the
 sync pull request; the train updates the sync branch with `develop` first.
 
+### A red develop that the sync fixes
+A managed file can turn the product's `develop` red, as v0.3.0's image smoke did (#382), and its
+fix reaches the product only through the sync. The merge train refuses every pull request onto a
+red base, but from core v0.3.3 it takes a sync pull request whose diff is exempt (above) onto a
+red `develop` (#393, ADR-0077): its head must be green and its `Core sync` must come from the
+base's `core-sync.yml`. `scripts/merge-pr.sh <pr> --dry-run` says whether the exemption holds; a
+pull request that also carries a product change is refused, so move that change to its own
+pull request after the sync. When the sync needs the product's change in the same merge (a
+breaking core change, section 4), the exemption cannot hold: open an issue in ai-factory-core
+first. Never merge outside the train.
+
+**One-off recovery** for a product whose own train predates v0.3.3 (its `scripts/merge-pr.sh`
+has no `SYNC_BRANCH_RE`): the train that knows the exemption arrives with the sync itself, so run
+the train of the sync branch once, from a temporary worktree of the clone. When the sync's
+`Core sync` is green, that file is core's at the sync's tag.
+
+```bash
+git fetch origin
+git worktree add --detach ../sync-train "origin/sync/<N>-core-vX.Y.Z"
+../sync-train/scripts/merge-pr.sh <pr> --dry-run   # names the sync exemption of the red base
+../sync-train/scripts/merge-pr.sh <pr>             # after the maintainer's yes (af-merge)
+git worktree remove ../sync-train
+```
+
+Run the commands in the clone's directory, as above. After the merge, `develop` has the new
+train, and every later sync uses it.
+
 ### First sync of a product created before US-13
 Such a product has no manifest and no lock, and its merge base has no exemption helper and no
 `core-sync.yml`, so its first sync pull request is not exempt: `Catalogue` (which runs as it is

@@ -1,7 +1,10 @@
 # Runbook – the merge train
 
 `scripts/merge-pr.sh` (skill `af-merge`, ADR-0002) merges a pull request only when the base tip
-and the head are green. This runbook says what green means and how to clear a stuck check.
+and the head are green. One exception: in a product, a red `develop` still takes an exempt sync
+pull request with a green head and `Core sync` from the base, because only that pull request can
+fix a `develop` that core made red (#393, ADR-0077; `docs/runbooks/product-sync.md` section 4).
+This runbook says what green means and how to clear a stuck check.
 
 ## What counts as green (spec 227)
 - Only check runs of GitHub Actions workflow runs triggered by `push`, `pull_request` or
