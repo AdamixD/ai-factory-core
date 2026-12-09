@@ -53,7 +53,7 @@ setting with a commented example. No Jira call, no new dependency.
   3. tracker `jira`: `jira` absent → error "required"; not a mapping → error "must be a mapping
      of site, project and label"; unknown keys → one error each `jira.<key>`; each of `JIRA_KEYS`
      missing → error "required"; not a string → error "must be a string".
-  4. `label_errors(label)` returns the first rule broken, in this order so the message is the most
+  4. `label_error(label)` returns the first rule broken (one message, or None), in this order so the message is the most
      specific one: longer than 255; a colon (ADR-0079: colons break JQL; checked before the prefix
      so `af:invoices` reports the colon); a technical label; no `af-` prefix; upper-case letters;
      otherwise not kebab-case (empty group, double or trailing hyphen, another character).

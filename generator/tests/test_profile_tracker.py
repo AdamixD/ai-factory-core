@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from factory.init import Request, render_profile
 from factory.profile import Jira, load_profile
 
 from .helpers import RepoCase
@@ -168,7 +169,7 @@ class TemplateProfile(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.product = Path(self._tmp.name)
         text = (CORE / "stacks/common/template/.factory/factory.yaml").read_text(encoding="utf-8")
-        self.text = text.replace("{{product}}", "smoke").replace("{{stacks}}", "[]").replace("{{core-commit}}", "unknown")
+        self.text = render_profile(text, Request("smoke", (), self.product), "unknown")
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
