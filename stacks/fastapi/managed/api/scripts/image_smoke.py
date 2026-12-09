@@ -119,7 +119,7 @@ def check_logs(env: Sequence[str]) -> None:
     expect(bool(lines), f"the container logged {len(lines)} JSON log entries (GR-LOG-001)")
 
 
-def run_checks(env: Sequence[str], port: int, limit: int, packages: list[str]) -> None:
+def run_checks(env: Sequence[str], port: int, limit: int, packages: list[str], image: str) -> None:
     compose(env, "up", "-d", "--no-deps", "--no-build", "--pull", "never", "app")
     wait_for_health(port)
     ready = http_probe.request("127.0.0.1", port, "GET", "/ready", timeout=10.0)
@@ -149,7 +149,7 @@ def run_checks(env: Sequence[str], port: int, limit: int, packages: list[str]) -
         expect(installed.returncode == 0, f"the system packages are installed: {' '.join(packages)}")
     in_image(env)
     check_logs(env)
-    compose_order(env, port)
+    compose_order(env, port, image)
 
 
 def in_image(env: Sequence[str]) -> None:
@@ -165,7 +165,7 @@ def in_image(env: Sequence[str]) -> None:
     )
 
 
-def compose_order(env: Sequence[str], port: int) -> None:
+def compose_order(env: Sequence[str], port: int, image: str) -> None:
     """`app` waits for `migrate` to complete, and `migrate` for a healthy `db` (FR-010)."""
     config = json.loads(compose(env, "config", "--format", "json").stdout)["services"]
     expect(
@@ -173,15 +173,16 @@ def compose_order(env: Sequence[str], port: int) -> None:
         and config["migrate"]["depends_on"]["db"]["condition"] == "service_healthy",
         "compose.yaml: app depends on migrate completing, migrate on a healthy db",
     )
-    # `migrate` and `app` are created afresh with the smoke's values; `db`, whose configuration
-    # differs only by the smoke's DB_NAME, is not recreated (#382).
+    # `migrate` and `app` are created afresh with the smoke's values, never an earlier run's
+    # container; `db`, whose configuration differs only by the smoke's DB_NAME, is not recreated (#382).
     compose(env, "rm", "--stop", "--force", "app", "migrate")
     compose(env, "up", "-d", "--wait", "--no-recreate", "--no-build", "--pull", "never", "app")
     states = [json.loads(line) for line in compose(env, "ps", "-a", "--format", "json").stdout.splitlines()]
     migrate = [state for state in states if state.get("Service") == "migrate"]
     expect(
-        bool(migrate) and all(state.get("ExitCode") == 0 for state in migrate),
-        "`--profile app up app` ran the migration step first, and it exited 0",
+        bool(migrate)
+        and all(state.get("ExitCode") == 0 and state.get("Image") == image for state in migrate),
+        f"`--profile app up app` ran the migration step of {image} first, and it exited 0",
     )
     ready = http_probe.request("127.0.0.1", port, "GET", "/ready", timeout=10.0)
     expect(ready.status == 200, f"/ready of the app started by compose: 200 (got {ready.status})")
@@ -194,7 +195,8 @@ def env_files(overrides: Path | None = None) -> list[str]:
     in the caller's shell still wins over both, as for every compose call. Without `overrides`,
     the product's values alone: the ones its compose `db` is started with.
     """
-    files = [path for path in (API / ".env", overrides) if path is not None and path.is_file()]
+    files = [API / ".env"] if (API / ".env").is_file() else []
+    files += [overrides] if overrides is not None else []
     return [argument for path in files for argument in ("--env-file", str(path))]
 
 
@@ -229,7 +231,7 @@ def main(argv: list[str] | None = None) -> int:
             # Not with the smoke's DB_NAME, which `compose.yaml` passes as POSTGRES_DB (#382).
             compose(env_files(), "up", "-d", "--wait", "--no-recreate", "db")
             compose(env, *psql, f'CREATE DATABASE "{database}"')
-            run_checks(env, port, settings.max_body_size, packages)
+            run_checks(env, port, settings.max_body_size, packages, args.image)
         except (
             SmokeFailed,
             OSError,

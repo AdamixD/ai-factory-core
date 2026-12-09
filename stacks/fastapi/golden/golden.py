@@ -67,6 +67,28 @@ GIT_ENV = {
     "GIT_COMMITTER_EMAIL": "golden@example.invalid",
 }
 IMAGE = "api-golden:local"
+STALE = "api-golden:stale"  # a second tag of IMAGE for a `migrate` container left by an earlier run
+# The image smoke as a shell script (#382). On a running `db`: an earlier run's `migrate` container
+# with another image is left in place, and the smoke must neither recreate `db` nor start that
+# container. On a fresh volume, as in a product's `API image` job: afterwards `db` must hold the
+# product's database (user and name from the product's settings, as the smoke and compose read
+# them) and no throwaway `image_smoke_<hex>` database.
+COMPOSE = "docker compose -f compose.yaml"
+SMOKE_RUNNING_DB = f"""set -e
+docker tag {IMAGE} {STALE}
+API_IMAGE={STALE} {COMPOSE} --profile app create --no-recreate --no-build --pull never migrate
+before="$({COMPOSE} ps -q db)"
+uv run python -m scripts.image_smoke --image {IMAGE}
+test "$before" = "$({COMPOSE} ps -q db)" || {{ echo "the image smoke recreated the running db" >&2; exit 1; }}
+"""
+SMOKE_FRESH_VOLUME = rf"""set -e
+{COMPOSE} down --volumes
+uv run python -m scripts.image_smoke --image {IMAGE}
+set -- $(uv run python -c "from app.core.settings import get_settings as s; print(s().db_user, s().db_name)")
+left="$({COMPOSE} exec -T db psql -v ON_ERROR_STOP=1 -U "$1" -d "$2" -tAc \
+  "SELECT count(*) FROM pg_database WHERE datname LIKE 'image\_smoke\_%'")"
+test "$left" = 0 || {{ echo "the image smoke left $left throwaway databases" >&2; exit 1; }}
+"""
 CHECKS = [
     ("data model", ["python3", "scripts/data_model_ddl.py", "--check"]),
     ("model package", ["python3", "scripts/data_model_package.py", "--check"]),
@@ -84,22 +106,8 @@ CHECKS = [
     ),
     # The image with a real migration (core US-26): /ready is 503 until the migration step has run.
     ("image", ["docker", "build", "-q", "-f", "Dockerfile", "-t", IMAGE, ".."]),
-    ("image smoke", ["uv", "run", "python", "-m", "scripts.image_smoke", "--image", IMAGE]),
-    # As in a product's `API image` job (#382): no database before the smoke. It starts `db` on a
-    # fresh volume, which must hold the product's database afterwards, not the throwaway one.
-    (
-        "image smoke, fresh volume",
-        [
-            "sh",
-            "-c",
-            (
-                "docker compose -f compose.yaml down --volumes"
-                f" && uv run python -m scripts.image_smoke --image {IMAGE}"
-                ' && docker compose -f compose.yaml exec -T db psql -U "${DB_USER:-postgres}"'
-                ' -d "${DB_NAME:-app}" -c "SELECT 1"'
-            ),
-        ],
-    ),
+    ("image smoke", ["sh", "-c", SMOKE_RUNNING_DB]),
+    ("image smoke, fresh volume", ["sh", "-c", SMOKE_FRESH_VOLUME]),
 ]
 AT_ROOT = ("data model", "model package", "diagrams")  # CHECKS run at the product root, not in api/
 CHEAP = ("ruff", "import layers")  # CHECKS rerun after each mutation: a mutation breaks only its own
@@ -498,7 +506,7 @@ def main(argv: list[str]) -> int:
             restore(product, mutation.commit)
     finally:
         run([*compose, "down", "--volumes"], api)
-        run(["docker", "image", "rm", "--force", IMAGE], api)
+        run(["docker", "image", "rm", "--force", IMAGE, STALE], api)
     for failure in failures:
         print(f"error: {failure}", file=sys.stderr)
     return 1 if failures else 0

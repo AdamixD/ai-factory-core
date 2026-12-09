@@ -78,19 +78,24 @@ pull request.
 
 - **FR-001**: The managed `api/scripts/image_smoke.py` MUST start the compose `db` from the
   product's values only (the product's `api/.env` when present, and the shell), without the
-  smoke's `DB_NAME`, and MUST NOT recreate an existing `db` container, in every `up` it runs.
+  smoke's `DB_NAME`, and MUST NOT recreate an existing `db` container, in every `up` it runs. Its
+  check of the start order MUST remove an earlier `migrate` container first and MUST check that
+  the `migrate` that ran used the image under test.
 - **FR-002**: The image smoke MUST keep creating its throwaway database with a plain
   `CREATE DATABASE` and dropping it afterwards.
-- **FR-003**: The golden run MUST run the image smoke a second time after removing the compose
-  volumes, and check that the product's database exists afterwards.
+- **FR-003**: The golden run MUST run the image smoke on a running `db`, with an earlier run's
+  `migrate` container left under another image name, and check that `db` was not recreated; and
+  run it a second time after removing the compose volumes, and check that the product's database
+  exists afterwards and no `image_smoke_<hex>` database is left.
 - **FR-004**: `docs/tech.md` MUST say that the golden run proves the image smoke on a fresh volume.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: The golden run's fresh-volume image smoke fails on v0.3.0's `image_smoke.py` and
-  passes after the fix.
+- **SC-001**: The golden run's two image smoke steps fail on v0.3.0's `image_smoke.py`, the
+  running-`db` step fails without either `--no-recreate` of `up app` or the removal of `migrate`,
+  and both pass after the fix.
 - **SC-002**: A product made by `factory init --stack fastapi` from this branch passes the image
   smoke on a fresh volume with no change to the product.
 - **SC-003**: The golden run and every core check of `AGENTS.md` pass with the change.
