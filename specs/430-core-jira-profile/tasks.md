@@ -11,12 +11,12 @@
 
 ## Phase 2: User Story 1 - Core's profile names its Jira project (P1)
 
-- [x] T002 [US1] Write a failing test `scripts/tests/test_core_jira_profile.py`: the generator's loader and `tracker_sync.py --print-tracker --root <core>` both give `jira` with site `https://af-site.atlassian.net`, project `AF`, label `af-core`
+- [x] T002 [US1] Write a failing test `scripts/tests/test_core_jira_profile.py`: the generator's loader and `tracker_sync.py --print-tracker --root <core>` both give `jira` with site `https://af-site.atlassian.net`, project `AF`, label `af-core`; the generator's loader in `generator/tests/test_core_jira_profile.py`
 - [x] T003 [US1] Add `external-tracker: jira` and the `jira:` block to `.factory/factory.yaml`; the test passes; `uv run generator/factory_sync.py --check` passes
 
 ## Phase 3: User Story 2 - Nothing calls Jira in core's CI or merge train (P1)
 
-- [x] T004 [US2] In the same test, assert that core still has no `.github/workflows/tracker-sync.yml` and that the dry-run `bootstrap` without `JIRA_TOKEN` stops with exit 2 and a message naming the token, before any call (no network: the environment has no token)
+- [x] T004 [US2] In the same test, assert that the dry-run `bootstrap` without `JIRA_TOKEN` stops with exit 2 and a message naming the token, before any call; with a token, against the fake Jira shaped as `AF`, it reads the project and writes nothing (AC US3/1). That core has no tracker-sync workflow stays asserted by `scripts/tests/test_tracker_sync_workflow.py` (spec 424)
 
 ## Phase 4: User Story 3 - The maintainer runs the dry-run bootstrap against AF (P2)
 

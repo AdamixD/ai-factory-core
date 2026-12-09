@@ -86,9 +86,8 @@ gh workflow run tracker-sync.yml --repo "$repo" --ref develop -f mode=bootstrap 
 gh run watch --repo "$repo" "$(gh run list --repo "$repo" --workflow tracker-sync.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
 ```
 
-The report is in the run's summary. Locally, from a clone of the repository (or, for a trial
-before any repository has the overlay, from core with `--root` naming a directory whose
-`.factory/factory.yaml` holds the block above):
+The report is in the run's summary. Locally, from a clone of the repository (core's own trial:
+"Core's own trial (T-50)" below):
 
 ```bash
 read -rs JIRA_TOKEN && export JIRA_TOKEN      # not in the shell history

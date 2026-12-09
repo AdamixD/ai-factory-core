@@ -9,8 +9,8 @@
 Turn the Jira overlay on in core's own profile for the trial T-50 (stage 1 of three): four keys
 in `.factory/factory.yaml`, a core section in `docs/runbooks/jira-overlay.md` for the local
 `bootstrap --dry-run` against project `AF`, rows T-50 and T-54 in `docs/roadmap.md`, one line in
-`docs/tech.md`, and a test that pins both readers of core's profile to `jira` and keeps core
-without a tracker-sync workflow and without a call to Jira in CI.
+`docs/tech.md`, and tests that pin both readers of core's profile to `jira` and run the dry-run
+against a fake Jira shaped as `AF`.
 
 Why it is safe today: the managed workflow `stacks/common/managed/tracker-sync.yml` reaches
 products only (`stacks/common/stack.yaml`, `managed:`); core's `.github/workflows/` has none, and
@@ -33,7 +33,7 @@ bot's reader `scripts/tracker_sync.py --print-tracker` (spec 424) – both read,
 **Constraints**: no call to Jira from CI, the merge train or this session (FR-49, ADR-0078); no
 token handled by an agent (GR-SEC-001, GR-SEC-004); `docs/roadmap.md` is shared with US-36 and
 US-40 – only rows T-50 and T-54 change
-**Scale/Scope**: 5 files changed, 1 test file added
+**Scale/Scope**: 4 files changed, 2 test files added
 
 ## Constitution Check
 
@@ -66,13 +66,14 @@ specs/430-core-jira-profile/
 
 ```text
 .factory/factory.yaml                         # + external-tracker: jira, jira: {site, project, label}
-scripts/tests/test_core_jira_profile.py       # new: both readers say jira; core has no workflow copy
+scripts/tests/test_core_jira_profile.py       # new: the bot reads jira; dry-run against a fake AF writes nothing
+generator/tests/test_core_jira_profile.py     # new: the generator reads jira
 docs/runbooks/jira-overlay.md                 # + "Core's own trial" section (local dry-run against AF)
 docs/tech.md                                  # Bot tracker-sync: core's profile has the overlay on, no workflow
 docs/roadmap.md                               # T-50 rewritten, T-54 added
 ```
 
-**Structure Decision**: a separate test file, so the bot's test files that US-36 changes stay
+**Structure Decision**: separate test files, so the bot's test files that US-36 changes stay
 untouched.
 
 ## Complexity Tracking
