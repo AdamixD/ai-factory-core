@@ -165,31 +165,42 @@ class OverlayOff(WithFake):
 class Notices(WithFake):
     """FR-010: a run that calls nothing reports as text or JSON and in the job summary."""
 
-    def test_json_and_summary(self) -> None:
-        summary = self.root / "summary.md"
+    def test_json_summary_and_report_file(self) -> None:
+        summary, report = self.root / "summary.md", self.root / "report.json"
         env = {**self.env, "GITHUB_STEP_SUMMARY": str(summary)}
-        code, out, _ = self.run_bot("--mode", "project", "--json", env=env)
-        self.assertEqual(code, 0)
-        self.assertEqual(json.loads(out), {"schema": 1, "mode": "project", "dry_run": False, "status": "nothing-to-do",
-                                           "message": "mode project: the projection arrives with roadmap US-36; "
-                                                      "nothing to do, no call to Jira"})
         self.profile("schema: 1\n")
-        code, out, _ = self.run_bot("--mode", "full", "--json", env=env)
+        code, out, _ = self.run_bot("--mode", "full", "--json", "--report", str(report), env=env)
         self.assertEqual((code, json.loads(out)["status"]), (0, "off"))
+        self.assertEqual(json.loads(report.read_text(encoding="utf-8")), json.loads(out))
         markdown = summary.read_text(encoding="utf-8")
-        self.assertIn("### tracker-sync project", markdown)
         self.assertIn("### tracker-sync full\n\nexternal-tracker is none: the overlay is off", markdown)
         self.assertEqual(self.fake.requests, [])
 
 
-class ProjectionStubs(WithFake):
-    def test_project_and_full_make_no_call(self) -> None:
+class ProjectionNeeds(WithFake):
+    """Spec 429 FR-001: project and full read GitHub and git before any Jira call."""
+
+    def test_github_token_required(self) -> None:
         for mode in ("project", "full"):
             with self.subTest(mode=mode):
-                code, out, _ = self.run_bot("--mode", mode)
-                self.assertEqual(code, 0)
-                self.assertIn("US-36", out)
+                code, _, err = self.run_bot("--mode", mode, env={**self.env, "GITHUB_REPOSITORY": "demo/app"})
+                self.assertEqual(code, 2)
+                self.assertIn("GITHUB_TOKEN is not set", err)
         self.assertEqual(self.fake.requests, [])
+
+    def test_a_git_repository_required(self) -> None:
+        env = {**self.env, "GITHUB_REPOSITORY": "demo/app", "GITHUB_TOKEN": "x"}
+        report = self.root / "report.json"
+        code, _, err = self.run_bot("--mode", "project", "--report", str(report), env=env)
+        self.assertEqual(code, 2)
+        self.assertIn("is not a git repository", err)
+        self.assertEqual(json.loads(report.read_text(encoding="utf-8"))["status"], "error")
+        self.assertEqual(self.fake.requests, [])
+
+    def test_repository_name_required(self) -> None:
+        code, _, err = self.run_bot("--mode", "project", env={**self.env, "GITHUB_TOKEN": "x"})
+        self.assertEqual(code, 2)
+        self.assertIn("cannot name the GitHub repository", err)
 
     def test_token_required(self) -> None:
         for mode in ("project", "full", "bootstrap"):

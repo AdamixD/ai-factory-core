@@ -39,7 +39,24 @@ VALID = {
     "linktypes": ({}, {}, None),
     "search": ({}, {}, {"jql": 'project = "FIN" AND labels = "af-demo"', "maxResults": 1, "fields": ["key"]}),
     "create_issue": ({}, {}, {"fields": {"project": {"key": "FIN"}, "summary": "Contract",
-                                         "issuetype": {"name": "Task"}}}),
+                                         "issuetype": {"name": "Task"}, "labels": ["af-demo"]},
+                              "properties": [{"key": "ai-factory", "value": {"schema": 1, "ref": "demo/app/T-01"}}]}),
+    # the projection (spec 429); FIN-1 is the ticket create_issue made above
+    "get_issue": ({"issueIdOrKey": "FIN-1"}, {"fields": "summary,status,labels", "properties": "ai-factory"}, None),
+    "edit_issue": ({"issueIdOrKey": "FIN-1"}, {}, {"fields": {"summary": "Contract 2"},
+                                                   "update": {"labels": [{"add": "af-other"}]}}),
+    "transitions": ({"issueIdOrKey": "FIN-1"}, {"expand": "transitions.fields"}, None),
+    "do_transition": ({"issueIdOrKey": "FIN-1"}, {}, {"transition": {"id": "109"},
+                                                      "fields": {"resolution": {"name": "Won't Do"}}}),
+    "add_comment": ({"issueIdOrKey": "FIN-1"}, {}, {"body": {"type": "doc", "version": 1, "content": []}}),
+    "remote_link": ({"issueIdOrKey": "FIN-1"}, {}, {"globalId": "ai-factory:demo/app/T-01",
+                                                    "object": {"url": "https://github.com/demo/app", "title": "T-01"}}),
+    "set_issue_property": ({"issueIdOrKey": "FIN-1", "propertyKey": "ai-factory"}, {}, {"schema": 1}),
+    "set_user_property": ({"propertyKey": "ai-factory.demo.app"},
+                          {"accountId": "712020:aaaabbbb-cccc-dddd-eeee-ffff00001111"}, {"schema": 1}),
+    "get_user_property": ({"propertyKey": "ai-factory.demo.app"},
+                          {"accountId": "712020:aaaabbbb-cccc-dddd-eeee-ffff00001111"}, None),
+    "versions": ({"projectIdOrKey": "FIN"}, {}, None),
 }
 
 

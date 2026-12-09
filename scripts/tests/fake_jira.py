@@ -21,6 +21,7 @@ from __future__ import annotations
 import base64
 import copy
 import json
+import re
 import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -71,6 +72,14 @@ def trial_project() -> dict:
         "confluence": False,  # True: the token also reaches Confluence
         "page_size": 2,  # createmeta and resolution pages, to exercise paging
         "tenant_info": True,  # False: /_edge/tenant_info answers 404
+        # the projection (spec 429)
+        "initial_status": "New",
+        "workflow": None,  # None: every state to every other; else {status: [statuses it may go to]}
+        "resolution_field": True,  # transitions to Done offer the field resolution
+        "done_sets_resolution": True,  # entering Done without the field sets resolution Done
+        "clears_resolution": True,  # leaving Done clears the resolution
+        "versions": [],  # names of the project's versions
+        "search_page": 3,  # tickets per search page, to exercise nextPageToken
     }
 
 
@@ -81,6 +90,10 @@ class FakeJira:
         self.requests: list[dict] = []
         self.fail_next: list[tuple] = []  # (status, headers[, raw body]) answered before routing
         self.created = 0
+        self.issues: dict[str, dict] = {}  # key -> ticket of the projection
+        self.user_properties: dict[tuple[str, str], object] = {}  # (accountId, key) -> value
+        self.break_at_write: int | None = None  # the n-th write and every later one answer 503 (an interruption)
+        self.write_count = 0
         self.refuse: set[str] = set()  # operationIds answered 401 "scope does not match" (a granular token)
         fake = self
 
@@ -123,6 +136,7 @@ class FakeJira:
         raw = handler.rfile.read(length) if length else b""
         record = {"method": method, "path": parsed.path, "query": parsed.query, "kind": None, "operation": None}
         self.requests.append(record)
+        record["body"] = None
         if self.fail_next:
             status, headers, *raw_body = self.fail_next.pop(0)
             if raw_body:  # (status, headers, bytes): an answer that is not JSON
@@ -151,6 +165,11 @@ class FakeJira:
         template, operation, params = found
         record["operation"] = operation["operationId"]
         record["kind"] = "read" if method == "GET" or operation["operationId"].startswith("search") else "write"
+        if record["kind"] == "write":
+            self.write_count += 1
+            if self.break_at_write is not None and self.write_count >= self.break_at_write:
+                record["kind"] = "refused"
+                return self._send(handler, 503, {"errorMessages": ["interrupted"]})
         query = urllib.parse.parse_qs(parsed.query)
         problems = self._check_request(template, operation, query, raw, handler.headers.get("Content-Type", ""))
         if problems:
@@ -163,6 +182,7 @@ class FakeJira:
             return self._answer(handler, operation, 401,
                                 {"errorMessages": ["Unauthorized; scope does not match"], "errors": {}})
         body = json.loads(raw) if raw else None
+        record["body"] = body
         status, payload = getattr(self, "_op_" + operation["operationId"])(params, query, body)
         return self._answer(handler, operation, status, payload)
 
@@ -292,10 +312,21 @@ class FakeJira:
     def _op_searchAndReconsileIssuesUsingJqlPost(self, params, query, body):
         if not isinstance(body, dict) or not body.get("jql"):
             return 400, None
-        keys = self.project["labelled"][: body.get("maxResults", 50)]
-        issues = [{"id": str(30000 + index), "key": key, "self": self._self(f"issue/{30000 + index}"),
-                   "fields": {}} for index, key in enumerate(keys)]
-        return 200, {"issues": issues, "isLast": True}
+        match = re.search(r'labels\s*=\s*"([^"]+)"', body["jql"])
+        label = match.group(1) if match else None
+        stored = [t for t in self.issues.values() if label is None or label in t["labels"]]
+        if self.project["labelled"]:  # bootstrap's synthetic tickets (keys only)
+            issues = [{"id": str(30000 + index), "key": key, "self": self._self(f"issue/{30000 + index}"),
+                       "fields": {}} for index, key in enumerate(self.project["labelled"][: body.get("maxResults", 50)])]
+            return 200, {"issues": issues, "isLast": True}
+        start = int(body.get("nextPageToken") or 0)
+        size = min(body.get("maxResults", 50), self.project["search_page"])
+        page = stored[start:start + size]
+        answer = {"issues": [self._bean(t, body.get("fields") or [], body.get("properties") or []) for t in page],
+                  "isLast": start + size >= len(stored)}
+        if not answer["isLast"]:
+            answer["nextPageToken"] = str(start + size)
+        return 200, answer
 
     def _op_createIssue(self, params, query, body):
         fields = (body or {}).get("fields") or {}
@@ -304,9 +335,202 @@ class FakeJira:
         if not self.project["permissions"].get("CREATE_ISSUES"):
             return 403, {"errorMessages": ["You do not have permission to create issues in this project."],
                          "errors": {}}
+        types = {t["name"]: t for t in self.project["types"]}
+        kind = (fields.get("issuetype") or {}).get("name")
+        if kind not in types or not fields.get("summary"):
+            return 400, {"errorMessages": [], "errors": {"issuetype": "Specify a valid issue type and a summary"}}
         self.created += 1
-        return 201, {"id": str(40000 + self.created), "key": f"{self.project['key']}-{self.created}",
-                     "self": self._self(f"issue/{40000 + self.created}")}
+        key = f"{self.project['key']}-{self.created}"
+        self.issues[key] = {
+            "id": str(40000 + self.created), "key": key, "type": kind, "summary": fields["summary"],
+            "labels": list(fields.get("labels") or []), "description": fields.get("description"),
+            "status": self.project["initial_status"], "resolution": None, "fixVersions": [],
+            "properties": {p["key"]: p["value"] for p in (body or {}).get("properties") or []},
+            "comments": [], "remote_links": {},
+        }
+        return 201, {"id": str(40000 + self.created), "key": key, "self": self._self(f"issue/{40000 + self.created}")}
+
+    # --- the projection's tickets (spec 429) ---------------------------------------
+
+    def _status(self, name: str) -> dict:
+        index = STATES.index(name) if name in STATES else 99
+        return {"id": str(20000 + index), "name": name, "self": self._self(f"status/{20000 + index}"),
+                "description": "", "iconUrl": "",
+                "statusCategory": {"id": 2, "key": CATEGORY.get(name, "new"), "colorName": "blue-gray",
+                                   "name": CATEGORY.get(name, "new"), "self": self._self("statuscategory/2")}}
+
+    def _version(self, name: str) -> dict:
+        index = self.project["versions"].index(name)
+        return {"id": str(10500 + index), "name": name, "self": self._self(f"version/{10500 + index}"),
+                "archived": False, "released": True, "projectId": 10100}
+
+    def _bean(self, ticket: dict, fields: list[str], properties: list[str]) -> dict:
+        everything = "*all" in fields or not fields
+        values = {
+            "summary": ticket["summary"],
+            "status": self._status(ticket["status"]),
+            "labels": list(ticket["labels"]),
+            "resolution": ({"id": "1", "name": ticket["resolution"], "self": self._self("resolution/1")}
+                           if ticket["resolution"] else None),
+            "fixVersions": [self._version(name) for name in ticket["fixVersions"]],
+            "issuetype": {"id": "1", "name": ticket["type"]},
+            "description": ticket["description"],
+        }
+        bean = {"id": ticket["id"], "key": ticket["key"], "self": self._self(f"issue/{ticket['id']}"),
+                "fields": {name: value for name, value in values.items() if everything or name in fields}}
+        wanted = {key: ticket["properties"][key] for key in properties if key in ticket["properties"]}
+        if properties:
+            bean["properties"] = wanted
+        return bean
+
+    def _ticket(self, key: str) -> dict | None:
+        return self.issues.get(key)
+
+    def _targets(self, status: str) -> list[str]:
+        workflow = self.project["workflow"]
+        if workflow is None:
+            return [s for s in STATES if s != status]
+        return list(workflow.get(status, []))
+
+    def _op_getIssue(self, params, query, body):
+        ticket = self._ticket(params["issueIdOrKey"])
+        if ticket is None:
+            return 404, None
+        fields = ",".join(query.get("fields", [])).split(",") if query.get("fields") else []
+        properties = ",".join(query.get("properties", [])).split(",") if query.get("properties") else []
+        return 200, self._bean(ticket, [f for f in fields if f], [p for p in properties if p])
+
+    def _op_editIssue(self, params, query, body):
+        ticket = self._ticket(params["issueIdOrKey"])
+        if ticket is None:
+            return 404, None
+        fields = (body or {}).get("fields") or {}
+        update = (body or {}).get("update") or {}
+        if "summary" in fields:
+            ticket["summary"] = fields["summary"]
+        if "labels" in fields:
+            ticket["labels"] = list(fields["labels"])
+        for operation in update.get("labels", []):
+            if "add" in operation and operation["add"] not in ticket["labels"]:
+                ticket["labels"].append(operation["add"])
+            if "remove" in operation and operation["remove"] in ticket["labels"]:
+                ticket["labels"].remove(operation["remove"])
+        for operation in update.get("fixVersions", []):
+            wanted = (operation.get("add") or {}).get("id")
+            names = [v for v in self.project["versions"] if self._version(v)["id"] == wanted]
+            if not names:
+                return 400, {"errorMessages": [], "errors": {"fixVersions": f"Version id {wanted} is not valid"}}
+            if names[0] not in ticket["fixVersions"]:
+                ticket["fixVersions"].append(names[0])
+        return 204, None
+
+    def _op_getTransitions(self, params, query, body):
+        ticket = self._ticket(params["issueIdOrKey"])
+        if ticket is None:
+            return 404, None
+        transitions = []
+        for target in self._targets(ticket["status"]):
+            transition = {"id": str(100 + STATES.index(target)), "name": f"To {target}", "to": self._status(target),
+                          "hasScreen": False, "isGlobal": True, "isInitial": False, "isAvailable": True,
+                          "isConditional": False}
+            if "transitions.fields" in ",".join(query.get("expand", [])):
+                transition["fields"] = {}
+                if target == "Done" and self.project["resolution_field"]:
+                    transition["fields"]["resolution"] = {
+                        "key": "resolution", "name": "Resolution", "required": False, "operations": ["set"],
+                        "schema": {"type": "resolution", "system": "resolution"},
+                        "allowedValues": [{"name": name} for name in self.project["resolutions"]]}
+            transitions.append(transition)
+        return 200, {"transitions": transitions}
+
+    def _op_doTransition(self, params, query, body):
+        ticket = self._ticket(params["issueIdOrKey"])
+        if ticket is None:
+            return 404, None
+        wanted = ((body or {}).get("transition") or {}).get("id")
+        targets = {str(100 + STATES.index(t)): t for t in self._targets(ticket["status"])}
+        if wanted not in targets:
+            return 400, {"errorMessages": [f"Transition id '{wanted}' is not valid for this issue."], "errors": {}}
+        resolution = (((body or {}).get("fields") or {}).get("resolution") or {}).get("name")
+        if resolution is not None and (targets[wanted] != "Done" or not self.project["resolution_field"]):
+            return 400, {"errorMessages": [], "errors": {"resolution": "Field 'resolution' cannot be set."}}
+        if resolution is not None and resolution not in self.project["resolutions"]:
+            return 400, {"errorMessages": [], "errors": {"resolution": f"Resolution '{resolution}' is not valid."}}
+        self._set_status(ticket, targets[wanted], resolution)
+        return 204, None
+
+    def _set_status(self, ticket: dict, status: str, resolution: str | None = None) -> None:
+        if ticket["status"] == "Done" and status != "Done" and self.project["clears_resolution"]:
+            ticket["resolution"] = None
+        if status == "Done":
+            if resolution:
+                ticket["resolution"] = resolution
+            elif self.project["done_sets_resolution"] and not ticket["resolution"]:
+                ticket["resolution"] = "Done"
+        ticket["status"] = status
+
+    def _op_addComment(self, params, query, body):
+        ticket = self._ticket(params["issueIdOrKey"])
+        if ticket is None:
+            return 404, None
+        ticket["comments"].append((body or {}).get("body"))
+        number = 50000 + len(ticket["comments"])
+        return 201, {"id": str(number), "self": self._self(f"issue/{ticket['id']}/comment/{number}"),
+                     "body": (body or {}).get("body"), "created": "2026-12-09T10:00:00.000+0000"}
+
+    def _op_createOrUpdateRemoteIssueLink(self, params, query, body):
+        ticket = self._ticket(params["issueIdOrKey"])
+        if ticket is None:
+            return 404, None
+        global_id = body.get("globalId") or f"anonymous-{len(ticket['remote_links'])}"
+        status = 200 if global_id in ticket["remote_links"] else 201
+        ticket["remote_links"][global_id] = body
+        number = 60000 + list(ticket["remote_links"]).index(global_id)
+        return status, {"id": number, "self": self._self(f"issue/{ticket['id']}/remotelink/{number}")}
+
+    def _op_setIssueProperty(self, params, query, body):
+        ticket = self._ticket(params["issueIdOrKey"])
+        if ticket is None:
+            return 404, None
+        status = 200 if params["propertyKey"] in ticket["properties"] else 201
+        ticket["properties"][params["propertyKey"]] = body
+        return status, None
+
+    def _op_getUserProperty(self, params, query, body):
+        account = query.get("accountId", [None])[0]
+        if account != self.project["account"]["accountId"]:
+            return 403, None
+        key = (account, params["propertyKey"])
+        if key not in self.user_properties:
+            return 404, None
+        return 200, {"key": params["propertyKey"], "value": copy.deepcopy(self.user_properties[key])}
+
+    def _op_setUserProperty(self, params, query, body):
+        account = query.get("accountId", [None])[0]
+        if account != self.project["account"]["accountId"]:
+            return 403, None
+        if len(json.dumps(body).encode()) > 32768:
+            return 400, None
+        key = (account, params["propertyKey"])
+        status = 200 if key in self.user_properties else 201
+        self.user_properties[key] = copy.deepcopy(body)
+        return status, None
+
+    def _op_getProjectVersions(self, params, query, body):
+        if not self._project_found(params["projectIdOrKey"]):
+            return 404, None
+        return 200, [self._version(name) for name in self.project["versions"]]
+
+    # --- helpers for the tests ---------------------------------------------------
+
+    def move(self, key: str, status: str) -> None:
+        """A person's move in the Jira UI (no workflow check)."""
+        self._set_status(self.issues[key], status)
+
+    def by_ref(self, ref: str) -> dict | None:
+        found = [t for t in self.issues.values() if (t["properties"].get("ai-factory") or {}).get("ref") == ref]
+        assert len(found) <= 1, f"{len(found)} tickets for {ref}"
+        return found[0] if found else None
 
     def _page(self, query: dict, items: list, key: str, *, total: bool, last: bool = False) -> dict:
         start = int(query.get("startAt", ["0"])[0])
