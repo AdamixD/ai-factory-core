@@ -215,7 +215,7 @@ class ReviewRecord(RecordRepo):
         self.assertFails("needs the columns Severity and Status")
 
     def test_escaped_pipe_stays_in_its_cell(self) -> None:
-        self.record(round_text(1, self.feature(), TABLE + "| R1-1 | P3 | spec | x.py | – | uses `a \\| b` | open |\n"))
+        self.record(round_text(1, self.feature(), TABLE + "| R1-1 | P3 | spec | x.py | – | uses `a \\| b` | deferred: #12 |\n"))
         self.assertPasses()
 
     def test_each_new_spec_directory_is_checked(self) -> None:
@@ -283,8 +283,20 @@ class ReviewRecord(RecordRepo):
         self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P2", "open")))
         self.assertFails("R1-1: open P2 finding (fix it, defer it")
 
-    def test_open_p3_and_deferred_p2_pass(self) -> None:
+    def test_open_p3_in_the_last_round_fails(self) -> None:
+        """FR-48, ADR-0076 (spec 373): no finding stays open, a P3 included (spec 373 US2)."""
         self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P2", "deferred: #12") + row("R1-2", "P3", "open")))
+        self.assertFails("R1-2: open P3 finding (fix it, defer it to an issue (deferred: #<issue>) or record an "
+                         "override; no finding stays open")
+
+    def test_deferred_or_overridden_p3_and_deferred_p2_pass(self) -> None:
+        self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P2", "deferred: #12")
+                               + row("R1-2", "P3", "deferred: #12") + row("R1-3", "P3", "overridden: nie dotyczy")))
+        self.assertPasses()
+
+    def test_open_p3_of_an_earlier_round_is_not_refused(self) -> None:
+        """Only the last round decides for P2 and P3, as before (spec 373 US2 scenario 3)."""
+        self.two_rounds(TABLE + row("R1-1", "P3", "open"))
         self.assertPasses()
 
     def test_deferred_p1_fails(self) -> None:
@@ -293,7 +305,7 @@ class ReviewRecord(RecordRepo):
 
     def test_blocked_last_round_with_every_blocking_finding_overridden_passes(self) -> None:
         self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P1", "overridden: świadomie, poprawka w #9")
-                               + row("R1-2", "P3", "open")))
+                               + row("R1-2", "P3", "deferred: #12")))
         self.assertPasses()
 
     def test_record_of_spec_061_fails(self) -> None:
@@ -451,9 +463,15 @@ class ReviewRecord(RecordRepo):
         stderr = self.assertFails("round 4: R4-1: a P2 finding after round 3 must be 'deferred: #<issue>'")
         self.assertNotIn("fix it", stderr)
 
-    def test_narrow_round_deferred_p2_and_open_p3_pass(self) -> None:
-        self.long_review(4, TABLE + row("R4-1", "P2", "deferred: #12") + row("R4-2", "P3", "open"))
+    def test_narrow_round_deferred_p2_and_p3_pass(self) -> None:
+        self.long_review(4, TABLE + row("R4-1", "P2", "deferred: #12") + row("R4-2", "P3", "deferred: #12"))
         self.assertPasses()
+
+    def test_narrow_round_open_p3_fails(self) -> None:
+        self.long_review(4, TABLE + row("R4-1", "P3", "open"))
+        stderr = self.assertFails("round 4: R4-1: a P3 finding after round 3 must be 'deferred: #<issue>', "
+                                  "not fixed in this pull request nor left open")
+        self.assertNotIn("open P3 finding", stderr)
 
     def test_narrow_round_p2_carried_to_the_next_round_fails(self) -> None:
         shas = [self.feature()]
@@ -469,7 +487,7 @@ class ReviewRecord(RecordRepo):
 
     def test_narrow_round_p3_overridden_fails(self) -> None:
         self.long_review(4, TABLE + row("R4-1", "P3", "overridden: drobiazg"))
-        self.assertFails("round 4: R4-1: a P3 finding after round 3 must be 'deferred: #<issue>' or open")
+        self.assertFails("round 4: R4-1: a P3 finding after round 3 must be 'deferred: #<issue>', not fixed")
 
     def test_bug_on_a_p1_resolves_a_blocked_last_round(self) -> None:
         self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P1", "bug: #31: naprawimy w osobnym zgłoszeniu")
@@ -556,7 +574,7 @@ class CitedRules(RecordRepo):
         self.write(".factory/policies.md", "# Policies\n\n## errors 1.0.0\n\n### GR-ERR-001\n\n**must** – x\n")
 
     def cite(self, cites: str) -> None:
-        self.record(round_text(1, self.feature(), TABLE + cited("R1-1", "P3", "open", cites)))
+        self.record(round_text(1, self.feature(), TABLE + cited("R1-1", "P3", "deferred: #12", cites)))
 
     def test_adr_0058_unknown_core_rule_fails(self) -> None:
         self.core_policies()
@@ -571,15 +589,15 @@ class CitedRules(RecordRepo):
     def test_several_values_in_one_cell_are_checked_per_rule(self) -> None:
         self.core_policies()
         sha = self.feature()
-        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "open", "GR-ERR-001, ADR-0058")))
+        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "deferred: #12", "GR-ERR-001, ADR-0058")))
         self.assertPasses()
-        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "open", "ADR-0058, GR-ERR-999")))
+        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "deferred: #12", "ADR-0058, GR-ERR-999")))
         self.assertFails("R1-1: Cites GR-ERR-999")
 
     def test_a_table_without_a_cites_column_has_nothing_to_check(self) -> None:
         self.core_policies()
         table = "| ID | Severity | Axis | Location | Finding | Status |\n|---|---|---|---|---|---|\n"
-        self.record(round_text(1, self.feature(), table + "| R1-1 | P3 | standards | x.py:1 | breaks GR-ERR-999 | open |\n"))
+        self.record(round_text(1, self.feature(), table + "| R1-1 | P3 | standards | x.py:1 | breaks GR-ERR-999 | deferred: #12 |\n"))
         self.assertPasses()
 
     def test_unknown_rule_in_an_earlier_round_fails(self) -> None:
@@ -590,9 +608,9 @@ class CitedRules(RecordRepo):
     def test_product_index_defines_the_known_rules(self) -> None:
         self.product_index()
         sha = self.feature()
-        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "open", "GR-ERR-003")))
+        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "deferred: #12", "GR-ERR-003")))
         self.assertFails("R1-1: Cites GR-ERR-003, which no rule of .factory/policies.md defines (ADR-0058)")
-        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "open", "GR-ERR-001")))
+        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "deferred: #12", "GR-ERR-001")))
         self.assertPasses()
 
     def test_cited_rule_without_policies_names_factory_sync(self) -> None:

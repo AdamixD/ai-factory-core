@@ -18,7 +18,7 @@ give the same output. Exit code 0 when the state was read (closed gates are
 data, not errors), 2 when DIR is not a git repository with a profile.
 Standard library only; products receive this file as a managed copy and import
 process_rules.py, check_roadmap.py (which imports check_doc_ids.py, the register's row
-parser), check_review_record.py and check_spec_artifacts.py from scripts/ci/ next to it
+parser), check_review_record.py, check_spec_artifacts.py and check_consistency.py from scripts/ci/ next to it
 (all managed), so the router and CI share their rules (core ADR-0065).
 """
 
@@ -36,6 +36,7 @@ from typing import Callable
 sys.dont_write_bytecode = True  # never leave __pycache__ in a product's scripts/ci
 sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
 
+import check_consistency as consistency_rules  # noqa: E402  (the drift against GitHub, core ADR-0076)
 import check_review_record as review_rules  # noqa: E402
 import check_roadmap as roadmap_rules  # noqa: E402
 import check_spec_artifacts as path_rules  # noqa: E402
@@ -59,7 +60,7 @@ FAILED = ("FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILU
 PASSED = ("SUCCESS", "NEUTRAL", "SKIPPED")
 GH_TIMEOUT = 20
 # The title af-pr gives the issue of a pull request's deferred review findings (core ADR-0041, ADR-0054).
-DEFERRED_PREFIX = "Deferred review findings of"
+DEFERRED_PREFIX = consistency_rules.DEFERRED_PREFIX
 
 
 class NotARepository(Exception):
@@ -301,8 +302,8 @@ def read_review(path: Path, base: str) -> dict:
 
 
 def read_github(branch: dict, offline: bool) -> dict:
-    github = {"available": False, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None,
-              "open_pull_requests": None,
+    github = {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None,
+              "open_deferred": None, "open_issues": None, "open_pull_requests": None,
               "pull_request": None, "reason": None}
     if offline:
         github["reason"] = "offline"
@@ -362,6 +363,10 @@ def read_github(branch: dict, offline: bool) -> dict:
         github["open_deferred"] = None
         return github
     github["available"] = True
+    try:  # the roadmap and the registers against GitHub (core ADR-0076); unknown never blocks
+        github["consistency"] = consistency_rules.run(Path("."), GH_TIMEOUT).as_json()
+    except consistency_rules.Unavailable as error:
+        github["consistency_reason"] = str(error)
     return github
 
 
@@ -432,6 +437,13 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
         gates.append(gate("deferred-findings", "stage", f"{deferred} open deferred-findings issue(s): resolve each "
                           "finding (fixed, closed with a reason, or moved to a named item of the next stage) before "
                           "af-roadmap moves the stage (core ADR-0054, ADR-0059)"))
+    drift = (state["github"].get("consistency") or {}).get("drift") or []
+    if drift:  # products and core (core ADR-0076); release.py prepare runs the same check and refuses
+        first = drift[0]
+        more = f" (and {len(drift) - 1} more)" if len(drift) > 1 else ""
+        gates.append(gate("consistency", "stage", f"{len(drift)} drift(s) between the roadmap or the registers and "
+                          f"GitHub, which also block a release: {first['kind']} {first['subject']}: {first['problem']}; "
+                          f"fix: {first['fix']}{more} (python3 scripts/ci/check_consistency.py, core ADR-0076)"))
     if feature and feature["artefacts"]["tasks"] and feature["tasks"]["total"] and feature["tasks"]["done"] == feature["tasks"]["total"]:
         review = feature["review"]
         if not review or not review["covers_head"]:

@@ -9,14 +9,20 @@ of the annotated tag and the notes of the GitHub Release are the same text.
       (0.y.z: a feature or a breaking change raises the minor version, anything else the
       patch version), accepts only that version or a higher one below 1.0.0, and commits its
       section of the root CHANGELOG.md as `chore(release): #N vX.Y.Z` on a new branch
-      `chore/N-release-vX.Y.Z` from develop. Pushes nothing.
+      `chore/N-release-vX.Y.Z` from develop. Pushes nothing. The release gate (core ADR-0076) refuses,
+      leaving no branch, unless issue N is open and has a row in docs/roadmap.md, the consistency
+      check (scripts/ci/check_consistency.py) finds no drift, and – on a minor release – every
+      other item of Now's epic is done, dropped or deferred; the same commit sets the release row
+      `done`, and on a minor release the epic's row too.
   release.py pr-body --issue N --version X.Y.Z [--ref REV] [--remote R]
       Prints the release pull request description (.github/PULL_REQUEST_TEMPLATE/release.md
       filled with the version's section, read at REV, default <remote>/develop).
   release.py publish --version X.Y.Z [--asset FILE]... [--yes] [--remote R] [--repo OWNER/NAME]
       After the release pull request merged, on the maintainer's yes: a draft Release on the
       merge commit of main with the section as notes and the assets, each asset's digest
-      checked against its SHA-256, the annotated tag, its push, the publication of the draft.
+      checked against its SHA-256, the annotated tag, its push, the publication of the draft; then
+      it closes the release issue and, on a minor release, the issues of the epic rows that are
+      `done` (core ADR-0076; a failed close is a warning, the release stands).
   release.py notes --version X.Y.Z [--yes] [--remote R] [--repo OWNER/NAME]
       On the maintainer's yes, sets the notes of an existing Release from its section on main
       (v0.1.0); the tag is not touched.
@@ -39,11 +45,18 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
+import check_consistency as consistency  # noqa: E402  (the drift against GitHub, core ADR-0076)
+import check_roadmap as roadmap_rules  # noqa: E402
+
 GIT_CLIFF = ("uv", "tool", "run", "--from", "git-cliff==2.14.2", "git-cliff")
 CHANGELOG = "CHANGELOG.md"
 CLIFF_CONFIG = "cliff.toml"
 PR_TEMPLATE = ".github/PULL_REQUEST_TEMPLATE/release.md"
 RUNBOOK = "docs/runbooks/release.md"
+ROADMAP = "docs/roadmap.md"
+FINISHED = ("done", "dropped", "deferred")
 TAG_GLOB = "v[0-9]*.[0-9]*.[0-9]*"
 VERSION = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
 LINK_REF = re.compile(r"^\[[^\]]+\]: \S+")
@@ -225,6 +238,58 @@ def confirm(question: str, assume_yes: bool) -> None:
         raise Stop(REFUSED, "not confirmed; nothing created")
 
 
+# --- release gate (core ADR-0076) ---------------------------------------------------------------
+
+def set_states(text: str, ids: set[str], state: str) -> str:
+    """The roadmap text with the State cell of the rows `ids` set to `state`."""
+    lines = text.splitlines(keepends=True)
+    for index, line in enumerate(lines):
+        cells = line.rstrip("\n").split("|")
+        if len(cells) == len(roadmap_rules.COLUMNS) + 2 and cells[1].strip() in ids:
+            cells[5] = f" {state} "
+            lines[index] = "|".join(cells) + ("\n" if line.endswith("\n") else "")
+    return "".join(lines)
+
+
+def release_gate(issue: int, epic_release: bool) -> tuple[list[str], set[str]]:
+    """(the causes that refuse the release, the roadmap rows to set done), read from the working tree."""
+    problems: list[str] = []
+    try:
+        view = gh("issue", "view", str(issue), "--json", "state", "--jq", ".state", check=False)
+    except OSError as error:  # gh is not installed: refuse like any GitHub failure, leaving no branch
+        view = subprocess.CompletedProcess([], 127, "", f"gh could not run: {error.strerror or error}")
+    if view.returncode != 0:
+        problems.append(f"issue #{issue} cannot be read: {view.stderr.strip() or f'exit {view.returncode}'}")
+    elif view.stdout.strip() != "OPEN":
+        problems.append(f"issue #{issue} is {view.stdout.strip().lower() or 'unknown'}; the release Task's issue "
+                        "stays open until publish closes it")
+    items = consistency.roadmap_items(Path("."))
+    row = next((item for item in items if item.issue == issue), None)
+    rows: set[str] = set()
+    if row is None:
+        problems.append(f"issue #{issue} has no row in {ROADMAP}; add the release Task with af-roadmap ({RUNBOOK})")
+    else:
+        rows.add(row.id)
+    if epic_release:
+        epic = roadmap_rules.current_epic(items)
+        if epic is None:
+            problems.append(f"a minor release closes the current epic, and Now in {ROADMAP} has none")
+        else:
+            rows.add(epic.id)
+            open_items = [item for item in items if item.horizon == "Now" and not roadmap_rules.is_epic(item)
+                          and item.state not in FINISHED and item is not row]
+            if open_items:
+                names = ", ".join(f"{item.id} ({item.state})" for item in open_items)
+                problems.append(f"a minor release closes epic {epic.id}, and its items {names} are not finished: "
+                                "finish them, or move them to another epic or horizon with af-roadmap")
+    try:
+        report = consistency.run(Path("."))
+        problems += [f"drift: {drift.line()}" for drift in report.drift]
+    except consistency.Unavailable as error:
+        problems.append(f"the consistency check could not read GitHub: {error}")
+    return problems, rows
+
+
 # --- prepare --------------------------------------------------------------------------------
 
 def prepare(args: argparse.Namespace) -> int:
@@ -273,10 +338,23 @@ def prepare(args: argparse.Namespace) -> int:
         log(f"warning: no commit since {tag} goes into the notes (only docs, chore, ci, …); "
             f"write the section [{name}] by hand in the prep pull request")
 
+    start = run("git", "symbolic-ref", "--quiet", "--short", "HEAD", check=False).stdout.strip() or git("rev-parse", "HEAD")
     git("switch", "--quiet", "--no-track", "-c", branch, develop)
+    try:
+        problems, rows = release_gate(args.issue, consistency.closes_epic(version, last))
+    except (OSError, subprocess.SubprocessError, Stop) as error:
+        problems, rows = [f"the release gate could not run: {error}"], set()
+    if problems:
+        git("switch", "--quiet", *(() if run("git", "show-ref", "--verify", "--quiet", f"refs/heads/{start}",
+                                             check=False).returncode == 0 else ("--detach",)), start)
+        git("branch", "--quiet", "-D", branch)
+        raise Stop(REFUSED, "the release gate refuses v" + name + " (core ADR-0076); nothing created:\n  - "
+                   + "\n  - ".join(problems))
     Path(CHANGELOG).write_text(insert_section(changelog, rendered, compare_link(repo_url, fmt(last), name)))
-    git("add", CHANGELOG)
+    Path(ROADMAP).write_text(set_states(Path(ROADMAP).read_text(encoding="utf-8"), rows, "done"), encoding="utf-8")
+    git("add", CHANGELOG, ROADMAP)
     git("commit", "--quiet", "-m", f"chore(release): #{args.issue} v{name}")
+    log(f"set {', '.join(sorted(rows))} done in {ROADMAP}")
     log(f"committed the section [{name}] of {CHANGELOG} on {branch} ({git('rev-parse', '--short', 'HEAD')}); nothing pushed")
     log(f"next: review and edit the notes, then the lean-path pull request "
         f"'chore(release): #{args.issue} v{name}' into develop ({RUNBOOK})")
@@ -462,7 +540,38 @@ def publish(args: argparse.Namespace) -> int:
     if state.get("isDraft") is not False or state.get("tagName") != tag:
         raise Stop(PUBLISH_FAILED, f"the Release {tag} does not read back as published ({state}); see {RUNBOOK}")
     log(f"published the Release {tag}")
+    close_issues(repo, target, name)
     return DONE
+
+
+def close_issues(repo: str, target: str, name: str) -> None:
+    """Close the release issue and, on a minor release, the issues of the epic rows that are done (core ADR-0076).
+    A failure is a warning: the release stands, and the router's consistency check lists the open issue."""
+    numbers: list[int] = []
+    try:
+        found = consistency.release_issue(Path("."), target, name)
+    except consistency.Unavailable as error:
+        log(f"warning: {error}; close the release issue by hand")
+    else:
+        if found is not None:
+            numbers.append(found)
+        else:
+            log(f"warning: no commit 'chore(release): #<issue> v{name}' on {target[:7]}; close the release issue by hand")
+    older = [v for v in consistency.changelog_versions(show(target, CHANGELOG) or "") if v < parse_version(name)]
+    if consistency.closes_epic(parse_version(name), older[-1] if older else None):
+        text = show(target, ROADMAP) or ""
+        items, _ = roadmap_rules.parse_items(roadmap_rules.sections(text.splitlines()))
+        numbers += [item.issue for item in items if roadmap_rules.is_epic(item) and item.state == "done"
+                    and item.issue is not None and item.issue not in numbers]
+    for number in numbers:
+        view = gh("issue", "view", str(number), "--repo", repo, "--json", "state", "--jq", ".state", check=False)
+        if view.returncode == 0 and view.stdout.strip() != "OPEN":
+            continue
+        closed = gh("issue", "close", str(number), "--repo", repo, "--comment", f"Released in v{name}.", check=False)
+        if closed.returncode == 0:
+            log(f"closed #{number}")
+        else:
+            log(f"warning: could not close #{number}: {closed.stderr.strip()}; close it by hand")
 
 
 # --- notes ----------------------------------------------------------------------------------
