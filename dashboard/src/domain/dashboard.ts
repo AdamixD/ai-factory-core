@@ -227,6 +227,63 @@ export function specKitPosition(step: string): { index: number; done: boolean } 
   return step in at ? { index: at[step] ?? 0, done: false } : null;
 }
 
+// --- the CI state of a pull request's head (US-41, ADR-0084) -------------------------------
+
+/** Conclusions that fail a head, and those that pass it: `FAILED` and `PASSED` of scripts/factory_status.py. */
+export const FAILED: readonly string[] = ["FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR"];
+export const PASSED: readonly string[] = ["SUCCESS", "NEUTRAL", "SKIPPED"];
+
+/** A check run of a head (GitHub REST `check-runs`): `status` and, once completed, `conclusion`. */
+export interface CheckRun {
+  status: string;
+  conclusion: string | null;
+}
+
+/** A commit status of a head (GitHub REST combined `status`, the latest per context). */
+export interface CommitStatus {
+  state: string;
+}
+
+function results(runs: readonly CheckRun[], statuses: readonly CommitStatus[]): [string, string][] {
+  return [
+    ...runs.map((run): [string, string] => [(run.status || "completed").toUpperCase(), (run.conclusion ?? "").toUpperCase()]),
+    ...statuses.map((status): [string, string] => ["COMPLETED", (status.state || "").toUpperCase()]),
+  ];
+}
+
+/**
+ * The CI state of a head from its check runs and commit statuses: the rule of `checks()` in
+ * scripts/factory_status.py, which the snapshot applies to `statusCheckRollup`. A failure
+ * anywhere fails the head; it passes when everything finished with a passing result; without
+ * checks it is `none`; otherwise `pending`.
+ */
+export function checksOf(runs: readonly CheckRun[], statuses: readonly CommitStatus[]): Checks {
+  const all = results(runs, statuses);
+  if (all.length === 0) return "none";
+  if (all.some(([, conclusion]) => FAILED.includes(conclusion))) return "failure";
+  if (all.every(([status, conclusion]) => status === "COMPLETED" && PASSED.includes(conclusion))) return "success";
+  return "pending";
+}
+
+/**
+ * Whether the CI state of a head can no longer change by itself: it has checks and every check
+ * run completed and no commit status is pending. A re-run on the same head is not seen (ADR-0084).
+ */
+export function isFinal(runs: readonly CheckRun[], statuses: readonly CommitStatus[]): boolean {
+  if (runs.length + statuses.length === 0) return false;
+  return runs.every((run) => run.status.toLowerCase() === "completed") && statuses.every((status) => status.state.toLowerCase() !== "pending");
+}
+
+/** A work branch `<type>/<issue>-<slug>`: `BRANCH` of scripts/ci/process_rules.py (GR-GIT-003). */
+const SEGMENT = String.raw`(?:[a-z0-9]+|v?[0-9]+(?:\.[0-9]+)+)`;
+export const BRANCH = new RegExp(String.raw`^(feat|fix|chore|docs|refactor|spike|hotfix|sync)/([1-9][0-9]*)-(${SEGMENT}(?:-${SEGMENT})*)$`);
+
+/** The issue a work branch names, or null. */
+export function issueOfBranch(branch: string | null): number | null {
+  const match = BRANCH.exec(branch ?? "");
+  return match ? Number(match[2]) : null;
+}
+
 /** The board columns of the plan; other states sit in the nearest column with a badge (grilling of #200). */
 export const BOARD = ["planned", "ready", "in-progress", "done"] as const;
 export type BoardColumn = (typeof BOARD)[number];

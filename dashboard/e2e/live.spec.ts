@@ -1,0 +1,90 @@
+import type { Dashboard, PullRequest } from "../src/domain/dashboard";
+import { openDashboard } from "./scenario";
+import { checkState, expect, test } from "./state";
+
+// The live read of the published dashboard (US-41, ADR-0084): on a snapshot of a public
+// repository the open pull requests come from the GitHub REST API, each panel names its source,
+// and a refused or failed read keeps the snapshot with a banner.
+
+const snapshot = (dashboard: Dashboard) => {
+  dashboard.generated.mode = "snapshot";
+  dashboard.generated.branch = "develop";
+};
+
+/** Today: #30 merged since the snapshot, #31 failing now, and #34 opened after it. */
+function today(dashboard: Dashboard): PullRequest[] {
+  const kept = dashboard.github.pull_requests.filter((pr) => pr.number !== 30);
+  const first = kept[0];
+  if (!first) throw new Error("the fixture has no open pull request but #30");
+  const opened: PullRequest = {
+    ...first,
+    number: 34,
+    title: "Show the formula history",
+    branch: "feat/8-formula-history",
+    author: "grace",
+    checks: "pending",
+    draft: false,
+    updated_at: "2026-01-15T08:58:00Z",
+  };
+  return [...kept.map((pr) => (pr.number === 31 ? { ...pr, checks: "failure" as const } : pr)), opened];
+}
+
+test("work in progress, live", async ({ page }) => {
+  const opened = await openDashboard(page, "/work", snapshot, { live: today });
+  await expect(page.getByText("Show the formula history")).toBeVisible();
+  await expect(page.getByText(/^live, \d\d:00$/)).toBeVisible();
+  await expect(page.getByText("Collisions with pull requests opened after the snapshot appear with the next snapshot.")).toBeVisible();
+  await expect(page.getByRole("row", { name: /#30/ })).toHaveCount(0);
+  await expect(page.getByRole("row", { name: /#34/ }).getByText("–, next snapshot")).toHaveCount(2);
+  expect(opened.github.filter((url) => url !== "/rate_limit")).toHaveLength(1 + 2 * 4); // the list, then check runs and statuses of #31 to #34
+  await checkState(page, "work in progress live");
+});
+
+test("overview, live", async ({ page }) => {
+  await openDashboard(page, "/", snapshot, { live: today });
+  await expect(page.getByText(/snapshot of develop @ 578f906, \d\d:50 · live, \d\d:00/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /#31 / })).toBeVisible();
+  await checkState(page, "overview live");
+});
+
+test("refresh reads again", async ({ page }) => {
+  const opened = await openDashboard(page, "/work", snapshot, { live: today });
+  await expect(page.getByText("Show the formula history")).toBeVisible();
+  const before = opened.github.length;
+  await page.getByRole("button", { name: "Refresh" }).click();
+  await expect.poll(() => opened.github.length).toBeGreaterThan(before);
+  await expect(page.getByRole("button", { name: "Refresh" })).toBeEnabled();
+  await checkState(page, "work in progress refreshed");
+});
+
+test("the request limit keeps the snapshot", async ({ page }) => {
+  await openDashboard(page, "/work", snapshot, {
+    github: { status: 403, body: { message: "API rate limit exceeded" }, headers: { "X-RateLimit-Remaining": "0", "X-RateLimit-Reset": String(Date.parse("2026-01-15T09:42:00Z") / 1000) } },
+  });
+  await expect(page.getByText("GitHub's limit for reads without sign-in is used up")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Refresh" })).toBeDisabled();
+  await expect(page.getByText("live, ")).toHaveCount(0);
+  await checkState(page, "work in progress limit");
+});
+
+test("a repository GitHub does not show keeps the snapshot", async ({ page }) => {
+  await openDashboard(page, "/work", snapshot, { github: { status: 404, body: { message: "Not Found" } } });
+  await expect(page.getByText("GitHub does not show this repository")).toBeVisible();
+  await checkState(page, "work in progress not found");
+});
+
+test("no connection keeps the snapshot", async ({ page }) => {
+  await openDashboard(page, "/work", snapshot, { github: "offline" });
+  await expect(page.getByText("GitHub could not be reached")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Refresh" })).toBeEnabled();
+  await checkState(page, "work in progress offline");
+});
+
+test("the local mode never asks GitHub", async ({ page }) => {
+  const opened = await openDashboard(page, "/work");
+  await expect(page.getByText(/^local, \d\d:00$/).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Refresh" })).toHaveCount(0);
+  expect(opened.github).toEqual([]);
+  expect(opened.offsite).toEqual([]);
+  await checkState(page, "work in progress local source");
+});
