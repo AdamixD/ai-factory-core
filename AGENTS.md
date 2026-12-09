@@ -123,7 +123,7 @@ git config merge.register.driver 'python3 scripts/merge_registers.py %O %A %B %P
 
 ## Checks
 ```bash
-python3 scripts/ci/check_doc_ids.py
+python3 scripts/ci/check_doc_ids.py --base origin/develop   # without --base: the Sources of every spec
 python3 scripts/ci/check_speckit_drift.py   # --offline to skip the upstream install
 uv run generator/factory_sync.py --check   # after editing policies/ or skills/: run without --check
 uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python scripts/ci/check_must_coverage.py --list   # after editing policies/, stacks/ or a check (ADR-0058)

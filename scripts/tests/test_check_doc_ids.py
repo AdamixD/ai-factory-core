@@ -307,6 +307,125 @@ class RegisterAndSourcesCase(LinksBase):
                           "specs/354-example/spec.md:11 cites NFR-42 in Sources")
         self.assertNotIn("FR-77", self.check().stdout)
 
+    def test_core_suffix_passes(self) -> None:  # spec 388 US2 scenario 1 (formula-maker spec 038, line 76)
+        rows = "| ADR-0037 (ai-factory-core) | e2e state helper | why `e2e/state.ts` is not changed |\n"
+        self.write("specs/038-example/spec.md", SPEC.format(rows=rows))
+        self.assert_ok()
+
+    def test_other_suffix_fails(self) -> None:  # spec 388 US2 scenario 2
+        self.write("specs/388-example/spec.md", SPEC.format(rows="| ADR-0099 (draft) | – | x |\n"))
+        self.assert_fails("specs", "specs/388-example/spec.md:9 cites ADR-0099 in Sources")
+
+
+GIT = ("git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false",
+       "-c", "core.hooksPath=/dev/null")
+
+
+class BaseCase(LinksBase):
+    """Spec 388 US1: with --base, only the specs new or changed against the merge base are judged."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.adrs({"0001": adr()}, HEAD4 + row("0001"))
+        self.write("specs/038-merged/spec.md", SPEC.format(rows="| ADR-0037 | e2e state helper | x |\n"))
+        self.git("init", "-q", "-b", "develop")
+        self.commit("base")
+        self.base = self.git("rev-parse", "HEAD").strip()
+        self.git("switch", "-q", "-c", "fix/1-x")
+
+    def git(self, *args: str) -> str:
+        return subprocess.run([*GIT, *args], cwd=self.root, check=True, capture_output=True, text=True).stdout
+
+    def commit(self, message: str) -> None:
+        self.git("add", "-A")
+        self.git("commit", "-q", "--allow-empty", "-m", message)
+
+    def check(self, *args: str) -> subprocess.CompletedProcess[str]:  # type: ignore[override]
+        return subprocess.run([sys.executable, str(CHECK), str(self.root), *args], capture_output=True, text=True)
+
+    def assert_base_ok(self, base: str) -> None:
+        result = self.check("--base", base)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def assert_base_fails(self, base: str, *fragments: str) -> None:
+        result = self.check("--base", base)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("[FAIL] specs", result.stdout)
+        for fragment in fragments:
+            self.assertIn(fragment, result.stdout)
+
+    def test_merged_spec_with_unknown_id_passes(self) -> None:  # scenario 1
+        self.write("docs/notes.md", "A change outside specs.\n")
+        self.commit("head")
+        self.assert_base_ok("develop")
+        self.assert_base_ok(self.base)
+
+    def test_new_spec_with_unknown_id_fails(self) -> None:  # scenario 2, committed
+        self.write("specs/388-new/spec.md", SPEC.format(rows="| ADR-0099 | – | x |\n"))
+        self.commit("head")
+        self.assert_base_fails("develop", "specs/388-new/spec.md:9 cites ADR-0099 in Sources")
+        self.assertNotIn("038-merged", self.check("--base", "develop").stdout)
+
+    def test_untracked_spec_is_judged(self) -> None:  # scenario 2, local
+        self.write("specs/388-new/spec.md", SPEC.format(rows="| FR-99 | – | x |\n"))
+        self.assert_base_fails("develop", "specs/388-new/spec.md:9 cites FR-99")
+
+    def test_staged_spec_is_judged(self) -> None:  # scenario 2, local
+        self.write("specs/388-new/spec.md", SPEC.format(rows="| NFR-42 | – | x |\n"))
+        self.git("add", "specs/388-new/spec.md")
+        self.assert_base_fails("develop", "specs/388-new/spec.md:9 cites NFR-42")
+
+    def test_uncommitted_edit_of_merged_spec_is_judged(self) -> None:  # scenario 3, local
+        self.write("specs/038-merged/spec.md", SPEC.format(rows="| ADR-0037 | e2e state helper | y |\n"))
+        self.assert_base_fails("develop", "specs/038-merged/spec.md:9 cites ADR-0037")
+
+    def test_renamed_spec_is_judged_at_its_new_path(self) -> None:  # edge case
+        self.git("mv", "specs/038-merged", "specs/039-renamed")
+        self.commit("head")
+        self.assert_base_fails("develop", "specs/039-renamed/spec.md:9 cites ADR-0037")
+
+    def test_base_head_judges_no_spec(self) -> None:  # FR-005: the release pull request, pushes, a dispatch
+        self.write("specs/388-new/spec.md", SPEC.format(rows="| ADR-0099 | – | x |\n"))
+        self.commit("head")
+        self.assert_base_ok("HEAD")
+
+    def test_changed_merged_spec_is_judged(self) -> None:  # scenario 3
+        self.write("specs/038-merged/spec.md", SPEC.format(rows="| ADR-0037 | e2e state helper | y |\n"))
+        self.commit("head")
+        self.assert_base_fails("develop", "specs/038-merged/spec.md:9 cites ADR-0037")
+
+    def test_new_spec_with_known_ids_passes(self) -> None:
+        self.write("specs/388-new/spec.md", SPEC.format(rows="| ADR-0001 | accepted | x |\n"))
+        self.commit("head")
+        self.assert_base_ok("develop")
+
+    def test_deleted_spec_passes(self) -> None:  # edge case
+        (self.root / "specs/038-merged/spec.md").unlink()
+        self.commit("head")
+        self.assert_base_ok("develop")
+
+    def test_without_empty_or_zero_base_every_spec_is_judged(self) -> None:  # scenario 4
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("specs/038-merged/spec.md:9 cites ADR-0037", result.stdout)
+        self.assert_base_fails("", "specs/038-merged/spec.md:9 cites ADR-0037")
+        self.assert_base_fails("0" * 40, "specs/038-merged/spec.md:9 cites ADR-0037")
+
+    def test_unknown_base_exits_2(self) -> None:  # scenario 5
+        result = self.check("--base", "origin/nowhere")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("merge-base origin/nowhere HEAD failed", result.stderr)
+
+    def test_merge_ref_of_a_pull_request(self) -> None:  # CI: the merge ref against origin/<base>
+        self.write("docs/notes.md", "A change outside specs.\n")
+        self.commit("head")
+        self.git("switch", "-q", "develop")
+        self.write("specs/100-other/spec.md", SPEC.format(rows="| ADR-0098 | merged before | x |\n"))
+        self.commit("develop moves on")
+        self.git("merge", "-q", "--no-ff", "-m", "merge ref", "fix/1-x")
+        self.git("update-ref", "refs/remotes/origin/develop", "develop~1")
+        self.assert_base_ok("origin/develop")
+
 
 if __name__ == "__main__":
     unittest.main()
