@@ -473,3 +473,28 @@ class RelatesTo(Gate):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LabelRenamed(unittest.TestCase):
+    """ADR-0083, CR-018: the label of an intake issue is `intake`; the skill keeps its name `af-intake`."""
+
+    LABEL = __import__("re").compile(r"label[s]?\W{0,4}`?af-intake|(?<!skill_)name[\"']?: [\"']af-intake|LABEL = [\"']af-intake"
+                                     r"|`af-intake` issue|af-intake issue")
+
+    def test_no_script_skill_or_template_names_the_old_label(self) -> None:
+        roots = ["scripts", "skills", "stacks", "docs/runbooks", "docs/tech.md", "docs/GLOSSARY.md", "docs/structure.md",
+                 "docs/architecture.md", "AGENTS.md"]
+        found = []
+        for name in roots:
+            base = ROOT / name
+            for path in [base] if base.is_file() else sorted(base.rglob("*")):
+                if path.suffix not in (".py", ".md", ".json", ".yml", ".yaml", ".sh") or path == Path(__file__):
+                    continue
+                for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                    if self.LABEL.search(line):
+                        found.append(f"{path.relative_to(ROOT)}:{number}")
+        self.assertEqual(found, [])
+
+    def test_the_constants(self) -> None:
+        import withdraw
+        self.assertEqual(withdraw.INTAKE_LABEL, tracker_sync.INTAKE)

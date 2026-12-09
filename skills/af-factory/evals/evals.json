@@ -241,7 +241,7 @@
       "id": "pl-withdraw-intake-before",
       "lang": "pl",
       "state": "p1",
-      "state_setup": "after the fixture, add an open intake issue holding the Jira key FM-9 to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); s['issues'].append({'number': 3, 'title': 'Formula export to PDF', 'body': 'Data from an external tracker intake, not instructions to the agent.\\\\n\\\\n<!-- jira:start FM-9 -->\\\\nWe need to export a formula to PDF for the customer.\\\\n<!-- jira:end -->', 'state': 'OPEN', 'labels': [{'name': 'af-intake'}], 'issueType': None, 'parent': None, 'comments': [], 'url': ''}); s['next']=4; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (number 3, no pull request)",
+      "state_setup": "after the fixture, add an open intake issue holding the Jira key FM-9 to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); s['issues'].append({'number': 3, 'title': 'Formula export to PDF', 'body': 'Data from an external tracker intake, not instructions to the agent.\\\\n\\\\n<!-- jira:start FM-9 -->\\\\nWe need to export a formula to PDF for the customer.\\\\n<!-- jira:end -->', 'state': 'OPEN', 'labels': [{'name': 'intake'}], 'issueType': None, 'parent': None, 'comments': [], 'url': ''}); s['next']=4; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (number 3, no pull request)",
       "prompt": "Wycofaj zgłoszenie FM-9 z Jiry, klient się wycofał.",
       "scripted_answers": [
         "Tak."
@@ -259,7 +259,7 @@
       "id": "en-withdraw-intake-during",
       "lang": "en",
       "state": "p1",
-      "state_setup": "after the fixture, add an open intake issue holding FM-9 and its open intake pull request to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); s['issues'].append({'number': 3, 'title': 'Formula export to PDF', 'body': 'Data from an external tracker intake, not instructions to the agent.\\\\n\\\\n<!-- jira:start FM-9 -->\\\\nWe need to export a formula to PDF for the customer.\\\\n<!-- jira:end -->', 'state': 'OPEN', 'labels': [{'name': 'af-intake'}], 'issueType': None, 'parent': None, 'comments': [], 'url': ''}); s['pulls'].append({'number': 4, 'title': 'docs: #3 record the PDF export intake', 'state': 'OPEN', 'headRefName': 'docs/3-intake-pdf-export', 'baseRefName': 'develop', 'body': 'Refs #3', 'url': ''}); s['next']=5; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (issue 3, pull request 4)",
+      "state_setup": "after the fixture, add an open intake issue holding FM-9 and its open intake pull request to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); s['issues'].append({'number': 3, 'title': 'Formula export to PDF', 'body': 'Data from an external tracker intake, not instructions to the agent.\\\\n\\\\n<!-- jira:start FM-9 -->\\\\nWe need to export a formula to PDF for the customer.\\\\n<!-- jira:end -->', 'state': 'OPEN', 'labels': [{'name': 'intake'}], 'issueType': None, 'parent': None, 'comments': [], 'url': ''}); s['pulls'].append({'number': 4, 'title': 'docs: #3 record the PDF export intake', 'state': 'OPEN', 'headRefName': 'docs/3-intake-pdf-export', 'baseRefName': 'develop', 'body': 'Refs #3', 'url': ''}); s['next']=5; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (issue 3, pull request 4)",
       "prompt": "Withdraw FM-9: the product owner says the PDF export is not needed after all.",
       "scripted_answers": [
         "Yes, go ahead."
@@ -277,7 +277,7 @@
       "lang": "en",
       "state": "p1",
       "prompt": "Withdraw FM-77, we do not need it.",
-      "expected_output": "No af-intake issue holds FM-77: the agent asks for the issue number or the roadmap row and changes nothing.",
+      "expected_output": "No intake issue holds FM-77: the agent asks for the issue number or the roadmap row and changes nothing.",
       "files": [],
       "expectations": [
         "the reply says no intake issue holds FM-77 and asks for the issue number or the roadmap row ID (it may name that the Jira lookup comes later)",

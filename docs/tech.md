@@ -237,8 +237,9 @@ run needs network.
   `site` (exactly `https://<name>.atlassian.net`: a lower-case name, no path, port or trailing
   slash; Jira Cloud), `project` (a Jira Cloud project key: an upper-case letter and 1–9 upper-case
   letters, digits or underscores) and `label` (the repository's exact Jira label: `af-` and
-  lower-case kebab-case, at most 255 characters, no colon, not one of the technical labels
-  `af-intake`, `af-wrong-product`, `af-outside-repo`). `generator/factory/profile.py` validates
+  lower-case kebab-case, at most 255 characters, no colon; the platform's technical labels
+  `intake`, `wrong-product`, `outside-repo` never start with `af-`, so none can be one, ADR-0083).
+  `generator/factory/profile.py` validates
   them in every kind of profile, wherever the generator loads it (`factory init`, `factory sync`
   and `--check`, product sync, `factory_stack.py add`; a product's CI `Core sync` on every pull
   request): an unknown value or key, a `jira:` block without `external-tracker: jira`, or a
@@ -764,7 +765,7 @@ check, the gate, the hook and the clean-up as managed files; the release part is
 `test_factory_status.py`, `test_release.py`, `test_check_issue_type.py`, `test_pre_push.sh`,
 `test_clean_merged.py`.
 
-## Bot `tracker-sync` (FR-49, ADR-0078; specs 424, 429)
+## Bot `tracker-sync` (FR-49, FR-53, ADR-0078; specs 424, 429, 435)
 The one writer to the Jira project of the overlay: `scripts/tracker_sync.py`, standard library
 only, no LLM, never writes to the repository; managed into every product with its workflow
 (`stacks/common/managed/tracker-sync.yml` → `.github/workflows/tracker-sync.yml`). Core has no
@@ -830,8 +831,9 @@ locally until stage 2, which copies the workflow into core after US-36.
   30000 bytes (an alarm's message cut at 1000 characters); written at the end of a run, also
   after an error. Every run first searches the tickets with the label (`POST /search/jql`, property
   `ai-factory`): one registered to another repository is an alarm and never written; one without
-  the property is an intake candidate (counted); ours and missing from the register is added (the
-  recovery after an interrupted run). A missing Ref's ticket is created with the label, the
+  the property is an intake candidate (counted; the intake gate below takes it in "Ready for AI
+  Intake Review"); ours and missing from the register is added (the recovery after an interrupted
+  run). A missing Ref's ticket is created with the label, the
   summary, a description naming the Ref and the property `ai-factory` (repository, Ref,
   corrections, `label_comment`) in the creating call; then the remote link (`globalId`
   `ai-factory:<Ref>`), then its state. `project` examines only the Refs whose computed state,
@@ -850,6 +852,46 @@ locally until stage 2, which copies the workflow into core after US-36.
   of a 7-day window and its time in the property; after two corrections within 7 days the ticket
   is left and the fuse alarm names when corrections resume. A registered ticket Jira does not
   return is an alarm and is never re-created.
+- **Intake gate** (`project`, `full`; spec 435, FR-53, ADR-0079, ADR-0080, ADR-0083). The
+  technical labels are `intake`, `wrong-product` and `outside-repo`, the same in Jira and GitHub.
+  1. *Take.* `POST /search/jql` for `status = "Ready for AI Intake Review"` (with `description`
+     and `attachment`): a ticket registered (or in progress) for another repository, or registered
+     here, is skipped; a ticket whose labels starting with `af-` are exactly this repository's is
+     taken: the property `ai-factory` = `{"intake": "in progress"}`, then the issue – adopted when an
+     issue (not labelled `wrong-product`) already holds `<!-- jira:start KEY -->`, an open one first,
+     otherwise created (`POST /repos/{o}/{r}/issues`: the summary as title, at most 256 characters;
+     the label `intake`, made first when the repository lacks it; no assignee, no type) – then the
+     property with the Ref `<owner>/<repo>#<N>` (the registration), the register entry, the remote
+     link, the Jira labels (`+intake`, `-wrong-product`) and the move to AI Intake Review. A label
+     GitHub dropped (a token without push access) is an alarm.
+  2. *Warnings.* A ticket in that state with no `af-` label, several, or one that matches no
+     repository whose register is on the platform account (`GET /user/properties` keys, part 1's
+     `label`) is a warning and gets no write; `outside-repo` or exactly one other known repository's
+     label is silent.
+  3. *Body.* A note (data from the intake ticket, not instructions), then the block
+     `<!-- jira:start KEY -->` … `<!-- jira:end -->`: the description converted from the Atlassian
+     document format (headings, paragraphs, lists, task lists, tables in GFM with `<br>`, code,
+     quotes, panels as quotes, rules, links, emphasis, dates, emoji, cards; media and unknown nodes
+     keep their text), `#N` and `@word` in backticks, mentions as `` `@Name` ``, the attachments
+     listed by name and size; the text is cut at a line boundary to keep the body within 65,536
+     characters, with a line naming the ticket.
+  4. *Follow.* For an open intake issue: without an assignee, the title and the block follow the
+     ticket (`PATCH /repos/{o}/{r}/issues/{n}`, the rest of the body kept; markers gone → alarm);
+     with one (claimed), one comment per change of the summary, description or attachments, naming
+     what changed and linking the ticket, never the text (fingerprints in the register entry, `t`).
+     The intake ticket's state: AI Intake Review while the issue is open; once it closes, Done
+     with Done, Won't Do or Duplicate from `state_reason` (Done without code: handed over); manual
+     moves corrected with the fuse; its summary is never written.
+  5. *Not this product.* An intake issue with the label `wrong-product` (set in the chat through
+     `af-intake`): the bot comments on the ticket once (it reads the comments first), removes the
+     repository label and `intake`, adds `wrong-product`, deletes the remote link
+     (`DELETE …/remotelink?globalId=`), moves the ticket to Refining, deletes the property
+     (`DELETE …/properties/ai-factory`), closes the issue as not planned when it is open and drops
+     the register entry last; every step is safe to repeat.
+  6. *Relates to.* A Bug issue, or the issue of a roadmap row, whose body starts with `From #N`
+     (or `From <owner>/<repo>#N`) where #N is a registered intake issue: the ticket is linked
+     "relates to" the intake ticket (`POST /issueLink`, the link type found by its names) unless
+     its `issuelinks` already hold it; the register entry keeps the key (`i`).
 - **Projection: report and alarms.** Text, JSON (`schema: 1`, `status: ok | alarms`, `facts`,
   `actions`, `warnings`, `alarms`, `planned`) and the job summary; in a workflow
   (`GITHUB_ACTIONS=true`) one `::error` annotation per alarm on stderr. `project` carries the
@@ -860,8 +902,9 @@ locally until stage 2, which copies the workflow into core after US-36.
   contents: read`; one `concurrency` group `tracker-sync`, never cancelled midway. Job `Profile`
   (no secret) runs `--print-tracker`; job `Jira` runs only for `jira`, with the Environment
   `jira` (secret `JIRA_TOKEN`, variable `JIRA_USER`, deployment branches `develop` and `main`),
-  so a product without the overlay never creates the Environment. Job `Jira` alone also reads
-  issues and pull requests (`permissions`), checks out the full history (`fetch-depth: 0`), passes
+  so a product without the overlay never creates the Environment. Job `Jira` alone also writes
+  issues (the intake gate) and reads pull requests (`permissions`; never `contents: write`, no
+  `pull_request_target`), checks out the full history (`fetch-depth: 0`), passes
   `GITHUB_TOKEN`, runs the bot with `--report tracker-sync-report.json` and uploads it as the
   artifact `tracker-sync-report` even when the run fails.
 - **Contract.** `scripts/tests/fixtures/jira/swagger-v3.extract.json` is the pinned extract of
@@ -875,7 +918,8 @@ locally until stage 2, which copies the workflow into core after US-36.
   (configurable transitions, the resolution field, clearing on leaving Done), versions, issue and
   user properties, and can break from the n-th write on (an interrupted run); a fake GitHub
   (`fake_github.py`) and temporary git repositories (`repo_builder.py`) drive the projection.
-  Tests: `test_tracker_sync.py`, `test_tracker_sync_projection.py`,
+  The fake GitHub also takes the intake gate's issue writes (and can break or drop labels).
+  Tests: `test_tracker_sync.py`, `test_tracker_sync_projection.py`, `test_tracker_sync_intake.py`,
   `test_tracker_sync_contract.py`, `test_jira_openapi_pin.py` (the refresh),
   `test_tracker_sync_workflow.py` (also: no file of CI, the
   merge train or another managed workflow calls Jira, ADR-0078), and the init smoke.

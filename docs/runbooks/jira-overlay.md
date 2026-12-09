@@ -183,7 +183,40 @@ which the router reads. Every run lists every open alarm.
 | left Done but keeps the resolution | clear the resolution in Jira; the workflow does not clear it when leaving Done |
 | a ticket carries the label but is registered to another repository | the label is not unique: give one of the repositories another `jira.label` (ADR-0079) |
 | a registered ticket that Jira does not return | it was deleted or moved; the bot does not re-create it – restore it in Jira, or remove its registration (the chat flows of US-37 and US-40) |
+| an intake issue's markers are gone | someone edited the body; put back `<!-- jira:start KEY -->` … `<!-- jira:end -->` (any text between them) and the next run refills the block |
+| GitHub dropped the label `intake` on a new issue | the workflow's token lacks `issues: write` or push access: fix the job's permissions and add the label by hand |
 | Jira refused to create or edit a ticket | read the message; usually a gap `bootstrap` reports (a type, a field, a permission) |
+
+### Intake from Jira
+
+A person writes a ticket in the project (the recommended type is Initiative, Task as the fallback),
+sets exactly one repository label (`af-<product>`) and moves it to "Ready for AI Intake Review".
+The next run of that repository's bot (at most an hour in working hours, or at once with
+`gh workflow run tracker-sync.yml --repo "$repo" --ref develop -f mode=project`) creates one issue
+with the label `intake` and the ticket's text, labels the ticket `intake` and moves it to AI
+Intake Review. Until someone is assigned to the issue (the intake session claims it), edits of the
+ticket reach the issue; afterwards each change gives one comment on the issue. When the intake
+issue closes (handed over, withdrawn or a duplicate), the ticket is Done.
+
+The technical labels (ADR-0083) are the same in Jira and GitHub: `intake`, `wrong-product` and
+`outside-repo`. A ticket in "Ready for AI Intake Review" with no repository label, several, or one
+that matches no repository whose bot has run is listed as a warning in every run of every
+repository of the project and gets no write: fix its labels, or set `outside-repo` when it belongs
+to no repository.
+
+**Not this product.** In the chat ("issue #12 belongs to another product"), `af-intake` checks the
+write access, asks for the reason, labels the issue `wrong-product` and closes it as not planned.
+The next run releases the ticket: no registration, no repository label, the label
+`wrong-product`, state Refining and a comment. Set the right `af-…` label and move it to "Ready
+for AI Intake Review"; that repository's bot takes it and removes `wrong-product`.
+
+**Label migration** (from the core release with spec 435): the GitHub label of an intake issue is `intake`, no
+longer `af-intake`. A repository with issues labelled `af-intake` renames it once; the issues
+keep the label:
+
+```bash
+gh label edit af-intake --name intake --repo "$repo"
+```
 
 ### Changing the label
 

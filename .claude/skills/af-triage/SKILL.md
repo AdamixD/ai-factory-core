@@ -17,7 +17,7 @@ test that is **red** before the fix; core NFR-10 applies as to any change.
 1. **Ground.** Run `python3 scripts/factory_status.py --json --offline` for the
    profile and the branch. When the report is an issue, read its labels and
    state (`gh issue view <n> --json labels,state,issueType,body`): the label
-   `af-intake` makes it an **intake issue** (step 5). Read the report, the FR
+   `intake` makes it an **intake issue** (step 5). Read the report, the FR
    and NFR rows it touches in `docs/requirements/requirements.md` (and their
    ADRs and `SRC-NN@vN` sources), and the code or document that produces the
    behaviour. Done when you can name the candidate rows and their status, or
@@ -57,11 +57,11 @@ test that is **red** before the fix; core NFR-10 applies as to any change.
    roadmap row; its issue number is its ID), a requirements change a `Task`.
    - The report is no issue yet: create it, `gh issue create --type Bug` or
      `--type Task`.
-   - The report is an issue without the label `af-intake`: change its type in
+   - The report is an issue without the label `intake`: change its type in
      place, `gh issue edit <n> --type Bug` or `--type Task`.
-   - The report is an **intake issue** (label `af-intake`; core FR-50, core FR-52,
+   - The report is an **intake issue** (label `intake`; core FR-50, core FR-52,
      core ADR-0079): never change its type. Propose one action: a new issue –
-     `Bug` or `Task`, no parent, never the label `af-intake` – whose body's first
+     `Bug` or `Task`, no parent, never the label `intake` – whose body's first
      line is exactly `From #<N>` (`From <owner>/<repo>#<N>` across repositories),
      followed by triage's own text and never the block between the `jira:`
      markers; and the closing comment of the intake issue. One yes covers, in
