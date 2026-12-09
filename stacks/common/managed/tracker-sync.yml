@@ -1,0 +1,91 @@
+# Product workflow tracker-sync (managed by ai-factory-core; copied by factory init, then owned by
+# product sync, FR-07, ADR-0021). Do not edit here: change stacks/common/managed/tracker-sync.yml in core.
+name: tracker-sync
+
+# The Jira overlay's one writer (core FR-49, core ADR-0078; core docs/runbooks/jira-overlay.md). The bot
+# scripts/tracker_sync.py mirrors develop and main into the Jira project of .factory/factory.yaml:
+# mode `project` after a push to develop or main, `full` on the schedule in working hours, any mode
+# (and a dry-run) when dispatched – by hand or by the router ("check Jira"). CI and the merge train
+# never call Jira; only this workflow does.
+#
+# Job `profile` reads `external-tracker` without any secret. Job `jira` runs only with
+# `external-tracker: jira`: GitHub creates an Environment that a running job references, so a
+# product without the overlay never gets one. The Environment `jira` holds the secret JIRA_TOKEN
+# (the platform account's token, scoped to Jira) and the optional variable JIRA_USER, and lets only
+# develop and main deploy to it; a dispatch from another branch is refused there.
+on:
+  push:
+    branches: [develop, main]
+  schedule:
+    - cron: "17 6-16 * * 1-5"   # hourly, Monday to Friday, 06:17-16:17 UTC (core ADR-0078: working hours)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "bootstrap: check the Jira project; project: projection of the pushed work; full: every ticket"
+        type: choice
+        options: [bootstrap, project, full]
+        default: bootstrap
+      dry-run:
+        description: "Send no write to Jira; list the writes instead"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One writer at a time: a run waits for the one in progress and is never cancelled midway.
+concurrency:
+  group: tracker-sync
+  cancel-in-progress: false
+
+jobs:
+  profile:
+    name: Profile
+    runs-on: ubuntu-latest
+    outputs:
+      tracker: ${{ steps.read.outputs.tracker }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read external-tracker from .factory/factory.yaml (core FR-49)
+        id: read
+        run: |
+          set -euo pipefail
+          tracker="$(python3 scripts/tracker_sync.py --print-tracker)"
+          echo "tracker=$tracker" >> "$GITHUB_OUTPUT"
+          if [ "$tracker" = jira ]; then
+            echo "external-tracker: jira – job Jira runs"
+          else
+            echo "external-tracker: $tracker – the overlay is off, job Jira is skipped and nothing calls Jira"
+          fi
+
+  jira:
+    name: Jira
+    needs: profile
+    if: needs.profile.outputs.tracker == 'jira'
+    runs-on: ubuntu-latest
+    environment: jira
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: tracker-sync (core ADR-0078)
+        env:
+          JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
+          JIRA_USER: ${{ vars.JIRA_USER }}
+          EVENT: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          set -euo pipefail
+          case "$EVENT" in
+            push) mode=project ;;
+            schedule) mode=full ;;
+            workflow_dispatch) mode="$INPUT_MODE" ;;
+            *) echo "::error title=tracker-sync::unexpected event $EVENT"; exit 1 ;;
+          esac
+          args=(--mode "$mode")
+          if [ "$INPUT_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python3 scripts/tracker_sync.py "${args[@]}"

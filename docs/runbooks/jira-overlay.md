@@ -1,0 +1,108 @@
+# Runbook: turning the Jira overlay on
+
+A repository turns the Jira overlay on in `.factory/factory.yaml` (FR-49, ADR-0078). The bot
+`tracker-sync` (`scripts/tracker_sync.py`, run by the managed workflow
+`.github/workflows/tracker-sync.yml`) is then the only writer to the Jira project; CI and the
+merge train never call Jira. Products link to this runbook; it lives only in core.
+
+Three people take part. Only steps 1 and 2 need an administrator, once.
+
+| Step | Who | What |
+|---|---|---|
+| 1 | Organisation administrator (admin.atlassian.com) | the service account "AI Factory" and its scoped API token |
+| 2 | Project administrator (Jira) | the account in the project with an ordinary role; the 10 states, the types, the resolutions and the link type |
+| 3 | Repository maintainer | the profile keys and the GitHub Environment `jira` |
+| 4 | Repository maintainer | `bootstrap` until it reports no gap |
+
+## 1. The service account and its token
+
+In admin.atlassian.com, Directory → Service accounts: create "AI Factory", give it access to
+the Jira app of the site, then create an **API token with scopes**: app Jira, the classic scopes
+`read:jira-work`, `write:jira-work` and `read:jira-user`, nothing else (no Confluence, no admin
+scopes), and an expiry date. Hand the token to the maintainer over a channel that keeps no copy
+(GR-SEC-003 if it leaks). A scoped token works only through the gateway
+`https://api.atlassian.com/ex/jira/<cloudId>`, which the bot uses; it authenticates with Bearer,
+or Basic with the account's e-mail when `JIRA_USER` is set (step 3).
+
+A personal scoped token of a project member is a fallback for a short trial only (ADR-0078).
+
+## 2. The Jira project
+
+The project administrator:
+- adds the service account to the project with an ordinary role that holds Browse projects,
+  Create, Edit, Transition, Resolve and Link issues and Add comments, and no administration;
+- makes sure that Epic, Story, Task and Bug have these 10 states in their workflow (Initiative
+  too, the recommended intake type; ADR-0079, ADR-0081): New, Refining, Ready for AI Intake Review,
+  AI Intake Review, Approved Backlog, To Do, In Progress, In Review, Ready for Deployment, Done;
+- keeps the default resolutions Done, Won't Do and Duplicate and the link type "Relates"
+  (relates to / relates to).
+
+## 3. The profile and the Environment
+
+In `.factory/factory.yaml` (the rules are in `docs/tech.md`, "External tracker"):
+
+```yaml
+external-tracker: jira
+jira:
+  site: https://example.atlassian.net
+  project: FIN
+  label: af-invoices      # this repository's exact Jira label
+```
+
+The Environment `jira` holds the token and lets only `develop` and `main` use it (ADR-0078). It
+changes the repository's settings: the maintainer runs this, or an agent on the maintainer's
+explicit yes.
+
+```bash
+repo=<owner>/<repo>
+gh api -X PUT "repos/$repo/environments/jira" --input - <<'JSON'
+{"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+JSON
+gh api -X POST "repos/$repo/environments/jira/deployment-branch-policies" -f name=develop -f type=branch
+gh api -X POST "repos/$repo/environments/jira/deployment-branch-policies" -f name=main -f type=branch
+gh secret set JIRA_TOKEN --env jira --repo "$repo"          # paste the token at the prompt
+gh variable set JIRA_USER --env jira --repo "$repo" --body "<service account e-mail>"   # only for Basic
+```
+
+Check: `gh api "repos/$repo/environments/jira/deployment-branch-policies" --jq '.branch_policies[].name'`
+prints `develop` and `main`. A dispatch from any other branch is refused by the Environment.
+
+A repository without `external-tracker: jira` needs none of this: the workflow's `Profile` job
+sees the overlay is off and its `Jira` job never runs, so GitHub creates no Environment.
+
+## 4. bootstrap
+
+`bootstrap` checks the project before the bot writes to it: the states per issue type, the issue
+types' hierarchy levels (Epic 1; Story, Task and Bug 0), the account's permissions, the
+resolutions, the link type, the repository label's search and the token's scope (a deliberately
+invalid write that Jira refuses, and a Confluence call that must be refused). It writes nothing.
+It stops with a list of gaps; fix them in Jira (step 2) and run it again. Warnings (Initiative
+without the states, an account with administration rights) do not stop it.
+
+In the workflow, after steps 1–3:
+
+```bash
+gh workflow run tracker-sync.yml --repo "$repo" --ref develop -f mode=bootstrap -f dry-run=false
+gh run watch --repo "$repo" "$(gh run list --repo "$repo" --workflow tracker-sync.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+```
+
+The report is in the run's summary. Locally, from a clone of the repository (or, for a trial
+before any repository has the overlay, from core with `--root` naming a directory whose
+`.factory/factory.yaml` holds the block above):
+
+```bash
+read -rs JIRA_TOKEN && export JIRA_TOKEN      # not in the shell history
+python3 scripts/tracker_sync.py --mode bootstrap --dry-run --root .   # reads only; the write probe "not checked"
+python3 scripts/tracker_sync.py --mode bootstrap --root .
+unset JIRA_TOKEN
+```
+
+Exit code 0: no gap; 1: gaps; 2: a configuration, usage or connection error (the message names
+it). `--json` prints the report for a script.
+
+## After bootstrap
+
+The workflow runs mode `project` after every push to `develop` and `main`, `full` hourly from
+Monday to Friday 06:17–16:17 UTC, and any mode when dispatched (`-f mode=full`, `-f dry-run=true`
+to see the writes first). The projection itself arrives with roadmap US-36; until then `project`
+and `full` end without a call to Jira.

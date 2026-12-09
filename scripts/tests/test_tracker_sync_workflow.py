@@ -1,0 +1,149 @@
+"""The managed workflow tracker-sync and "no Jira from CI and the merge train" (spec 424 FR-014 to FR-016; ADR-0078).
+
+Reads stacks/common/managed/tracker-sync.yml as text (no YAML package in the standard library),
+runs its mode step in a shell with a stub bot, and greps CI, the merge train and the other managed
+workflows for any call to Jira.
+
+Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from test_core_sync_job import job, run_block, steps
+
+ROOT = Path(__file__).resolve().parents[2]
+WORKFLOW = ROOT / "stacks/common/managed/tracker-sync.yml"
+STACK = ROOT / "stacks/common/stack.yaml"
+CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+
+
+class Workflow(unittest.TestCase):
+    text = WORKFLOW.read_text(encoding="utf-8")
+
+    def test_triggers(self) -> None:
+        on = self.text[self.text.index("\non:\n"):self.text.index("\npermissions:")]
+        self.assertIn("  push:\n    branches: [develop, main]\n", on)
+        self.assertIn('    - cron: "17 6-16 * * 1-5"', on)
+        self.assertNotIn("pull_request", on)
+        dispatch = on[on.index("  workflow_dispatch:"):]
+        self.assertIn("options: [bootstrap, project, full]", dispatch)
+        self.assertIn("default: bootstrap", dispatch)
+        self.assertRegex(dispatch, r"dry-run:\n(?:        .*\n)*        type: boolean\n        default: false")
+
+    def test_read_only_and_one_concurrency_group(self) -> None:
+        self.assertIn("\npermissions:\n  contents: read\n", self.text)
+        self.assertIn("\nconcurrency:\n  group: tracker-sync\n  cancel-in-progress: false\n", self.text)
+        self.assertEqual(self.text.count("concurrency:"), 1)
+        self.assertNotRegex(self.text, r"(?m)^ +permissions:")  # no job widens the permissions
+
+    def test_profile_job_has_no_secret_and_no_environment(self) -> None:
+        profile = job(WORKFLOW, "profile")
+        self.assertNotIn("secrets.", profile)
+        self.assertNotIn("vars.", profile)
+        self.assertNotIn("environment:", profile)
+        self.assertIn("python3 scripts/tracker_sync.py --print-tracker", profile)
+        self.assertIn("tracker: ${{ steps.read.outputs.tracker }}", profile)
+
+    def test_profile_step_output_and_message(self) -> None:
+        run = run_block(steps(job(WORKFLOW, "profile"))[1])
+        for tracker, message in (("none", "the overlay is off, job Jira is skipped and nothing calls Jira"),
+                                 ("jira", "job Jira runs")):
+            with self.subTest(tracker=tracker), tempfile.TemporaryDirectory() as tmp:
+                stub = Path(tmp, "scripts")
+                stub.mkdir()
+                (stub / "tracker_sync.py").write_text(f"print({tracker!r})\n", encoding="utf-8")
+                output = Path(tmp, "output")
+                env = {**os.environ, "GITHUB_OUTPUT": str(output)}
+                result = subprocess.run(["bash", "-c", run], cwd=tmp, env=env, capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(output.read_text(encoding="utf-8"), f"tracker={tracker}\n")
+                self.assertIn(f"external-tracker: {tracker} – {message}", result.stdout)
+
+    def test_jira_job_only_with_the_overlay(self) -> None:
+        jira = job(WORKFLOW, "jira")
+        self.assertIn("    needs: profile\n", jira)
+        self.assertIn("    if: needs.profile.outputs.tracker == 'jira'\n", jira)
+        self.assertIn("    environment: jira\n", jira)
+        self.assertIn("JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}", jira)
+        self.assertIn("JIRA_USER: ${{ vars.JIRA_USER }}", jira)
+        self.assertEqual(self.text.count("secrets."), 1)
+        self.assertEqual(self.text.count("environment:"), 1)
+
+    def test_checkouts_are_pinned_and_keep_no_credentials(self) -> None:
+        for name in ("profile", "jira"):
+            first = steps(job(WORKFLOW, name))[0]
+            self.assertIn(CHECKOUT, first)
+            self.assertIn("persist-credentials: false", first)
+
+    def test_inputs_reach_the_script_only_through_env(self) -> None:
+        run = run_block(steps(job(WORKFLOW, "jira"))[1])
+        self.assertNotIn("${{", run)
+
+    def mode_args(self, event: str, mode: str = "", dry_run: str = "") -> tuple[int, str]:
+        run = run_block(steps(job(WORKFLOW, "jira"))[1])
+        with tempfile.TemporaryDirectory() as tmp:
+            stub = Path(tmp, "scripts")
+            stub.mkdir()
+            (stub / "tracker_sync.py").write_text("import sys\nprint(' '.join(sys.argv[1:]))\n", encoding="utf-8")
+            env = {**os.environ, "EVENT": event, "INPUT_MODE": mode, "INPUT_DRY_RUN": dry_run}
+            result = subprocess.run(["bash", "-c", run], cwd=tmp, env=env, capture_output=True, text=True, check=False)
+        return result.returncode, result.stdout.strip()
+
+    def test_mode_per_event(self) -> None:
+        self.assertEqual(self.mode_args("push"), (0, "--mode project"))
+        self.assertEqual(self.mode_args("schedule"), (0, "--mode full"))
+        self.assertEqual(self.mode_args("workflow_dispatch", "bootstrap", "true"), (0, "--mode bootstrap --dry-run"))
+        self.assertEqual(self.mode_args("workflow_dispatch", "full", "false"), (0, "--mode full"))
+        self.assertEqual(self.mode_args("pull_request")[0], 1)
+
+    def test_managed_into_every_product(self) -> None:
+        stack = STACK.read_text(encoding="utf-8")
+        self.assertIn("  - {from: stacks/common/managed/tracker-sync.yml, to: .github/workflows/tracker-sync.yml}\n", stack)
+        self.assertIn("  - {from: scripts/tracker_sync.py, to: scripts/tracker_sync.py}\n", stack)
+        self.assertFalse((ROOT / ".github/workflows/tracker-sync.yml").exists(), "core gets no copy (spec 424)")
+
+
+# What would be a call to Jira, or a way to one, in a CI or merge train file (ADR-0078).
+JIRA = re.compile(r"atlassian|JIRA_TOKEN|JIRA_USER|environment:\s*jira|tracker_sync\.py|/rest/api/3/", re.IGNORECASE)
+# Core CI may check that a product made by init has the bot, and run it with the overlay off.
+ALLOWED = (
+    re.compile(r'test -f "\$PRODUCT/scripts/tracker_sync\.py"'),
+    re.compile(r'python3 "\$PRODUCT/scripts/tracker_sync\.py" --mode full --root "\$PRODUCT"'),
+)
+
+
+def no_jira_files() -> list[Path]:
+    files = [*sorted((ROOT / ".github/workflows").glob("*.yml"))]
+    files += [p for p in sorted(ROOT.glob("stacks/*/managed/*.yml")) if p.name != "tracker-sync.yml"]
+    files += sorted((ROOT / "scripts/ci").glob("*"))
+    files += [ROOT / "scripts" / name for name in ("merge-pr.sh", "update-pr-branch.sh", "squash_body.py",
+                                                   "merge_registers.py", "release.py", "clean_merged.py")]
+    files += [ROOT / "scripts/hooks/pre-push"]
+    return [p for p in files if p.is_file()]
+
+
+class NoJiraInCiOrTheMergeTrain(unittest.TestCase):
+    def test_no_call_to_jira(self) -> None:
+        found = []
+        for path in no_jira_files():
+            for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                if JIRA.search(line) and not any(allowed.search(line) for allowed in ALLOWED):
+                    found.append(f"{path.relative_to(ROOT)}:{number}: {line.strip()}")
+        self.assertEqual(found, [], "CI and the merge train never call Jira (ADR-0078)")
+
+    def test_the_guard_sees_a_call(self) -> None:
+        for line in ("curl https://api.atlassian.com/ex/jira/x", "JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}",
+                     "    environment: jira", "python3 scripts/tracker_sync.py --mode full"):
+            self.assertTrue(JIRA.search(line) and not any(a.search(line) for a in ALLOWED), line)
+        self.assertGreater(len(no_jira_files()), 20)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -242,8 +242,9 @@ run needs network.
   and `--check`, product sync, `factory_stack.py add`; a product's CI `Core sync` on every pull
   request): an unknown value or key, a `jira:` block without `external-tracker: jira`, or a
   missing or malformed key is an error naming the key. `Profile.tracker` and `Profile.jira` carry
-  the values for the bot `tracker-sync` (roadmap US-35); nothing here calls Jira, and the label's
-  uniqueness in the Jira project is the bot's run-time check. The product template's profile
+  the values; the bot `tracker-sync` reads them with a mirror of these rules ("Bot
+  `tracker-sync`" below); nothing here calls Jira, and the label's uniqueness in the Jira project
+  is the bot's run-time check (US-36). The product template's profile
   writes `external-tracker: none` with a commented example of the block.
 - **Agents** (ADR-0029): `agents/af-<name>.md`, one tool-neutral file per agent
   that Claude Code and VS Code read unchanged. The frontmatter allows only `name`
@@ -761,6 +762,60 @@ check, the gate, the hook and the clean-up as managed files; the release part is
 `test_check_roadmap.py`, `test_check_review_record.py`, `test_check_consistency.py`,
 `test_factory_status.py`, `test_release.py`, `test_check_issue_type.py`, `test_pre_push.sh`,
 `test_clean_merged.py`.
+
+## Bot `tracker-sync` (FR-49, ADR-0078; spec 424)
+The one writer to the Jira project of the overlay: `scripts/tracker_sync.py`, standard library
+only, no LLM, never writes to the repository; managed into every product with its workflow
+(`stacks/common/managed/tracker-sync.yml` → `.github/workflows/tracker-sync.yml`). Core has no
+copy of the workflow. Setup: `docs/runbooks/jira-overlay.md`.
+
+- **Command line.** `tracker_sync.py --mode {bootstrap,project,full} [--dry-run] [--root DIR]
+  [--json]`; `--print-tracker` prints `none` or `jira` (the workflow's profile job). Exit 0 ok,
+  1 gaps (`bootstrap`), 2 a configuration, usage or connection error.
+- **Profile.** `external-tracker` and `jira:` of `.factory/factory.yaml` under `--root`, read
+  line by line with the rules of "External tracker" above (mirrored constants and messages;
+  `generator/tests/test_tracker_sync_profile.py` keeps both readers equal). Absent or `none`: no
+  call to Jira in any mode, exit 0.
+- **Jira.** Only through the gateway `https://api.atlassian.com/ex/jira/<cloudId>`; the cloudId
+  from `https://<site>/_edge/tenant_info`. `JIRA_TOKEN` (the platform account's scoped token,
+  classic scopes `read:jira-work`, `write:jira-work`, `read:jira-user`) as Bearer, or Basic with
+  `JIRA_USER`; the token is never printed. 429, 5xx and network errors are retried 3 times
+  (`Retry-After`, at most 60 s; else 2, 4, 8 s), then exit 2. `OPERATIONS` lists every operation
+  the bot calls, with its kind (read or write).
+- **Dry-run.** A write is not sent; it is listed in the report (`planned`). Reads still happen.
+- **`bootstrap`.** In order, a stopping gap ending the checks: the token (`GET /myself`), the
+  project (`GET /project/{key}`; its style reported), the 10 states of ADR-0081 per type
+  (`GET /project/{key}/statuses`; names compared case-folded; a gap for Epic, Story, Task, Bug, a
+  warning for Initiative), the hierarchy levels (`GET /issue/createmeta/{key}/issuetypes`, every
+  page; Epic 1, Story, Task, Bug 0, no subtask), the permissions (`GET /mypermissions`: the 7
+  ordinary ones, a warning for `ADMINISTER` or `ADMINISTER_PROJECTS`), the resolutions Done,
+  Won't Do, Duplicate (`GET /resolution/search`, every page), a link type whose inward and
+  outward are "relates to", a search by the label (`POST /search/jql`) and the token's scope: a
+  401 on a read is a gap naming the scope; the write probe `POST /issue` with `{"fields": {}}`
+  must be refused with 400 or 404 (401: no `write:jira-work`; skipped in a dry-run, "not
+  checked"); a Confluence call through the gateway must be refused (Jira-only). Report: text on
+  stdout, Markdown appended to `$GITHUB_STEP_SUMMARY`, JSON with `--json` (`schema: 1`).
+- **`project`, `full`.** Need `JIRA_TOKEN`; until roadmap US-36 they end with a notice and no
+  call to Jira. A run that calls nothing (these, or the overlay off) prints its notice as text or,
+  with `--json`, as `{"schema": 1, "mode", "dry_run", "status": "off" | "nothing-to-do",
+  "message"}`, and appends it to the job summary.
+- **Workflow.** `push` to `develop` or `main` → `project`; `schedule` `17 6-16 * * 1-5` (UTC) →
+  `full`; `workflow_dispatch` with `mode` (default `bootstrap`) and `dry-run`. `permissions:
+  contents: read`; one `concurrency` group `tracker-sync`, never cancelled midway. Job `Profile`
+  (no secret) runs `--print-tracker`; job `Jira` runs only for `jira`, with the Environment
+  `jira` (secret `JIRA_TOKEN`, variable `JIRA_USER`, deployment branches `develop` and `main`),
+  so a product without the overlay never creates the Environment.
+- **Contract.** `scripts/tests/fixtures/jira/swagger-v3.extract.json` is the pinned extract of
+  the Jira Cloud REST OpenAPI (swagger v3): the operations of `OPERATIONS` and the schemas they
+  reference, with `x-pin` (source URL, sha256 of the full upstream file, date). Refresh:
+  `scripts/jira_openapi_pin.py --from <downloaded file>` (core only; CI never downloads). The fake
+  Jira `scripts/tests/fake_jira.py` (the trial project's shape) checks every request (method,
+  path, query parameters, body) and every answer against the extract with
+  `scripts/tests/openapi_check.py`, so every bot test is also a contract test; deprecated
+  operations are refused (`GET /resolution` is). Tests: `test_tracker_sync.py`,
+  `test_tracker_sync_contract.py`, `test_jira_openapi_pin.py` (the refresh),
+  `test_tracker_sync_workflow.py` (also: no file of CI, the
+  merge train or another managed workflow calls Jira, ADR-0078), and the init smoke.
 
 ## Commit messages (NFR-13)
 CI `Commit messages` (pull requests only) runs `scripts/ci/check_commits.py` on the

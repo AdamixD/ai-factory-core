@@ -80,6 +80,16 @@ flowchart TB
   (`docs/runbooks/sync-app.md`); the local run stays the recovery path
   (`docs/runbooks/product-sync.md`). The merge train accepts `Core sync` only from that
   `pull_request_target` workflow.
+- **Jira overlay (FR-49, ADR-0078):** a product that sets `external-tracker: jira` mirrors
+  `develop` and `main` into a Jira project through one deterministic bot, `tracker-sync`
+  (`scripts/tracker_sync.py`, standard library, no LLM, never commits), the only writer to Jira.
+  It runs in its own managed workflow `tracker-sync.yml` (one `concurrency` group; after a push to
+  `develop` or `main`, on a schedule in working hours, on dispatch), separate from CI and the merge
+  train, which never call Jira. Its job `Jira` runs only with the overlay on, with the GitHub
+  Environment `jira` that gives the platform account's token to `develop` and `main` only; it
+  reaches Jira only through the gateway `api.atlassian.com/ex/jira/<cloudId>`. Mode `bootstrap`
+  checks the project before any write (`docs/runbooks/jira-overlay.md`); the projection (US-36)
+  and the intake gate (US-37) follow.
 - **Managed and local layers (ADR-0013):** sync writes only the files of the manifest and
   the Spec Kit paths; a managed file changed locally (hash differs from the manifest) is
   not overwritten but listed as a conflict in the sync pull request, and `Core sync` stays
