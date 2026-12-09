@@ -5,6 +5,11 @@ import type { Check } from "@/domain/invariants";
 // vector files and the managed schema as data (src/domain/invariants.test.ts loads them with
 // import.meta.glob) and returns every failure with its file, case and expected versus actual.
 // Assertions use the error code, never a message.
+//
+// A vector whose invariant the API canon (../contracts/openapi.yaml) names only where planned
+// operations reach (`x-planned`, ai-factory-core #441, as the fastapi runner since #395) needs no
+// registry entry yet: the entry comes with the pull request that builds the first of those
+// operations. Until then its file is still checked for its format, and the run names it.
 
 export interface VectorCase {
   name: string;
@@ -58,12 +63,76 @@ export function formatFailures(files: Files, schema: object): Failure[] {
   return failures;
 }
 
-/** A vector file without a registry entry, and an entry without a file. */
-export function parityFailures(files: Files, registry: Record<string, Check>): Failure[] {
+const METHODS = new Set(["get", "put", "post", "delete", "options", "head", "patch", "trace"]);
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** The node a local `$ref` (`#/components/...`) names; undefined for any other reference. */
+function resolve(document: unknown, ref: string): unknown {
+  if (!ref.startsWith("#/")) return undefined;
+  let node: unknown = document;
+  for (const part of ref.slice(2).split("/")) {
+    const key = part.replaceAll("~1", "/").replaceAll("~0", "~");
+    if (!isObject(node) || !Object.hasOwn(node, key)) return undefined;
+    node = node[key];
+  }
+  return node;
+}
+
+/** Every `x-invariants` name under `node`, following each local `$ref` once. */
+function invariantNames(node: unknown, document: unknown, seen: Set<string> = new Set()): Set<string> {
+  const found = new Set<string>();
+  const pending = [node];
+  while (pending.length > 0) {
+    const item = pending.pop();
+    if (Array.isArray(item)) {
+      pending.push(...(item as unknown[]));
+    } else if (isObject(item)) {
+      const ref = item.$ref;
+      if (typeof ref === "string" && !seen.has(ref)) {
+        seen.add(ref);
+        pending.push(resolve(document, ref));
+      }
+      const names = item["x-invariants"];
+      if (Array.isArray(names)) for (const name of names) if (typeof name === "string") found.add(name);
+      pending.push(...Object.values(item));
+    }
+  }
+  return found;
+}
+
+/** The invariants that only planned operations (`x-planned`) of the canon reach, through `$ref` too. */
+export function plannedInvariants(canon: unknown): Set<string> {
+  const reached = new Set<string>();
+  const built = new Set<string>();
+  const paths = isObject(canon) ? canon.paths : undefined;
+  for (const item of Object.values(isObject(paths) ? paths : {})) {
+    if (!isObject(item)) continue;
+    for (const [method, operation] of Object.entries(item)) {
+      if (!METHODS.has(method) || !isObject(operation)) continue;
+      const names = invariantNames([operation, item.parameters], canon);
+      for (const name of names) {
+        reached.add(name);
+        if (!Object.hasOwn(operation, "x-planned")) built.add(name);
+      }
+    }
+  }
+  return new Set([...reached].filter((name) => !built.has(name)));
+}
+
+/** The vector files without an entry whose invariant is planned, which the run names. */
+export function waiting(files: Files, registry: Record<string, Check>, planned: ReadonlySet<string>): string[] {
+  return Object.keys(files)
+    .filter((path) => planned.has(stem(path)) && !Object.hasOwn(registry, stem(path)))
+    .map(shortPath)
+    .sort();
+}
+
+/** A vector file without a registry entry, unless its invariant is planned, and an entry without a file. */
+export function parityFailures(files: Files, registry: Record<string, Check>, planned: ReadonlySet<string> = new Set()): Failure[] {
   const names = new Map(Object.keys(files).map((path) => [stem(path), shortPath(path)]));
   const failures: Failure[] = [];
   for (const [name, file] of names) {
-    if (!Object.hasOwn(registry, name)) {
+    if (!Object.hasOwn(registry, name) && !planned.has(name)) {
       failures.push({ file, message: `no entry "${name}" in src/domain/invariants.ts` });
     }
   }
@@ -89,9 +158,14 @@ export function caseFailure(file: string, vectorCase: VectorCase, check: Check):
 }
 
 /** Every failure of the vectors against the registry: format, parity and each case. */
-export function vectorFailures(files: Files, schema: object, registry: Record<string, Check>): Failure[] {
+export function vectorFailures(
+  files: Files,
+  schema: object,
+  registry: Record<string, Check>,
+  planned: ReadonlySet<string> = new Set(),
+): Failure[] {
   const format = formatFailures(files, schema);
-  const failures = [...format, ...parityFailures(files, registry)];
+  const failures = [...format, ...parityFailures(files, registry, planned)];
   const broken = new Set(format.map((failure) => failure.file));
   for (const [path, data] of Object.entries(files)) {
     const file = shortPath(path);
