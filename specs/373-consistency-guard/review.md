@@ -55,3 +55,19 @@ Reviewers: subagent, claude-opus-5-5
 | R3-3 | P3 | spec | specs/373-consistency-guard/tasks.md:69 | – | T027 is tagged `[US1]` but sits in Phase 9 between T025 and T026, not in Phase 3. | deferred: #397 |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-09 – `c2c783c`
+
+Kind: technical – ci: CI `Secrets` failed on #398 because the random value of the gitleaks case "a manifest value that is not a digest fails" held one of the generic-api-key rule's stop words.
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P3 | standards | scripts/tests/test_gitleaks_config.sh:26 | – | `unwordy` seeds a `random.Random` from `secrets.randbits(64)` only for `sample` and `shuffle`; `secrets.SystemRandom()` has both, and a name such as `alternating_key` would say more at the call site. | deferred: #397 |
+
+Verdict: pass with remarks
