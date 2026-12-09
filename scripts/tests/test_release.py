@@ -102,6 +102,8 @@ elif args[:2] == ["issue", "view"]:
     print(issues.get(args[2], {}).get("state", "OPEN"))
     save()
 elif args[:2] == ["issue", "close"]:
+    if os.environ.get("FAKE_GH_CLOSE_FAIL"):
+        print("HTTP 403: Resource not accessible", file=sys.stderr); sys.exit(1)
     issues = state.setdefault("issues", json.loads(os.environ.get("FAKE_GH_ISSUES", "{}")))
     issues.setdefault(args[2], {})["state"] = "CLOSED"
     issues[args[2]]["comment"] = option("--comment")
@@ -404,6 +406,20 @@ class Prepare(ReleaseCase):
         self.assertGateRefuses("drift: issue-open US-05: the row is done but #205 is open", FAKE_GH_LIST=listed)
         self.assertGateRefuses("the consistency check could not read GitHub", FAKE_GH_DRIFT_FAIL="1")
 
+    def test_gate_refuses_without_gh_and_leaves_no_branch(self) -> None:
+        """A missing gh is a refusal like any GitHub failure, never a traceback (FR-47)."""
+        self.commits("fix: #9 a bug (#10)")
+        bare = self.tmp / "bin-without-gh"
+        bare.mkdir()
+        for tool in ("git", "uv"):
+            found = shutil.which(tool)
+            if found is None:
+                self.skipTest(f"{tool} is not installed")
+            (bare / tool).symlink_to(found)
+        self.assertGateRefuses("issue #204 cannot be read: gh could not run",
+                               "the consistency check could not read GitHub: gh (GitHub CLI) is not installed",
+                               PATH=f"{bare}{os.pathsep}/usr/bin{os.pathsep}/bin")
+
     def test_dirty_tree_is_refused(self) -> None:
         self.commits("fix: #9 a bug (#10)")
         self.repo.write("CHANGELOG.md", "edited\n")
@@ -504,9 +520,12 @@ class Publish(PublishCase):
         self.assertIn("closed #204", result.stdout)
 
     def test_failed_close_is_a_warning(self) -> None:
-        result = self.publish("--yes", FAKE_GH_ISSUE_FAIL="1")
+        result = self.publish("--yes", FAKE_GH_CLOSE_FAIL="1")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.releases()["v0.2.0"]["draft"])
+        self.assertIn("published the Release v0.2.0", result.stdout)
+        self.assertIn("warning: could not close #204: HTTP 403: Resource not accessible; close it by hand", result.stdout)
+        self.assertNotIn("204", self.issues())
 
     def test_notes_of_tag_release_and_section_are_identical(self) -> None:
         self.assertEqual(self.publish("--yes").returncode, 0)

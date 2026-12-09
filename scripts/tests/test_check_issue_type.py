@@ -139,7 +139,7 @@ class IssueType(unittest.TestCase):
         self.assertIn("did not answer", done.stdout + done.stderr)
 
     def test_warn_unavailable_passes_on_a_github_error_only(self) -> None:
-        """The pre-push hook (core T-41, spec 373 US5): a GitHub problem warns, a wrong type still fails."""
+        """The pre-push hook (core ADR-0076, spec 373 US5): a GitHub problem warns, a wrong type still fails."""
         self.gh(code=1, err="gh: Bad gateway (HTTP 502)\n")
         done = self.run_check("--head-branch", "fix/42-crash", "--repo", "o/r", "--warn-unavailable")
         self.assertEqual(done.returncode, 0, done.stdout)

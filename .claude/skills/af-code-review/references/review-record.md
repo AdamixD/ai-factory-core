@@ -106,9 +106,9 @@ Rules (CI `Review record`, `scripts/ci/check_review_record.py`, core ADR-0030, c
     with the same or a higher severity. Its `fixed in <sha>` names a commit on the
     branch, after that round's SHA, that changes more than this file.
   - The last round has no `fixed in` or `carried:` and no `open` finding: a P3 is
-    fixed, overridden or deferred like a P2 (core T-41). `deferred:` is for P2 and P3 only.
+    fixed, overridden or deferred like a P2 (core ADR-0076). `deferred:` is for P2 and P3 only.
   - A narrow round (after the third, or technical) holds no P2 or P3 other than
-    `deferred: #<issue>` (core ADR-0056, core T-41): its remarks are neither fixed,
+    `deferred: #<issue>` (core ADR-0056, core ADR-0076): its remarks are neither fixed,
     carried nor overridden, and `af-pr` defers them in their own round.
 - `Cites`: every `GR-<DOM>-NNN` names a rule at the head – in `policies/` in core, in
   `.factory/policies.md` in a product, which lists only the rules that apply to it

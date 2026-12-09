@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Reject pushes that update or delete protected branches (ADR-0002), and the first push of a
-# work branch whose issue's type its branch type does not take (core T-41, ADR-0040).
+# work branch whose issue's type its branch type does not take (core ADR-0076, ADR-0040).
 # Enable once per clone:  git config core.hooksPath scripts/hooks
 # Changes reach main and develop only through pull requests merged with
 # scripts/merge-pr.sh (skill af-merge). Creating main or develop on a remote
@@ -44,7 +44,7 @@ while read -r _ local_sha remote_ref remote_sha; do
     status=1
     continue
   fi
-  # The first push of a branch: its issue's type against the branch type (core T-41).
+  # The first push of a branch: its issue's type against the branch type (core ADR-0076).
   if [[ "$remote_ref" == refs/heads/* ]] && [[ "${remote_sha:-}" =~ ^0+$ ]] && ! [[ "$local_sha" =~ ^0+$ ]]; then
     branch="${remote_ref#refs/heads/}"
     repo="$(github_repo)"

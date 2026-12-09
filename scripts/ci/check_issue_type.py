@@ -11,7 +11,7 @@ branch are not applicable (`Commit messages` checks the name).
 
 Usage: check_issue_type.py --head-branch NAME [--repo OWNER/NAME] [--warn-unavailable]
   --repo defaults to $GITHUB_REPOSITORY; `gh` reads GH_TOKEN; $ISSUE_TYPE_TIMEOUT (seconds,
-  default 20) bounds the call. --warn-unavailable (the pre-push hook, core T-41): when GitHub
+  default 20) bounds the call. --warn-unavailable (the pre-push hook, core ADR-0076): when GitHub
   cannot answer, warn and pass – CI checks it again.
 Exit code 0 = ok or not applicable, 1 = wrong type or GitHub error, 2 = usage error.
 Standard library only.

@@ -88,6 +88,10 @@ CI, whose rename closed the pull request (#366 → #367).
 - Q: Which requirement does the no-open-P3 change touch? → A (recorded by the agent): FR-46, the
   current review requirement (FR-43 is `deprecated (→ FR-46)` since CR-012); the CR replaces it
   with a new row, as CR-012 replaced FR-43.
+- Q: Does a `dropped` row park a `proposed` decision (Q7 says "a row that is not `done`")? → A
+  (recorded by the agent, review round 1, R1-1): no – a dropped item's work will not come, so its
+  decision is accepted or rejected like one on merged work; only a row of work still ahead
+  (neither `done` nor `dropped`) parks it.
 - Q: Does the row rule read only the branch's own issue? → A (recorded by the agent, from the
   coordinator's finding of 2026-12-09): no – every issue the description closes that a roadmap
   row names. #381 closed #246 (US-24, `planned`) with "fix #246's type" in its Decisions; GitHub
@@ -158,7 +162,8 @@ repository setting that deletes merged branches turned off.
 release gate and the router gate.
 
 **Independent Test**: the check run against fixture roadmaps with recorded GitHub answers gives
-the expected list; the router shows a `consistency` gate that blocks `release` and `stage`.
+the expected list; the router shows a `consistency` gate that blocks the stage move (the release
+is refused by the prepare step, which runs the same check).
 
 **Acceptance Scenarios**:
 
@@ -275,7 +280,8 @@ expected branches and worktrees and keeps the rest.
   each drift of the classes in User Story 3 with its fix; exit codes distinguish "no drift",
   "drift" and "GitHub could not answer".
 - **FR-005**: The consistency check MUST treat a `proposed` ADR, FR, NFR or CR as parked when a roadmap
-  row that is not `done` cites its ID, and MUST tolerate the `done` rows of a prepared release's
+  row that is neither `done` nor `dropped` cites its ID (a dropped item's decision is not parked:
+  its work will not come), and MUST tolerate the `done` rows of a prepared release's
   Task and epic until the version's tag exists.
 - **FR-006**: The router MUST report a gate `consistency` when the check finds drift, blocking the
   stage move (`blocks: stage`; the release is blocked by FR-007, which runs the same check), and
@@ -292,8 +298,8 @@ expected branches and worktrees and keeps the rest.
   branch type does not take, by the rule of CI `Issue type`, and MUST warn and let the push
   through when GitHub cannot answer.
 - **FR-011**: A clean-up command MUST list, and on a yes delete, remote branches of closed pull
-  requests with no open pull request, local branches whose latest pull request merged or closed at
-  the branch's tip, and clean worktrees of those branches; it MUST never delete `main`, `develop`,
+  requests with no open pull request, local branches whose latest pull request merged or closed at or ahead of
+  the branch's tip (the branch holds nothing the pull request lacks), and clean worktrees of those branches; it MUST never delete `main`, `develop`,
   the current branch or a worktree with changes, and MUST name why it keeps each candidate.
 - **FR-012**: Products MUST receive FR-001–FR-006 and FR-010–FR-011 through managed files; the
   CI `Roadmap` job MUST pass the pull request's head branch and description to the roadmap check.

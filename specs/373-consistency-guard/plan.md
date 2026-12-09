@@ -9,7 +9,7 @@ check requires the `done` row of an item whose issue the description closes and 
 `implemented` status of a requirement whose items have all ended; the review record check
 refuses any `open` finding in the last round. (2) Repository-wide, against GitHub: a new
 consistency check lists drift with its fix; the router turns it into a gate `consistency`
-(blocks `release`, `stage`) and `release.py prepare` refuses on it. (3) The release: prepare also
+(blocks the stage move) and `release.py prepare` runs it and refuses on it. (3) The release: prepare also
 checks the release Task and, on a minor or major release, the epic's items, then writes their rows
 `done` in the changelog commit; publish closes their issues. (4) Before and after work: the
 pre-push hook checks a new branch's type against its issue; a clean-up script removes branches
@@ -142,8 +142,8 @@ push (Q8) or the router (Q10); nothing deletes without a yes (Q9)
   and `git worktree list --porcelain`.
 - Candidates: remote branches (not `main`, `develop`) whose newest pull request is merged or closed
   and that have no open pull request; local branches (not `main`, `develop`, not checked out in the
-  current worktree) whose newest pull request is merged or closed and whose tip equals that pull
-  request's head (`headRefOid`), else kept with `local commits not in #N`; a branch with no pull
+  current worktree) whose newest pull request is merged or closed and whose tip is that pull
+  request's head (`headRefOid`) or behind it, else kept with `local commits not in #N`; a branch with no pull
   request is kept (`no pull request`). Worktrees of a candidate local branch: removed when clean
   (`git status --porcelain` empty), else kept (`changes in <path>`); the branch is then kept too.
 - Default prints the plan; `--yes` executes: `git worktree remove`, `git branch -D`,
@@ -215,3 +215,15 @@ of an open pull request, turn on the repository setting, and run the clean-up on
 - `scripts/tests/test_check_issue_type.py`: `--warn-unavailable`.
 - `scripts/tests/test_clean_merged.py` (new): candidates, kept reasons, dry run, `--yes`.
 - Init smoke and template smoke unchanged in kind; the managed list grows.
+
+## Result against core's GitHub (SC-001, T026)
+
+- 2026-12-09, `develop` at `852ba64` (after `v0.3.1` and the release prep of `v0.3.2`): one drift,
+  `row-behind US-24: #246 is closed but the row is planned`. #381 had closed #246 through "fix
+  #246's type" in its description; the coordinator reopened it, and rule 12 now reads every issue a
+  description closes, not only the branch's.
+- 2026-12-09, `develop` at `852ba64` after the reopening: `[ok] Consistency: 0 drift(s)`.
+- On this branch: `issue-open T-41` (#373 closes when this pull request merges) and `unparked`
+  ADR-0076, CR-014, FR-47 and FR-48 until the maintainer accepts or rejects them – the guard
+  reporting its own records, as intended. `scripts/clean_merged.py` (dry run) lists four local
+  branches of merged pull requests.

@@ -1,4 +1,4 @@
-"""Clean-up after merged work (spec 373 US6, core T-41): scripts/clean_merged.py.
+"""Clean-up after merged work (spec 373 US6, core ADR-0076): scripts/clean_merged.py.
 
 A throwaway clone of a local bare remote, with worktrees, and a fake `gh` that lists the pull
 requests.

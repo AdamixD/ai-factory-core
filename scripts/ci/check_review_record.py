@@ -22,7 +22,7 @@ must carry specs/<name>/review.md, written by `af-code-review`, in which:
   of the same or higher severity; each `fixed in <sha>` names a commit on the branch, after
   that round's SHA, that changes more than review.md;
 - the last round has no `fixed in` or `carried:`, no open finding (a P3 is fixed, overridden or
-  deferred like a P2, core T-41), and is `blocked`
+  deferred like a P2, core ADR-0076), and is `blocked`
   only when each of its P0 findings is `overridden` and each P1 `overridden` or `bug:`;
 - the last round's SHA is on the branch, followed only by merge commits, commits of the base
   and commits that change nothing but review.md; each of those merges has two parents and the tree
@@ -498,7 +498,7 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
                                     f"not fixed in this pull request ({cite})")
                 elif f.severity == "P3" and not DEFERRED.match(f.status):
                     problems.append(f"{where}: {f.ident}: a P3 finding {kind} must be 'deferred: #<issue>', "
-                                    f"not fixed in this pull request nor left open ({cite}, core T-41)")
+                                    f"not fixed in this pull request nor left open ({cite}, core ADR-0076)")
     last = len(found) - 1
     for k, (r, findings) in enumerate(zip(found, parsed)):
         where = f"{path} round {r.number}"
@@ -524,7 +524,7 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
                 elif f.status == "open" and not (f.severity in ("P2", "P3") and narrow[k]):
                     hint = ("fix it and review again, or record the maintainer's override" if f.severity in BLOCKING
                             else "fix it, defer it to an issue (deferred: #<issue>) or record an override; "
-                                 "no finding stays open (core T-41)")
+                                 "no finding stays open (core ADR-0076)")
                     problems.append(f"{where}: {f.ident}: open {f.severity} finding ({hint})")
     if found and found[-1].lines.get("Verdict", "").removeprefix("Verdict:").strip() == "blocked":
         if not all(resolved(f) for f in parsed[-1] if f.severity in BLOCKING):

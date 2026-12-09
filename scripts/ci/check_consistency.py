@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Consistency check: the roadmap and the registers against GitHub (core T-41, #373).
+"""Consistency check: the roadmap and the registers against GitHub (core FR-47, ADR-0076).
 
 Lists every drift between the repository and GitHub, each with its fix:
 
@@ -25,7 +25,7 @@ turns the drift into its gate `consistency` and `scripts/release.py prepare` ref
 Usage: check_consistency.py [--root DIR] [--json]
 GitHub through `gh api` (`{owner}/{repo}` from the clone's remote); $CONSISTENCY_TIMEOUT
 (seconds, default 20) bounds each call.
-Exit code 0 = no drift, 1 = drift, 2 = GitHub could not answer. Standard library only; managed in
+Exit code 0 = no drift, 1 = drift, 2 = GitHub (or git) could not answer. Standard library only; managed in
 products, which have no release (and so no release window).
 """
 
@@ -101,8 +101,15 @@ class Report:
 # --- repository facts -----------------------------------------------------------------------
 
 def git(root: Path, *args: str) -> str:
-    done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
-    return done.stdout if done.returncode == 0 else ""
+    """The output of a git command; a failure is Unavailable (a silent empty answer would open a release window)."""
+    try:
+        done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+    except FileNotFoundError:
+        raise Unavailable("git is not installed") from None
+    if done.returncode != 0:
+        detail = next((line.strip() for line in done.stderr.splitlines() if line.strip()), "")
+        raise Unavailable(f"git {' '.join(args[:2])} failed: {detail or f'exit {done.returncode}'}")
+    return done.stdout
 
 
 def roadmap_items(root: Path) -> list[roadmap_rules.Item]:
@@ -131,12 +138,31 @@ def statuses(root: Path) -> dict[str, str]:
     return found
 
 
+def changelog_versions(text: str) -> list[tuple[int, int, int]]:
+    """The versions of the `## [X.Y.Z]` sections of a `CHANGELOG.md`, oldest first."""
+    return sorted({tuple(map(int, m)) for m in CHANGELOG_VERSION.findall(text)})
+
+
+def closes_epic(version: tuple[int, int, int], previous: tuple[int, int, int] | None) -> bool:
+    """A minor (or major) release closes the current epic; a patch release does not. The one rule for
+    `release.py` (prepare, publish) and the release window below."""
+    return previous is None or version[:2] != previous[:2]
+
+
+def release_issue(root: Path, rev: str, version: str) -> int | None:
+    """The release Task's issue: N of the commit `chore(release): #N v<version>` at `rev` or before it."""
+    pattern = rf"^chore\(release\): #[0-9]+ v{re.escape(version)}( |$)"
+    subjects = git(root, "log", "-E", f"--grep={pattern}", "--format=%s", rev).splitlines()
+    match = re.match(r"chore\(release\): #(\d+) ", subjects[0]) if subjects else None
+    return int(match.group(1)) if match else None
+
+
 def release_window(root: Path) -> Window:
     """The release prepared on HEAD and not tagged: the newest `CHANGELOG.md` version without its tag."""
     path = root / CHANGELOG
     if not path.is_file():
         return Window()
-    versions = sorted({tuple(map(int, m)) for m in CHANGELOG_VERSION.findall(path.read_text(encoding="utf-8"))})
+    versions = changelog_versions(path.read_text(encoding="utf-8"))
     tags = set(git(root, "tag", "--list", "v*").split())
     untagged = [v for v in versions if f"v{'.'.join(map(str, v))}" not in tags]
     if not untagged:
@@ -144,11 +170,7 @@ def release_window(root: Path) -> Window:
     version = untagged[-1]
     name = ".".join(map(str, version))
     older = [v for v in versions if v < version]
-    epics = not older or older[-1][:2] != version[:2]
-    pattern = rf"^chore\(release\): #[0-9]+ v{re.escape(name)}( |$)"
-    subjects = git(root, "log", "-E", f"--grep={pattern}", "--format=%s", "HEAD").splitlines()
-    match = re.match(r"chore\(release\): #(\d+) ", subjects[0]) if subjects else None
-    return Window(name, int(match.group(1)) if match else None, epics)
+    return Window(name, release_issue(root, "HEAD", name), closes_epic(version, older[-1] if older else None))
 
 
 # --- GitHub facts ---------------------------------------------------------------------------
@@ -254,7 +276,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.json:
             print(json.dumps({"available": False, "reason": str(error)}))
         else:
-            print(f"[unknown] {PREFIX} GitHub could not answer: {error}")
+            print(f"[unknown] {PREFIX} the facts could not be read: {error}")
         return 2
     if args.json:
         print(json.dumps({"available": True, **report.as_json()}, indent=2))

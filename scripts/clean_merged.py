@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean up after merged work: branches and worktrees of ended pull requests (core T-41, #373).
+"""Clean up after merged work: branches and worktrees of ended pull requests (core FR-47, ADR-0076).
 
 The repository setting "Automatically delete head branches" removes the remote branch of a merged
 pull request; this command removes the rest:
@@ -147,7 +147,7 @@ def plan(heads: dict[str, list[Pull]], local: dict[str, tuple[str, bool]], remot
     for branch, sha in sorted(remote.items()):
         if branch in PROTECTED:
             continue
-        pull, why = ended_pull(heads, branch)
+        pull, _ = ended_pull(heads, branch)
         if pull is None:
             continue
         if sha != pull.oid:

@@ -339,12 +339,8 @@ class ReadyContext(RoadmapCase):
         self.assertPasses()
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class PullRequestRules(RoadmapCase):
-    """Rules 12 and 13 (spec 373 US1, core T-41): a finished item leaves no stale row or status."""
+    """Rules 12 and 13 (spec 373 US1, core ADR-0076): a finished item leaves no stale row or status."""
 
     def run_pr(self, branch: str | None, body: str | None) -> subprocess.CompletedProcess[str]:
         self.roadmap()
@@ -379,7 +375,7 @@ class PullRequestRules(RoadmapCase):
         self.assertEqual(result.returncode, 0, result.stdout)
 
     def test_another_items_issue_closed_by_a_keyword_fails(self) -> None:
-        """#381 closed #246 (US-24, planned) with "fix #246's type" in its description (core T-41)."""
+        """#381 closed #246 (US-24, planned) with "fix #246's type" in its description (core ADR-0076)."""
         self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | ready | #246 | – |"
         result = self.run_pr("docs/375-move-stage", "Closes #375\n\nCreate the epic and fix #246's type.")
         self.assertEqual(result.returncode, 1, result.stdout)
@@ -393,6 +389,19 @@ class PullRequestRules(RoadmapCase):
         self.assertEqual(self.run_pr(None, None).returncode, 0)  # a push: no description
         self.assertEqual(self.run_pr("feat/13-other", "Refs #12").returncode, 0)  # another item's issue, not closed
 
+    def test_only_closing_checks_rule_12_alone(self) -> None:
+        """The review workflow re-runs rule 12 on an edited description (FR-47, ADR-0076)."""
+        self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | in-progress | #12 | – |"
+        self.later.clear()  # FR-04 in no item: an error of the whole check, not of rule 12
+        self.roadmap()
+        args = [sys.executable, str(CHECK), str(self.root), "--only-closing", "--head-branch", "feat/12-edit-phases"]
+        closing = subprocess.run(args, capture_output=True, text=True, env={**os.environ, "PR_BODY": "Closes #12"})
+        self.assertEqual(closing.returncode, 1, closing.stdout)
+        self.assertIn("US-02 is in-progress, but the pull request closes #12", closing.stdout)
+        self.assertNotIn("FR-04", closing.stdout)
+        partial = subprocess.run(args, capture_output=True, text=True, env={**os.environ, "PR_BODY": "Refs #12"})
+        self.assertEqual(partial.returncode, 0, partial.stdout)
+
     def test_requirement_of_ended_items_is_implemented(self) -> None:
         self.now[0] = "| E1 | Prototype v1 on mocks | – | – | done | #2 | – |"
         self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | done | – | – |"
@@ -401,7 +410,7 @@ class PullRequestRules(RoadmapCase):
                          "FR-01 is accepted, but every item that cites it has ended (US-01 done, E2 dropped)")
 
     def test_requirement_with_an_open_item_may_stay_accepted(self) -> None:
-        self.roadmap()  # FR-01: US-01 done, E2 planned
+        self.roadmap()  # the first requirement: US-01 done, E2 planned
         self.assertEqual(self.run_check().returncode, 0, self.run_check().stdout)
 
     def test_implemented_or_verified_requirement_passes(self) -> None:
@@ -423,3 +432,7 @@ class PullRequestRules(RoadmapCase):
         self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | dropped | – | CR-004 |"
         self.roadmap()
         self.assertNotIn("FR-02 is accepted", self.run_check().stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

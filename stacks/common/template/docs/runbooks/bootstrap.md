@@ -74,7 +74,7 @@ the only direct change to `develop` and `main` (GR-GIT-004, ai-factory-core ADR-
 6. **Settings**: default branch `develop`, so pull requests target it by default; GitHub
    deletes the head branch of a merged pull request ("Automatically delete head branches";
    `develop` stays, it is the default branch; the router's gate `consistency` reports the
-   setting off, ai-factory-core T-41); close the bootstrap issue:
+   setting off, ai-factory-core ADR-0076); close the bootstrap issue:
    ```bash
    gh repo edit <owner>/<repository> --default-branch develop --delete-branch-on-merge
    gh issue close <n> --repo <owner>/<repository> --comment "Bootstrapped."

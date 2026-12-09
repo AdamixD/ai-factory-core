@@ -47,7 +47,7 @@ yes and never merges: merging is a separate approval through `af-merge`.
    partial work on an item: `Refs #<issue>`), drop the HTML comments, keep the headings.
    A pull request that closes its item's issue sets the item's roadmap row `done` in a
    commit of its own, and an `accepted` FR whose items have then all ended `implemented`
-   (`af-roadmap`, `af-requirements`; CI `Roadmap`, core T-41). Draft it before
+   (`af-roadmap`, `af-requirements`; CI `Roadmap`, core ADR-0076). Draft it before
    the review: on the lean path the review checks it against the diff (core spec 057 FR-003).
    - Full path: `Spec: \`specs/<feature>/\``, then one or two sentences per
      section; "How it was checked" names the checks run and, after step 5, the
@@ -100,7 +100,7 @@ yes and never merges: merging is a separate approval through `af-merge`.
      core ADR-0071) – then commit `review.md` alone
      (`chore: #<issue> defer review findings to #<new>`); lean path: in the review
      summary. No finding stays `open`, a P3 neither: CI `Review record` fails an
-     open finding in the last round (core T-41). A finding
+     open finding in the last round (core ADR-0076). A finding
      the author fixes now needs a delta round (`af-code-review`); after review
      round 3 only P0 and P1 findings are fixed.
    - Complete the description: full path, the review line; lean path, the review
@@ -115,7 +115,7 @@ yes and never merges: merging is a separate approval through `af-merge`.
      (when the script exists; on the lean path it reads the description from
      `PR_BODY`).
    - `PR_BODY="$(cat <description file>)" python3 scripts/ci/check_roadmap.py --head-branch "<branch>"`
-     (the `done` row and the FR statuses, core T-41).
+     (the `done` row and the FR statuses, core ADR-0076).
    Fix what fails (a commit message is fixed only with the maintainer's consent,
    since that rewrites history) and run them again.
 7. **Show and ask.** Show the title, the description, the path, the review

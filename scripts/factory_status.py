@@ -36,7 +36,7 @@ from typing import Callable
 sys.dont_write_bytecode = True  # never leave __pycache__ in a product's scripts/ci
 sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
 
-import check_consistency as consistency_rules  # noqa: E402  (the drift against GitHub, core T-41)
+import check_consistency as consistency_rules  # noqa: E402  (the drift against GitHub, core ADR-0076)
 import check_review_record as review_rules  # noqa: E402
 import check_roadmap as roadmap_rules  # noqa: E402
 import check_spec_artifacts as path_rules  # noqa: E402
@@ -363,7 +363,7 @@ def read_github(branch: dict, offline: bool) -> dict:
         github["open_deferred"] = None
         return github
     github["available"] = True
-    try:  # the roadmap and the registers against GitHub (core T-41); unknown never blocks
+    try:  # the roadmap and the registers against GitHub (core ADR-0076); unknown never blocks
         github["consistency"] = consistency_rules.run(Path("."), GH_TIMEOUT).as_json()
     except consistency_rules.Unavailable as error:
         github["consistency_reason"] = str(error)
@@ -438,12 +438,12 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
                           "finding (fixed, closed with a reason, or moved to a named item of the next stage) before "
                           "af-roadmap moves the stage (core ADR-0054, ADR-0059)"))
     drift = (state["github"].get("consistency") or {}).get("drift") or []
-    if drift:  # products and core (core T-41); release.py prepare runs the same check and refuses
+    if drift:  # products and core (core ADR-0076); release.py prepare runs the same check and refuses
         first = drift[0]
         more = f" (and {len(drift) - 1} more)" if len(drift) > 1 else ""
         gates.append(gate("consistency", "stage", f"{len(drift)} drift(s) between the roadmap or the registers and "
                           f"GitHub, which also block a release: {first['kind']} {first['subject']}: {first['problem']}; "
-                          f"fix: {first['fix']}{more} (python3 scripts/ci/check_consistency.py, core T-41)"))
+                          f"fix: {first['fix']}{more} (python3 scripts/ci/check_consistency.py, core ADR-0076)"))
     if feature and feature["artefacts"]["tasks"] and feature["tasks"]["total"] and feature["tasks"]["done"] == feature["tasks"]["total"]:
         review = feature["review"]
         if not review or not review["covers_head"]:

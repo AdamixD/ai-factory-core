@@ -150,7 +150,8 @@ class Base(unittest.TestCase):
     def core(self, roadmap: bool = True, now: str = CORE_NOW, epic: str = "in-progress") -> None:
         """Core with its roadmap at KM2 (core ADR-0044); `roadmap=False` for a core without one."""
         self.write(".factory/factory.yaml", PROFILE.format(kind="core", stacks="[]"))
-        self.register(("FR-01", "implemented"), ("FR-02", "accepted"))  # US-01 (FR-01) is done (core T-41)
+        # US-01, the first requirement's item, is done: rule 13 wants it implemented
+        self.register(("FR-01", "implemented"), ("FR-02", "accepted"))
         if roadmap:
             self.write("docs/roadmap.md", CORE_ROADMAP.format(table=TABLE, now=now, epic=epic))
 

@@ -52,7 +52,7 @@ One table row per finding, the same for every reviewer and for the record:
   only, set by `af-pr`) or `bug: #<issue>: <the maintainer's words>` (P1 only, see
   "Overrides and bugs"). A finding is `open` only in the last round, or as a
   P2 or P3 of a narrow round (see "Rounds"), for `af-pr`, which defers it; no
-  finding stays `open` when the pull request merges (core T-41).
+  finding stays `open` when the pull request merges (core ADR-0076).
 
 ## Rounds (core ADR-0041, core ADR-0056, core ADR-0071)
 
@@ -225,7 +225,7 @@ core ADR-0037; the `standards` axis does not flag it). Only the
 maintainer overrides; never mark a finding overridden or fixed on your own
 judgement, and never edit a finding's severity to unblock a pull request.
 In a narrow round a P2 or P3 is not overridden: it is deferred (core ADR-0056;
-no P3 stays open, core T-41).
+no P3 stays open, core ADR-0076).
 
 A P1 the maintainer does not want fixed in this pull request may move to a Bug
 (core ADR-0056). A P1 cannot be deferred, so when the maintainer says not to fix

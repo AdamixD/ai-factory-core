@@ -1201,12 +1201,31 @@
       },
       {
         "blocks": "stage",
+        "id": "consistency",
+        "reason": "1 drift(s) between the roadmap or the registers and GitHub, which also block a release: unparked NFR-90: it is proposed and no open roadmap row cites it; fix: the maintainer accepts or rejects it, or the item that will implement it cites it (python3 scripts/ci/check_consistency.py, core ADR-0076)"
+      },
+      {
+        "blocks": "stage",
         "id": "deferred-findings",
         "reason": "1 open deferred-findings issue(s): resolve each finding (fixed, closed with a reason, or moved to a named item of the next stage) before af-roadmap moves the stage (core ADR-0054, ADR-0059)"
       }
     ],
     "github": {
       "available": true,
+      "consistency": {
+        "drift": [
+          {
+            "fix": "the maintainer accepts or rejects it, or the item that will implement it cites it",
+            "kind": "unparked",
+            "problem": "it is proposed and no open roadmap row cites it",
+            "subject": "NFR-90"
+          }
+        ],
+        "skipped": [
+          "no-row: no issue has a type, so Tasks and User Stories cannot be told apart"
+        ]
+      },
+      "consistency_reason": null,
       "issue": {
         "number": 4,
         "parent": null,

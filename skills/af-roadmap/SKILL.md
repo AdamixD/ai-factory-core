@@ -92,7 +92,7 @@ applies as written.
      `done`) is `implemented` (af-requirements; CI `Roadmap` checks it). In core,
      `scripts/release.py prepare` sets the release Task's row `done`, and on a minor
      release the current epic's – the one write to this file outside this skill
-     (core T-41). `python3 scripts/ci/check_consistency.py` lists the rows, issues and
+     (core ADR-0076). `python3 scripts/ci/check_consistency.py` lists the rows, issues and
      `proposed` decisions that disagree with GitHub; the router's gate `consistency`
      blocks the stage move until they agree.
    - **Context in the repository** (core ADR-0044): a contributor who sees only

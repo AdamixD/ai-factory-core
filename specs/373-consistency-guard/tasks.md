@@ -65,8 +65,8 @@
 - [x] T022 Records: the new FR and the row replacing FR-46 (`proposed`) in `docs/requirements/requirements.md`, the CR in `docs/requirements/changes.md`, FR-31 `implemented`, the ADR in `docs/adr/` and its index row (af-requirements, af-adr)
 - [x] T023 Roadmap: T-41 `done` with the new FR and the ADR in Notes, in `docs/roadmap.md`
 - [x] T024 [P] `docs/tech.md` (checks, router, release, hook, clean-up) and `AGENTS.md` Checks
-- [ ] T025 Run `uv run generator/factory_sync.py` and every check of `AGENTS.md` (gitleaks test only where installed), the init smoke and the template smoke
-- [ ] T026 Run the consistency check against core's GitHub and record the result in `specs/373-consistency-guard/plan.md` (SC-001)
+- [x] T025 Run `uv run generator/factory_sync.py` and every check of `AGENTS.md` (gitleaks test only where installed), the init smoke and the template smoke
+- [x] T026 Run the consistency check against core's GitHub and record the result in `specs/373-consistency-guard/plan.md` (SC-001)
 
 ## Dependencies
 

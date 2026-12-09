@@ -1,4 +1,4 @@
-"""Consistency check (spec 373 US3, core T-41): scripts/ci/check_consistency.py.
+"""Consistency check (spec 373 US3, core ADR-0076): scripts/ci/check_consistency.py.
 
 The rules run on built facts; the command line runs in a throwaway repository with a fake `gh`.
 
@@ -208,7 +208,7 @@ class CommandLine(unittest.TestCase):
     def test_github_failure_exits_2(self) -> None:
         result = self.run_check(FAKE_GH_FAIL="1")
         self.assertEqual(result.returncode, 2)
-        self.assertIn("GitHub could not answer: gh api --paginate failed: HTTP 503", result.stdout)
+        self.assertIn("the facts could not be read: gh api --paginate failed: HTTP 503", result.stdout)
 
     def test_prepared_release_is_tolerated_until_its_tag(self) -> None:
         self.write("docs/roadmap.md", ROADMAP.format(release="done"))
@@ -221,6 +221,14 @@ class CommandLine(unittest.TestCase):
         result = self.run_check()
         self.assertEqual(result.returncode, 1)
         self.assertIn("issue-open T-50: the row is done but #400 is open", result.stdout)
+
+    def test_git_failure_is_unavailable_not_a_window(self) -> None:
+        """A failing git never opens a release window silently (exit 2)."""
+        self.write("CHANGELOG.md", CHANGELOG)
+        (self.root / ".git" / "HEAD").write_text("ref: refs/heads/broken\n")  # git log HEAD fails
+        result = self.run_check()
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn("the facts could not be read: git log", result.stdout)
 
     def test_minor_release_window_covers_the_epic(self) -> None:
         self.write("CHANGELOG.md", CHANGELOG.replace("0.3.3", "0.4.0"))
