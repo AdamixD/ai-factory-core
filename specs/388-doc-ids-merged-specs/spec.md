@@ -45,9 +45,12 @@ spec cites when it is written. Released as v0.3.2.
 - Q: What does the check judge without a base? → A: Every spec, as in v0.3.1: a plain local run
   and the template smoke stay strict. An empty or all-zero base (a dispatch, the push that creates
   a branch) means the same.
-- Q: Which base does CI pass? → A: A pull request: `origin/<base branch>`. A push to `develop` or
-  `main`: the commit before the push (`github.event.before`), so the push judges the specs the
-  merged pull request added. The job checks out the full history.
+- Q: Which base does CI pass? → A: A spec is judged by the pull request that writes it: a pull
+  request passes `origin/<base branch>`, with the full history checked out. The release pull
+  request (head `develop`, into `main`) and pushes to `develop` or `main` write no spec of their own
+  (the merge train merges only a head that contains the base tip with green checks, GR-GIT-005), so
+  they pass `HEAD` and judge none. Judging them against `main` would fail a release that carries a
+  merged spec from before #354.
 - Q: Which suffix exactly? → A: ` (ai-factory-core)` right after the ID. A general `(<anything>)`
   would let a typo such as `ADR-0099 (draft)` pass.
 - Q: Is the change breaking (ADR-0074)? → A: No: the check only gets more lenient, and products
@@ -112,8 +115,8 @@ repository's ID.
   `core <ID>` and `vault:<ID>`.
 - **FR-004**: A git failure (an unknown `REV`, no repository) MUST exit 2 and name the git command.
 - **FR-005**: CI `Document IDs` of core and the managed product CI MUST check out the full history
-  and pass the base: `origin/<base branch>` for a pull request, the commit before the push for a
-  push.
+  and pass the base: `origin/<base branch>` for a pull request, `HEAD` (no spec judged) for the
+  release pull request (head `develop`), a push or a dispatch.
 - **FR-006**: The module docstring, `docs/tech.md`, the register's note in
   `docs/requirements/requirements.md` and the `Checks` lines of `AGENTS.md`, the template's
   `AGENTS.md` and `docs/tech.md` MUST say how the check judges Sources IDs.
@@ -131,8 +134,9 @@ repository's ID.
 
 - The change is not breaking (ADR-0074): the check only gets more lenient; the managed workflow and
   check change (signal W1), and products need no change.
-- `actions/checkout` with `fetch-depth: 0` fetches every branch, so `origin/<base branch>` and the
-  commit before a push exist in the job.
+- `actions/checkout` with `fetch-depth: 0` fetches every branch, so `origin/<base branch>` exists in
+  the job, and its checkout of a pull request (the merge ref) has the base branch tip as its merge
+  base.
 
 ## Sources *(mandatory)*
 
@@ -145,3 +149,4 @@ repository's ID.
 | NFR-10 | `docs/requirements/requirements.md` | spec directories on the merge base are immutable |
 | ADR-0027 | accepted | the Sources section of a spec |
 | ADR-0074 | accepted | the breaking-change self-assessment |
+| ADR-0002 | accepted | the merge train: a merged head contains the base tip, checks green |

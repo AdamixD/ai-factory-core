@@ -38,8 +38,10 @@ base.
     `process_rules.QuotedPath` exits 2 too.
   - The docstring names `--base`, the rule and the suffix.
 - `.github/workflows/ci.yml` and `stacks/common/managed/ci.yml`, job `doc-ids`: `fetch-depth: 0`
-  and `--base "$BASE"`, where `BASE` is `origin/<base ref>` for a pull request and
-  `github.event.before` otherwise (empty for a dispatch: every spec).
+  and `--base "$base"`, where `base` is `origin/<base ref>` for a pull request whose head is not
+  `develop`, and `HEAD` otherwise (the release pull request, a push, a dispatch: no spec judged).
+- `.github/workflows/ci.yml`, `Init smoke`: the product also runs `check_doc_ids.py --base develop`,
+  so the managed copy is proved beside the product's `process_rules.py`.
 - `AGENTS.md`, `docs/tech.md` (local setup), the template's `AGENTS.md` and `docs/tech.md`: the
   local line passes `--base origin/develop`, as CI does.
 - `docs/tech.md` ("Sources section") and `docs/requirements/requirements.md` (the CI note): which

@@ -14,7 +14,9 @@ Rules (ADR-0007):
 - MoSCoW: Must, Should, Could, Won't. Phase: roadmap phase (`docs/roadmap.md`).
 - Changes after the baseline are change requests `CR-NNN` in `changes.md`; Source cites them.
 - CI (`scripts/ci/check_doc_ids.py`) rejects duplicate IDs, a status outside the flow above, a deprecation
-  target without a row, and an unknown FR, NFR, ADR or CR in a spec's `## Sources` table (FR-06, #354).
+  target without a row, and an unknown FR, NFR, ADR or CR in a spec's `## Sources` table (FR-06, #354)
+  of a spec the pull request adds or changes; `core ADR-0044` and `ADR-0044 (ai-factory-core)` are
+  core's IDs (#388).
 
 ## Functional requirements
 

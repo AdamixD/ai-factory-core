@@ -398,7 +398,7 @@ class BaseCase(LinksBase):
     def test_unknown_base_exits_2(self) -> None:  # scenario 5
         result = self.check("--base", "origin/nowhere")
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-        self.assertIn("git merge-base", result.stderr)
+        self.assertIn("merge-base origin/nowhere HEAD failed", result.stderr)
 
     def test_merge_ref_of_a_pull_request(self) -> None:  # CI: the merge ref against origin/<base>
         self.write("docs/notes.md", "A change outside specs.\n")
