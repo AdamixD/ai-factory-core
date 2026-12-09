@@ -30,11 +30,21 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | specs/418-withdrawal-in-chat/tasks.md:52 | – | T022 (sync, the checks of `AGENTS.md`, the template smoke) is still unchecked. | open |
-| R2-2 | P2 | spec | skills/af-intake/SKILL.md:90 | FR-010, AC US3/5, II | FR-010 and AC US3/5 now give a handed-over intake issue no record when a derived issue is refused; `af-intake` still says without a condition that the intake issue only gets the record. | open |
-| R2-3 | P2 | spec | skills/af-factory/SKILL.md:49 | spec Clarifications 2026-12-09 | The router sends every open issue that no roadmap item names (other than a Bug or a deferred-findings issue) to `af-roadmap`, so it would ask to plan the Task `Record the withdrawal of …` as a row, which the clarification exempts. | open |
-| R2-4 | P2 | standards | scripts/withdraw.py:276 | – | `record_task` never looks for an open Task of the same title: running `--yes` again before the roadmap pull request merges (a recovery or a repeat) opens a second Task, which `no-row` does not report; no test covers a repeated run. | open |
-| R2-5 | P3 | standards | scripts/withdraw.py:374 | – | The Task's number is parsed from the URL with the same expression twice, and when it is not a number `main` drops the whole "Next: af-roadmap …" hint; untested. | open |
-| R2-6 | P3 | standards | scripts/ci/check_consistency.py:52 | – | `WITHDRAWAL_PREFIX` repeats `withdraw.RECORD_TASK` as a second literal; nothing fails if they drift apart. | open |
+| R2-1 | P2 | spec | specs/418-withdrawal-in-chat/tasks.md:52 | – | T022 (sync, the checks of `AGENTS.md`, the template smoke) is still unchecked. | fixed in `7a20fe9` |
+| R2-2 | P2 | spec | skills/af-intake/SKILL.md:90 | FR-010, AC US3/5, II | FR-010 and AC US3/5 now give a handed-over intake issue no record when a derived issue is refused; `af-intake` still says without a condition that the intake issue only gets the record. | fixed in `7a20fe9` |
+| R2-3 | P2 | spec | skills/af-factory/SKILL.md:49 | spec Clarifications 2026-12-09 | The router sends every open issue that no roadmap item names (other than a Bug or a deferred-findings issue) to `af-roadmap`, so it would ask to plan the Task `Record the withdrawal of …` as a row, which the clarification exempts. | fixed in `7a20fe9` |
+| R2-4 | P2 | standards | scripts/withdraw.py:276 | – | `record_task` never looks for an open Task of the same title: running `--yes` again before the roadmap pull request merges (a recovery or a repeat) opens a second Task, which `no-row` does not report; no test covers a repeated run. | fixed in `7a20fe9` |
+| R2-5 | P3 | standards | scripts/withdraw.py:374 | – | The Task's number is parsed from the URL with the same expression twice, and when it is not a number `main` drops the whole "Next: af-roadmap …" hint; untested. | fixed in `7a20fe9` |
+| R2-6 | P3 | standards | scripts/ci/check_consistency.py:52 | – | `WITHDRAWAL_PREFIX` repeats `withdraw.RECORD_TASK` as a second literal; nothing fails if they drift apart. | fixed in `7a20fe9` |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-09 – `7a20fe9`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
