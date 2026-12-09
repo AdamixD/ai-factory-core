@@ -8,7 +8,7 @@ import { invariants } from "./invariants";
 // proves: the format of the managed schema, the parity of files and entries, and every case on
 // its error code. Each failure names its file, case and expected versus actual. A vector whose
 // operations are all planned in ../contracts/openapi.yaml (`x-planned`) waits for its entry
-// (ai-factory-core #441, as the fastapi runner since #395).
+// (ai-factory-core #441, as a backend's runner since #395).
 
 const files = import.meta.glob<unknown>("../../../tests/vectors/*.json", { eager: true, import: "default" });
 const schemas = import.meta.glob<object>("../../../.factory/schemas/invariant-vectors.schema.json", { eager: true, import: "default" });

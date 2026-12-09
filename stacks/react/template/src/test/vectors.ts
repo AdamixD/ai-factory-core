@@ -7,7 +7,7 @@ import type { Check } from "@/domain/invariants";
 // Assertions use the error code, never a message.
 //
 // A vector whose invariant the API canon (../contracts/openapi.yaml) names only where planned
-// operations reach (`x-planned`, ai-factory-core #441, as the fastapi runner since #395) needs no
+// operations reach (`x-planned`, ai-factory-core #441, as a backend's runner since #395) needs no
 // registry entry yet: the entry comes with the pull request that builds the first of those
 // operations. Until then its file is still checked for its format, and the run names it.
 

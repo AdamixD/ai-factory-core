@@ -81,8 +81,8 @@ describe("the vector runner", () => {
   });
 });
 
-// A vector waits for its planned operations (ai-factory-core #441): the cases of the fastapi
-// runner's tests since #395 (api/tests/test_vector_runner.py).
+// A vector waits for its planned operations (ai-factory-core #441): the same cases a backend's
+// runner proves since ai-factory-core #395.
 const canon = (operations: [string, string, object][], schemas: Record<string, object> = {}) => {
   const paths: Record<string, Record<string, object>> = {};
   for (const [method, path, operation] of operations) paths[path] = { ...paths[path], [method]: operation };
