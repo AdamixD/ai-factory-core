@@ -30,3 +30,4 @@ Read a row as: each category groups 0..n items; each item belongs to 1 category.
 | ID | Rule | Origin |
 |---|---|---|
 | BR-01 | An item's share is a percent from 0 to 100 with at most three decimals. | spec 196 |
+| BR-02 | An item's note has 1 to 500 characters. | core #395 |
