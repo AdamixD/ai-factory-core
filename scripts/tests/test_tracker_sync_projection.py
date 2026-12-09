@@ -342,6 +342,17 @@ class States(Projected):
         self.ok("full")
         self.assertEqual(self.state("#7"), ("Done", "Won't Do"))
 
+    def test_monotonic_done_comments_the_stored_origin(self) -> None:
+        self.jira.project["resolution_field"] = False
+        self.repo.set_roadmap([r.replace("| planned |", "| dropped |") for r in ROWS])
+        self.ok()
+        self.repo.set_roadmap(ROWS)  # the row is planned again: the ticket stays Done (monotonic)
+        self.jira.move(self.ticket("US-02")["key"], "In Progress")
+        self.ok("full")
+        self.assertEqual(self.state("US-02")[0], "Done")
+        comments = [json.dumps(c) for c in self.ticket("US-02")["comments"]]
+        self.assertEqual(sum("Resolution: Won't Do (roadmap row dropped)" in c for c in comments), 2)
+
     def test_wont_do_and_duplicate(self) -> None:
         self.repo.set_roadmap([r.replace("| planned |", "| dropped |") for r in ROWS])
         self.github.issue(9, "Rounding", kind="Bug", state="closed", reason="duplicate")
