@@ -134,7 +134,7 @@ export function DashboardProvider({
       if (!mounted.current) return;
       // A LiveError names its cause; anything else is a fault of this page, not of the network.
       if (!(caught instanceof LiveError)) console.error("live read failed", caught);
-      const why: LiveFailure = caught instanceof LiveError ? caught.failure : { kind: "http", status: null, reset: null };
+      const why: LiveFailure = caught instanceof LiveError ? caught.failure : { kind: "page", status: null, reset: null };
       setFailure(why);
       setBlocked(why.kind === "limit" && why.reset !== null ? { reset: why.reset } : null);
     } finally {

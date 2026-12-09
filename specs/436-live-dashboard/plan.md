@@ -26,7 +26,9 @@ Vite, Vitest, Playwright with axe, Ajv (tests). No new dependency.
 **Storage**: in memory for the page's life: the `ETag` per URL with its body, and the final CI
 state per head SHA
 
-**Testing**: Vitest (domain rule, merge, source with a fake `fetch`, provider, views), Playwright
+**Testing**: Vitest (domain rule, merge, source with a fake `fetch`, provider, views, and
+`dashboard/parity.rules.test.ts`, which compares the rule's constants and the branch rule with the
+Python sources), Playwright
 end-to-end on the built application with a stubbed `api.github.com`, visual baselines from the
 pinned container (`npm run e2e:update`)
 
@@ -103,7 +105,8 @@ Re-check after design: unchanged – pass.
 - `Provenance` = `{ parts: Record<Part, Source>; notInSnapshot: number[]; live: LiveState | null }`.
 - `LiveState` = `{ parts: Part[]; refreshing: boolean; blocked: { reset: number } | null;
   failure: LiveFailure | null; refresh: () => void }` – null when no live source applies.
-- `LiveFailure` = `{ kind: "limit" | "not-found" | "network" | "http"; status: number | null; reset: number | null }`.
+- `LiveFailure` = `{ kind: "limit" | "not-found" | "network" | "http" | "unreadable" | "page"; status: number | null; reset: number | null }`
+  (`http`: another refusal; `unreadable`: an answer the page cannot read; `page`: a fault of the page itself).
 - `Overlay` = `{ pullRequests: PullRequest[]; truncated: boolean; at: number }` – what a live
   source returns; `applyOverlay(base, overlay)` in `src/api/live.ts` gives the document:
   `github.pull_requests` from the overlay, each known number keeping the snapshot's `review`,

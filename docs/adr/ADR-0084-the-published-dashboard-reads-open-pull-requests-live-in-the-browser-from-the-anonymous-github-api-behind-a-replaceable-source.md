@@ -76,8 +76,9 @@ the seam where option 4 can come later for private repositories.
   `If-None-Match`: anonymous 304s still count, so this saves transfer and readies the code for a
   token-backed source, where 304s are free.
 - **Atomic refresh.** A refresh succeeds whole or changes nothing: on 403 or 429 from the limit
-  (with its reset time), 404, another status or a network error, the panels keep their previous
-  source and a banner names the cause.
+  (with its reset time), 404, another status, an answer the page cannot read, a network error or a
+  fault of the page itself, the panels keep their previous source and a banner names the cause,
+  what to do and what the list shows.
 - **Provenance per panel.** The provider gives the document in the snapshot's shape
   (`dashboard.schema.json`) and, beside it, the source of each part (`document`,
   `pull-requests`): `live`, `snapshot` (branch, head and time) or `local`. Every panel of every

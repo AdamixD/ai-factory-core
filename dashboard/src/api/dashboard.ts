@@ -57,9 +57,13 @@ export interface Source {
   head: string | null;
 }
 
-/** Why the last live read was refused or failed; the parts keep their previous source. */
+/**
+ * Why the last live read was refused or failed; the parts keep their previous source. `http`: GitHub
+ * refused with another status; `unreadable`: it answered something this page cannot read; `page`:
+ * the page itself failed.
+ */
 export interface LiveFailure {
-  kind: "limit" | "not-found" | "network" | "http";
+  kind: "limit" | "not-found" | "network" | "http" | "unreadable" | "page";
   status: number | null;
   /** When the request limit resets (ms), for `limit`. */
   reset: number | null;

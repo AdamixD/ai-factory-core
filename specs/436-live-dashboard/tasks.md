@@ -13,7 +13,7 @@ Paths are relative to the repository root.
 
 ## Phase 2: Foundational
 
-- [x] T002 [P] Add `FAILED`, `PASSED`, `checksOf(checkRuns, statuses)`, `isFinal(checkRuns, statuses)`, `BRANCH` and `issueOfBranch(branch)` to `dashboard/src/domain/dashboard.ts` (plan, Research 2 and 3) with tests in `dashboard/src/domain/dashboard.test.ts`
+- [x] T002 [P] Add `FAILED`, `PASSED`, `checksOf(checkRuns, statuses)`, `isFinal(checkRuns, statuses)`, `BRANCH` and `issueOfBranch(branch)` to `dashboard/src/domain/dashboard.ts` (plan, Research 2 and 3) with tests in `dashboard/src/domain/dashboard.test.ts` and the parity test against the Python sources in `dashboard/parity.rules.test.ts`
 - [x] T003 Add `Part`, `Source`, `LiveFailure`, `LiveState`, `Provenance`, `ProvenanceContext` and `useProvenance()` to `dashboard/src/api/dashboard.ts` (plan, Data model)
 - [x] T004 Create `dashboard/src/api/live.ts`: `LiveSource`, `LiveError`, `Overlay`, `Budget`, `applyOverlay(base, overlay)` (plan, Data model: `Overlay`, the merge rules) with tests in `dashboard/src/api/live.test.ts`, including a schema check of the overlaid fixture with Ajv
 

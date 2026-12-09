@@ -151,7 +151,7 @@ export class GitHubPublicSource implements LiveSource {
     const body = (await this.get(`${this.api}/rate_limit`, false)) as { resources?: { core?: { remaining?: number; reset?: number } } };
     const core = body.resources?.core;
     if (typeof core?.remaining !== "number" || typeof core.reset !== "number") {
-      throw new LiveError({ kind: "http", status: null, reset: null }, "GET /rate_limit: unexpected answer");
+      throw new LiveError({ kind: "unreadable", status: null, reset: null }, "GET /rate_limit: unexpected answer");
     }
     this.rate = { remaining: core.remaining, reset: core.reset * 1000 };
     // An estimate from the last read (or the snapshot): read() checks again once the list names the heads.
@@ -163,7 +163,7 @@ export class GitHubPublicSource implements LiveSource {
     const repository = `${this.api}/repos/${base.repository.name ?? ""}`;
     const list = await this.get(`${repository}/pulls?state=open&per_page=${PAGE}`);
     if (!Array.isArray(list) || !list.every(isRawPull)) {
-      throw new LiveError({ kind: "http", status: null, reset: null }, "GET pulls: unexpected answer");
+      throw new LiveError({ kind: "unreadable", status: null, reset: null }, "GET pulls: unexpected answer");
     }
     // The list names the heads; read their CI only when the limit left covers it (FR-007). Pages
     // beyond the first 100 check runs or statuses of a head are not counted ahead.
@@ -221,7 +221,7 @@ export class GitHubPublicSource implements LiveSource {
     for (let page = 1; ; page += 1) {
       const body = (await this.get(page === 1 ? url : `${url}&page=${page}`)) as Record<string, unknown>;
       const found = body[key];
-      if (!Array.isArray(found)) throw new LiveError({ kind: "http", status: null, reset: null }, `${key}: unexpected answer`);
+      if (!Array.isArray(found)) throw new LiveError({ kind: "unreadable", status: null, reset: null }, `${key}: unexpected answer`);
       entries.push(...(found as T[]));
       const total = typeof body.total_count === "number" ? body.total_count : entries.length;
       // Every page is read; a short or empty page ends the list even when total_count says more.
@@ -248,7 +248,7 @@ export class GitHubPublicSource implements LiveSource {
     try {
       body = await response.json();
     } catch (cause) {
-      throw new LiveError({ kind: "http", status: response.status, reset: null }, `${url}: the answer is not JSON`, { cause });
+      throw new LiveError({ kind: "unreadable", status: response.status, reset: null }, `${url}: the answer is not JSON`, { cause });
     }
     const etag = response.headers.get("ETag");
     if (conditional && etag) this.stored.set(url, { etag, body });

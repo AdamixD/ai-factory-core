@@ -292,13 +292,13 @@ describe("GitHubPublicSource", () => {
     });
 
     it("refuses an answer of another shape", async () => {
-      expect(await failure({ body: { message: "not a list" } })).toEqual({ kind: "http", status: null, reset: null });
+      expect(await failure({ body: { message: "not a list" } })).toEqual({ kind: "unreadable", status: null, reset: null });
     });
 
-    it("names an answer that is not JSON as a refusal, not the network", async () => {
+    it("names an answer that is not JSON as unreadable, not the network", async () => {
       const broken = (async () => new Response("<html>", { status: 200 })) as unknown as typeof fetch;
       const caught = await new GitHubPublicSource(broken, "https://api.github.test").read(snapshot()).catch((error: unknown) => error);
-      expect((caught as LiveError).failure).toEqual({ kind: "http", status: 200, reset: null });
+      expect((caught as LiveError).failure).toEqual({ kind: "unreadable", status: 200, reset: null });
     });
   });
 });

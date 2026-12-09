@@ -89,6 +89,8 @@ describe("the live layer", () => {
     await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
     expect(await screen.findByText("Opened after the snapshot (again)")).toBeInTheDocument();
     expect(live.read).toHaveBeenCalledTimes(2);
+    // The Refresh the user asked for is announced, even when the label's minute does not change.
+    expect(screen.getByText(/^Pull requests read again at /)).toBeInTheDocument();
   });
 
   it("keeps the previous source and names the limit when a refresh fails", async () => {
@@ -106,7 +108,8 @@ describe("the live layer", () => {
   it.each([
     [new LiveError({ kind: "not-found", status: 404, reset: null }, "404"), "GitHub does not show this repository"],
     [new LiveError({ kind: "network", status: null, reset: null }, "network"), "GitHub could not be reached"],
-    [new LiveError({ kind: "http", status: 502, reset: null }, "502"), "GitHub did not answer the live read"],
+    [new LiveError({ kind: "http", status: 502, reset: null }, "502"), "GitHub refused the live read"],
+    [new LiveError({ kind: "unreadable", status: 200, reset: null }, "not JSON"), "GitHub's answer could not be read"],
   ])("falls back to the snapshot with a banner (%s)", async (error, title) => {
     const base = snapshot();
     show("/work", base, fakeSource([error]));
@@ -114,6 +117,16 @@ describe("the live layer", () => {
     expect(screen.queryByText(/live, /)).toBeNull();
     expect(screen.getAllByText(/snapshot of/).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByRole("button", { name: "Refresh" })).toBeEnabled();
+  });
+
+  it("names a fault of the page itself, not GitHub's", async () => {
+    const base = snapshot();
+    const live = fakeSource([liveOverlay(base)]);
+    live.read.mockRejectedValueOnce(new TypeError("x is undefined"));
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    show("/work", base, live);
+    expect(await screen.findByText("The live read stopped on an error in this page")).toBeInTheDocument();
+    expect(error).toHaveBeenCalled();
   });
 
   it("does not read when the budget does not cover a refresh", async () => {

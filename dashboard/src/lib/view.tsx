@@ -1,5 +1,5 @@
 import { CircleAlertIcon, ExternalLinkIcon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { ContractError, type LiveFailure, type Part, type Source, useDashboard, useProvenance } from "@/api/dashboard";
 import { StatusBadge } from "@/components/blocks/data-table";
 import { useFormat, useLocale } from "@/components/blocks/i18n";
@@ -160,7 +160,7 @@ export function GitHubNotice({ dashboard }: { dashboard: Dashboard }) {
 
 // --- sources (US-41, ADR-0084) --------------------------------------------------------------
 
-/** A moment as the header writes it: the time alone today, with the date on another day. */
+/** A moment in the locale's short form: the time alone today, the date and time on another day. */
 function useClock(): (at: number) => string {
   const locale = useLocale();
   const format = useFormat();
@@ -189,19 +189,32 @@ export function PanelSource({ parts }: { parts: readonly Part[] }) {
   const provenance = useProvenance();
   const t = useText();
   const time = useClock();
+  const [asked, setAsked] = useState(false);
   if (!provenance) return null;
   const labels = [...new Set(parts.map((part) => sourceLabel(provenance.parts[part], t, time)))];
   const live = provenance.live && parts.some((part) => provenance.live?.parts.includes(part)) ? provenance.live : null;
   return (
     <div data-panel-source className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-      {/* A live panel's label changes on Refresh: announced politely (failures come as an alert). */}
-      <span aria-live={live ? "polite" : undefined}>
+      <span>
         <Inline text={labels.join(" · ")} />
       </span>
       {live ? (
         <>
           {live.blocked ? <span>{t.source.blockedUntil(time(live.blocked.reset))}</span> : null}
-          <Button variant="outline" size="sm" onClick={live.refresh} disabled={live.refreshing || live.blocked !== null}>
+          {/* Each Refresh the user asked for is announced: "Refreshing…", then the time of the read
+              (a failure comes as the alert of GitHubNotice). */}
+          <span className="sr-only" aria-live="polite">
+            {asked ? (live.refreshing ? t.source.refreshing : provenance.live?.failure ? "" : t.source.refreshed(time(provenance.parts["pull-requests"].at))) : ""}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setAsked(true);
+              live.refresh();
+            }}
+            disabled={live.refreshing || live.blocked !== null}
+          >
             <RefreshCwIcon data-icon="inline-start" aria-hidden />
             {live.refreshing ? t.source.refreshing : t.source.refresh}
           </Button>
@@ -220,6 +233,10 @@ function failureText(failure: LiveFailure, shown: string, t: Text, time: (at: nu
       return { title: t.live.notFoundTitle, description: t.live.notFound(shown) };
     case "network":
       return { title: t.live.networkTitle, description: t.live.network(shown) };
+    case "unreadable":
+      return { title: t.live.unreadableTitle, description: t.live.unreadable(shown) };
+    case "page":
+      return { title: t.live.pageTitle, description: t.live.page(shown) };
     default:
       return { title: t.live.httpTitle, description: t.live.http(shown) };
   }

@@ -1343,18 +1343,22 @@ anonymous limit (60 an hour per address; a 304 counts too) is below its estimate
 open pull requests of the last read (or the snapshot) whose CI is not final; once the list names
 the heads it reads their CI only when the limit left covers 2 per head without a final state
 (pages beyond the first 100 check runs or statuses are not counted ahead; every page is read). A
-head whose checks all finished keeps its state for the page's life. Requests are conditional (`If-None-Match`). A refresh is atomic: on 403 or 429 from the
-limit, 404, another status or a network error the panels keep their previous source and
-`GitHubNotice` names the cause. `DashboardProvider` overlays the result (`applyOverlay`: the
-snapshot's review, artefacts, files, specs and path for a known pull request; none for a new one,
-shown as "–, next snapshot"; collisions only while both pull requests are open) and gives the
-provenance of each part (`document`, `pull-requests`) through `useProvenance()`; `PanelSource`
-labels every panel of every page with it. The live source is the interface `LiveSource`, so a
-server-side source (US-18) can replace it. The local mode and private repositories never ask the
-API. The built page carries a Content-Security-Policy `<meta>` (`vite.config.ts`, build only):
+head whose checks all finished keeps its state for the page's life. Requests are conditional
+(`If-None-Match`). A refresh is atomic: on 403 or 429 from the limit, 404, another status, an
+answer the page cannot read, a network error or a fault of the page itself, the panels keep their
+previous source and `GitHubNotice` names the cause, what to do and what the list shows.
+`DashboardProvider` overlays the result (`applyOverlay`: the snapshot's review, artefacts, files,
+specs and path for a known pull request; none for a new one, shown as "–, next snapshot";
+collisions only while both pull requests are open) and gives the provenance of each part
+(`document`, `pull-requests`) through `useProvenance()`; `PanelSource` labels every panel of every
+page with it, writing a time in the locale's short form (the time alone today, the date and time
+on another day), and announces each Refresh the user asks for. The live source is the interface
+`LiveSource`, so a server-side source (US-18) can replace it. The local mode and private
+repositories never ask the API.
+
+The built page carries a Content-Security-Policy `<meta>` (`vite.config.ts`, build only):
 `default-src 'self'; connect-src 'self' https://api.github.com; style-src 'self' 'unsafe-inline';
-object-src 'none'; base-uri 'self'; form-action 'none'`; the source labels write times as the header does (the time today, with the date on another
-day); Zod runs `jitless`
+object-src 'none'; base-uri 'self'; form-action 'none'`; Zod runs `jitless`
 (`src/lib/strict-csp.ts`, imported first) so it never probes `new Function`. The end-to-end tests
 stub `api.github.com` in `e2e/scenario.ts` (a request to any other host is aborted and recorded),
 cover the live pages and each failure (`e2e/live.spec.ts`) and load every page in both modes
