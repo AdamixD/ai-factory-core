@@ -11,4 +11,5 @@
 - [x] T007 Docs: `stacks/fastapi/sections/tech.md`, `skills/af-fastapi/SKILL.md`, `stacks/react/sections/tech.md` and `structure.md`, `docs/tech.md` (spec FR-007)
 - [x] T008 The checks of `AGENTS.md`: the fastapi and react template smokes, the golden run, the unit tests, `factory_sync.py --check` (spec SC-003, SC-004)
 - [x] T010 `.github/workflows/ci.yml`: the `[ui, api]` row runs the golden vectors a second time without the `note` entry and finds `note.json` waiting (spec FR-004)
+- [x] T011 Before the review: a test that only a positive case's 409 is bound (`unbound_conflict` in `conftest.py`), gate 3's NUL rule in `skills/af-fastapi/SKILL.md`, `docs/tech.md` leaves the operation-level placement in the contract rules to #440, `set -o pipefail` in the CI step (spec AC US1/4, FR-007)
 - [ ] T009 The review round (`af-code-review`)

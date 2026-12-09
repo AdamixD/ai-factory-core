@@ -1,12 +1,12 @@
-# Feature Specification: Invariant vectors and gate 3 fixes from the closing pilot (#441)
+# Feature Specification: Invariant vectors and gate 3 fixes from the closing pilot (#447)
 
-**Feature Branch**: `fix/441-invariant-vectors-gate3`
+**Feature Branch**: `hotfix/447-invariant-vectors-gate3` (into `develop` as `fix/447-invariant-vectors-gate3`, ADR-0065)
 
 **Created**: 2026-12-09
 
 **Status**: Draft
 
-**Input**: Task #441 (roadmap T-58), the closing pilot's findings 12–15 for core, and finding 19
+**Input**: Bug #447, the hotfix of Task #441 (roadmap T-58): the closing pilot's findings 12–15 for core, and finding 19
 added by the coordinating session. Seen on core `v0.3.4` in AdamixD/ai-factory-formula-maker
 (FM): T-09 (#82, PR #89) declares its rules over stored state as `x-invariants` on the
 operation and refuses them with 409 and the vector's `errorCode` as the problem's `code`;
@@ -51,6 +51,14 @@ gate 3 fails about one run in four (finding 19).
   422 `text_invalid`; a canon cannot say "no NUL" in every string. Accepting `text_invalid` in
   gate 3 instead was not chosen: it would let a NUL reach the database on purpose in every run
   and hide a real 422 that carried that code for another reason.
+
+### Session 2026-12-09 (the maintainer, relayed by the coordinating session)
+
+- Q: Which line carries T-58? → A: A hotfix from `main`, released as `v0.3.5`: `develop` holds
+  breaking changes since `v0.3.4`, so any release from it is 0.4.0. The hotfix branches take a Bug
+  (`process_rules.ALLOWED_TYPES`), so Bug #447 carries them and #441 stays T-58's roadmap item,
+  set `done` after the release; no roadmap change on either branch. Tagging `v0.3.5` from `main`
+  is its own item (T-61), outside this change.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -204,7 +212,9 @@ product without a prototype and names both refusals gate 3 checks; the `af-fasta
 
 | Source | Reference | Used for |
 |---|---|---|
+| #447 | Bug, 2026-12-09 | the hotfix's issue: the 409 binding and NUL text, with #441's findings 13–15 |
 | #441 | Task T-58, 2026-12-09 | findings 12–15, scope, acceptance |
+| ADR-0065 | accepted | the hotfix path: `hotfix/` from `main`, `fix/` into `develop` first |
 | AdamixD/ai-factory-formula-maker#89 | PR of FM T-09 (#82), 2026-12-09 | state rules on the operation with 409 and the problem's `code` (Q5); README review R2-2 |
 | AdamixD/ai-factory-formula-maker#90 | FM US-10, 2026-12-09 | finding 19: NUL text, 422 `text_invalid`, gate 3 flaky |
 | #403 | Bug, closed in `v0.3.4` | the 422 bound to the vectors' `errorCode`s, the pattern this extends |

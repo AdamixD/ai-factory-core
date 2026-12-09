@@ -81,7 +81,7 @@ describe("the vector runner", () => {
   });
 });
 
-// A vector waits for its planned operations (ai-factory-core #441): the same cases a backend's
+// A vector waits for its planned operations (ai-factory-core #447): the same cases a backend's
 // runner proves since ai-factory-core #395.
 const canon = (operations: [string, string, object][], schemas: Record<string, object> = {}) => {
   const paths: Record<string, Record<string, object>> = {};

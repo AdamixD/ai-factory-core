@@ -343,7 +343,7 @@ the older runner, a template file that sync never writes: take `api/tests/vector
 - A rule of the request alone (`x-invariants` on a schema or property) is refused with 422 and
   the vector's `errorCode` in `errors[].code`; a rule over stored state (`x-invariants` on the
   operation) with `DomainError(<errorCode>, detail)`, a 409 whose problem `code` is the vector's
-  `errorCode`. Gate 3 checks both (core #403, #441).
+  `errorCode`. Gate 3 checks both (core #403, #447).
 
 ```python
 # Incorrect – a second copy of the rule, and a message
@@ -394,7 +394,7 @@ docker compose -f compose.yaml --profile app up --build   # db, migrate, then ap
 | gate 2 (breaking) | the canon breaks its 1.0.0+ version | an additive change, or a new major served beside the old one (a decision) |
 | gate 3 (behaviour) | Schemathesis found a response the canon does not allow | the code path that returned it |
 | gate 3: `ST202 Schema-valid request rejected` with a 422 | a valid body was refused; gate 3 accepts a 422 only for an invariant the request body names in `x-invariants`, with every `errors[].code` an `errorCode` of its vector (core #403) | the code path: raise the rule as a Pydantic error whose type is the vector's `errorCode` (a model validator for a rule across fields); never weaken the gate or the canon |
-| gate 3: `… declares x-invariants […], so a 409 must carry one of their vectors' errorCodes` | an operation that names a rule over stored state in its own `x-invariants` refused with another code, or with no problem `code` (core #441) | the code path: `raise DomainError(<the vector's errorCode>, detail)` (409) for that rule; a 409 that is no such rule belongs on an operation without its own `x-invariants`, or the rule's vector and the canon change through the feature's spec |
+| gate 3: `… declares x-invariants […], so a 409 must carry one of their vectors' errorCodes` | an operation that names a rule over stored state in its own `x-invariants` refused with another code, or with no problem `code` (core #447) | the code path: `raise DomainError(<the vector's errorCode>, detail)` (409) for that rule; a 409 that is no such rule belongs on an operation without its own `x-invariants`, or the rule's vector and the canon change through the feature's spec |
 | canon check (CI `Contract`) | `contracts/` changed and no spec of the pull request names it | name it in the spec, or revert the canon change |
 | schema comparison | the migrations do not produce `schema.sql` | the migration (or the model through `af-derive-model`) |
 | `tests/rules` | a `MUST` rule is broken | the code; never weaken the test or the configuration |
@@ -404,7 +404,7 @@ docker compose -f compose.yaml --profile app up --build   # db, migrate, then ap
 
 After two failed attempts at the same gate, stop and ask the maintainer (core ADR-0050); do not
 try a third variant on your own. Text with a NUL character is already a 422 (`app.core.problems`,
-`text_invalid`): PostgreSQL refuses it, so gate 3 generates no `\x00` in strings (core #441); a
+`text_invalid`): PostgreSQL refuses it, so gate 3 generates no `\x00` in strings (core #447); a
 gate 3 failure on `text_invalid` means a product override turned that generation back on.
 A body that is not well-formed JSON gets `MALFORMED_BODY_STATUS` (`app.core.problems`): 422, or
 400 when the canon declares 400 for it; change the constant, never `tests/rules/test_error_rules.py`.

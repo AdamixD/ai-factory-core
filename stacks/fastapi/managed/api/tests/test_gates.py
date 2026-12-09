@@ -535,7 +535,7 @@ def test_gate_3_rejects_an_invariant_without_its_vector_file(vectors: Path) -> N
     assert not refusal("/v1/cards", 422, problem("share-format"), vectors)
 
 
-# Gate 3 and state rules (core #441): a 409 of an operation that declares x-invariants itself
+# Gate 3 and state rules (core #447): a 409 of an operation that declares x-invariants itself
 # carries one of their vectors' errorCodes as the problem's code
 
 
@@ -689,7 +689,7 @@ def test_gate_3_binds_the_409_of_a_positive_case_only(state_vectors: Path) -> No
     assert judge("/v1/cards/commit", True, Response(422, problem("x"))) is None
 
 
-# Gate 3 sends no NUL in text (core #441): core answers it with 422 `text_invalid`
+# Gate 3 sends no NUL in text (core #447): core answers it with 422 `text_invalid`
 
 
 def test_gate_3_generates_no_nul_in_any_phase(tmp_path: Path) -> None:

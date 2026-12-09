@@ -1,6 +1,6 @@
 # Implementation Plan: Invariant vectors and gate 3 fixes from the closing pilot
 
-**Branch**: `fix/441-invariant-vectors-gate3` | **Date**: 2026-12-09 | **Spec**: [spec.md](spec.md)
+**Branch**: `hotfix/447-invariant-vectors-gate3` (into `develop`: `fix/447-invariant-vectors-gate3`, ADR-0065) | **Date**: 2026-12-09 | **Spec**: [spec.md](spec.md)
 
 ## Summary
 
@@ -16,7 +16,7 @@ and names both refusals, and the `af-fastapi` eval fixture "discount" stops reus
 | Principle | Result |
 |---|---|
 | I. Spec Kit path | Pass – full path (`stacks/`, `skills/`) |
-| II. `docs/` living state | Pass – `docs/tech.md`, the stacks' `sections/`, the `af-fastapi` skill; T-58's roadmap row |
+| II. `docs/` living state | Pass – `docs/tech.md`, the stacks' `sections/`, the `af-fastapi` skill; T-58's roadmap row is set `done` after the release, not on the hotfix (spec Clarifications) |
 | III. Stable IDs | Pass – no new ID; BR-04 is the eval fixture's own rule, not a core ID |
 | VI. `MUST` rules have checks | Pass – no rule changes; `tests/test_gates.py` and `src/test/vectors.test.ts` are the regression checks |
 | VIII. English | Pass |

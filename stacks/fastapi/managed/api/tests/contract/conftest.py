@@ -13,13 +13,13 @@ every `errors[].code` of the problem is an `errorCode` of those invariants' vect
 (`tests/vectors/<invariant>.json`). Only then does `test_canon.py` leave out the positive data
 check (ST202) for that response; every other check still runs.
 
-A state rule's conflict (core #441): a rule over stored state is named in `x-invariants` on the
+A state rule's conflict (core #447): a rule over stored state is named in `x-invariants` on the
 operation itself and refused with 409, the vector's `errorCode` being the problem's `code`.
 `conflict_failure` binds that 409 to the vectors: on such an operation, a 409 with any other
 code fails gate 3. A 409 on an operation without its own `x-invariants` is a conflict with
 stored state the vectors do not describe, and Schemathesis accepts it as before.
 
-No NUL in generated text (core #441): PostgreSQL refuses `\\x00` in text and `app/core/problems.py`
+No NUL in generated text (core #447): PostgreSQL refuses `\\x00` in text and `app/core/problems.py`
 answers it with 422 `text_invalid`, which no canon can declare for every string; so
 `contract_schema` turns that character off in Schemathesis's generation.
 """
@@ -160,7 +160,7 @@ def conflict_failure(
     operation: Mapping[str, Any], status: int, body: object, vectors: Path = VECTORS
 ) -> str | None:
     """Why a 409 breaks the canon, or None: on an operation that declares `x-invariants` itself,
-    the problem's `code` must be an `errorCode` of those invariants' vector files (core #441).
+    the problem's `code` must be an `errorCode` of those invariants' vector files (core #447).
     Any other status, and a 409 of an operation without its own `x-invariants`, gives None."""
     names = operation_invariants(operation)
     if status != CONFLICT or not names:
@@ -196,7 +196,7 @@ def unbound_conflict(case: Any, response: Any, vectors: Path = VECTORS) -> str |
 
 def contract_schema(path: Path, application: FastAPI) -> schemathesis.BaseSchema:
     """The canon file as gate 3 loads it: sent to the application in process, and no `\\x00` in
-    generated strings (core's 422 `text_invalid`, core #441)."""
+    generated strings (core's 422 `text_invalid`, core #447)."""
     schema = schemathesis.openapi.from_path(str(path))
     schema.app = application
     schema.config.generation.update(allow_x00=False)
