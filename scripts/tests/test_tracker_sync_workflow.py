@@ -41,7 +41,12 @@ class Workflow(unittest.TestCase):
         self.assertIn("\npermissions:\n  contents: read\n", self.text)
         self.assertIn("\nconcurrency:\n  group: tracker-sync\n  cancel-in-progress: false\n", self.text)
         self.assertEqual(self.text.count("concurrency:"), 1)
-        self.assertNotRegex(self.text, r"(?m)^ +permissions:")  # no job widens the permissions
+        self.assertNotIn("permissions:", job(WORKFLOW, "profile"))
+        # only the Jira job reads more, and only reads: issues and pull requests for the projection (spec 429)
+        self.assertIn("    permissions:\n      contents: read\n      issues: read\n      pull-requests: read\n",
+                      job(WORKFLOW, "jira"))
+        self.assertEqual(self.text.count("permissions:"), 2)
+        self.assertNotRegex(self.text, r"(?m)^ *[a-z-]+: write$")
 
     def test_profile_job_has_no_secret_and_no_environment(self) -> None:
         profile = job(WORKFLOW, "profile")
@@ -73,8 +78,19 @@ class Workflow(unittest.TestCase):
         self.assertIn("    environment: jira\n", jira)
         self.assertIn("JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}", jira)
         self.assertIn("JIRA_USER: ${{ vars.JIRA_USER }}", jira)
+        self.assertIn("GITHUB_TOKEN: ${{ github.token }}", jira)
         self.assertEqual(self.text.count("secrets."), 1)
         self.assertEqual(self.text.count("environment:"), 1)
+
+    def test_full_history_and_the_report_artifact(self) -> None:
+        jira = steps(job(WORKFLOW, "jira"))
+        self.assertIn("fetch-depth: 0", jira[0])
+        self.assertNotIn("fetch-depth", job(WORKFLOW, "profile"))
+        upload = jira[2]
+        self.assertIn("if: always()", upload)
+        self.assertIn("actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9", upload)
+        self.assertIn("name: tracker-sync-report", upload)
+        self.assertIn("path: tracker-sync-report.json", upload)
 
     def test_checkouts_are_pinned_and_keep_no_credentials(self) -> None:
         for name in ("profile", "jira"):
@@ -97,10 +113,12 @@ class Workflow(unittest.TestCase):
         return result.returncode, result.stdout.strip()
 
     def test_mode_per_event(self) -> None:
-        self.assertEqual(self.mode_args("push"), (0, "--mode project"))
-        self.assertEqual(self.mode_args("schedule"), (0, "--mode full"))
-        self.assertEqual(self.mode_args("workflow_dispatch", "bootstrap", "true"), (0, "--mode bootstrap --dry-run"))
-        self.assertEqual(self.mode_args("workflow_dispatch", "full", "false"), (0, "--mode full"))
+        report = "--report tracker-sync-report.json"
+        self.assertEqual(self.mode_args("push"), (0, f"--mode project {report}"))
+        self.assertEqual(self.mode_args("schedule"), (0, f"--mode full {report}"))
+        self.assertEqual(self.mode_args("workflow_dispatch", "bootstrap", "true"),
+                         (0, f"--mode bootstrap {report} --dry-run"))
+        self.assertEqual(self.mode_args("workflow_dispatch", "full", "false"), (0, f"--mode full {report}"))
         self.assertEqual(self.mode_args("pull_request")[0], 1)
 
     def test_managed_into_every_product(self) -> None:

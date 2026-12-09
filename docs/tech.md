@@ -245,7 +245,7 @@ run needs network.
   missing or malformed key is an error naming the key. `Profile.tracker` and `Profile.jira` carry
   the values; the bot `tracker-sync` reads them with a mirror of these rules ("Bot
   `tracker-sync`" below); nothing here calls Jira, and the label's uniqueness in the Jira project
-  is the bot's run-time check (US-36). The product template's profile
+  is the bot's run-time check (spec 429). The product template's profile
   writes `external-tracker: none` with a commented example of the block.
 - **Agents** (ADR-0029): `agents/af-<name>.md`, one tool-neutral file per agent
   that Claude Code and VS Code read unchanged. The frontmatter allows only `name`
@@ -764,15 +764,17 @@ check, the gate, the hook and the clean-up as managed files; the release part is
 `test_factory_status.py`, `test_release.py`, `test_check_issue_type.py`, `test_pre_push.sh`,
 `test_clean_merged.py`.
 
-## Bot `tracker-sync` (FR-49, ADR-0078; spec 424)
+## Bot `tracker-sync` (FR-49, ADR-0078; specs 424, 429)
 The one writer to the Jira project of the overlay: `scripts/tracker_sync.py`, standard library
 only, no LLM, never writes to the repository; managed into every product with its workflow
 (`stacks/common/managed/tracker-sync.yml` → `.github/workflows/tracker-sync.yml`). Core has no
 copy of the workflow. Setup: `docs/runbooks/jira-overlay.md`.
 
 - **Command line.** `tracker_sync.py --mode {bootstrap,project,full} [--dry-run] [--root DIR]
-  [--json]`; `--print-tracker` prints `none` or `jira` (the workflow's profile job). Exit 0 ok,
-  1 gaps (`bootstrap`), 2 a configuration, usage or connection error.
+  [--json] [--report FILE]`; `--print-tracker` prints `none` or `jira` (the workflow's profile
+  job). `--report` also writes the JSON report to a file (an error run writes `status: error`).
+  Exit 0 ok, 1 gaps (`bootstrap`) or an open alarm (`project`, `full`), 2 a configuration, usage
+  or connection error.
 - **Profile.** `external-tracker` and `jira:` of `.factory/factory.yaml` under `--root`, read
   line by line with the rules of "External tracker" above (mirrored constants and messages;
   `generator/tests/test_tracker_sync_profile.py` keeps both readers equal). Absent or `none`: no
@@ -796,16 +798,70 @@ copy of the workflow. Setup: `docs/runbooks/jira-overlay.md`.
   must be refused with 400 or 404 (401: no `write:jira-work`; skipped in a dry-run, "not
   checked"); a Confluence call through the gateway must be refused (Jira-only). Report: text on
   stdout, Markdown appended to `$GITHUB_STEP_SUMMARY`, JSON with `--json` (`schema: 1`).
-- **`project`, `full`.** Need `JIRA_TOKEN`; until roadmap US-36 they end with a notice and no
-  call to Jira. A run that calls nothing (these, or the overlay off) prints its notice as text or,
-  with `--json`, as `{"schema": 1, "mode", "dry_run", "status": "off" | "nothing-to-do",
-  "message"}`, and appends it to the job summary.
+- **A run that calls nothing** (the overlay off) prints its notice as text or, with `--json`, as
+  `{"schema": 1, "mode", "dry_run", "status": "off", "message"}`, and appends it to the job summary.
+- **Projection: what it reads** (`project`, `full`; spec 429). Before any Jira call, or exit 2:
+  the issues and pull requests (`GET /repos/{owner}/{repo}/issues` and `/pulls`, `state=all`,
+  every page) with `GITHUB_TOKEN` (or `GH_TOKEN`; the repository from `GITHUB_REPOSITORY` or the
+  `origin` remote, the API from `GITHUB_API_URL`); from git under `--root`: the roadmap of
+  `develop` (`git show <develop>:docs/roadmap.md`, the working tree without `develop`), ancestry
+  of `main` (`origin/main` or `main`; a missing commit is "check out with fetch-depth 0"), the
+  branches and the `v*` tags. Its mirrors of `check_roadmap.py` (`ITEM_ID`, `CLOSING`) and
+  `process_rules.py` (`BRANCH_TYPES`) are kept equal by a test.
+- **Projection: what it computes.** One Ref per `E`, `US-`, `T-` row (`<owner>/<repo>/<ID>`,
+  Epic, Story, Task) and per issue of type Bug (`<owner>/<repo>#<N>`), every one whatever its
+  state. Summary `<ID> <item>` or `#N <title>` (backticks removed, at most 255 characters). The
+  pull requests of issue N: head `<type>/N-…` or a closing keyword with `#N` in the body. An open
+  issue: an open pull request → In Review, a branch `<type>/N-…` → In Progress, otherwise the
+  row's state (`planned`, `deferred`, `needs-clarification` → Approved Backlog, `ready` → To Do,
+  `in-progress` → In Progress; a `done` row with an open issue → In Progress) or To Do for a Bug.
+  A closed issue: `not_planned` → Done (Won't Do), `duplicate` → Done (Duplicate); completed →
+  Done when no pull request merged into `develop` or `main` or no `v*` tag exists yet, Done with
+  the version of the earliest tag containing it when its last merged pull request is an ancestor
+  of `main`, otherwise Ready for Deployment. A `dropped` row → Done (Won't Do); a `T-` row `done`
+  → Done; a row without an issue → `done` is Done; an Epic is Done when its row or all its items
+  (the rows below it in its table) are. A Ref the bot set Done stays Done (ADR-0081).
+- **Projection: what it writes.** The register: user properties of the platform account,
+  `ai-factory.<owner>.<repo>` (`label`, `parts`, `tickets`: per Ref the key, the last state set
+  and the resolution of a Done with its origin, the summary's fingerprint, the tag of the fixVersion, the remote
+  link written; `alarms`) and `…<n>`: tickets and alarms fill the parts in order, each at most
+  30000 bytes (an alarm's message cut at 1000 characters); written at the end of a run, also
+  after an error. Every run first searches the tickets with the label (`POST /search/jql`, property
+  `ai-factory`): one registered to another repository is an alarm and never written; one without
+  the property is an intake candidate (counted); ours and missing from the register is added (the
+  recovery after an interrupted run). A missing Ref's ticket is created with the label, the
+  summary, a description naming the Ref and the property `ai-factory` (repository, Ref,
+  corrections, `label_comment`) in the creating call; then the remote link (`globalId`
+  `ai-factory:<Ref>`), then its state. `project` examines only the Refs whose computed state,
+  summary, tag or link differs from the register (all of them after a change of `jira.label`);
+  `full` examines every one. Examining: restore the label (one comment per ticket) or replace the
+  old configured label (the register keeps the old label until a run in which no label edit was
+  refused, so an interrupted relabel resumes), update the summary (never the description), move
+  the state, add the fixVersion (an existing version named like the tag or without its `v`; none
+  → no change).
+- **Projection: moves and corrections.** The bot walks `GET …/transitions?expand=
+  transitions.fields`: a transition to the target, otherwise to the unvisited status nearest to
+  it among the 10 states, at most 12 steps; none → alarm "no path". The resolution is set when
+  the transition to Done offers the field, otherwise a resolution other than Done goes into a
+  comment naming its origin (GitHub's `state_reason` or the roadmap row). Leaving Done with a resolution left → alarm. A status that differs from both the
+  computed one and the register's is a person's move: a correction, with a comment on the first
+  of a 7-day window and its time in the property; after two corrections within 7 days the ticket
+  is left and the fuse alarm names when corrections resume. A registered ticket Jira does not
+  return is an alarm and is never re-created.
+- **Projection: report and alarms.** Text, JSON (`schema: 1`, `status: ok | alarms`, `facts`,
+  `actions`, `warnings`, `alarms`, `planned`) and the job summary; in a workflow
+  (`GITHUB_ACTIONS=true`) one `::error` annotation per alarm on stderr. `project` carries the
+  register's open alarms of Refs it did not examine (a fuse until its date), so the latest run
+  lists every open alarm. A dry-run reads everything and lists every write it would make.
 - **Workflow.** `push` to `develop` or `main` → `project`; `schedule` `17 6-16 * * 1-5` (UTC) →
   `full`; `workflow_dispatch` with `mode` (default `bootstrap`) and `dry-run`. `permissions:
   contents: read`; one `concurrency` group `tracker-sync`, never cancelled midway. Job `Profile`
   (no secret) runs `--print-tracker`; job `Jira` runs only for `jira`, with the Environment
   `jira` (secret `JIRA_TOKEN`, variable `JIRA_USER`, deployment branches `develop` and `main`),
-  so a product without the overlay never creates the Environment.
+  so a product without the overlay never creates the Environment. Job `Jira` alone also reads
+  issues and pull requests (`permissions`), checks out the full history (`fetch-depth: 0`), passes
+  `GITHUB_TOKEN`, runs the bot with `--report tracker-sync-report.json` and uploads it as the
+  artifact `tracker-sync-report` even when the run fails.
 - **Contract.** `scripts/tests/fixtures/jira/swagger-v3.extract.json` is the pinned extract of
   the Jira Cloud REST OpenAPI (swagger v3): the operations of `OPERATIONS` and the schemas they
   reference, with `x-pin` (source URL, sha256 of the full upstream file, date). Refresh:
@@ -813,7 +869,11 @@ copy of the workflow. Setup: `docs/runbooks/jira-overlay.md`.
   Jira `scripts/tests/fake_jira.py` (the trial project's shape) checks every request (method,
   path, query parameters, body) and every answer against the extract with
   `scripts/tests/openapi_check.py`, so every bot test is also a contract test; deprecated
-  operations are refused (`GET /resolution` is). Tests: `test_tracker_sync.py`,
+  operations are refused (`GET /resolution` is). The fake also keeps tickets, a workflow
+  (configurable transitions, the resolution field, clearing on leaving Done), versions, issue and
+  user properties, and can break from the n-th write on (an interrupted run); a fake GitHub
+  (`fake_github.py`) and temporary git repositories (`repo_builder.py`) drive the projection.
+  Tests: `test_tracker_sync.py`, `test_tracker_sync_projection.py`,
   `test_tracker_sync_contract.py`, `test_jira_openapi_pin.py` (the refresh),
   `test_tracker_sync_workflow.py` (also: no file of CI, the
   merge train or another managed workflow calls Jira, ADR-0078), and the init smoke.

@@ -13,6 +13,11 @@ name: tracker-sync
 # product without the overlay never gets one. The Environment `jira` holds the secret JIRA_TOKEN
 # (the platform account's token, scoped to Jira) and the optional variable JIRA_USER, and lets only
 # develop and main deploy to it; a dispatch from another branch is refused there.
+#
+# The projection (`project`, `full`; core spec 429) reads the issues and pull requests with the
+# workflow's token (read access only), the history of main and develop and the release tags from a
+# full checkout, and the roadmap of develop. Each run leaves its JSON report as the artifact
+# `tracker-sync-report`; a run with an alarm fails (core ADR-0081), and the router reads the report.
 on:
   push:
     branches: [develop, main]
@@ -67,14 +72,20 @@ jobs:
     runs-on: ubuntu-latest
     environment: jira
     timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0   # main, develop and the tags: the Done rule and fixVersions (core ADR-0081)
       - name: tracker-sync (core ADR-0078)
         env:
           JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
           JIRA_USER: ${{ vars.JIRA_USER }}
+          GITHUB_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           INPUT_MODE: ${{ inputs.mode }}
           INPUT_DRY_RUN: ${{ inputs.dry-run }}
@@ -86,6 +97,13 @@ jobs:
             workflow_dispatch) mode="$INPUT_MODE" ;;
             *) echo "::error title=tracker-sync::unexpected event $EVENT"; exit 1 ;;
           esac
-          args=(--mode "$mode")
+          args=(--mode "$mode" --report tracker-sync-report.json)
           if [ "$INPUT_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           python3 scripts/tracker_sync.py "${args[@]}"
+      - name: Keep the report (alarms included) for the router
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tracker-sync-report
+          path: tracker-sync-report.json
+          if-no-files-found: ignore
