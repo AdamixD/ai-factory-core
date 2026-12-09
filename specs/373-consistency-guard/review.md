@@ -50,8 +50,8 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P2 | standards | scripts/release.py:553 | – | The rewritten warning branches of `close_issues` have no test: nothing asserts the `Unavailable` warning, the missing-commit warning, or that only one of them is logged. | open |
-| R3-2 | P3 | standards | scripts/tests/test_release.py:516 | – | The docstring says "Core FR-47, ADR-0076" in core itself; the other replaced citations say plain "FR-47, ADR-0076". | open |
-| R3-3 | P3 | spec | specs/373-consistency-guard/tasks.md:69 | – | T027 is tagged `[US1]` but sits in Phase 9 between T025 and T026, not in Phase 3. | open |
+| R3-1 | P2 | standards | scripts/release.py:553 | – | The rewritten warning branches of `close_issues` have no test: nothing asserts the `Unavailable` warning, the missing-commit warning, or that only one of them is logged. | deferred: #397 |
+| R3-2 | P3 | standards | scripts/tests/test_release.py:516 | – | The docstring says "Core FR-47, ADR-0076" in core itself; the other replaced citations say plain "FR-47, ADR-0076". | deferred: #397 |
+| R3-3 | P3 | spec | specs/373-consistency-guard/tasks.md:69 | – | T027 is tagged `[US1]` but sits in Phase 9 between T025 and T026, not in Phase 3. | deferred: #397 |
 
 Verdict: pass with remarks
