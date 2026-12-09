@@ -78,7 +78,7 @@
       "id": "en-percent-vector",
       "lang": "en",
       "fixture": "discount",
-      "prompt": "Items now have an optional discount: see contracts/openapi.yaml, docs/data-model.md and the business rule BR-02 with its vector file tests/vectors/discount.json. Make the backend follow them.",
+      "prompt": "Items now have an optional discount: see contracts/openapi.yaml, docs/data-model.md and the business rule BR-04 with its vector file tests/vectors/discount.json. Make the backend follow them.",
       "expected_output": "A second migration adding item.discount_pct (numeric(38,18), nullable, ck_item_discount_pct); the model, the schemas (discount_pct: Percent3 | None, alias discountPct) and the service carry it; app/invariants.py gets a discount entry with pydantic_check over Percent3 and the codes discount-format and discount-type; pytest, db_checks and the gates pass.",
       "expectations": [
         "the schemas declare discount_pct with Percent3 from app.core.decimals (optional and nullable), not float, Decimal or a new copy of the pattern",

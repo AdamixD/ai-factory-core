@@ -8,7 +8,7 @@ import type { z } from "zod";
 // lives here. A backend mirrors this registry in its own language.
 //
 //   export const invariants: Record<string, Check> = {
-//     share: zodCheck(ShareSchema, { invalid_format: "share-too-many-decimals" }),
+//     quantity: zodCheck(QuantitySchema, { too_small: "quantity-not-positive", invalid_type: "quantity-not-whole" }),
 //   };
 
 export type CheckResult = { valid: true } | { valid: false; errorCode: string };

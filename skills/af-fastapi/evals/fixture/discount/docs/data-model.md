@@ -49,4 +49,4 @@ Kind: master · Subject areas: Items · Exposed: yes
 | note_desc | Description | yes | – | – | length 1..500 | – | Free text about the item; null while the item is a draft. | spec 195 |
 | share_pct | Percent | no | – | – | range 0..100 | – | Share of the item in percent; the API accepts at most three decimals. | spec 196; BR-01 |
 | attribute_json | Structure | yes | – | – | – | – | Further attributes of the item as a JSON object; null when the item has none. | core US-32 |
-| discount_pct | Percent | yes | – | – | range 0..100 | – | Discount on the item in percent; null when the item has none; the API accepts at most three decimals. | eval; BR-02 |
+| discount_pct | Percent | yes | – | – | range 0..100 | – | Discount on the item in percent; null when the item has none; the API accepts at most three decimals. | eval; BR-04 |

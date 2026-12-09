@@ -1,9 +1,8 @@
 # Invariant vectors
 
-An **invariant** is a business rule that always holds, whoever checks it: "a share is greater
-than 0, at most 100 and has at most three decimals". A **vector file** holds that rule's cases
-as data, so every implementation of the rule (the prototype now, the backend later) runs the
-same cases and must give the same answers (ai-factory-core ADR-0016, FR-29). The pattern is
+An **invariant** is a business rule that always holds, whoever checks it: "a quantity is a
+whole number greater than 0". A **vector file** holds that rule's cases
+as data, so every implementation of the rule (a prototype, the backend) runs the same cases and must give the same answers (ai-factory-core ADR-0016, FR-29). The pattern is
 the [JSON-Schema-Test-Suite](https://github.com/json-schema-org/JSON-Schema-Test-Suite).
 
 ## Format
@@ -13,17 +12,20 @@ One file per invariant, `tests/vectors/<invariant>.json`, validated against
 
 ```json
 {
-  "invariant": "share",
-  "description": "A share is greater than 0, at most 100 and has at most three decimals.",
-  "rules": ["BR-03"],
+  "invariant": "quantity",
+  "description": "A quantity is a whole number greater than 0.",
+  "rules": ["BR-01"],
   "cases": [
-    { "name": "three decimals", "input": "12.345", "valid": true },
-    { "name": "exactly 100", "input": "100", "valid": true },
-    { "name": "four decimals", "input": "12.3456", "valid": false, "errorCode": "share-too-many-decimals" },
-    { "name": "zero", "input": "0", "valid": false, "errorCode": "share-not-positive" }
+    { "name": "one", "input": 1, "valid": true },
+    { "name": "large", "input": 1000000, "valid": true },
+    { "name": "zero", "input": 0, "valid": false, "errorCode": "quantity-not-positive" },
+    { "name": "a fraction", "input": 1.5, "valid": false, "errorCode": "quantity-not-whole" }
   ]
 }
 ```
+
+The example only shows the format: name the invariant, the rule and the codes after your own
+domain model.
 
 - `invariant`: kebab-case, equal to the file name.
 - `rules`: the `BR-NN` of `docs/domain-model.md` or the `FR-NN` the invariant implements.
@@ -40,9 +42,13 @@ One file per invariant, `tests/vectors/<invariant>.json`, validated against
 
 | Stage | What happens |
 |---|---|
-| P1 prototype | each business rule implemented in the domain gets its vector file and a registry entry; the rule's cases live only in the vector, never in a unit test |
-| P3 data model and contract | every business rule that maps an input to valid or invalid has a vector; the schema or property of `contracts/openapi.yaml` that enforces it names it in `x-invariants: [<invariant>]`, and a Problem Details `errors[]` entry carries the vector's `errorCode` as `code` |
-| P4 backend | the backend's runner passes the same files |
+| P1 prototype (when the product has one) | each business rule implemented in the prototype's domain gets its vector file and a registry entry; the rule's cases live only in the vector, never in a unit test |
+| P3 data model and contract | every business rule that maps an input to valid or invalid has a vector, written now when no prototype wrote it; `contracts/openapi.yaml` names it in `x-invariants: [<invariant>]` where it is refused: a rule of the request alone on the schema or property that enforces it, refused with 422 and the vector's `errorCode` as the `code` of a Problem Details `errors[]` entry; a rule over stored state on the operation that refuses it, with 409 and the vector's `errorCode` as the problem's `code` |
+| P4 backend | the backend's runner passes the same files; the API's contract test accepts a refusal only with the vector's `errorCode` |
+
+A runner leaves out a vector without a registry entry while the contract names its invariant
+only on planned operations (`x-planned`): the entry comes with the pull request that builds the
+first of them, and the run names the file until then.
 
 Each stack's runner validates the files and runs every case in the stack's unit tests.
 
