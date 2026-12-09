@@ -11,7 +11,7 @@
 
 ## Phase 2: User Story 1 - Core's profile names its Jira project (P1)
 
-- [x] T002 [US1] Write a failing test `scripts/tests/test_core_jira_profile.py`: the generator's loader and `tracker_sync.py --print-tracker --root <core>` both give `jira` with site `https://af-site.atlassian.net`, project `AF`, label `af-core`; the generator's loader in `generator/tests/test_core_jira_profile.py`
+- [x] T002 [US1] Write a failing test `scripts/tests/test_core_jira_profile.py`: the bot's reader (`profile_errors`, `tracker_sync.py --print-tracker --root <core>`) gives `jira` with site `https://af-site.atlassian.net`, project `AF`, label `af-core`; the generator's loader in `generator/tests/test_core_jira_profile.py`
 - [x] T003 [US1] Add `external-tracker: jira` and the `jira:` block to `.factory/factory.yaml`; the test passes; `uv run generator/factory_sync.py --check` passes
 
 ## Phase 3: User Story 2 - Nothing calls Jira in core's CI or merge train (P1)
