@@ -13,17 +13,23 @@ Modes:
              the issue types' hierarchy levels, the account's permissions, the resolutions, the
              link type "relates to" and the token's scope (ADR-0078, ADR-0079, ADR-0081);
              stops with the list of gaps
-  project    projection after a push to develop or main (roadmap US-36; nothing to do yet)
-  full       projection of every registered ticket (roadmap US-36; nothing to do yet)
+  project    projection after a push to develop or main (spec 429): one registered ticket per E,
+             US- and T- roadmap row and per Bug issue, created when missing; writes only to the
+             tickets whose computed state, summary or fixVersion differs from the register
+  full       the same for every registered ticket, read from Jira: corrections of manual moves
+             with the fuse, label ownership (ADR-0079, ADR-0081)
 
---dry-run sends no write to Jira and lists the writes it would make; `bootstrap` then skips its
-write probe ("not checked").
+The projection reads GitHub (GITHUB_TOKEN or GH_TOKEN, read access to issues and pull requests;
+GITHUB_REPOSITORY or the origin remote) and git under --root (main, develop, tags) before any Jira
+call. --dry-run sends no write to Jira and lists the writes it would make; `bootstrap` then skips
+its write probe ("not checked").
 
 Usage:
-  tracker_sync.py --mode {bootstrap,project,full} [--dry-run] [--root DIR] [--json]
+  tracker_sync.py --mode {bootstrap,project,full} [--dry-run] [--root DIR] [--json] [--report FILE]
   tracker_sync.py --print-tracker [--root DIR]     # none | jira (the workflow's profile job)
 
-Exit code: 0 ok, 1 gaps (bootstrap), 2 configuration, usage or connection error.
+Exit code: 0 ok, 1 gaps (bootstrap) or an open alarm (project, full), 2 configuration, usage or
+connection error.
 Standard library only; managed into every product (stacks/common/stack.yaml).
 """
 

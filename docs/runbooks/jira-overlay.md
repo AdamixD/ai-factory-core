@@ -104,5 +104,56 @@ it). `--json` prints the report for a script.
 
 The workflow runs mode `project` after every push to `develop` and `main`, `full` hourly from
 Monday to Friday 06:17–16:17 UTC, and any mode when dispatched (`-f mode=full`, `-f dry-run=true`
-to see the writes first). The projection itself arrives with roadmap US-36; until then `project`
-and `full` end without a call to Jira.
+to see the writes first). What the projection computes and writes is in `docs/tech.md`, "Bot
+`tracker-sync`" (spec 429).
+
+### The first projection
+
+The first run creates a ticket for every roadmap row (the Done section too) and every Bug issue,
+and moves each to its state: in a repository with a long history a few minutes and many
+notifications to watchers of the project. Look at it first, then run it:
+
+```bash
+gh workflow run tracker-sync.yml --repo "$repo" --ref develop -f mode=full -f dry-run=true
+gh run download --repo "$repo" -n tracker-sync-report "$(gh run list --repo "$repo" --workflow tracker-sync.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+jq '.actions, .planned | length' tracker-sync-report.json
+gh workflow run tracker-sync.yml --repo "$repo" --ref develop -f mode=full -f dry-run=false
+```
+
+A local dry-run reads the same (a clone with `main`, `develop` and the tags; `GH_TOKEN` with read
+access to the repository's issues and pull requests):
+
+```bash
+JIRA_TOKEN=… GH_TOKEN="$(gh auth token)" python3 scripts/tracker_sync.py --mode full --dry-run --root .
+```
+
+A run interrupted at any point (a timeout, a Jira outage) is finished by the next one; it never
+creates a second ticket for a roadmap row or an issue.
+
+### Release versions
+
+The bot adds a ticket's fixVersion only from a Jira version that already exists, named like the
+release tag (`v0.4.0`) or without its `v` (`0.4.0`); it never creates one. The project
+administrator (or a member with the permission) creates the version for a release; the next
+`full` run adds it to the tickets that the release made Done.
+
+### Alarms
+
+A run with an alarm fails (red in Actions, with GitHub's failure notification), prints one error
+annotation per alarm and lists them in the job summary and in the artifact `tracker-sync-report`,
+which the router reads. Every run lists every open alarm.
+
+| Alarm | What to do |
+|---|---|
+| fuse: a ticket moved by hand again after two corrections within 7 days | find who or which Jira rule moves it; the bot corrects it again after the date in the alarm |
+| no path of transitions from X to Y | move the ticket by hand, or let the project administrator add the transition |
+| left Done but keeps the resolution | clear the resolution in Jira; the workflow does not clear it when leaving Done |
+| a ticket carries the label but is registered to another repository | the label is not unique: give one of the repositories another `jira.label` (ADR-0079) |
+| a registered ticket that Jira does not return | it was deleted or moved; the bot does not re-create it – restore it in Jira, or remove its registration (the chat flows of US-37 and US-40) |
+| Jira refused to create or edit a ticket | read the message; usually a gap `bootstrap` reports (a type, a field, a permission) |
+
+### Changing the label
+
+Changing `jira.label` in the profile makes the next run replace the old label with the new one
+on every ticket of the register; no comment is written. A person who removes or changes the label
+on a ticket gets it back with one comment (ADR-0079).
