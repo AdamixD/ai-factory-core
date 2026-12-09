@@ -37,12 +37,24 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | dashboard/src/lib/text/en.ts:64 | FR-008 | The banner of kind `http` no longer names the cause: "GitHub did not answer the live read" also shows when GitHub did answer (a 403 that is not the limit, another 4xx or 5xx, a body that is not JSON), and provider.tsx maps a fault of the page itself to `http` too (pl.ts likewise). | open |
-| R2-2 | P3 | standards | dashboard/src/api/provider.tsx:135 | – | The comment calls a failure that is not a `LiveError` "a fault of this page", but the code maps it to `http`, whose banner blames GitHub. | open |
-| R2-3 | P3 | standards | docs/tech.md:881 | – | The clause on the labels' time format splits the Content-Security-Policy explanation; line 872 breaks the file's wrapping. | open |
-| R2-4 | P3 | spec | dashboard/parity.rules.test.ts | – | The parity test serves FR-003, but neither plan.md nor tasks.md names it. | open |
-| R2-5 | P3 | ui | dashboard/src/lib/view.tsx:163 | – | `useClock` says it writes a moment "as the header writes it", but the header shows seconds locally and always the date on a snapshot. | open |
-| R2-6 | P3 | ui | dashboard/src/lib/view.tsx:197 | – | `aria-live` on the label announces a Refresh only when its text changes; a Refresh in the same minute is silent. | open |
-| R2-7 | P3 | ui | dashboard/src/lib/text/en.ts:61 | – | In `notFound`, "the next snapshot reads it again" leaves "it" unclear (the Polish "je" means the repository). | open |
+| R2-1 | P2 | spec | dashboard/src/lib/text/en.ts:64 | FR-008 | The banner of kind `http` no longer names the cause: "GitHub did not answer the live read" also shows when GitHub did answer (a 403 that is not the limit, another 4xx or 5xx, a body that is not JSON), and provider.tsx maps a fault of the page itself to `http` too (pl.ts likewise). | fixed in `9aa790d` |
+| R2-2 | P3 | standards | dashboard/src/api/provider.tsx:135 | – | The comment calls a failure that is not a `LiveError` "a fault of this page", but the code maps it to `http`, whose banner blames GitHub. | fixed in `9aa790d` |
+| R2-3 | P3 | standards | docs/tech.md:881 | – | The clause on the labels' time format splits the Content-Security-Policy explanation; line 872 breaks the file's wrapping. | fixed in `9aa790d` |
+| R2-4 | P3 | spec | dashboard/parity.rules.test.ts | – | The parity test serves FR-003, but neither plan.md nor tasks.md names it. | fixed in `9aa790d` |
+| R2-5 | P3 | ui | dashboard/src/lib/view.tsx:163 | – | `useClock` says it writes a moment "as the header writes it", but the header shows seconds locally and always the date on a snapshot. | fixed in `9aa790d` |
+| R2-6 | P3 | ui | dashboard/src/lib/view.tsx:197 | – | `aria-live` on the label announces a Refresh only when its text changes; a Refresh in the same minute is silent. | fixed in `9aa790d` |
+| R2-7 | P3 | ui | dashboard/src/lib/text/en.ts:61 | – | In `notFound`, "the next snapshot reads it again" leaves "it" unclear (the Polish "je" means the repository). | fixed in `9aa790d` |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-09 – `9aa790d`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | dashboard/src/lib/view.tsx:208 | – | The live region's text is a three-level nested ternary on one line and reads `provenance.live?.failure` although the narrowed `live` is in scope; a helper or a constant would read more clearly. | open |
 
 Verdict: pass with remarks
