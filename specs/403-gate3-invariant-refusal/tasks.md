@@ -8,5 +8,6 @@
 - [x] T004 `stacks/fastapi/golden/golden.py`: the mutations "an invariant refused with a code its vector does not name" and "a 422 for an invariant the canon does not name" fail gate 3 (spec FR-003)
 - [x] T005 `.github/workflows/ci.yml`: the `[ui, api]` row's zod entry for `large-share-note` (spec FR-003)
 - [x] T006 `stacks/fastapi/sections/tech.md`, `skills/af-fastapi/SKILL.md` (spec FR-004)
-- [ ] T007 The checks of `AGENTS.md`: both template smokes, the golden runs, the golden vectors in vitest, the unit tests (spec SC-002, SC-003)
+- [x] T007 The checks of `AGENTS.md`: both template smokes, the golden runs, the golden vectors in vitest, the unit tests (spec SC-002, SC-003)
 - [ ] T008 The review round (`af-code-review`)
+- [x] T009 Review round 1: the registry wraps `ItemCreate` and the rule lives in `schemas.py`; a mutation shows every other check still runs on an accepted refusal; the golden vectors in `docs/tech.md`; the eval fixtures in the plan and in step (the `gate-failure` fixture's validator); `UNPROCESSABLE` in `test_canon.py`

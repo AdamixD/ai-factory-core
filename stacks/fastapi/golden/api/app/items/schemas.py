@@ -11,16 +11,21 @@ validated from the row's attributes.
 from __future__ import annotations
 
 import uuid
+from decimal import Decimal
 from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic_core import PydanticCustomError
 
 from app.core.decimals import Percent3
 from app.core.jsontypes import Uuid
-from app.items.rules import require_note_for_large_share
 
 if TYPE_CHECKING:
     from app.items import models
+
+LARGE_SHARE = Decimal(50)
+# BR-03's code: a Pydantic error of this type is a 422 problem with it in `errors[].code`.
+LARGE_SHARE_WITHOUT_NOTE = "large-share-without-note"
 
 
 class ItemCreate(BaseModel):
@@ -33,8 +38,14 @@ class ItemCreate(BaseModel):
 
     @model_validator(mode="after")
     def note_for_large_share(self) -> Self:
-        """BR-03 (the canon's `x-invariants: [large-share-note]`): a 422 before the handler runs."""
-        require_note_for_large_share(self.share_pct, self.note_desc)
+        """BR-03 (the canon's `x-invariants: [large-share-note]`): an item whose share is above 50
+        has a note; a rule across fields, refused with 422 before the handler runs."""
+        if self.share_pct > LARGE_SHARE and self.note_desc is None:
+            raise PydanticCustomError(
+                LARGE_SHARE_WITHOUT_NOTE,
+                "An item whose share is above 50 has a note.",
+                {"code": LARGE_SHARE_WITHOUT_NOTE},
+            )
         return self
 
 

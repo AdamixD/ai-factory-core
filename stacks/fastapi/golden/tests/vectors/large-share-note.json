@@ -3,9 +3,9 @@
   "description": "An item whose share is above 50 has a note (a rule across two fields of ItemCreate).",
   "rules": ["BR-03"],
   "cases": [
-    { "name": "a share of 50 without a note", "input": { "sharePct": "50", "noteDesc": null }, "valid": true },
-    { "name": "a large share with a note", "input": { "sharePct": "50.001", "noteDesc": "agreed" }, "valid": true },
-    { "name": "a large share without a note", "input": { "sharePct": "50.001", "noteDesc": null }, "valid": false, "errorCode": "large-share-without-note" },
-    { "name": "a large share with no note field", "input": { "sharePct": "100" }, "valid": false, "errorCode": "large-share-without-note" }
+    { "name": "a share of 50 without a note", "input": { "categoryId": "0b9c1c2e-6d4f-4a53-9a1e-2f7d8c3b5a61", "itemName": "bolt", "sharePct": "50", "noteDesc": null }, "valid": true },
+    { "name": "a large share with a note", "input": { "categoryId": "0b9c1c2e-6d4f-4a53-9a1e-2f7d8c3b5a61", "itemName": "bolt", "sharePct": "50.001", "noteDesc": "agreed" }, "valid": true },
+    { "name": "a large share without a note", "input": { "categoryId": "0b9c1c2e-6d4f-4a53-9a1e-2f7d8c3b5a61", "itemName": "bolt", "sharePct": "50.001", "noteDesc": null }, "valid": false, "errorCode": "large-share-without-note" },
+    { "name": "a large share with no note field", "input": { "categoryId": "0b9c1c2e-6d4f-4a53-9a1e-2f7d8c3b5a61", "itemName": "bolt", "sharePct": "100" }, "valid": false, "errorCode": "large-share-without-note" }
   ]
 }

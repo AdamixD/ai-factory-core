@@ -20,7 +20,7 @@ from fastapi import FastAPI
 from hypothesis import HealthCheck, settings
 from schemathesis.checks import positive_data_acceptance
 
-from tests.contract.conftest import TOKEN, invariant_refusal
+from tests.contract.conftest import TOKEN, UNPROCESSABLE, invariant_refusal
 
 CANON = Path(__file__).resolve().parents[3] / "contracts" / "openapi.yaml"
 HEADERS = {"Authorization": f"Bearer {TOKEN}"}
@@ -41,7 +41,7 @@ schema = schemathesis.pytest.from_fixture("canon").exclude(
 
 
 def refuses_an_invariant(case: schemathesis.Case[Any], response: Any) -> bool:
-    if response.status_code != 422:
+    if response.status_code != UNPROCESSABLE:  # only then is the body read
         return False
     try:
         body = response.json()

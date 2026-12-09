@@ -43,13 +43,21 @@ rule that proves it end to end.
   `tests/vectors/large-share-note.json`; `x-invariants: [large-share-note]` on `ItemCreate` in
   the canon; `ItemCreate` refuses a share above 50 without a note with a `PydanticCustomError`
   of type `large-share-without-note` (a model validator, so the 422 comes before the category
-  lookup's 404); the registry entry wraps a `LargeShareNote` model the schema shares the rule
-  with; a mutation that renames the code must fail `gates behaviour` with ST202; the check for
-  the golden run's gate 3 is the existing `contract gates` step.
+  lookup's 404); the registry entry wraps `ItemCreate` itself, so the vector's inputs are
+  `ItemCreate` bodies; the check for the golden run's gate 3 is the existing `contract gates`
+  step. Three mutations must fail `gates behaviour`: the code renamed (ST202), the canon's
+  `x-invariants` removed (ST202), and BR-03's problem breaking the `Problem` schema (an error
+  without its `detail`: every other check still runs on an accepted refusal).
+- `af-fastapi` eval fixtures (`skills/af-fastapi/evals/fixture/`): each fixture laid over the
+  golden slice stays in step with it, so its gates pass: the five fixture canons (`catalog`,
+  `categories`, `delete-item`, `discount`, `unit-column`) get `x-invariants: [large-share-note]`
+  on `ItemCreate`, `discount/docs/domain-model.md` gets BR-03, and the `gate-failure` fixture's
+  `schemas.py` gets BR-03's model validator.
 - `.github/workflows/ci.yml`: the `[ui, api]` row's web registry for the golden vectors gets a
   zod entry for `large-share-note` (a `refine` with `params: { code }`).
 - Docs: the Contract row of `stacks/fastapi/sections/tech.md`; the "When a gate fails" table of
-  `skills/af-fastapi/SKILL.md`.
+  `skills/af-fastapi/SKILL.md`; the golden vectors of the "Invariant vectors" section of
+  `docs/tech.md`.
 - Not changed: `scripts/gates.py`, the Schemathesis configuration, `app/core/problems.py`.
 
 ## Breaking change (ADR-0074)
