@@ -10,3 +10,4 @@
 - [ ] T006 The review round (`af-code-review`)
 - [x] T007 Review round 1: the golden `deleteItem` keeps its `422`, the skip names the files and the golden run checks it, the docs name the unreached invariant and existing products, the registry's docstring (R1-1 to R1-5)
 - [x] T008 Review round 2: `af-fastapi` names the path of an older product, one path in every text, the registry's docstring rewrapped (R2-1 to R2-3)
+- [x] T009 CI `Template smoke (fastapi) (react fastapi)`: the vitest step's web registry gets the `note` entry, which the golden `note.json` needs there (the API side waits for the planned operation)

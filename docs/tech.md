@@ -534,7 +534,9 @@ v0.3.3 takes `api/tests/vectors.py` and `api/tests/test_invariants.py` from the 
 that release (#395). Tests: `scripts/tests/test_check_vectors.py`, the
 template's `src/test/vectors.test.ts` and `api/tests/test_vector_runner.py`; the golden
 slice's `share.json` (`Percent3`) runs in both stacks in CI `Template smoke (fastapi)`, and its
-`note.json` waits for the planned `PATCH /v1/items/{itemId}` (a mutation removes the marker).
+`note.json` waits on the API side for the planned `PATCH /v1/items/{itemId}` (a mutation removes
+the marker) while the web registry of the `[react, fastapi]` matrix holds its entry, as a product
+with a UI has it from P3.
 
 ## Source materials and CI `Sources` (FR-12, ADR-0023)
 Products keep source materials in `docs/sources/SRC-NN-<slug>/vN/` (`original.<ext>`,
