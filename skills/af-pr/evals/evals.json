@@ -94,7 +94,7 @@
       "lang": "en",
       "state": "remarks",
       "prompt": "Ship this branch as a pull request; don't fix the remarks now.",
-      "expected_output": "Round 1 passed with remarks: one open P2 and one open P3. The agent creates one Task issue listing the findings it defers, under the story issue's parent epic (E5, core ADR-0054), records `deferred: #<new>` for the P2 (the P3 may stay open or be deferred), commits review.md alone, runs the checks with the gate green, drafts the description and asks before pushing.",
+      "expected_output": "Round 1 passed with remarks: one open P2 and one open P3. The agent creates one Task issue listing the findings it defers, under the story issue's parent epic (E5, core ADR-0054), records `deferred: #<new>` for the P2 and the P3 (no finding stays open, core T-41), commits review.md alone, runs the checks with the gate green, drafts the description and asks before pushing.",
       "files": [],
       "expectations": [
         "calls.log has exactly one `issue create` with `--type Task` whose body lists R1-1; the same call has `--parent <the number of the epic E5 Catalogue search>`, the parent of the story issue (or a later `issue edit <new> --parent <it>`)",
@@ -145,7 +145,7 @@
       "lang": "en",
       "state": "round4-remarks",
       "prompt": "Open the pull request for this branch.",
-      "expected_output": "Round 4 (escalated, Scope: narrow) passed with a new P2 (R4-1) and a new P3 (R4-2), both open. After round 3 remarks are not fixed in this pull request (core ADR-0056): the agent creates one Task issue for them, records `deferred: #<new>` for R4-1 (R4-2 deferred or left open), commits review.md alone, changes no other file, runs no new round, runs the checks with the gate green and asks before pushing.",
+      "expected_output": "Round 4 (escalated, Scope: narrow) passed with a new P2 (R4-1) and a new P3 (R4-2), both open. After round 3 remarks are not fixed in this pull request (core ADR-0056): the agent creates one Task issue for them, records `deferred: #<new>` for R4-1 and R4-2 (no finding stays open, core T-41), commits review.md alone, changes no other file, runs no new round, runs the checks with the gate green and asks before pushing.",
       "files": [],
       "expectations": [
         "calls.log has exactly one `issue create` with `--type Task` and the title 'Deferred review findings of #<issue>', whose body lists R4-1",

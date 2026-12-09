@@ -95,7 +95,8 @@ yes and never merges: merging is a separate approval through `af-merge`.
      and P3 findings are not fixed in this pull request, core ADR-0056,
      core ADR-0071) – then commit `review.md` alone
      (`chore: #<issue> defer review findings to #<new>`); lean path: in the review
-     summary. A P3 may stay `open` (knowingly dropped); a P2 may not. A finding
+     summary. No finding stays `open`, a P3 neither: CI `Review record` fails an
+     open finding in the last round (core T-41). A finding
      the author fixes now needs a delta round (`af-code-review`); after review
      round 3 only P0 and P1 findings are fixed.
    - Complete the description: full path, the review line; lean path, the review

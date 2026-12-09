@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from dataclasses import dataclass
@@ -49,6 +50,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_doc_ids as doc_ids  # noqa: E402  (the register's row parser, #338; managed beside this file)
+import process_rules  # noqa: E402  (the work branch name, core ADR-0065; managed beside this file)
 
 ROADMAP = Path("docs/roadmap.md")
 REGISTER = Path("docs/requirements/requirements.md")
@@ -71,6 +73,11 @@ ISSUE = re.compile(r"#[1-9]\d*")
 ADR_REF = re.compile(r"(core\s+)?\bADR-(\d{4})\b")
 REPO_PATH = re.compile(r"(?<![\w/.:-])((?:docs|specs)/[^\s`)]*)")
 DECIDE_AT = re.compile(r"decide-at:\s*([A-Za-z0-9]+)")
+# GitHub's keywords that close an issue from a pull request description (core T-41, #373)
+CLOSING = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#([1-9]\d*)\b", re.IGNORECASE)
+BODY_VARIABLE = "PR_BODY"
+ENDED = ("done", "dropped")
+SETTLED = ("implemented", "verified")
 NONE = ("–", "-", "")
 
 
@@ -343,7 +350,43 @@ def check_ready_context(items: list[Item], root: Path, core: bool) -> list[str]:
             if item.state == "ready" and item.issue is None and not has_context(item, root, core)]
 
 
-def check(root: Path) -> list[str] | None:
+def closing_issues(body: str) -> set[int]:
+    """The issue numbers a pull request description closes with GitHub's keywords (`Closes #12`)."""
+    return {int(number) for number in CLOSING.findall(body or "")}
+
+
+def check_pull_request(items: list[Item], head_branch: str | None, body: str | None) -> list[str]:
+    """Rule 12: a pull request that closes its branch's issue carries that issue's row as `done`."""
+    parsed = process_rules.parse_branch(head_branch)
+    if parsed is None or body is None:
+        return []
+    issue = parsed[1]
+    if issue not in closing_issues(body):
+        return []
+    return [f"{ROADMAP}:{item.line}: {item.id} is {item.state}, but the pull request closes #{issue}: set it done "
+            f"in this pull request (Refs #{issue} marks partial work; core T-41)"
+            for item in items if item.issue == issue and item.state != "done"]
+
+
+def check_statuses(items: list[Item], rows: dict[str, str]) -> list[str]:
+    """Rule 13: a requirement whose items have all ended, one of them done, is implemented or verified."""
+    citing: dict[str, list[Item]] = {}
+    for item in items:
+        for fr in item.fr:
+            citing.setdefault(fr, []).append(item)
+    errors: list[str] = []
+    for fr, cited in citing.items():
+        status = rows.get(fr)
+        if status is None or status.startswith("deprecated") or status in SETTLED:
+            continue
+        if all(item.state in ENDED for item in cited) and any(item.state == "done" for item in cited):
+            names = ", ".join(f"{item.id} {item.state}" for item in cited)
+            errors.append(f"{ROADMAP}: {fr} is {status}, but every item that cites it has ended ({names}): "
+                          f"set it implemented with af-requirements (core T-41)")
+    return errors
+
+
+def check(root: Path, head_branch: str | None = None, body: str | None = None) -> list[str] | None:
     """Errors, or None when the repository has no roadmap yet."""
     path = root / ROADMAP
     if not path.is_file():
@@ -357,14 +400,18 @@ def check(root: Path) -> list[str] | None:
     errors += check_epic(items)
     errors += check_requirements(items, register(root))
     errors += check_ready_context(items, root, is_core(root))
+    errors += check_pull_request(items, head_branch, body)
+    errors += check_statuses(items, register(root))
     return errors
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("root", nargs="?", type=Path, default=Path("."), help="repository root (default: .)")
+    parser.add_argument("--head-branch", help=f"the pull request's head branch (rule 12; the description in ${BODY_VARIABLE})")
     args = parser.parse_args(argv)
-    errors = check(args.root)
+    body = os.environ.get(BODY_VARIABLE) if args.head_branch else None
+    errors = check(args.root, args.head_branch, body)
     if errors is None:
         print("[ok] Roadmap: no roadmap")
         return 0
