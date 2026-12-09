@@ -160,7 +160,8 @@ def signals(data: dict, view: View, roadmap_text: str | None = None) -> list[Sig
 # --- gh ----------------------------------------------------------------------------
 
 
-def gh_json(args: list[str], timeout: float = GH_TIMEOUT):
+def gh_run(args: list[str], timeout: float = GH_TIMEOUT) -> str:
+    """Standard output of `gh <args>`; RuntimeError names a missing gh, a timeout or a failure."""
     try:
         done = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=timeout)
     except FileNotFoundError:
@@ -170,8 +171,13 @@ def gh_json(args: list[str], timeout: float = GH_TIMEOUT):
     if done.returncode != 0:
         detail = next((line.strip() for line in done.stderr.splitlines() if line.strip()), "")
         raise RuntimeError(f"gh {' '.join(args[:3])}: {detail or f'exit {done.returncode}'}")
+    return done.stdout
+
+
+def gh_json(args: list[str], timeout: float = GH_TIMEOUT):
+    stdout = gh_run(args, timeout)
     try:
-        return json.loads(done.stdout or "null")
+        return json.loads(stdout or "null")
     except json.JSONDecodeError as error:
         raise RuntimeError(f"unexpected gh output: {error}") from None
 

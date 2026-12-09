@@ -51,6 +51,13 @@
 - [x] T021 [P] Roadmap row US-40 `done` in `docs/roadmap.md` (only that row) (FR-013)
 - [ ] T022 `uv run generator/factory_sync.py`, then the checks of `AGENTS.md` (unit tests, shell tests, sync `--check`, MUST coverage, doc IDs, sources, spec artefacts, consistency) and the React template smoke
 
+## Phase 7: Review round 1
+
+- [x] T024 The record Task of the roadmap pull request in `scripts/withdraw.py` and the `no-row` exception in `scripts/ci/check_consistency.py`; `skills/af-factory/references/withdrawal.md`, `skills/af-roadmap/SKILL.md`, the story and epic evals; tests (R1-1)
+- [x] T025 An unreadable intake issue is named in `github.reason`, tested; a `sync/` branch is not checked (R1-2, R1-5)
+- [x] T026 One gh runner, shape checks, one list limit of 2000 with a warning; no record on a handed-over intake when a derived issue is refused; tests (R1-3, R1-4, R1-7, R1-8, R1-10, R1-11)
+- [x] T027 The plan names the step `withdrawn`; the core citations of `af-factory` and `af-merge` on one line; the dashboard fixture regenerated for the new `github` keys (R1-9)
+
 ## Dependencies
 
 T001 → T002, T004, T006, T009. T003 → T008, T010, T013, T016, T018. T004 → T005 → T007 → T008.

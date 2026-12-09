@@ -61,6 +61,17 @@ Jira the bot projects the result as Done (Won't Do) (ADR-0081, US-36).
   feature-scoped. The title is `feat`: nothing a product relies on breaks (a new gate and a new
   refusal only stop withdrawn work).
 
+### Session 2026-12-09 (review round 1, the maintainer)
+
+- Q: Which issue does the roadmap pull request of a withdrawal use, when the withdrawn issue (and a
+  withdrawn epic's issue) is closed with the record and the gate and the train stop its branches?
+  → A: A new Task `Record the withdrawal of <subject>` that `withdraw.py --yes` opens on the same
+  confirmation (parent: the current epic, unless it is the one withdrawn); `af-roadmap` sets the rows
+  on its `docs/<task>-…` branch, `Closes #<task>`. The consistency check's `no-row` skips that title,
+  as it skips deferred-findings issues. (Weighed: an exception in the rule for a `docs/` branch that
+  only drops rows – the rule would read diffs and an intake pull request is `docs/` too; the current
+  epic's issue – the issue-type gate stops it and it fails for an epic withdrawal.)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Withdrawn work cannot reach a pull request or a merge (Priority: P1)
@@ -157,7 +168,8 @@ as completed.
    issue number or the row ID and changes nothing.
 5. **Given** an intake issue closed as completed and two issues starting with `From #N`, one of them
    with work merged into `develop`, **When** the intake is withdrawn, **Then** the preview withdraws
-   the open one and refuses the merged one, and the intake issue gets only the record.
+   the open one and refuses the merged one, and the intake issue gets no record (it would withdraw
+   the refused one); without a refusal it gets only the record.
 
 ---
 
@@ -234,10 +246,12 @@ states; the `af-roadmap` eval of an epic partly done.
   "(on behalf of <Y>)" is left out when nobody else is named.
 - **FR-009**: A withdrawn story, task or epic MUST end with its row(s) `dropped` and the record
   without the marker in Notes, written by `af-roadmap` in a roadmap pull request merged through
-  `af-merge`; an epic's `done` items stay `done`.
+  `af-merge`, on the branch of the Task `Record the withdrawal of <subject>` that `withdraw.py --yes`
+  opens; an epic's `done` items stay `done`.
 - **FR-010**: Withdrawing an intake issue handed over by triage MUST withdraw the issues whose body
   starts with `From #N`, each by its kind, and record the withdrawal on the intake issue without
-  reopening or closing it again.
+  reopening or closing it again – only when none of them was refused, since the record on the intake
+  issue withdraws every issue that names it.
 - **FR-011**: The router MUST recognise the intent "withdraw" for a Jira key, an issue or a roadmap
   row, ask for the reason (and on whose behalf), show the preview, and act only on a confirmation
   given in the session; `af-intake`, `af-triage` and `af-roadmap` MUST each describe their part.

@@ -70,7 +70,8 @@ flowchart TB
   `scripts/withdraw.py`, whose preview the person confirms before `--yes` closes the
   work's pull requests first and then the issues as not planned, each with the record
   `Withdrawn by @<login> (on behalf of <name>): <reason>` and the marker
-  `<!-- af-withdrawn -->`; `af-roadmap` sets the rows `dropped`. Work merged into
+  `<!-- af-withdrawn -->`; `af-roadmap` sets the rows `dropped` on the branch of the Task
+  `Record the withdrawal of …` the script opens (a withdrawn issue's branches are stopped). Work merged into
   `develop` is refused. One rule, `scripts/ci/withdrawal_rules.py` (the issue closed as
   not planned, its row `dropped` on `develop`, the record, or the same for its intake
   issue), feeds the router's gates `withdrawn` and `withdrawn-merge` and the merge

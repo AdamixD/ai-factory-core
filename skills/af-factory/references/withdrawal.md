@@ -27,10 +27,15 @@ Jira the bot projects the result as Done (Won't Do) (core ADR-0081).
    explicit yes given in this session for this preview; a yes to anything else does not count.
 4. **Carry out**: the same command with `--yes`. It closes every open pull request of the work first,
    each with the record, then the issues; it stops at the first failure and names what was done.
-   A merge train already running for a closed pull request refuses it.
-5. **Rows**: for a story, a task or an epic, hand the rows the script printed to `af-roadmap`: it
-   sets them `dropped` with the record line in Notes in a small `docs/` pull request merged through
-   `af-merge` (`af-pr`, then `af-merge`). A Bug and an intake issue have no row.
+   A merge train already running for a closed pull request refuses it. When rows drop, it then
+   opens the Task `Record the withdrawal of <subject>` (parent: the current epic, unless it is the one
+   withdrawn): the roadmap pull request needs an issue that is not withdrawn, since the gate and
+   the train stop every branch of a withdrawn one.
+5. **Rows**: for a story, a task or an epic, hand the rows the script printed to `af-roadmap`: on the
+   branch the script names, `docs/<task>-record-withdrawal-<subject>` (made with the core extension's
+   `create-feature-branch.sh --type docs`), it sets them `dropped` with the record line in Notes; the
+   pull request says `Closes #<task>` and merges through `af-merge` (`af-pr`, then `af-merge`). A Bug
+   and an intake issue have no row and no Task.
 6. **Report**: what was closed, the record line, and the roadmap pull request when there is one.
 
 ## Precedence

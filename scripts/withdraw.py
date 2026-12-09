@@ -22,9 +22,10 @@ Without `--yes` it prints what the withdrawal does and changes nothing:
 It refuses everything when the `gh` user has no write access to the repository.
 
 With `--yes`, it closes every open pull request first, each with the record, then the issues as not
-planned with the record (or adds the record only); it stops at the first failure. It never edits
-`docs/roadmap.md`: the rows go through `af-roadmap` in a small roadmap pull request merged through
-`af-merge`.
+planned with the record (or adds the record only); it stops at the first failure. When rows drop, it
+then opens a Task "Record the withdrawal of <subject>" (parent: the current epic, unless withdrawn),
+because the roadmap pull request needs an issue that is not withdrawn; it never edits
+`docs/roadmap.md`: `af-roadmap` sets the rows on a `docs/<task>-…` branch, merged through `af-merge`.
 
 The record: `Withdrawn by @<login> (on behalf of <name>): <reason>` and the marker
 `<!-- af-withdrawn -->` that `scripts/ci/withdrawal_rules.py` reads (the router's gate `withdrawn`,
@@ -40,7 +41,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import subprocess
 import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -57,7 +57,8 @@ ISSUE = re.compile(r"^#?([1-9]\d*)$")
 JIRA_KEY = re.compile(r"^[A-Z][A-Z0-9]+-[1-9]\d*$")
 INTAKE_LABEL = "af-intake"
 WRITE = ("admin", "maintain", "write")
-LIST_LIMIT = "500"
+LIST_LIMIT = 2000  # issues and pull requests read at once (gh pages them); a full list is named as a warning
+RECORD_TASK = "Record the withdrawal of"  # the Task of the roadmap pull request (check_consistency.py knows it)
 
 
 class Refused(Exception):
@@ -82,6 +83,8 @@ class Plan:
     rows: list[dict] = field(default_factory=list)
     kept: list[str] = field(default_factory=list)
     refused: list[dict] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    task: dict | None = None  # the Task of the roadmap pull request, when rows drop: title, parent
 
     def has_work(self) -> bool:
         return bool(self.rows or any(i.action != "none" or i.pulls for i in self.issues))
@@ -91,45 +94,74 @@ class Plan:
 
 
 class GitHub:
-    def __init__(self, repo: str | None) -> None:
-        self.repo = repo or self.read(["repo", "view", "--json", "nameWithOwner"])["nameWithOwner"]
-        self.views: dict[int, dict] = {}
+    """The reads and writes of a withdrawal; every gh problem and every unexpected answer is a RuntimeError."""
 
-    def read(self, args: list[str]):
-        return rules.gh_json(args)
+    def __init__(self, repo: str | None) -> None:
+        self.views: dict[int, dict] = {}
+        self.warnings: list[str] = []
+        self.repo = repo or str(self.read(["repo", "view", "--json", "nameWithOwner"], dict).get("nameWithOwner") or "")
+        if not self.repo:
+            raise RuntimeError("gh repo view named no repository")
+
+    def read(self, args: list[str], shape: type = dict):
+        data = rules.gh_json(args)
+        if data is None and shape is list:
+            data = []
+        if not isinstance(data, shape) or (shape is list and not all(isinstance(item, dict) for item in data)):
+            raise RuntimeError(f"unexpected gh output for gh {' '.join(args[:3])}")
+        return data
+
+    def listed(self, args: list[str], what: str) -> list[dict]:
+        found = self.read([*args, "--limit", str(LIST_LIMIT)], list)
+        if not all(isinstance(item.get("number"), int) for item in found):
+            raise RuntimeError(f"unexpected gh output for gh {' '.join(args[:3])}: an entry without a number")
+        if len(found) >= LIST_LIMIT:
+            self.warnings.append(f"gh listed {LIST_LIMIT} {what}, the most it reads: older ones were not checked "
+                                 "(a merged pull request among them would not be refused)")
+        return found
 
     def scoped(self, args: list[str]) -> list[str]:
         return [*args, "--repo", self.repo]
 
     def view(self, number: int) -> dict:
         if number not in self.views:
-            data = self.read(self.scoped(["issue", "view", str(number), "--json", rules.VIEW_FIELDS + ",labels,title"]))
-            if not isinstance(data, dict):
-                raise RuntimeError(f"unexpected gh output for issue #{number}")
-            self.views[number] = data
+            self.views[number] = self.read(self.scoped(["issue", "view", str(number), "--json",
+                                                        rules.VIEW_FIELDS + ",labels,title"]))
         return self.views[number]
 
     def login(self) -> str:
-        return str(self.read(["api", "user"])["login"])
+        login = self.read(["api", "user"]).get("login")
+        if not login:
+            raise RuntimeError("gh api user named no login")
+        return str(login)
 
     def permission(self, login: str) -> str:
         return str(self.read(["api", f"repos/{self.repo}/collaborators/{login}/permission"]).get("permission") or "none")
 
     def pulls(self) -> list[dict]:
-        return self.read(self.scoped(["pr", "list", "--state", "all", "--limit", "200", "--json",
-                                      "number,state,headRefName,baseRefName,body,title"])) or []
+        return self.listed(self.scoped(["pr", "list", "--state", "all", "--json",
+                                        "number,state,headRefName,baseRefName,body,title"]), "pull requests")
 
     def issues(self, label: str | None = None) -> list[dict]:
-        args = ["issue", "list", "--state", "all", "--limit", LIST_LIMIT, "--json", "number,title,body,state,stateReason,labels"]
+        args = ["issue", "list", "--state", "all", "--json", "number,title,body,state,stateReason,labels"]
         if label:
             args += ["--label", label]
-        return self.read(self.scoped(args)) or []
+        return self.listed(self.scoped(args), "issues")
 
-    def run(self, args: list[str]) -> None:
-        done = subprocess.run(["gh", *self.scoped(args)], capture_output=True, text=True, timeout=rules.GH_TIMEOUT)
-        if done.returncode != 0:
-            detail = next((line.strip() for line in done.stderr.splitlines() if line.strip()), "")
-            raise RuntimeError(f"gh {' '.join(args[:3])}: {detail or f'exit {done.returncode}'}")
+    def run(self, args: list[str]) -> str:
+        return rules.gh_run(self.scoped(args))
+
+    def create_task(self, title: str, body: str, parent: int | None) -> str:
+        """A Task; without the type when the owner has none (core ADR-0043). Returns its URL."""
+        args = ["issue", "create", "--title", title, "--body", body]
+        typed = [*args, "--type", "Task", *(["--parent", str(parent)] if parent else [])]
+        try:
+            out = self.run(typed)
+        except RuntimeError as error:
+            if "IssueType" not in str(error):
+                raise
+            out = self.run(args)
+        return next((line.strip() for line in out.splitlines() if line.strip().startswith("http")), out.strip())
 
 
 def roadmap_text(ref: str) -> str | None:
@@ -236,10 +268,28 @@ class Planner:
             raise Refused(f"#{number} is an intake issue closed as completed with no issue starting with From #{number}: "
                           "nothing to withdraw")
         withdrawn = [self.issue(int(i["number"])) for i in sorted(derived, key=lambda i: int(i["number"]))]
-        if any(withdrawn) and not rules.record_line(data.get("comments")):
+        # The record on the intake issue withdraws every issue that starts with `From #N` (the shared rule):
+        # only when none of them was refused, so that merged code keeps winning.
+        if all(withdrawn) and not rules.record_line(data.get("comments")):
             self.plan.issues.append(IssuePlan(number, data.get("title") or "", "record"))
 
+    def record_task(self) -> None:
+        """The rows go to develop in a `docs/` pull request, which needs an issue that is not withdrawn
+        (the gate and the train stop every branch of a withdrawn one): a Task, parented to the current
+        epic unless that epic is withdrawn too."""
+        if not self.plan.rows:
+            return
+        epic = roadmap_rules.current_epic(self.items)
+        dropped = {row["id"] for row in self.plan.rows}
+        parent = epic.issue if epic and epic.issue and epic.id not in dropped else None
+        self.plan.task = {"title": f"{RECORD_TASK} {self.plan.subject}", "parent": parent}
+
     def subject(self, subject: str) -> Plan:
+        self.plan = self.resolve(subject)
+        self.record_task()
+        return self.plan
+
+    def resolve(self, subject: str) -> Plan:
         self.plan.subject = subject
         if ITEM.match(subject):
             item = next((i for i in self.items if i.id == subject), None)
@@ -283,14 +333,24 @@ def describe(plan: Plan) -> str:
             lines.append(f"  then close issue #{issue.number} ({issue.title}) as not planned with the record")
         elif issue.action == "record":
             lines.append(f"  then add the record to issue #{issue.number} ({issue.title}), which stays closed")
+    if plan.task:
+        parent = f", parent #{plan.task['parent']}" if plan.task["parent"] else ""
+        lines.append(f"  then open the Task \"{plan.task['title']}\"{parent} for the roadmap pull request")
     for row in plan.rows:
         lines.append(f"  af-roadmap: set the row {row['id']} dropped with Notes \"{row['notes']}\" "
-                     "(a docs/ roadmap pull request merged through af-merge)")
+                     "(on a docs/ branch of that Task, merged through af-merge)")
     lines += [f"  kept: {kept}" for kept in plan.kept]
     lines += [f"  refused: {entry['subject']}: {entry['reason']}" for entry in plan.refused]
+    lines += [f"  warning: {warning}" for warning in plan.warnings]
     if not plan.has_work():
         lines.append("Nothing to withdraw.")
     return "\n".join(lines)
+
+
+def task_body(plan: Plan) -> str:
+    rows = "\n".join(f"- {row['id']}: `dropped`, Notes: {row['notes']}" for row in plan.rows)
+    return (f"The roadmap pull request of the withdrawal of {plan.subject} (core FR-51, ADR-0082): "
+            f"`af-roadmap` sets these rows on a `docs/` branch of this issue.\n\n{rows}\n\n{plan.line}\n")
 
 
 def execute(gh: GitHub, plan: Plan, comment: str) -> list[str]:
@@ -308,6 +368,11 @@ def execute(gh: GitHub, plan: Plan, comment: str) -> list[str]:
             elif issue.action == "record":
                 gh.run(["issue", "comment", str(issue.number), "--body", comment])
                 done.append(f"recorded the withdrawal on issue #{issue.number}")
+        if plan.task:
+            url = gh.create_task(plan.task["title"], task_body(plan), plan.task["parent"])
+            plan.task["url"] = url
+            plan.task["number"] = int(url.rstrip("/").rsplit("/", 1)[-1]) if url.rstrip("/").rsplit("/", 1)[-1].isdigit() else None
+            done.append(f"opened {url}")
     except RuntimeError as error:
         raise RuntimeError(f"{error}; done before the failure: {', '.join(done) or 'nothing'}") from None
     return done
@@ -334,10 +399,11 @@ def main(argv: list[str] | None = None) -> int:
             raise Refused(f"@{login} has {permission} access to {gh.repo}; a withdrawal needs write access (ADR-0082)")
         line = rules.notes(login, args.reason, args.on_behalf_of)
         plan = Planner(gh, roadmap_text(args.roadmap_ref), login, line).subject(args.subject.strip())
+        plan.warnings = gh.warnings
     except Refused as refusal:
         print(f"withdraw: refused: {refusal}", file=sys.stderr)
         return 1
-    except (RuntimeError, KeyError, TypeError, AttributeError) as error:
+    except RuntimeError as error:
         print(f"withdraw: cannot read: {error}", file=sys.stderr)
         return 2
     print(json.dumps(asdict(plan), indent=2) if args.json else describe(plan))
@@ -352,8 +418,13 @@ def main(argv: list[str] | None = None) -> int:
     except RuntimeError as error:
         print(f"withdraw: stopped: {error}", file=sys.stderr)
         return 3
-    print("Done: " + "; ".join(done or ["nothing on GitHub"]) + (
-        f". Next: af-roadmap sets {', '.join(r['id'] for r in plan.rows)} dropped." if plan.rows else "."))
+    following = ""
+    if plan.task and plan.task.get("number"):
+        number = plan.task["number"]
+        slug = re.sub(r"[^a-z0-9]+", "-", plan.subject.lower()).strip("-")
+        following = (f". Next: af-roadmap sets {', '.join(r['id'] for r in plan.rows)} dropped on a branch "
+                     f"docs/{number}-record-withdrawal-{slug} (Closes #{number}), merged through af-merge")
+    print("Done: " + "; ".join(done or ["nothing on GitHub"]) + following + ".")
     return 0
 
 

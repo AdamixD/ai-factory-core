@@ -95,6 +95,7 @@ class Rules(unittest.TestCase):
     def test_deferred_findings_and_bugs_need_no_row(self) -> None:
         issues = {162: Issue(162, True, type="Task", title="Deferred review findings of #161"),
                   388: Issue(388, True, type="Bug", title="Sources IDs"),
+                  391: Issue(391, True, type="Task", title="Record the withdrawal of US-40"),  # core ADR-0082
                   390: Issue(390, True, type="User Story", title="New story")}
         self.assertEqual(kinds(consistency.find_drift([], issues, {})), [("no-row", "#390")])
 

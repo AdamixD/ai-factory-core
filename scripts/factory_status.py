@@ -338,7 +338,12 @@ def read_github(branch: dict, offline: bool) -> dict:
                 if typed:
                     parent = data.get("parent") or {}
                     github["issue"] = {"number": branch["issue"], "parent": parent.get("number"), "type": type_name(data)}
-                github["withdrawn"] = read_withdrawn(data, branch["issue"])
+                if branch["type"] != "sync":  # a sync pull request carries no work item; the train skips it too
+                    github["withdrawn"], unknown = read_withdrawn(data, branch["issue"])
+                else:
+                    unknown = None
+                if unknown:  # GitHub stays available; the intake issue's withdrawal is unknown, and reason says why
+                    github["reason"] = unknown
             else:  # GitHub stays available; the issue gates cannot run, and reason says why
                 github["reason"] = (f"gh issue view {branch['issue']}: "
                                     f"{first_line(viewed.stderr) or f'exited with {viewed.returncode}'}")
@@ -380,20 +385,24 @@ def read_github(branch: dict, offline: bool) -> dict:
     return github
 
 
-def read_withdrawn(data: dict, issue: int) -> dict | None:
+def read_withdrawn(data: dict, issue: int) -> tuple[dict | None, str | None]:
     """The branch issue's withdrawal (core FR-51, ADR-0082): the first signal, from the issue, its
-    intake issue and its row on origin/develop (never the branch's own roadmap). An intake issue
-    that cannot be read is named as unknown, never read as withdrawn."""
+    intake issue and its row on origin/develop (never the branch's own roadmap), and the reason when
+    the intake issue could not be read: then only the issue's own signals count, and the intake's
+    withdrawal is unknown, never read as withdrawn (the merge train, which refuses what it cannot
+    read, still checks it)."""
     data = {**data, "number": data.get("number") or issue}
+    roadmap = withdrawal_rules.roadmap_at(withdrawal_rules.DEFAULT_REF)
+    unknown = None
     try:
-        found = withdrawal_rules.signals(data, withdrawal_rules.gh_view(timeout=GH_TIMEOUT),
-                                         withdrawal_rules.roadmap_at(withdrawal_rules.DEFAULT_REF))
-    except RuntimeError:
-        found = withdrawal_rules.own_signals(data, withdrawal_rules.roadmap_at(withdrawal_rules.DEFAULT_REF))
+        found = withdrawal_rules.signals(data, withdrawal_rules.gh_view(timeout=GH_TIMEOUT), roadmap)
+    except RuntimeError as error:
+        found = withdrawal_rules.own_signals(data, roadmap)
+        unknown = f"intake issue of #{issue} unreadable, its withdrawal is unknown: {error}"
     if not found:
-        return None
+        return None, unknown
     first = found[0]
-    return {"issue": issue, "signal": first.kind, "detail": first.describe(), "more": len(found) - 1}
+    return {"issue": issue, "signal": first.kind, "detail": first.describe(), "more": len(found) - 1}, unknown
 
 
 def read_hotfix(branch: dict, context: "BranchContext", offline: bool) -> None:

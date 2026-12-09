@@ -127,7 +127,9 @@ applies as written.
      epic, its `E` row and its unfinished rows; its `done` rows stay. Never set
      `dropped` on work merged into `develop` (the script refuses it): it ends `done`
      on what exists, or a revert comes as new work. The change goes in a small `docs/`
-     pull request merged through `af-merge`; `dropped` wins over a live branch.
+     pull request on the branch of the Task `Record the withdrawal of <subject>` the
+     script opened (`Closes #<task>`; never a branch of the withdrawn issue, which the
+     gate `withdrawn` stops), merged through `af-merge`; `dropped` wins over a live branch.
    - **New IDs**: take each new `E<n>`, `US-<nn>` or `T-<nn>` from
      `python3 scripts/next_id.py --kind E` (`US`, `T`) after `git fetch`: one above
      the highest on `develop`, in the working tree and in every open pull request

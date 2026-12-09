@@ -90,7 +90,11 @@ class Withdraw(unittest.TestCase):
 
     def writes(self) -> list[list[str]]:
         calls = [json.loads(line)["argv"] for line in (self.bin / "calls.log").read_text().splitlines()]
-        return [argv[:3] for argv in calls if argv[:2] in (["pr", "close"], ["issue", "close"], ["issue", "comment"])]
+        return [argv[:3] if argv[:2] != ["issue", "create"] else ["issue", "create", argv[argv.index("--title") + 1]]
+                for argv in calls if argv[:2] in (["pr", "close"], ["issue", "close"], ["issue", "comment"], ["issue", "create"])]
+
+    def created(self, title: str) -> dict:
+        return next(i for i in self.state()["issues"] if i["title"] == title)
 
     def run_withdraw(self, subject: str, *extra: str, reason: str = "the customer cancelled") -> subprocess.CompletedProcess[str]:
         env = {**ENV, "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}"}
@@ -127,14 +131,32 @@ class Withdraw(unittest.TestCase):
                          [(4, "close", [20], "US-02")])
         self.assertEqual(plan["rows"], [{"id": "US-02", "notes": "Withdrawn by @eval: the customer cancelled"}])
         self.assertEqual(self.plan("#4")["rows"], plan["rows"])
+        self.assertEqual(plan["task"], {"title": "Record the withdrawal of US-02", "parent": 2})
         done = self.run_withdraw("US-02", "--yes")
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(self.writes(), [["pr", "close", "20"], ["issue", "close", "4"]])
-        self.assertIn("Next: af-roadmap sets US-02 dropped.", done.stdout)
+        self.assertEqual(self.writes(), [["pr", "close", "20"], ["issue", "close", "4"],
+                                         ["issue", "create", "Record the withdrawal of US-02"]])
+        task = self.created("Record the withdrawal of US-02")  # review R1-1: the rows need an issue not withdrawn
+        self.assertEqual((task["number"], task["issueType"], task["parent"], task["state"]),
+                         (100, {"name": "Task"}, {"number": 2}, "OPEN"))
+        self.assertIn("- US-02: `dropped`, Notes: Withdrawn by @eval: the customer cancelled", task["body"])
+        self.assertIn("Next: af-roadmap sets US-02 dropped on a branch docs/100-record-withdrawal-us-02 (Closes #100)",
+                      done.stdout)
+
+    def test_the_record_task_without_issue_types(self) -> None:  # core ADR-0043
+        self.seed(ISSUES, [pull(20, "feat/4-edit-formulas", body="Closes #4")], issue_types=[])
+        done = self.run_withdraw("US-02", "--yes")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIsNone(self.created("Record the withdrawal of US-02")["issueType"])
 
     def test_a_row_without_an_issue(self) -> None:
         plan = self.plan("T-01")
         self.assertEqual((plan["issues"], [r["id"] for r in plan["rows"]]), ([], ["T-01"]))
+        self.assertEqual(self.run_withdraw("T-01", "--yes").returncode, 0)
+        self.assertEqual(self.writes(), [["issue", "create", "Record the withdrawal of T-01"]])
+
+    def test_a_bug_opens_no_record_task(self) -> None:
+        self.assertIsNone(self.plan("#11")["task"])
 
     def test_merged_work_is_refused(self) -> None:  # AC US2/4
         for body, head in (("Refs #11", "docs/30-notes"), ("Fixes #11", "chore/31-x"), ("", "fix/11-first-part")):
@@ -147,8 +169,9 @@ class Withdraw(unittest.TestCase):
                 self.assertEqual(self.writes(), [])
 
     def test_done_and_ended_are_refused(self) -> None:
-        self.assertEqual(self.run_withdraw("US-01").returncode, 1)
-        self.assertIn("the row US-01 is already done", self.run_withdraw("US-01").stderr)
+        done = self.run_withdraw("US-01")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("the row US-01 is already done", done.stderr)
         done = self.run_withdraw("#3")
         self.assertEqual(done.returncode, 1)
         self.assertIn("merged code wins", done.stdout)
@@ -166,6 +189,22 @@ class Withdraw(unittest.TestCase):
         self.assertEqual(done.returncode, 3)
         self.assertIn("done before the failure: nothing", done.stderr)
         self.assertEqual(self.issue(11)["state"], "OPEN")
+
+    def test_a_full_list_is_named_as_a_warning(self) -> None:  # review R1: a cut list must not hide merged work
+        pulls = [pull(1000 + n, f"feat/{900 + n}-x", "MERGED", "") for n in range(2000)]
+        self.seed(ISSUES, [*pulls, pull(22, "fix/11-share-decimals", body="Closes #11")])
+        plan = self.plan("#11")
+        self.assertEqual(len(plan["warnings"]), 1)
+        self.assertIn("gh listed 2000 pull requests, the most it reads", plan["warnings"][0])
+        self.assertIn("warning: gh listed 2000 pull requests", self.run_withdraw("#11").stdout)
+
+    def test_unexpected_gh_output_cannot_be_read(self) -> None:
+        state = self.state()
+        state["login"] = ""
+        (self.bin / "state.json").write_text(json.dumps(state), encoding="utf-8")
+        done = self.run_withdraw("#11")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("withdraw: cannot read: gh api user named no login", done.stderr)
 
     def test_an_empty_reason_and_an_unknown_subject(self) -> None:
         self.assertEqual(self.run_withdraw("#11", reason=" ").returncode, 1)
@@ -209,8 +248,18 @@ class Withdraw(unittest.TestCase):
                   [pull(41, "fix/13-list", "MERGED", "Closes #13"), pull(42, "fix/12-shares", body="Closes #12")])
         plan = self.plan("FM-9")
         self.assertEqual([(i["number"], i["action"], i["pulls"]) for i in plan["issues"]],
-                         [(12, "close", [42]), (11, "record", [])])
+                         [(12, "close", [42])])
         self.assertEqual([r["subject"] for r in plan["refused"]], ["#13"])
+        done = self.run_withdraw("FM-9", "--yes")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        # review R1-4: #13 was refused (merged), so #11 gets no record, which would withdraw #13 through From #11
+        self.assertEqual(self.writes(), [["pr", "close", "42"], ["issue", "close", "12"]])
+        self.assertEqual((self.issue(11)["state"], self.issue(11)["stateReason"]), ("CLOSED", "COMPLETED"))
+
+    def test_intake_handed_over_without_refusals_gets_the_record(self) -> None:  # AC US3/5
+        self.seed([issue(11, "Formula editor", "CLOSED", "COMPLETED", body=JIRA, labels=("af-intake",)),
+                   issue(12, "Shares take two decimals", body="From #11\n\nSteps", kind="Bug")],
+                  [pull(42, "fix/12-shares", body="Closes #12")])
         done = self.run_withdraw("FM-9", "--yes")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.writes(), [["pr", "close", "42"], ["issue", "close", "12"], ["issue", "comment", "11"]])
@@ -224,10 +273,11 @@ class Withdraw(unittest.TestCase):
                          [(4, "close", [20]), (5, "close", []), (2, "close", [])])
         self.assertEqual([r["id"] for r in plan["rows"]], ["US-02", "US-03", "T-01", "E1"])
         self.assertEqual(plan["kept"], ["US-01 (done)"])
+        self.assertEqual(plan["task"], {"title": "Record the withdrawal of E1", "parent": None})  # E1 is withdrawn
         done = self.run_withdraw("E1", "--yes")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.writes(), [["pr", "close", "20"], ["issue", "close", "4"], ["issue", "close", "5"],
-                                         ["issue", "close", "2"]])
+                                         ["issue", "close", "2"], ["issue", "create", "Record the withdrawal of E1"]])
 
     def test_epic_by_its_issue_number(self) -> None:
         self.assertEqual([r["id"] for r in self.plan("#2")["rows"]], ["US-02", "US-03", "T-01", "E1"])

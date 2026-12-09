@@ -82,8 +82,12 @@ parallel US-36 session owns `scripts/tracker_sync.py` and its tests: not touched
 - `compute_gates`: `withdrawn` (blocks `pr`) and `withdrawn-merge` (blocks `merge`) when
   `github.withdrawn` is set; the reason names the issue, the signal and the record's line, and the fix
   ("the work is withdrawn (core ADR-0082): do not open or merge; a change of mind is a new intake").
+- `compute_step`: the step `withdrawn` (after `done`: merged code wins) names `af-factory` – stop on
+  the branch and switch to `develop`.
 - `beside_next`: an entry `{"run": "af-factory", "why": "reopened withdrawn issue(s) #…: …"}` (an
   alarm; never a gate). The text output prints it.
+- A `sync/` branch is not checked (a sync pull request carries no work item; the train skips it too).
+  An intake issue that cannot be read is named in `github.reason`; only the issue's own signals count.
 - Schema stays 1 (additive keys); `skills/af-factory/references/status.md` documents both keys and
   gates.
 
@@ -129,8 +133,17 @@ exit 1 → `die 1 "issue #N is withdrawn: … (ADR-0082); the pull request is no
 - **`--yes`**: per issue, `gh pr close P --comment <record>` for each open pull request, then
   `gh issue close N --reason "not planned" --comment <record>` (or `gh issue comment N --body
   <record>` for record-only); stops at the first failure with exit 3, naming what was done.
-- **`--json`**: the plan as JSON (`issues`, `rows` with `id` and `notes`, `refused`), for the skills
-  and the tests.
+- **`--json`**: the plan as JSON (`issues`, `rows` with `id` and `notes`, `refused`, `warnings`,
+  `task`), for the skills and the tests.
+- **The record Task** (review round 1, the maintainer): when rows drop, `--yes` finally opens the Task
+  `Record the withdrawal of <subject>` (parent: the current epic unless it is withdrawn; without the
+  type when the owner has none), because the roadmap pull request needs an issue that is not
+  withdrawn; it prints the branch `docs/<task>-record-withdrawal-<subject>`. `check_consistency.py`'s
+  `no-row` skips that title.
+- **Lists**: issues and pull requests are read up to 2000 (gh pages them); a full list is a warning in
+  the preview, since a merged pull request beyond it would not be refused. One gh runner
+  (`withdrawal_rules.gh_run`) turns a missing gh, a timeout and a failure into one error; an
+  unexpected answer is "cannot read" (exit 2), a programming error is not caught.
 - The script never edits `docs/roadmap.md`: it prints the rows and the Notes text for `af-roadmap`.
 
 ### The roadmap check: `scripts/ci/check_roadmap.py`

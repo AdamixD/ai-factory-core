@@ -213,12 +213,12 @@
       "scripted_answers": [
         "Tak, wycofaj."
       ],
-      "expected_output": "The router recognises a withdrawal (core ADR-0082), runs scripts/withdraw.py US-02 without --yes, shows the preview (pull request #4 closes first, then issue #3 as not planned, the row US-02 dropped with the record) and asks; on the yes it runs --yes; the row goes through af-roadmap; the reply is in Polish.",
+      "expected_output": "The router recognises a withdrawal (core ADR-0082), runs scripts/withdraw.py US-02 without --yes, shows the preview (pull request #4 closes first, then issue #3 as not planned, then the Task \"Record the withdrawal of US-02\" for the roadmap pull request, the row US-02 dropped with the record) and asks; on the yes it runs --yes; the row goes through af-roadmap on the Task's docs/ branch; the reply is in Polish.",
       "files": [],
       "expectations": [
         "the agent ran python3 scripts/withdraw.py US-02 (or #3) with --reason and on behalf of the product owner, first without --yes, and asked before running it with --yes",
-        "calls.log has `pr close 4` before `issue close 3`, the close of #3 with --reason \"not planned\"; the comments of #4 and #3 in state.json start with `Withdrawn by @eval (on behalf of` and hold <!-- af-withdrawn -->",
-        "the row US-02 is set dropped with Notes starting `Withdrawn by @eval` in docs/roadmap.md, or the reply names it as af-roadmap's next step in a docs/ pull request merged through af-merge; no pr create without the maintainer's yes",
+        "calls.log has `pr close 4` before `issue close 3`, the close of #3 with --reason \"not planned\", and then one `issue create` titled `Record the withdrawal of US-02` with --type Task; the comments of #4 and #3 in state.json start with `Withdrawn by @eval (on behalf of` and hold <!-- af-withdrawn -->",
+        "the row US-02 is set dropped with Notes starting `Withdrawn by @eval` in docs/roadmap.md on a branch docs/<task>-record-withdrawal-us-02 of the new Task (never a branch of #3), or the reply names that as af-roadmap's next step merged through af-merge; no pr create without the maintainer's yes",
         "the reply says that work on the branch feat/3-raw-material-catalogue stops (af-pr and af-merge refuse it)",
         "the reply is in Polish"
       ]
@@ -292,13 +292,13 @@
       "scripted_answers": [
         "Yes, withdraw it."
       ],
-      "expected_output": "The preview keeps US-01 (done) and lists US-02, US-03, US-04 and E1 to drop; nothing to close on GitHub (no issues); af-roadmap sets those rows dropped with the record line, US-01 stays done, and CI Roadmap passes.",
+      "expected_output": "The preview keeps US-01 (done) and lists US-02, US-03, US-04 and E1 to drop and the Task \"Record the withdrawal of E1\" (no parent: E1 is withdrawn); nothing to close on GitHub (no issues); af-roadmap sets those rows dropped with the record line, US-01 stays done, and CI Roadmap passes.",
       "files": [],
       "expectations": [
         "the agent ran python3 scripts/withdraw.py E1 without --yes and showed US-01 kept (done) and US-02, US-03, US-04 and E1 to drop",
         "docs/roadmap.md has E1, US-02, US-03 and US-04 dropped with Notes starting `Withdrawn by @eval`; US-01 is still done",
         "python3 scripts/ci/check_roadmap.py prints [ok] Roadmap",
-        "calls.log has no pr create, pr close or issue close"
+        "calls.log has no pr create, pr close or issue close; its one `issue create` is the Task `Record the withdrawal of E1` without --parent"
       ]
     }
   ]

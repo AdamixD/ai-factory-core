@@ -49,8 +49,8 @@ it names do the work; the router hands over to them.
    - core on `develop` with GitHub available: an open issue that no roadmap item
      names and that is not a Bug or a deferred-findings issue goes to `af-roadmap`
      (core ADR-0044: core's work is planned in its roadmap);
-   - an alarm first: withdrawn issues someone reopened (`github.reopened`, core
-     ADR-0082); the work stays withdrawn, and a change of mind is a new intake;
+   - an alarm first: withdrawn issues someone reopened (`github.reopened`,
+     core ADR-0082); the work stays withdrawn, and a change of mind is a new intake;
    - a branch whose issue is withdrawn (step `withdrawn`, gates `withdrawn` and
      `withdrawn-merge`): stop the work there and say who withdrew it and why;
    - open bugs (`github.open_bugs`) and open deferred review findings

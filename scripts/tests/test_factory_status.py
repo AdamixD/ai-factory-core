@@ -191,7 +191,8 @@ class Base(unittest.TestCase):
                 view: dict | None = None, untyped: bool = False, view_error: str | None = None,
                 merged: list[dict] | None = None, open_develop: list[dict] | None = None,
                 base_error: str | None = None, consistency: dict | None = None,
-                views: dict | None = None, commented: list[dict] | None = None) -> str:
+                views: dict | None = None, commented: list[dict] | None = None,
+                unreadable: tuple[int, ...] = ()) -> str:
         """A `gh` on PATH that answers the calls of the script; returns PATH.
 
         Of `issues`, the first `bugs` are Bugs and the next `deferred` are Tasks titled
@@ -199,7 +200,7 @@ class Base(unittest.TestCase):
         `consistency` answers the consistency check's calls (`issues`: rows of [number, state, reason, type,
         is pull request, title], `delete`: the repository setting); without it they fail (unknown).
         `views` answers `issue view <n>` of other issues (an intake issue, core ADR-0082) and `commented`
-        the search for withdrawal records in comments."""
+        the search for withdrawal records in comments; `issue view` of an `unreadable` number fails."""
         listed = [{"number": n, "issueType": {"name": "Bug" if n <= bugs else "Task"},
                    "title": (f"Deferred review findings of #{100 + n}" if bugs < n <= bugs + deferred
                              else f"Deferred work on issue {n}")}
@@ -208,7 +209,8 @@ class Base(unittest.TestCase):
                 "issues": listed, "fail": fail, "head_error": head_error, "raw": raw, "view": view,
                 "untyped": untyped, "view_error": view_error, "merged": merged or [],
                 "open_develop": open_develop or [], "base_error": base_error, "consistency": consistency,
-                "views": {str(k): v for k, v in (views or {}).items()}, "commented": commented or []}
+                "views": {str(k): v for k, v in (views or {}).items()}, "commented": commented or [],
+                "unreadable": [str(n) for n in unreadable]}
         (self.bin / "data.json").write_text(json.dumps(data), encoding="utf-8")
         stub = self.bin / "gh"
         stub.write_text(
@@ -236,6 +238,8 @@ class Base(unittest.TestCase):
             "    print(json.dumps(data['prs']))\n"
             "elif args[:2] == ['issue', 'list'] and any('in:comments' in a for a in args):\n"
             "    print(json.dumps(data['commented']))\n"
+            "elif args[:2] == ['issue', 'view'] and args[2] in data['unreadable']:\n"
+            "    print('HTTP 502: Bad Gateway', file=sys.stderr); sys.exit(1)\n"
             "elif args[:2] == ['issue', 'view'] and args[2] in data['views']:\n"
             "    print(json.dumps(data['views'][args[2]]))\n"
             "elif args[:2] == ['issue', 'list']:\n"
@@ -725,6 +729,27 @@ class FeatureSteps(Base):
         state = self.state(offline=False, path=self.gh_stub(view=self.withdrawn_view(body="From #1\n\nSteps"), views={1: intake}))
         self.assertEqual(state["github"]["withdrawn"]["signal"], "intake-record")
         self.assertIn("its intake issue: #1 carries the withdrawal record", state["gates"][0]["reason"])
+
+    def test_unreadable_intake_issue_is_named_not_read_as_withdrawn(self) -> None:
+        self.review()
+        state = self.state(offline=False, path=self.gh_stub(view=self.withdrawn_view(body="From #1\n\nSteps"), unreadable=(1,)))
+        self.assertIsNone(state["github"]["withdrawn"])
+        self.assertEqual(self.gates(state), {})
+        self.assertTrue(state["github"]["available"])
+        self.assertEqual(state["github"]["reason"], "intake issue of #4 unreadable, its withdrawal is unknown: "
+                                                    "gh issue view 1: HTTP 502: Bad Gateway")
+        closed = self.withdrawn_view(body="From #1", state="CLOSED", stateReason="NOT_PLANNED")
+        state = self.state(offline=False, path=self.gh_stub(view=closed, unreadable=(1,)))
+        self.assertEqual(state["github"]["withdrawn"]["signal"], "not-planned")  # its own signals still count
+        self.assertIn("withdrawn", self.gates(state))
+
+    def test_a_sync_branch_is_not_checked(self) -> None:  # review R1-5: the merge train skips sync/ heads too
+        self.git("switch", "-q", "-c", "sync/9-core-v0.4.0")
+        self.commit("chore: #9 sync core")
+        closed = self.withdrawn_view(number=9, state="CLOSED", stateReason="NOT_PLANNED", issueType={"name": "Task"})
+        state = self.state(offline=False, path=self.gh_stub(view=closed))
+        self.assertIsNone(state["github"]["withdrawn"])
+        self.assertNotIn("withdrawn", self.gates(state))
 
     def test_no_signal_and_offline_raise_nothing(self) -> None:  # AC US1/6, edge case offline
         self.review()

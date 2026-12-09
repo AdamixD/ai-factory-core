@@ -13,6 +13,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 CI = Path(__file__).resolve().parents[1] / "ci"
 ROOT = CI.parents[1]
@@ -172,13 +173,8 @@ class Cli(unittest.TestCase):
     def test_reopened(self) -> None:
         self.state([issue(418, "OPEN", "REOPENED", comments=[RECORD]),
                     issue(419, comments=["> Withdrawn by @x: quoted"]), issue(420)])
-        env_path = f"{self.bin}{os.pathsep}{os.environ['PATH']}"
-        old = os.environ["PATH"]
-        os.environ["PATH"] = env_path
-        try:
+        with mock.patch.dict(os.environ, {"PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}"}):
             self.assertEqual(rules.reopened(), [{"number": 418, "title": "Issue 418"}])
-        finally:
-            os.environ["PATH"] = old
 
 
 if __name__ == "__main__":
