@@ -14,7 +14,17 @@ from pydantic import TypeAdapter
 
 from app.core.decimals import Percent3
 from app.core.invariants import Check, Invalid, Valid, pydantic_check
-from tests.vectors import SCHEMA, Files, NotJson, describe, load_files, load_schema, vector_failures
+from tests.vectors import (
+    SCHEMA,
+    Files,
+    NotJson,
+    describe,
+    load_canon,
+    load_files,
+    load_schema,
+    planned_invariants,
+    vector_failures,
+)
 
 CODES = {"decimal_string_pattern": "share-format", "decimal_string_type": "share-type"}
 REGISTRY: dict[str, Check] = {"share": pydantic_check(TypeAdapter(Percent3), CODES)}
@@ -41,8 +51,10 @@ def schema() -> dict[str, Any]:
 
 @pytest.fixture
 def failures(schema: dict[str, Any]) -> Run:
-    def run(files: Files, registry: dict[str, Check] = REGISTRY) -> list[str]:
-        return [describe(failure) for failure in vector_failures(files, schema, registry)]
+    def run(
+        files: Files, registry: dict[str, Check] = REGISTRY, planned: frozenset[str] = frozenset()
+    ) -> list[str]:
+        return [describe(failure) for failure in vector_failures(files, schema, registry, planned)]
 
     return run
 
@@ -146,3 +158,65 @@ def test_fails_when_a_check_raises(failures: Run) -> None:
         'tests/vectors/share.json \N{EN DASH} case "four decimals": expected invalid with "share-format", '
         "got an error (No error code for the Pydantic error type 'decimal_string_pattern'"
     )
+
+
+def canon(*operations: tuple[str, str, dict[str, Any]], **schemas: dict[str, Any]) -> dict[str, Any]:
+    """A canon with the given (method, path, operation) and component schemas."""
+    paths: dict[str, dict[str, Any]] = {}
+    for method, path, operation in operations:
+        paths.setdefault(path, {})[method] = {"responses": {"200": {"description": "ok"}}, **operation}
+    return {
+        "openapi": "3.1.1",
+        "info": {"title": "t", "version": "0.1.0"},
+        "paths": paths,
+        "components": {"schemas": schemas},
+    }
+
+
+def body(schema: str, **marker: str) -> dict[str, Any]:
+    ref = {"$ref": f"#/components/schemas/{schema}"}
+    return {"requestBody": {"content": {"application/json": {"schema": ref}}}, **marker}
+
+
+def shares(*names: str) -> dict[str, Any]:
+    return {"type": "object", "properties": {"sharePct": {"type": "string", "x-invariants": list(names)}}}
+
+
+def test_an_invariant_only_planned_operations_reach_is_planned() -> None:
+    document = canon(("post", "/v1/items", body("Item", **{"x-planned": "T-01"})), Item=shares("share"))
+    assert planned_invariants(document) == {"share"}
+
+
+def test_an_invariant_a_built_operation_reaches_is_not_planned() -> None:
+    document = canon(
+        ("post", "/v1/items", body("Item", **{"x-planned": "T-01"})),
+        ("put", "/v1/items/{itemId}", body("Wrapper")),
+        Item=shares("share"),
+        Wrapper={"type": "object", "properties": {"item": {"$ref": "#/components/schemas/Item"}}},
+    )
+    assert planned_invariants(document) == set()
+
+
+def test_an_invariant_inline_in_a_built_operation_or_on_no_operation_is_not_planned() -> None:
+    inline = {"requestBody": {"content": {"application/json": {"schema": shares("share")}}}}
+    assert planned_invariants(canon(("post", "/v1/items", inline))) == set()
+    assert (
+        planned_invariants(canon(("get", "/v1/items", {"x-planned": "T-01"}), Unused=shares("share")))
+        == set()
+    )
+    assert planned_invariants(None) == set()
+
+
+def test_a_planned_vector_needs_no_entry_but_its_format_still_counts(failures: Run) -> None:
+    assert failures({FILE: share(VALID, TOO_PRECISE)}, {}, frozenset({"share"})) == []
+    assert failures({FILE: share({"name": "bad", "input": "1"})}, {}, frozenset({"share"})) != []
+    assert failures({}, REGISTRY, frozenset({"share"})) == [
+        'tests/vectors/share.json: app/invariants.py has the entry "share" but the vector file does not exist'
+    ]
+
+
+def test_the_canon_is_read_from_the_product_root(tmp_path: Path) -> None:
+    assert load_canon(tmp_path) is None
+    (tmp_path / "contracts").mkdir()
+    (tmp_path / "contracts" / "openapi.yaml").write_text("openapi: 3.1.1\npaths: {}\n", encoding="utf-8")
+    assert load_canon(tmp_path) == {"openapi": "3.1.1", "paths": {}}

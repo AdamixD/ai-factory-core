@@ -4,24 +4,32 @@ It mirrors the web's vitest runner (`src/test/vectors.ts`): it takes the vector 
 `tests/vectors/*.json` of the product root and the managed schema as data
 (`tests/test_invariants.py` loads them) and returns every failure with its file, case and
 expected versus actual. Assertions use the error code, never a message.
+
+A vector whose invariant the canon names only where planned operations reach (`x-planned`,
+ai-factory-core #395) needs no registry entry yet: the entry comes with the pull request that
+builds the first of those operations. Until then its file is still checked for its format.
 """
 
 from __future__ import annotations
 
+import copy
 import json
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import yaml
 from jsonschema import Draft202012Validator
 
 from app.core.invariants import Check, Invalid, Valid
+from scripts.gates import as_document, drop_planned
 
 ROOT = Path(__file__).resolve().parents[2]
 VECTORS = "tests/vectors"
 SCHEMA = ".factory/schemas/invariant-vectors.schema.json"
 REGISTRY = "app/invariants.py"
+CANON = "contracts/openapi.yaml"
 
 type Files = Mapping[str, object]
 """Parsed vector files by their path relative to the product root (`tests/vectors/share.json`)."""
@@ -93,13 +101,50 @@ def format_failures(files: Files, schema: Mapping[str, Any]) -> list[Failure]:
     return failures
 
 
-def parity_failures(files: Files, registry: Mapping[str, Check]) -> list[Failure]:
-    """A vector file without a registry entry, and an entry without a file."""
+def load_canon(root: Path = ROOT) -> dict[str, Any] | None:
+    """The product's canon, or None without one."""
+    path = root / CANON
+    if not path.is_file():
+        return None
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else None
+
+
+def invariant_names(node: object) -> set[str]:
+    """Every name an `x-invariants` list of the document gives."""
+    found: set[str] = set()
+    pending = [node]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, list):
+            pending.extend(item)
+        elif isinstance(item, dict):
+            names = item.get("x-invariants")
+            if isinstance(names, list):
+                found.update(name for name in names if isinstance(name, str))
+            pending.extend(item.values())
+    return found
+
+
+def planned_invariants(canon: Mapping[str, Any] | None) -> set[str]:
+    """The invariants that only planned operations reach (their schemas, through `$ref` too)."""
+    if canon is None:
+        return set()
+    reached = invariant_names(as_document(copy.deepcopy(dict(canon))))
+    built = invariant_names(as_document(drop_planned(copy.deepcopy(dict(canon)))))
+    return reached - built
+
+
+def parity_failures(
+    files: Files, registry: Mapping[str, Check], planned: Collection[str] = ()
+) -> list[Failure]:
+    """A vector file without a registry entry, unless its invariant is planned, and an entry
+    without a file."""
     names = {stem(file): file for file in files}
     failures = [
         Failure(file, f'no entry "{name}" in {REGISTRY}')
         for name, file in names.items()
-        if name not in registry
+        if name not in registry and name not in planned
     ]
     failures += [
         Failure(
@@ -141,9 +186,11 @@ def runnable_cases(files: Files, schema: Mapping[str, Any]) -> list[tuple[str, d
     return cases
 
 
-def vector_failures(files: Files, schema: Mapping[str, Any], registry: Mapping[str, Check]) -> list[Failure]:
+def vector_failures(
+    files: Files, schema: Mapping[str, Any], registry: Mapping[str, Check], planned: Collection[str] = ()
+) -> list[Failure]:
     """Every failure of the vectors against the registry: format, parity and each case."""
-    failures = format_failures(files, schema) + parity_failures(files, registry)
+    failures = format_failures(files, schema) + parity_failures(files, registry, planned)
     for file, vector_case in runnable_cases(files, schema):
         check = registry.get(stem(file))
         if check is None:

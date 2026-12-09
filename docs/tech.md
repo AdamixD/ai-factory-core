@@ -512,9 +512,14 @@ runner validates the same files and runs every case against the stack's implemen
 `jsonschema` and pytest over the registry `api/app/invariants.py`, whose entries wrap the
 schema type with `pydantic_check` – `api/tests/vectors.py`, `api/tests/test_invariants.py`,
 spec 196). Both registries fail on a file without an entry and on an entry without a file,
-and compare error codes, never messages. Tests: `scripts/tests/test_check_vectors.py`, the
+and compare error codes, never messages. The `fastapi` runner leaves out a file without an entry
+while every operation of `contracts/openapi.yaml` that reaches its `x-invariants` is planned
+(`x-planned`; the schemas through `$ref`, as gate 1 drops them): at P3 of a product without a
+UI nothing implements the rule yet, and the entry comes with the pull request that builds the
+first of those operations; the test run reports such a file as skipped (#395). Tests: `scripts/tests/test_check_vectors.py`, the
 template's `src/test/vectors.test.ts` and `api/tests/test_vector_runner.py`; the golden
-slice's `share.json` (`Percent3`) runs in both stacks in CI `Template smoke (fastapi)`.
+slice's `share.json` (`Percent3`) runs in both stacks in CI `Template smoke (fastapi)`, and its
+`note.json` waits for the planned `PATCH /v1/items/{itemId}` (a mutation removes the marker).
 
 ## Source materials and CI `Sources` (FR-12, ADR-0023)
 Products keep source materials in `docs/sources/SRC-NN-<slug>/vN/` (`original.<ext>`,
