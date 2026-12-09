@@ -10,6 +10,21 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 before 1.0.0 a feature or a breaking change raises the minor version and anything else
 the patch version.
 
+## [0.3.4] - 2026-12-09
+
+For products:
+
+- A `fastapi` product whose built operation declares `x-invariants` on its request body fails
+  gate 3 with `ST202 Schema-valid request rejected` when it refuses an invariant-breaking body
+  with 422 and the vector's `errorCode`, as the canon says, until it syncs `v0.3.4`. From then on
+  gate 3 accepts such a 422 only when every `errors[].code` is an `errorCode` of the invariant's
+  vector file; any other 422 still fails. The sync needs no change in the product; a product never
+  weakens ST202 in its own configuration (#403).
+
+### Fixed
+
+- Accept an invariant's refusal in gate 3 (#403, #405)
+
 ## [0.3.3] - 2026-12-09
 
 For products:
@@ -186,6 +201,7 @@ request (`product-sync.md`, the same section):
 - Render summary without screenshots, Polish block, whole footer (#76, #123)
 - Run the react template's end-to-end tests on their own server and port (#142, #143)
 
+[0.3.4]: https://github.com/AdamixD/ai-factory-core/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/AdamixD/ai-factory-core/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/AdamixD/ai-factory-core/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/AdamixD/ai-factory-core/compare/v0.3.0...v0.3.1

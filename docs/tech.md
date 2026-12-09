@@ -536,7 +536,9 @@ template's `src/test/vectors.test.ts` and `api/tests/test_vector_runner.py`; the
 slice's `share.json` (`Percent3`) runs in both stacks in CI `Template smoke (fastapi)`, and its
 `note.json` waits on the API side for the planned `PATCH /v1/items/{itemId}` (a mutation removes
 the marker) while the web registry of the `[react, fastapi]` matrix holds its entry, as a product
-with a UI has it from P3.
+with a UI has it from P3. Its `large-share-note.json` (BR-03, a rule across two fields of
+`ItemCreate`) runs in both stacks too, and is the golden proof that gate 3 accepts an invariant's
+422 only with the vector's `errorCode` (#403).
 
 ## Source materials and CI `Sources` (FR-12, ADR-0023)
 Products keep source materials in `docs/sources/SRC-NN-<slug>/vN/` (`original.<ext>`,
