@@ -744,6 +744,7 @@ jobs:
         if: needs.scope.outputs.template != 'skip' && contains(matrix.stacks, 'react')
         working-directory: ${{ runner.temp }}/api-smoke/web
         run: |
+          set -o pipefail
           registry=src/domain/invariants.ts
           grep -qx 'import type { z } from "zod";' "$registry"
           grep -qx 'export const invariants: Record<string, Check> = {};' "$registry"
