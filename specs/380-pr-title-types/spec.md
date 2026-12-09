@@ -191,8 +191,9 @@ branch; the sync pull request's title passes for its branch.
 ### Measurable Outcomes
 
 - **SC-001**: Replaying the 182 merged pull request titles of core against their head branches fails
-  exactly the 4 titles with a scope other than `release` (`fix(fastapi)` ×3, `feat(fastapi)!` ×1)
-  and no other.
+  exactly the 5 titles with a scope other than `release` (`fix(fastapi)` ×4, `feat(fastapi)!` ×1)
+  and the release pull request of v0.1.0 (#215, `chore: #192 release v0.1.0`, before ADR-0060 fixed
+  the release title), and no other.
 - **SC-002**: Every allowed pair of FR-001 and at least one forbidden pair per branch type is
   covered by a unit test.
 - **SC-003**: A title whose description is 71 characters or longer produces exactly one warning and

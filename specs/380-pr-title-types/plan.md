@@ -111,6 +111,6 @@ type's pairs; the product retitles open pull requests. The title carries `!`:
   fail on `develop`'s check.
 - `test_process_rules.py`: `TITLE_TYPES` covers `BRANCH_TYPES` plus `develop`; `RELEASE_BRANCH`
   matches the branch `release.py prepare` builds.
-- Replay (SC-001): the 182 merged titles with their heads fail exactly the 4 non-release scopes
-  (a one-off run, recorded in the review, not a test).
+- Replay (SC-001): the 182 merged titles with their heads fail exactly the 5 non-release scopes
+  and #215's pre-ADR-0060 release title (a one-off run, recorded in the review, not a test).
 - Green: the checks of `AGENTS.md`, including the init smoke and `factory_sync.py --check`.
