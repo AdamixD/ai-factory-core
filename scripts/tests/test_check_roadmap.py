@@ -261,6 +261,15 @@ class Roadmap(RoadmapCase):
         self.roadmap()
         self.assertEqual(self.run_check().returncode, 0, self.run_check().stdout)
 
+    def test_withdrawn_epic_keeps_its_done_items(self) -> None:  # core spec 418, ADR-0082
+        notes = "Withdrawn by @maintainer: the customer cancelled"
+        self.now[0] = self.now[0].replace("| in-progress | #2 | – |", f"| dropped | #2 | {notes} |")
+        self.assertFails("epic E1 is dropped but US-02 is ready; drop it too or finish it (ADR-0082)")
+        self.now[2] = self.now[2].replace("| ready | – | – |", f"| dropped | – | {notes} |")
+        self.roadmap()
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+
     def test_finished_epic_moves_to_done(self) -> None:
         epic, us1, us2 = self.now
         self.done = [epic.replace("| in-progress |", "| done |"), us1, us2.replace("| ready |", "| done |").replace("| – | – |", "| #4 | – |")]

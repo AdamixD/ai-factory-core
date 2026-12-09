@@ -133,6 +133,15 @@ exit 1 → `die 1 "issue #N is withdrawn: … (ADR-0082); the pull request is no
   and the tests.
 - The script never edits `docs/roadmap.md`: it prints the rows and the Notes text for `af-roadmap`.
 
+### The roadmap check: `scripts/ci/check_roadmap.py`
+
+Rule 9 (Now's epic follows its items) reads an epic whose counted items are all `done` as one that
+must be `done`, which refuses ADR-0082's withdrawn epic (its `E` row `dropped`, its finished items
+`done`; found by the epic test of `withdraw.py`). A `dropped` epic now passes when no counted item is
+left unfinished, and fails naming the first unfinished one ("drop it too or finish it").
+`skills/af-roadmap/references/roadmap-format.md` gets the row in its epic table;
+`scripts/tests/test_check_roadmap.py` covers both cases.
+
 ### Skills
 
 - **`skills/af-factory/`**: `SKILL.md` step 2 names the intent "withdraw" (a ticket key, `#N`, a row

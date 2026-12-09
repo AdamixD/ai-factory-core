@@ -22,6 +22,7 @@ cat > "$work/bin/gh" <<'GH'
 args="$*"
 case "$args" in
   "repo view"*) echo "example/repo" ;;
+  "issue view"*) echo '{"number": 1, "state": "OPEN", "stateReason": null, "body": "", "comments": []}' ;;  # not withdrawn (test_merge_pr_withdrawn.sh)
   "pr view"*"--json body"*) [ "${FAKE_BODY_FAILS:-0}" = 1 ] && exit 1; cat "$FAKE_BODY" ;;
   "pr view"*"--json commits"*) printf 'change\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n' ;;
   "pr view"*"--json headRefOid"*) echo "1111111111111111111111111111111111111111" ;;

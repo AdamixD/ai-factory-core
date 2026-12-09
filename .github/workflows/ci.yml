@@ -828,5 +828,7 @@ jobs:
         run: bash scripts/tests/test_merge_pr_hotfix.sh
       - name: Merge train never updates develop for a release (#290, ADR-0066)
         run: bash scripts/tests/test_merge_pr_release.sh
+      - name: Merge train refuses withdrawn work (FR-51, ADR-0082)
+        run: bash scripts/tests/test_merge_pr_withdrawn.sh
       - name: Secret scan range for each event (GR-SEC-001, ADR-0057)
         run: bash scripts/tests/test_scan_secrets.sh

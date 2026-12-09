@@ -25,7 +25,8 @@ Errors:
    epic, ADR-0040);
 9. Now's epic state disagrees with its items: `done` while an item is not done,
    or not `in-progress` while some item has started (`in-progress` or `done`) and
-   not all are done; `dropped` and `deferred` items do not count;
+   not all are done; `dropped` and `deferred` items do not count; a `dropped` epic
+   (withdrawn, ADR-0082) keeps its `done` items and has no other item left unfinished;
 10. a row of `## Done` is neither `done` nor `dropped`;
 11. a `ready` item without an issue cites no context in the repository: no FR,
     no `ADR-NNNN` with a file `docs/adr/ADR-NNNN*.md` (in a product `core ADR-NNNN`
@@ -293,6 +294,11 @@ def check_epic(items: list[Item]) -> list[str]:
     started = [item for item in counted if item.state in ("in-progress", "done")]
     unfinished = [item for item in counted if item.state != "done"]
     where = f"{ROADMAP}:{epic.line}"
+    if epic.state == "dropped":  # withdrawn (ADR-0082): finished items stay done, the unfinished ones drop with it
+        if unfinished:
+            return [f"{where}: epic {epic.id} is dropped but {unfinished[0].id} is {unfinished[0].state}; "
+                    "drop it too or finish it (ADR-0082)"]
+        return []
     if epic.state == "done" and unfinished:
         return [f"{where}: epic {epic.id} is done but {unfinished[0].id} is {unfinished[0].state}"]
     if counted and not unfinished and epic.state != "done":

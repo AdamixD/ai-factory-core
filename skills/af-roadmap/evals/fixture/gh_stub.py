@@ -3,8 +3,10 @@
 
 `fixture.py` copies it to `<target>.bin/gh` next to `state.json` (seeded issues,
 pull requests and labels) and appends one JSON line per call to `calls.log`.
-Supported: auth status, repo view, issue list|view|create|edit|comment|close, pr list, api …/contents/<path>?ref=<sha>
-(a pull request's `contents` at its `headRefOid`),
+Supported: auth status, repo view, issue list|view|create|edit|comment|close, pr list|close,
+api …/contents/<path>?ref=<sha> (a pull request's `contents` at its `headRefOid`), api user (the
+state's `login`, default `eval`) and api repos/<repo>/collaborators/<login>/permission (the state's
+`permission`, default `write`; core #418),
 label list|create, with `--json <fields>` (no `--jq`). Issues carry `issueType`
 (`{"name": …}` or null) and `parent` (`{"number": …}` or null): `issue create`
 takes `--type` and `--parent`, `issue edit <n>` takes `--type`, `--remove-type`,
@@ -15,7 +17,10 @@ sets `state` CLOSED and `stateReason` COMPLETED or NOT_PLANNED (core #417). The 
 named in the state's `fail` list (for example `issue create`) fail with an HTTP error
 and change nothing, for evals of a failed call. `issue create --repo <other>` (another
 repository than the state's `repo`) keeps the issue apart, in `elsewhere[<other>]`, numbered
-from 501, and prints that repository's URL; other commands read only the state's own issues. A type not in the state's `issue_types` (default
+from 501, and prints that repository's URL; other commands read only the state's own issues.
+`issue list --search '… in:comments'` also matches the issues' comments; `pr list` filters `--base`;
+`pr close <n>` takes `--comment` (appended to the pull request's `comments`), sets `state` CLOSED,
+and refuses a merged or unknown pull request (core #418). A type not in the state's `issue_types` (default
 Task, Bug, User Story, Epic) is refused as GitHub refuses it (core ADR-0043).
 Anything else is logged and exits 1. Standard library only.
 """
@@ -140,7 +145,14 @@ def main(argv: list[str]) -> int:
         words = " ".join(w for w in re.sub(r"\w+:(\"[^\"]+\"|\S+)", " ", search).replace('"', " ").split())
         if words:
             in_title = "in:title" in search
-            items = [i for i in items if words.lower() in (i["title"] if in_title else i["title"] + " " + i["body"]).lower()]
+            in_comments = "in:comments" in search
+
+            def text(i: dict) -> str:
+                if in_title:
+                    return i["title"]
+                comments = " ".join((c or {}).get("body") or "" for c in i.get("comments") or []) if in_comments else ""
+                return i["title"] + " " + i["body"] + " " + comments
+            items = [i for i in items if words.lower() in text(i).lower()]
         emit(sorted(items, key=lambda i: -i["number"]), flags, lambda i: f"{i['number']}\t{i['state']}\t{i['title']}")
     elif command == "issue view":
         number = (issue_number(positional[2]) if len(positional) > 2 else None) or 0
@@ -224,10 +236,33 @@ def main(argv: list[str]) -> int:
     elif command == "pr list":
         wanted = flag(flags, "--state", "-s", default="open").lower()
         head = flag(flags, "--head", "-H")
+        base = flag(flags, "--base", "-B")
         items = [p for p in state["pulls"] if (wanted == "all" or p["state"].lower() == wanted)
-                 and (not head or p["headRefName"] == head)]
+                 and (not head or p["headRefName"] == head) and (not base or p.get("baseRefName", "develop") == base)]
         emit(sorted(items, key=lambda p: -p["number"]), flags,
              lambda p: f"{p['number']}\t{p['title']}\t{p['headRefName']}\t{p['state']}")
+    elif command == "pr close":
+        number = issue_number(positional[2]) if len(positional) > 2 else None
+        match = [p for p in state["pulls"] if p["number"] == number]
+        if not match:
+            code, out = 1, f"GraphQL: Could not resolve to a PullRequest with the number of {number}."
+        elif match[0]["state"] == "MERGED":
+            code, out = 1, f"! Pull request #{number} can't be closed because it was already merged"
+        elif match[0]["state"] == "CLOSED":
+            out = f"! Pull request #{number} is already closed"
+        else:
+            comment = flag(flags, "--comment", "-c")
+            if comment:
+                match[0].setdefault("comments", []).append({"body": comment})
+            match[0]["state"] = "CLOSED"
+            STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+            out = f"✓ Closed pull request #{number}"
+    elif positional[:2] == ["api", "user"]:
+        out = json.dumps({"login": state.get("login", "eval")})
+    elif (positional and positional[0] == "api" and len(positional) > 1
+          and re.fullmatch(r"repos/[^/]+/[^/]+/collaborators/[^/]+/permission", positional[1])):
+        permission = state.get("permission", "write")
+        out = json.dumps({"permission": permission, "role_name": permission})
     elif positional and positional[0] == "api" and len(positional) > 1 and "/contents/" in positional[1]:
         path, _, ref = positional[1].split("/contents/", 1)[1].partition("?ref=")
         text = next((p.get("contents", {}).get(path) for p in state["pulls"] if p.get("headRefOid") == ref), None)

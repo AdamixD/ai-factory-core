@@ -190,13 +190,16 @@ class Base(unittest.TestCase):
                 head_error: str | None = None, raw: str | None = None, bugs: int = 0, deferred: int = 0,
                 view: dict | None = None, untyped: bool = False, view_error: str | None = None,
                 merged: list[dict] | None = None, open_develop: list[dict] | None = None,
-                base_error: str | None = None, consistency: dict | None = None) -> str:
+                base_error: str | None = None, consistency: dict | None = None,
+                views: dict | None = None, commented: list[dict] | None = None) -> str:
         """A `gh` on PATH that answers the calls of the script; returns PATH.
 
         Of `issues`, the first `bugs` are Bugs and the next `deferred` are Tasks titled
         "Deferred review findings of #…" (core ADR-0054); the rest are Tasks with other titles.
         `consistency` answers the consistency check's calls (`issues`: rows of [number, state, reason, type,
-        is pull request, title], `delete`: the repository setting); without it they fail (unknown)."""
+        is pull request, title], `delete`: the repository setting); without it they fail (unknown).
+        `views` answers `issue view <n>` of other issues (an intake issue, core ADR-0082) and `commented`
+        the search for withdrawal records in comments."""
         listed = [{"number": n, "issueType": {"name": "Bug" if n <= bugs else "Task"},
                    "title": (f"Deferred review findings of #{100 + n}" if bugs < n <= bugs + deferred
                              else f"Deferred work on issue {n}")}
@@ -204,7 +207,8 @@ class Base(unittest.TestCase):
         data = {"pr": pr, "prs": [{"number": n} for n in range(1, prs + 1)],
                 "issues": listed, "fail": fail, "head_error": head_error, "raw": raw, "view": view,
                 "untyped": untyped, "view_error": view_error, "merged": merged or [],
-                "open_develop": open_develop or [], "base_error": base_error, "consistency": consistency}
+                "open_develop": open_develop or [], "base_error": base_error, "consistency": consistency,
+                "views": {str(k): v for k, v in (views or {}).items()}, "commented": commented or []}
         (self.bin / "data.json").write_text(json.dumps(data), encoding="utf-8")
         stub = self.bin / "gh"
         stub.write_text(
@@ -230,6 +234,10 @@ class Base(unittest.TestCase):
             "    print(json.dumps(data['merged'] if wanted == 'merged' else data['open_develop']))\n"
             "elif args[:2] == ['pr', 'list']:\n"
             "    print(json.dumps(data['prs']))\n"
+            "elif args[:2] == ['issue', 'list'] and any('in:comments' in a for a in args):\n"
+            "    print(json.dumps(data['commented']))\n"
+            "elif args[:2] == ['issue', 'view'] and args[2] in data['views']:\n"
+            "    print(json.dumps(data['views'][args[2]]))\n"
             "elif args[:2] == ['issue', 'list']:\n"
             "    fields = args[args.index('--json') + 1].split(',') if '--json' in args else ['number']\n"
             "    if data.get('untyped') and 'issueType' in fields:\n"
@@ -624,7 +632,8 @@ class FeatureSteps(Base):
         state = self.assertStep("pr", ["af-pr"])
         self.assertEqual(state["github"], {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None,
                                            "open_deferred": None, "open_issues": None,
-                                           "open_pull_requests": None, "pull_request": None, "reason": "offline"})
+                                           "open_pull_requests": None, "pull_request": None, "reason": "offline",
+                                           "reopened": None, "withdrawn": None})
 
     def test_pr_without_pull_request(self) -> None:
         self.review()
@@ -662,6 +671,68 @@ class FeatureSteps(Base):
         self.assertIsNone(state["github"]["open_bugs"])
         self.assertIsNone(state["github"]["issue"])
         self.assertEqual(self.gates(state), {})
+
+    # withdrawn work (core spec 418, FR-51, ADR-0082)
+
+    RECORD = "Withdrawn by @maintainer (on behalf of the product owner): cancelled\n\n<!-- af-withdrawn -->\n"
+
+    def withdrawn_view(self, **fields) -> dict:
+        return {"number": 4, "issueType": {"name": "User Story"}, "parent": {"number": 2}, "state": "OPEN",
+                "stateReason": None, "body": "", "comments": [], **fields}
+
+    def test_issue_closed_as_not_planned_is_withdrawn(self) -> None:  # AC US1/1
+        self.review()
+        state = self.state(offline=False, path=self.gh_stub(view=self.withdrawn_view(state="CLOSED", stateReason="NOT_PLANNED")))
+        self.assertEqual(self.gates(state), {"withdrawn": "pr", "withdrawn-merge": "merge"})
+        self.assertEqual(state["github"]["withdrawn"], {"issue": 4, "signal": "not-planned",
+                                                        "detail": "#4 is closed as not planned", "more": 0})
+        self.assertIn("the work on issue #4 is withdrawn: #4 is closed as not planned", state["gates"][0]["reason"])
+
+    def test_row_dropped_on_develop_not_on_the_branch(self) -> None:  # AC US1/2
+        self.git("switch", "-q", "develop")
+        self.roadmap(now=NOW_P1.replace("| ready | #4 | – |", "| dropped | #4 | Withdrawn by @m: x |"))
+        self.commit("drop US-02")
+        self.git("update-ref", "refs/remotes/origin/develop", "HEAD")
+        self.git("switch", "-q", "feat/4-edit-formulas")
+        self.review()
+        state = self.state(offline=False, path=self.gh_stub(view=self.withdrawn_view()))
+        self.assertIn("withdrawn", self.gates(state))
+        self.assertEqual(state["github"]["withdrawn"]["signal"], "dropped")
+        self.assertIn("the roadmap row US-02 of #4 is dropped on develop", state["github"]["withdrawn"]["detail"])
+
+    def test_reopened_issue_with_a_record_stays_withdrawn_and_alarms(self) -> None:  # AC US1/3
+        self.review()
+        view = self.withdrawn_view(stateReason="REOPENED", comments=[{"body": self.RECORD}])
+        commented = [{"number": 4, "title": "US-02 Edit formulas", "comments": [{"body": self.RECORD}]},
+                     {"number": 7, "title": "Quoted", "comments": [{"body": "> Withdrawn by @x: no marker"}]}]
+        state = self.state(offline=False, path=self.gh_stub(view=view, commented=commented))
+        self.assertEqual(self.gates(state), {"withdrawn": "pr", "withdrawn-merge": "merge"})
+        self.assertEqual(state["github"]["withdrawn"]["signal"], "record")
+        self.assertIn("Withdrawn by @maintainer (on behalf of the product owner): cancelled", state["gates"][0]["reason"])
+        self.assertEqual(state["github"]["reopened"], [{"number": 4, "title": "US-02 Edit formulas"}])
+        self.assertEqual(state["step"], "withdrawn")
+        self.assertEqual(self.runs(state), ["af-factory"])
+        self.assertIn("the work on issue #4 is withdrawn", state["next"][0]["why"])
+        self.git("switch", "-q", "develop")  # on develop the alarm stands beside the next work
+        state = self.state(offline=False, path=self.gh_stub(commented=commented))
+        alarm = next(entry for entry in state["next"] if "reopened" in entry["why"])
+        self.assertEqual(alarm["run"], "af-factory")
+        self.assertIn("withdrawn issue(s) #4 reopened", alarm["why"])
+
+    def test_withdrawn_intake_issue(self) -> None:  # AC US1/4
+        self.review()
+        intake = {"number": 1, "state": "CLOSED", "stateReason": "COMPLETED", "body": "", "comments": [{"body": self.RECORD}]}
+        state = self.state(offline=False, path=self.gh_stub(view=self.withdrawn_view(body="From #1\n\nSteps"), views={1: intake}))
+        self.assertEqual(state["github"]["withdrawn"]["signal"], "intake-record")
+        self.assertIn("its intake issue: #1 carries the withdrawal record", state["gates"][0]["reason"])
+
+    def test_no_signal_and_offline_raise_nothing(self) -> None:  # AC US1/6, edge case offline
+        self.review()
+        state = self.state(offline=False, path=self.gh_stub(view=self.withdrawn_view()))
+        self.assertIsNone(state["github"]["withdrawn"])
+        self.assertEqual(state["github"]["reopened"], [])
+        self.assertEqual(self.gates(state), {})
+        self.assertEqual(self.gates(self.state()), {})
 
     def test_failed_issue_view_is_named(self) -> None:
         self.review()
@@ -785,7 +856,8 @@ class FeatureSteps(Base):
         self.assertEqual(state["github"], {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None,
                                            "open_deferred": None, "open_issues": None,
                                            "open_pull_requests": None, "pull_request": None,
-                                           "reason": "HTTP 502: Bad Gateway"})
+                                           "reason": "HTTP 502: Bad Gateway",
+                                           "reopened": None, "withdrawn": None})
         self.assertEqual(state["step"], "specify")
 
     def test_no_checks_yet(self) -> None:
