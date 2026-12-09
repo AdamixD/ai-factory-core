@@ -519,7 +519,7 @@ UI nothing implements the rule yet, and the entry comes with the pull request th
 first of those operations; the test run reports such a file as skipped. An invariant that no
 operation reaches still needs its entry. The runner is a template file: a product made before
 v0.3.3 takes `api/tests/vectors.py` and `api/tests/test_invariants.py` from the template of
-that release, or registers the entry at P3 (#395). Tests: `scripts/tests/test_check_vectors.py`, the
+that release (#395). Tests: `scripts/tests/test_check_vectors.py`, the
 template's `src/test/vectors.test.ts` and `api/tests/test_vector_runner.py`; the golden
 slice's `share.json` (`Percent3`) runs in both stacks in CI `Template smoke (fastapi)`, and its
 `note.json` waits for the planned `PATCH /v1/items/{itemId}` (a mutation removes the marker).
