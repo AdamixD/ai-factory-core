@@ -42,8 +42,24 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P2 | standards | skills/af-triage/evals/evals.json:178 | – | The stub ignores `--repo`: a Bug filed in core lands in the product's issue list with a product URL, so `en-intake-core-defect` can tell the two apart only by the flag in `calls.log`. | open |
-| R3-2 | P3 | spec | specs/417-triage-intake-new-issue/plan.md:74 | plan.md "Design" | The shared "Expectations" sentence says every intake eval has `From #11`, a comment and a close; wrong for the core-defect, no-yes, closed and failed-create cases. | open |
-| R3-3 | P3 | standards | skills/af-triage/evals/evals.json:178 | – | The planted defect uses `str.replace` on an exact line; if core rewrites it, the setup silently plants nothing. | open |
+| R3-1 | P2 | standards | skills/af-triage/evals/evals.json:178 | – | The stub ignores `--repo`: a Bug filed in core lands in the product's issue list with a product URL, so `en-intake-core-defect` can tell the two apart only by the flag in `calls.log`. | fixed in `1cb1f2b` |
+| R3-2 | P3 | spec | specs/417-triage-intake-new-issue/plan.md:74 | plan.md "Design" | The shared "Expectations" sentence says every intake eval has `From #11`, a comment and a close; wrong for the core-defect, no-yes, closed and failed-create cases. | fixed in `1cb1f2b` |
+| R3-3 | P3 | standards | skills/af-triage/evals/evals.json:178 | – | The planted defect uses `str.replace` on an exact line; if core rewrites it, the setup silently plants nothing. | fixed in `1cb1f2b` |
+
+Verdict: pass with remarks
+
+## Round 4 – 2026-12-09 – `1cb1f2b`
+
+Escalated: Zrób jeszcze jedną rundę review i spróbuj naprawić, jeśli się nie uda to jeśli to nic pilnego to utwórz task
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P2 | standards | skills/af-roadmap/evals/fixture/gh_stub.py:168 | – | `issue create --repo <other> --parent …` is refused and changes nothing, but no test covers that refusal; only the successful create in another repository is tested. | open |
 
 Verdict: pass with remarks
