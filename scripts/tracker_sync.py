@@ -912,7 +912,7 @@ def intakes_of(issues: list[dict], server: str, repository: str) -> dict[int, In
 
 
 def _from_intake(issue: dict | None, repository: str) -> int | None:
-    """N when the issue's body starts with `From #N` or `From <this repository>#N` (FR-52, FR-55)."""
+    """N when the issue's body starts with `From #N` or `From <this repository>#N` (FR-55)."""
     if not issue:
         return None
     found = FROM.match((issue.get("body") or "").lstrip())

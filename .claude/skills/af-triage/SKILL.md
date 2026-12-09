@@ -7,7 +7,7 @@ description: "Triage a bug report: reproduce it, decide whether a requirement is
 
 A bug is either a **defect** – the code violates a requirement, an FR or an NFR,
 that is not deprecated – or a **requirements change** – no requirement covers the
-behaviour, or the requirement itself is what the reporter rejects (core FR-52,
+behaviour, or the requirement itself is what the reporter rejects (core FR-55,
 core ADR-0034, core ADR-0040). Triage decides which, with evidence, before any code
 changes. A defect takes the full path with a short defect spec and a regression
 test that is **red** before the fix; core NFR-10 applies as to any change.
@@ -59,7 +59,7 @@ test that is **red** before the fix; core NFR-10 applies as to any change.
      `--type Task`.
    - The report is an issue without the label `intake`: change its type in
      place, `gh issue edit <n> --type Bug` or `--type Task`.
-   - The report is an **intake issue** (label `intake`; core FR-50, core FR-52,
+   - The report is an **intake issue** (label `intake`; core FR-53, core FR-55,
      core ADR-0079): never change its type. Propose one action: a new issue –
      `Bug` or `Task`, no parent, never the label `intake` – whose body's first
      line is exactly `From #<N>` (`From <owner>/<repo>#<N>` across repositories),

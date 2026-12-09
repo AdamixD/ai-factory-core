@@ -9,7 +9,7 @@ Work on issue N is **withdrawn** when any of these signals holds:
   issue stays withdrawn; a quoted or hand-written "Withdrawn by" line without the marker does not
   count);
 - the same three for the intake issue named by the first line of N's body, `From #M` or
-  `From <owner>/<repo>#M` (core FR-52), with the kind prefixed `intake-` (one level only).
+  `From <owner>/<repo>#M` (core FR-55), with the kind prefixed `intake-` (one level only).
 
 The record a withdrawal writes is a comment whose first line is
 `Withdrawn by @<login> (on behalf of <name>): <reason>`, followed by the marker; a roadmap row's

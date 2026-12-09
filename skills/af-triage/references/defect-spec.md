@@ -52,7 +52,7 @@ No `fix/` branch. Hand over to the requirements path with:
 
 ## Intake issue: the new issue and the closing comment
 
-An issue with the label `intake` keeps its type (core FR-50, core FR-52,
+An issue with the label `intake` keeps its type (core FR-53, core FR-55,
 core ADR-0079). Triage proposes both texts below together; one yes runs
 `gh issue create`, then `gh issue comment <N>`, then `gh issue close <N> --reason completed`.
 
