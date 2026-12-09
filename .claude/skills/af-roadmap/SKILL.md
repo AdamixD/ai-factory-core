@@ -86,7 +86,15 @@ applies as written.
      open branch or pull request is `in-progress`; a `planned` item whose `after:`
      items are all `done`, that has no open question and whose context is in the
      repository becomes `ready`. The current epic's state follows its items (the
-     reference's table).
+     reference's table). Between refreshes the pull request that closes an item's
+     issue (`Closes #<issue>`) sets its row `done` itself, and CI `Roadmap` fails it
+     otherwise; a requirement whose items have all ended (`done` or `dropped`, one
+     `done`) is `implemented` (af-requirements; CI `Roadmap` checks it). In core,
+     `scripts/release.py prepare` sets the release Task's row `done`, and on a minor
+     release the current epic's – the one write to this file outside this skill
+     (core T-41). `python3 scripts/ci/check_consistency.py` lists the rows, issues and
+     `proposed` decisions that disagree with GitHub; the router's gate `consistency`
+     blocks the stage move until they agree.
    - **Context in the repository** (core ADR-0044): a contributor who sees only
      the repository must be able to start a `ready` item. With an issue, its body
      (`gh issue view <n> --json body`) carries the sections of the reference's

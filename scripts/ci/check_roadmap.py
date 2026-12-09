@@ -30,10 +30,18 @@ Errors:
 11. a `ready` item without an issue cites no context in the repository: no FR,
     no `ADR-NNNN` with a file `docs/adr/ADR-NNNN*.md` (in a product `core ADR-NNNN`
     does not count) and no existing path under `docs/` or `specs/` in Item or
-    Notes; a vault trace or URL is not context (ADR-0044).
+    Notes; a vault trace or URL is not context (ADR-0044);
+12. a pull request whose description closes the head branch's issue (`Closes`, `Fixes` or
+    `Resolves #<issue>`, GitHub's closing keywords) leaves that issue's row not `done`
+    (`--head-branch` and the description in PR_BODY; `Refs #<issue>` marks partial work;
+    core T-41, #373);
+13. a requirement is still `accepted` while every item that cites it is `done` or `dropped` and
+    at least one is `done`: it is `implemented` now (core T-41, #373; a `proposed` one waits for
+    the maintainer, and `scripts/ci/check_consistency.py` reports it).
 
 Without `docs/roadmap.md` the check passes (a product makes its plan at the P0 → P1
 gate). Core's roadmap follows the same format and rules with core's stages.
+Usage: check_roadmap.py [root] [--head-branch NAME]   (PR_BODY: the pull request description)
 Exit code 0 = ok, 1 = errors. Standard library only; products run it with plain
 python3.
 """
@@ -77,7 +85,6 @@ DECIDE_AT = re.compile(r"decide-at:\s*([A-Za-z0-9]+)")
 CLOSING = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#([1-9]\d*)\b", re.IGNORECASE)
 BODY_VARIABLE = "PR_BODY"
 ENDED = ("done", "dropped")
-SETTLED = ("implemented", "verified")
 NONE = ("–", "-", "")
 
 
@@ -369,7 +376,7 @@ def check_pull_request(items: list[Item], head_branch: str | None, body: str | N
 
 
 def check_statuses(items: list[Item], rows: dict[str, str]) -> list[str]:
-    """Rule 13: a requirement whose items have all ended, one of them done, is implemented or verified."""
+    """Rule 13: an accepted requirement whose items have all ended, one of them done, is implemented."""
     citing: dict[str, list[Item]] = {}
     for item in items:
         for fr in item.fr:
@@ -377,7 +384,7 @@ def check_statuses(items: list[Item], rows: dict[str, str]) -> list[str]:
     errors: list[str] = []
     for fr, cited in citing.items():
         status = rows.get(fr)
-        if status is None or status.startswith("deprecated") or status in SETTLED:
+        if status != "accepted":
             continue
         if all(item.state in ENDED for item in cited) and any(item.state == "done" for item in cited):
             names = ", ".join(f"{item.id} {item.state}" for item in cited)

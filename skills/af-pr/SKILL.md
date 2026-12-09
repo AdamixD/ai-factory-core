@@ -43,7 +43,11 @@ yes and never merges: merging is a separate approval through `af-merge`.
    of a hotfix are titled `fix: #<N> <description>` (`hotfix:` is no commit type).
 4. **Description** from `.github/pull_request_template.md`: start with
    `Closes #<issue>` (a release prep of core: `Refs #<issue>`, because the release
-   issue closes after the tag, `docs/runbooks/release.md`; a hotfix into `main`: `Refs #<N>`), drop the HTML comments, keep the headings. Draft it before
+   issue closes after the tag, `docs/runbooks/release.md`; a hotfix into `main`: `Refs #<N>`;
+   partial work on an item: `Refs #<issue>`), drop the HTML comments, keep the headings.
+   A pull request that closes its item's issue sets the item's roadmap row `done` in a
+   commit of its own, and an `accepted` FR whose items have then all ended `implemented`
+   (`af-roadmap`, `af-requirements`; CI `Roadmap`, core T-41). Draft it before
    the review: on the lean path the review checks it against the diff (core spec 057 FR-003).
    - Full path: `Spec: \`specs/<feature>/\``, then one or two sentences per
      section; "How it was checked" names the checks run and, after step 5, the
@@ -110,6 +114,8 @@ yes and never merges: merging is a separate approval through `af-merge`.
    - `PR_BODY="$(cat <description file>)" python3 scripts/ci/check_review_record.py --base origin/<base> --head-branch "<branch>"`
      (when the script exists; on the lean path it reads the description from
      `PR_BODY`).
+   - `PR_BODY="$(cat <description file>)" python3 scripts/ci/check_roadmap.py --head-branch "<branch>"`
+     (the `done` row and the FR statuses, core T-41).
    Fix what fails (a commit message is fixed only with the maintainer's consent,
    since that rewrites history) and run them again.
 7. **Show and ask.** Show the title, the description, the path, the review

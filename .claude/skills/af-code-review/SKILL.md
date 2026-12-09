@@ -51,8 +51,8 @@ One table row per finding, the same for every reviewer and for the record:
   (the next round still finds it, as that row), `deferred: #<issue>` (P2 and P3
   only, set by `af-pr`) or `bug: #<issue>: <the maintainer's words>` (P1 only, see
   "Overrides and bugs"). A finding is `open` only in the last round, or as a
-  P2 or P3 of a narrow round (see "Rounds"), for `af-pr` (a P2 is deferred, a P3
-  deferred or left open).
+  P2 or P3 of a narrow round (see "Rounds"), for `af-pr`, which defers it; no
+  finding stays `open` when the pull request merges (core T-41).
 
 ## Rounds (core ADR-0041, core ADR-0056, core ADR-0071)
 
@@ -71,8 +71,8 @@ One table row per finding, the same for every reviewer and for the record:
   all rounds. On the lean path there are no technical rounds: the `Review:`
   line's number counts every round.
 - **After review round 3**, whatever its verdict, the author commits only fixes
-  of open P0 and P1 findings; the remaining P2 are deferred and P3 deferred or
-  left open (`af-pr`), so a passing review round 3 ends the review.
+  of open P0 and P1 findings; the remaining P2 and P3 are deferred (`af-pr`), so
+  a passing review round 3 ends the review.
 - **Escalation.** A review round 4 runs only when review round 3 is `blocked`,
   or when a commit after a passing review round 3 changes more than the record
   and is no technical delta. Then stop and ask the maintainer to override each
@@ -84,7 +84,7 @@ One table row per finding, the same for every reviewer and for the record:
   round, records `Scope: narrow` and reviews the delta as above. Only a P0 or
   P1 in lines the delta changes blocks, plus a new P0 anywhere. A new P2 or P3
   is not fixed in this pull request: it stays `open` in the round for `af-pr` to
-  defer (a P3 may stay open). A passing narrow round ends the review without a
+  defer. A passing narrow round ends the review without a
   confirming round.
 - **Technical rounds** (full path only). A round is technical when the previous
   round is not `blocked` and its whole delta is either a fix of a failing CI
@@ -182,7 +182,7 @@ One table row per finding, the same for every reviewer and for the record:
    P1), `pass with remarks` (only P2 or P3), `pass` (no findings). CI checks
    that the verdict matches the findings. In a narrow round, a new P1 outside
    the delta's lines is not reported (a new P0 is, anywhere), and every new P2
-   or P3 stays `open` for `af-pr` (a P2 is deferred, a P3 deferred or left open).
+   or P3 stays `open` for `af-pr`, which defers it.
 7. **Record.**
    - Full path: append a round to `specs/<feature>/review.md` in the format of
      [references/review-record.md](references/review-record.md), with the
@@ -224,8 +224,8 @@ wrote it in: do not translate, shorten or rephrase it (the language exception of
 core ADR-0037; the `standards` axis does not flag it). Only the
 maintainer overrides; never mark a finding overridden or fixed on your own
 judgement, and never edit a finding's severity to unblock a pull request.
-In a narrow round a P2 or P3 is not overridden: it is deferred, and a
-P3 may stay open (core ADR-0056).
+In a narrow round a P2 or P3 is not overridden: it is deferred (core ADR-0056;
+no P3 stays open, core T-41).
 
 A P1 the maintainer does not want fixed in this pull request may move to a Bug
 (core ADR-0056). A P1 cannot be deferred, so when the maintainer says not to fix

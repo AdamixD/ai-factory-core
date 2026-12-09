@@ -405,6 +405,11 @@ class PullRequestRules(RoadmapCase):
         self.roadmap()
         self.assertEqual(self.run_check().returncode, 0, self.run_check().stdout)
 
+    def test_proposed_requirement_waits_for_the_maintainer(self) -> None:
+        self.later[0] = "| E5 | Backend: allergens | FR-04 | E2 | done | – | – |"  # FR-04 is proposed
+        self.roadmap()
+        self.assertNotIn("FR-04 is", self.run_check().stdout)
+
     def test_only_dropped_items_leave_the_status(self) -> None:
         self.next[0] = "| E2 | Acceptance of prototype v1 | FR-01 | US-02 | planned | – | – |"
         self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | dropped | – | CR-004 |"

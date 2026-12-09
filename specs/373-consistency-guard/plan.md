@@ -54,9 +54,9 @@ push (Q8) or the router (Q10); nothing deletes without a yes (Q9)
   branch (`process_rules.parse_branch`), its issue is in `closing_issues(body)` and a row has that
   issue, the row must be `done`. Error names the row and `set it done (the pull request closes
   #N; Refs #N marks partial work)`.
-- New check `check_statuses(items, rows)`: for each FR cited by items that are all `done` or
-  `dropped` with one `done`, the register status must be `implemented`, `verified` or
-  `deprecated…`; the error names the FR, its status and the items.
+- New check `check_statuses(items, rows)`: for each `accepted` FR cited by items that are all
+  `done` or `dropped` with one `done`, the error names the FR, its status and the items (it must
+  be `implemented`; a `proposed` FR waits for the maintainer, `unparked` reports it).
 - CLI: `--head-branch NAME` and the description from the environment `PR_BODY` (as
   `check_review_record.py`), both optional; without them the pull request rule is skipped. The
   docstring's error list gains rules 12 and 13.
@@ -165,11 +165,13 @@ push (Q8) or the router (Q10); nothing deletes without a yes (Q9)
 
 ### Records
 
-- New FR (Consistency guard, `implemented`), CR (add it; change FR-43: no open P3), ADR (proposed):
+- New FR (Consistency guard, `proposed`), a new FR replacing FR-46 (no open P3, `proposed`), CR
+  (`proposed`: adds the first, replaces FR-46 by the second), ADR (proposed):
   the decisions Q1–Q12, refines ADR-0041/ADR-0056 (P3 status), ADR-0060 (release gate and closes),
   ADR-0044 (prepare writes two rows).
-- FR-43's acceptance text: "no P3 other than deferred or open" → "no P3 other than deferred",
-  "no open P0, P1 or P2 in the last round" → "no open finding in the last round".
+- The replacing row's acceptance text: FR-46's with "no P3 other than deferred or open" → "no P3
+  other than deferred" and "no open P0, P1 or P2 in the last round" → "no open finding in the
+  last round". FR-46 is deprecated only when the maintainer accepts the CR (`af-requirements`).
 - FR-31 → `implemented` (Clarifications). Roadmap: T-41 `done` with the new FR; Notes cite the ADR.
 - `docs/tech.md`: the checks section (roadmap rules 12–13, review record, consistency check, clean
   up, pre-push); `docs/runbooks/release.md` (Before, step 1 and step 3); `docs/runbooks/merge-train.md`

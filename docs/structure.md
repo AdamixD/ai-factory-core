@@ -87,10 +87,15 @@ ai-factory-core/
 │   ├── data_model_legacy.py the previous format's generator, behind the legacy marker for one release
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
 │   ├── merge_registers.py   git merge driver `merge=register`: register and roadmap rows merged by ID (ADR-0073)
-│   ├── hooks/pre-push       rejects pushes to main/develop (`git config core.hooksPath scripts/hooks`)
+│   ├── clean_merged.py      clean-up after merged work: branches and clean worktrees of ended pull requests,
+│   │                        on the maintainer's yes (FR-47, ADR-0076); managed into products
+│   ├── hooks/pre-push       rejects pushes to main/develop and the first push of a work branch whose issue
+│   │                        type its branch type does not take (`git config core.hooksPath scripts/hooks`)
 │   ├── speckit-python       Python with PyYAML for Spec Kit template resolution (ADR-0027)
 │   ├── tests/               tests of scripts, hooks and the local update
-│   └── ci/                  CI checks (`check_sources.py`, `check_roadmap.py`, `check_contract.py`,
+│   └── ci/                  CI checks (`check_sources.py`, `check_roadmap.py`, `check_consistency.py` – the
+│                            roadmap and registers against GitHub for the router and the release, not a pull
+│                            request check (FR-47, ADR-0076), `check_contract.py`,
 │                            `check_vectors.py`, `check_review_record.py`, `check_env_files.py`,
 │                            `scan_secrets.sh`, `check_commits.py` with the branch name, `check_breaking.py`, `check_pushed_via_pr.py`
 │                            and others also run in products; `ci_scope.py`: the skip rules and path lists of

@@ -71,10 +71,12 @@ the only direct change to `develop` and `main` (GR-GIT-004, ai-factory-core ADR-
    ```bash
    git push -u origin develop main
    ```
-6. **Settings**: default branch `develop`, so pull requests target it by default;
-   close the bootstrap issue:
+6. **Settings**: default branch `develop`, so pull requests target it by default; GitHub
+   deletes the head branch of a merged pull request ("Automatically delete head branches";
+   `develop` stays, it is the default branch; the router's gate `consistency` reports the
+   setting off, ai-factory-core T-41); close the bootstrap issue:
    ```bash
-   gh repo edit <owner>/<repository> --default-branch develop
+   gh repo edit <owner>/<repository> --default-branch develop --delete-branch-on-merge
    gh issue close <n> --repo <owner>/<repository> --comment "Bootstrapped."
    ```
 7. **Green base**: the merge train refuses to merge into a base whose CI is not green, and

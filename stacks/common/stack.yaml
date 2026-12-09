@@ -30,6 +30,7 @@ managed:
   - {from: scripts/ci/check_spec_artifacts.py, to: scripts/ci/check_spec_artifacts.py}
   - {from: scripts/ci/check_sources.py, to: scripts/ci/check_sources.py}
   - {from: scripts/ci/check_roadmap.py, to: scripts/ci/check_roadmap.py}
+  - {from: scripts/ci/check_consistency.py, to: scripts/ci/check_consistency.py}
   - {from: scripts/ci/check_contract.py, to: scripts/ci/check_contract.py}
   - {from: scripts/ci/check_vectors.py, to: scripts/ci/check_vectors.py}
   - {from: scripts/ci/check_upstreams.py, to: scripts/ci/check_upstreams.py}
@@ -46,6 +47,7 @@ managed:
   - {from: scripts/ci/review_summary.py, to: scripts/ci/review_summary.py}
   - {from: scripts/squash_body.py, to: scripts/squash_body.py}
   - {from: scripts/factory_status.py, to: scripts/factory_status.py}
+  - {from: scripts/clean_merged.py, to: scripts/clean_merged.py}
   - {from: scripts/next_id.py, to: scripts/next_id.py}
   - {from: scripts/merge-pr.sh, to: scripts/merge-pr.sh}
   - {from: scripts/update-pr-branch.sh, to: scripts/update-pr-branch.sh}

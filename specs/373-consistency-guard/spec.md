@@ -36,7 +36,7 @@ CI, whose rename closed the pull request (#366 → #367).
 - Q4: May a P3 finding stay `open` in the last review round ("knowingly dropped")? → A: no. Every
   finding of the last round is resolved: a P3 is `fixed in`, `overridden:` (outside a narrow
   round) or `deferred: #<issue>`, in the same deferred-findings issue that `af-pr` opens for P2
-  findings. FR-43 changes accordingly (CR).
+  findings. The review requirement changes accordingly (CR; FR-46, see the clarify session).
 - Q5: How does CI know that a pull request completes its item? → A: its description closes the
   branch's issue (`Closes`, `Fixes` or `Resolves #<issue>`, the keywords with which GitHub closes
   the issue); `Refs #<issue>` marks partial work (a release prep, a hotfix into `main`) and needs
@@ -81,8 +81,13 @@ CI, whose rename closed the pull request (#366 → #367).
 - Q: What happens to rows and statuses that already break the new pull-request rules on
   `develop`? → A (recorded by the agent, a consequence of Q6): this pull request fixes them,
   because its own CI runs the new rules: FR-31, whose items are all `done`, moves to
-  `implemented`; the new FR is added as `implemented`, since T-41 is `done` in the same pull
-  request.
+  `implemented`. The rule applies to `accepted` requirements only (Q6: "accepted →
+  implemented"): the new FR rows of this pull request are `proposed` until the maintainer
+  accepts them, as every new row (`af-requirements`), and the consistency check lists them
+  (`unparked`) until then.
+- Q: Which requirement does the no-open-P3 change touch? → A (recorded by the agent): FR-46, the
+  current review requirement (FR-43 is `deprecated (→ FR-46)` since CR-012); the CR replaces it
+  with a new row, as CR-012 replaced FR-43.
 - Q: Which pull requests does the row rule read? → A (recorded by the agent): pull requests into
   `develop` that name a work branch; a push, a sync pull request and a release pull request into
   `main` have no description to read or no item, and the rule passes.
@@ -256,8 +261,9 @@ expected branches and worktrees and keeps the rest.
 
 - **FR-001**: The roadmap check MUST, given the head branch and the pull request description, fail
   when the description closes the branch's issue and the roadmap row of that issue is not `done`.
-- **FR-002**: The roadmap check MUST fail for a requirement that is not `implemented`, `verified` or
-  `deprecated` when every roadmap item citing it is `done` or `dropped` and at least one is `done`.
+- **FR-002**: The roadmap check MUST fail for a requirement that is still `accepted` when every
+  roadmap item citing it is `done` or `dropped` and at least one is `done`; a `proposed` one waits
+  for the maintainer and the consistency check reports it (`unparked`).
 - **FR-003**: The review record check MUST fail for any `open` finding of the last round, whatever
   its severity, naming the allowed statuses; the lean path's description rules are unchanged.
 - **FR-004**: A consistency check MUST compare the roadmap and the registers with GitHub and list
@@ -329,7 +335,7 @@ expected branches and worktrees and keeps the rest.
 | #373 | 2026-12-08 | the item, scope, open questions and acceptance |
 | FR-31 | accepted | the roadmap and its CI check |
 | FR-32 | implemented | the release versioning that the gate extends |
-| FR-43 | implemented | the review record rules that change (no open P3) |
+| FR-46 | implemented | the review record rules that change (no open P3) |
 | ADR-0044 | accepted | the core roadmap, its epics and issues |
 | ADR-0054 | accepted | deferred-findings issues and their gate |
 | ADR-0056 | accepted | narrow rounds and P3 statuses |
