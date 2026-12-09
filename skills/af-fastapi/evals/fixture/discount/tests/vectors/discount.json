@@ -1,7 +1,7 @@
 {
   "invariant": "discount",
   "description": "A discount is a percent from 0 to 100 with at most three decimals, sent as a string.",
-  "rules": ["BR-02"],
+  "rules": ["BR-04"],
   "cases": [
     { "name": "three decimals", "input": "7.125", "valid": true },
     { "name": "no discount", "input": "0", "valid": true },
