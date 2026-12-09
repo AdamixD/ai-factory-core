@@ -44,7 +44,7 @@ move to product repositories.
 | ADR | Title | Status | Refined by |
 |---|---|---|---|
 | [ADR-0001](ADR-0001-baseline-decisions-from-vault.md) | Baseline decisions from the design vault | accepted | – |
-| [ADR-0002](ADR-0002-branch-protection-by-convention-and-merge-train.md) | Branch protection by convention and a merge train | accepted | ADR-0042, ADR-0065 |
+| [ADR-0002](ADR-0002-branch-protection-by-convention-and-merge-train.md) | Branch protection by convention and a merge train | accepted | ADR-0042, ADR-0065, ADR-0077 |
 | [ADR-0003](ADR-0003-union-merge-for-shared-registers.md) | Union merge for shared registers and a local branch update in the merge train | accepted | ADR-0073 |
 | [ADR-0004](ADR-0004-issue-numbered-branches-via-core-extension.md) | Issue-numbered work branches and spec directories through a core Spec Kit extension | accepted | – |
 | [ADR-0005](ADR-0005-spec-kit-foundation-preset-extension-bundle.md) | Spec Kit as the foundation – core as preset, extension and bundle | accepted | ADR-0021, ADR-0027 |
@@ -106,7 +106,7 @@ move to product repositories.
 | [ADR-0061](ADR-0061-ci-on-github-hosted-runners-while-repositories-are-public-a-self-hosted-runner-for-private-ones-and-ci-that-skips-only-what-a-change-cannot-affect.md) | CI on GitHub-hosted runners while repositories are public, a self-hosted runner for private ones, and CI that skips only what a change cannot affect | accepted | – |
 | [ADR-0062](ADR-0062-dashboard-v0-a-core-tool-on-a-dashboard-json-contract-with-a-live-local-mode-a-ci-snapshot-and-a-typed-knowledge-graph.md) | Dashboard v0: a core tool on a `dashboard.json` contract, with a live local mode, a CI snapshot and a typed knowledge graph | accepted | – |
 | [ADR-0063](ADR-0063-an-operation-served-from-an-upstream-documents-502-and-504-problems-in-the-api-canon.md) | An operation served from an upstream documents 502 and 504 problems in the API canon | accepted | – |
-| [ADR-0064](ADR-0064-a-sync-pull-request-limited-to-the-files-of-the-sync-skips-the-full-path-the-review-record-and-the-catalogue-check.md) | A sync pull request limited to the files of the sync skips the full path, the review record and the catalogue check | accepted | ADR-0073, ADR-0074 |
+| [ADR-0064](ADR-0064-a-sync-pull-request-limited-to-the-files-of-the-sync-skips-the-full-path-the-review-record-and-the-catalogue-check.md) | A sync pull request limited to the files of the sync skips the full path, the review record and the catalogue check | accepted | ADR-0073, ADR-0074, ADR-0077 |
 | [ADR-0065](ADR-0065-a-hotfix-reaches-main-through-the-merge-train-after-its-pull-request-into-develop-and-a-pull-request-into-main-gets-no-gate-line.md) | A hotfix reaches main through the merge train after its pull request into develop, and a pull request into main gets no gate line | accepted | – |
 | [ADR-0066](ADR-0066-the-release-merge-train-never-updates-develop-and-merges-when-main-adds-nothing-develop-lacks.md) | The release merge train never updates develop and merges when main adds nothing develop lacks | accepted | – |
 | [ADR-0067](ADR-0067-core-ships-a-gitleaks-allowlist-limited-to-the-file-digests-of-the-sync-manifest.md) | Core ships a gitleaks allowlist limited to the file digests of the sync manifest | accepted | – |
@@ -118,3 +118,4 @@ move to product repositories.
 | [ADR-0073](ADR-0073-shared-registers-and-the-roadmap-merge-by-row-id-through-a-git-merge-driver.md) | Shared registers and the roadmap merge by row ID through a git merge driver | accepted | – |
 | [ADR-0074](ADR-0074-one-definition-of-a-breaking-change-for-core-and-products-marked-with-a-bang-and-checked-from-the-diff.md) | One definition of a breaking change for core and products, marked with `!` and checked from the diff | accepted | – |
 | [ADR-0075](ADR-0075-a-deploy-ready-backend-image-production-server-separate-migration-step-and-readiness.md) | A deploy-ready backend: one managed image, a production server, a separate migration step and readiness | accepted | – |
+| [ADR-0077](ADR-0077-a-red-develop-takes-the-sync-pull-request-that-fixes-it.md) | A red develop takes the sync pull request that fixes it | proposed | – |
