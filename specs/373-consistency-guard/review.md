@@ -34,10 +34,24 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | docs/tech.md:710 | II | The rule-12 step added to job `Review record` of `review.yml` (core and managed; it runs again on an edited description) is in no document: the guard table names only CI `Roadmap`, the `CI Review record` section does not mention it, and plan.md and tasks.md name neither the step nor the managed `review.yml` change. | open |
-| R2-2 | P2 | standards | scripts/tests/test_release.py:421 | – | The missing-gh test builds a PATH with `/usr/bin` and `/bin`; on `ubuntu-latest` gh is `/usr/bin/gh`, so the real gh runs and the test depends on the host. Give it a bin directory without system directories, or skip when gh is found on that PATH. | open |
-| R2-3 | P2 | spec | specs/373-consistency-guard/spec.md:253 | FR-001 | The Edge Case still says only the branch's own issue decides the row rule, while FR-001 and the clarification now read every issue the description closes that a row names. | open |
-| R2-4 | P3 | standards | scripts/tests/test_release.py:515 | III | Four `core T-41` citations remain in test files (`test_release.py:515`, `test_check_review_record.py:287`, `test_factory_status.py:1091`, `test_pre_push.sh:46`); cite ADR-0076 / FR-47 / FR-48. | open |
-| R2-5 | P3 | standards | scripts/release.py:552 | – | When `release_issue` raises `Unavailable`, `close_issues` also logs "no commit 'chore(release): …'", which was never looked up; log only the git error. | open |
+| R2-1 | P1 | spec | docs/tech.md:710 | II | The rule-12 step added to job `Review record` of `review.yml` (core and managed; it runs again on an edited description) is in no document: the guard table names only CI `Roadmap`, the `CI Review record` section does not mention it, and plan.md and tasks.md name neither the step nor the managed `review.yml` change. | fixed in `04f1d28` |
+| R2-2 | P2 | standards | scripts/tests/test_release.py:421 | – | The missing-gh test builds a PATH with `/usr/bin` and `/bin`; on `ubuntu-latest` gh is `/usr/bin/gh`, so the real gh runs and the test depends on the host. Give it a bin directory without system directories, or skip when gh is found on that PATH. | fixed in `04f1d28` |
+| R2-3 | P2 | spec | specs/373-consistency-guard/spec.md:253 | FR-001 | The Edge Case still says only the branch's own issue decides the row rule, while FR-001 and the clarification now read every issue the description closes that a row names. | fixed in `04f1d28` |
+| R2-4 | P3 | standards | scripts/tests/test_release.py:515 | III | Four `core T-41` citations remain in test files (`test_release.py:515`, `test_check_review_record.py:287`, `test_factory_status.py:1091`, `test_pre_push.sh:46`); cite ADR-0076 / FR-47 / FR-48. | fixed in `04f1d28` |
+| R2-5 | P3 | standards | scripts/release.py:552 | – | When `release_issue` raises `Unavailable`, `close_issues` also logs "no commit 'chore(release): …'", which was never looked up; log only the git error. | fixed in `04f1d28` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-09 – `04f1d28`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P2 | standards | scripts/release.py:553 | – | The rewritten warning branches of `close_issues` have no test: nothing asserts the `Unavailable` warning, the missing-commit warning, or that only one of them is logged. | open |
+| R3-2 | P3 | standards | scripts/tests/test_release.py:516 | – | The docstring says "Core FR-47, ADR-0076" in core itself; the other replaced citations say plain "FR-47, ADR-0076". | open |
+| R3-3 | P3 | spec | specs/373-consistency-guard/tasks.md:69 | – | T027 is tagged `[US1]` but sits in Phase 9 between T025 and T026, not in Phase 3. | open |
+
+Verdict: pass with remarks
