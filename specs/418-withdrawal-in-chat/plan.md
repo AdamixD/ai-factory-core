@@ -139,7 +139,9 @@ exit 1 → `die 1 "issue #N is withdrawn: … (ADR-0082); the pull request is no
   `Record the withdrawal of <subject>` (parent: the current epic unless it is withdrawn; without the
   type when the owner has none), because the roadmap pull request needs an issue that is not
   withdrawn; it prints the branch `docs/<task>-record-withdrawal-<subject>`. `check_consistency.py`'s
-  `no-row` skips that title.
+  `no-row` skips that title (its constant `WITHDRAWAL_PREFIX`, which `withdraw.py` imports), and so does
+  the router's "an open issue without a row goes to `af-roadmap`". A repeated run before the roadmap
+  pull request merges reuses the open Task.
 - **Lists**: issues and pull requests are read up to 2000 (gh pages them); a full list is a warning in
   the preview, since a merged pull request beyond it would not be refused. One gh runner
   (`withdrawal_rules.gh_run`) turns a missing gh, a timeout and a failure into one error; an

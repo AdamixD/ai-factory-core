@@ -131,7 +131,7 @@ class Withdraw(unittest.TestCase):
                          [(4, "close", [20], "US-02")])
         self.assertEqual(plan["rows"], [{"id": "US-02", "notes": "Withdrawn by @eval: the customer cancelled"}])
         self.assertEqual(self.plan("#4")["rows"], plan["rows"])
-        self.assertEqual(plan["task"], {"title": "Record the withdrawal of US-02", "parent": 2})
+        self.assertEqual(plan["task"], {"title": "Record the withdrawal of US-02", "parent": 2, "number": None})
         done = self.run_withdraw("US-02", "--yes")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.writes(), [["pr", "close", "20"], ["issue", "close", "4"],
@@ -142,6 +142,28 @@ class Withdraw(unittest.TestCase):
         self.assertIn("- US-02: `dropped`, Notes: Withdrawn by @eval: the customer cancelled", task["body"])
         self.assertIn("Next: af-roadmap sets US-02 dropped on a branch docs/100-record-withdrawal-us-02 (Closes #100)",
                       done.stdout)
+
+    def test_a_repeated_run_reuses_the_open_task(self) -> None:  # review R2-4
+        self.assertEqual(self.run_withdraw("US-02", "--yes").returncode, 0)
+        again = self.run_withdraw("US-02", "--yes")
+        self.assertEqual(again.returncode, 0, again.stderr)
+        titles = [i["title"] for i in self.state()["issues"]]
+        self.assertEqual(titles.count("Record the withdrawal of US-02"), 1)
+        self.assertIn("docs/100-record-withdrawal-us-02 (Closes #100)", again.stdout)
+        self.assertIn("the roadmap pull request uses the open Task #100", self.run_withdraw("US-02").stdout)
+
+    def test_the_title_is_the_one_check_consistency_exempts(self) -> None:  # review R2-6
+        import check_consistency
+        self.assertEqual(self.plan("US-02")["task"]["title"], f"{check_consistency.WITHDRAWAL_PREFIX} US-02")
+
+    def test_the_hint_without_a_task_number(self) -> None:  # review R2-5
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import withdraw
+        plan = withdraw.Plan("US-02", "eval", "line", rows=[{"id": "US-02", "notes": "line"}],
+                             task={"title": "t", "parent": None, "number": None, "url": "https://example.invalid/x"})
+        self.assertEqual(withdraw.next_step(plan), ". Next: af-roadmap sets US-02 dropped on a docs/ branch of the Task "
+                                                   "https://example.invalid/x, merged through af-merge")
+        self.assertEqual(withdraw.next_step(withdraw.Plan("#11", "eval", "line")), "")
 
     def test_the_record_task_without_issue_types(self) -> None:  # core ADR-0043
         self.seed(ISSUES, [pull(20, "feat/4-edit-formulas", body="Closes #4")], issue_types=[])
@@ -273,7 +295,7 @@ class Withdraw(unittest.TestCase):
                          [(4, "close", [20]), (5, "close", []), (2, "close", [])])
         self.assertEqual([r["id"] for r in plan["rows"]], ["US-02", "US-03", "T-01", "E1"])
         self.assertEqual(plan["kept"], ["US-01 (done)"])
-        self.assertEqual(plan["task"], {"title": "Record the withdrawal of E1", "parent": None})  # E1 is withdrawn
+        self.assertEqual(plan["task"], {"title": "Record the withdrawal of E1", "parent": None, "number": None})  # E1 withdrawn
         done = self.run_withdraw("E1", "--yes")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.writes(), [["pr", "close", "20"], ["issue", "close", "4"], ["issue", "close", "5"],

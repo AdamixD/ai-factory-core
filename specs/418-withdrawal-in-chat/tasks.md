@@ -49,7 +49,7 @@
 - [x] T019 Managed entries for `scripts/ci/withdrawal_rules.py` and `scripts/withdraw.py` in `stacks/common/stack.yaml`
 - [x] T020 [P] `docs/architecture.md`, `docs/tech.md`, `docs/GLOSSARY.md`, `docs/structure.md` (FR-013)
 - [x] T021 [P] Roadmap row US-40 `done` in `docs/roadmap.md` (only that row) (FR-013)
-- [ ] T022 `uv run generator/factory_sync.py`, then the checks of `AGENTS.md` (unit tests, shell tests, sync `--check`, MUST coverage, doc IDs, sources, spec artefacts, consistency) and the React template smoke
+- [x] T022 `uv run generator/factory_sync.py`, then the checks of `AGENTS.md` (unit tests, shell tests, sync `--check`, MUST coverage, doc IDs, sources, spec artefacts, consistency) and the React template smoke
 
 ## Phase 7: Review round 1
 
@@ -57,6 +57,10 @@
 - [x] T025 An unreadable intake issue is named in `github.reason`, tested; a `sync/` branch is not checked (R1-2, R1-5)
 - [x] T026 One gh runner, shape checks, one list limit of 2000 with a warning; no record on a handed-over intake when a derived issue is refused; tests (R1-3, R1-4, R1-7, R1-8, R1-10, R1-11)
 - [x] T027 The plan names the step `withdrawn`; the core citations of `af-factory` and `af-merge` on one line; the dashboard fixture regenerated for the new `github` keys (R1-9)
+
+## Phase 8: Review round 2
+
+- [x] T028 A repeated `--yes` reuses the open record Task; the Task's title comes from `check_consistency.WITHDRAWAL_PREFIX`; the hint after `--yes` as a tested function; `af-intake` names the refused case; the router skips the record Task (R2-2 to R2-6)
 
 ## Dependencies
 

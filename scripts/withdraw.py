@@ -48,6 +48,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
 
+import check_consistency as consistency_rules  # noqa: E402  (the Task's title, exempt from no-row)
 import check_roadmap as roadmap_rules  # noqa: E402
 import process_rules  # noqa: E402
 import withdrawal_rules as rules  # noqa: E402
@@ -58,7 +59,7 @@ JIRA_KEY = re.compile(r"^[A-Z][A-Z0-9]+-[1-9]\d*$")
 INTAKE_LABEL = "af-intake"
 WRITE = ("admin", "maintain", "write")
 LIST_LIMIT = 2000  # issues and pull requests read at once (gh pages them); a full list is named as a warning
-RECORD_TASK = "Record the withdrawal of"  # the Task of the roadmap pull request (check_consistency.py knows it)
+RECORD_TASK = consistency_rules.WITHDRAWAL_PREFIX  # the Task of the roadmap pull request: "Record the withdrawal of"
 
 
 class Refused(Exception):
@@ -282,7 +283,12 @@ class Planner:
         epic = roadmap_rules.current_epic(self.items)
         dropped = {row["id"] for row in self.plan.rows}
         parent = epic.issue if epic and epic.issue and epic.id not in dropped else None
-        self.plan.task = {"title": f"{RECORD_TASK} {self.plan.subject}", "parent": parent}
+        title = f"{RECORD_TASK} {self.plan.subject}"
+        # A repeated run (a recovery after a failure, or a repeat) before the roadmap pull request merges
+        # reuses the open Task instead of opening a second one.
+        existing = next((int(i["number"]) for i in self.gh.issues()
+                         if i.get("title") == title and str(i.get("state") or "").upper() == "OPEN"), None)
+        self.plan.task = {"title": title, "parent": parent, "number": existing}
 
     def subject(self, subject: str) -> Plan:
         self.plan = self.resolve(subject)
@@ -333,7 +339,9 @@ def describe(plan: Plan) -> str:
             lines.append(f"  then close issue #{issue.number} ({issue.title}) as not planned with the record")
         elif issue.action == "record":
             lines.append(f"  then add the record to issue #{issue.number} ({issue.title}), which stays closed")
-    if plan.task:
+    if plan.task and plan.task["number"]:
+        lines.append(f"  the roadmap pull request uses the open Task #{plan.task['number']} \"{plan.task['title']}\"")
+    elif plan.task:
         parent = f", parent #{plan.task['parent']}" if plan.task["parent"] else ""
         lines.append(f"  then open the Task \"{plan.task['title']}\"{parent} for the roadmap pull request")
     for row in plan.rows:
@@ -368,14 +376,26 @@ def execute(gh: GitHub, plan: Plan, comment: str) -> list[str]:
             elif issue.action == "record":
                 gh.run(["issue", "comment", str(issue.number), "--body", comment])
                 done.append(f"recorded the withdrawal on issue #{issue.number}")
-        if plan.task:
+        if plan.task and not plan.task["number"]:
             url = gh.create_task(plan.task["title"], task_body(plan), plan.task["parent"])
-            plan.task["url"] = url
-            plan.task["number"] = int(url.rstrip("/").rsplit("/", 1)[-1]) if url.rstrip("/").rsplit("/", 1)[-1].isdigit() else None
+            last = url.rstrip("/").rsplit("/", 1)[-1]
+            plan.task.update(url=url, number=int(last) if last.isdigit() else None)
             done.append(f"opened {url}")
     except RuntimeError as error:
         raise RuntimeError(f"{error}; done before the failure: {', '.join(done) or 'nothing'}") from None
     return done
+
+
+def next_step(plan: Plan) -> str:
+    """The hint after `--yes`: the rows and the branch of the record Task (its URL when no number)."""
+    if not plan.task:
+        return ""
+    rows = ", ".join(r["id"] for r in plan.rows)
+    number = plan.task.get("number")
+    slug = re.sub(r"[^a-z0-9]+", "-", plan.subject.lower()).strip("-")
+    branch = (f"a branch docs/{number}-record-withdrawal-{slug} (Closes #{number})" if number
+              else f"a docs/ branch of the Task {plan.task.get('url')}")
+    return f". Next: af-roadmap sets {rows} dropped on {branch}, merged through af-merge"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -418,13 +438,7 @@ def main(argv: list[str] | None = None) -> int:
     except RuntimeError as error:
         print(f"withdraw: stopped: {error}", file=sys.stderr)
         return 3
-    following = ""
-    if plan.task and plan.task.get("number"):
-        number = plan.task["number"]
-        slug = re.sub(r"[^a-z0-9]+", "-", plan.subject.lower()).strip("-")
-        following = (f". Next: af-roadmap sets {', '.join(r['id'] for r in plan.rows)} dropped on a branch "
-                     f"docs/{number}-record-withdrawal-{slug} (Closes #{number}), merged through af-merge")
-    print("Done: " + "; ".join(done or ["nothing on GitHub"]) + following + ".")
+    print("Done: " + "; ".join(done or ["nothing on GitHub"]) + next_step(plan) + ".")
     return 0
 
 

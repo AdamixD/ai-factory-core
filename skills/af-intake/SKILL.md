@@ -89,5 +89,7 @@ withdrawal (`af-factory`). `python3 scripts/withdraw.py <#N or the Jira key>
   the issue;
 - after triage handed it over (closed as completed): the issues whose body starts with
   `From #N` are withdrawn by their own kind, and the intake issue only gets the
-  record – it stays closed as completed.
+  record – it stays closed as completed. When one of them is refused (its work is
+  merged into `develop`), the intake issue gets no record: the record would withdraw
+  every issue that names it, and merged code wins.
 Stop any intake of a withdrawn issue: nothing more is archived for it.
