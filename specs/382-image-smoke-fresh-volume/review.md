@@ -23,6 +23,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | standards | stacks/fastapi/golden/golden.py:87 | – | `set -- $(…get_settings…)` hides a failure of the settings command from `set -e`; the step still fails at `psql`, but names an empty role or database instead of the settings error. | open |
+| R2-1 | P3 | standards | stacks/fastapi/golden/golden.py:87 | – | `set -- $(…get_settings…)` hides a failure of the settings command from `set -e`; the step still fails at `psql`, but names an empty role or database instead of the settings error. | deferred: #383 |
 
 Verdict: pass with remarks
