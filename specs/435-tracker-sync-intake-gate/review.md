@@ -35,11 +35,23 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | standards | scripts/tracker_sync.py:1857 | FR-012, AC US1/5 | In a dry-run every intake gets the same placeholder Ref `<repo>#new`: a second ticket reuses the first one's `Desired` and register entry, and the label `intake` is planned once per ticket, so the plan differs from the real run; the test takes one ticket only. | open |
-| R2-2 | P2 | standards | scripts/tracker_sync.py:1794 | – | The warning for a register that cannot be read has no test. | open |
-| R2-3 | P2 | standards | scripts/tracker_sync.py:1946 | – | The cut of the "not this product" reason at 1000 characters and the final period have no test. | open |
-| R2-4 | P3 | standards | scripts/tracker_sync.py:1858 | – | The placeholder is written two ways, and a dry-run's origin reads `intake issue #None`. | open |
-| R2-5 | P3 | spec | docs/tech.md:867 | II | The intake gate's warnings in docs/tech.md do not mention the warnings for registers that cannot be read. | open |
-| R2-6 | P3 | spec | specs/435-tracker-sync-intake-gate/spec.md:51 | CR-018 | "(FR-55, then FR-52)" reads as if FR-52 came after FR-55. | open |
+| R2-1 | P1 | standards | scripts/tracker_sync.py:1857 | FR-012, AC US1/5 | In a dry-run every intake gets the same placeholder Ref `<repo>#new`: a second ticket reuses the first one's `Desired` and register entry, and the label `intake` is planned once per ticket, so the plan differs from the real run; the test takes one ticket only. | fixed in `516fcc2` |
+| R2-2 | P2 | standards | scripts/tracker_sync.py:1794 | – | The warning for a register that cannot be read has no test. | fixed in `516fcc2` |
+| R2-3 | P2 | standards | scripts/tracker_sync.py:1946 | – | The cut of the "not this product" reason at 1000 characters and the final period have no test. | fixed in `516fcc2` |
+| R2-4 | P3 | standards | scripts/tracker_sync.py:1858 | – | The placeholder is written two ways, and a dry-run's origin reads `intake issue #None`. | fixed in `516fcc2` |
+| R2-5 | P3 | spec | docs/tech.md:867 | II | The intake gate's warnings in docs/tech.md do not mention the warnings for registers that cannot be read. | fixed in `516fcc2` |
+| R2-6 | P3 | spec | specs/435-tracker-sync-intake-gate/spec.md:51 | CR-018 | "(FR-55, then FR-52)" reads as if FR-52 came after FR-55. | fixed in `516fcc2` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-09 – `516fcc2`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | scripts/tracker_sync.py:1796 | – | The register warning's wording for a failed read (`GET /user/properties answered <status>`) has no test; the fake lists only existing keys, and the test asserts only the common prefix. | open |
+
+Verdict: pass with remarks
