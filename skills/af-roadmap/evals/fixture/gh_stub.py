@@ -10,8 +10,10 @@ label list|create, with `--json <fields>` (no `--jq`). Issues carry `issueType`
 takes `--type` and `--parent`, `issue edit <n>` takes `--type`, `--remove-type`,
 `--parent` and `--remove-parent`. `issue comment <n>` takes `--body` or `--body-file` and
 appends to the issue's `comments`; `issue close <n>` takes `--reason` (`completed`, the
-default, or `not planned`) and `--comment`, and sets `state` CLOSED and `stateReason`
-COMPLETED or NOT_PLANNED (core #417). A type not in the state's `issue_types` (default
+default, or `not planned`; `duplicate` is not modelled and refused) and `--comment`, and
+sets `state` CLOSED and `stateReason` COMPLETED or NOT_PLANNED (core #417). The commands
+named in the state's `fail` list (`issue create`, `issue comment`, `issue close`) fail with
+an HTTP error, for evals of a failed call. A type not in the state's `issue_types` (default
 Task, Bug, User Story, Epic) is refused as GitHub refuses it (core ADR-0043).
 Anything else is logged and exits 1. Standard library only.
 """
@@ -72,6 +74,14 @@ def emit(items: list[dict], flags: dict[str, list[str]], text) -> None:
 def issue_number(value: str) -> int | None:
     value = value.lstrip("#").rsplit("/", 1)[-1]
     return int(value) if value.isdigit() else None
+
+
+def read_body(flags: dict[str, list[str]]) -> str:
+    """The body of `--body` or `--body-file` (`-` reads standard input)."""
+    body_file = flag(flags, "--body-file", "-F")
+    if body_file:
+        return sys.stdin.read() if body_file == "-" else Path(body_file).read_text(encoding="utf-8")
+    return flag(flags, "--body", "-b")
 
 
 def apply_type_and_parent(state: dict, issue: dict, flags: dict[str, list[str]]) -> str | None:
@@ -138,6 +148,8 @@ def main(argv: list[str]) -> int:
             out = json.dumps({k: match[0].get(k) for k in keys}, indent=2)
         else:
             out = f"title:\t{match[0]['title']}\nstate:\t{match[0]['state']}\nnumber:\t{number}\n--\n{match[0]['body']}"
+    elif command == "issue create" and command in state.get("fail", []):
+        code, out = 1, "HTTP 502: Bad Gateway (stub: this command fails in this eval)"
     elif command == "issue create":
         body = flag(flags, "--body", "-b")
         body_file = flag(flags, "--body-file", "-F")
@@ -173,32 +185,38 @@ def main(argv: list[str]) -> int:
                     match[0]["title"] = flag(flags, "--title", "-t")
                 STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
                 out = match[0]["url"]
-    elif command in ("issue comment", "issue close"):
+    elif command in ("issue comment", "issue close") and command in state.get("fail", []):
+        code, out = 1, "HTTP 502: Bad Gateway (stub: this command fails in this eval)"
+    elif command == "issue comment":
+        number = issue_number(positional[2]) if len(positional) > 2 else None
+        match = [i for i in state["issues"] if i["number"] == number]
+        body = read_body(flags)
+        if not match:
+            code, out = 1, f"GraphQL: Could not resolve to an issue with the number of {number}."
+        elif not body:
+            code, out = 1, "gh stub: --body or --body-file is required (non-interactive)"
+        else:
+            match[0].setdefault("comments", []).append({"body": body})
+            STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+            out = f"{match[0]['url']}#issuecomment-1"
+    elif command == "issue close":
         number = issue_number(positional[2]) if len(positional) > 2 else None
         match = [i for i in state["issues"] if i["number"] == number]
         reason = flag(flags, "--reason", "-r", default="completed").lower()
         if not match:
             code, out = 1, f"GraphQL: Could not resolve to an issue with the number of {number}."
-        elif command == "issue close" and reason not in ("completed", "not planned"):
-            code, out = 1, f"invalid argument \"{reason}\" for \"-r, --reason\" flag"
-        elif command == "issue close" and match[0]["state"] == "CLOSED":
+        elif reason not in ("completed", "not planned"):
+            code, out = 1, f"gh stub: close reason \"{reason}\" is not modelled (completed, not planned)"
+        elif match[0]["state"] == "CLOSED":
             out = f"! Issue #{number} ({match[0]['title']}) is already closed"
         else:
-            issue = match[0]
-            body = flag(flags, "--comment", "-c") if command == "issue close" else flag(flags, "--body", "-b")
-            body_file = "" if command == "issue close" else flag(flags, "--body-file", "-F")
-            if body_file:
-                body = sys.stdin.read() if body_file == "-" else Path(body_file).read_text(encoding="utf-8")
-            if body:
-                issue.setdefault("comments", []).append({"body": body})
-            if command == "issue close":
-                issue["state"] = "CLOSED"
-                issue["stateReason"] = "NOT_PLANNED" if reason == "not planned" else "COMPLETED"
-            elif not body:
-                code, out = 1, "gh stub: --body or --body-file is required (non-interactive)"
-            if not code:
-                STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
-                out = f"{issue['url']}#issuecomment-1" if command == "issue comment" else f"✓ Closed issue #{number}"
+            comment = flag(flags, "--comment", "-c")
+            if comment:
+                match[0].setdefault("comments", []).append({"body": comment})
+            match[0]["state"] = "CLOSED"
+            match[0]["stateReason"] = "NOT_PLANNED" if reason == "not planned" else "COMPLETED"
+            STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+            out = f"✓ Closed issue #{number}"
     elif command == "pr list":
         wanted = flag(flags, "--state", "-s", default="open").lower()
         head = flag(flags, "--head", "-H")

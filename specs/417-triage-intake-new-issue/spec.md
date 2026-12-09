@@ -200,4 +200,4 @@ the yes its type changes in place to Bug or Task, and nothing is closed.
 | ADR-0080 | accepted 2026-12-09 | the intake issue's form: label `af-intake`, `jira:` markers |
 | ADR-0034 | accepted | triage and the defect path |
 | ADR-0040, ADR-0043 | accepted | typed issues; owners without types |
-| FR-47 | proposed (CR-014) | consistency: an open Task needs a roadmap row |
+| FR-47 | implemented (CR-014) | consistency: an open Task needs a roadmap row |

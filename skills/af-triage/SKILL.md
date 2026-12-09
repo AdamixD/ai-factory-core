@@ -18,9 +18,10 @@ test that is **red** before the fix; core NFR-10 applies as to any change.
    profile and the branch. When the report is an issue, read its labels and
    state (`gh issue view <n> --json labels,state,issueType,body`): the label
    `af-intake` makes it an **intake issue** (step 5). Read the report, the FR
-   and NFR rows it touches in `docs/requirements/requirements.md` (and their ADRs and `SRC-NN@vN` sources),
-   and the code or document that produces the behaviour. Done when you can name
-   the candidate rows and their status, or say that none applies.
+   and NFR rows it touches in `docs/requirements/requirements.md` (and their
+   ADRs and `SRC-NN@vN` sources), and the code or document that produces the
+   behaviour. Done when you can name the candidate rows and their status, or
+   say that none applies.
 2. **Reproduce.** Make the behaviour observable with what already exists: a
    command or an existing test that shows it, or – when nothing in the
    repository runs it – the exact line of code or configuration that produces

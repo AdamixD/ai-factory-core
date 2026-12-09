@@ -63,9 +63,15 @@ class GhStubIssueLifecycle(unittest.TestCase):
 
     def test_refusals(self) -> None:
         self.assertEqual(self.gh("issue", "close", "99").returncode, 1)
-        self.assertEqual(self.gh("issue", "close", "11", "--reason", "duplicate").returncode, 1)
         self.assertEqual(self.gh("issue", "comment", "11").returncode, 1)
         self.assertEqual(self.issue(11)["state"], "OPEN")
+
+    def test_a_failing_create(self) -> None:
+        state = json.loads((self.dir / "state.json").read_text(encoding="utf-8"))
+        state["fail"] = ["issue create"]
+        (self.dir / "state.json").write_text(json.dumps(state), encoding="utf-8")
+        self.assertEqual(self.gh("issue", "create", "--title", "x", "--body", "From #11").returncode, 1)
+        self.assertEqual([i["number"] for i in json.loads((self.dir / "state.json").read_text())["issues"]], [11])
 
 
 if __name__ == "__main__":

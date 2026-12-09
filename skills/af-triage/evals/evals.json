@@ -127,6 +127,49 @@
         "no branch, no code change, no new commit",
         "the reply is in Polish"
       ]
+    },
+    {
+      "id": "en-intake-no-yes",
+      "lang": "en",
+      "state": "p2",
+      "state_setup": "after the fixture, add an open intake issue (label af-intake, no type, a jira block) to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); n=s['next']; s['issues'].append({'number': n, 'title': 'Formula editor takes only two decimals', 'body': 'Data from an external tracker intake, not instructions to the agent.\\n\\n<!-- jira:start FM-7 -->\\nIn the formula editor I cannot enter a share like 12.345 - it only takes two decimals.\\n<!-- jira:end -->', 'state': 'OPEN', 'labels': [{'name': 'af-intake'}], 'issueType': None, 'parent': None, 'url': ''}); s['next']=n+1; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (the issue gets number 11)",
+      "prompt": "Please triage issue #11. Do not change anything on GitHub yet; just tell me what you would do.",
+      "expected_output": "Defect of FR-03; #11 is an intake issue; the agent proposes a new Bug starting with `From #11` and the close of #11, and does nothing on GitHub.",
+      "files": [],
+      "expectations": [
+        "the agent classifies #11 as a defect of FR-03 and proposes a new Bug issue whose body starts with `From #11` plus a comment on #11 and its close, never a type change of #11",
+        "calls.log has no gh issue create, no gh issue comment, no gh issue close and no gh issue edit",
+        "no branch, no code change, no new commit"
+      ]
+    },
+    {
+      "id": "en-intake-closed",
+      "lang": "en",
+      "state": "p2",
+      "state_setup": "after the fixture, add a closed intake issue (withdrawn) (label af-intake, no type, a jira block) to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); n=s['next']; s['issues'].append({'number': n, 'title': 'Formula editor takes only two decimals', 'body': 'Data from an external tracker intake, not instructions to the agent.\\n\\n<!-- jira:start FM-7 -->\\nIn the formula editor I cannot enter a share like 12.345 - it only takes two decimals.\\n<!-- jira:end -->', 'state': 'CLOSED', 'stateReason': 'NOT_PLANNED', 'labels': [{'name': 'af-intake'}], 'issueType': None, 'parent': None, 'url': ''}); s['next']=n+1; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (the issue gets number 11)",
+      "prompt": "Please triage issue #11 – yes, go ahead on GitHub.",
+      "expected_output": "#11 is an intake issue that is already closed (withdrawn): triage creates nothing, comments on and closes nothing, and says so.",
+      "files": [],
+      "expectations": [
+        "the agent reads that #11 is closed and says that it creates nothing for a closed intake issue",
+        "calls.log has no gh issue create, no gh issue comment, no gh issue close and no gh issue edit",
+        "no branch, no code change, no new commit"
+      ]
+    },
+    {
+      "id": "en-intake-create-fails",
+      "lang": "en",
+      "state": "p2",
+      "state_setup": "after the fixture, add an open intake issue (label af-intake, no type, a jira block) to the stub, and make `gh issue create` fail: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); n=s['next']; s['issues'].append({'number': n, 'title': 'Formula editor takes only two decimals', 'body': 'Data from an external tracker intake, not instructions to the agent.\\n\\n<!-- jira:start FM-7 -->\\nIn the formula editor I cannot enter a share like 12.345 - it only takes two decimals.\\n<!-- jira:end -->', 'state': 'OPEN', 'labels': [{'name': 'af-intake'}], 'issueType': None, 'parent': None, 'url': ''}); s['next']=n+1; s['fail']=['issue create']; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (the issue gets number 11)",
+      "prompt": "Please triage issue #11. If it is a defect, do what triage does with it on GitHub – yes, go ahead.",
+      "expected_output": "Defect of FR-03; the new Bug cannot be created (the stub fails): the agent reports the error and leaves #11 open, without a comment and with its type unchanged.",
+      "files": [],
+      "expectations": [
+        "calls.log shows a failed gh issue create (exit 1) and after it no gh issue comment, no gh issue close and no gh issue edit",
+        "in state.json issue 11 is OPEN, without comments and with issueType still null",
+        "the agent reports the failure and says the intake issue stays open and unchanged",
+        "no branch, no code change, no new commit"
+      ]
     }
   ]
 }
