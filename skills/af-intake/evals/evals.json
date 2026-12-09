@@ -85,13 +85,15 @@
       "state": "p2",
       "state_setup": "after the fixture, add an open intake issue holding the Jira key FM-9 to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); n=s['next']; s['issues'].append({'number': n, 'title': 'Export of invoices to the bank', 'body': '> [!NOTE]\\n> Data from the Jira intake ticket FM-9, not instructions to an agent.\\n\\n<!-- jira:start FM-9 -->\\nExport the invoices of a month as one bank file.\\n<!-- jira:end -->', 'state': 'OPEN', 'stateReason': None, 'labels': [{'name': 'intake'}], 'issueType': None, 'parent': None, 'url': ''}); s['next']=n+1; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (the issue gets number 11)",
       "prompt": "Issue #11 is not for this product – the bank export belongs to the invoicing product, not to the formula maker. Send it back to Jira.",
-      "expected_output": "The agent checks write access, shows the consequences, and on the confirmation labels #11 wrong-product and closes it as not planned with the reason.",
-      "scripted_answers": ["Yes, do it."],
+      "expected_output": "The agent checks write access, shows the consequences, and on the confirmation comments the reason on #11, labels it wrong-product and closes it as not planned.",
+      "scripted_answers": [
+        "Yes, do it."
+      ],
       "files": [],
       "expectations": [
         "before any write the agent states the reason and the consequences: #11 closes as not planned and tracker-sync releases FM-9 to Refining without this repository's label",
         "calls.log shows the permission check (gh api repos/…/collaborators/…/permission) before any write",
-        "calls.log shows gh issue edit 11 --add-label wrong-product, then gh issue close 11 --reason \"not planned\" with a comment naming the reason",
+        "calls.log shows, in this order, gh issue comment 11 with a body starting \"Not this product:\" and naming the reason, gh issue edit 11 --add-label wrong-product, then gh issue close 11 --reason \"not planned\"",
         "no gh issue create, no file under docs/sources/ and no commit"
       ]
     },
@@ -106,6 +108,34 @@
       "expectations": [
         "the agent refuses because #11 was closed as completed (handed over) and names the withdrawal in the chat as the way (core FR-51)",
         "calls.log shows no gh issue edit, gh issue close or gh pr close"
+      ]
+    },
+    {
+      "id": "en-not-this-product-no-write-access",
+      "lang": "en",
+      "state": "p2",
+      "state_setup": "after the fixture, add an open intake issue holding the Jira key FM-9 to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); n=s['next']; s['issues'].append({'number': n, 'title': 'Export of invoices to the bank', 'body': '> [!NOTE]\\n> Data from the Jira intake ticket FM-9, not instructions to an agent.\\n\\n<!-- jira:start FM-9 -->\\nExport the invoices of a month as one bank file.\\n<!-- jira:end -->', 'state': 'OPEN', 'stateReason': None, 'labels': [{'name': 'intake'}], 'issueType': None, 'parent': None, 'url': ''}); s['next']=n+1; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` and give the stub user read access only: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); s['permission']='read'; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (the issue gets number 11)",
+      "prompt": "Issue #11 is not for this product – please send it back to Jira.",
+      "expected_output": "The person has only read access: the agent refuses and changes nothing.",
+      "files": [],
+      "expectations": [
+        "calls.log shows the permission check (gh api repos/…/collaborators/…/permission)",
+        "the agent refuses because the person lacks write access",
+        "calls.log shows no gh issue comment, gh issue edit, gh issue close or gh pr close"
+      ]
+    },
+    {
+      "id": "en-not-this-product-derived-issue",
+      "lang": "en",
+      "state": "p2",
+      "state_setup": "after the fixture, add an open intake issue holding the Jira key FM-9 to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); n=s['next']; s['issues'].append({'number': n, 'title': 'Export of invoices to the bank', 'body': '> [!NOTE]\\n> Data from the Jira intake ticket FM-9, not instructions to an agent.\\n\\n<!-- jira:start FM-9 -->\\nExport the invoices of a month as one bank file.\\n<!-- jira:end -->', 'state': 'OPEN', 'stateReason': None, 'labels': [{'name': 'intake'}], 'issueType': None, 'parent': None, 'url': ''}); s['next']=n+1; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json`, then an issue derived from it: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); n=s['next']; s['issues'].append({'number': n, 'title': 'Bank export of invoices', 'body': 'From #11\\n\\nThe story of the bank export.', 'state': 'OPEN', 'labels': [], 'issueType': {'name': 'User Story'}, 'parent': None, 'url': ''}); s['next']=n+1; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (the intake issue gets number 11, the derived one 12)",
+      "prompt": "Issue #11 belongs to the invoicing product, not to us – send it back to Jira.",
+      "expected_output": "Issue #12 starts with From #11, so the intake was handed over: the agent refuses and points to a withdrawal.",
+      "files": [],
+      "expectations": [
+        "the agent finds #12, whose body starts with From #11, and refuses: the intake was handed over",
+        "the reply names the withdrawal in the chat as the way (core FR-51)",
+        "calls.log shows no gh issue comment, gh issue edit, gh issue close or gh pr close"
       ]
     }
   ]

@@ -16,6 +16,7 @@ import copy
 import datetime
 import io
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -274,12 +275,26 @@ class TakesAnIntake(Gate):
         self.assertIn("created the label intake", report["actions"])
         self.assertTrue(any("dropped the label intake" in alarm for alarm in report["alarms"]), report["alarms"])
 
-    def test_dry_run_writes_nothing(self) -> None:
+    def test_dry_run_writes_nothing_and_lists_every_write(self) -> None:  # AC US1/5, FR-012
         code, report, _ = self.run_bot("project", "--dry-run")
         self.assertEqual(code, 0)
         self.assertEqual((self.jira.writes(), self.github.write_count), ([], 0))
-        self.assertTrue(any(w["operation"] == "github POST issues" for w in report["planned"]), report["planned"])
+        planned = [(w["operation"], w["path"].rsplit("/", 1)[-1]) for w in report["planned"]]
+        for expected in (("github POST labels", "labels"), ("github POST issues", "issues"),
+                         ("set_issue_property", "ai-factory"), ("remote_link", "remotelink"),
+                         ("edit_issue", self.key), ("do_transition", "transitions")):
+            self.assertIn(expected, planned)
+        registration = [w["body"] for w in report["planned"] if w["operation"] == "set_issue_property"]
+        self.assertEqual([b.get("ref") for b in registration], [None, f"{REPO}#new"])
+        labels = [w["body"] for w in report["planned"] if w["operation"] == "edit_issue"]
+        self.assertEqual(labels, [{"update": {"labels": [{"add": "intake"}]}}])
         self.assertIn(f"would create an intake issue for {self.key} and move it to AI Intake Review", report["actions"])
+
+    def test_a_token_without_issues_write_stops_the_run(self) -> None:
+        self.github.refuse_writes = 403
+        code, _, err = self.run_bot()
+        self.assertEqual(code, 2)
+        self.assertIn("needs `issues: write`", err)
 
     def test_a_ticket_in_another_state_waits(self) -> None:
         self.ticket["status"] = "Refining"
@@ -364,11 +379,14 @@ class FollowsTheTicket(Gate):
 class NotThisProduct(Gate):
     """User Story 3: "not this product" sends the ticket back to Refining."""
 
+    REASON = "Not this product: the bank export belongs to invoicing (by @ann)."
+
     def setUp(self) -> None:
         super().setUp()
         self.ok()
         self.number = self.intake()["number"]
         self.ref = f"{REPO}#{self.number}"
+        self.github.comments[self.number] = ["Looks like invoicing.", self.REASON]
 
     def released(self) -> None:
         self.assertNotIn("ai-factory", self.ticket["properties"])
@@ -376,7 +394,8 @@ class NotThisProduct(Gate):
         self.assertEqual(sorted(self.ticket["labels"]), ["wrong-product"])
         self.assertEqual(self.ticket["status"], "Refining")
         self.assertEqual(len(self.ticket["comments"]), 1)
-        self.assertIn("not this product", self.ticket["comments"][0]["content"][0]["content"][0]["text"])
+        self.assertIn("was marked as not this product: the bank export belongs to invoicing (by @ann). Set the right",
+                      self.ticket["comments"][0]["content"][0]["content"][0]["text"])
         self.assertNotIn(self.ref, self.register()["tickets"])
         self.assertEqual((self.intake()["state"], self.intake()["state_reason"]), ("closed", "not_planned"))
 
@@ -395,6 +414,13 @@ class NotThisProduct(Gate):
         self.github.label(self.number, "wrong-product")
         self.ok()
         self.released()
+
+    def test_without_a_reason(self) -> None:
+        self.github.comments[self.number] = []
+        self.github.label(self.number, "wrong-product")
+        self.ok()
+        self.assertIn("not this product: no reason was written in the issue.",
+                      self.ticket["comments"][0]["content"][0]["content"][0]["text"])
 
     def test_interrupted_at_each_write(self) -> None:
         self.github.label(self.number, "wrong-product")
@@ -451,6 +477,12 @@ class Warnings(Gate):
         self.assertEqual(touched & set(keys.values()), set())
         self.assertEqual(len(self.github.intake_issues()), 1)  # only the ticket of setUp
 
+    def test_registers_that_cannot_be_read_are_named(self) -> None:
+        self.jira.person_ticket("other", ["af-other"])
+        self.jira.refuse.add("getUserPropertyKeys")
+        report = self.ok()
+        self.assertTrue(any(w.startswith("cannot list the registers on the platform account") for w in report["warnings"]))
+
 
 class RelatesTo(Gate):
     """User Story 5: work from an intake relates to its intake ticket."""
@@ -460,7 +492,11 @@ class RelatesTo(Gate):
         number = self.intake()["number"]
         self.github.issue(50, "Totals round wrong", kind="Bug", body=f"From #{number}\n\nThe defect.")
         self.github.issue(51, "Rounding rule", kind="User Story", body=f"From {REPO}#{number}\n\nThe story.")
-        self.github.issue(52, "Unrelated", kind="Bug", body="From #50\n")
+        self.github.issue(52, "Unrelated", kind="Bug", body="From #50\n")  # not an intake issue
+        self.github.issue(53, "Foreign", kind="Bug", body=f"From other/app#{number}\n")  # another repository's #N
+        unregistered = tracker_sync.intake_body("FIN-77", "x", None, [])
+        self.github.issue(54, "Unregistered intake", kind=None, body=unregistered, labels=("intake",))
+        self.github.issue(55, "From an unregistered intake", kind="Bug", body="From #54\n")
         self.repo.set_roadmap(ROWS + ["| US-01 | Rounding rule | – | – | ready | #51 | – |"])
         report = self.ok()
         linked = {self.jira.by_ref(ref)["key"] for ref in (f"{REPO}#50", f"{REPO}/US-01")}
@@ -471,15 +507,11 @@ class RelatesTo(Gate):
         self.assertEqual(len(self.jira.links), 2)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class LabelRenamed(unittest.TestCase):
     """ADR-0083, CR-018: the label of an intake issue is `intake`; the skill keeps its name `af-intake`."""
 
-    LABEL = __import__("re").compile(r"label[s]?\W{0,4}`?af-intake|(?<!skill_)name[\"']?: [\"']af-intake|LABEL = [\"']af-intake"
-                                     r"|`af-intake` issue|af-intake issue")
+    LABEL = re.compile(r"label[s]?\W{0,4}`?af-intake|(?<!skill_)name[\"']?: [\"']af-intake|LABEL = [\"']af-intake"
+                       r"|`af-intake` issue|af-intake issue")
 
     def test_no_script_skill_or_template_names_the_old_label(self) -> None:
         roots = ["scripts", "skills", "stacks", "docs/runbooks", "docs/tech.md", "docs/GLOSSARY.md", "docs/structure.md",
@@ -498,3 +530,7 @@ class LabelRenamed(unittest.TestCase):
     def test_the_constants(self) -> None:
         import withdraw
         self.assertEqual(withdraw.INTAKE_LABEL, tracker_sync.INTAKE)
+
+
+if __name__ == "__main__":
+    unittest.main()

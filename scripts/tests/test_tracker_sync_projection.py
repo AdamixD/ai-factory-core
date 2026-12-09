@@ -157,7 +157,7 @@ class FirstRun(Projected):
         self.assertEqual(register["label"], "af-demo")
         self.assertEqual(set(register["tickets"]), {f"{REPO}/E1", f"{REPO}/US-01", f"{REPO}/US-02", f"{REPO}/T-01",
                                                     f"{REPO}#7"})
-        self.assertIn("5 Ref(s): 4 roadmap row(s), 1 Bug issue(s)", report["facts"])
+        self.assertIn("5 Ref(s): 4 roadmap row(s), 1 Bug issue(s), 0 intake issue(s)", report["facts"])
 
     def test_a_second_run_writes_nothing(self) -> None:
         self.ok()

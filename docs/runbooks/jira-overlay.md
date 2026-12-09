@@ -205,9 +205,10 @@ repository of the project and gets no write: fix its labels, or set `outside-rep
 to no repository.
 
 **Not this product.** In the chat ("issue #12 belongs to another product"), `af-intake` checks the
-write access, asks for the reason, labels the issue `wrong-product` and closes it as not planned.
-The next run releases the ticket: no registration, no repository label, the label
-`wrong-product`, state Refining and a comment. Set the right `af-…` label and move it to "Ready
+write access, asks for the reason, comments it on the issue (`Not this product: <reason>`), labels
+the issue `wrong-product` and closes it as not planned. The next run releases the ticket: no
+registration, no repository label, the label `wrong-product`, state Refining and a comment with
+the reason. Set the right `af-…` label and move it to "Ready
 for AI Intake Review"; that repository's bot takes it and removes `wrong-product`.
 
 **Label migration** (from the core release with spec 435): the GitHub label of an intake issue is `intake`, no

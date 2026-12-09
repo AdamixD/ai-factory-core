@@ -111,8 +111,11 @@ core ADR-0083). When someone says so in the chat:
 4. Only on their confirmation, in this order:
    ```bash
    gh pr close <intake pull request> --comment "Not this product: <reason> (by @<login>)."   # when one is open
+   gh issue comment N --body "Not this product: <reason> (by @<login>[, on behalf of <name>])."
    gh issue edit N --add-label wrong-product
-   gh issue close N --reason "not planned" --comment "Not this product: <reason> (by @<login>[, on behalf of <name>]). tracker-sync releases KEY to Refining."
+   gh issue close N --reason "not planned"
    ```
-   The label alone is the bot's signal: when a step fails after it, the bot still releases the
-   ticket and closes the issue. Stop any intake of the issue: nothing more is archived for it.
+   The comment comes first: the bot copies the reason after `Not this product:` from the issue's
+   last such comment into its comment on the Jira ticket. The label is the bot's signal: when a
+   step fails after it, the bot still releases the ticket and closes the issue. Stop any intake
+   of the issue: nothing more is archived for it.

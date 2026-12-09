@@ -746,6 +746,21 @@ class GitHub:
             raise Refused(f"GitHub refused {method} /repos/{self.repository}/{path} ({response.status})")
         return response.body if isinstance(response.body, dict) else {}
 
+    def comments(self, number: int) -> list[str]:
+        """The bodies of an issue's comments, oldest first (the reason of "not this product", spec 435)."""
+        url: str | None = f"{self.api}/repos/{self.repository}/issues/{number}/comments?per_page=100"
+        bodies: list[str] = []
+        while url:
+            response = _request("GET", url, None, self._headers,
+                                f"GitHub GET /repos/{self.repository}/issues/{number}/comments",
+                                sleep=self.sleep, timeout=self.timeout)
+            if response.status != 200 or not isinstance(response.body, list):
+                raise TrackerError(f"GitHub GET /repos/{self.repository}/issues/{number}/comments answered "
+                                   f"{response.status}")
+            bodies += [str(c.get("body") or "") for c in response.body if isinstance(c, dict)]
+            url = _next_link(response.headers)
+        return bodies
+
     def has_label(self, name: str) -> bool:
         url = f"{self.api}/repos/{self.repository}/labels/{urllib.parse.quote(name, safe='')}"
         response = _request("GET", url, None, self._headers, f"GitHub GET /repos/{self.repository}/labels/{name}",
@@ -875,6 +890,8 @@ END_MARKER = "<!-- jira:end -->"
 FROM = re.compile(r"From (?:([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+))?#([1-9]\d*)\b")
 ISSUE_LIMIT = 65536  # characters of an issue body on GitHub
 TITLE_MAX = 256  # characters of an issue title on GitHub
+NOT_THIS_PRODUCT = "Not this product:"  # the start of the chat's comment that gives the reason (af-intake)
+REASON_MAX = 1000  # characters of that reason copied into the Jira comment
 
 
 @dataclass
@@ -1099,9 +1116,9 @@ def _size(size: object) -> str:
         return "?"
     for unit in ("B", "KB", "MB"):
         if value < 1024 or unit == "MB":
-            return f"{value:.0f} {unit}" if unit == "B" else f"{value:.1f} {unit}"
+            break
         value /= 1024
-    return "?"
+    return f"{value:.0f} {unit}" if unit == "B" else f"{value:.1f} {unit}"
 
 
 def intake_note(key: str, url: str) -> str:
@@ -1137,9 +1154,14 @@ def intake_body(key: str, url: str, description: object, attachments: list) -> s
     return f"{note}\n\n{intake_block(key, description, attachments, ISSUE_LIMIT - len(note) - 2)}"
 
 
+def block_pattern(key: str) -> re.Pattern:
+    """The block of `key` in an intake issue's body, markers included."""
+    return re.compile(rf"<!-- jira:start {re.escape(key)} -->.*?{re.escape(END_MARKER)}", re.S)
+
+
 def replace_block(body: str, key: str, block: str) -> str | None:
     """The body with its block for `key` replaced, the rest unchanged; None when the markers are gone."""
-    pattern = re.compile(rf"<!-- jira:start {re.escape(key)} -->.*?{re.escape(END_MARKER)}", re.S)
+    pattern = block_pattern(key)
     if not pattern.search(body):
         return None
     return pattern.sub(lambda _: block, body, count=1)
@@ -1392,7 +1414,7 @@ class Projection:
     (spec 435 FR-001 to FR-010)."""
 
     def __init__(self, jira: Jira, target: Target, repository: str, mode: str, now: datetime.datetime, report: Report,
-                 github: GitHub | None = None, issues: list[dict] | None = None, server: str = "https://github.com"):
+                 github: GitHub, issues: list[dict] | None = None, server: str = "https://github.com"):
         self.jira = jira
         self.github = github
         self.issues = issues if issues is not None else []
@@ -1451,8 +1473,12 @@ class Projection:
             self.report.warnings.append(f"{ref} is no longer in the repository; its ticket "
                                         f"{self.register.tickets[ref].get('k')} is left as it is")
         rows = sum(1 for ref in desired if "#" not in ref)
-        self.report.facts.append(f"{len(desired)} Ref(s): {rows} roadmap row(s), {len(desired) - rows} Bug issue(s)")
+        intakes = sum(1 for item in desired.values() if item.kind == INTAKE_KIND)
+        self.report.facts.append(f"{len(desired)} Ref(s): {rows} roadmap row(s), {len(desired) - rows - intakes} Bug "
+                                 f"issue(s), {intakes} intake issue(s)")
         for ref in sorted(desired):
+            if ref in self.examined:  # taken by the intake gate in this run
+                continue
             item = desired[ref]
             entry = self.register.tickets.get(ref)
             if entry is not None and entry.get("s") == DONE and item.state != DONE:  # Done is monotonic (ADR-0081)
@@ -1750,6 +1776,10 @@ class Projection:
         if self._known is None:
             self._known = {self.target.label}
             response = self.jira.call("user_property_keys", query={"accountId": self.account})
+            if response.status != 200 or not isinstance(response.body, dict):
+                self.report.warnings.append(f"cannot list the registers on the platform account (GET /user/properties "
+                                            f"answered {response.status}): the labels of other repositories are unknown "
+                                            "in this run, so their tickets may be reported as unknown")
             keys = [str(k.get("key")) for k in (response.body or {}).get("keys") or [] if isinstance(k, dict)] \
                 if response.status == 200 and isinstance(response.body, dict) else []
             registers = [k for k in keys if k.startswith(PROPERTY + ".") and not (
@@ -1761,6 +1791,9 @@ class Projection:
                 value = (answer.body or {}).get("value") if isinstance(answer.body, dict) else None
                 if answer.status == 200 and isinstance(value, dict) and isinstance(value.get("label"), str):
                     self._known.add(value["label"])
+                else:
+                    self.report.warnings.append(f"cannot read the register {key} (GET /user/properties answered "
+                                                f"{answer.status}): its repository's label is unknown in this run")
         return self._known
 
     def _intake_gate(self, desired: dict[str, Desired]) -> None:
@@ -1806,29 +1839,30 @@ class Projection:
         if issue is not None:
             self.report.actions.append(f"adopted issue #{issue['number']} for {key}")
         else:
-            if not self.github.dry_run and not self.github.has_label(INTAKE):
+            if not self.github.has_label(INTAKE):
                 self.github.write("POST", "labels", {"name": INTAKE, "color": "c5def5",
                                                      "description": "An intake from the external tracker (FR-53)"}, (201,))
-                self.report.actions.append(f"created the label {INTAKE}")
+                self.report.actions.append(f"{'would create' if self.github.dry_run else 'created'} the label {INTAKE}")
             body = {"title": issue_title(ticket.summary), "labels": [INTAKE],
                     "body": intake_body(key, self._browse(key), ticket.description, ticket.attachments)}
             issue = self.github.write("POST", "issues", body, (201,))
-            if issue is None:  # a dry-run
+            if issue is None:  # a dry-run: the later writes are planned against the issue to be
+                issue = {"number": None, "title": body["title"], "html_url": None}
                 self.report.actions.append(f"would create an intake issue for {key} and move it to {IN_REVIEW}")
-                return
-            self.issues.append(issue)
-            self.report.actions.append(f"created intake issue #{issue['number']} for {key}")
-            if INTAKE not in _label_names(issue):
-                self._alarm(None, key, f"GitHub dropped the label {INTAKE} on #{issue['number']} (the token lacks push "
-                                       f"access): add it by hand, or the issue is not followed (spec 435)")
-        number = int(issue["number"])
-        ref = f"{self.repository}#{number}"
+            else:
+                self.issues.append(issue)
+                self.report.actions.append(f"created intake issue #{issue['number']} for {key}")
+                if INTAKE not in _label_names(issue):
+                    self._alarm(None, key, f"GitHub dropped the label {INTAKE} on #{issue['number']} (the token lacks "
+                                           "push access): add it by hand, or the issue is not followed (spec 435)")
+        number = issue["number"]
+        ref = f"{self.repository}#{number if number is not None else 'new'}"
         prop = {"schema": 1, "repository": self.repository, "ref": ref, "corrections": [], "label_comment": False}
         self._write("set_issue_property", key, prop, property_key=PROPERTY)
         ticket.prop = prop
         entry = {"k": key, "s": ticket.status, "h": None, "v": None, "l": False, "t": _text_prints(ticket)}
         self.register.tickets[ref] = entry
-        url = issue.get("html_url") or f"https://github.com/{self.repository}/issues/{number}"
+        url = issue.get("html_url") or f"https://github.com/{self.repository}/issues/{number or 'new'}"
         item = desired.get(ref) or Desired(ref, INTAKE_KIND, str(issue.get("title") or ""), url,
                                            f"intake issue #{number}", IN_REVIEW)
         desired[ref] = item
@@ -1867,8 +1901,7 @@ class Projection:
                 self._alarm(ref, key, f"intake issue #{intake.number}: {refused}")
 
     def _update_block(self, intake: Intake, ticket: Ticket, key: str) -> None:
-        pattern = re.compile(rf"<!-- jira:start {re.escape(key)} -->.*?{re.escape(END_MARKER)}", re.S)
-        current = pattern.search(intake.body)
+        current = block_pattern(key).search(intake.body)
         if current is None:
             raise Refused(f"its markers for {key} are gone; restore them, tracker-sync does not rewrite the body")
         room = ISSUE_LIMIT - (len(intake.body) - len(current.group(0)))
@@ -1880,7 +1913,7 @@ class Projection:
         self.report.actions.append(f"updated intake issue #{intake.number} from {key}")
 
     def _release(self) -> None:
-        """"Not this product": an intake issue with the label wrong-product sends its ticket back to Refining
+        """Not this product: an intake issue with the label wrong-product sends its ticket back to Refining
         (spec 435 FR-008, ADR-0079); every step is safe to repeat."""
         for number, intake in sorted(self.intakes.items()):
             if not intake.wrong_product:
@@ -1908,9 +1941,12 @@ class Projection:
         key = ticket.key
         opening = f"tracker-sync released this ticket: its intake issue {self.repository}#{intake.number}"
         if not any(opening in comment for comment in ticket.comments):  # once, also after an interruption
-            self._comment(key, f"{opening} was marked as not this product (the reason is in that issue). Set the right "
-                               f"repository label (af-…) and move the ticket to {READY}; that repository's bot takes it "
-                               "(ADR-0079).")
+            reasons = [body.strip()[len(NOT_THIS_PRODUCT):].strip() for body in self.github.comments(intake.number)
+                       if body.strip().startswith(NOT_THIS_PRODUCT)]
+            reason = " ".join(reasons[-1].split())[:REASON_MAX] if reasons else "no reason was written in the issue"
+            reason = reason if reason.endswith((".", "!", "?")) else reason + "."
+            self._comment(key, f"{opening} was marked as not this product: {reason} Set the right repository label "
+                               f"(af-…) and move the ticket to {READY}; that repository's bot takes it (ADR-0079).")
         operations = [{"remove": label} for label in (self.target.label, self.relabel_from, INTAKE)
                       if label and label in ticket.labels]
         if WRONG_PRODUCT not in ticket.labels:

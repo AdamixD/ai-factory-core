@@ -4,7 +4,8 @@ It serves, on 127.0.0.1, the two listings the bot reads – `GET /repos/{owner}/
 `GET /repos/{owner}/{repo}/pulls` with `state=all` – from in-memory lists, paged by `per_page`
 with a `Link: <…>; rel="next"` header as GitHub does, and refuses a request without the token.
 For the intake gate (spec 435) it also takes the writes the bot makes: `POST …/issues`,
-`PATCH …/issues/{n}`, `POST …/issues/{n}/comments`, `GET …/labels/{name}` and `POST …/labels`;
+`PATCH …/issues/{n}`, `POST …/issues/{n}/comments`, `GET …/labels/{name}` and `POST …/labels`,
+and reads `GET …/issues/{n}/comments`;
 `break_at_write = n` answers 503 from the n-th write on (an interrupted run), and
 `drop_labels` drops the labels of a new issue silently, as GitHub does for an account without
 push access.
@@ -38,6 +39,7 @@ class FakeGitHub:
         self.write_count = 0
         self.break_at_write: int | None = None  # the n-th write and every later one answer 503
         self.drop_labels = False  # a new issue's labels are dropped without an error
+        self.refuse_writes: int | None = None  # every write answers this status (401, 403: a token without issues: write)
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -123,6 +125,10 @@ class FakeGitHub:
             return self._send(handler, 401, {"message": "Bad credentials"})
         query = urllib.parse.parse_qs(parsed.query)
         prefix = f"/repos/{self.repository}/"
+        parts = parsed.path[len(prefix):].split("/") if parsed.path.startswith(prefix) else []
+        if parts[:1] == ["issues"] and len(parts) == 3 and parts[1].isdigit() and parts[2] == "comments":
+            bodies = self.comments.get(int(parts[1]), [])
+            return self._send(handler, 200, [{"id": index + 1, "body": body} for index, body in enumerate(bodies)])
         if parsed.path.startswith(prefix + "labels/"):
             name = urllib.parse.unquote(parsed.path[len(prefix + "labels/"):])
             if name in self.labels:
@@ -158,6 +164,8 @@ class FakeGitHub:
         if handler.headers.get("Authorization") != f"Bearer {TOKEN}":
             return self._send(handler, 401, {"message": "Bad credentials"})
         self.write_count += 1
+        if self.refuse_writes:
+            return self._send(handler, self.refuse_writes, {"message": "Resource not accessible by integration"})
         if self.down or (self.break_at_write is not None and self.write_count >= self.break_at_write):
             return self._send(handler, 503, {"message": "Service unavailable"})
         prefix = f"/repos/{self.repository}/"

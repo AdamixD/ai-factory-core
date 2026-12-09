@@ -12,7 +12,7 @@ Review" becomes one intake issue whose body carries the ticket's text 1:1 betwee
 `<!-- jira:start KEY -->` and `<!-- jira:end -->`, never twice after an interrupted run; the block
 follows the ticket until an intake session claims the issue; "not this product" releases a
 ticket; a ticket with no, several or an unknown repository label gets no write and a warning
-(FR-50, ADR-0079, ADR-0080). It builds on US-35 (#424, #427) and US-36 (#429, #434).
+(FR-53, ADR-0079, ADR-0080; FR-50 until CR-018). It builds on US-35 (#424, #427) and US-36 (#429, #434).
 
 ## Clarifications
 
@@ -48,7 +48,7 @@ ticket; a ticket with no, several or an unknown repository label gets no write a
   `outside-repo`, gives no warning (that repository's bot takes it). Every bot of the project
   reports such a ticket in its own run.
 - Q: Which issue type does the bot give an intake issue? → A: none. An intake issue is a raw report
-  before triage; the issues derived from it carry the types (FR-52). A Task would be a `no-row`
+  before triage; the issues derived from it carry the types (FR-55, then FR-52). A Task would be a `no-row`
   drift of `check_consistency.py`.
 - Q: What happens when the ticket changes after the issue was claimed? → A: until the issue has an
   assignee the bot keeps its title equal to the ticket's summary and the block equal to the ticket;
@@ -85,6 +85,12 @@ ticket; a ticket with no, several or an unknown repository label gets no write a
   withdrawal in the chat (FR-51), and until the issue is claimed the edited text reaches the issue
   anyway.
 
+### Session 2026-12-09 (acceptance)
+
+- Q: Does the maintainer accept ADR-0083, CR-018 and the wording of FR-53 and FR-55? → A: "Akceptuję
+  wszystko (Recommended)" (the maintainer's answer in this session): ADR-0083 and CR-018 accepted, FR-50 and FR-52
+  deprecated, FR-53 accepted (US-38 and T-50 remain), FR-55 implemented by this item.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A Jira intake becomes one intake issue with the ticket's text (Priority: P1)
@@ -98,7 +104,7 @@ The bot registers the ticket with the intake issue as its Ref, attaches the Ref 
 adds the Jira label `intake` and moves the ticket to AI Intake Review. An interrupted run never
 leads to a second issue.
 
-**Why this priority**: the whole Jira intake of FR-50 starts here; a duplicate issue or a lost
+**Why this priority**: the whole Jira intake of FR-53 starts here; a duplicate issue or a lost
 text is what ADR-0080 forbids.
 
 **Independent Test**: on the fake Jira and the fake GitHub, put a labelled ticket in "Ready for AI
@@ -193,7 +199,7 @@ one. No bot writes to it; each bot of the project lists it as a warning in its r
 the router shows. A ticket with `outside-repo`, or with the label of another known repository, is
 silent.
 
-**Why this priority**: otherwise a ticket waits forever without anyone knowing why (FR-50).
+**Why this priority**: otherwise a ticket waits forever without anyone knowing why (FR-53).
 
 **Independent Test**: on the fake Jira with the registers of two repositories, put tickets with no,
 two, an unknown, another repository's and the `outside-repo` label into the state and run.
@@ -261,7 +267,8 @@ a registered intake issue, run twice.
   instructions, then the description between `<!-- jira:start KEY -->` and `<!-- jira:end -->`.
 - **FR-003**: The description MUST be converted from the Atlassian document format to Markdown
   (headings, paragraphs, lists, tables, code, quotes, panels as quotes, rules, links, emphasis);
-  mentions and `#N` MUST be put in backticks; attachments MUST be listed by name only; a body over
+  mentions and `#N` MUST be put in backticks; attachments MUST be listed by name and size, never
+  their content; a body over
   the issue size limit MUST be cut with a line naming the ticket.
 - **FR-004**: Before creating an issue for a ticket marked "in progress", the bot MUST look for its
   marker in the list of the repository's `intake` issues (open and closed) and adopt that issue;
@@ -283,12 +290,13 @@ a registered intake issue, run twice.
 - **FR-008**: When an intake issue of this repository carries the GitHub label `wrong-product`, the
   bot MUST release its ticket: remove the property `ai-factory` and the remote link, remove the
   repository label and `intake`, add `wrong-product`, move the ticket to Refining, comment once with
-  the reason, close the issue as not planned when it is open, and drop the register entry last;
+  the reason (the issue's last comment that starts with `Not this product:`), close the issue as
+  not planned when it is open, and drop the register entry last;
   each step MUST be safe to repeat after an interruption.
 - **FR-009**: `af-intake` and the router MUST offer "not this product" in the chat to a person with
   write access: ask for the reason, show the consequences, refuse an intake already handed over,
-  and on the confirmation close the open intake pull request, add the label `wrong-product`,
-  comment with the reason and close the issue as not planned.
+  and on the confirmation close the open intake pull request, comment `Not this product: <reason>`,
+  add the label `wrong-product` and close the issue as not planned.
 - **FR-010**: The bot MUST link a registered ticket "relates to" the intake ticket of #N, once,
   when the body of its Bug issue or of its row's issue starts with `From #N` (or
   `From <owner>/<repo>#N` naming this repository) and #N is a registered intake issue.
@@ -355,9 +363,9 @@ a registered intake issue, run twice.
 |---|---|---|
 | #435 | User Story, 2026-12-09 | scope, acceptance |
 | US-37 | `docs/roadmap.md`, epic E8 (#414) | the roadmap item |
-| FR-50 | `docs/requirements/requirements.md`, accepted | the intake issue, the markers, no duplicate, updates until the session, the warnings |
+| FR-50 | `docs/requirements/requirements.md`, deprecated (→ FR-53) by CR-018 | the requirement this item started from |
 | FR-49 | accepted | the "relates to" link, the registration, the one writer |
-| FR-52 | implemented | the label of an intake issue, `From #N` |
+| FR-52 | deprecated (→ FR-55) by CR-018 | the label of an intake issue, `From #N` |
 | FR-51 | implemented | the withdrawal an intake already handed over falls back to |
 | ADR-0079 | accepted 2026-12-09 | the intake, the repository label, the Ref, "not this product" |
 | ADR-0080 | accepted 2026-12-09 | the issue's shape, the exceptions, updates, no duplicates, hygiene |
@@ -365,9 +373,9 @@ a registered intake issue, run twice.
 | ADR-0078 | accepted 2026-12-09 | the one writer, the workflow, the contract test |
 | ADR-0040, ADR-0043 | accepted | issue types; an intake issue has none |
 | ADR-0074 | accepted | the breaking label rename and its migration |
-| ADR-0083 | proposed in this item | the technical labels without prefix, the same in Jira and GitHub |
-| CR-018 | proposed in this item | FR-50 and FR-52 name the label `intake` |
-| FR-53, FR-55 | proposed in this item (CR-018; replace FR-50, FR-52) | the rows this item implements |
+| ADR-0083 | accepted 2026-12-09 (this item) | the technical labels without prefix, the same in Jira and GitHub |
+| CR-018 | accepted 2026-12-09 (this item) | FR-50 → FR-53, FR-52 → FR-55: the label `intake`, the warnings, the follow-up, not this product |
+| FR-53, FR-55 | FR-53 accepted, FR-55 implemented (CR-018) | the rows this item implements |
 | #427, #434 | US-35, US-36, `scripts/tracker_sync.py`, specs 424 and 429 | the bot this item extends |
 | https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json | fetched 2026-12-09, sha256 `eee1376c7ae4bc574f6281305a86394d7cf5c2a65c04d5d7e619ca9e6f5fd1ef` | the pinned Jira Cloud REST OpenAPI |
 | Feature grilling | maintainer, 2026-12-09 (Clarifications) | states, technical labels, warnings, issue type, updates, the link, modes, "not this product" |

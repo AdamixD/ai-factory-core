@@ -883,7 +883,9 @@ locally until stage 2, which copies the workflow into core after US-36.
      with Done, Won't Do or Duplicate from `state_reason` (Done without code: handed over); manual
      moves corrected with the fuse; its summary is never written.
   5. *Not this product.* An intake issue with the label `wrong-product` (set in the chat through
-     `af-intake`): the bot comments on the ticket once (it reads the comments first), removes the
+     `af-intake`, after a comment `Not this product: <reason>`): the bot comments on the ticket once
+     with that reason (`GET /repos/{o}/{r}/issues/{n}/comments`, the last such comment, at most 1000
+     characters; it reads the ticket's comments first, so an interrupted run does not repeat it), removes the
      repository label and `intake`, adds `wrong-product`, deletes the remote link
      (`DELETE …/remotelink?globalId=`), moves the ticket to Refining, deletes the property
      (`DELETE …/properties/ai-factory`), closes the issue as not planned when it is open and drops
