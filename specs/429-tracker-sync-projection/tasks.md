@@ -54,6 +54,6 @@ Independent test: a run with an alarm prints an error annotation, lists it in th
 ## Phase 8: Polish
 
 - [x] T016 `scripts/tests/test_tracker_sync.py`: replace the US-35 stub tests of `project` and `full`; module docstring and usage of `scripts/tracker_sync.py`
-- [ ] T017 [P] Docs: `docs/tech.md`, `docs/architecture.md`, `docs/structure.md`, `docs/runbooks/jira-overlay.md`
-- [ ] T018 Checks of `AGENTS.md` (unit tests, `factory_sync.py --check`, `check_must_coverage.py --list`, `check_sources.py`, `check_doc_ids.py`, `check_roadmap.py`, `check_env_files.py`, init + React template smoke)
-- [ ] T019 `docs/roadmap.md`: US-36 `done` with `#429` (its own commit at the end, af-pr)
+- [x] T017 [P] Docs: `docs/tech.md`, `docs/architecture.md`, `docs/structure.md`, `docs/runbooks/jira-overlay.md`
+- [x] T018 Checks of `AGENTS.md` (unit tests, `factory_sync.py --check`, `check_must_coverage.py --list`, `check_sources.py`, `check_doc_ids.py`, `check_roadmap.py`, `check_env_files.py`, init + React template smoke)
+- [x] T019 `docs/roadmap.md`: US-36 `done` with `#429` (its own commit at the end, af-pr)
