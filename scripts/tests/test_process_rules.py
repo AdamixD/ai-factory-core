@@ -279,6 +279,19 @@ class PinnedCopies(unittest.TestCase):
         self.assertEqual(sync_exemption.SYNC_BRANCH.pattern, rules.SYNC_BRANCH.pattern,
                          "scripts/ci/sync_exemption.py SYNC_BRANCH differs from process_rules.SYNC_BRANCH")
 
+    def test_the_merge_trains_sync_branch_equals_the_module(self) -> None:
+        """merge-pr.sh keeps a bash copy of SYNC_BRANCH for the sync exemption of a red base (#393)."""
+        found = re.search(r"^SYNC_BRANCH_RE='([^']+)'", (ROOT / "scripts/merge-pr.sh").read_text(encoding="utf-8"),
+                          re.MULTILINE)
+        self.assertIsNotNone(found, "scripts/merge-pr.sh has no SYNC_BRANCH_RE")
+        names = ["sync/57-core-v0.2.0", "sync/1-core-v10.20.30", "sync/057-core-v0.2.0", "sync/57-core-0.2.0",
+                 "sync/57-core-v0.2", "sync/57-core-v0.2.0-rc1", "sync/57-x-core-v0.2.0", "feat/57-core-v0.2.0",
+                 "sync/0-core-v0.2.0", "xsync/57-core-v0.2.0"]
+        for name in names:
+            with self.subTest(name=name):
+                bash = subprocess.run(["bash", "-c", '[[ "$1" =~ $2 ]]', "-", name, found[1]], check=False)
+                self.assertEqual(bash.returncode == 0, rules.SYNC_BRANCH.match(name) is not None)
+
     def test_catalogue_constants_equal_the_module(self) -> None:
         self.assertEqual(catalogue.RELEASE_HEAD, rules.RELEASE_HEAD,
                          "scripts/ci/check_catalogue_changes.py RELEASE_HEAD differs from the module")
