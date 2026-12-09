@@ -739,7 +739,8 @@ jobs:
       # note.json waits for its planned operation on the API side (#395); a product with a UI has
       # the web entry from P3 on, so the web registry holds it here. large-share-note.json spans two
       # fields of ItemCreate (#403); its stand-in compares the share with 50 only for these vectors.
-      - name: The golden share, note and large-share-note vectors pass in vitest against zod entries, share with the Percent3 pattern (FR-29, ADR-0016, #395, #403)
+      # Without the note entry the web runner lets note.json wait for its planned operation too (#441).
+      - name: The golden share, note and large-share-note vectors pass in vitest against zod entries, share with the Percent3 pattern, and note.json waits without its entry (FR-29, ADR-0016, #395, #403, #441)
         if: needs.scope.outputs.template != 'skip' && contains(matrix.stacks, 'react')
         working-directory: ${{ runner.temp }}/api-smoke/web
         run: |
@@ -767,6 +768,10 @@ jobs:
           } > "$RUNNER_TEMP/invariants.ts"
           mv "$RUNNER_TEMP/invariants.ts" "$registry"
           npm test -- --run src/domain/invariants.test.ts
+          sed -i '/^  note: zodCheck(/d' "$registry"
+          ! grep -q 'note: zodCheck(' "$registry"
+          npm test -- --run --reporter=verbose src/domain/invariants.test.ts | tee "$RUNNER_TEMP/waits.txt"
+          grep -q 'waits for its planned operations (x-planned).*tests/vectors/note.json' "$RUNNER_TEMP/waits.txt"
 
   skill-drift:
     name: Upstream skill drift (fastapi)

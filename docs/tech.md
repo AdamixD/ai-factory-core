@@ -540,8 +540,8 @@ from an earlier release takes the three template files of the release with #441.
 template's `src/test/vectors.test.ts` and `api/tests/test_vector_runner.py`; the golden
 slice's `share.json` (`Percent3`) runs in both stacks in CI `Template smoke (fastapi)`, and its
 `note.json` waits on the API side for the planned `PATCH /v1/items/{itemId}` (a mutation removes
-the marker) while the web registry of the `[react, fastapi]` matrix holds its entry, as a product
-with a UI has it from P3. Its `large-share-note.json` (BR-03, a rule across two fields of
+the marker) while the web registry of the `[react, fastapi]` matrix holds its entry, and a second
+run without that entry shows the web runner letting it wait too (#441). Its `large-share-note.json` (BR-03, a rule across two fields of
 `ItemCreate`) runs in both stacks too, and is the golden proof that gate 3 accepts an invariant's
 422 only with the vector's `errorCode` (#403). Gate 3 binds a state rule's 409 the same way: on an
 operation that declares `x-invariants` itself, a 409 to valid data must carry one of their
