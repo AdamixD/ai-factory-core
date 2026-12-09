@@ -87,12 +87,18 @@ ai-factory-core/
 │   ├── data_model_legacy.py the previous format's generator, behind the legacy marker for one release
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
 │   ├── merge_registers.py   git merge driver `merge=register`: register and roadmap rows merged by ID (ADR-0073)
+│   ├── tracker_sync.py      the bot tracker-sync, the one writer to the Jira project of the overlay:
+│   │                        modes bootstrap, project, full and a dry-run, no LLM, no commit (FR-49,
+│   │                        ADR-0078); managed into products
+│   ├── jira_openapi_pin.py  refresh of the pinned Jira REST OpenAPI extract (scripts/tests/fixtures/jira/);
+│   │                        core only
 │   ├── clean_merged.py      clean-up after merged work: branches and clean worktrees of ended pull requests,
 │   │                        on the maintainer's yes (FR-47, ADR-0076); managed into products
 │   ├── hooks/pre-push       rejects pushes to main/develop and the first push of a work branch whose issue
 │   │                        type its branch type does not take (`git config core.hooksPath scripts/hooks`)
 │   ├── speckit-python       Python with PyYAML for Spec Kit template resolution (ADR-0027)
-│   ├── tests/               tests of scripts, hooks and the local update
+│   ├── tests/               tests of scripts, hooks and the local update; `fake_jira.py`, `openapi_check.py`
+│   │                        and `fixtures/jira/` – the fake Jira and the contract of tracker-sync (spec 424)
 │   └── ci/                  CI checks (`check_sources.py`, `check_roadmap.py`, `check_consistency.py` – the
 │                            roadmap and registers against GitHub for the router and the release, not a pull
 │                            request check (FR-47, ADR-0076), `check_contract.py`,
@@ -135,6 +141,7 @@ ai-factory-core/
 │   │   ├── gitattributes-block the block of the product's `.gitattributes`: the register merge driver (ADR-0073)
 │   │   ├── managed/ci.yml   product CI workflow
 │   │   ├── managed/core-sync.yml  product workflow `Core sync` (`pull_request_target`, FR-07, ADR-0064)
+│   │   ├── managed/tracker-sync.yml  product workflow `tracker-sync`: the Jira overlay's bot (FR-49, ADR-0078)
 │   │   ├── managed/invariant-vectors.schema.json  format of the invariant vectors (FR-29),
 │   │   │                    `.factory/schemas/` in products
 │   │   ├── managed/upstreams.schema.json  format of `contracts/upstreams.yaml` (ADR-0049,
