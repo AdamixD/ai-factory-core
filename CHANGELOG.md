@@ -14,8 +14,8 @@ the patch version.
 
 For products:
 
-- An API-only `fastapi` product at P3 whose canon is fully planned has a red `API database`
-  check until it syncs `v0.3.3`; the sync needs no change in the product (#396).
+- A `fastapi` product at P3 whose canon is fully planned, with or without a UI, has a red
+  `API database` check until it syncs `v0.3.3`; the sync needs no change in the product (#396).
 - The merge train takes an exempt sync pull request onto a `develop` that a managed file made
   red (ADR-0077); a product whose `develop` is red that way takes this sync once with the sync
   branch's own train (`docs/runbooks/product-sync.md`, section 4) (#393).
