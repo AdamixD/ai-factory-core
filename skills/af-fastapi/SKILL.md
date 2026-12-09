@@ -403,7 +403,9 @@ docker compose -f compose.yaml --profile app up --build   # db, migrate, then ap
 | `tests/test_invariants.py` | a vector file lacks its registry entry (or the reverse), or a case got another verdict or code | the entry, or the schema type it wraps; never the vector file to make it pass |
 
 After two failed attempts at the same gate, stop and ask the maintainer (core ADR-0050); do not
-try a third variant on your own. Text with a NUL character is already a 422 (`app.core.problems`).
+try a third variant on your own. Text with a NUL character is already a 422 (`app.core.problems`,
+`text_invalid`): PostgreSQL refuses it, so gate 3 generates no `\x00` in strings (core #441); a
+gate 3 failure on `text_invalid` means a product override turned that generation back on.
 A body that is not well-formed JSON gets `MALFORMED_BODY_STATUS` (`app.core.problems`): 422, or
 400 when the canon declares 400 for it; change the constant, never `tests/rules/test_error_rules.py`.
 An oversize body is a 413 problem (`problems.BodyLimit`, core T-30).

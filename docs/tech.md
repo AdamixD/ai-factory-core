@@ -513,10 +513,11 @@ messages). The format is the JSON Schema `stacks/common/managed/invariant-vector
 managed into products as `.factory/schemas/invariant-vectors.schema.json`; the common
 template adds `tests/vectors/README.md`. `af-prototype` writes a vector with every business
 rule at P1 when the product has a prototype, `af-derive-model` completes them (or writes them) at P3 and names each in the contract's
-`x-invariants` (a rule of the request alone on its schema or property, refused with 422 and the
-vector's `errorCode` in Problem Details `errors[].code`; a rule over stored state on the
-operation, refused with 409 and the vector's `errorCode` as the problem's `code`), and a
-backend's runner passes them at P4 (ADR-0047's backend stack contract). Two checks with
+`x-invariants` on the schema or property that enforces it (Problem Details `errors[].code`
+carries the vector's `errorCode`), and a backend's runner passes them at P4 (ADR-0047's backend stack contract). Gate 3 also binds an
+`x-invariants` on the operation itself, a rule over stored state refused with 409 and the vector's
+`errorCode` as the problem's `code` (#441, below); the contract rules of `af-derive-model` take up
+that placement in #440. Two checks with
 different roles: the managed `scripts/ci/check_vectors.py` (standard library, a step of
 product CI `Contract`) validates the files with the schema through `uvx check-jsonschema`,
 the file names, unique case names, that every cited rule exists and, once the contract
