@@ -87,7 +87,7 @@ its optional `sync_exemption`; the title check must keep working from a product'
   (change, NFR-07 → NFR-13, origin: the maintainer in the feature grilling of #380 2026-12-09,
   accepted by the maintainer 2026-12-09). Citations of NFR-07 outside `docs/` and `specs/` (CI step
   names, `af-pr`, `af-code-review`, the templates, `cliff.toml`, the check) move to NFR-13.
-- `docs/roadmap.md`: T-44's row cites NFR-13 and becomes `done` in this pull request (ADR-0076
+- `docs/roadmap.md`: T-44's row names NFR-13 and CR-016 in Notes (its Requirements column takes FRs only) and becomes `done` in this pull request (ADR-0076
   rule: the pull request that closes the item sets it).
 - `docs/tech.md` (Commit messages), `.github/pull_request_template.md` and
   `stacks/common/template/.github/pull_request_template.md` (title comment), `AGENTS.md` and

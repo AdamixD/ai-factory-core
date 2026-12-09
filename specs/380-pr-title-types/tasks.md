@@ -44,7 +44,7 @@ and `scripts/tests/test_process_rules.py`.
 - [x] T012 [P] Amend GR-GIT-001 in `policies/git/POLICY.md` (pairs, scope rule, warning, examples; version 0.4.0) and regenerate `.claude/rules/af-git.md`
 - [x] T013 [P] Replace NFR-07 with NFR-13 in `docs/requirements/requirements.md` (NFR-07 `deprecated (→ NFR-13)`, NFR-13 `implemented`, Source CR-016) and add CR-016 to `docs/requirements/changes.md` (`accepted` on the maintainer's instruction, spec Clarifications); move the NFR-07 citations outside `docs/` and `specs/` to NFR-13
 - [x] T014 [P] Update `docs/tech.md` (Commit messages), `.github/pull_request_template.md` and `AGENTS.md` (the title line)
-- [x] T015 Set T-44's row in `docs/roadmap.md`: Requirements NFR-13, state `done`, the merge note left to the train
+- [x] T015 Set T-44's row in `docs/roadmap.md`: state `done`, NFR-13 and CR-016 in Notes (the Requirements column takes FRs only), the merge note left to the train
 
 ## Phase 7: Polish
 
