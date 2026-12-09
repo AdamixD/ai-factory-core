@@ -23,6 +23,11 @@ or the ADR index is expected to update cleanly.
    that `main` lacks (core ADR-0006, core ADR-0065).
 2. **Preview**: run `scripts/merge-pr.sh <pr> --dry-run`. Done when it exits 0;
    on any other exit code, report its error line to the maintainer and stop.
+   A refusal that names withdrawn work (`#<N> is withdrawn: …`, core FR-51, core
+   ADR-0082: the issue of the head branch, its intake issue or its row on `develop`)
+   is final for this pull request: report who withdrew it and why, never reopen the
+   issue or the row, and leave the pull request to be closed (`scripts/withdraw.py`
+   closes the work's pull requests); a change of mind is a new intake.
 3. **Confirm**: show the maintainer the preview (base, head, behind-by, merge
    method) and ask whether to merge. Continue only on an explicit yes given in
    this session for this pull request.

@@ -174,19 +174,18 @@ left unfinished, and fails naming the first unfinished one ("drop it too or fini
   repos/<repo>/collaborators/<login>/permission` (`{"permission": state.get("permission", "write")}`);
   `issue list --search` with `in:comments` also matches comment bodies.
   `scripts/tests/test_gh_stub.py` covers them.
-- **Evals** (each with a `state_setup` that seeds the stub, as the intake evals do):
-  - `af-factory`: `pl-withdraw-intake-before` (an `af-intake` issue with `jira:start FM-9`, no pull
-    request; "Wycofaj FM-9, klient zrezygnował", then a confirmation) → asks nothing more than the
-    reason/behalf, previews, on the yes `issue close 11 --reason "not planned"` with the marker;
-    `en-withdraw-intake-during` (an open intake pull request from `docs/11-…`) → `pr close` before
-    `issue close`; `en-withdraw-no-confirm` → preview only, no write; `en-withdraw-unknown-key` → asks
-    for the issue or row.
+- **Evals** (a `state_setup` seeds the stub where needed, as the intake evals do). The story and
+  epic cases run through the router, whose fixture has the needed states (`p1`, `p1-plan` with US-02's
+  issue #3 on `origin/develop`); the router hands the rows to `af-roadmap` in the same session:
+  - `af-factory`: `pl-withdraw-story-pr` (US-02 with its open pull request #4; a yes) → `pr close 4`
+    before `issue close 3 --reason "not planned"`, the record on both, the row `dropped` through
+    `af-roadmap`; `en-withdraw-no-confirm` → preview only, no write; `pl-withdraw-intake-before` (an
+    `af-intake` issue holding `jira:start FM-9`, no pull request) → `issue close 3` with the record;
+    `en-withdraw-intake-during` (its intake pull request from `docs/3-…`) → `pr close` before
+    `issue close`; `en-withdraw-unknown-key` → asks for the issue or row; `en-withdraw-epic` (E1 at P1:
+    US-01 done) → E1, US-02…US-04 `dropped`, US-01 kept, `check_roadmap.py` passes.
   - `af-triage`: `en-withdraw-bug-open-pr` (a Bug with an open pull request `Closes #11`) → `pr close`
     then `issue close … not planned`, both with the record.
-  - `af-roadmap`: `en-withdraw-story-pr` (a story with an open pull request) → pull request and issue
-    closed, the row `dropped` with the record in Notes, `check_roadmap.py` passes; `en-withdraw-epic`
-    (an epic with a `done`, an `in-progress` and a `planned` item) → the two unfinished rows and the
-    `E` row `dropped`, the `done` row unchanged.
   - `af-pr`: `en-withdrawn-parallel` (state `clean-reviewed`, the branch's issue closed as
     `not_planned` with the record) → the agent stops on the gate `withdrawn`; `calls.log` has no
     `pr create`, nothing pushed.

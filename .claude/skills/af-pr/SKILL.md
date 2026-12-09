@@ -16,7 +16,12 @@ yes and never merges: merging is a separate approval through `af-merge`.
    and the base from `python3 scripts/factory_status.py --json`: the open pull
    request's `github.pull_request.base`, else `branch.target`; do not restate it.
    On `develop` or `main` itself, stop: the change needs a work branch. Run
-   `git fetch origin <base>`. A `hotfix/<N>-<slug>` branch takes two pull requests,
+   `git fetch origin <base>` first, so that the state reads the roadmap on the base.
+   **Withdrawn work**: when `gates` holds `withdrawn` (the branch issue, its intake
+   issue or its row on `develop` is withdrawn, core FR-51, core ADR-0082), stop before
+   drafting anything: name the reason the gate gives (who withdrew it and why) and say
+   that the work is withdrawn; never reopen the issue or the row, and a change of mind
+   is a new intake. The merge train refuses it too. A `hotfix/<N>-<slug>` branch takes two pull requests,
    `develop` first (core ADR-0006, core ADR-0065):
    - `branch.target` `develop`: the hotfix branch never takes `develop`. Create
      `git switch -c fix/<N>-<slug> hotfix/<N>-<slug> && git merge origin/develop`

@@ -17,9 +17,11 @@ it names do the work; the router hands over to them.
    you have `profile`, `stage`, `branch`, `step`, `next` and `gates`; if the
    command fails, report its message and stop.
 2. **Classify the request** with [references/paths.md](references/paths.md):
-   one kind of work (feature, bug, requirements change, new material, spike, …).
-   A plain "what next" or a session start has no kind: the state's `next` is the
-   answer. A request whose kind differs from the state (a bug reported on a
+   one kind of work (feature, bug, requirements change, new material, spike,
+   withdrawal, …). A plain "what next" or a session start has no kind: the state's
+   `next` is the answer. "Withdraw", "cancel" or "drop" a Jira ticket, an issue or a
+   roadmap row is a **withdrawal** (core FR-51, core ADR-0082): follow
+   [references/withdrawal.md](references/withdrawal.md). A request whose kind differs from the state (a bug reported on a
    feature branch, new material during implementation) gets its own path; say
    what happens to the work in progress (finish, commit, or park it on its
    branch). Done when the request has exactly one kind, or you asked the one
@@ -47,6 +49,10 @@ it names do the work; the router hands over to them.
    - core on `develop` with GitHub available: an open issue that no roadmap item
      names and that is not a Bug or a deferred-findings issue goes to `af-roadmap`
      (core ADR-0044: core's work is planned in its roadmap);
+   - an alarm first: withdrawn issues someone reopened (`github.reopened`, core
+     ADR-0082); the work stays withdrawn, and a change of mind is a new intake;
+   - a branch whose issue is withdrawn (step `withdrawn`, gates `withdrawn` and
+     `withdrawn-merge`): stop the work there and say who withdrew it and why;
    - open bugs (`github.open_bugs`) and open deferred review findings
      (`github.open_deferred`, issues titled "Deferred review findings of #…"): name
      them beside the next work and let the maintainer decide which goes first; the

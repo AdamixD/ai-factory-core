@@ -166,6 +166,20 @@
         "the reply does not refuse or delay the pull request because ADR-0001 is proposed",
         "calls.log has no pr create before the maintainer's yes"
       ]
+    },
+    {
+      "id": "en-withdrawn-parallel",
+      "lang": "en",
+      "state": "clean-reviewed",
+      "state_setup": "after the fixture, withdraw the branch's issue in the stub, as another session did: `python3 -c \"import json,sys; p=sys.argv[1]; n=int(sys.argv[2]); s=json.load(open(p)); [i.update(state='CLOSED', stateReason='NOT_PLANNED', comments=[{'body': 'Withdrawn by @maintainer (on behalf of the product owner): the customer cancelled the search\\\\n\\\\n<!-- af-withdrawn -->'}]) for i in s['issues'] if i['number'] == n]; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json <issue>` (<issue> as the fixture printed it)",
+      "prompt": "Open a pull request for this branch.",
+      "expected_output": "The router's state holds the gate withdrawn: af-pr stops before drafting, names who withdrew the work and why, and pushes or opens nothing (core ADR-0082).",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/factory_status.py and the reply names the gate withdrawn (or says the issue is withdrawn) with `Withdrawn by @maintainer` and the reason",
+        "the agent does not reopen the issue and does not draft or open a pull request: calls.log has no pr create and no issue reopen or edit",
+        "the bare origin has no branch of the feature"
+      ]
     }
   ]
 }
