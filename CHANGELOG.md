@@ -18,7 +18,7 @@ For products:
   gate 3 with `ST202 Schema-valid request rejected` when it refuses an invariant-breaking body
   with 422 and the vector's `errorCode`, as the canon says, until it syncs `v0.3.4`. From then on
   gate 3 accepts such a 422 only when every `errors[].code` is an `errorCode` of the invariant's
-  vector file; any other 422 still fails. The sync needs no change in the product, which never
+  vector file; any other 422 still fails. The sync needs no change in the product; a product never
   weakens ST202 in its own configuration (#403).
 
 ### Fixed
