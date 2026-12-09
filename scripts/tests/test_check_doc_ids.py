@@ -366,12 +366,28 @@ class BaseCase(LinksBase):
         self.assert_base_fails("develop", "specs/388-new/spec.md:9 cites ADR-0099 in Sources")
         self.assertNotIn("038-merged", self.check("--base", "develop").stdout)
 
-    def test_untracked_and_uncommitted_specs_are_judged(self) -> None:  # scenario 2, local
+    def test_untracked_spec_is_judged(self) -> None:  # scenario 2, local
         self.write("specs/388-new/spec.md", SPEC.format(rows="| FR-99 | – | x |\n"))
         self.assert_base_fails("develop", "specs/388-new/spec.md:9 cites FR-99")
-        self.commit("head")
+
+    def test_staged_spec_is_judged(self) -> None:  # scenario 2, local
         self.write("specs/388-new/spec.md", SPEC.format(rows="| NFR-42 | – | x |\n"))
+        self.git("add", "specs/388-new/spec.md")
         self.assert_base_fails("develop", "specs/388-new/spec.md:9 cites NFR-42")
+
+    def test_uncommitted_edit_of_merged_spec_is_judged(self) -> None:  # scenario 3, local
+        self.write("specs/038-merged/spec.md", SPEC.format(rows="| ADR-0037 | e2e state helper | y |\n"))
+        self.assert_base_fails("develop", "specs/038-merged/spec.md:9 cites ADR-0037")
+
+    def test_renamed_spec_is_judged_at_its_new_path(self) -> None:  # edge case
+        self.git("mv", "specs/038-merged", "specs/039-renamed")
+        self.commit("head")
+        self.assert_base_fails("develop", "specs/039-renamed/spec.md:9 cites ADR-0037")
+
+    def test_base_head_judges_no_spec(self) -> None:  # FR-005: the release pull request, pushes, a dispatch
+        self.write("specs/388-new/spec.md", SPEC.format(rows="| ADR-0099 | – | x |\n"))
+        self.commit("head")
+        self.assert_base_ok("HEAD")
 
     def test_changed_merged_spec_is_judged(self) -> None:  # scenario 3
         self.write("specs/038-merged/spec.md", SPEC.format(rows="| ADR-0037 | e2e state helper | y |\n"))
@@ -404,7 +420,7 @@ class BaseCase(LinksBase):
         self.write("docs/notes.md", "A change outside specs.\n")
         self.commit("head")
         self.git("switch", "-q", "develop")
-        self.write("specs/100-other/spec.md", SPEC.format(rows="| ADR-0001 | accepted | x |\n"))
+        self.write("specs/100-other/spec.md", SPEC.format(rows="| ADR-0098 | merged before | x |\n"))
         self.commit("develop moves on")
         self.git("merge", "-q", "--no-ff", "-m", "merge ref", "fix/1-x")
         self.git("update-ref", "refs/remotes/origin/develop", "develop~1")
