@@ -18,6 +18,8 @@ PostgreSQL volume, as a product's `API image` job runs it (#382):
 | an operation whose role differs from the canon's `oauth2` scope | gate 1 (structure) |
 | a required response field removed from a 1.0.0 canon | gate 2 (breaking) |
 | an operation answering a status the canon does not list | gate 3 (behaviour) |
+| an invariant refused with a code its vector does not name | gate 3 (behaviour, ST202, #403) |
+| a 422 for an invariant the canon does not name in `x-invariants` | gate 3 (behaviour, ST202, #403) |
 | `contracts/` changed without its feature's spec | the canon check (`check_contract.py`) |
 | a decimal declared as `type: number` | GR-API-001 (`check_contract.py`) |
 | a surrogate key in the contract (`itemKey`) | GR-DATA-013 (`check_contract.py`) |
@@ -203,6 +205,23 @@ def mutations(product: Path) -> list[Mutation]:
             ),
             [*gates, "behaviour"],
             "gate 3 (behaviour)",
+        ),
+        # Gate 3 accepts BR-03's 422 only with the vector's errorCode and its x-invariants (#403).
+        Mutation(
+            "an invariant refused with a code its vector does not name",
+            lambda p: edit(
+                api / "app/items/rules.py",
+                'LARGE_SHARE_WITHOUT_NOTE = "large-share-without-note"',
+                'LARGE_SHARE_WITHOUT_NOTE = "large-share-note-missing"',
+            ),
+            [*gates, "behaviour"],
+            "ST202 Schema-valid request rejected",
+        ),
+        Mutation(
+            "a 422 for an invariant the canon does not name",
+            lambda p: edit(p / "contracts/openapi.yaml", "      x-invariants: [large-share-note]\n", ""),
+            [*gates, "behaviour"],
+            "ST202 Schema-valid request rejected",
         ),
         Mutation(
             "contracts/ changed without its feature's spec",
