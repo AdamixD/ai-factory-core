@@ -27,9 +27,22 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | standards | scripts/tracker_sync.py:572 | – | No test checks the read-scope fact in either direction: present on a clean run, absent when a later read answers 401 (the fake stops at `token` or `project` before `scope_refused` matters). | open |
-| R2-2 | P3 | standards | scripts/tracker_sync.py:499 | – | `for … in BOT_TYPES.items() if by_name else ():` skips the loop awkwardly; an `else:` branch after the "lists no issue type" gap reads better. | open |
-| R2-3 | P3 | standards | scripts/tracker_sync.py:643 | – | `_summary` and `_notice` leave `env` untyped while the rest of the module has type hints. | open |
-| R2-4 | P3 | spec | stacks/common/managed/tracker-sync.yml:57 | AC US3/1 | No test checks the profile job's new overlay-off line. | open |
+| R2-1 | P3 | standards | scripts/tracker_sync.py:572 | – | No test checks the read-scope fact in either direction: present on a clean run, absent when a later read answers 401 (the fake stops at `token` or `project` before `scope_refused` matters). | fixed in `7e60955` |
+| R2-2 | P3 | standards | scripts/tracker_sync.py:499 | – | `for … in BOT_TYPES.items() if by_name else ():` skips the loop awkwardly; an `else:` branch after the "lists no issue type" gap reads better. | fixed in `7e60955` |
+| R2-3 | P3 | standards | scripts/tracker_sync.py:643 | – | `_summary` and `_notice` leave `env` untyped while the rest of the module has type hints. | fixed in `7e60955` |
+| R2-4 | P3 | spec | stacks/common/managed/tracker-sync.yml:57 | AC US3/1 | No test checks the profile job's new overlay-off line. | fixed in `7e60955` |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-09 – `d22d6db`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | scripts/tests/test_tracker_sync.py:349 | – | `test_read_scope_fact` binds a lambda to `facts` with `# noqa: E731`; a helper method beside `gaps` and `warnings` reads better and needs no suppression. | open |
+| R3-2 | P3 | spec | specs/424-tracker-sync-foundation/tasks.md:55 | tasks.md T019 | T019 is done by `d22d6db` (US-35 `done` with `#424` in the roadmap) but still unchecked in tasks.md. | open |
 
 Verdict: pass with remarks
