@@ -35,6 +35,11 @@ migrated later (F1.7); a migrated ADR names its `vault:ADR-NNNN` in "More Inform
 | vault:ADR-0025 | ADR-0049 |
 | vault:ADR-0026 | ADR-0047 |
 | vault:ADR-0027 | ADR-0055 |
+| vault:ADR-0032 | ADR-0078 |
+| vault:ADR-0033 | ADR-0079 |
+| vault:ADR-0034 | ADR-0080 |
+| vault:ADR-0035 | ADR-0081 |
+| vault:ADR-0036 | ADR-0082 |
 
 Product-scoped vault:ADR-0015 and vault:ADR-0020 stay summarised in ADR-0001 and
 move to product repositories.
@@ -73,7 +78,7 @@ move to product repositories.
 | [ADR-0027](ADR-0027-base-preset-product-constitution-and-bundles-installed-from-core.md) | Base preset, product constitution and bundles installed from core | accepted | – |
 | [ADR-0029](ADR-0029-tool-neutral-agent-sources-and-the-claude-agents-target.md) | Tool-neutral agent sources and the Claude agents target | accepted | ADR-0030 |
 | [ADR-0033](ADR-0033-router-as-a-thin-dispatcher-with-state-from-factory-status.md) | Router as a thin dispatcher with state from `factory status` | accepted | – |
-| [ADR-0034](ADR-0034-bug-triage-and-the-defect-path.md) | Bug triage and the defect path | accepted | ADR-0040 |
+| [ADR-0034](ADR-0034-bug-triage-and-the-defect-path.md) | Bug triage and the defect path | accepted | ADR-0040, ADR-0079 |
 | [ADR-0030](ADR-0030-review-axes-with-a-generic-reviewer-and-a-review-record.md) | Review axes with a generic reviewer and a review record | accepted | ADR-0041, ADR-0058 |
 | [ADR-0031](ADR-0031-design-system-catalogue-owned-by-core.md) | Design system – a UI catalogue owned by core, distributed through one channel with a lock | accepted | ADR-0042, ADR-0064 |
 | [ADR-0032](ADR-0032-visual-foundation-base-ui-rhea-geist-dark-mode-and-motion.md) | Visual foundation – Base UI, shadcn style rhea at 13 px, Geist, dark mode and motion tokens | accepted | – |
@@ -120,3 +125,8 @@ move to product repositories.
 | [ADR-0075](ADR-0075-a-deploy-ready-backend-image-production-server-separate-migration-step-and-readiness.md) | A deploy-ready backend: one managed image, a production server, a separate migration step and readiness | accepted | – |
 | [ADR-0077](ADR-0077-a-red-develop-takes-the-sync-pull-request-that-fixes-it.md) | A red develop takes the sync pull request that fixes it | accepted | – |
 | [ADR-0076](ADR-0076-the-plan-and-the-records-stay-in-step-with-merged-work-through-pull-request-checks-a-consistency-check-and-the-release-gate.md) | The plan and the records stay in step with merged work through pull request checks, a consistency check and the release gate | proposed | – |
+| [ADR-0078](ADR-0078-jira-is-an-overlay-that-mirrors-develop-and-main-written-by-one-deterministic-bot-with-a-platform-account.md) | Jira is an overlay that mirrors develop and main, written by one deterministic bot with a platform account | accepted | – |
+| [ADR-0079](ADR-0079-a-jira-intake-is-an-unregistered-ticket-with-the-repository-label-and-every-ticket-the-bot-creates-is-registered-with-its-ref.md) | A Jira intake is an unregistered ticket with the repository label, and every ticket the bot creates is registered with its Ref | accepted | – |
+| [ADR-0080](ADR-0080-a-jira-intake-becomes-an-issue-with-the-ticket-text-1-to-1-and-the-session-fetches-attachments-and-comments-into-a-cache.md) | A Jira intake becomes an issue with the ticket text 1:1, and the session fetches attachments and comments into a cache | accepted | – |
+| [ADR-0081](ADR-0081-jira-states-follow-the-repository-done-comes-only-from-the-repository-and-the-bot-corrects-manual-moves-with-a-fuse.md) | Jira states follow the repository: Done comes only from the repository, and the bot corrects manual moves with a fuse | accepted | – |
+| [ADR-0082](ADR-0082-work-is-withdrawn-in-the-chat-with-the-agent-and-merged-code-wins-over-a-withdrawal.md) | Work is withdrawn in the chat with the agent, and merged code wins over a withdrawal | accepted | – |
