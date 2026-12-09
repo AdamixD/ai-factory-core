@@ -402,6 +402,9 @@ jobs:
           python3 scripts/ci/check_doc_ids.py --base develop   # the managed copy beside process_rules.py (#388)
           python3 scripts/ci/check_sources.py
           python3 scripts/ci/check_roadmap.py
+          PR_BODY="Closes #2" python3 scripts/ci/check_roadmap.py --head-branch docs/2-first-requirement   # rule 12 without a roadmap (core T-41)
+          test -f scripts/ci/check_consistency.py && test -f scripts/clean_merged.py   # the consistency guard, managed (FR-47, ADR-0076)
+          python3 scripts/clean_merged.py --help > /dev/null
           # secrets (GR-SEC-001/002, ADR-0057): the job, and .env ignored from the first commit
           grep -q 'name: Secrets' .github/workflows/ci.yml && grep -q 'GITLEAKS_SHA256' .github/workflows/ci.yml
           test -x scripts/ci/scan_secrets.sh && grep -q "core ADR-0067" .gitleaks.toml   # the managed allowlist (#296)
@@ -438,7 +441,7 @@ jobs:
           # a P0 docs/ branch names its P0 step first, then af-pr (#203 C-6): no source is archived yet
           assert state["step"] == "lean" and [n["run"] for n in state["next"]] == ["af-intake", "af-pr"], (state["step"], state["next"])
           assert set(state["decisions"]) == {"adrs", "requirements"}, state["decisions"]
-          assert state["github"] == {"available": False, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline"}
+          assert state["github"] == {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline"}
           PY
           test -z "$(git status --porcelain)"
       - name: The product has its constitution, the Sources section and bundle ai-factory (ADR-0027)
