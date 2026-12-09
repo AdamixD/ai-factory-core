@@ -161,6 +161,8 @@ tracker_sync.py --print-tracker [--root DIR]      # prints none | jira (the work
 - Overlay off → message "external-tracker is none: the overlay is off, no call to Jira", 0.
 - `project`, `full` → `JIRA_TOKEN` must be set (configuration error otherwise), then the notice
   "mode <m>: the projection arrives with US-36; nothing to do", 0, no request.
+- A run that calls nothing prints its notice as text, or as JSON with `--json`, and appends it to
+  the job summary (FR-010; review R1-3).
 - `bootstrap` → 0 ok, 1 gaps.
 - `ConfigError`, `TrackerError`, usage → message on stderr, 2.
 
@@ -274,6 +276,9 @@ says `Not breaking: …` if `check_breaking.py` flags the new managed files.
   `$ref` resolves; each pinned operation called once against the fake with a valid request → a
   pinned status and no violation; the fake refuses an unpinned path, an undefined query parameter,
   a missing required one and an invalid body; validator unit cases.
+- `scripts/tests/test_jira_openapi_pin.py` (review R1-1): the refresh rebuilds the committed extract
+  from a synthetic newer upstream, drops unused operations and schemas, keeps path-level parameters,
+  fails on an operation missing upstream; `--check` equal → 0, different → 1.
 - `scripts/tests/test_tracker_sync_workflow.py`: triggers, cron, dispatch inputs, permissions,
   concurrency, the profile job without secrets or Environment, the Jira job's `if`, Environment,
   env and mode mapping; the `managed:` entries; FR-016.

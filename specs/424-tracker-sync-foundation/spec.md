@@ -302,8 +302,10 @@ and the repository's maintainer; without one runbook the trial (T-50) cannot sta
 ### Measurable Outcomes
 
 - **SC-001**: `bootstrap` against the fake trial project reports no gap; removing any one required
-  state, type level, permission, resolution, link type or scope yields exactly one named gap (one
-  test per element).
+  state, type level, permission, resolution, link type or scope yields gaps that all name that
+  element, exactly one except where a later check depends on it (a missing issue type is missing
+  from the create metadata too; without `CREATE_ISSUES` the create metadata is empty) – one test
+  per element.
 - **SC-002**: A dry-run sends zero write requests, counted by the fake Jira.
 - **SC-003**: With `external-tracker` absent or `none`, the bot sends zero requests in every mode.
 - **SC-004**: 100% of the requests the bot sends in the tests match an operation of the pinned

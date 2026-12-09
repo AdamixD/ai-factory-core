@@ -282,14 +282,21 @@ class Jira:
             retry_after = None
             try:
                 with urllib.request.urlopen(request, timeout=self.timeout) as answer:  # noqa: S310 (https or the test fake)
-                    return Response(answer.status, _json(answer.read()))
+                    raw = answer.read()
+                    try:
+                        return Response(answer.status, _json(raw))
+                    except ValueError:
+                        raise TrackerError(f"{label} answered {answer.status} with a body that is not JSON") from None
             except urllib.error.HTTPError as error:
-                payload = _json(error.read())
+                try:
+                    payload = _json(error.read())
+                except ValueError:  # an error page; the status says enough
+                    payload = None
                 if error.code != 429 and error.code < 500:
                     return Response(error.code, payload)
                 status = f"answered {error.code}"
                 retry_after = error.headers.get("Retry-After") if error.headers else None
-            except (urllib.error.URLError, TimeoutError, OSError) as error:
+            except OSError as error:  # URLError and TimeoutError included
                 reason = getattr(error, "reason", error)
                 status = f"failed ({type(reason).__name__})"
             if attempt == ATTEMPTS:
@@ -299,10 +306,8 @@ class Jira:
 
 
 def _json(raw: bytes) -> object:
-    try:
-        return json.loads(raw) if raw else None
-    except ValueError:
-        return None
+    """The parsed body, None for an empty one; ValueError for one that is not JSON."""
+    return json.loads(raw) if raw else None
 
 
 def _delay(retry_after: str | None, attempt: int) -> float:
@@ -321,6 +326,7 @@ class Check:
     facts: list[str] = field(default_factory=list)
     gaps: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    scope_refused: bool = False  # a read here was answered 401
 
 
 @dataclass
@@ -406,6 +412,7 @@ def _fold(text: object) -> str:
 def _scope_gap(check: Check, response: Response, scope: str) -> bool:
     if response.status == 401:
         check.gaps.append(f"Jira answered 401: the token lacks {scope} (or is not accepted)")
+        check.scope_refused = True
         return True
     return False
 
@@ -486,7 +493,10 @@ def bootstrap(jira: Jira, target: Target) -> Report:
                               f"answered {response.status})")
         else:
             by_name = {_fold(t.get("name")): t for t in types if isinstance(t, dict)}
-            for name, level in BOT_TYPES.items():
+            if not by_name:
+                check.gaps.append("the create metadata lists no issue type: the account cannot create issues "
+                                  "(CREATE_ISSUES)")
+            for name, level in BOT_TYPES.items() if by_name else ():
                 found = by_name.get(_fold(name))
                 if found is None:
                     check.gaps.append(f"the account cannot create {name} (not in the create metadata)")
@@ -559,8 +569,8 @@ def bootstrap(jira: Jira, target: Target) -> Report:
             check.facts.append(f"tickets with {target.label}: " + ("yes" if issues else "none yet"))
 
     check = report.check("scope", "Token scope")
-    if not any(c.id != "scope" and "lacks read:" in " ".join(c.gaps) for c in report.checks):
-        check.facts.append("read:jira-user and read:jira-work: every read answered")
+    if not any(c.scope_refused for c in report.checks):
+        check.facts.append("read:jira-user and read:jira-work: no read was refused for its scope")
     response = jira.call("create_issue", body={"fields": {}}, probe=True)
     if response is None:
         report.not_checked.append("write:jira-work (the write probe is skipped in a dry-run)")
@@ -569,7 +579,7 @@ def bootstrap(jira: Jira, target: Target) -> Report:
     elif response.status == 401:
         check.gaps.append("the token lacks write:jira-work (the write probe answered 401)")
     elif response.status == 403:
-        check.gaps.append("the account may not create issues (the write probe answered 403)")
+        check.gaps.append("the account may not create issues (CREATE_ISSUES; the write probe answered 403)")
     elif 200 <= response.status < 300:
         check.gaps.append("the write probe was accepted – check the project for an empty issue created by the bot")
     else:
@@ -611,15 +621,14 @@ def main(argv: list[str] | None = None, env: dict | None = None, *, site_url: st
             print("jira" if target else "none")
             return 0
         if target is None:
-            print("external-tracker is none: the overlay is off, no call to Jira (FR-49)")
-            return 0
+            return _notice(args, env, "off", "external-tracker is none: the overlay is off, no call to Jira (FR-49)")
         token = env.get("JIRA_TOKEN", "")
         if not token.strip():
             raise ConfigError("JIRA_TOKEN is not set: the platform account's scoped API token (Environment jira; "
                               "docs/runbooks/jira-overlay.md in ai-factory-core)")
         if args.mode in ("project", "full"):
-            print(f"mode {args.mode}: the projection arrives with roadmap US-36; nothing to do, no call to Jira")
-            return 0
+            return _notice(args, env, "nothing-to-do",
+                           f"mode {args.mode}: the projection arrives with roadmap US-36; nothing to do, no call to Jira")
         jira = Jira(site_url or target.site, gateway, token.strip(), (env.get("JIRA_USER") or "").strip() or None,
                     args.dry_run, sleep=sleep)
         report = bootstrap(jira, target)
@@ -627,11 +636,27 @@ def main(argv: list[str] | None = None, env: dict | None = None, *, site_url: st
         print(f"tracker-sync: {error}", file=sys.stderr)
         return 2
     print(json.dumps(report.as_json(), indent=2) if args.json else report.as_text(), end="" if not args.json else "\n")
-    summary = env.get("GITHUB_STEP_SUMMARY")
-    if summary:
-        with open(summary, "a", encoding="utf-8") as handle:
-            handle.write(report.as_markdown())
+    _summary(env, report.as_markdown())
     return 1 if report.gaps else 0
+
+
+def _summary(env, markdown: str) -> None:
+    """Append to the workflow's job summary when the bot runs in a workflow (FR-010)."""
+    path = env.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write(markdown)
+
+
+def _notice(args: argparse.Namespace, env, status: str, message: str) -> int:
+    """A run that calls nothing: the message as text or JSON, and in the job summary; exit 0."""
+    if args.json:
+        print(json.dumps({"schema": 1, "mode": args.mode, "dry_run": args.dry_run, "status": status,
+                          "message": message}, indent=2))
+    else:
+        print(message)
+    _summary(env, f"### tracker-sync {args.mode}\n\n{message}\n")
+    return 0
 
 
 if __name__ == "__main__":

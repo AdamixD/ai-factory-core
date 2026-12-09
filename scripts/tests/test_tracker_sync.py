@@ -162,6 +162,26 @@ class OverlayOff(WithFake):
         self.assertEqual(self.fake.requests, [])
 
 
+class Notices(WithFake):
+    """FR-010: a run that calls nothing reports as text or JSON and in the job summary."""
+
+    def test_json_and_summary(self) -> None:
+        summary = self.root / "summary.md"
+        env = {**self.env, "GITHUB_STEP_SUMMARY": str(summary)}
+        code, out, _ = self.run_bot("--mode", "project", "--json", env=env)
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out), {"schema": 1, "mode": "project", "dry_run": False, "status": "nothing-to-do",
+                                           "message": "mode project: the projection arrives with roadmap US-36; "
+                                                      "nothing to do, no call to Jira"})
+        self.profile("schema: 1\n")
+        code, out, _ = self.run_bot("--mode", "full", "--json", env=env)
+        self.assertEqual((code, json.loads(out)["status"]), (0, "off"))
+        markdown = summary.read_text(encoding="utf-8")
+        self.assertIn("### tracker-sync project", markdown)
+        self.assertIn("### tracker-sync full\n\nexternal-tracker is none: the overlay is off", markdown)
+        self.assertEqual(self.fake.requests, [])
+
+
 class ProjectionStubs(WithFake):
     def test_project_and_full_make_no_call(self) -> None:
         for mode in ("project", "full"):
@@ -262,10 +282,12 @@ class Bootstrap(WithFake):
             with self.subTest(permission=permission):
                 self.fresh()
                 self.fake.project["permissions"][permission] = False
-                if permission == "CREATE_ISSUES":  # the create metadata and the probe follow it
+                if permission == "CREATE_ISSUES":  # the create metadata is empty then too (SC-001)
                     code, report = self.bootstrap()
                     self.assertEqual(code, 1)
-                    self.assertTrue(any("lacks CREATE_ISSUES" in g for g in self.gaps(report)))
+                    self.assertEqual(len(self.gaps(report)), 2, self.gaps(report))
+                    for gap in self.gaps(report):
+                        self.assertIn("CREATE_ISSUES", gap)
                 else:
                     self.assert_one_gap(permission)
 
@@ -311,6 +333,17 @@ class Bootstrap(WithFake):
         self.fake.project["scopes"].remove("read:jira-work")
         report = self.assert_one_gap("lacks read:jira-work")
         self.assertEqual([c["id"] for c in report["checks"]], ["token", "project"])
+
+    def test_without_user_scope(self) -> None:
+        self.fake.project["scopes"].remove("read:jira-user")
+        report = self.assert_one_gap("lacks read:jira-user")
+        self.assertEqual([c["id"] for c in report["checks"]], ["token"])
+
+    def test_body_that_is_not_json(self) -> None:
+        self.fake.fail_next = [(200, {}, b"<html>maintenance</html>")]
+        code, out, err = self.run_bot("--mode", "bootstrap")
+        self.assertEqual(code, 2)
+        self.assertIn("with a body that is not JSON", err)
 
     def test_not_jira_only(self) -> None:
         self.fake.project["confluence"] = True
@@ -387,6 +420,28 @@ class DryRun(WithFake):
                                          "body": body}])
         self.assertEqual(self.fake.writes(), [])
         self.assertEqual(jira.call("myself").status, 200)  # reads still happen
+
+
+class ReportRendering(unittest.TestCase):
+    """AC US2/1: held-back writes reach the report in every form."""
+
+    def test_planned_writes(self) -> None:
+        target = tracker_sync.Target("https://example.atlassian.net", "FIN", "af-demo")
+        write = {"operation": "create_issue", "method": "POST", "path": "/rest/api/3/issue", "body": {"fields": {}}}
+        report = tracker_sync.Report("bootstrap", target, True, planned=[write])
+        self.assertEqual(report.as_json()["planned"], [write])
+        self.assertIn("Would POST /rest/api/3/issue (create_issue)", report.as_text())
+        self.assertIn("Would write: `POST /rest/api/3/issue`", report.as_markdown())
+
+    def test_bootstrap_copies_the_client_s_planned_writes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, fake_jira.FakeJira() as fake:
+            target = tracker_sync.Target("https://example.atlassian.net", "FIN", "af-demo")
+            jira = tracker_sync.Jira(fake.url, fake.url, fake_jira.TOKEN, None, dry_run=True)
+            jira.call("create_issue", body={"fields": {"summary": "x"}})
+            report = tracker_sync.bootstrap(jira, target)
+            self.assertEqual([w["operation"] for w in report.planned], ["create_issue"])
+            self.assertEqual(fake.writes(), [])
+            self.assertEqual(fake.violations, [])
 
 
 class CommandLine(unittest.TestCase):

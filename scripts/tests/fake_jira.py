@@ -79,7 +79,7 @@ class FakeJira:
         self.project = trial_project()
         self.violations: list[str] = []
         self.requests: list[dict] = []
-        self.fail_next: list[tuple[int, dict]] = []  # (status, headers) answered before routing
+        self.fail_next: list[tuple] = []  # (status, headers[, raw body]) answered before routing
         self.created = 0
         fake = self
 
@@ -123,7 +123,9 @@ class FakeJira:
         record = {"method": method, "path": parsed.path, "query": parsed.query, "kind": None, "operation": None}
         self.requests.append(record)
         if self.fail_next:
-            status, headers = self.fail_next.pop(0)
+            status, headers, *raw_body = self.fail_next.pop(0)
+            if raw_body:  # (status, headers, bytes): an answer that is not JSON
+                return self._send_raw(handler, status, raw_body[0], headers)
             return self._send(handler, status, {"errorMessages": ["injected"]}, headers)
         if parsed.path == "/_edge/tenant_info" and method == "GET":
             if not self.project["tenant_info"]:
@@ -207,7 +209,10 @@ class FakeJira:
 
     @staticmethod
     def _send(handler: BaseHTTPRequestHandler, status: int, payload: object, headers: dict | None = None) -> None:
-        data = json.dumps(payload).encode() if payload is not None else b""
+        FakeJira._send_raw(handler, status, json.dumps(payload).encode() if payload is not None else b"", headers)
+
+    @staticmethod
+    def _send_raw(handler: BaseHTTPRequestHandler, status: int, data: bytes, headers: dict | None = None) -> None:
         handler.send_response(status)
         handler.send_header("Content-Type", "application/json")
         handler.send_header("Content-Length", str(len(data)))

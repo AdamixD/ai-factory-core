@@ -796,7 +796,9 @@ copy of the workflow. Setup: `docs/runbooks/jira-overlay.md`.
   checked"); a Confluence call through the gateway must be refused (Jira-only). Report: text on
   stdout, Markdown appended to `$GITHUB_STEP_SUMMARY`, JSON with `--json` (`schema: 1`).
 - **`project`, `full`.** Need `JIRA_TOKEN`; until roadmap US-36 they end with a notice and no
-  call to Jira.
+  call to Jira. A run that calls nothing (these, or the overlay off) prints its notice as text or,
+  with `--json`, as `{"schema": 1, "mode", "dry_run", "status": "off" | "nothing-to-do",
+  "message"}`, and appends it to the job summary.
 - **Workflow.** `push` to `develop` or `main` → `project`; `schedule` `17 6-16 * * 1-5` (UTC) →
   `full`; `workflow_dispatch` with `mode` (default `bootstrap`) and `dry-run`. `permissions:
   contents: read`; one `concurrency` group `tracker-sync`, never cancelled midway. Job `Profile`
@@ -811,7 +813,8 @@ copy of the workflow. Setup: `docs/runbooks/jira-overlay.md`.
   path, query parameters, body) and every answer against the extract with
   `scripts/tests/openapi_check.py`, so every bot test is also a contract test; deprecated
   operations are refused (`GET /resolution` is). Tests: `test_tracker_sync.py`,
-  `test_tracker_sync_contract.py`, `test_tracker_sync_workflow.py` (also: no file of CI, the
+  `test_tracker_sync_contract.py`, `test_jira_openapi_pin.py` (the refresh),
+  `test_tracker_sync_workflow.py` (also: no file of CI, the
   merge train or another managed workflow calls Jira, ADR-0078), and the init smoke.
 
 ## Commit messages (NFR-13)

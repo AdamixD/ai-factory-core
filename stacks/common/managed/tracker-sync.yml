@@ -54,7 +54,11 @@ jobs:
           set -euo pipefail
           tracker="$(python3 scripts/tracker_sync.py --print-tracker)"
           echo "tracker=$tracker" >> "$GITHUB_OUTPUT"
-          echo "external-tracker: $tracker"
+          if [ "$tracker" = jira ]; then
+            echo "external-tracker: jira – job Jira runs"
+          else
+            echo "external-tracker: $tracker – the overlay is off, job Jira is skipped and nothing calls Jira"
+          fi
 
   jira:
     name: Jira
