@@ -60,6 +60,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P2 | standards | skills/af-roadmap/evals/fixture/gh_stub.py:168 | – | `issue create --repo <other> --parent …` is refused and changes nothing, but no test covers that refusal; only the successful create in another repository is tested. | open |
+| R4-1 | P2 | standards | skills/af-roadmap/evals/fixture/gh_stub.py:168 | – | `issue create --repo <other> --parent …` is refused and changes nothing, but no test covers that refusal; only the successful create in another repository is tested. | deferred: #425 |
 
 Verdict: pass with remarks
