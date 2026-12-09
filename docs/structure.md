@@ -217,10 +217,12 @@ ai-factory-core/
 └── dashboard/               dashboard v0 (ADR-0062): `dashboard.schema.json` describes the contract written by
     │                        `scripts/factory_dashboard.py` (schema 1); a Vite React application shaped like a
     │                        product's `web/` (spec 235)
-    ├── src/                 domain/ (contract types, shared rules), api/ (loading, refresh), lib/ (texts en/pl,
-    │                        view pieces), features/<view>/, app/ (providers, routes, header); components/ui,
+    ├── src/                 domain/ (contract types, shared rules), api/ (loading, refresh, the live source and
+    │                        provenance of US-41, ADR-0084), lib/ (texts en/pl, view pieces, panel source labels),
+    │                        features/<view>/, app/ (providers, routes, header); components/ui,
     │                        components/blocks and styles/ are copied from the catalogue (git-ignored)
-    ├── e2e/                 end-to-end tests with axe and `__screenshots__/` (Linux baselines, ADR-0037)
+    ├── e2e/                 end-to-end tests with axe and `__screenshots__/` (Linux baselines, ADR-0037);
+    │                        scenario.ts stubs api.github.com, so no test reaches the network
     └── scripts/             catalogue.mjs (copy), check-contract.mjs, and the template's baselines,
                              e2e-shots, check-bundle and check-licenses
 ```

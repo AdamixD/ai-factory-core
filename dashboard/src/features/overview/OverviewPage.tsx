@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { currentEpic, type Dashboard, githubUrl, stageProgress } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
-import { Code, ExternalLink, GitHubNotice, Inline, Status, WithDashboard } from "@/lib/view";
+import { Code, ExternalLink, GitHubNotice, Inline, PanelSource, Status, WithDashboard } from "@/lib/view";
 
 // Overview (ADR-0062, the landing view): where we are, what blocks us, what comes next, and the
 // latest release with the changes since it. Locally, the current branch's step on top.
@@ -33,15 +33,19 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
       {dashboard.generated.mode === "local" ? <BranchCard dashboard={dashboard} /> : null}
       <PageSections>
         <PageSection title={t.overview.stageTitle} description={t.overview.stageDescription}>
+          <PanelSource parts={["document"]} />
           <Stage dashboard={dashboard} />
         </PageSection>
         <PageSection title={t.overview.blockedTitle} description={t.overview.blockedDescription}>
+          <PanelSource parts={["document", "pull-requests"]} />
           <Blocked dashboard={dashboard} />
         </PageSection>
         <PageSection title={t.overview.nextTitle} description={t.overview.nextDescription}>
+          <PanelSource parts={["document"]} />
           <Next dashboard={dashboard} />
         </PageSection>
         <PageSection title={t.overview.releaseTitle} description={t.overview.releaseDescription}>
+          <PanelSource parts={["document"]} />
           <Release dashboard={dashboard} />
         </PageSection>
       </PageSections>
@@ -57,6 +61,7 @@ function BranchCard({ dashboard }: { dashboard: Dashboard }) {
       <CardContent className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-sm text-muted-foreground">{t.overview.myBranch}</p>
+          <PanelSource parts={["document"]} />
           <p className="flex flex-wrap items-center gap-2 font-medium">
             <GitBranchIcon aria-hidden className="size-4" />
             <span className="font-mono">{status.branch.name ?? "–"}</span>

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import type { LiveSource } from "@/api/live";
 import { DashboardProvider } from "@/api/provider";
 import { AppProviders } from "@/components/blocks/app-shell";
 import type { Locale } from "@/components/blocks/i18n";
@@ -19,7 +20,7 @@ function storedLocale(): Locale {
   }
 }
 
-export function App({ initialPath, load }: { initialPath?: string; load?: () => Promise<Dashboard> }) {
+export function App({ initialPath, load, live }: { initialPath?: string; load?: () => Promise<Dashboard>; live?: LiveSource }) {
   const [locale, setLocaleState] = useState<Locale>(storedLocale);
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
@@ -33,7 +34,7 @@ export function App({ initialPath, load }: { initialPath?: string; load?: () => 
   return (
     <LocaleChoiceContext.Provider value={choice}>
       <AppProviders locale={locale}>
-        <DashboardProvider load={load}>
+        <DashboardProvider load={load} live={live}>
           <AppRouter key={locale} initialPath={initialPath} />
         </DashboardProvider>
       </AppProviders>

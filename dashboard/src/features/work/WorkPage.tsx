@@ -1,5 +1,6 @@
 import { GitPullRequestIcon, InfoIcon, TriangleAlertIcon } from "lucide-react";
 import { useMemo } from "react";
+import { useProvenance } from "@/api/dashboard";
 import { type DataColumn, DataTable, dateColumn, StatusBadge, statusColumn, textColumn } from "@/components/blocks/data-table";
 import { PageContainer, PageHeader } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
@@ -8,12 +9,13 @@ import { Badge } from "@/components/ui/badge";
 import type { Checks, Collision, Dashboard, PullRequest } from "@/domain/dashboard";
 import { githubUrl, statusTone } from "@/domain/dashboard";
 import { type Text, useText } from "@/lib/text";
-import { Code, ExternalLink, GitHubNotice, WithDashboard } from "@/lib/view";
+import { Code, ExternalLink, GitHubNotice, PanelSource, WithDashboard } from "@/lib/view";
 import { workSearch } from "./search";
 
 // Work in progress (ADR-0062): open pull requests with their CI state, review verdict, author
 // and Spec Kit artefacts, and the collisions of two open pull requests (grilling of #200:
-// conflict, union only, same item).
+// conflict, union only, same item). On a public snapshot the pull requests may be live (US-41):
+// one the snapshot does not know shows "–, next snapshot" for its review and artefacts.
 
 interface Row {
   id: string;
@@ -27,34 +29,42 @@ interface Row {
   item: string;
   updated: string | null;
   draft: boolean;
+  /** Opened after the snapshot: review and artefacts come with the next one. */
+  pending: boolean;
 }
 
 const getRowId = (row: Row) => row.id;
 const rowLabel = (row: Row) => `#${row.number}`;
 const searchText = (row: Row) => `${row.number} ${row.title} ${row.author} ${row.item}`;
 
-function rows(prs: PullRequest[], t: Text): Row[] {
+function rows(prs: PullRequest[], t: Text, notInSnapshot: readonly number[]): Row[] {
   return prs.map((pr) => {
+    if (notInSnapshot.includes(pr.number)) return { ...row(pr, t.source.nextSnapshot, t.source.nextSnapshot), pending: true };
     const artefacts = pr.artefacts
       ? (["spec", "plan", "tasks", "review"] as const).filter((name) => pr.artefacts?.[name]).join(", ") || "–"
       : pr.path === "lean"
         ? t.work.lean
         : "–";
     const verdict = pr.review?.verdict;
-    return {
-      id: String(pr.number),
-      number: pr.number,
-      title: pr.title,
-      url: pr.url,
-      author: pr.author ?? "–",
-      checks: pr.checks,
-      review: verdict ? (pr.review?.round ? t.work.reviewRound(verdict, pr.review.round) : verdict) : t.work.noReview,
-      artefacts,
-      item: pr.item ?? (pr.issue ? `#${pr.issue}` : "–"),
-      updated: pr.updated_at,
-      draft: pr.draft,
-    };
+    return row(pr, verdict ? (pr.review?.round ? t.work.reviewRound(verdict, pr.review.round) : verdict) : t.work.noReview, artefacts);
   });
+}
+
+function row(pr: PullRequest, review: string, artefacts: string): Row {
+  return {
+    id: String(pr.number),
+    number: pr.number,
+    title: pr.title,
+    url: pr.url,
+    author: pr.author ?? "–",
+    checks: pr.checks,
+    review,
+    artefacts,
+    item: pr.item ?? (pr.issue ? `#${pr.issue}` : "–"),
+    updated: pr.updated_at,
+    draft: pr.draft,
+    pending: false,
+  };
 }
 
 export function WorkPage() {
@@ -69,7 +79,10 @@ export function WorkPage() {
 
 function Work({ dashboard }: { dashboard: Dashboard }) {
   const t = useText();
-  const data = useMemo(() => rows(dashboard.github.pull_requests, t), [dashboard, t]);
+  const provenance = useProvenance();
+  const notInSnapshot = provenance?.notInSnapshot;
+  const data = useMemo(() => rows(dashboard.github.pull_requests, t, notInSnapshot ?? []), [dashboard, t, notInSnapshot]);
+  const liveRequests = provenance ? provenance.parts["pull-requests"].kind !== provenance.parts.document.kind : false;
   const checks = useMemo(
     () => ({
       success: { label: t.work.checks.success, tone: "success" as const },
@@ -106,7 +119,12 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
       statusColumn<Row, Checks>("checks", t.work.columns.checks, { options: checks }),
       {
         ...textColumn<Row>("review", t.work.columns.review),
-        cell: ({ row }: { row: { original: Row } }) => <StatusBadge label={row.original.review} tone={statusTone(row.original.review)} />,
+        cell: ({ row }: { row: { original: Row } }) =>
+          row.original.pending ? (
+            <span className="text-muted-foreground">{row.original.review}</span>
+          ) : (
+            <StatusBadge label={row.original.review} tone={statusTone(row.original.review)} />
+          ),
       } as DataColumn<Row>,
       textColumn<Row>("artefacts", t.work.columns.artefacts, { variant: "muted" }),
       textColumn<Row>("item", t.work.columns.item, { variant: "mono" }),
@@ -123,13 +141,18 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
             {t.work.collisionsTitle}
           </h2>
           <p className="text-muted-foreground">{t.work.collisionsDescription}</p>
+          <PanelSource parts={["document"]} />
+          {liveRequests ? <p className="text-sm text-muted-foreground">{t.source.collisionsNote}</p> : null}
         </div>
         <Collisions dashboard={dashboard} />
       </section>
       <section aria-labelledby="pull-requests-title" className="flex flex-col gap-3">
-        <h2 id="pull-requests-title" className="font-medium">
-          {t.work.pullRequests}
-        </h2>
+        <div className="flex flex-col gap-1">
+          <h2 id="pull-requests-title" className="font-medium">
+            {t.work.pullRequests}
+          </h2>
+          <PanelSource parts={["pull-requests"]} />
+        </div>
         <DataTable
           mode="client"
           label={t.work.pullRequests}

@@ -20,7 +20,7 @@
 | Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`; axis `ui` on screenshots), `af-pr` (draft, gate, open on a yes) | FR-48, FR-24; ADR-0030, ADR-0029, ADR-0037 |
 | Router and triage | `af-factory` (state from `scripts/factory_status.py`, paths, gates), `af-triage` (defect or requirements change, defect grounded input; an intake issue yields a new Bug or Task) | FR-04, FR-22, FR-52, FR-50; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
 | Withdrawal | the router's intent (`skills/af-factory/references/withdrawal.md`), `scripts/withdraw.py` (preview, then `--yes`: pull requests first, then issues as not planned, with the record, then the Task `Record the withdrawal of …` whose `docs/` branch carries the `dropped` rows), the rule `scripts/ci/withdrawal_rules.py` shared by the router's gates `withdrawn`/`withdrawn-merge` and `scripts/merge-pr.sh`; `af-intake`, `af-triage`, `af-roadmap`, `af-pr`, `af-merge` | FR-51; ADR-0082; tests `scripts/tests/test_withdrawal_rules.py`, `test_withdraw.py`, `test_merge_pr_withdrawn.sh` |
-| Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`) and is `factory dashboard`, the local mode; `dashboard/` is a React application on the catalogue with the template's gates; `.github/workflows/dashboard.yml` tests it and publishes the snapshot to Pages; the graph tab follows in US-22 | FR-33, FR-34; ADR-0062 |
+| Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`) and is `factory dashboard`, the local mode; `dashboard/` is a React application on the catalogue with the template's gates; `.github/workflows/dashboard.yml` tests it and publishes the snapshot to Pages; the graph tab follows in US-22; on Pages the open pull requests are read live in the browser (US-41) | FR-33, FR-34, FR-54; ADR-0062, ADR-0084 |
 | Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage; also core's roadmap with core's stages, FR-31, ADR-0044), `af-prototype` (P1 build, P2 acceptance; scope `provides:ui`, ADR-0047), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; scope `provides:ui`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5), `af-fastapi` (the backend's domain slices, migrations, upstream clients and gate failures; scope `stack:fastapi`, evals in two arms, ADR-0052) | FR-12, FR-15, FR-20, FR-23, FR-31, FR-28, FR-29; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`); adding a stack to a product: `factory_stack.py add` (`uv run generator/factory_stack.py`) | FR-35, FR-41; ADR-0022, ADR-0024, ADR-0047 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins | FR-36, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
@@ -1327,6 +1327,42 @@ updated, reopened, closed) as an artefact, on a push to `develop` or `main` and 
 `develop` for Pages; `Dashboard on Pages` publishes only then and only when the repository is not
 private (ADR-0062). No `pull_request_target` or `workflow_run`: a pull request never runs with a
 write token.
+
+## Live open pull requests on the published dashboard (FR-54, ADR-0084; spec 436)
+On a snapshot (`generated.mode` = `snapshot`) whose GitHub part was read and whose repository is
+public with a known `owner/name`, the page reads the open pull requests again in the browser from
+the GitHub REST API without a token (`dashboard/src/api/live.ts`, `GitHubPublicSource`): the list
+(`GET /repos/{o}/{r}/pulls?state=open&per_page=100`, truncated at 100 like the snapshot) and, per
+head SHA, the check runs (`filter=latest`) and the combined commit statuses, each paged, through
+`checksOf` in `src/domain/dashboard.ts`, the mirror of `checks()` in `scripts/factory_status.py`
+(`dashboard/parity.rules.test.ts` fails when its constants or the branch rule drift from Python).
+The item comes from the branch name (`BRANCH` of `scripts/ci/process_rules.py`) and the
+snapshot's items. One read runs when the page opens; later reads only from the "Refresh" button.
+A refresh first reads `GET /rate_limit` (not counted) and sends nothing when the remaining
+anonymous limit (60 an hour per address; a 304 counts too) is below its estimate, 1 + 2 × the
+open pull requests of the last read (or the snapshot) whose CI is not final; once the list names
+the heads it reads their CI only when the limit left covers 2 per head without a final state
+(pages beyond the first 100 check runs or statuses are not counted ahead; every page is read). A
+head whose checks all finished keeps its state for the page's life. Requests are conditional
+(`If-None-Match`). A refresh is atomic: on 403 or 429 from the limit, 404, another status, an
+answer the page cannot read, a network error or a fault of the page itself, the panels keep their
+previous source and `GitHubNotice` names the cause, what to do and what the list shows.
+`DashboardProvider` overlays the result (`applyOverlay`: the snapshot's review, artefacts, files,
+specs and path for a known pull request; none for a new one, shown as "–, next snapshot";
+collisions only while both pull requests are open) and gives the provenance of each part
+(`document`, `pull-requests`) through `useProvenance()`; `PanelSource` labels every panel of every
+page with it, writing a time in the locale's short form (the time alone today, the date and time
+on another day), and announces each Refresh the user asks for. The live source is the interface
+`LiveSource`, so a server-side source (US-18) can replace it. The local mode and private
+repositories never ask the API.
+
+The built page carries a Content-Security-Policy `<meta>` (`vite.config.ts`, build only):
+`default-src 'self'; connect-src 'self' https://api.github.com; style-src 'self' 'unsafe-inline';
+object-src 'none'; base-uri 'self'; form-action 'none'`; Zod runs `jitless`
+(`src/lib/strict-csp.ts`, imported first) so it never probes `new Function`. The end-to-end tests
+stub `api.github.com` in `e2e/scenario.ts` (a request to any other host is aborted and recorded),
+cover the live pages and each failure (`e2e/live.spec.ts`) and load every page in both modes
+without a policy violation (`e2e/csp.spec.ts`).
 
 ## Shared registers (ADR-0003, ADR-0073)
 `docs/requirements/requirements.md`, `docs/requirements/changes.md`, `docs/adr/README.md`

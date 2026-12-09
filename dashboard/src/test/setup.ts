@@ -17,6 +17,12 @@ if (typeof window !== "undefined" && !window.matchMedia) {
     }) as MediaQueryList;
 }
 
+// Unit tests never reach the network: a test that needs an answer passes its own fetcher or
+// live source (src/api/live.ts, US-41).
+if (typeof globalThis.fetch === "function") {
+  globalThis.fetch = (input: RequestInfo | URL) => Promise.reject(new TypeError(`no network in unit tests: ${String(input)}`));
+}
+
 afterEach(() => {
   cleanup();
   if (typeof window !== "undefined") window.localStorage.clear();
