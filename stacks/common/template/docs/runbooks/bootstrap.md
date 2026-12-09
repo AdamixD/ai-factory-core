@@ -96,12 +96,12 @@ the only direct change to `develop` and `main` (GR-GIT-004, ai-factory-core ADR-
    Event-triggered workflows (`push`, `pull_request`, `pull_request_target`) may start only
    hours after the repository was created; only `workflow_dispatch` runs meanwhile
    (ai-factory-core #394: in two pilot repositories the first ones came 2 h 09 min and about
-   8.5 h after creation). The dispatched runs above cover `develop` until then. A pull request opened
-   meanwhile may get no checks, and the merge train stops at "no checks" (exit 4): once the
-   runs below appear, push to the pull request (or close and reopen it) and run the train
+   8.5 h after creation). The dispatched runs above cover `develop` until then. A pull request
+   opened meanwhile may get no checks, and the merge train stops at "no checks" (exit 4): once
+   the runs below appear, push to the pull request (or close and reopen it) and run the train
    again. The cause is not the Actions events policy, the webhooks, the rulesets or the
-   Actions settings (all ruled out in the pilot); do not change them for it. See whether
-   event-triggered runs start:
+   Actions settings (all ruled out in the first of those pilots); do not change them for it.
+   See whether event-triggered runs start:
    ```bash
    gh run list --repo <owner>/<repository> --event push --limit 5
    gh run list --repo <owner>/<repository> --event pull_request --limit 5

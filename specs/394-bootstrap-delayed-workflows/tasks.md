@@ -8,3 +8,4 @@
 - [ ] T004 The checks of `AGENTS.md`, the init smoke (spec SC-002)
 - [ ] T005 The review round (`af-code-review`)
 - [x] T006 Review round 1: the test covers the pull request without checks and every ruled-out cause, no pilot names in the template, the name advice in step 2 of `docs/tech.md`, `step()` without a bare `assert`, "event-triggered runs" (R1-1 to R1-7)
+- [x] T007 Review round 2: name the pilot that ruled out the causes (R2-1)
