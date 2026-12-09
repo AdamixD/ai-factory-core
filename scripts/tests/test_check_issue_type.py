@@ -138,6 +138,26 @@ class IssueType(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
         self.assertIn("did not answer", done.stdout + done.stderr)
 
+    def test_warn_unavailable_passes_on_a_github_error_only(self) -> None:
+        """The pre-push hook (core T-41, spec 373 US5): a GitHub problem warns, a wrong type still fails."""
+        self.gh(code=1, err="gh: Bad gateway (HTTP 502)\n")
+        done = self.run_check("--head-branch", "fix/42-crash", "--repo", "o/r", "--warn-unavailable")
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("warning: Issue type: issue #42: gh api repos/o/r/issues/42 failed: gh: Bad gateway", done.stdout)
+        self.assertIn("CI Issue type checks it", done.stdout)
+        self.gh("", types_code=1)
+        done = self.run_check("--head-branch", "fix/42-crash", "--repo", "o/r", "--warn-unavailable")
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.gh("Task\n")
+        done = self.run_check("--head-branch", "fix/42-crash", "--repo", "o/r", "--warn-unavailable")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("has type Task; a fix/ branch takes Bug", done.stdout)
+        env = {**os.environ, "PATH": str(self.bin / "none")}
+        done = subprocess.run([sys.executable, str(CHECK), "--head-branch", "fix/42-crash", "--repo", "o/r",
+                               "--warn-unavailable"], env=env, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("gh (GitHub CLI) is not installed", done.stdout)
+
     def test_bad_output_fails(self) -> None:
         self.gh("Bug\nTask\n")
         done = self.run_check("--head-branch", "fix/42-crash", "--repo", "o/r")
