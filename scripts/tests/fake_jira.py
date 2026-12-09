@@ -95,6 +95,7 @@ class FakeJira:
         self.break_at_write: int | None = None  # the n-th write and every later one answer 503 (an interruption)
         self.write_count = 0
         self.refuse_edit: set[str] = set()  # keys whose edits answer 400
+        self.refuse_transition: set[str] = set()  # keys whose transitions answer 400
         self.refuse: set[str] = set()  # operationIds answered 401 "scope does not match" (a granular token)
         fake = self
 
@@ -451,6 +452,8 @@ class FakeJira:
         ticket = self._ticket(params["issueIdOrKey"])
         if ticket is None:
             return 404, None
+        if ticket["key"] in self.refuse_transition:
+            return 400, {"errorMessages": ["The transition is blocked by a validator."], "errors": {}}
         wanted = ((body or {}).get("transition") or {}).get("id")
         targets = {str(100 + STATES.index(t)): t for t in self._targets(ticket["status"])}
         if wanted not in targets:

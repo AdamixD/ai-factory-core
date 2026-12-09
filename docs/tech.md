@@ -822,7 +822,7 @@ copy of the workflow. Setup: `docs/runbooks/jira-overlay.md`.
   (the rows below it in its table) are. A Ref the bot set Done stays Done (ADR-0081).
 - **Projection: what it writes.** The register: user properties of the platform account,
   `ai-factory.<owner>.<repo>` (`label`, `parts`, `tickets`: per Ref the key, the last state set
-  and the resolution of a Done, the summary's fingerprint, the tag of the fixVersion, the remote
+  and the resolution of a Done with its origin, the summary's fingerprint, the tag of the fixVersion, the remote
   link written; `alarms`) and `…<n>`: tickets and alarms fill the parts in order, each at most
   30000 bytes (an alarm's message cut at 1000 characters); written at the end of a run, also
   after an error. Every run first searches the tickets with the label (`POST /search/jql`, property
@@ -834,14 +834,15 @@ copy of the workflow. Setup: `docs/runbooks/jira-overlay.md`.
   `ai-factory:<Ref>`), then its state. `project` examines only the Refs whose computed state,
   summary, tag or link differs from the register (all of them after a change of `jira.label`);
   `full` examines every one. Examining: restore the label (one comment per ticket) or replace the
-  old configured label (the register keeps the old label until a run replaced it on every ticket
-  without a refusal, so an interrupted relabel resumes), update the summary (never the description), move the state, add the
-  fixVersion (an existing version named like the tag or without its `v`; none → no change).
+  old configured label (the register keeps the old label until a run in which no label edit was
+  refused, so an interrupted relabel resumes), update the summary (never the description), move
+  the state, add the fixVersion (an existing version named like the tag or without its `v`; none
+  → no change).
 - **Projection: moves and corrections.** The bot walks `GET …/transitions?expand=
   transitions.fields`: a transition to the target, otherwise to the unvisited status nearest to
   it among the 10 states, at most 12 steps; none → alarm "no path". The resolution is set when
   the transition to Done offers the field, otherwise a resolution other than Done goes into a
-  comment. Leaving Done with a resolution left → alarm. A status that differs from both the
+  comment naming its origin (GitHub's `state_reason` or the roadmap row). Leaving Done with a resolution left → alarm. A status that differs from both the
   computed one and the register's is a person's move: a correction, with a comment on the first
   of a 7-day window and its time in the property; after two corrections within 7 days the ticket
   is left and the fuse alarm names when corrections resume. A registered ticket Jira does not

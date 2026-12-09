@@ -225,8 +225,9 @@ class FirstRun(Projected):
             account = self.jira.project["account"]["accountId"]
             parts = self.register()["parts"]
             self.assertGreater(parts, 1)
-            for index in range(2, parts + 1):
-                self.assertIn((account, f"ai-factory.demo.app.{index}"), self.jira.user_properties)
+            for index in range(1, parts + 1):
+                value = self.jira.user_properties[(account, "ai-factory.demo.app" + (f".{index}" if index > 1 else ""))]
+                self.assertLessEqual(len(json.dumps(value)), 250)
             before = self.writes()
             self.ok()
             self.assertEqual(self.writes(), before)  # the parts read back into the same register
@@ -356,7 +357,7 @@ class States(Projected):
         self.github.close(7, "not_planned")
         self.ok()
         self.assertEqual(self.state("#7"), ("Done", "Done"))
-        self.assertIn("Resolution: Won't Do (GitHub: not_planned)", json.dumps(self.ticket("#7")["comments"]))
+        self.assertIn("Resolution: Won't Do (GitHub state_reason not_planned)", json.dumps(self.ticket("#7")["comments"]))
 
     def test_epic_done_when_its_items_are_done(self) -> None:
         self.repo.set_roadmap(["| E1 | Walking skeleton | – | – | in-progress | #1 | – |",
@@ -388,6 +389,16 @@ class States(Projected):
         self.assertEqual(code, 2)
         self.assertIn("git tag --list failed", err)
         self.assertEqual(self.jira.requests, [])
+
+        def no_tree(git, *args):
+            if args[0] == "ls-tree":
+                return tracker_sync.subprocess.CompletedProcess(args, 128, "", "fatal: bad object")
+            return real(git, *args)
+
+        with mock.patch.object(tracker_sync.Git, "_run", no_tree):
+            code, _, err = self.run_bot()
+        self.assertEqual(code, 2)  # a git failure is not "no roadmap"
+        self.assertIn("git ls-tree --name-only failed", err)
 
     def test_no_roadmap_on_develop_projects_the_bugs(self) -> None:
         self.repo.git("rm", "-q", "docs/roadmap.md")
@@ -539,6 +550,23 @@ class Labels(Projected):
         self.ok("project")
         self.assertEqual(self.jira.issues[key]["labels"], ["af-new"])
         self.assertEqual(self.register()["label"], "af-new")
+
+    def test_a_refusal_unrelated_to_the_label_ends_the_relabel(self) -> None:
+        self.ok()
+        (self.root / ".factory/factory.yaml").write_text(PROFILE.replace("af-demo", "af-new"), encoding="utf-8")
+        self.repo.set_roadmap([r.replace("| planned |", "| ready |") for r in ROWS])
+        self.jira.refuse_transition = {self.ticket("US-02")["key"]}
+        code, report, _ = self.run_bot()
+        self.assertEqual(code, 1)
+        self.assertTrue(any("Jira refused to move" in alarm for alarm in report["alarms"]))
+        self.assertEqual(self.register()["label"], "af-new")
+        self.assertTrue(all(t["labels"] == ["af-new"] for t in self.jira.issues.values()))
+
+    def test_a_dropped_row_comment_names_the_roadmap(self) -> None:
+        self.jira.project["resolution_field"] = False
+        self.repo.set_roadmap([r.replace("| planned |", "| dropped |") for r in ROWS])
+        self.ok()
+        self.assertIn("Resolution: Won't Do (roadmap row dropped)", json.dumps(self.ticket("US-02")["comments"]))
 
     def test_a_foreign_ticket_raises_an_alarm_and_is_not_written(self) -> None:
         self.ok()

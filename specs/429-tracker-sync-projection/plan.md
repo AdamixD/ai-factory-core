@@ -143,10 +143,13 @@ Structure (one file, sections):
    - monotonic: a Ref whose register state is Done stays Done;
    - summary: `<ID> <item>` (backticks removed) or `#N <title>`, at most 255 characters (`…`).
 6. **Register** (`Register`): key `ai-factory.<owner>.<repo>` (part 1: `schema`, `repository`,
-   `label`, `parts`, `alarms`, `tickets`) and `ai-factory.<owner>.<repo>.<n>` for further parts;
-   `tickets[Ref] = {"k": key, "s": state, "h": summary fingerprint (8 hex of sha256), "v": tag or
-   null, "l": remote link written}`; parts filled in Ref order up to 30000 bytes each. Written at
-   the end of the run (also after an error, in a `finally`) when changed, never in a dry-run.
+   `label`, `parts`, `tickets`, `alarms`) and `ai-factory.<owner>.<repo>.<n>` for further parts
+   (`tickets`, `alarms`); `tickets[Ref] = {"k": key, "s": state, "r"/"q": the resolution of a Done
+   and where it came from, "h": summary fingerprint (8 hex of sha256), "v": tag or null, "l":
+   remote link written}`; tickets in Ref order, then alarms (each message cut at 1000
+   characters), fill the parts, each measured as JSON to at most 30000 bytes (review R1-2, R2-1,
+   R2-3). Written at the end of the run (also after an error, in a `finally`) when changed, never
+   in a dry-run.
 7. **Ticket property `ai-factory`**: `{"schema": 1, "repository", "ref", "corrections": [ISO
    times], "label_comment": bool}`; written in the creating call, updated (`set_issue_property`)
    after a correction or the label comment.
@@ -157,7 +160,9 @@ Structure (one file, sections):
       written; without a property → counted as an intake candidate; ours and not in the register
       → added (state = its current status, link flag false) – the recovery after an interruption;
    3. a configured label different from the register's → every registered ticket gets the new
-      label and loses the old one (no comment); the register records the new label;
+      label and loses the old one (no comment); the register records the new label only after a
+      run in which no label edit was refused, so an interrupted relabel resumes (review R1-3,
+      R2-2, R2-6);
    4. for each Ref without a ticket: create (type, summary, labels, description in ADF naming the
       Ref, property), then the remote link (`globalId` `ai-factory:<Ref>`), then step 5;
    5. for each registered Ref – in `full` all, in `project` those whose computed state, summary

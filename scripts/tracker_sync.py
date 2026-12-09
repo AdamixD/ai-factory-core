@@ -663,7 +663,6 @@ ROW_STATES = {"planned": "Approved Backlog", "deferred": "Approved Backlog", "ne
               "ready": "To Do", "in-progress": "In Progress"}  # spec 429 Clarifications; done/dropped: the Done rule
 TYPES = {"E": "Epic", "US": "Story", "T": "Task"}
 RESOLUTION = {"completed": "Done", "not_planned": "Won't Do", "duplicate": "Duplicate"}  # GitHub state_reason (ADR-0081)
-REASON = {resolution: reason for reason, resolution in RESOLUTION.items()}
 SUMMARY_MAX = 255
 
 
@@ -809,7 +808,7 @@ class Git:
         """docs/roadmap.md of develop (a run after a push to main sees the same rows), None when develop
         has none; the working tree only when there is no develop at all (a local run in a fresh clone)."""
         if self.develop:
-            if self._run("cat-file", "-e", f"{self.develop}:{ROADMAP}").returncode != 0:
+            if not self._out("ls-tree", "--name-only", self.develop, "--", str(ROADMAP)).strip():
                 return None
             return self._out("show", f"{self.develop}:{ROADMAP}")
         path = self.root / ROADMAP
@@ -826,7 +825,7 @@ class Desired:
     origin: str  # "roadmap row US-14" or "issue #41", for the description
     state: str
     resolution: str | None = None
-    reason: str | None = None  # GitHub's state_reason behind a resolution
+    reason: str | None = None  # where a resolution comes from: GitHub's state_reason or the roadmap row
     version: str | None = None  # the release tag of a Done with code
 
 
@@ -862,14 +861,14 @@ def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[di
             return open_default, None, None, None
         reason = issue.get("state_reason") or "completed"
         if reason in ("not_planned", "duplicate"):
-            return DONE, RESOLUTION[reason], reason, None
+            return DONE, RESOLUTION[reason], f"GitHub state_reason {reason}", None
         merged = [p for p in mine if p.get("merged_at") and p.get("merge_commit_sha")
                   and (p.get("base") or {}).get("ref") in ("develop", "main")]
         if not merged or not released:
-            return DONE, "Done", "completed", None
+            return DONE, "Done", "GitHub state_reason completed", None
         last = max(merged, key=lambda p: p["merged_at"])
         if git.on_main(last["merge_commit_sha"]):
-            return DONE, "Done", "completed", git.first_tag(last["merge_commit_sha"])
+            return DONE, "Done", "GitHub state_reason completed", git.first_tag(last["merge_commit_sha"])
         return "Ready for Deployment", None, None, None
 
     desired: dict[str, Desired] = {}
@@ -881,21 +880,21 @@ def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[di
         item = Desired(ref, TYPES[row.id.split("-")[0] if "-" in row.id else "E"], _title(f"{row.id} {row.item}"),
                        url, f"roadmap row {row.id}", ROW_STATES.get(row.state, "Approved Backlog"))
         if row.state == "dropped":
-            item.state, item.resolution, item.reason = DONE, "Won't Do", "dropped"
+            item.state, item.resolution, item.reason = DONE, "Won't Do", "roadmap row dropped"
         elif row.id.startswith(("T-", "E")) and row.state == "done":  # Done without code (ADR-0081)
-            item.state, item.resolution, item.reason = DONE, "Done", "completed"
+            item.state, item.resolution, item.reason = DONE, "Done", "roadmap row done"
         elif issue is not None:
             default = "In Progress" if row.state == "done" else item.state
             item.state, item.resolution, item.reason, item.version = of_issue(row.issue, default)
         elif row.state == "done":
-            item.state, item.resolution, item.reason = DONE, "Done", "completed"
+            item.state, item.resolution, item.reason = DONE, "Done", "roadmap row done"
         desired[ref] = item
     for row in rows:  # an Epic is Done when every item of it is Done (ADR-0081)
         if row.id.startswith("E"):
             epic = desired[f"{repository}/{row.id}"]
             items = [desired[f"{repository}/{r.id}"] for r in rows if r.epic == row.id]
             if epic.state != DONE and items and all(i.state == DONE for i in items):
-                epic.state, epic.resolution, epic.reason = DONE, "Done", "completed"
+                epic.state, epic.resolution, epic.reason = DONE, "Done", "every item of the Epic done"
     for number, issue in sorted(by_number.items()):
         if ((issue.get("type") or {}).get("name")) != "Bug":
             continue
@@ -1000,24 +999,21 @@ class Register:
         return response.body["value"]
 
     def parts(self) -> list[dict]:
-        """The values to write: part 1 with the meta data; tickets and alarms filled in order, each part
-        at most REGISTER_PART bytes (one entry is far smaller: an alarm's message is cut at ALARM_MAX)."""
-        parts: list[dict] = [{"schema": 1, "repository": self.repository, "label": self.label, "parts": 0,
+        """The values to write: part 1 with the meta data, then tickets and alarms in order, each part at
+        most REGISTER_PART bytes as JSON (one entry is far smaller: an alarm's message is cut at ALARM_MAX)."""
+        parts: list[dict] = [{"schema": 1, "repository": self.repository, "label": self.label, "parts": 999,
                               "tickets": {}, "alarms": []}]
-        size = len(json.dumps(parts[0])) + 8  # room for the count of parts
         entries = [("tickets", ref, self.tickets[ref]) for ref in sorted(self.tickets)]
         entries += [("alarms", None, {**alarm, "message": str(alarm.get("message", ""))[:ALARM_MAX]})
                     for alarm in self.alarms]
         for kind, ref, value in entries:
-            grows = len(json.dumps(value)) + (len(json.dumps(ref)) + 2 if ref else 2)
-            if size + grows > REGISTER_PART and (parts[-1]["tickets"] or parts[-1]["alarms"]):
-                parts.append({"tickets": {}, "alarms": []})
-                size = len(json.dumps(parts[-1]))
-            if ref:
-                parts[-1]["tickets"][ref] = value
-            else:
-                parts[-1]["alarms"].append(value)
-            size += grows
+            part = parts[-1]
+            trial = {**part, kind: ({**part[kind], ref: value} if ref else [*part[kind], value])}
+            if len(json.dumps(trial)) > REGISTER_PART and (part["tickets"] or part["alarms"]):
+                part = {"tickets": {}, "alarms": []}
+                parts.append(part)
+                trial = {**part, kind: ({ref: value} if ref else [value])}
+            parts[-1] = trial
         parts[0]["parts"] = len(parts)
         return parts
 
@@ -1050,6 +1046,7 @@ class Projection:
         self._versions: dict[str, str] | None = None
         self.relabel_from: str | None = None
         self.label_done = False  # the register records the configured label only once every ticket carries it
+        self.relabel_refused = False
         self.foreign: set[str] = set()  # keys alarmed as registered to another repository
 
     # --- run ---
@@ -1078,23 +1075,21 @@ class Projection:
                                         f"{self.register.tickets[ref].get('k')} is left as it is")
         rows = sum(1 for ref in desired if "#" not in ref)
         self.report.facts.append(f"{len(desired)} Ref(s): {rows} roadmap row(s), {len(desired) - rows} Bug issue(s)")
-        refused_any = False
         for ref in sorted(desired):
             item = desired[ref]
             entry = self.register.tickets.get(ref)
             if entry is not None and entry.get("s") == DONE and item.state != DONE:  # Done is monotonic (ADR-0081)
                 item.state, item.resolution = DONE, entry.get("r") or "Done"
-                item.reason = REASON.get(item.resolution)
+                item.reason = entry.get("q") or "an earlier projection"
             try:
                 if entry is None:
                     self._create(item)
                 elif self.mode == "full" or self.relabel_from or self._differs(entry, item):
                     self._examine(item, entry, found)
             except Refused as refused:
-                refused_any = True
                 self._alarm(ref, self.register.tickets.get(ref, {}).get("k"), str(refused))
-        # a relabel ends when every ticket was examined without a refusal; otherwise the next run resumes it
-        self.label_done = not (self.relabel_from and refused_any)
+        # a relabel ends when no label edit was refused; otherwise the next run resumes it
+        self.label_done = not self.relabel_refused
 
     def _differs(self, entry: dict, item: Desired) -> bool:
         return (entry.get("s") != item.state or entry.get("h") != _fingerprint(item.summary)
@@ -1207,7 +1202,11 @@ class Projection:
             operations.append({"remove": old})
         if not operations:
             return
-        self._write("edit_issue", ticket.key, {"update": {"labels": operations}})
+        try:
+            self._write("edit_issue", ticket.key, {"update": {"labels": operations}})
+        except Refused:
+            self.relabel_refused = bool(old)
+            raise
         if old and old in ticket.labels:
             self.report.actions.append(f"relabelled {ticket.key}: {old} -> {label}")
             return
@@ -1224,7 +1223,7 @@ class Projection:
         if _fold(current) == _fold(item.state):
             entry["s"] = item.state
             if item.state == DONE:
-                entry["r"] = ticket.resolution or item.resolution
+                entry["r"], entry["q"] = ticket.resolution or item.resolution, item.reason
             return item.state
         manual = entry.get("s") is not None and _fold(current) != _fold(entry["s"])
         recent: list[datetime.datetime] = []
@@ -1242,7 +1241,7 @@ class Projection:
             return current
         entry["s"] = final
         if final == DONE:
-            entry["r"] = item.resolution
+            entry["r"], entry["q"] = item.resolution, item.reason
         if manual:
             prop["corrections"] = [_iso(t) for t in recent] + [_iso(self.now)]
             self._write("set_issue_property", ticket.key, prop, property_key=PROPERTY)
@@ -1293,7 +1292,7 @@ class Projection:
                                        f"within {MAX_STEPS} steps (ADR-0081)")
             return None
         if _fold(target) == _fold(DONE) and item.resolution not in (None, "Done") and not resolution_set:
-            self._comment(key, f"Resolution: {item.resolution} (GitHub: {item.reason}). The transition to Done takes no "
+            self._comment(key, f"Resolution: {item.resolution} ({item.reason}). The transition to Done takes no "
                                "resolution, so it is recorded here (ADR-0081).")
         if _fold(ticket.status) == _fold(DONE) and _fold(target) != _fold(DONE):
             after = self._get(key)
