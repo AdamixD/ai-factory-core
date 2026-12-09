@@ -58,7 +58,10 @@ api/
 - **Invariant vectors.** Every `tests/vectors/<invariant>.json` at the product root has an entry
   in `app/invariants.py` that wraps the schema type the endpoint uses with `pydantic_check` and
   maps Pydantic error types to the vector's error codes; the rule lives in the type, the cases
-  only in the vector file, and no test asserts a message (ai-factory-core FR-29, ADR-0016).
+  only in the vector file, and no test asserts a message (ai-factory-core FR-29, ADR-0016). The
+  entry comes with the pull request that builds the first operation that reaches the invariant:
+  while only planned operations (`x-planned`) reach it, the runner skips the file; an invariant
+  that no operation reaches still needs its entry (ai-factory-core #395).
 - **Migrations.** `uv run alembic revision --autogenerate -m "<change>"`, then correct the file
   by hand so the result still equals `docs/generated/schema.sql`. After production a type
   change runs as expand/contract: add the new column, write both and backfill, switch reads,
