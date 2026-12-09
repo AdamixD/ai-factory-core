@@ -767,7 +767,9 @@ check, the gate, the hook and the clean-up as managed files; the release part is
 The one writer to the Jira project of the overlay: `scripts/tracker_sync.py`, standard library
 only, no LLM, never writes to the repository; managed into every product with its workflow
 (`stacks/common/managed/tracker-sync.yml` → `.github/workflows/tracker-sync.yml`). Core has no
-copy of the workflow. Setup: `docs/runbooks/jira-overlay.md`.
+copy of the workflow. Setup: `docs/runbooks/jira-overlay.md`. Core's own profile turns the
+overlay on for the trial T-50 (project `AF`, label `af-core`; spec 430): its `bootstrap` runs
+locally until stage 2, after US-36, copies the workflow into core.
 
 - **Command line.** `tracker_sync.py --mode {bootstrap,project,full} [--dry-run] [--root DIR]
   [--json]`; `--print-tracker` prints `none` or `jira` (the workflow's profile job). Exit 0 ok,

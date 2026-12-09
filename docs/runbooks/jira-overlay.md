@@ -100,6 +100,40 @@ unset JIRA_TOKEN
 Exit code 0: no gap; 1: gaps; 2: a configuration, usage or connection error (the message names
 it). `--json` prints the report for a script.
 
+## Core's own trial (T-50)
+
+The trial of the overlay runs on ai-factory-core itself (the maintainer, 2026-12-09; roadmap T-50,
+spec 430): the Jira Free site `https://af-site.atlassian.net`, the company-managed project `AF`
+(the 10 states of ADR-0081, Initiative, the intake filter) and the label `af-core`. Core's
+`.factory/factory.yaml` names them already. It is turned on in three stages:
+
+| Stage | When | What runs |
+|---|---|---|
+| 1 | now (T-54) | `bootstrap`, dry-run first, from a clone on the maintainer's machine |
+| 2 | after US-36 | mode `project` and `full`: an item of its own copies the managed workflow into core's `.github/workflows/`, with the Environment `jira` of step 3 |
+| 3 | after US-37 and US-38 | the intake gate |
+
+Until stage 2, core has no `tracker-sync` workflow: the profile keys start no schedule and no job,
+CI and the merge train never call Jira (ADR-0078), and a missing `JIRA_TOKEN` turns no check red
+(`scripts/tests/test_core_jira_profile.py`).
+
+Stage 1, once the token of step 1 exists (or, for a short trial only, a personal scoped token;
+ADR-0078). From the root of an up-to-date clone of core (`develop`):
+
+```bash
+read -rs JIRA_TOKEN && export JIRA_TOKEN      # paste the token; not in the shell history
+export JIRA_USER=<account e-mail>             # only when the token needs Basic (step 1)
+python3 scripts/tracker_sync.py --mode bootstrap --dry-run --root .
+unset JIRA_TOKEN JIRA_USER
+```
+
+The dry-run reads `AF` and sends no write: the write probe is reported "not checked". Exit 0: no
+gap; 1: gaps – fix them in Jira (step 2) and run it again; 2: a configuration, usage or connection
+error (the message names it). Then run the same command without `--dry-run`: it still writes
+nothing to Jira, but sends the deliberately invalid write that checks the token's scope. Keep the
+token out of chat, issues and commits (GR-SEC-001; GR-SEC-003 if it leaks). The secret
+`JIRA_TOKEN` of the Environment `jira` (step 3) is needed only from stage 2.
+
 ## After bootstrap
 
 The workflow runs mode `project` after every push to `develop` and `main`, `full` hourly from
