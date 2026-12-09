@@ -43,9 +43,11 @@ Chosen option: "1", decided by the maintainer on 2026-12-09 in the feature grill
 (Q1–Q12) and its clarify (NFR in the gate):
 
 1. **The pull request moves its row.** A pull request into `develop` whose description closes
-   its branch's issue (`Closes`, `Fixes` or `Resolves #<issue>`, GitHub's keywords) carries that
-   issue's roadmap row as `done`; `Refs #<issue>` marks partial work (a release prep, a hotfix
-   into `main`). CI `Roadmap` fails it otherwise (rule 12 of `scripts/ci/check_roadmap.py`).
+   an issue that a roadmap row names (`Closes`, `Fixes` or `Resolves #<issue>`, GitHub's keywords,
+   anywhere in the description: the branch's own issue, or another item's, as #381 closed #246
+   with "fix #246's type") carries that row as `done`; `Refs #<issue>` marks partial work (a
+   release prep, a hotfix into `main`). CI `Roadmap` fails it otherwise (rule 12 of
+   `scripts/ci/check_roadmap.py`).
 2. **Requirement statuses follow their items.** An `accepted` FR whose items are all `done` or
    `dropped`, one `done`, is `implemented`; CI `Roadmap` fails it otherwise (rule 13). A
    `proposed` FR waits for the maintainer.

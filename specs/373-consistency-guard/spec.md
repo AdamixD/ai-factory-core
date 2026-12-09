@@ -88,6 +88,10 @@ CI, whose rename closed the pull request (#366 → #367).
 - Q: Which requirement does the no-open-P3 change touch? → A (recorded by the agent): FR-46, the
   current review requirement (FR-43 is `deprecated (→ FR-46)` since CR-012); the CR replaces it
   with a new row, as CR-012 replaced FR-43.
+- Q: Does the row rule read only the branch's own issue? → A (recorded by the agent, from the
+  coordinator's finding of 2026-12-09): no – every issue the description closes that a roadmap
+  row names. #381 closed #246 (US-24, `planned`) with "fix #246's type" in its Decisions; GitHub
+  closes an issue on its keywords anywhere in the description.
 - Q: Which pull requests does the row rule read? → A (recorded by the agent): pull requests into
   `develop` that name a work branch; a push, a sync pull request and a release pull request into
   `main` have no description to read or no item, and the rule passes.
@@ -260,7 +264,8 @@ expected branches and worktrees and keeps the rest.
 ### Functional Requirements
 
 - **FR-001**: The roadmap check MUST, given the head branch and the pull request description, fail
-  when the description closes the branch's issue and the roadmap row of that issue is not `done`.
+  when the description closes an issue (the branch's own or another item's) whose roadmap row is
+  not `done`.
 - **FR-002**: The roadmap check MUST fail for a requirement that is still `accepted` when every
   roadmap item citing it is `done` or `dropped` and at least one is `done`; a `proposed` one waits
   for the maintainer and the consistency check reports it (`unparked`).

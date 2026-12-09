@@ -707,7 +707,7 @@ Each guard sits where the drift starts:
 
 | Guard | Where | What it refuses or reports |
 |---|---|---|
-| Rule 12 of `check_roadmap.py` | CI `Roadmap` (core and products; the head branch and `PR_BODY`) | a pull request whose description closes its branch's issue (`Closes`, `Fixes`, `Resolves #N`) while that issue's row is not `done`; `Refs #N` is partial work |
+| Rule 12 of `check_roadmap.py` | CI `Roadmap` (core and products; the head branch and `PR_BODY`) | a pull request whose description closes an issue that a roadmap row names (`Closes`, `Fixes`, `Resolves #N` anywhere in it: its branch's issue or another item's, as #381 closed #246 with "fix #246's type") while that row is not `done`; `Refs #N` is partial work |
 | Rule 13 of `check_roadmap.py` | CI `Roadmap`, the router | an `accepted` FR whose items are all `done` or `dropped`, one `done` (it is `implemented` now) |
 | `check_review_record.py` | CI `Review record` | an `open` finding in the last round, a P3 included (FR-48) |
 | `scripts/ci/check_consistency.py [--root DIR] [--json]` | the router's gate `consistency` (blocks `stage`), `release.py prepare`; never on pull requests | `row-behind` (a closed issue, a row not ended), `issue-open` (an ended row, an open issue; a prepared, untagged release's Task and, on a minor release, its epics excepted), `no-row` (an open Task or User Story without a row, deferred-findings issues excepted; skipped without issue types), `unparked` (a `proposed` ADR, FR, NFR or CR that no row that is not `done`/`dropped` cites), `setting` (merged head branches are not deleted); exit 0, 1 drift, 2 GitHub unavailable |

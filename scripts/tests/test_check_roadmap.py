@@ -378,12 +378,20 @@ class PullRequestRules(RoadmapCase):
         result = self.run_pr("feat/12-edit-phases", "Closes #12")
         self.assertEqual(result.returncode, 0, result.stdout)
 
+    def test_another_items_issue_closed_by_a_keyword_fails(self) -> None:
+        """#381 closed #246 (US-24, planned) with "fix #246's type" in its description (core T-41)."""
+        self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | ready | #246 | – |"
+        result = self.run_pr("docs/375-move-stage", "Closes #375\n\nCreate the epic and fix #246's type.")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("US-02 is ready, but the description closes its issue #246: set it done, or reword", result.stdout)
+        self.assertEqual(self.run_pr("docs/375-move-stage", "Closes #375\n\nCorrect the type of #246.").returncode, 0)
+
     def test_issue_without_a_row_or_no_work_branch_is_not_checked(self) -> None:
         self.assertEqual(self.run_pr("fix/40-crash", "Closes #40").returncode, 0)  # a Bug has no row
         self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | in-progress | #12 | – |"
         self.assertEqual(self.run_pr("develop", "Closes #12").returncode, 0)  # a release pull request
         self.assertEqual(self.run_pr(None, None).returncode, 0)  # a push: no description
-        self.assertEqual(self.run_pr("feat/13-other", "Closes #12").returncode, 0)  # another branch's issue
+        self.assertEqual(self.run_pr("feat/13-other", "Refs #12").returncode, 0)  # another item's issue, not closed
 
     def test_requirement_of_ended_items_is_implemented(self) -> None:
         self.now[0] = "| E1 | Prototype v1 on mocks | – | – | done | #2 | – |"

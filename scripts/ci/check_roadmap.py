@@ -31,10 +31,10 @@ Errors:
     no `ADR-NNNN` with a file `docs/adr/ADR-NNNN*.md` (in a product `core ADR-NNNN`
     does not count) and no existing path under `docs/` or `specs/` in Item or
     Notes; a vault trace or URL is not context (ADR-0044);
-12. a pull request whose description closes the head branch's issue (`Closes`, `Fixes` or
-    `Resolves #<issue>`, GitHub's closing keywords) leaves that issue's row not `done`
-    (`--head-branch` and the description in PR_BODY; `Refs #<issue>` marks partial work;
-    core T-41, #373);
+12. a pull request of a work branch whose description closes an issue (`Closes`, `Fixes` or
+    `Resolves #<issue>`, GitHub's closing keywords, anywhere in it) leaves that issue's row not
+    `done` – the branch's own issue or another item's (`--head-branch` and the description in
+    PR_BODY; `Refs #<issue>` marks partial work; core T-41, #373);
 13. a requirement is still `accepted` while every item that cites it is `done` or `dropped` and
     at least one is `done`: it is `implemented` now (core T-41, #373; a `proposed` one waits for
     the maintainer, and `scripts/ci/check_consistency.py` reports it).
@@ -363,16 +363,27 @@ def closing_issues(body: str) -> set[int]:
 
 
 def check_pull_request(items: list[Item], head_branch: str | None, body: str | None) -> list[str]:
-    """Rule 12: a pull request that closes its branch's issue carries that issue's row as `done`."""
+    """Rule 12: every roadmap item whose issue the pull request closes is `done` in it.
+
+    The branch's own issue, and any other an item names: GitHub closes an issue on `fix #N` anywhere in
+    the description (#381 closed #246 with "fix #246's type"), so a closed item never stays behind."""
     parsed = process_rules.parse_branch(head_branch)
     if parsed is None or body is None:
         return []
-    issue = parsed[1]
-    if issue not in closing_issues(body):
-        return []
-    return [f"{ROADMAP}:{item.line}: {item.id} is {item.state}, but the pull request closes #{issue}: set it done "
-            f"in this pull request (Refs #{issue} marks partial work; core T-41)"
-            for item in items if item.issue == issue and item.state != "done"]
+    own = parsed[1]
+    closed = closing_issues(body)
+    errors: list[str] = []
+    for item in items:
+        if item.issue not in closed or item.state == "done":
+            continue
+        if item.issue == own:
+            errors.append(f"{ROADMAP}:{item.line}: {item.id} is {item.state}, but the pull request closes #{own}: set it "
+                          f"done in this pull request (Refs #{own} marks partial work; core T-41)")
+        else:
+            errors.append(f"{ROADMAP}:{item.line}: {item.id} is {item.state}, but the description closes its issue "
+                          f"#{item.issue}: set it done, or reword – GitHub closes an issue on 'close', 'fix' or "
+                          f"'resolve' followed by #{item.issue} anywhere in the description (core T-41)")
+    return errors
 
 
 def check_statuses(items: list[Item], rows: dict[str, str]) -> list[str]:
