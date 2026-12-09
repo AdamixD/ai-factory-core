@@ -37,19 +37,19 @@ and `scripts/tests/test_process_rules.py`.
 
 **Independent test**: the init smoke's product runs the title step with `--head-branch`.
 
-- [x] T011 [US4] Check that `stacks/common/managed/ci.yml` (T005) and the managed copies of `check_commits.py` and `process_rules.py` reach a product: run the init smoke of `AGENTS.md`; update `stacks/common/template/AGENTS.md`, `stacks/common/template/docs/tech.md` (if it describes the title) and `stacks/common/template/.github/pull_request_template.md` (title comment)
+- [x] T011 [US4] Check that `stacks/common/managed/ci.yml` (T005) and the managed copies of `check_commits.py` and `process_rules.py` reach a product: run the init smoke of `AGENTS.md` and add product-side title cases to the smoke in `.github/workflows/ci.yml`; update `stacks/common/template/AGENTS.md`, `stacks/common/template/docs/tech.md` (if it describes the title) and `stacks/common/template/.github/pull_request_template.md` (title comment)
 
 ## Phase 6: Records and docs
 
 - [x] T012 [P] Amend GR-GIT-001 in `policies/git/POLICY.md` (pairs, scope rule, warning, examples; version 0.4.0) and regenerate `.claude/rules/af-git.md`
-- [x] T013 [P] Change NFR-07 in `docs/requirements/requirements.md` (criterion and Source CR-016) and add CR-016 to `docs/requirements/changes.md` (status `proposed`)
+- [x] T013 [P] Replace NFR-07 with NFR-13 in `docs/requirements/requirements.md` (NFR-07 `deprecated (→ NFR-13)`, NFR-13 `implemented`, Source CR-016) and add CR-016 to `docs/requirements/changes.md` (`accepted` on the maintainer's instruction, spec Clarifications); move the NFR-07 citations outside `docs/` and `specs/` to NFR-13
 - [x] T014 [P] Update `docs/tech.md` (Commit messages), `.github/pull_request_template.md` and `AGENTS.md` (the title line)
-- [x] T015 Set T-44's row in `docs/roadmap.md`: Requirements NFR-07, state `done`, the merge note left to the train
+- [x] T015 Set T-44's row in `docs/roadmap.md`: Requirements NFR-13, state `done`, the merge note left to the train
 
 ## Phase 7: Polish
 
-- [ ] T016 Replay the 182 merged titles with their heads (spec SC-001) and record the result for the review
-- [ ] T017 Run the checks of `AGENTS.md` (unit tests, bash tests, `factory_sync.py --check`, `check_doc_ids.py`, `check_must_coverage.py --list`, `check_sources.py`, the init smoke, `check_consistency.py`)
+- [x] T016 Replay the 182 merged titles with their heads (spec SC-001) and record the result for the review – 2026-12-09: 182 titles, 6 fail (#405, #401, #399, #384 `fix(fastapi)`, #371 `feat(fastapi)!`, #215 `chore: #192 release v0.1.0` on head `develop`), 21 warn
+- [x] T017 Run the checks of `AGENTS.md` (unit tests, bash tests, `factory_sync.py --check`, `check_doc_ids.py`, `check_must_coverage.py --list`, `check_sources.py`, the init smoke, `check_consistency.py`)
 
 ## Dependencies
 

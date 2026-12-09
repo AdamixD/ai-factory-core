@@ -96,7 +96,7 @@ through `af-triage` (ADR-0034).
   lacks a type, the issue has none and keeps its usual title. Setting the types
   up on a new owner: `docs/runbooks/issue-types.md`.
 - Commits and pull request titles: Conventional Commits with the issue number
-  (`feat: #12 add router`; CI `Commit messages`, NFR-07) and `Co-Authored-By` when
+  (`feat: #12 add router`; CI `Commit messages`, NFR-13) and `Co-Authored-By` when
   an agent contributed (not checked by CI). A title's type fits its branch and its
   only scope is `chore(release)` on a release head (GR-GIT-001).
 - Do not push, open pull requests or change repository settings without the

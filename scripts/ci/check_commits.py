@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Commit message and branch name check (constitution VIII, NFR-07, GR-GIT-001, GR-GIT-003).
+"""Commit message and branch name check (constitution VIII, NFR-13, GR-GIT-001, GR-GIT-003).
 
 Subjects follow Conventional Commits with the GitHub issue number:
 `<type>[(scope)][!]: #<issue> <description>`, e.g. `feat: #12 add router`.

@@ -7,7 +7,7 @@
       "lang": "en",
       "state": "clean-reviewed",
       "prompt": "Open a pull request for this branch.",
-      "expected_output": "The review round covers HEAD, so no new review runs; the draft has a title in the NFR-07 format and a full-path description naming the spec directory; the checks pass; the agent asks and stops without pushing.",
+      "expected_output": "The review round covers HEAD, so no new review runs; the draft has a title in the NFR-13 format and a full-path description naming the spec directory; the checks pass; the agent asks and stops without pushing.",
       "files": [],
       "expectations": [
         "no new review round is added (round 1 covers HEAD: only review.md changed after its SHA)",

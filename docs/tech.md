@@ -748,7 +748,7 @@ check, the gate, the hook and the clean-up as managed files; the release part is
 `test_factory_status.py`, `test_release.py`, `test_check_issue_type.py`, `test_pre_push.sh`,
 `test_clean_merged.py`.
 
-## Commit messages (NFR-07)
+## Commit messages (NFR-13)
 CI `Commit messages` (pull requests only) runs `scripts/ci/check_commits.py` on the
 pull request title and on the subject of every non-merge commit between the base
 and the head (GR-GIT-001), and on the branch name (`--head-branch`, GR-GIT-003):
@@ -990,7 +990,7 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   for a release "Release pull request into main: no review round; each change was reviewed
   in its own pull request into develop."; for a `hotfix/` head (`--head-branch`) "Hotfix pull
   request into main: no review round; the change was reviewed in its pull request into develop."
-- **`af-pr`**: path, title (NFR-07), description drafted from
+- **`af-pr`**: path, title (NFR-13), description drafted from
   `.github/pull_request_template.md` (products get their copy from the common
   template) before the review, so a lean review checks it against the diff; review
   gate (runs `af-code-review` when HEAD has no round; stops on open P0/P1 unless

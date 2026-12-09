@@ -197,7 +197,7 @@ One table row per finding, the same for every reviewer and for the record:
      delta that changes its file, `git log -1 --no-merges --format=%h <previous SHA>..HEAD --not origin/<base> -- <file>`, else the
      last commit of the delta that changes more than the record), or
      `carried: R<n>-<m>` naming its row in this round. Commit the record alone:
-     `chore: #<issue> record review round <n>` (core NFR-07, the issue from the branch
+     `chore: #<issue> record review round <n>` (core NFR-13, the issue from the branch
      name). A commit that changes only `review.md` does not need a new round.
    - Lean path: return the summary (verdict, axes, findings, the `Reviewers:`
      line, and from round 4 `Scope: narrow` and the `Escalated:` line, counted by

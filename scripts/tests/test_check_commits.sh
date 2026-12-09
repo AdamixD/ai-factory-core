@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test scripts/ci/check_commits.py (NFR-07) on titles and a throwaway repository.
+# Test scripts/ci/check_commits.py (NFR-13) on titles and a throwaway repository.
 # Usage: bash scripts/tests/test_check_commits.sh   (exit 0 = all cases pass)
 set -euo pipefail
 

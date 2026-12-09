@@ -29,9 +29,9 @@ Rationale: the type drives release notes and versioning, so it must agree with t
 
 ```text
 # Incorrect
-feat(api): add formula versions (#57)
+feat: #57 add formula versions
 # Correct
-feat(api): add formula versions (#57)
+feat: #57 add formula versions
 
 Co-Authored-By: Claude <noreply@anthropic.com>
 ```
@@ -98,9 +98,9 @@ Rationale: the router and CI `Issue type` read the type, not labels; the prefix 
 
 ```text
 # Incorrect
-feat(api): #57 rename the order field total to amount
+feat: #57 rename the order field total to amount
 # Correct
-feat(api)!: #57 rename the order field total to amount
+feat!: #57 rename the order field total to amount
 ```
 Rationale: the merge train makes the title the squash subject; git-cliff lists it as **Breaking:** and raises the version (core ADR-0060), and a consumer learns from the changelog and the sync pull request what to change. The script sees only part of the definition, so the author judges the rest.
 

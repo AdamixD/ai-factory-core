@@ -66,7 +66,8 @@ class BranchNames(unittest.TestCase):
         self.assertEqual(set(rules.ALLOWED_TYPES), set(rules.BRANCH_TYPES))
 
     def test_title_types_cover_every_head(self) -> None:  # spec 380 FR-001, FR-007
-        commit_types = {"build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test"}
+        import check_commits  # the Conventional Commits types the subject check accepts
+        commit_types = set(check_commits.TYPES)
         self.assertEqual(set(rules.TITLE_TYPES), set(rules.BRANCH_TYPES) | {rules.RELEASE_HEAD})
         for head, allowed in rules.TITLE_TYPES.items():
             with self.subTest(head=head):

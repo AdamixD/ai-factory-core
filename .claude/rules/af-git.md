@@ -18,9 +18,9 @@
 
   ```text
   # Incorrect
-  feat(api): add formula versions (#57)
+  feat: #57 add formula versions
   # Correct
-  feat(api): add formula versions (#57)
+  feat: #57 add formula versions
 
   Co-Authored-By: Claude <noreply@anthropic.com>
   ```
@@ -75,9 +75,9 @@
 
   ```text
   # Incorrect
-  feat(api): #57 rename the order field total to amount
+  feat: #57 rename the order field total to amount
   # Correct
-  feat(api)!: #57 rename the order field total to amount
+  feat!: #57 rename the order field total to amount
   ```
 
 - GR-GIT-009 MUST: A pull request into `develop` whose diff has a failing breaking-change signal of core ADR-0074 carries `!` in its title, or a line `Not breaking: <reason>` in its description.

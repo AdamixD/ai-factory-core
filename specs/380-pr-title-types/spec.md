@@ -40,6 +40,14 @@ its pull request carries `!`. The maintainer approved the item on 2026-12-08 ("T
   (policy version 0.4.0); no new ADR – the rule is a process rule built on ADR-0040, ADR-0043,
   ADR-0060 and ADR-0074.
 
+### Session 2026-12-09 (after the grilling)
+
+- Q: Is CR-016 accepted? → A: yes, the maintainer accepted CR-016 on 2026-12-09.
+- Q: Review round 1 (R1-1): NFR-07 changed in place breaks constitution III and ADR-0007; a new row
+  or an override? → A: a new row: NFR-13 (the ID reserved by the coordinating session) replaces
+  NFR-07, which becomes `deprecated (→ NFR-13)`; the maintainer accepted NFR-13's wording, so this
+  pull request sets it `implemented`.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A title's type agrees with its branch (Priority: P1)
@@ -175,8 +183,8 @@ branch; the sync pull request's title passes for its branch.
   description from the branch slug and the change, never copying the issue title, within 70
   characters.
 - **FR-009**: GR-GIT-001 MUST state the pairs, the scope rule and the length warning with correct
-  and incorrect examples; NFR-07 MUST be changed through CR-016; `docs/` that describe the title
-  rule MUST say the same.
+  and incorrect examples; NFR-13 MUST replace NFR-07 through CR-016; `docs/` that describe the
+  title rule MUST say the same.
 - **FR-010**: The pull request MUST carry `!` and its description MUST tell a product what to do:
   retitle open pull requests whose title has a scope or a type outside the pairs.
 
@@ -208,14 +216,14 @@ branch; the sync pull request's title passes for its branch.
 - Product sync keeps titling its pull request `chore: #<N> sync ai-factory-core vX.Y.Z`.
 - Checking the branch name before the first push stays in T-41 (#373).
 - The consistency guard of T-41 and the E8 sessions also touch `docs/roadmap.md` and the
-  requirement registers; this feature changes only NFR-07, CR-016 and T-44's roadmap row there.
+  requirement registers; this feature changes only NFR-07, NFR-13, CR-016 and T-44's roadmap row there.
 
 ## Sources *(mandatory)*
 
 | Source | Reference | Used for |
 |---|---|---|
 | #380 | issue body, 2026-12-08 | scope, the pairs named there, the acceptance |
-| NFR-07 | `docs/requirements/requirements.md` | the requirement changed through CR-016 |
+| NFR-07, NFR-13 | `docs/requirements/requirements.md` | NFR-13 replaces NFR-07 through CR-016 |
 | ADR-0040, ADR-0043 | accepted | issue types and branch types the pairs build on |
 | ADR-0060 | accepted | `cliff.toml` drops scopes; the release title the tooling finds |
 | ADR-0065 | accepted | hotfix titles `fix: #<N> …`; process rules have one definition |

@@ -8,7 +8,7 @@
 one the branch type allows, a `(scope)` is only `chore(release)` and only (and always) on a
 release-prep branch or head `develop`, and a description over 70 characters warns. The pairs live
 in `process_rules.py` beside the branch rules. CI `Commit messages` passes the head branch to the
-title check, in core and in the managed workflow of products. GR-GIT-001, NFR-07 (CR-016), `af-pr`
+title check, in core and in the managed workflow of products. GR-GIT-001, NFR-13 (CR-016), `af-pr`
 and `docs/` say the same. Commits inside the branch keep today's syntax check.
 
 ## Technical Context
@@ -33,8 +33,8 @@ its optional `sync_exemption`; the title check must keep working from a product'
 | Principle | Result |
 |---|---|
 | I. Spec Kit path | Pass – full path (`scripts/ci/`, `stacks/common/managed/ci.yml`, `policies/`, `skills/`) |
-| II. `docs/` living state | Pass – `docs/tech.md` (Commit messages), the requirement register (NFR-07, CR-016), T-44's roadmap row, the templates and `AGENTS.md` lines on titles |
-| III. Stable IDs | Pass – CR-016 reserved by the coordinating session; NFR-07 changes in place; no new FR, NFR or ADR |
+| II. `docs/` living state | Pass – `docs/tech.md` (Commit messages), the requirement register (NFR-13, CR-016), T-44's roadmap row, the templates and `AGENTS.md` lines on titles |
+| III. Stable IDs | Pass – CR-016 and NFR-13 reserved by the coordinating session; NFR-13 replaces NFR-07, which becomes `deprecated (→ NFR-13)` (review R1-1); no new ADR |
 | IV. No fork of Spec Kit | Pass – nothing under `.specify/` changes |
 | V. One source | Pass – the policy is edited in `policies/git/POLICY.md` and regenerated; `af-pr` in `skills/af-pr/` |
 | VI. `MUST` rules have checks | Pass – GR-GIT-001 stays a MUST checked by `Commit messages`; its new clauses are checked by the same job |
@@ -80,11 +80,14 @@ its optional `sync_exemption`; the title check must keep working from a product'
 - `policies/git/POLICY.md`: GR-GIT-001 states the pairs, the scope rule and the 70-character
   warning, with an incorrect and a correct example; version 0.3.0 → 0.4.0; regenerate
   (`.claude/rules/af-git.md`).
-- `docs/requirements/requirements.md`: NFR-07's criterion adds "or the title's type is not one its
-  head branch's type allows, or it has a scope other than `release` on a release head" and its
-  Source cites CR-016; `docs/requirements/changes.md`: CR-016 (change, NFR-07, origin: the
-  maintainer in the feature grilling of #380 2026-12-09, status `proposed`).
-- `docs/roadmap.md`: T-44's row cites NFR-07 and becomes `done` in this pull request (ADR-0076
+- `docs/requirements/requirements.md`: NFR-13 appended with NFR-07's text plus "or the title's
+  type is not one its head branch's type allows, or it has a scope other than `release` on a
+  release head", Source `CR-016; replaces NFR-07; …`, status `implemented` (its wording accepted by
+  the maintainer); NFR-07 becomes `deprecated (→ NFR-13)`; `docs/requirements/changes.md`: CR-016
+  (change, NFR-07 → NFR-13, origin: the maintainer in the feature grilling of #380 2026-12-09,
+  accepted by the maintainer 2026-12-09). Citations of NFR-07 outside `docs/` and `specs/` (CI step
+  names, `af-pr`, `af-code-review`, the templates, `cliff.toml`, the check) move to NFR-13.
+- `docs/roadmap.md`: T-44's row cites NFR-13 and becomes `done` in this pull request (ADR-0076
   rule: the pull request that closes the item sets it).
 - `docs/tech.md` (Commit messages), `.github/pull_request_template.md` and
   `stacks/common/template/.github/pull_request_template.md` (title comment), `AGENTS.md` and

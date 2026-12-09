@@ -7,7 +7,7 @@ description: "Prepare and, on the maintainer's yes, open a pull request: review 
 
 Every change reaches `develop` (and a hotfix then `main`) through a pull request
 (core ADR-0002, core ADR-0065). This skill prepares it so CI passes and the record is complete
-(core NFR-07, core NFR-10, core ADR-0019, core FR-46). It opens the pull request only on an explicit
+(core NFR-13, core NFR-10, core ADR-0019, core FR-46). It opens the pull request only on an explicit
 yes and never merges: merging is a separate approval through `af-merge`.
 
 ## Steps
@@ -29,7 +29,7 @@ yes and never merges: merging is a separate approval through `af-merge`.
 2. **Path.** Lean when the range `origin/<base>...HEAD` changes only `docs/`
    (core ADR-0019; in core also the root `CHANGELOG.md`, core NFR-10); full otherwise, with the spec directory `specs/<feature>/` the
    branch adds.
-3. **Title.** `<type>: #<issue> <description>` from the branch (core NFR-07,
+3. **Title.** `<type>: #<issue> <description>` from the branch (core NFR-13,
    GR-GIT-001): the issue from the branch name; the type one the branch type
    allows – the branch type itself, `fix` on `feat/` for a Task that fixes
    defects, `ci`, `test` or `build` on `fix/` and `chore/`, `fix` on `hotfix/`,

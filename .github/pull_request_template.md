@@ -1,6 +1,6 @@
 Closes #<issue>
 
-<!-- Title: `<type>: #<issue> <description>` (NFR-07, GR-GIT-001); it becomes the squash subject.
+<!-- Title: `<type>: #<issue> <description>` (NFR-13, GR-GIT-001); it becomes the squash subject.
 The type fits the branch (feat/ feat or fix, fix/ and chore/ also ci, test, build, hotfix/ fix);
 no scope but `chore(release)` on a release head; the description is written for the change.
 `<type>!:` when the change is breaking for the repository's consumers (ADR-0074); a signal of
