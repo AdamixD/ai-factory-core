@@ -174,15 +174,14 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Title and commits follow Conventional Commits with the issue number (GR-GIT-001, NFR-07)
+      # The title's type fits its branch, its only scope is chore(release) (GR-GIT-001); the branch
+      # is <type>/<issue>-<slug> (GR-GIT-003).
+      - name: Title, commits and branch follow Conventional Commits with the issue number (GR-GIT-001, GR-GIT-003, NFR-13)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD"
-      - name: The branch is named <type>/<issue>-<slug> (GR-GIT-003)
-        env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: python3 scripts/ci/check_commits.py --head-branch "$HEAD_REF"
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD" --head-branch "$HEAD_REF"
       # Into develop only: a pull request into main carries changes checked on their way into develop.
       - name: A breaking change carries ! in the title (GR-GIT-009, NFR-12, ADR-0074)
         if: github.event.pull_request.base.ref != 'main'
@@ -414,7 +413,11 @@ jobs:
           test -f .factory/schemas/invariant-vectors.schema.json && test -f tests/vectors/README.md
           grep -q 'scripts/ci/check_vectors.py' .github/workflows/ci.yml
           python3 scripts/ci/check_vectors.py | grep -qF '[ok] Vectors (no vectors)'
-          python3 scripts/ci/check_commits.py --title "docs: #2 add the first requirement" --range develop..HEAD
+          python3 scripts/ci/check_commits.py --title "docs: #2 add the first requirement" --range develop..HEAD --head-branch docs/2-first-requirement
+          # the title fits its branch and has no scope but chore(release) (GR-GIT-001, NFR-13, spec 380)
+          if python3 scripts/ci/check_commits.py --title "feat(api): #57 add formula versions" --head-branch feat/57-formula-versions; then exit 1; fi
+          if python3 scripts/ci/check_commits.py --title "feat: #2 add the first requirement" --head-branch docs/2-first-requirement; then exit 1; fi
+          grep -qF 'head-branch "$HEAD_REF"' .github/workflows/ci.yml && grep -q 'title_problems' scripts/ci/check_commits.py
           python3 scripts/ci/check_spec_artifacts.py --base develop --head-branch docs/2-first-requirement
           test -f .github/workflows/review.yml && grep -q 'name: Review summary' .github/workflows/review.yml
           grep -q 'review --action "$ACTION"' .github/workflows/review.yml && test -f scripts/ci/ci_scope.py   # ADR-0061 rule 6
@@ -806,7 +809,7 @@ jobs:
         run: bash scripts/tests/test_update_branch.sh
       - name: Work branch and spec directory from the issue (ADR-0004)
         run: bash scripts/tests/test_create_feature_branch.sh
-      - name: Commit message and branch name check (GR-GIT-001, GR-GIT-003, NFR-07)
+      - name: Commit message and branch name check (GR-GIT-001, GR-GIT-003, NFR-13)
         run: bash scripts/tests/test_check_commits.sh
       - name: Spec artefacts check (NFR-10)
         run: bash scripts/tests/test_check_spec_artifacts.sh

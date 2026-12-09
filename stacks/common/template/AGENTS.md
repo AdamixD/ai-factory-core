@@ -88,7 +88,9 @@ first) and a requirements change.
   P3 a column, type, key or relationship changes only through `af-derive-model`
   (a "model change", core ADR-0039).
 - Commits and pull request titles: `<type>: #<issue> <description>`, with
-  `Co-Authored-By` when an agent contributed.
+  `Co-Authored-By` when an agent contributed; a title's type fits its branch and
+  its only scope is `chore(release)` on the release pull request from `develop`
+  (GR-GIT-001).
 - Before a pull request, review the branch with `af-code-review` (full path: the
   round in `specs/<feature>/review.md`; lean path: the line
   `Review: round <n> at <sha>, verdict <verdict>` in the description; CI `Review
