@@ -1,7 +1,7 @@
 """Skills and agents cite core IDs with the prefix `core` (spec 096 FR-007; F1.19 D-1).
 
 Products receive `skills/` (without `evals/`) and `agents/`, and have their own
-requirements, ADRs, specs and constitution: an unqualified `FR-52` or `ADR-0034` there
+requirements, ADRs, specs and constitution: an unqualified `FR-55` or `ADR-0034` there
 names the product's record, not core's. Outside code spans and fenced blocks (where the
 examples of product records live), every `FR-NN`, `NFR-NN`, `ADR-NNNN` and `spec NNN`
 is preceded by `core ` (a spec's own requirement: `core spec 061 FR-003`), and no
@@ -59,10 +59,10 @@ def violations(text: str) -> list[str]:
 
 class CoreCitations(unittest.TestCase):
     def test_rule(self) -> None:
-        self.assertEqual(violations("Triage (core FR-52, core ADR-0034); core spec 061 FR-003; `FR-01` is an example."), [])
+        self.assertEqual(violations("Triage (core FR-55, core ADR-0034); core spec 061 FR-003; `FR-01` is an example."), [])
         self.assertEqual(violations("```\n| US-01 | FR-01 |\n```\nmixed: ai-factory-core ADR-0011"), [])
-        self.assertEqual(violations("(FR-52, core ADR-0034) and spec 061"),
-                         ["1: FR-52 without `core `", "1: spec 061 without `core `"])
+        self.assertEqual(violations("(FR-55, core ADR-0034) and spec 061"),
+                         ["1: FR-55 without `core `", "1: spec 061 without `core `"])
         self.assertEqual(violations("in English (constitution VIII)"),
                          ["1: constitution VIII – cite the principle by name"])
 

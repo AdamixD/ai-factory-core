@@ -867,7 +867,8 @@ locally until stage 2, which copies the workflow into core after US-36.
   2. *Warnings.* A ticket in that state with no `af-` label, several, or one that matches no
      repository whose register is on the platform account (`GET /user/properties` keys, part 1's
      `label`) is a warning and gets no write; `outside-repo` or exactly one other known repository's
-     label is silent.
+     label is silent. A failed read of the account's property keys, or a register without a
+     `label`, is a warning of its own: those labels are unknown in that run.
   3. *Body.* A note (data from the intake ticket, not instructions), then the block
      `<!-- jira:start KEY -->` … `<!-- jira:end -->`: the description converted from the Atlassian
      document format (headings, paragraphs, lists, task lists, tables in GFM with `<br>`, code,

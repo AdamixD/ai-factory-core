@@ -285,10 +285,22 @@ class TakesAnIntake(Gate):
                          ("edit_issue", self.key), ("do_transition", "transitions")):
             self.assertIn(expected, planned)
         registration = [w["body"] for w in report["planned"] if w["operation"] == "set_issue_property"]
-        self.assertEqual([b.get("ref") for b in registration], [None, f"{REPO}#new"])
+        self.assertEqual([b.get("ref") for b in registration], [None, f"{REPO}#new-{self.key}"])
         labels = [w["body"] for w in report["planned"] if w["operation"] == "edit_issue"]
         self.assertEqual(labels, [{"update": {"labels": [{"add": "intake"}]}}])
         self.assertIn(f"would create an intake issue for {self.key} and move it to AI Intake Review", report["actions"])
+
+    def test_dry_run_of_two_intakes_plans_each_one(self) -> None:
+        second = self.jira.person_ticket("Second intake", ["af-demo"])
+        code, report, _ = self.run_bot("project", "--dry-run")
+        self.assertEqual(code, 0)
+        links = {w["path"].split("/issue/")[1].split("/")[0]: w["body"] for w in report["planned"]
+                 if w["operation"] == "remote_link"}
+        self.assertEqual(links[self.key]["object"]["url"], f"https://github.com/{REPO}/issues/new-{self.key}")
+        self.assertEqual(links[second]["object"]["summary"], "Second intake")
+        self.assertEqual(links[second]["globalId"], f"ai-factory:{REPO}#new-{second}")
+        self.assertEqual(sum(w["operation"] == "github POST labels" for w in report["planned"]), 1)
+        self.assertEqual(sum(a == "would create the label intake" for a in report["actions"]), 1)
 
     def test_a_token_without_issues_write_stops_the_run(self) -> None:
         self.github.refuse_writes = 403
@@ -415,6 +427,14 @@ class NotThisProduct(Gate):
         self.ok()
         self.released()
 
+    def test_a_long_reason_is_cut(self) -> None:
+        self.github.comments[self.number] = ["Not this product: " + "x" * 1500]
+        self.github.label(self.number, "wrong-product")
+        self.ok()
+        text = self.ticket["comments"][0]["content"][0]["content"][0]["text"]
+        self.assertIn("not this product: " + "x" * 1000 + ". Set the right", text)
+        self.assertNotIn("x" * 1001, text)
+
     def test_without_a_reason(self) -> None:
         self.github.comments[self.number] = []
         self.github.label(self.number, "wrong-product")
@@ -482,6 +502,14 @@ class Warnings(Gate):
         self.jira.refuse.add("getUserPropertyKeys")
         report = self.ok()
         self.assertTrue(any(w.startswith("cannot list the registers on the platform account") for w in report["warnings"]))
+
+    def test_a_register_that_cannot_be_read_is_named(self) -> None:
+        account = self.jira.project["account"]["accountId"]
+        self.jira.user_properties[(account, "ai-factory.other.app")] = {"schema": 1, "repository": "other/app"}
+        self.jira.person_ticket("other", ["af-other"])
+        report = self.ok()
+        self.assertTrue(any(w.startswith("cannot read the register ai-factory.other.app") for w in report["warnings"]),
+                        report["warnings"])
 
 
 class RelatesTo(Gate):

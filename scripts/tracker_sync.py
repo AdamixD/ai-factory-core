@@ -1426,6 +1426,7 @@ class Projection:
         self._known: set[str] | None = None
         self._link_name: str | None = None
         self.releasing: set[str] = set()
+        self._intake_label = False  # the label `intake` exists in the repository, or is planned (once per run)
         self.target = target
         self.repository = repository
         self.mode = mode
@@ -1792,8 +1793,9 @@ class Projection:
                 if answer.status == 200 and isinstance(value, dict) and isinstance(value.get("label"), str):
                     self._known.add(value["label"])
                 else:
-                    self.report.warnings.append(f"cannot read the register {key} (GET /user/properties answered "
-                                                f"{answer.status}): its repository's label is unknown in this run")
+                    why = "it names no label" if answer.status == 200 else f"GET /user/properties answered {answer.status}"
+                    self.report.warnings.append(f"cannot read the register {key} ({why}): its repository's label is "
+                                                "unknown in this run")
         return self._known
 
     def _intake_gate(self, desired: dict[str, Desired]) -> None:
@@ -1839,10 +1841,11 @@ class Projection:
         if issue is not None:
             self.report.actions.append(f"adopted issue #{issue['number']} for {key}")
         else:
-            if not self.github.has_label(INTAKE):
+            if not self._intake_label and not self.github.has_label(INTAKE):
                 self.github.write("POST", "labels", {"name": INTAKE, "color": "c5def5",
                                                      "description": "An intake from the external tracker (FR-53)"}, (201,))
                 self.report.actions.append(f"{'would create' if self.github.dry_run else 'created'} the label {INTAKE}")
+            self._intake_label = True
             body = {"title": issue_title(ticket.summary), "labels": [INTAKE],
                     "body": intake_body(key, self._browse(key), ticket.description, ticket.attachments)}
             issue = self.github.write("POST", "issues", body, (201,))
@@ -1855,14 +1858,14 @@ class Projection:
                 if INTAKE not in _label_names(issue):
                     self._alarm(None, key, f"GitHub dropped the label {INTAKE} on #{issue['number']} (the token lacks "
                                            "push access): add it by hand, or the issue is not followed (spec 435)")
-        number = issue["number"]
-        ref = f"{self.repository}#{number if number is not None else 'new'}"
+        number = issue["number"] if issue["number"] is not None else f"new-{key}"  # a dry-run's issue to be
+        ref = f"{self.repository}#{number}"
         prop = {"schema": 1, "repository": self.repository, "ref": ref, "corrections": [], "label_comment": False}
         self._write("set_issue_property", key, prop, property_key=PROPERTY)
         ticket.prop = prop
         entry = {"k": key, "s": ticket.status, "h": None, "v": None, "l": False, "t": _text_prints(ticket)}
         self.register.tickets[ref] = entry
-        url = issue.get("html_url") or f"https://github.com/{self.repository}/issues/{number or 'new'}"
+        url = issue.get("html_url") or f"https://github.com/{self.repository}/issues/{number}"
         item = desired.get(ref) or Desired(ref, INTAKE_KIND, str(issue.get("title") or ""), url,
                                            f"intake issue #{number}", IN_REVIEW)
         desired[ref] = item

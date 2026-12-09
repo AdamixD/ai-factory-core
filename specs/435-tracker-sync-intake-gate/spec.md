@@ -48,7 +48,7 @@ ticket; a ticket with no, several or an unknown repository label gets no write a
   `outside-repo`, gives no warning (that repository's bot takes it). Every bot of the project
   reports such a ticket in its own run.
 - Q: Which issue type does the bot give an intake issue? → A: none. An intake issue is a raw report
-  before triage; the issues derived from it carry the types (FR-55, then FR-52). A Task would be a `no-row`
+  before triage; the issues derived from it carry the types (FR-55, formerly FR-52). A Task would be a `no-row`
   drift of `check_consistency.py`.
 - Q: What happens when the ticket changes after the issue was claimed? → A: until the issue has an
   assignee the bot keeps its title equal to the ticket's summary and the block equal to the ticket;
