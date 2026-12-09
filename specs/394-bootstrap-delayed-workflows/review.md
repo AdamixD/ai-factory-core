@@ -26,6 +26,16 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | standards | stacks/common/template/docs/runbooks/bootstrap.md:100 | – | "all ruled out in the pilot" follows "two pilot repositories", so the reader cannot tell which pilot is meant. | open |
+| R2-1 | P3 | standards | stacks/common/template/docs/runbooks/bootstrap.md:100 | – | "all ruled out in the pilot" follows "two pilot repositories", so the reader cannot tell which pilot is meant. | fixed in `9f79319` |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-09 – `9f79319`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
