@@ -77,3 +77,19 @@ original's language: they are data in another language, which keeps its language
    the previous one and which requirements cite the previous version
    (`grep -rn "SRC-NN@v" docs specs`). Requirement changes go through the
    `af-requirements` skill.
+
+## Withdrawing an intake issue
+
+An intake issue (label `af-intake`, from a Jira ticket or written by hand) can be
+withdrawn in the chat at any time (core FR-51, core ADR-0082): follow the router's
+withdrawal (`af-factory`). `python3 scripts/withdraw.py <#N or the Jira key>
+--reason "<reason>"` previews it, and on the person's yes `--yes` carries it out:
+- before intake (no pull request): the issue closes as not planned with the record;
+- during intake (an open intake pull request): that pull request closes first, then
+  the issue;
+- after triage handed it over (closed as completed): the issues whose body starts with
+  `From #N` are withdrawn by their own kind, and the intake issue only gets the
+  record – it stays closed as completed. When one of them is refused (its work is
+  merged into `develop`), the intake issue gets no record: the record would withdraw
+  every issue that names it, and merged code wins.
+Stop any intake of a withdrawn issue: nothing more is archived for it.

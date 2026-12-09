@@ -25,6 +25,7 @@ managed:
   - {from: scripts/ci/check_commits.py, to: scripts/ci/check_commits.py}
   - {from: scripts/ci/check_breaking.py, to: scripts/ci/check_breaking.py}
   - {from: scripts/ci/process_rules.py, to: scripts/ci/process_rules.py}
+  - {from: scripts/ci/withdrawal_rules.py, to: scripts/ci/withdrawal_rules.py}
   - {from: scripts/ci/check_issue_type.py, to: scripts/ci/check_issue_type.py}
   - {from: scripts/ci/check_pushed_via_pr.py, to: scripts/ci/check_pushed_via_pr.py}
   - {from: scripts/ci/check_base_is_current.py, to: scripts/ci/check_base_is_current.py}
@@ -52,6 +53,7 @@ managed:
   - {from: scripts/clean_merged.py, to: scripts/clean_merged.py}
   - {from: scripts/next_id.py, to: scripts/next_id.py}
   - {from: scripts/merge-pr.sh, to: scripts/merge-pr.sh}
+  - {from: scripts/withdraw.py, to: scripts/withdraw.py}
   - {from: scripts/update-pr-branch.sh, to: scripts/update-pr-branch.sh}
   - {from: scripts/merge_registers.py, to: scripts/merge_registers.py}
   - {from: scripts/hooks/pre-push, to: scripts/hooks/pre-push}

@@ -121,6 +121,15 @@ applies as written.
    - **Change requests** (`docs/requirements/changes.md`): an item that no
      longer applies becomes `dropped` with the reason and the `CR-NNN`; new FR get
      items; IDs are never reused.
+   - **Withdrawn work** (core FR-51, core ADR-0082; the router's withdrawal,
+     `scripts/withdraw.py`): set each row the script listed `dropped`, with its record
+     line `Withdrawn by @<login> (on behalf of <name>): <reason>` in Notes. For an
+     epic, its `E` row and its unfinished rows; its `done` rows stay. Never set
+     `dropped` on work merged into `develop` (the script refuses it): it ends `done`
+     on what exists, or a revert comes as new work. The change goes in a small `docs/`
+     pull request on the branch of the Task `Record the withdrawal of <subject>` the
+     script opened (`Closes #<task>`; never a branch of the withdrawn issue, which the
+     gate `withdrawn` stops), merged through `af-merge`; `dropped` wins over a live branch.
    - **New IDs**: take each new `E<n>`, `US-<nn>` or `T-<nn>` from
      `python3 scripts/next_id.py --kind E` (`US`, `T`) after `git fetch`: one above
      the highest on `develop`, in the working tree and in every open pull request

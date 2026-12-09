@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 STUB = ROOT / "skills" / "af-roadmap" / "evals" / "fixture" / "gh_stub.py"
 
 
-class GhStubIssueLifecycle(unittest.TestCase):
+class StubCase(unittest.TestCase):
     def setUp(self) -> None:
         self.dir = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.dir)
@@ -40,6 +40,8 @@ class GhStubIssueLifecycle(unittest.TestCase):
         state = json.loads((self.dir / "state.json").read_text(encoding="utf-8"))
         return next(i for i in state["issues"] if i["number"] == number)
 
+
+class GhStubIssueLifecycle(StubCase):
     def test_triage_of_an_intake_issue(self) -> None:
         created = self.gh("issue", "create", "--type", "Bug", "--title", "Shares take two decimals only",
                           "--body", "From #11\n\nSteps …")
@@ -86,6 +88,55 @@ class GhStubIssueLifecycle(unittest.TestCase):
         intake = self.issue(11)
         self.assertEqual((intake["state"], intake.get("comments")), ("OPEN", None))
         self.assertEqual([i["number"] for i in json.loads((self.dir / "state.json").read_text())["issues"]], [11])
+
+
+class GhStubWithdrawal(StubCase):
+    """The calls of `withdraw.py` and `withdrawal_rules.py` (core spec 418, T003)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        state = json.loads((self.dir / "state.json").read_text(encoding="utf-8"))
+        state["pulls"] = [
+            {"number": 20, "title": "fix: #11 shares", "state": "OPEN", "headRefName": "fix/11-shares",
+             "baseRefName": "develop", "body": "Closes #11"},
+            {"number": 21, "title": "fix: #11 hotfix", "state": "OPEN", "headRefName": "hotfix/11-shares",
+             "baseRefName": "main", "body": "Refs #11"},
+            {"number": 19, "title": "feat: #8 x", "state": "MERGED", "headRefName": "feat/8-x",
+             "baseRefName": "develop", "body": "Closes #8"}]
+        state["issues"][0]["comments"] = [{"body": "Withdrawn by @eval: no longer needed\n\n<!-- af-withdrawn -->\n"}]
+        (self.dir / "state.json").write_text(json.dumps(state), encoding="utf-8")
+
+    def pull(self, number: int) -> dict:
+        state = json.loads((self.dir / "state.json").read_text(encoding="utf-8"))
+        return next(p for p in state["pulls"] if p["number"] == number)
+
+    def test_pr_list_filters_the_base(self) -> None:
+        listed = json.loads(self.gh("pr", "list", "--state", "all", "--base", "develop", "--json", "number").stdout)
+        self.assertEqual([p["number"] for p in listed], [20, 19])
+
+    def test_pr_close_with_a_comment(self) -> None:
+        closed = self.gh("pr", "close", "20", "--comment", "Withdrawn by @eval: x")
+        self.assertEqual(closed.returncode, 0, closed.stderr)
+        self.assertEqual((self.pull(20)["state"], self.pull(20)["comments"]), ("CLOSED", [{"body": "Withdrawn by @eval: x"}]))
+        self.assertEqual(self.gh("pr", "close", "19").returncode, 1)  # merged
+        self.assertEqual(self.gh("pr", "close", "99").returncode, 1)
+        self.assertEqual(self.pull(19)["state"], "MERGED")
+
+    def test_user_and_permission(self) -> None:
+        self.assertEqual(json.loads(self.gh("api", "user").stdout), {"login": "eval"})
+        answer = json.loads(self.gh("api", "repos/o/p/collaborators/eval/permission").stdout)
+        self.assertEqual(answer["permission"], "write")
+        state = json.loads((self.dir / "state.json").read_text(encoding="utf-8"))
+        state.update(login="reader", permission="read")
+        (self.dir / "state.json").write_text(json.dumps(state), encoding="utf-8")
+        self.assertEqual(json.loads(self.gh("api", "user").stdout), {"login": "reader"})
+        self.assertEqual(json.loads(self.gh("api", "repos/o/p/collaborators/reader/permission").stdout)["permission"], "read")
+
+    def test_search_in_comments(self) -> None:
+        found = self.gh("issue", "list", "--state", "open", "--search", '"Withdrawn by" in:comments', "--json", "number")
+        self.assertEqual(json.loads(found.stdout), [{"number": 11}])
+        found = self.gh("issue", "list", "--state", "open", "--search", '"Withdrawn by"', "--json", "number")
+        self.assertEqual(json.loads(found.stdout), [])
 
 
 if __name__ == "__main__":

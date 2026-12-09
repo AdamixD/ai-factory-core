@@ -66,7 +66,10 @@ ai-factory-core/
 ├── .gitattributes           merge=register (rows merged by ID) for the requirements register, change requests,
 │                            ADR index and roadmap (ADR-0003, ADR-0073); LF for the UI catalogue (ADR-0031)
 ├── scripts/
-│   ├── merge-pr.sh          merge train – the only merge path (ADR-0002); `--release`, `--hotfix` (ADR-0065)
+│   ├── merge-pr.sh          merge train – the only merge path (ADR-0002); `--release`, `--hotfix` (ADR-0065);
+│   │                        refuses withdrawn work (FR-51, ADR-0082)
+│   ├── withdraw.py          withdrawal of work asked for in the chat: preview, then pull requests and issues
+│   │                        closed in order with the record (FR-51, ADR-0082); managed into products
 │   ├── release.py           release versioning: prepare, pr-body, publish, notes (FR-32, ADR-0060)
 │   ├── squash_body.py       squash commit body from the pull request description (FR-48)
 │   ├── factory_status.py    repository state for the router and the dashboard (FR-22, ADR-0033);
@@ -111,7 +114,9 @@ ai-factory-core/
 │                            the process rules – branch types and names, base per type, sync name, issue
 │                            types per branch type, new spec directories, the checks' skip – imported by
 │                            the checks and the router, managed into products, ADR-0065;
-│                            `check_issue_type.py`: CI `Issue type`, managed into products)
+│                            `check_issue_type.py`: CI `Issue type`, managed into products;
+│                            `withdrawal_rules.py`: whether an issue's work is withdrawn, for the router,
+│                            the merge train and withdraw.py, managed into products, FR-51, ADR-0082)
 ├── skills/                  source of skills (now: af-factory, af-triage, af-merge, af-grilling, af-requirements,
 │                            af-adr, af-handoff, af-code-review, af-pr, af-roadmap; for products af-intake,
 │                            af-prototype, af-ui, af-derive-model, af-fastapi); `metadata.scope`

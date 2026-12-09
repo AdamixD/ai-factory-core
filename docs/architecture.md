@@ -65,6 +65,18 @@ flowchart TB
   library, managed into products), names the step and the next skill, and refuses
   steps whose gate is closed; bugs go through `af-triage` first (ADR-0033,
   ADR-0034).
+- **Withdrawal (FR-51, ADR-0082):** work is withdrawn in the chat: the router
+  recognises the intent for a Jira key, an issue or a roadmap row and runs
+  `scripts/withdraw.py`, whose preview the person confirms before `--yes` closes the
+  work's pull requests first and then the issues as not planned, each with the record
+  `Withdrawn by @<login> (on behalf of <name>): <reason>` and the marker
+  `<!-- af-withdrawn -->`; `af-roadmap` sets the rows `dropped` on the branch of the Task
+  `Record the withdrawal of …` the script opens (a withdrawn issue's branches are stopped). Work merged into
+  `develop` is refused. One rule, `scripts/ci/withdrawal_rules.py` (the issue closed as
+  not planned, its row `dropped` on `develop`, the record, or the same for its intake
+  issue), feeds the router's gates `withdrawn` and `withdrawn-merge` and the merge
+  train's refusal, so a parallel session cannot finish withdrawn work; a reopened
+  withdrawn issue stays withdrawn and shows as an alarm.
 - **Product sync (FR-07, ADR-0021, ADR-0064):** product-mode `factory sync`, run from a
   core checkout at a published release tag, re-applies the managed files, the catalogue,
   the generated files, the `AGENTS.md` and `.gitattributes` blocks (the second sets the register

@@ -24,6 +24,7 @@ cat > "$work/bin/gh" <<'GH'
 args="$*"
 case "$args" in
   "repo view"*) echo "example/repo" ;;
+  "issue view"*) echo '{"number": 1, "state": "OPEN", "stateReason": null, "body": "", "comments": []}' ;;  # not withdrawn (test_merge_pr_withdrawn.sh)
   "pr view"*"--json body"*) echo "Refs #9" ;;
   "pr view"*"--json commits"*) echo "change" ;;
   "pr view"*"--json headRefOid"*) echo "1111111111111111111111111111111111111111" ;;

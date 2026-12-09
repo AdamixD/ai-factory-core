@@ -1219,7 +1219,9 @@
       "open_issues": 2,
       "open_pull_requests": 4,
       "pull_request": null,
-      "reason": null
+      "reason": null,
+      "reopened": [],
+      "withdrawn": null
     },
     "next": [
       {

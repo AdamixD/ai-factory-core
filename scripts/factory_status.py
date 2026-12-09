@@ -18,7 +18,8 @@ give the same output. Exit code 0 when the state was read (closed gates are
 data, not errors), 2 when DIR is not a git repository with a profile.
 Standard library only; products receive this file as a managed copy and import
 process_rules.py, check_roadmap.py (which imports check_doc_ids.py, the register's row
-parser), check_review_record.py, check_spec_artifacts.py and check_consistency.py from scripts/ci/ next to it
+parser), check_review_record.py, check_spec_artifacts.py, check_consistency.py and
+withdrawal_rules.py from scripts/ci/ next to it
 (all managed), so the router and CI share their rules (core ADR-0065).
 """
 
@@ -41,6 +42,7 @@ import check_review_record as review_rules  # noqa: E402
 import check_roadmap as roadmap_rules  # noqa: E402
 import check_spec_artifacts as path_rules  # noqa: E402
 import process_rules  # noqa: E402
+import withdrawal_rules  # noqa: E402  (withdrawn work, core FR-51, ADR-0082)
 from process_rules import ALLOWED_TYPES, BRANCH  # noqa: E402,F401  (one table with CI Issue type; BRANCH: the dashboard)
 
 SCHEMA = 1
@@ -304,7 +306,7 @@ def read_review(path: Path, base: str) -> dict:
 def read_github(branch: dict, offline: bool) -> dict:
     github = {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None,
               "open_deferred": None, "open_issues": None, "open_pull_requests": None,
-              "pull_request": None, "reason": None}
+              "pull_request": None, "reason": None, "reopened": None, "withdrawn": None}
     if offline:
         github["reason"] = "offline"
         return github
@@ -328,12 +330,20 @@ def read_github(branch: dict, offline: bool) -> dict:
         github["open_deferred"] = sum(1 for issue in listed_issues if (issue.get("title") or "").startswith(DEFERRED_PREFIX))
         if typed:
             github["open_bugs"] = sum(1 for issue in listed_issues if type_name(issue) == "Bug")
-        if typed and branch["issue"]:
-            viewed = gh("issue", "view", str(branch["issue"]), "--json", "number,issueType,parent")
+        if branch["issue"]:
+            fields = withdrawal_rules.VIEW_FIELDS + (",issueType,parent" if typed else "")
+            viewed = gh("issue", "view", str(branch["issue"]), "--json", fields)
             if viewed.returncode == 0:
                 data = json.loads(viewed.stdout or "{}")
-                parent = data.get("parent") or {}
-                github["issue"] = {"number": branch["issue"], "parent": parent.get("number"), "type": type_name(data)}
+                if typed:
+                    parent = data.get("parent") or {}
+                    github["issue"] = {"number": branch["issue"], "parent": parent.get("number"), "type": type_name(data)}
+                if branch["type"] != "sync":  # a sync pull request carries no work item; the train skips it too
+                    github["withdrawn"], unknown = read_withdrawn(data, branch["issue"])
+                else:
+                    unknown = None
+                if unknown:  # GitHub stays available; the intake issue's withdrawal is unknown, and reason says why
+                    github["reason"] = unknown
             else:  # GitHub stays available; the issue gates cannot run, and reason says why
                 github["reason"] = (f"gh issue view {branch['issue']}: "
                                     f"{first_line(viewed.stderr) or f'exited with {viewed.returncode}'}")
@@ -344,7 +354,7 @@ def read_github(branch: dict, offline: bool) -> dict:
             if found.returncode != 0:
                 github["reason"] = first_line(found.stderr) or f"gh exited with {found.returncode}"
                 github["open_issues"] = github["open_pull_requests"] = github["open_bugs"] = github["issue"] = None
-                github["open_deferred"] = None
+                github["open_deferred"] = github["withdrawn"] = None
                 return github
             listed = json.loads(found.stdout or "[]")
             if listed:
@@ -357,17 +367,42 @@ def read_github(branch: dict, offline: bool) -> dict:
     except subprocess.TimeoutExpired:
         github["reason"] = f"gh did not answer within {GH_TIMEOUT} s"
         github["open_deferred"] = None  # a count from a run that failed later is not trusted (core ADR-0054)
+        github["withdrawn"] = None  # nor a withdrawal: unknown never blocks (core ADR-0082)
         return github
     except (json.JSONDecodeError, KeyError, AttributeError, TypeError) as error:
         github["reason"] = f"unexpected gh output: {error}"
-        github["open_deferred"] = None
+        github["open_deferred"] = github["withdrawn"] = None
         return github
     github["available"] = True
+    try:  # reopened withdrawn issues: an alarm beside the next work, never a gate (core ADR-0082)
+        github["reopened"] = withdrawal_rules.reopened(timeout=GH_TIMEOUT)
+    except RuntimeError:
+        github["reopened"] = None
     try:  # the roadmap and the registers against GitHub (core ADR-0076); unknown never blocks
         github["consistency"] = consistency_rules.run(Path("."), GH_TIMEOUT).as_json()
     except consistency_rules.Unavailable as error:
         github["consistency_reason"] = str(error)
     return github
+
+
+def read_withdrawn(data: dict, issue: int) -> tuple[dict | None, str | None]:
+    """The branch issue's withdrawal (core FR-51, ADR-0082): the first signal, from the issue, its
+    intake issue and its row on origin/develop (never the branch's own roadmap), and the reason when
+    the intake issue could not be read: then only the issue's own signals count, and the intake's
+    withdrawal is unknown, never read as withdrawn (the merge train, which refuses what it cannot
+    read, still checks it)."""
+    data = {**data, "number": data.get("number") or issue}
+    roadmap = withdrawal_rules.roadmap_at(withdrawal_rules.DEFAULT_REF)
+    unknown = None
+    try:
+        found = withdrawal_rules.signals(data, withdrawal_rules.gh_view(timeout=GH_TIMEOUT), roadmap)
+    except RuntimeError as error:
+        found = withdrawal_rules.own_signals(data, roadmap)
+        unknown = f"intake issue of #{issue} unreadable, its withdrawal is unknown: {error}"
+    if not found:
+        return None, unknown
+    first = found[0]
+    return {"issue": issue, "signal": first.kind, "detail": first.describe(), "more": len(found) - 1}, unknown
 
 
 def read_hotfix(branch: dict, context: "BranchContext", offline: bool) -> None:
@@ -450,6 +485,13 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
             gates.append(gate("review-missing", "pr", "no review round covers HEAD; run af-code-review"))
         elif review["blocking"]:
             gates.append(gate("review-blocking", "pr", f"open P0/P1 finding(s) {', '.join(review['blocking'])} in round {review['round']}"))
+    withdrawn = state["github"].get("withdrawn")
+    if withdrawn:  # products and core (core FR-51, ADR-0082): stops a parallel session's pull request
+        more = f" (and {withdrawn['more']} more signal(s))" if withdrawn["more"] else ""
+        reason = (f"the work on issue #{withdrawn['issue']} is withdrawn: {withdrawn['detail']}{more}; do not open or "
+                  "merge its pull request, a change of mind is a new intake (core ADR-0082)")
+        gates.append(gate("withdrawn", "pr", reason))
+        gates.append(gate("withdrawn-merge", "merge", reason))
     pull = state["github"]["pull_request"]
     if pull and pull["state"] == "open" and pull["checks"] == "failure":
         gates.append(gate("checks-failing", "merge", f"checks of pull request #{pull['number']} fail"))
@@ -499,6 +541,11 @@ def compute_step(state: dict, context: BranchContext) -> tuple[str, list[dict]]:
     pull = github["pull_request"]
     if pull and pull["state"] == "merged":
         return "done", [step("af-factory", f"pull request #{pull['number']} is merged; switch to develop for the next item")]
+    withdrawn = github.get("withdrawn")
+    if withdrawn:  # merged code wins (the step above); otherwise the work stops here (core FR-51, ADR-0082)
+        return "withdrawn", [step("af-factory", f"the work on issue #{withdrawn['issue']} is withdrawn ({withdrawn['detail']}): "
+                                  "stop on this branch and switch to develop; af-pr and af-merge refuse it, and a change "
+                                  "of mind is a new intake (gates withdrawn, withdrawn-merge)")]
     if branch["path"] == "lean":
         before: list[dict] = []
         if state["profile"]["kind"] == "product" and not state["roadmap"]["present"]:
@@ -596,8 +643,21 @@ def start_work(state: dict) -> list[dict]:
 
 def beside_next(state: dict) -> list[dict]:
     """What the maintainer weighs against the next work: open bugs, open deferred findings, decisions
-    waiting for the maintainer and, in a product, a missing docs/product.md and a core lock from a dirty core."""
-    return bugs_step(state) + deferred_step(state) + decisions_step(state) + product_step(state) + core_lock_step(state)
+    waiting for the maintainer and, in a product, a missing docs/product.md and a core lock from a dirty core;
+    first, the alarm of a reopened withdrawn issue."""
+    return (reopened_step(state) + bugs_step(state) + deferred_step(state) + decisions_step(state)
+            + product_step(state) + core_lock_step(state))
+
+
+def reopened_step(state: dict) -> list[dict]:
+    """Withdrawn issues someone reopened: an alarm; the work stays withdrawn (core FR-51, ADR-0082)."""
+    reopened = state["github"].get("reopened") or []
+    if not reopened:
+        return []
+    names = ", ".join(f"#{issue['number']}" for issue in reopened)
+    return [step("af-factory", f"alarm: withdrawn issue(s) {names} reopened; the work stays withdrawn (af-pr and "
+                 "af-merge refuse it); a change of mind is a new intake – close the issue again as not planned "
+                 "(core ADR-0082)")]
 
 
 def core_lock_step(state: dict) -> list[dict]:

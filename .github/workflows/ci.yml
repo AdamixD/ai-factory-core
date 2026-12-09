@@ -444,7 +444,7 @@ jobs:
           # a P0 docs/ branch names its P0 step first, then af-pr (#203 C-6): no source is archived yet
           assert state["step"] == "lean" and [n["run"] for n in state["next"]] == ["af-intake", "af-pr"], (state["step"], state["next"])
           assert set(state["decisions"]) == {"adrs", "requirements"}, state["decisions"]
-          assert state["github"] == {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline"}
+          assert state["github"] == {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline", "reopened": None, "withdrawn": None}
           PY
           test -z "$(git status --porcelain)"
       - name: The product has its constitution, the Sources section and bundle ai-factory (ADR-0027)
@@ -828,5 +828,7 @@ jobs:
         run: bash scripts/tests/test_merge_pr_hotfix.sh
       - name: Merge train never updates develop for a release (#290, ADR-0066)
         run: bash scripts/tests/test_merge_pr_release.sh
+      - name: Merge train refuses withdrawn work (FR-51, ADR-0082)
+        run: bash scripts/tests/test_merge_pr_withdrawn.sh
       - name: Secret scan range for each event (GR-SEC-001, ADR-0057)
         run: bash scripts/tests/test_scan_secrets.sh

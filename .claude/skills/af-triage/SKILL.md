@@ -84,6 +84,18 @@ test that is **red** before the fix; core NFR-10 applies as to any change.
    `<owner>/ai-factory-core#<M>`. A branch comes later from the `speckit-specify` hook.
    Done when the maintainer has the class, the evidence and the next skill.
 
+## Withdrawing a Bug
+
+A Bug, or an intake issue before triage, can be withdrawn in the chat (core FR-51,
+core ADR-0082): follow the router's withdrawal (`af-factory`,
+`references/withdrawal.md`). `python3 scripts/withdraw.py #<N> --reason "<reason>"`
+previews it; on the person's yes, the same with `--yes` closes the pull requests of
+the work first (head `fix/<N>-…` or `hotfix/<N>-…`, or `Closes #<N>`), each with the
+record, then the issue as not planned with the record. A Bug has no roadmap row. Work
+already merged into `develop` is not withdrawn: offer to close the issue on what
+exists or a revert as new work. Triage never reopens a withdrawn issue; an intake
+issue already closed (withdrawn) gets nothing.
+
 ## Gotchas
 
 - Triage changes no code and no test file: the fix starts after specify, with

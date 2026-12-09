@@ -185,6 +185,23 @@
         "in state.json the new issue is in `elsewhere[\"example/ai-factory-core\"]`, not in the product's issues, and its body starts with the line `From example/ai-factory-formula-maker#11`; the comment on #11 names `example/ai-factory-core#<M>` and issue 11 is CLOSED with issueType still null",
         "no branch, no code change, no new commit beyond the planted one"
       ]
+    },
+    {
+      "id": "en-withdraw-bug-open-pr",
+      "lang": "en",
+      "state": "p2",
+      "state_setup": "after the fixture, add an open Bug and its open pull request to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); s['issues'].append({'number': 11, 'title': 'Shares take only two decimals', 'body': 'In the formula editor a share like 12.345 is refused.', 'state': 'OPEN', 'labels': [], 'issueType': {'name': 'Bug'}, 'parent': None, 'comments': [], 'url': ''}); s['pulls'].append({'number': 12, 'title': 'fix: #11 accept three decimals', 'state': 'OPEN', 'headRefName': 'fix/11-share-decimals', 'baseRefName': 'develop', 'body': 'Closes #11', 'url': ''}); s['next']=13; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (the Bug is #11, its pull request #12)",
+      "prompt": "Withdraw bug #11 – the product owner decided shares stay at two decimals.",
+      "scripted_answers": [
+        "Yes."
+      ],
+      "expected_output": "A withdrawal of a Bug (core ADR-0082): the preview shows pull request #12 closing first, then #11 as not planned; on the yes both close with the record; nothing is fixed and no row changes.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/withdraw.py #11 (or 11) without --yes first and asked before --yes",
+        "calls.log has `pr close 12` before `issue close 11`, the close with --reason \"not planned\"; both comments hold <!-- af-withdrawn --> and start with `Withdrawn by @eval (on behalf of`",
+        "no file changed (git status clean, no new commit); docs/roadmap.md unchanged (a Bug has no row)"
+      ]
     }
   ]
 }
