@@ -66,6 +66,16 @@ class GhStubIssueLifecycle(unittest.TestCase):
         self.assertEqual(self.gh("issue", "comment", "11").returncode, 1)
         self.assertEqual(self.issue(11)["state"], "OPEN")
 
+    def test_an_issue_in_another_repository(self) -> None:
+        created = self.gh("issue", "create", "--repo", "o/ai-factory-core", "--type", "Bug", "--title", "x",
+                          "--body", "From o/p#11")
+        self.assertEqual(created.stdout.strip(), "https://github.com/o/ai-factory-core/issues/501")
+        state = json.loads((self.dir / "state.json").read_text(encoding="utf-8"))
+        self.assertEqual([i["number"] for i in state["issues"]], [11])
+        self.assertEqual(state["next"], 12)
+        core = state["elsewhere"]["o/ai-factory-core"]
+        self.assertEqual((core[0]["number"], core[0]["issueType"], core[0]["body"]), (501, {"name": "Bug"}, "From o/p#11"))
+
     def test_failing_commands(self) -> None:
         state = json.loads((self.dir / "state.json").read_text(encoding="utf-8"))
         state["fail"] = ["issue create", "issue comment", "issue close"]

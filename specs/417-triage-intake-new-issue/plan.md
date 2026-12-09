@@ -70,14 +70,17 @@ files. US-40 (#418) changes `af-triage` after this merges.
   - `en-intake-create-fails` – `issue create` fails: no comment, no close (FR-004);
   - `en-intake-core-defect` – a defect planted in the managed `scripts/ci/check_env_files.py`: the
     Bug goes to core with `From <owner>/<product>#11` (FR-005).
-  Expectations: the right `--type` (or nothing), no `--parent`, no `af-intake` label, body first
-  line `From #11`; then `issue comment 11` and `issue close 11` completed; never
-  `issue edit 11 --type`; the intake issue in `state.json` keeps its type.
+  Expectations: where the case creates an issue, the right `--type`, no `--parent`, no
+  `af-intake` label and the body's first line `From #11` (`From <owner>/<product>#11` for the
+  core defect), then `issue comment 11` and `issue close 11` completed; the no-yes, closed and
+  failed-create cases create, comment on and close nothing; never `issue edit 11 --type`; the
+  intake issue in `state.json` keeps its type.
 - **`skills/af-roadmap/evals/fixture/gh_stub.py`**: `issue comment <n> --body|-b|--body-file`
   (appends to the issue's `comments`) and `issue close <n> [--reason completed|"not planned"]
   [--comment|-c]` (sets `state` CLOSED and `stateReason` COMPLETED or NOT_PLANNED; a closed issue
   stays closed); a state `fail` list makes the commands it names fail with an HTTP error and
-  change nothing; the docstring lists them. `-c` is already a value flag (`--color`), so the parser
+  change nothing; `issue create --repo <other>` keeps the issue apart (`elsewhere`) with that
+  repository's URL; the docstring lists them. `-c` is already a value flag (`--color`), so the parser
   needs no change; `--reason`/`-r` and `--comment` are added.
 - **`scripts/tests/test_gh_stub.py`** (new): runs the stub in a temporary directory: create,
   comment, close with a reason, view with `--json state,stateReason,comments,labels,issueType`.

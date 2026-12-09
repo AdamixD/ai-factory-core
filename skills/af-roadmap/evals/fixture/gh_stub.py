@@ -13,7 +13,9 @@ appends to the issue's `comments`; `issue close <n>` takes `--reason` (`complete
 default, or `not planned`; `duplicate` is not modelled and refused) and `--comment`, and
 sets `state` CLOSED and `stateReason` COMPLETED or NOT_PLANNED (core #417). The commands
 named in the state's `fail` list (for example `issue create`) fail with an HTTP error
-and change nothing, for evals of a failed call. A type not in the state's `issue_types` (default
+and change nothing, for evals of a failed call. `issue create --repo <other>` (another
+repository than the state's `repo`) keeps the issue apart, in `elsewhere[<other>]`, numbered
+from 501, and prints that repository's URL; other commands read only the state's own issues. A type not in the state's `issue_types` (default
 Task, Bug, User Story, Epic) is refused as GitHub refuses it (core ADR-0043).
 Anything else is logged and exits 1. Standard library only.
 """
@@ -156,18 +158,25 @@ def main(argv: list[str]) -> int:
         if not title:
             code, out = 1, "gh stub: --title is required (non-interactive)"
         else:
-            number = state["next"]
+            target = flag(flags, "--repo", "-R", default=repo)
+            elsewhere = state.setdefault("elsewhere", {}).setdefault(target, []) if target != repo else None
+            number = state["next"] if elsewhere is None else 501 + len(elsewhere)
             issue = {"number": number, "title": title, "body": body, "state": "OPEN", "issueType": None,
                      "parent": None, "labels": [{"name": l} for l in flags.get("--label", []) + flags.get("-l", [])],
-                     "url": f"https://github.com/{repo}/issues/{number}"}
+                     "url": f"https://github.com/{target}/issues/{number}"}
             error = apply_type_and_parent(state, issue, flags)
+            if not error and elsewhere is not None and "--parent" in flags:
+                error = f"gh stub: --parent is not modelled for another repository ({target})"
             if error:
                 code, out = 1, error
             else:
-                state["next"] += 1
-                state["issues"].append(issue)
+                if elsewhere is None:
+                    state["next"] += 1
+                    state["issues"].append(issue)
+                else:
+                    elsewhere.append(issue)
                 STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
-                out = f"https://github.com/{repo}/issues/{number}"
+                out = issue["url"]
     elif command == "issue edit":
         number = issue_number(positional[2]) if len(positional) > 2 else None
         match = [i for i in state["issues"] if i["number"] == number]
