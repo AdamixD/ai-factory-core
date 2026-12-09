@@ -1,9 +1,10 @@
 # Invariant vectors
 
 An **invariant** is a business rule that always holds, whoever checks it: "a quantity is a
-whole number greater than 0". A **vector file** holds that rule's cases
-as data, so every implementation of the rule (a prototype, the backend) runs the same cases and must give the same answers (ai-factory-core ADR-0016, FR-29). The pattern is
-the [JSON-Schema-Test-Suite](https://github.com/json-schema-org/JSON-Schema-Test-Suite).
+whole number greater than 0". A **vector file** holds that rule's cases as data, so every
+implementation of the rule (a prototype, the backend) runs the same cases and must give the
+same answers (ai-factory-core ADR-0016, FR-29). The pattern is the
+[JSON-Schema-Test-Suite](https://github.com/json-schema-org/JSON-Schema-Test-Suite).
 
 ## Format
 

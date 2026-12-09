@@ -69,6 +69,8 @@ and names both refusals, and the `af-fastapi` eval fixture "discount" stops reus
 
 ### Docs and copies
 
+- `stacks/react/template/src/domain/invariants.ts`: the registry comment's example becomes the
+  same neutral `quantity` entry.
 - `stacks/common/template/tests/vectors/README.md`: a neutral `quantity` example (codes
   `quantity-not-positive`, `quantity-not-whole`), P1 "when the product has a prototype", P3
   with both refusals, P4 naming that a vector waits for its planned operations in both runners.

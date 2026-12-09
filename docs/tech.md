@@ -504,53 +504,55 @@ Run from a core checkout at the release tag the product's `.factory/factory.lock
   sync step; `2` refused, or a failure after the first write (it names the written files:
   restore the working tree with git); `64` usage.
 
-## Invariant vectors (FR-29, ADR-0016, ADR-0047, ADR-0051)
-A product's business rules travel from the prototype to the backend as data: one file per
-invariant, `tests/vectors/<invariant>.json` (`invariant`, `rules` citing `BR-NN` or
-`FR-NN`, `cases` of `{name, input, valid, errorCode}`; at least one valid and one invalid
-case, one condition per invalid case, decimals as strings, error codes in kebab-case, never
-messages). The format is the JSON Schema `stacks/common/managed/invariant-vectors.schema.json`,
-managed into products as `.factory/schemas/invariant-vectors.schema.json`; the common
-template adds `tests/vectors/README.md`. `af-prototype` writes a vector with every business
-rule at P1 when the product has a prototype, `af-derive-model` completes them (or writes them) at P3 and names each in the contract's
-`x-invariants` on the schema or property that enforces it (Problem Details `errors[].code`
-carries the vector's `errorCode`), and a backend's runner passes them at P4 (ADR-0047's backend stack contract). Gate 3 also binds an
-`x-invariants` on the operation itself, a rule over stored state refused with 409 and the vector's
-`errorCode` as the problem's `code` (#447, below); the contract rules of `af-derive-model` take up
-that placement in #440. Two checks with
-different roles: the managed `scripts/ci/check_vectors.py` (standard library, a step of
-product CI `Contract`) validates the files with the schema through `uvx check-jsonschema`,
-the file names, unique case names, that every cited rule exists and, once the contract
-exists, that its `x-invariants` (a flow list on one line) and the files match; each stack's
-runner validates the same files and runs every case against the stack's implementation
-(`react`: ajv 8 and vitest over the registry `web/src/domain/invariants.ts`; `fastapi`:
-`jsonschema` and pytest over the registry `api/app/invariants.py`, whose entries wrap the
-schema type with `pydantic_check` – `api/tests/vectors.py`, `api/tests/test_invariants.py`,
-spec 196). Both registries fail on a file without an entry and on an entry without a file,
-and compare error codes, never messages. The `fastapi` runner leaves out a file without an entry
-while `contracts/openapi.yaml` reaches its `x-invariants` only through planned operations
-(`x-planned`; the schemas through `$ref`, as gate 1 drops them): at P3 of a product without a
-UI nothing implements the rule yet, and the entry comes with the pull request that builds the
-first of those operations; the test run reports such a file as skipped. An invariant that no
-operation reaches still needs its entry. The runner is a template file: a product made before
-v0.3.3 takes `api/tests/vectors.py` and `api/tests/test_invariants.py` from the template of
-that release (#395). The `react` runner does the same (#447) when the product has
-`contracts/openapi.yaml` (`src/test/vectors.ts`, read by `src/domain/invariants.test.ts`): a UI
-need not carry an entry for a state rule its planned operations will refuse; a product made
-from an earlier release takes the three template files of the release with #447. Tests: `scripts/tests/test_check_vectors.py`, the
-template's `src/test/vectors.test.ts` and `api/tests/test_vector_runner.py`; the golden
-slice's `share.json` (`Percent3`) runs in both stacks in CI `Template smoke (fastapi)`, and its
-`note.json` waits on the API side for the planned `PATCH /v1/items/{itemId}` (a mutation removes
-the marker) while the web registry of the `[react, fastapi]` matrix holds its entry, and a second
-run without that entry shows the web runner letting it wait too (#447). Its `large-share-note.json` (BR-03, a rule across two fields of
-`ItemCreate`) runs in both stacks too, and is the golden proof that gate 3 accepts an invariant's
-422 only with the vector's `errorCode` (#403). Gate 3 binds a state rule's 409 the same way: on an
-operation that declares `x-invariants` itself, a 409 to valid data must carry one of their
-vectors' `errorCode`s as the problem's `code`; a 409 of an operation without its own
-`x-invariants` stays accepted (`api/tests/contract/conftest.py` `conflict_failure`, proved by
-the managed `api/tests/test_gates.py`). Gate 3 generates no `\x00` in strings: the template answers
-it with 422 `text_invalid` because PostgreSQL refuses it, and no canon declares that for every
-string (#447).
+## Invariant vectors (FR-29, ADR-0016, ADR-0047, ADR-0051) A product's business rules travel
+from the prototype to the backend as data: one file per invariant,
+`tests/vectors/<invariant>.json` (`invariant`, `rules` citing `BR-NN` or `FR-NN`, `cases` of
+`{name, input, valid, errorCode}`; at least one valid and one invalid case, one condition per
+invalid case, decimals as strings, error codes in kebab-case, never messages). The format is
+the JSON Schema `stacks/common/managed/invariant-vectors.schema.json`, managed into products as
+`.factory/schemas/invariant-vectors.schema.json`; the common template adds
+`tests/vectors/README.md`. `af-prototype` writes a vector with every business rule at P1 when
+the product has a prototype, `af-derive-model` completes them (or writes them) at P3 and names
+each in the contract's `x-invariants` on the schema or property that enforces it (Problem
+Details `errors[].code` carries the vector's `errorCode`), and a backend's runner passes them
+at P4 (ADR-0047's backend stack contract). Gate 3 also binds an `x-invariants` on the operation
+itself, a rule over stored state refused with 409 and the vector's `errorCode` as the problem's
+`code` (#447, below); the contract rules of `af-derive-model` take up that placement in #440.
+Two checks with different roles: the managed `scripts/ci/check_vectors.py` (standard library, a
+step of product CI `Contract`) validates the files with the schema through `uvx
+check-jsonschema`, the file names, unique case names, that every cited rule exists and, once
+the contract exists, that its `x-invariants` (a flow list on one line) and the files match;
+each stack's runner validates the same files and runs every case against the stack's
+implementation (`react`: ajv 8 and vitest over the registry `web/src/domain/invariants.ts`;
+`fastapi`: `jsonschema` and pytest over the registry `api/app/invariants.py`, whose entries
+wrap the schema type with `pydantic_check` – `api/tests/vectors.py`,
+`api/tests/test_invariants.py`, spec 196). Both registries fail on a file without an entry and
+on an entry without a file, and compare error codes, never messages. The `fastapi` runner
+leaves out a file without an entry while `contracts/openapi.yaml` reaches its `x-invariants`
+only through planned operations (`x-planned`; the schemas through `$ref`, as gate 1 drops
+them): at P3 of a product without a UI nothing implements the rule yet, and the entry comes
+with the pull request that builds the first of those operations; the test run reports such a
+file as skipped. An invariant that no operation reaches still needs its entry. The runner is a
+template file: a product made before v0.3.3 takes `api/tests/vectors.py` and
+`api/tests/test_invariants.py` from the template of that release (#395). The `react` runner
+does the same (#447) when the product has `contracts/openapi.yaml` (`src/test/vectors.ts`, read
+by `src/domain/invariants.test.ts`): a UI need not carry an entry for a state rule its planned
+operations will refuse; a product made from an earlier release takes the three template files
+of the release with #447. Tests: `scripts/tests/test_check_vectors.py`, the template's
+`src/test/vectors.test.ts` and `api/tests/test_vector_runner.py`; the golden slice's
+`share.json` (`Percent3`) runs in both stacks in CI `Template smoke (fastapi)`, and its
+`note.json` waits on the API side for the planned `PATCH /v1/items/{itemId}` (a mutation
+removes the marker) while the web registry of the `[react, fastapi]` matrix holds its entry,
+and a second run without that entry shows the web runner letting it wait too (#447). Its
+`large-share-note.json` (BR-03, a rule across two fields of `ItemCreate`) runs in both stacks
+too, and is the golden proof that gate 3 accepts an invariant's 422 only with the vector's
+`errorCode` (#403). Gate 3 binds a state rule's 409 the same way: on an operation that declares
+`x-invariants` itself, a 409 to valid data must carry one of their vectors' `errorCode`s as the
+problem's `code`; a 409 of an operation without its own `x-invariants` stays accepted
+(`api/tests/contract/conftest.py` `conflict_failure`, proved by the managed
+`api/tests/test_gates.py`). Gate 3 generates no `\x00` in strings: the template answers it with
+422 `text_invalid` because PostgreSQL refuses it, and no canon declares that for every string
+(#447).
 
 ## Source materials and CI `Sources` (FR-12, ADR-0023)
 Products keep source materials in `docs/sources/SRC-NN-<slug>/vN/` (`original.<ext>`,
