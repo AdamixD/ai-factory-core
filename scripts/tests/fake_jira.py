@@ -94,6 +94,7 @@ class FakeJira:
         self.user_properties: dict[tuple[str, str], object] = {}  # (accountId, key) -> value
         self.break_at_write: int | None = None  # the n-th write and every later one answer 503 (an interruption)
         self.write_count = 0
+        self.refuse_edit: set[str] = set()  # keys whose edits answer 400
         self.refuse: set[str] = set()  # operationIds answered 401 "scope does not match" (a granular token)
         fake = self
 
@@ -404,6 +405,9 @@ class FakeJira:
         ticket = self._ticket(params["issueIdOrKey"])
         if ticket is None:
             return 404, None
+        if ticket["key"] in self.refuse_edit:
+            return 400, {"errorMessages": ["Field 'labels' cannot be set. It is not on the appropriate screen."],
+                         "errors": {}}
         fields = (body or {}).get("fields") or {}
         update = (body or {}).get("update") or {}
         if "summary" in fields:

@@ -821,10 +821,11 @@ copy of the workflow. Setup: `docs/runbooks/jira-overlay.md`.
   → Done; a row without an issue → `done` is Done; an Epic is Done when its row or all its items
   (the rows below it in its table) are. A Ref the bot set Done stays Done (ADR-0081).
 - **Projection: what it writes.** The register: user properties of the platform account,
-  `ai-factory.<owner>.<repo>` (`label`, `alarms`, `parts`, `tickets`: per Ref the key, the last
-  state set, the summary's fingerprint, the tag of the fixVersion, the remote link written) and
-  `…<n>` for further parts of at most 30000 bytes; written at the end of a run, also after an
-  error. Every run first searches the tickets with the label (`POST /search/jql`, property
+  `ai-factory.<owner>.<repo>` (`label`, `parts`, `tickets`: per Ref the key, the last state set
+  and the resolution of a Done, the summary's fingerprint, the tag of the fixVersion, the remote
+  link written; `alarms`) and `…<n>`: tickets and alarms fill the parts in order, each at most
+  30000 bytes (an alarm's message cut at 1000 characters); written at the end of a run, also
+  after an error. Every run first searches the tickets with the label (`POST /search/jql`, property
   `ai-factory`): one registered to another repository is an alarm and never written; one without
   the property is an intake candidate (counted); ours and missing from the register is added (the
   recovery after an interrupted run). A missing Ref's ticket is created with the label, the
@@ -833,7 +834,8 @@ copy of the workflow. Setup: `docs/runbooks/jira-overlay.md`.
   `ai-factory:<Ref>`), then its state. `project` examines only the Refs whose computed state,
   summary, tag or link differs from the register (all of them after a change of `jira.label`);
   `full` examines every one. Examining: restore the label (one comment per ticket) or replace the
-  old configured label, update the summary (never the description), move the state, add the
+  old configured label (the register keeps the old label until a run replaced it on every ticket
+  without a refusal, so an interrupted relabel resumes), update the summary (never the description), move the state, add the
   fixVersion (an existing version named like the tag or without its `v`; none → no change).
 - **Projection: moves and corrections.** The bot walks `GET …/transitions?expand=
   transitions.fields`: a transition to the target, otherwise to the unvisited status nearest to

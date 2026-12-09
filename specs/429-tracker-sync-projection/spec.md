@@ -221,8 +221,8 @@ and without alarms.
 ### Edge Cases
 
 - A row without an issue: its state comes from the row alone; `done` → Done.
-- A `US-` or `E` row `done` whose issue is still open: the issue decides (not closed → the state of
-  an open issue).
+- A `US-` row `done` whose issue is still open: the issue decides (not closed → the state of an
+  open issue); an `E` or `T-` row `done` is Done whatever its issue (Done without code, ADR-0081).
 - An issue closed as completed with no merged pull request: Done (nothing to deploy).
 - A roadmap ID that appears twice, or a row removed from the roadmap: the duplicate is reported and
   skipped; a removed row's ticket is left as it is and reported (no write).

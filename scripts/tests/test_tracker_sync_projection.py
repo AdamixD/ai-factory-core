@@ -332,6 +332,15 @@ class States(Projected):
         self.ok("full")
         self.assertEqual(self.state("US-01"), ("Done", "Done"))  # Done is monotonic
 
+    def test_monotonic_done_keeps_its_resolution(self) -> None:
+        self.github.close(7, "not_planned")
+        self.ok()
+        self.assertEqual(self.state("#7"), ("Done", "Won't Do"))
+        self.github.reopen(7)
+        self.jira.move(self.ticket("#7")["key"], "In Progress")
+        self.ok("full")
+        self.assertEqual(self.state("#7"), ("Done", "Won't Do"))
+
     def test_wont_do_and_duplicate(self) -> None:
         self.repo.set_roadmap([r.replace("| planned |", "| dropped |") for r in ROWS])
         self.github.issue(9, "Rounding", kind="Bug", state="closed", reason="duplicate")
@@ -356,10 +365,36 @@ class States(Projected):
         self.ok()
         self.assertEqual(self.state("E1"), ("Done", "Done"))
 
+    def test_e_row_done_is_done_whatever_its_issue(self) -> None:
+        self.repo.set_roadmap([r.replace("| in-progress | #1 |", "| done | #1 |") for r in ROWS])  # issue #1 open
+        self.ok()
+        self.assertEqual(self.state("E1"), ("Done", "Done"))
+
     def test_t_row_done_is_done_whatever_its_issue(self) -> None:
         self.github.issue(3, "Set up the repository", kind="Task")  # reopened, the row stays done
         self.ok()
         self.assertEqual(self.state("T-01"), ("Done", "Done"))
+
+    def test_a_failing_git_command_stops(self) -> None:
+        real = tracker_sync.Git._run
+
+        def failing(git, *args):
+            if args[0] == "tag":
+                return tracker_sync.subprocess.CompletedProcess(args, 128, "", "fatal: broken")
+            return real(git, *args)
+
+        with mock.patch.object(tracker_sync.Git, "_run", failing):
+            code, _, err = self.run_bot()
+        self.assertEqual(code, 2)
+        self.assertIn("git tag --list failed", err)
+        self.assertEqual(self.jira.requests, [])
+
+    def test_no_roadmap_on_develop_projects_the_bugs(self) -> None:
+        self.repo.git("rm", "-q", "docs/roadmap.md")
+        self.repo.git("commit", "-q", "-m", "docs: no roadmap")
+        report = self.ok()
+        self.assertIn("no docs/roadmap.md: no roadmap row is projected", report["warnings"])
+        self.assertEqual([t["type"] for t in self.jira.issues.values()], ["Bug"])
 
     def test_incomplete_history_stops(self) -> None:
         self.repo.release("v0.1.0")
@@ -477,6 +512,34 @@ class Labels(Projected):
             self.assertEqual(ticket["comments"], [])
         self.assertEqual(self.register()["label"], "af-new")
 
+    def test_an_interrupted_relabel_is_resumed(self) -> None:
+        self.ok()
+        (self.root / ".factory/factory.yaml").write_text(PROFILE.replace("af-demo", "af-new"), encoding="utf-8")
+        self.jira.break_at_write = self.jira.write_count + 3
+        code, _, _ = self.run_bot()
+        self.assertEqual(code, 2)
+        self.assertEqual(self.register()["label"], "af-demo")
+        self.jira.break_at_write = None
+        self.ok("project")
+        for ticket in self.jira.issues.values():
+            self.assertEqual(ticket["labels"], ["af-new"])
+            self.assertEqual(ticket["comments"], [])
+        self.assertEqual(self.register()["label"], "af-new")
+
+    def test_a_refused_relabel_is_resumed(self) -> None:
+        self.ok()
+        (self.root / ".factory/factory.yaml").write_text(PROFILE.replace("af-demo", "af-new"), encoding="utf-8")
+        key = self.ticket("US-02")["key"]
+        self.jira.refuse_edit = {key}
+        code, report, _ = self.run_bot()
+        self.assertEqual(code, 1)
+        self.assertTrue(any(f"edit issue on {key}" in alarm for alarm in report["alarms"]))
+        self.assertEqual(self.register()["label"], "af-demo")  # not done yet
+        self.jira.refuse_edit = set()
+        self.ok("project")
+        self.assertEqual(self.jira.issues[key]["labels"], ["af-new"])
+        self.assertEqual(self.register()["label"], "af-new")
+
     def test_a_foreign_ticket_raises_an_alarm_and_is_not_written(self) -> None:
         self.ok()
         foreign = self.ticket("US-02")
@@ -484,8 +547,8 @@ class Labels(Projected):
         before = [r for r in self.jira.writes() if foreign["key"] in r["path"]]
         code, report, _ = self.run_bot("full")
         self.assertEqual(code, 1)
-        self.assertTrue(any(f"{foreign['key']} carries the label af-demo but is registered to other/repo" in a
-                            for a in report["alarms"]))
+        self.assertEqual(len(report["alarms"]), 1)  # one cause, one alarm
+        self.assertIn(f"{foreign['key']} carries the label af-demo but is registered to other/repo", report["alarms"][0])
         self.assertEqual([r for r in self.jira.writes() if foreign["key"] in r["path"]], before)
 
     def test_intake_candidates_are_left_alone(self) -> None:
@@ -519,6 +582,27 @@ class RunReport(Projected):
         markdown = summary.read_text(encoding="utf-8")
         self.assertIn("### tracker-sync project ✅", markdown)
         self.assertIn("**Changes**", markdown)
+
+    def test_many_alarms_fit_the_register(self) -> None:
+        self.jira.project["workflow"] = {"New": []}  # no path anywhere: one alarm per Ref
+        self.repo.set_roadmap(ROWS + [f"| T-{n:02d} | Task {n} | – | – | ready | – | – |" for n in range(10, 40)])
+        summary = self.root / "summary.md"
+        with mock.patch.object(tracker_sync, "REGISTER_PART", 1500):
+            for _ in range(2):
+                code, report, err = self.run_bot(env={**self.env, "GITHUB_STEP_SUMMARY": str(summary)})
+                self.assertEqual(code, 1, err)
+                self.assertGreater(len(report["alarms"]), 30)
+            account = self.jira.project["account"]["accountId"]
+            parts = self.register()["parts"]
+            self.assertGreater(parts, 2)
+            values = [self.jira.user_properties[(account, "ai-factory.demo.app" + (f".{i}" if i > 1 else ""))]
+                      for i in range(1, parts + 1)]
+            self.assertTrue(all(len(json.dumps(v)) <= 1500 for v in values))
+            self.assertEqual(sum(len(v["alarms"]) for v in values), len(report["alarms"]))
+        markdown = summary.read_text(encoding="utf-8")
+        self.assertIn("### tracker-sync project ❌", markdown)
+        self.assertIn("**Alarms**", markdown)
+        self.assertIn("no path of transitions from New to", markdown)
 
     def test_tokens_never_printed(self) -> None:
         code, report, err = self.run_bot()

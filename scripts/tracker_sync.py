@@ -663,6 +663,7 @@ ROW_STATES = {"planned": "Approved Backlog", "deferred": "Approved Backlog", "ne
               "ready": "To Do", "in-progress": "In Progress"}  # spec 429 Clarifications; done/dropped: the Done rule
 TYPES = {"E": "Epic", "US": "Story", "T": "Task"}
 RESOLUTION = {"completed": "Done", "not_planned": "Won't Do", "duplicate": "Duplicate"}  # GitHub state_reason (ADR-0081)
+REASON = {resolution: reason for reason, resolution in RESOLUTION.items()}
 SUMMARY_MAX = 255
 
 
@@ -772,6 +773,13 @@ class Git:
     def _run(self, *args: str) -> subprocess.CompletedProcess:
         return subprocess.run(["git", "-C", str(self.root), *args], capture_output=True, text=True)
 
+    def _out(self, *args: str) -> str:
+        """The output of a git command that must succeed (spec 429 FR-001: unreadable history stops the run)."""
+        answer = self._run(*args)
+        if answer.returncode != 0:
+            raise TrackerError(f"git {' '.join(args[:2])} failed in {self.root}: {answer.stderr.strip()[:200]}")
+        return answer.stdout
+
     def ref(self, name: str) -> str | None:
         for candidate in (f"refs/remotes/origin/{name}", f"refs/heads/{name}"):
             if self._run("rev-parse", "--verify", "--quiet", f"{candidate}^{{commit}}").returncode == 0:
@@ -787,23 +795,23 @@ class Git:
         return self._ancestor[sha]
 
     def tags(self) -> list[str]:
-        return self._run("tag", "--list", "v*").stdout.split()
+        return self._out("tag", "--list", "v*").split()
 
     def first_tag(self, sha: str) -> str | None:
-        found = self._run("tag", "--list", "v*", "--contains", sha, "--sort=v:refname").stdout.split()
+        found = self._out("tag", "--list", "v*", "--contains", sha, "--sort=v:refname").split()
         return found[0] if found else None
 
     def branches(self) -> list[str]:
-        refs = self._run("for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin").stdout.split()
+        refs = self._out("for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin").split()
         return [re.sub(r"^refs/(heads|remotes/origin)/", "", ref) for ref in refs]
 
     def roadmap(self) -> str | None:
-        """docs/roadmap.md of develop (a run after a push to main sees the same rows); the working tree
-        when there is no develop."""
+        """docs/roadmap.md of develop (a run after a push to main sees the same rows), None when develop
+        has none; the working tree only when there is no develop at all (a local run in a fresh clone)."""
         if self.develop:
-            answer = self._run("show", f"{self.develop}:{ROADMAP}")
-            if answer.returncode == 0:
-                return answer.stdout
+            if self._run("cat-file", "-e", f"{self.develop}:{ROADMAP}").returncode != 0:
+                return None
+            return self._out("show", f"{self.develop}:{ROADMAP}")
         path = self.root / ROADMAP
         return path.read_text(encoding="utf-8") if path.is_file() else None
 
@@ -874,7 +882,7 @@ def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[di
                        url, f"roadmap row {row.id}", ROW_STATES.get(row.state, "Approved Backlog"))
         if row.state == "dropped":
             item.state, item.resolution, item.reason = DONE, "Won't Do", "dropped"
-        elif row.id.startswith("T-") and row.state == "done":
+        elif row.id.startswith(("T-", "E")) and row.state == "done":  # Done without code (ADR-0081)
             item.state, item.resolution, item.reason = DONE, "Done", "completed"
         elif issue is not None:
             default = "In Progress" if row.state == "done" else item.state
@@ -903,6 +911,7 @@ def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[di
 
 PROPERTY = "ai-factory"  # the ticket property and the register's key prefix (ADR-0079)
 REGISTER_PART = 30000  # bytes of one register part; Jira allows 32768 per property value
+ALARM_MAX = 1000  # characters of an alarm's message kept in the register
 FUSE_DAYS = 7
 FUSE_CORRECTIONS = 2  # corrections within FUSE_DAYS after which the next one is not made (the third, ADR-0081)
 MAX_STEPS = 12  # transitions on the way to one state
@@ -974,10 +983,11 @@ class Register:
         if part is None:
             return
         self.label = part.get("label")
-        self.alarms = [a for a in part.get("alarms") or [] if isinstance(a, dict)]
-        self.tickets = dict(part.get("tickets") or {})
-        for index in range(2, int(part.get("parts") or 1) + 1):
-            self.tickets.update((self._get(jira, account, f"{self.key}.{index}") or {}).get("tickets") or {})
+        values = [part] + [self._get(jira, account, f"{self.key}.{index}") or {}
+                           for index in range(2, int(part.get("parts") or 1) + 1)]
+        for value in values:
+            self.tickets.update(value.get("tickets") or {})
+            self.alarms += [a for a in value.get("alarms") or [] if isinstance(a, dict)]
         self._saved = json.dumps(self.parts(), sort_keys=True)
 
     @staticmethod
@@ -990,16 +1000,26 @@ class Register:
         return response.body["value"]
 
     def parts(self) -> list[dict]:
-        chunks: list[dict] = [{}]
-        meta = {"schema": 1, "repository": self.repository, "label": self.label, "alarms": self.alarms}
-        budget = REGISTER_PART - len(json.dumps(meta))
-        for ref in sorted(self.tickets):
-            chunks[-1][ref] = self.tickets[ref]
-            if len(json.dumps(chunks[-1])) > budget and len(chunks[-1]) > 1:
-                del chunks[-1][ref]
-                chunks.append({ref: self.tickets[ref]})
-                budget = REGISTER_PART
-        return [{**meta, "parts": len(chunks), "tickets": chunks[0]}] + [{"tickets": c} for c in chunks[1:]]
+        """The values to write: part 1 with the meta data; tickets and alarms filled in order, each part
+        at most REGISTER_PART bytes (one entry is far smaller: an alarm's message is cut at ALARM_MAX)."""
+        parts: list[dict] = [{"schema": 1, "repository": self.repository, "label": self.label, "parts": 0,
+                              "tickets": {}, "alarms": []}]
+        size = len(json.dumps(parts[0])) + 8  # room for the count of parts
+        entries = [("tickets", ref, self.tickets[ref]) for ref in sorted(self.tickets)]
+        entries += [("alarms", None, {**alarm, "message": str(alarm.get("message", ""))[:ALARM_MAX]})
+                    for alarm in self.alarms]
+        for kind, ref, value in entries:
+            grows = len(json.dumps(value)) + (len(json.dumps(ref)) + 2 if ref else 2)
+            if size + grows > REGISTER_PART and (parts[-1]["tickets"] or parts[-1]["alarms"]):
+                parts.append({"tickets": {}, "alarms": []})
+                size = len(json.dumps(parts[-1]))
+            if ref:
+                parts[-1]["tickets"][ref] = value
+            else:
+                parts[-1]["alarms"].append(value)
+            size += grows
+        parts[0]["parts"] = len(parts)
+        return parts
 
     def save(self, jira: Jira, account: str) -> None:
         parts = self.parts()
@@ -1029,6 +1049,8 @@ class Projection:
         self.examined: set[str] = set()
         self._versions: dict[str, str] | None = None
         self.relabel_from: str | None = None
+        self.label_done = False  # the register records the configured label only once every ticket carries it
+        self.foreign: set[str] = set()  # keys alarmed as registered to another repository
 
     # --- run ---
 
@@ -1042,7 +1064,8 @@ class Projection:
             self._project(desired)
         finally:
             self._close_alarms()
-            self.register.label = self.target.label
+            if self.label_done or self.register.label is None:
+                self.register.label = self.target.label
             self.register.save(self.jira, account)
 
     def _project(self, desired: dict[str, Desired]) -> None:
@@ -1055,18 +1078,23 @@ class Projection:
                                         f"{self.register.tickets[ref].get('k')} is left as it is")
         rows = sum(1 for ref in desired if "#" not in ref)
         self.report.facts.append(f"{len(desired)} Ref(s): {rows} roadmap row(s), {len(desired) - rows} Bug issue(s)")
+        refused_any = False
         for ref in sorted(desired):
             item = desired[ref]
             entry = self.register.tickets.get(ref)
-            if entry is not None and entry.get("s") == DONE:  # Done is monotonic (ADR-0081)
-                item.state = DONE
+            if entry is not None and entry.get("s") == DONE and item.state != DONE:  # Done is monotonic (ADR-0081)
+                item.state, item.resolution = DONE, entry.get("r") or "Done"
+                item.reason = REASON.get(item.resolution)
             try:
                 if entry is None:
                     self._create(item)
                 elif self.mode == "full" or self.relabel_from or self._differs(entry, item):
                     self._examine(item, entry, found)
             except Refused as refused:
+                refused_any = True
                 self._alarm(ref, self.register.tickets.get(ref, {}).get("k"), str(refused))
+        # a relabel ends when every ticket was examined without a refusal; otherwise the next run resumes it
+        self.label_done = not (self.relabel_from and refused_any)
 
     def _differs(self, entry: dict, item: Desired) -> bool:
         return (entry.get("s") != item.state or entry.get("h") != _fingerprint(item.summary)
@@ -1093,7 +1121,7 @@ class Projection:
 
     def _reconcile(self, found: dict[str, Ticket]) -> None:
         """Uniqueness of the label and the recovery of tickets a run created but did not register."""
-        keys = {entry.get("k"): ref for ref, entry in self.register.tickets.items()}
+        keys = {entry.get("k") for entry in self.register.tickets.values()}
         candidates = 0
         for ticket in found.values():
             prop = ticket.prop
@@ -1101,6 +1129,7 @@ class Projection:
                 candidates += 1
                 continue
             if prop.get("repository") != self.repository:
+                self.foreign.add(ticket.key)
                 self._alarm(None, ticket.key, f"{ticket.key} carries the label {self.target.label} but is registered to "
                                               f"{prop.get('repository')}: the bot does not write to it (ADR-0079)")
                 continue
@@ -1150,8 +1179,9 @@ class Projection:
                                        "moved?); the bot does not re-create it")
             return
         if ticket.prop and ticket.prop.get("repository") not in (None, self.repository):
-            self._alarm(item.ref, key, f"{key} is in the register of {self.repository} but registered to "
-                                       f"{ticket.prop.get('repository')}; the bot does not write to it")
+            if key not in self.foreign:  # one alarm per cause: the search found it already otherwise
+                self._alarm(item.ref, key, f"{key} is in the register of {self.repository} but registered to "
+                                           f"{ticket.prop.get('repository')}; the bot does not write to it")
             return
         prop = dict(ticket.prop or {"schema": 1, "repository": self.repository, "ref": item.ref})
         self._label(item, ticket, prop)
@@ -1193,6 +1223,8 @@ class Projection:
         current = ticket.status
         if _fold(current) == _fold(item.state):
             entry["s"] = item.state
+            if item.state == DONE:
+                entry["r"] = ticket.resolution or item.resolution
             return item.state
         manual = entry.get("s") is not None and _fold(current) != _fold(entry["s"])
         recent: list[datetime.datetime] = []
@@ -1209,6 +1241,8 @@ class Projection:
         if final is None:
             return current
         entry["s"] = final
+        if final == DONE:
+            entry["r"] = item.resolution
         if manual:
             prop["corrections"] = [_iso(t) for t in recent] + [_iso(self.now)]
             self._write("set_issue_property", ticket.key, prop, property_key=PROPERTY)
