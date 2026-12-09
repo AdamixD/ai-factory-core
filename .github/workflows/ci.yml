@@ -470,6 +470,9 @@ jobs:
         run: |
           test -f "$PRODUCT/.factory/manifest.json" && test -f "$PRODUCT/.factory/factory.lock"
           test -f "$PRODUCT/scripts/ci/sync_exemption.py" && grep -q 'name: Core sync' "$PRODUCT/.github/workflows/core-sync.yml"
+          # the bot tracker-sync (FR-49, ADR-0078, spec 424): managed into the product; with the overlay off it calls nothing
+          test -f "$PRODUCT/scripts/tracker_sync.py" && grep -q 'name: tracker-sync' "$PRODUCT/.github/workflows/tracker-sync.yml"
+          python3 "$PRODUCT/scripts/tracker_sync.py" --mode full --root "$PRODUCT" | grep -q 'overlay is off'
           uv run generator/factory_sync.py --root . --product "$PRODUCT" --check --unreleased
       - name: factory init with the react stack installs its preset and bundle (FR-02, ADR-0027)
         if: needs.scope.outputs.init != 'skip'
