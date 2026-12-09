@@ -46,3 +46,17 @@ Reviewers: subagent, claude-opus-5-5
 | R3-2 | P3 | spec | specs/424-tracker-sync-foundation/tasks.md:55 | tasks.md T019 | T019 is done by `d22d6db` (US-35 `done` with `#424` in the roadmap) but still unchecked in tasks.md. | deferred: #426 |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-09 – `8a5595e`
+
+Kind: technical – ci: CI `Sources` failed on Python 3.14 because the client left urllib HTTPError answers open, and the ResourceWarning on stderr broke three tests that expect an empty stderr.
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
