@@ -10,6 +10,16 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 before 1.0.0 a feature or a breaking change raises the minor version and anything else
 the patch version.
 
+## [0.3.2] - 2026-12-09
+
+A product whose merged specs cite in `## Sources` an ID it does not have, such as a core ADR,
+has a red `Document IDs` check on every pull request until it syncs `v0.3.2`; the sync needs no
+change in the product.
+
+### Fixed
+
+- Judge the Sources IDs of new or changed specs only, accept the core suffix (#388, #389)
+
 ## [0.3.1] - 2026-12-09
 
 A product made by `factory init` on `v0.3.0` with the `fastapi` stack has a red `API image`
@@ -153,6 +163,7 @@ request (`product-sync.md`, the same section):
 - Render summary without screenshots, Polish block, whole footer (#76, #123)
 - Run the react template's end-to-end tests on their own server and port (#142, #143)
 
+[0.3.2]: https://github.com/AdamixD/ai-factory-core/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/AdamixD/ai-factory-core/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/AdamixD/ai-factory-core/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/AdamixD/ai-factory-core/compare/v0.2.0...v0.2.1
