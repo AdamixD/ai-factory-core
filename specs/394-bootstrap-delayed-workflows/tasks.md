@@ -1,0 +1,9 @@
+# Tasks: The bootstrap runbook expects delayed workflows
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md)
+
+- [x] T001 `scripts/tests/test_bootstrap_runbook.py`; record that it fails on `develop` (red; spec FR-003, SC-001)
+- [x] T002 `stacks/common/template/docs/runbooks/bootstrap.md` steps 2 and 7 (spec FR-001, FR-002)
+- [x] T003 `docs/tech.md`: the delay next to the first-push note (spec FR-003)
+- [ ] T004 The checks of `AGENTS.md`, the init smoke (spec SC-002)
+- [ ] T005 The review round (`af-code-review`)

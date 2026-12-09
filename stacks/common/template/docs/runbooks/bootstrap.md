@@ -23,6 +23,10 @@ the only direct change to `develop` and `main` (GR-GIT-004, ai-factory-core ADR-
    gh repo create <owner>/<repository> --public    # pilot, fictitious data only
    gh repo create <owner>/<repository> --private   # any other product
    ```
+   Do not give it the name of a repository that was renamed away the same day: GitHub
+   redirects the old name to the renamed repository until a new one takes the name, and
+   taking it over may delay the new repository's workflows further (report-service run 2 did;
+   step 7, ai-factory-core #394). Choose another name, or wait a day after the rename.
    Add the remote with the protocol `gh` is set up for, so the first push works on a machine
    without SSH keys for GitHub (#320):
    ```bash
@@ -88,6 +92,19 @@ the only direct change to `develop` and `main` (GR-GIT-004, ai-factory-core ADR-
    done
    gh run list --branch develop --event workflow_dispatch
    gh run watch <run id>   # each run of the list
+   ```
+   Event-triggered workflows (`push`, `pull_request`, `pull_request_target`) may start only
+   hours after the repository was created; only `workflow_dispatch` runs meanwhile
+   (ai-factory-core #394: report-service's first ones 2 h 09 min after creation, formula-maker's
+   about 8.5 h). The dispatched runs above cover `develop` until then. A pull request opened
+   meanwhile may get no checks, and the merge train stops at "no checks" (exit 4): once the
+   runs below appear, push to the pull request (or close and reopen it) and run the train
+   again. The cause is not the Actions events policy, the webhooks, the rulesets or the
+   Actions settings (all ruled out on report-service); do not change them for it. See whether
+   they run yet:
+   ```bash
+   gh run list --repo <owner>/<repository> --event push --limit 5
+   gh run list --repo <owner>/<repository> --event pull_request --limit 5
    ```
 8. **Check**: `python3 scripts/factory_status.py` no longer reports `bootstrap`;
    follow its `Next` (usually `af-intake`). Every clone after this one runs

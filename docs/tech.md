@@ -1167,7 +1167,11 @@ CI runs on pushes to `develop` and `main`, which the train needs to know that th
 base is green. The first push to the new repository (2026-11-28) did not trigger
 CI: the workflow was registered one second after that push. Later events trigger
 it as expected (the `pull_request` runs of PR #2). See
-`specs/001-merge-train/research.md` (R6).
+`specs/001-merge-train/research.md` (R6). New product repositories showed a longer gap: no
+`push`, `pull_request` or `pull_request_target` run for 2 h 09 min (report-service run2) and
+about 8.5 h (formula-maker) after creation, only `workflow_dispatch`; the product's bootstrap
+runbook (step 7) says what to expect and how to check, and advises against a name renamed away
+the same day (#394).
 
 ## Local setup
 ```bash
