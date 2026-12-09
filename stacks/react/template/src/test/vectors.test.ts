@@ -119,6 +119,20 @@ describe("a vector waits for its planned operations", () => {
     expect(plannedInvariants(undefined)).toEqual(new Set());
   });
 
+  it("reads a built path's path-level parameters and a $ref with escaped segments", () => {
+    const parameter = { name: "share", in: "query", schema: { $ref: "#/components/schemas/a~1b~0c" } };
+    const document = canon(
+      [
+        ["post", "/v1/items", body("Item", planned)],
+        ["get", "/v1/items", { responses: {} }],
+      ],
+      { Item: shares("share"), "a/b~c": shares("share") },
+    );
+    expect(plannedInvariants(document)).toEqual(new Set(["share"]));
+    (document.paths["/v1/items"] as Record<string, unknown>).parameters = [parameter];
+    expect(plannedInvariants(document)).toEqual(new Set());
+  });
+
   it("reads a state rule on a planned operation and a $ref to itself once", () => {
     const document = canon([["post", "/v1/items/{itemId}/submit", { "x-invariants": ["total"], ...body("Node", planned) }]], {
       Node: { type: "object", properties: { next: { $ref: "#/components/schemas/Node" } } },
