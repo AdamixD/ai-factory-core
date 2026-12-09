@@ -91,8 +91,8 @@ ai-factory-core/
 │   ├── update-pr-branch.sh  local branch update used by the train (ADR-0003)
 │   ├── merge_registers.py   git merge driver `merge=register`: register and roadmap rows merged by ID (ADR-0073)
 │   ├── tracker_sync.py      the bot tracker-sync, the one writer to the Jira project of the overlay:
-│   │                        modes bootstrap, project, full and a dry-run, no LLM, no commit (FR-49,
-│   │                        ADR-0078); managed into products
+│   │                        modes bootstrap, project, full and a dry-run, no LLM, no commit, and the
+│   │                        intake gate (FR-49, FR-53, ADR-0078); managed into products
 │   ├── jira_openapi_pin.py  refresh of the pinned Jira REST OpenAPI extract (scripts/tests/fixtures/jira/);
 │   │                        core only
 │   ├── clean_merged.py      clean-up after merged work: branches and clean worktrees of ended pull requests,
@@ -103,6 +103,7 @@ ai-factory-core/
 │   ├── tests/               tests of scripts, hooks and the local update; `fake_jira.py`, `openapi_check.py`
 │   │                        and `fixtures/jira/` – the fake Jira and the contract of tracker-sync (spec 424);
 │   │                        `fake_github.py` and `repo_builder.py` – GitHub and git for its projection (spec 429)
+│   │                        and its intake gate (`test_tracker_sync_intake.py`, spec 435)
 │   └── ci/                  CI checks (`check_sources.py`, `check_roadmap.py`, `check_consistency.py` – the
 │                            roadmap and registers against GitHub for the router and the release, not a pull
 │                            request check (FR-47, ADR-0076), `check_contract.py`,

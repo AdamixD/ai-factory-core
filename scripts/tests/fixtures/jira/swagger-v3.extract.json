@@ -12,10 +12,13 @@
    "add_comment",
    "create_issue",
    "createmeta",
+   "delete_issue_property",
+   "delete_remote_link",
    "do_transition",
    "edit_issue",
    "get_issue",
    "get_user_property",
+   "link_issues",
    "linktypes",
    "mypermissions",
    "myself",
@@ -27,6 +30,7 @@
    "set_user_property",
    "statuses",
    "transitions",
+   "user_property_keys",
    "versions"
   ]
  },
@@ -986,6 +990,79 @@
      }
     ],
     "x-atlassian-connect-scope": "WRITE"
+   },
+   "delete": {
+    "deprecated": false,
+    "description": "Deletes an issue's property.\n\nThis operation can be accessed anonymously.\n\n**[Permissions](#permissions) required:**\n\n *  *Browse projects* and *Edit issues* [project permissions](https://confluence.atlassian.com/x/yodKLg) for the project containing the issue.\n *  If [issue-level security](https://confluence.atlassian.com/x/J4lKLg) is configured, issue-level security permission to view the issue.",
+    "operationId": "deleteIssueProperty",
+    "parameters": [
+     {
+      "description": "The key or ID of the issue.",
+      "in": "path",
+      "name": "issueIdOrKey",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "description": "The key of the property.",
+      "in": "path",
+      "name": "propertyKey",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Returned if the request is successful."
+     },
+     "401": {
+      "description": "Returned if the authentication credentials are incorrect or missing."
+     },
+     "404": {
+      "description": "Returned if the issue or property is not found, or the user does not have permission to edit the issue."
+     }
+    },
+    "security": [
+     {
+      "basicAuth": []
+     },
+     {
+      "OAuth2": [
+       "write:jira-work"
+      ]
+     },
+     {}
+    ],
+    "summary": "Delete issue property",
+    "tags": [
+     "Issue properties"
+    ],
+    "x-atlassian-data-security-policy": [
+     {
+      "app-access-rule-exempt": false
+     }
+    ],
+    "x-atlassian-oauth2-scopes": [
+     {
+      "scheme": "OAuth2",
+      "scopes": [
+       "write:jira-work"
+      ],
+      "state": "Current"
+     },
+     {
+      "scheme": "OAuth2",
+      "scopes": [
+       "delete:issue.property:jira"
+      ],
+      "state": "Beta"
+     }
+    ],
+    "x-atlassian-connect-scope": "DELETE"
    }
   },
   "/rest/api/3/issue/{issueIdOrKey}/remotelink": {
@@ -1119,6 +1196,90 @@
      }
     ],
     "x-atlassian-connect-scope": "WRITE"
+   },
+   "delete": {
+    "deprecated": false,
+    "description": "Deletes the remote issue link from the issue using the link's global ID. Where the global ID includes reserved URL characters these must be escaped in the request. For example, pass `system=http://www.mycompany.com/support&id=1` as `system%3Dhttp%3A%2F%2Fwww.mycompany.com%2Fsupport%26id%3D1`.\n\nThis operation requires [issue linking to be active](https://confluence.atlassian.com/x/yoXKM).\n\nThis operation can be accessed anonymously.\n\n**[Permissions](#permissions) required:**\n\n *  *Browse projects* and *Link issues* [project permission](https://confluence.atlassian.com/x/yodKLg) for the project that the issue is in.\n *  If [issue-level security](https://confluence.atlassian.com/x/J4lKLg) is implemented, issue-level security permission to view the issue.",
+    "operationId": "deleteRemoteIssueLinkByGlobalId",
+    "parameters": [
+     {
+      "description": "The ID or key of the issue.",
+      "in": "path",
+      "name": "issueIdOrKey",
+      "required": true,
+      "schema": {
+       "example": "10000",
+       "type": "string"
+      },
+      "x-showInExample": "true"
+     },
+     {
+      "description": "The global ID of a remote issue link.",
+      "in": "query",
+      "name": "globalId",
+      "required": true,
+      "schema": {
+       "example": "system=http://www.mycompany.com/support&id=1",
+       "type": "string"
+      },
+      "x-showInExample": "true"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Returned if the request is successful."
+     },
+     "400": {
+      "description": "Returned if a global ID isn't provided."
+     },
+     "401": {
+      "description": "Returned if the authentication credentials are incorrect or missing."
+     },
+     "403": {
+      "description": "Returned if the user does not have permission to link issues."
+     },
+     "404": {
+      "description": "Returned if the issue or remote issue link is not found or the user does not have permission to view the issue."
+     }
+    },
+    "security": [
+     {
+      "basicAuth": []
+     },
+     {
+      "OAuth2": [
+       "write:jira-work"
+      ]
+     },
+     {}
+    ],
+    "summary": "Delete remote issue link by global ID",
+    "tags": [
+     "Issue remote links"
+    ],
+    "x-atlassian-data-security-policy": [
+     {
+      "app-access-rule-exempt": false
+     }
+    ],
+    "x-atlassian-oauth2-scopes": [
+     {
+      "scheme": "OAuth2",
+      "scopes": [
+       "write:jira-work"
+      ],
+      "state": "Current"
+     },
+     {
+      "scheme": "OAuth2",
+      "scopes": [
+       "delete:issue.remote-link:jira",
+       "write:issue:jira"
+      ],
+      "state": "Beta"
+     }
+    ],
+    "x-atlassian-connect-scope": "DELETE"
    }
   },
   "/rest/api/3/issue/{issueIdOrKey}/transitions": {
@@ -1394,6 +1555,119 @@
       "scopes": [
        "write:issue:jira",
        "write:issue.property:jira"
+      ],
+      "state": "Beta"
+     }
+    ],
+    "x-atlassian-connect-scope": "WRITE"
+   }
+  },
+  "/rest/api/3/issueLink": {
+   "post": {
+    "deprecated": false,
+    "description": "Creates a link between two issues. Use this operation to indicate a relationship between two issues and optionally add a comment to the from (outward) issue. To use this resource the site must have [Issue Linking](https://confluence.atlassian.com/x/yoXKM) enabled.\n\nThis resource returns nothing on the creation of an issue link. To obtain the ID of the issue link, use `https://your-domain.atlassian.net/rest/api/3/issue/[linked issue key]?fields=issuelinks`.\n\nIf the link request duplicates a link, the response indicates that the issue link was created. If the request included a comment, the comment is added.\n\nThis operation can be accessed anonymously.\n\n**[Permissions](#permissions) required:**\n\n *  *Browse project* [project permission](https://confluence.atlassian.com/x/yodKLg) for all the projects containing the issues to be linked,\n *  *Link issues* [project permission](https://confluence.atlassian.com/x/yodKLg) on the project containing the from (outward) issue,\n *  If [issue-level security](https://confluence.atlassian.com/x/J4lKLg) is configured, issue-level security permission to view the issue.\n *  If the comment has visibility restrictions, belongs to the group or has the role visibility is restricted to.",
+    "operationId": "linkIssues",
+    "parameters": [],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "example": {
+        "comment": {
+         "body": {
+          "content": [
+           {
+            "content": [
+             {
+              "text": "Linked related issue!",
+              "type": "text"
+             }
+            ],
+            "type": "paragraph"
+           }
+          ],
+          "type": "doc",
+          "version": 1
+         },
+         "visibility": {
+          "identifier": "276f955c-63d7-42c8-9520-92d01dca0625",
+          "type": "group",
+          "value": "jira-software-users"
+         }
+        },
+        "inwardIssue": {
+         "key": "HSP-1"
+        },
+        "outwardIssue": {
+         "key": "MKY-1"
+        },
+        "type": {
+         "name": "Duplicate"
+        }
+       },
+       "schema": {
+        "$ref": "#/components/schemas/LinkIssueRequestJsonBean"
+       }
+      }
+     },
+     "description": "The issue link request.",
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Returned if the request is successful."
+     },
+     "400": {
+      "description": "Returned if the comment is not created. The response contains an error message indicating why the comment wasn't created. The issue link is also not created."
+     },
+     "401": {
+      "description": "Returned if the authentication credentials are incorrect or missing."
+     },
+     "404": {
+      "description": "Returned if:\n\n *  issue linking is disabled.\n *  the user cannot view one or both of the issues. For example, the user doesn't have *Browse project* project permission for a project containing one of the issues.\n *  the user does not have *link issues* project permission.\n *  either of the link issues are not found.\n *  the issue link type is not found."
+     },
+     "413": {
+      "description": "Returned if the per-issue limit for issue links has been breached."
+     }
+    },
+    "security": [
+     {
+      "basicAuth": []
+     },
+     {
+      "OAuth2": [
+       "write:jira-work"
+      ]
+     },
+     {}
+    ],
+    "summary": "Create issue link",
+    "tags": [
+     "Issue links"
+    ],
+    "x-atlassian-data-security-policy": [
+     {
+      "app-access-rule-exempt": false
+     }
+    ],
+    "x-atlassian-oauth2-scopes": [
+     {
+      "scheme": "OAuth2",
+      "scopes": [
+       "write:jira-work"
+      ],
+      "state": "Current"
+     },
+     {
+      "scheme": "OAuth2",
+      "scopes": [
+       "write:comment:jira",
+       "write:issue:jira",
+       "write:issue-link:jira"
       ],
       "state": "Beta"
      }
@@ -2149,6 +2423,103 @@
     "x-atlassian-connect-scope": "READ"
    }
   },
+  "/rest/api/3/user/properties": {
+   "get": {
+    "deprecated": false,
+    "description": "Returns the keys of all properties for a user.\n\nNote: This operation does not access the [user properties](https://confluence.atlassian.com/x/8YxjL) created and maintained in Jira.\n\n**[Permissions](#permissions) required:**\n\n *  *Administer Jira* [global permission](https://confluence.atlassian.com/x/x4dKLg), to access the property keys on any user.\n *  Access to Jira, to access the calling user's property keys.",
+    "operationId": "getUserPropertyKeys",
+    "parameters": [
+     {
+      "description": "The account ID of the user, which uniquely identifies the user across all Atlassian products. For example, *5b10ac8d82e05b22cc7d4ef5*.",
+      "in": "query",
+      "name": "accountId",
+      "schema": {
+       "example": "5b10ac8d82e05b22cc7d4ef5",
+       "maxLength": 128,
+       "type": "string"
+      },
+      "x-showInExample": "true"
+     },
+     {
+      "description": "This parameter is no longer available and will be removed from the documentation soon. See the [deprecation notice](https://developer.atlassian.com/cloud/jira/platform/deprecation-notice-user-privacy-api-migration-guide/) for details.",
+      "in": "query",
+      "name": "userKey",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "description": "This parameter is no longer available and will be removed from the documentation soon. See the [deprecation notice](https://developer.atlassian.com/cloud/jira/platform/deprecation-notice-user-privacy-api-migration-guide/) for details.",
+      "in": "query",
+      "name": "username",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "example": "{\"keys\":[{\"key\":\"issue.support\",\"self\":\"https://your-domain.atlassian.net/rest/api/3/issue/EX-2/properties/issue.support\"}]}",
+        "schema": {
+         "$ref": "#/components/schemas/PropertyKeys"
+        }
+       }
+      },
+      "description": "Returned if the request is successful."
+     },
+     "400": {
+      "description": "Returned if `accountId` is missing."
+     },
+     "401": {
+      "description": "Returned if the authentication credentials are incorrect or missing."
+     },
+     "403": {
+      "description": "Returned if the user does not have the necessary permission or is not accessing their user record."
+     },
+     "404": {
+      "description": "Returned if the user is not found."
+     }
+    },
+    "security": [
+     {
+      "basicAuth": []
+     },
+     {
+      "OAuth2": [
+       "read:jira-user"
+      ]
+     }
+    ],
+    "summary": "Get user property keys",
+    "tags": [
+     "User properties"
+    ],
+    "x-atlassian-data-security-policy": [
+     {
+      "app-access-rule-exempt": true
+     }
+    ],
+    "x-atlassian-oauth2-scopes": [
+     {
+      "scheme": "OAuth2",
+      "scopes": [
+       "read:jira-user"
+      ],
+      "state": "Current"
+     },
+     {
+      "scheme": "OAuth2",
+      "scopes": [
+       "read:user.property:jira"
+      ],
+      "state": "Beta"
+     }
+    ],
+    "x-atlassian-connect-scope": "READ"
+   }
+  },
   "/rest/api/3/user/properties/{propertyKey}": {
    "get": {
     "deprecated": false,
@@ -2744,6 +3115,24 @@
     },
     "type": "object"
    },
+   "ExpandPrioritySchemePage": {
+    "additionalProperties": true,
+    "properties": {
+     "maxResults": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "startAt": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "total": {
+      "format": "int64",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "FieldMetadata": {
     "additionalProperties": false,
     "description": "The metadata describing an issue field.",
@@ -2858,6 +3247,67 @@
      "set": {
       "description": "The value to set in the field.",
       "example": "A new summary"
+     }
+    },
+    "type": "object"
+   },
+   "Fields": {
+    "additionalProperties": false,
+    "description": "Key fields from the linked issue.",
+    "properties": {
+     "assignee": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/UserDetails"
+       }
+      ],
+      "description": "The assignee of the linked issue.",
+      "readOnly": true
+     },
+     "issueType": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/IssueTypeDetails"
+       }
+      ],
+      "description": "The type of the linked issue.",
+      "readOnly": true
+     },
+     "issuetype": {
+      "description": "The type of the linked issue.",
+      "$ref": "#/components/schemas/IssueTypeDetails"
+     },
+     "priority": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/Priority"
+       }
+      ],
+      "description": "The priority of the linked issue.",
+      "readOnly": true
+     },
+     "status": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/StatusDetails"
+       }
+      ],
+      "description": "The status of the linked issue.",
+      "readOnly": true
+     },
+     "summary": {
+      "description": "The summary description of the linked issue.",
+      "readOnly": true,
+      "type": "string"
+     },
+     "timetracking": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/TimeTrackingDetails"
+       }
+      ],
+      "description": "The time tracking of the linked issue.",
+      "readOnly": true
      }
     },
     "type": "object"
@@ -3607,6 +4057,59 @@
     },
     "type": "object"
    },
+   "LinkIssueRequestJsonBean": {
+    "additionalProperties": false,
+    "properties": {
+     "comment": {
+      "$ref": "#/components/schemas/Comment"
+     },
+     "inwardIssue": {
+      "$ref": "#/components/schemas/LinkedIssue"
+     },
+     "outwardIssue": {
+      "$ref": "#/components/schemas/LinkedIssue"
+     },
+     "type": {
+      "$ref": "#/components/schemas/IssueLinkType"
+     }
+    },
+    "required": [
+     "inwardIssue",
+     "outwardIssue",
+     "type"
+    ],
+    "type": "object"
+   },
+   "LinkedIssue": {
+    "additionalProperties": false,
+    "description": "The ID or key of a linked issue.",
+    "properties": {
+     "fields": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/Fields"
+       }
+      ],
+      "description": "The fields associated with the issue.",
+      "readOnly": true
+     },
+     "id": {
+      "description": "The ID of an issue. Required if `key` isn't provided.",
+      "type": "string"
+     },
+     "key": {
+      "description": "The key of an issue. Required if `id` isn't provided.",
+      "type": "string"
+     },
+     "self": {
+      "description": "The URL of the issue.",
+      "format": "uri",
+      "readOnly": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "ListWrapperCallbackApplicationRole": {
     "additionalProperties": false,
     "type": "object"
@@ -3780,6 +4283,54 @@
       "description": "List of permissions.",
       "readOnly": true,
       "type": "object"
+     }
+    },
+    "type": "object"
+   },
+   "Priority": {
+    "additionalProperties": true,
+    "description": "An issue priority.",
+    "properties": {
+     "avatarId": {
+      "description": "The avatarId of the avatar for the issue priority. This parameter is nullable and when set, this avatar references the universal avatar APIs.",
+      "format": "int64",
+      "type": "integer"
+     },
+     "description": {
+      "description": "The description of the issue priority.",
+      "type": "string"
+     },
+     "iconUrl": {
+      "description": "The URL of the icon for the issue priority.",
+      "type": "string"
+     },
+     "id": {
+      "description": "The ID of the issue priority.",
+      "type": "string"
+     },
+     "isDefault": {
+      "description": "Whether this priority is the default.",
+      "type": "boolean"
+     },
+     "name": {
+      "description": "The name of the issue priority.",
+      "type": "string"
+     },
+     "schemes": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/ExpandPrioritySchemePage"
+       }
+      ],
+      "description": "Priority schemes associated with the issue priority."
+     },
+     "self": {
+      "description": "The URL of the issue priority.",
+      "type": "string"
+     },
+     "statusColor": {
+      "description": "The color used to indicate the issue priority.",
+      "type": "string"
      }
     },
     "type": "object"
@@ -4309,6 +4860,38 @@
       "description": "Whether the logged user can edit the project.",
       "readOnly": true,
       "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "PropertyKey": {
+    "additionalProperties": false,
+    "description": "Property key details.",
+    "properties": {
+     "key": {
+      "description": "The key of the property.",
+      "readOnly": true,
+      "type": "string"
+     },
+     "self": {
+      "description": "The URL of the property.",
+      "readOnly": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "PropertyKeys": {
+    "additionalProperties": false,
+    "description": "List of property keys.",
+    "properties": {
+     "keys": {
+      "description": "Property key details.",
+      "items": {
+       "$ref": "#/components/schemas/PropertyKey"
+      },
+      "readOnly": true,
+      "type": "array"
      }
     },
     "type": "object"
@@ -4871,6 +5454,46 @@
       ],
       "description": "The category assigned to the status.",
       "readOnly": true
+     }
+    },
+    "type": "object"
+   },
+   "TimeTrackingDetails": {
+    "additionalProperties": false,
+    "description": "Time tracking details.",
+    "properties": {
+     "originalEstimate": {
+      "description": "The original estimate of time needed for this issue in readable format.",
+      "readOnly": true,
+      "type": "string"
+     },
+     "originalEstimateSeconds": {
+      "description": "The original estimate of time needed for this issue in seconds.",
+      "format": "int64",
+      "readOnly": true,
+      "type": "integer"
+     },
+     "remainingEstimate": {
+      "description": "The remaining estimate of time needed for this issue in readable format.",
+      "readOnly": true,
+      "type": "string"
+     },
+     "remainingEstimateSeconds": {
+      "description": "The remaining estimate of time needed for this issue in seconds.",
+      "format": "int64",
+      "readOnly": true,
+      "type": "integer"
+     },
+     "timeSpent": {
+      "description": "Time worked on this issue in readable format.",
+      "readOnly": true,
+      "type": "string"
+     },
+     "timeSpentSeconds": {
+      "description": "Time worked on this issue in seconds.",
+      "format": "int64",
+      "readOnly": true,
+      "type": "integer"
      }
     },
     "type": "object"

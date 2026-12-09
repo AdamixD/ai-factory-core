@@ -19,6 +19,7 @@ path is a chain of skills; the router names the first link that is not done.
 | derivation | stage P3: data model and contract; the roadmap task `T-<nn>` of the P3 epic | `af-derive-model` | `feat/` (full) |
 | model change | after P3: a column, type, precision, length, enumeration, key or relationship changes, or a new source version changes a type (core ADR-0039); before P3 it is a prototype change (`af-prototype`) | `af-grilling` (kind of change, compatibility, data in production) → `af-requirements` only when an FR or NFR changes its wording → `af-derive-model` (change) → `speckit-specify` … `speckit-implement` → `af-code-review` → `af-pr` → `af-merge` | `feat/` (full) |
 | withdrawal | "withdraw", "cancel" or "drop" a Jira ticket, an issue or a roadmap row | [withdrawal.md](withdrawal.md): reason, `scripts/withdraw.py` preview, confirmation, `--yes`; the rows through `af-roadmap` → `af-pr` → `af-merge` (core FR-51, core ADR-0082) | `docs/` (lean) for the rows |
+| not this product | an intake issue from Jira that belongs to another product | `af-intake` ("Not this product": write access, refused after the hand-over, reason, confirmation, the label `wrong-product`, the issue closed as not planned); `tracker-sync` releases the ticket (core FR-53, core ADR-0079) | – |
 | release | "release", `develop → main` (maintainer only) | `af-merge --release`; sync to products comes from the tag (core ADR-0021) | – |
 
 Core has no product stages P0a–P5 and no source materials: its roadmap has
