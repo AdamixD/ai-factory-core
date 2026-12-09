@@ -37,16 +37,18 @@ class Workflow(unittest.TestCase):
         self.assertIn("default: bootstrap", dispatch)
         self.assertRegex(dispatch, r"dry-run:\n(?:        .*\n)*        type: boolean\n        default: false")
 
-    def test_read_only_and_one_concurrency_group(self) -> None:
+    def test_least_permissions_and_one_concurrency_group(self) -> None:
         self.assertIn("\npermissions:\n  contents: read\n", self.text)
         self.assertIn("\nconcurrency:\n  group: tracker-sync\n  cancel-in-progress: false\n", self.text)
         self.assertEqual(self.text.count("concurrency:"), 1)
         self.assertNotIn("permissions:", job(WORKFLOW, "profile"))
-        # only the Jira job reads more, and only reads: issues and pull requests for the projection (spec 429)
-        self.assertIn("    permissions:\n      contents: read\n      issues: read\n      pull-requests: read\n",
-                      job(WORKFLOW, "jira"))
+        # only the Jira job gets more: it reads pull requests (spec 429) and writes issues, the intake gate's
+        # only write to GitHub (spec 435); never contents, so the bot cannot commit
+        self.assertIn("    permissions:\n      contents: read\n      issues: write   # the intake gate (core spec 435)\n"
+                      "      pull-requests: read\n", job(WORKFLOW, "jira"))
         self.assertEqual(self.text.count("permissions:"), 2)
-        self.assertNotRegex(self.text, r"(?m)^ *[a-z-]+: write$")
+        self.assertEqual(re.findall(r"(?m)^ *([a-z-]+): write\b", self.text), ["issues"])
+        self.assertNotIn("pull_request_target", self.text.split("\non:\n", 1)[1])  # ADR-0080: hygiene
 
     def test_profile_job_has_no_secret_and_no_environment(self) -> None:
         profile = job(WORKFLOW, "profile")

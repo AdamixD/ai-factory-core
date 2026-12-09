@@ -5,7 +5,7 @@ Usage: python3 scripts/withdraw.py SUBJECT --reason TEXT [--on-behalf-of NAME] [
                                    [--repo OWNER/NAME] [--roadmap-ref REF]
 
 SUBJECT is an issue (`#12` or `12`), a roadmap row (`E8`, `US-40`, `T-52`) or a Jira key (`ABC-12`)
-that an `af-intake` issue holds in its marker `<!-- jira:start ABC-12 -->` (the Jira lookup of other
+that an `intake` issue holds in its marker `<!-- jira:start ABC-12 -->` (the Jira lookup of other
 keys comes with core US-38). The router (`af-factory`) asks for the reason and on whose behalf, runs
 the preview, shows it, and only after the person's confirmation runs it again with `--yes`.
 
@@ -56,7 +56,7 @@ import withdrawal_rules as rules  # noqa: E402
 ITEM = re.compile(r"^(?:E[1-9]\d*|US-\d{2,}|T-\d{2,})$")
 ISSUE = re.compile(r"^#?([1-9]\d*)$")
 JIRA_KEY = re.compile(r"^[A-Z][A-Z0-9]+-[1-9]\d*$")
-INTAKE_LABEL = "af-intake"
+INTAKE_LABEL = "intake"
 WRITE = ("admin", "maintain", "write")
 LIST_LIMIT = 2000  # issues and pull requests read at once (gh pages them); a full list is named as a warning
 RECORD_TASK = consistency_rules.WITHDRAWAL_PREFIX  # the Task of the roadmap pull request: "Record the withdrawal of"
@@ -400,7 +400,7 @@ def next_step(plan: Plan) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="withdraw work asked for in the chat (core FR-51, ADR-0082)")
-    parser.add_argument("subject", help="#12, E8, US-40, T-52 or a Jira key held by an af-intake issue")
+    parser.add_argument("subject", help="#12, E8, US-40, T-52 or a Jira key held by an intake issue")
     parser.add_argument("--reason", required=True)
     parser.add_argument("--on-behalf-of", default=None, help="who asked for the withdrawal, when not the gh user")
     parser.add_argument("--yes", action="store_true", help="carry it out (only after the person's confirmation)")

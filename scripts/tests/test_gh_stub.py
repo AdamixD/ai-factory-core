@@ -27,7 +27,7 @@ class StubCase(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.dir)
         shutil.copy(STUB, self.dir / "gh")
         intake = {"number": 11, "title": "Shares take two decimals only", "body": "<!-- jira:start KEY-1 -->x<!-- jira:end -->",
-                  "state": "OPEN", "labels": [{"name": "af-intake"}], "issueType": None, "parent": None,
+                  "state": "OPEN", "labels": [{"name": "intake"}], "issueType": None, "parent": None,
                   "url": "https://github.com/o/p/issues/11"}
         (self.dir / "state.json").write_text(json.dumps({"repo": "o/p", "next": 12, "issues": [intake],
                                                          "pulls": [], "labels": []}), encoding="utf-8")

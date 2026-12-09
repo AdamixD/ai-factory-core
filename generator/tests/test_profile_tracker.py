@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from factory.init import Request, render_profile
-from factory.profile import Jira, load_profile
+from factory.profile import Jira, label_error, load_profile
 
 from .helpers import RepoCase
 
@@ -141,9 +141,13 @@ class Label(TrackerCase):
         self.label("af-inv_oices", "kebab-case")
         self.label("af-" + "a" * 253, "255")
 
-    def test_technical_labels(self) -> None:
+    def test_technical_labels_cannot_be_repository_labels(self) -> None:
+        """ADR-0083: the technical labels have no prefix, so the `af-` rule keeps them out; the old
+        reserved names are ordinary repository labels now."""
+        for label in ("intake", "wrong-product", "outside-repo"):
+            self.label(label, "af-")
         for label in ("af-intake", "af-wrong-product", "af-outside-repo"):
-            self.label(label, "technical")
+            self.assertIsNone(label_error(label), label)
 
 
 class SiteAndProject(TrackerCase):

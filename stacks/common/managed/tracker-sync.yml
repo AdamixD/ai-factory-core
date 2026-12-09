@@ -15,9 +15,13 @@ name: tracker-sync
 # develop and main deploy to it; a dispatch from another branch is refused there.
 #
 # The projection (`project`, `full`; core spec 429) reads the issues and pull requests with the
-# workflow's token (read access only), the history of main and develop and the release tags from a
-# full checkout, and the roadmap of develop. Each run leaves its JSON report as the artifact
-# `tracker-sync-report`; a run with an alarm fails (core ADR-0081), and the router reads the report.
+# workflow's token, the history of main and develop and the release tags from a full checkout, and
+# the roadmap of develop. The intake gate (core spec 435, FR-53) writes issues with the same token:
+# an intake issue per Jira ticket in "Ready for AI Intake Review", its block while unclaimed, a
+# comment per change after, and the close of a "not this product" issue; the issue text reaches the
+# bot only through the API, never a shell, and the workflow has no pull_request_target. Each run
+# leaves its JSON report as the artifact `tracker-sync-report`; a run with an alarm fails (core
+# ADR-0081), and the router reads the report.
 on:
   push:
     branches: [develop, main]
@@ -74,7 +78,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      issues: read
+      issues: write   # the intake gate (core spec 435)
       pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -33,7 +33,6 @@ API = "api"  # a backend: directory `api`, one per product (ADR-0047 rule 5)
 
 TRACKERS = ("none", "jira")  # external-tracker values; absent = none (ADR-0078)
 JIRA_KEYS = ("site", "project", "label")
-TECHNICAL_LABELS = ("af-intake", "af-wrong-product", "af-outside-repo")  # the platform's own (ADR-0079)
 LABEL_MAX = 255  # Jira's limit for a label
 LABEL = re.compile(r"af-[a-z0-9]+(?:-[a-z0-9]+)*")
 JIRA_SITE = re.compile(r"https://[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.atlassian\.net")  # Jira Cloud only
@@ -250,13 +249,12 @@ def stack_globs(spec: dict, path: Path, prefix: str, errors: list[str], *, ui_al
 
 
 def label_error(label: str) -> str | None:
-    """The first rule of ADR-0079 and spec 416 FR-005 that a repository label breaks, or None."""
+    """The first rule of ADR-0079 and spec 416 FR-005 that a repository label breaks, or None. The platform's
+    technical labels (`intake`, `wrong-product`, `outside-repo`) never start with `af-`, so none can pass (ADR-0083)."""
     if len(label) > LABEL_MAX:
         return f"has {len(label)} characters; Jira allows at most {LABEL_MAX}"
     if ":" in label:
         return "must not contain a colon (colons break JQL, ADR-0079)"
-    if label in TECHNICAL_LABELS:
-        return f"is one of the platform's technical labels ({', '.join(TECHNICAL_LABELS)}; ADR-0079)"
     if not label.startswith("af-"):
         return "must start with af- (ADR-0079)"
     if label != label.lower():

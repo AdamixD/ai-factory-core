@@ -37,7 +37,7 @@ CASES = {
     "unknown key": "external-tracker: jira\n" + BLOCK + "  token: x\n",
     "label without af-": "external-tracker: jira\n" + BLOCK.replace("af-demo", "demo"),
     "label with colon": "external-tracker: jira\n" + BLOCK.replace("af-demo", "af:demo"),
-    "technical label": "external-tracker: jira\n" + BLOCK.replace("af-demo", "af-wrong-product"),
+    "old technical name": "external-tracker: jira\n" + BLOCK.replace("af-demo", "af-wrong-product"),  # valid since ADR-0083
     "upper-case label": "external-tracker: jira\n" + BLOCK.replace("af-demo", "af-Demo"),
     "double hyphen": "external-tracker: jira\n" + BLOCK.replace("af-demo", "af--demo"),
     "long label": "external-tracker: jira\n" + BLOCK.replace("af-demo", "af-" + "a" * 253),
@@ -50,10 +50,16 @@ CASES = {
 
 class MirroredRules(unittest.TestCase):
     def test_constants_are_equal(self) -> None:
-        for name in ("TRACKERS", "JIRA_KEYS", "TECHNICAL_LABELS", "LABEL_MAX"):
+        for name in ("TRACKERS", "JIRA_KEYS", "LABEL_MAX"):
             self.assertEqual(getattr(bot, name), getattr(rules, name), name)
         for name in ("LABEL", "JIRA_SITE", "JIRA_PROJECT"):
             self.assertEqual(getattr(bot, name).pattern, getattr(rules, name).pattern, name)
+
+    def test_no_technical_label_is_a_repository_label(self) -> None:
+        """ADR-0083: the bot's technical labels never pass the profile's label rules."""
+        self.assertEqual(bot.TECHNICAL_LABELS, ("intake", "wrong-product", "outside-repo"))
+        for label in bot.TECHNICAL_LABELS:
+            self.assertIsNotNone(rules.label_error(label), label)
 
 
 class BothReadersAgree(RepoCase):

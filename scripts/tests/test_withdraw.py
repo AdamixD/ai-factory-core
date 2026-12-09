@@ -242,28 +242,28 @@ class Withdraw(unittest.TestCase):
     # User Story 3: intakes
 
     def test_intake_before_intake(self) -> None:  # AC US3/1, US3/3
-        self.seed([issue(11, "Formula editor", body=JIRA, labels=("af-intake",))], [])
+        self.seed([issue(11, "Formula editor", body=JIRA, labels=("intake",))], [])
         done = self.run_withdraw("FM-9", "--yes")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.writes(), [["issue", "close", "11"]])
         self.assertEqual(self.issue(11)["stateReason"], "NOT_PLANNED")
 
     def test_intake_during_intake(self) -> None:  # AC US3/2
-        self.seed([issue(11, "Formula editor", body=JIRA, labels=("af-intake",))],
+        self.seed([issue(11, "Formula editor", body=JIRA, labels=("intake",))],
                   [pull(40, "docs/11-intake-formula-editor", body="Refs #11")])
         done = self.run_withdraw("#11", "--yes")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.writes(), [["pr", "close", "40"], ["issue", "close", "11"]])
 
     def test_unknown_jira_key(self) -> None:  # AC US3/4
-        self.seed([issue(11, "Formula editor", body=JIRA, labels=("af-intake",))], [])
+        self.seed([issue(11, "Formula editor", body=JIRA, labels=("intake",))], [])
         done = self.run_withdraw("FM-10", "--yes")
         self.assertEqual(done.returncode, 1)
-        self.assertIn("no af-intake issue holds FM-10: name the issue or the roadmap row", done.stderr)
+        self.assertIn("no intake issue holds FM-10: name the issue or the roadmap row", done.stderr)
         self.assertEqual(self.writes(), [])
 
     def test_intake_handed_over(self) -> None:  # AC US3/5
-        self.seed([issue(11, "Formula editor", "CLOSED", "COMPLETED", body=JIRA, labels=("af-intake",)),
+        self.seed([issue(11, "Formula editor", "CLOSED", "COMPLETED", body=JIRA, labels=("intake",)),
                    issue(12, "Shares take two decimals", body="From #11\n\nSteps", kind="Bug"),
                    issue(13, "Shares in the list", body="From #11\n\nSteps", kind="Bug"),
                    issue(14, "Unrelated", body="From #9", kind="Bug")],
@@ -279,7 +279,7 @@ class Withdraw(unittest.TestCase):
         self.assertEqual((self.issue(11)["state"], self.issue(11)["stateReason"]), ("CLOSED", "COMPLETED"))
 
     def test_intake_handed_over_without_refusals_gets_the_record(self) -> None:  # AC US3/5
-        self.seed([issue(11, "Formula editor", "CLOSED", "COMPLETED", body=JIRA, labels=("af-intake",)),
+        self.seed([issue(11, "Formula editor", "CLOSED", "COMPLETED", body=JIRA, labels=("intake",)),
                    issue(12, "Shares take two decimals", body="From #11\n\nSteps", kind="Bug")],
                   [pull(42, "fix/12-shares", body="Closes #12")])
         done = self.run_withdraw("FM-9", "--yes")

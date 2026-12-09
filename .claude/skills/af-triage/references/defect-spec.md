@@ -52,12 +52,12 @@ No `fix/` branch. Hand over to the requirements path with:
 
 ## Intake issue: the new issue and the closing comment
 
-An issue with the label `af-intake` keeps its type (core FR-50, core FR-52,
+An issue with the label `intake` keeps its type (core FR-53, core FR-55,
 core ADR-0079). Triage proposes both texts below together; one yes runs
 `gh issue create`, then `gh issue comment <N>`, then `gh issue close <N> --reason completed`.
 
 New issue (`--type Bug` for a defect, `--type Task` for a requirements change; no
-`--parent`, no `af-intake` label; the title in the project's words, not a copy of
+`--parent`, no `intake` label; the title in the project's words, not a copy of
 the Jira summary when that is unclear):
 
 ```markdown

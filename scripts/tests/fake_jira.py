@@ -97,6 +97,8 @@ class FakeJira:
         self.refuse_edit: set[str] = set()  # keys whose edits answer 400
         self.refuse_transition: set[str] = set()  # keys whose transitions answer 400
         self.refuse: set[str] = set()  # operationIds answered 401 "scope does not match" (a granular token)
+        self.links: list[dict] = []  # issue links (spec 435)
+        self.link_count = 0
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -314,9 +316,10 @@ class FakeJira:
     def _op_searchAndReconsileIssuesUsingJqlPost(self, params, query, body):
         if not isinstance(body, dict) or not body.get("jql"):
             return 400, None
-        match = re.search(r'labels\s*=\s*"([^"]+)"', body["jql"])
-        label = match.group(1) if match else None
-        stored = [t for t in self.issues.values() if label is None or label in t["labels"]]
+        labels = re.findall(r'labels\s*=\s*"([^"]+)"', body["jql"])
+        status = re.search(r'status\s*=\s*"([^"]+)"', body["jql"])
+        stored = [t for t in self.issues.values() if all(label in t["labels"] for label in labels)
+                  and (status is None or t["status"] == status.group(1))]
         if self.project["labelled"]:  # bootstrap's synthetic tickets (keys only)
             issues = [{"id": str(30000 + index), "key": key, "self": self._self(f"issue/{30000 + index}"),
                        "fields": {}} for index, key in enumerate(self.project["labelled"][: body.get("maxResults", 50)])]
@@ -348,7 +351,7 @@ class FakeJira:
             "labels": list(fields.get("labels") or []), "description": fields.get("description"),
             "status": self.project["initial_status"], "resolution": None, "fixVersions": [],
             "properties": {p["key"]: p["value"] for p in (body or {}).get("properties") or []},
-            "comments": [], "remote_links": {},
+            "comments": [], "remote_links": {}, "attachments": [], "links": [],
         }
         return 201, {"id": str(40000 + self.created), "key": key, "self": self._self(f"issue/{40000 + self.created}")}
 
@@ -377,12 +380,29 @@ class FakeJira:
             "fixVersions": [self._version(name) for name in ticket["fixVersions"]],
             "issuetype": {"id": "1", "name": ticket["type"]},
             "description": ticket["description"],
+            "attachment": [{"id": str(70000 + index), "filename": name, "size": size, "mimeType": "application/octet-stream",
+                            "self": self._self(f"attachment/{70000 + index}")}
+                           for index, (name, size) in enumerate(ticket.get("attachments", []))],
+            "issuelinks": [self._link_bean(ticket["key"], link) for link in ticket.get("links", [])],
+            "comment": {"comments": [{"id": str(50001 + index), "body": body, "created": "2026-12-09T10:00:00.000+0000"}
+                                     for index, body in enumerate(ticket["comments"])],
+                        "maxResults": len(ticket["comments"]), "total": len(ticket["comments"]), "startAt": 0},
         }
         bean = {"id": ticket["id"], "key": ticket["key"], "self": self._self(f"issue/{ticket['id']}"),
                 "fields": {name: value for name, value in values.items() if everything or name in fields}}
         wanted = {key: ticket["properties"][key] for key in properties if key in ticket["properties"]}
         if properties:
             bean["properties"] = wanted
+        return bean
+
+    def _link_bean(self, key: str, link: dict) -> dict:
+        """A link as GET /issue shows it on one side: the other issue as inwardIssue or outwardIssue."""
+        name, inward, outward = next(t for t in self.project["link_types"] if t[0] == link["type"])
+        bean = {"id": link["id"], "type": {"id": "10003", "name": name, "inward": inward, "outward": outward}}
+        if link["outward"] == key:
+            bean["inwardIssue"] = {"key": link["inward"]}
+        else:
+            bean["outwardIssue"] = {"key": link["outward"]}
         return bean
 
     def _ticket(self, key: str) -> dict | None:
@@ -523,6 +543,46 @@ class FakeJira:
         self.user_properties[key] = copy.deepcopy(body)
         return status, None
 
+    # --- the intake gate (spec 435) ---------------------------------------------------
+
+    def _op_linkIssues(self, params, query, body):
+        name = ((body or {}).get("type") or {}).get("name")
+        inward = ((body or {}).get("inwardIssue") or {}).get("key")
+        outward = ((body or {}).get("outwardIssue") or {}).get("key")
+        if name not in [t[0] for t in self.project["link_types"]]:
+            return 404, None
+        if self._ticket(inward) is None or self._ticket(outward) is None:
+            return 404, None
+        self.link_count += 1
+        link = {"id": str(80000 + self.link_count), "type": name, "inward": inward, "outward": outward}
+        self.links.append(link)
+        for key in {inward, outward}:
+            self.issues[key]["links"].append(link)
+        return 201, {}
+
+    def _op_deleteRemoteIssueLinkByGlobalId(self, params, query, body):
+        ticket = self._ticket(params["issueIdOrKey"])
+        global_id = query.get("globalId", [None])[0]
+        if ticket is None or global_id not in ticket["remote_links"]:
+            return 404, None
+        del ticket["remote_links"][global_id]
+        return 204, None
+
+    def _op_deleteIssueProperty(self, params, query, body):
+        ticket = self._ticket(params["issueIdOrKey"])
+        if ticket is None or params["propertyKey"] not in ticket["properties"]:
+            return 404, None
+        del ticket["properties"][params["propertyKey"]]
+        return 204, None
+
+    def _op_getUserPropertyKeys(self, params, query, body):
+        account = query.get("accountId", [None])[0]
+        if account != self.project["account"]["accountId"]:
+            return 403, None
+        keys = sorted(key for owner, key in self.user_properties if owner == account)
+        return 200, {"keys": [{"key": key, "self": self._self(f"user/properties/{key}?accountId={account}")}
+                              for key in keys]}
+
     def _op_getProjectVersions(self, params, query, body):
         if not self._project_found(params["projectIdOrKey"]):
             return 404, None
@@ -533,6 +593,18 @@ class FakeJira:
     def move(self, key: str, status: str) -> None:
         """A person's move in the Jira UI (no workflow check)."""
         self._set_status(self.issues[key], status)
+
+    def person_ticket(self, summary: str, labels: list[str], *, description: object = None, kind: str = "Initiative",
+                      status: str = "Ready for AI Intake Review", attachments: list[tuple[str, int]] | None = None) -> str:
+        """A ticket a person created in the Jira UI (no property); its key."""
+        self.created += 1
+        key = f"{self.project['key']}-{self.created}"
+        self.issues[key] = {
+            "id": str(40000 + self.created), "key": key, "type": kind, "summary": summary, "labels": list(labels),
+            "description": description, "status": status, "resolution": None, "fixVersions": [], "properties": {},
+            "comments": [], "remote_links": {}, "attachments": list(attachments or []), "links": [],
+        }
+        return key
 
     def by_ref(self, ref: str) -> dict | None:
         found = [t for t in self.issues.values() if (t["properties"].get("ai-factory") or {}).get("ref") == ref]

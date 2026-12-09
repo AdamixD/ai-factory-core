@@ -157,7 +157,7 @@ class FirstRun(Projected):
         self.assertEqual(register["label"], "af-demo")
         self.assertEqual(set(register["tickets"]), {f"{REPO}/E1", f"{REPO}/US-01", f"{REPO}/US-02", f"{REPO}/T-01",
                                                     f"{REPO}#7"})
-        self.assertIn("5 Ref(s): 4 roadmap row(s), 1 Bug issue(s)", report["facts"])
+        self.assertIn("5 Ref(s): 4 roadmap row(s), 1 Bug issue(s), 0 intake issue(s)", report["facts"])
 
     def test_a_second_run_writes_nothing(self) -> None:
         self.ok()
@@ -591,12 +591,14 @@ class Labels(Projected):
         self.assertEqual([r for r in self.jira.writes() if foreign["key"] in r["path"]], before)
 
     def test_intake_candidates_are_left_alone(self) -> None:
+        """Outside Ready for AI Intake Review an unregistered ticket is left alone; in it, the intake gate
+        takes it (spec 435, test_tracker_sync_intake.py)."""
         self.ok()
         self.jira.created += 1
         self.jira.issues["FIN-99"] = {"id": "49999", "key": "FIN-99", "type": "Initiative", "summary": "From a person",
-                                      "labels": ["af-demo"], "description": None, "status": "Ready for AI Intake Review",
+                                      "labels": ["af-demo"], "description": None, "status": "Refining",
                                       "resolution": None, "fixVersions": [], "properties": {}, "comments": [],
-                                      "remote_links": {}}
+                                      "remote_links": {}, "attachments": [], "links": []}
         report = self.ok("full")
         self.assertIn("tickets with af-demo and no registration (intake candidates): 1", report["facts"])
         self.assertEqual([r for r in self.jira.writes() if "FIN-99" in r["path"]], [])
