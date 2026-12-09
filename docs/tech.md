@@ -504,13 +504,13 @@ Run from a core checkout at the release tag the product's `.factory/factory.lock
   sync step; `2` refused, or a failure after the first write (it names the written files:
   restore the working tree with git); `64` usage.
 
-## Invariant vectors (FR-29, ADR-0016, ADR-0047, ADR-0051) A product's business rules travel
-from the prototype to the backend as data: one file per invariant,
-`tests/vectors/<invariant>.json` (`invariant`, `rules` citing `BR-NN` or `FR-NN`, `cases` of
-`{name, input, valid, errorCode}`; at least one valid and one invalid case, one condition per
-invalid case, decimals as strings, error codes in kebab-case, never messages). The format is
-the JSON Schema `stacks/common/managed/invariant-vectors.schema.json`, managed into products as
-`.factory/schemas/invariant-vectors.schema.json`; the common template adds
+## Invariant vectors (FR-29, ADR-0016, ADR-0047, ADR-0051)
+A product's business rules travel from the prototype to the backend as data: one file per
+invariant, `tests/vectors/<invariant>.json` (`invariant`, `rules` citing `BR-NN` or `FR-NN`,
+`cases` of `{name, input, valid, errorCode}`; at least one valid and one invalid case, one
+condition per invalid case, decimals as strings, error codes in kebab-case, never messages).
+The format is the JSON Schema `stacks/common/managed/invariant-vectors.schema.json`, managed
+into products as `.factory/schemas/invariant-vectors.schema.json`; the common template adds
 `tests/vectors/README.md`. `af-prototype` writes a vector with every business rule at P1 when
 the product has a prototype, `af-derive-model` completes them (or writes them) at P3 and names
 each in the contract's `x-invariants` on the schema or property that enforces it (Problem
