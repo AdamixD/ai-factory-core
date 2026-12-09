@@ -583,7 +583,12 @@ template changes still arrive on a Spec Kit upgrade. A stack `<s>` links to
   `.specify/bundle-records.json`. Keep the bundle's component versions equal to
   the sources (`generator/tests/test_init.py`); a change bumps both.
 - **Sources section**: CI `Spec artefacts` fails a pull request that adds a spec
-  without a filled `## Sources` table or a line `None – <reason>`.
+  without a filled `## Sources` table or a line `None – <reason>`. CI `Document IDs`
+  (`check_doc_ids.py --base`) fails one whose table names an FR, NFR, ADR or CR that does not
+  exist, for the specs the pull request adds or changes against the merge base only: a merged
+  spec is immutable, so a later pull request cannot correct it (#388). The release pull request
+  and pushes judge no spec; without `--base` every spec is judged. `core ADR-0044`,
+  `ADR-0044 (ai-factory-core)` and `vault:ADR-0003` are other repositories' IDs (#354, #388).
 - **Resolution needs PyYAML**: once a preset is installed, every template
   resolution parses `preset.yml`; `scripts/speckit-python` provides it through uv.
 
@@ -1169,7 +1174,7 @@ it as expected (the `pull_request` runs of PR #2). See
 git config core.hooksPath scripts/hooks   # once per clone
 git config merge.register.driver 'python3 scripts/merge_registers.py %O %A %B %P'   # once per clone (#360)
 brew install uv            # or: pipx install uv
-python3 scripts/ci/check_doc_ids.py
+python3 scripts/ci/check_doc_ids.py --base origin/develop   # without --base: the Sources of every spec
 python3 scripts/ci/check_speckit_drift.py            # needs network
 python3 scripts/ci/check_speckit_drift.py --offline  # version, integrity, extension copies
 python3 scripts/ci/check_commits.py --title "<pull request title>" --range origin/develop..HEAD --head-branch "$(git branch --show-current)"
