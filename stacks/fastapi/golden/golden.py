@@ -36,6 +36,7 @@ PostgreSQL volume, as a product's `API image` job runs it (#382):
 | a client secret in an OIDC upstream's entry | the list check (GR-AUTH-008) |
 | a required role missing from `contracts/idp.yaml` | the manifest test (core US-27) |
 | a wrong vector case (`12.3456` marked valid) | the vector runner (pytest, FR-29) |
+| a built operation whose vector has no registry entry (`x-planned` removed) | the vector runner (pytest, #395) |
 
 PostgreSQL runs from the product's managed `api/compose.yaml` (DB_PORT and
 COMPOSE_PROJECT_NAME may be set). Exit code 0 = as expected, 1 = a step or a mutation did not
@@ -89,6 +90,11 @@ left="$({COMPOSE} exec -T db psql -v ON_ERROR_STOP=1 -U "$1" -d "$2" -tAc \
   "SELECT count(*) FROM pg_database WHERE datname LIKE 'image\_smoke\_%'")"
 test "$left" = 0 || {{ echo "the image smoke left $left throwaway databases" >&2; exit 1; }}
 """
+# The planned vector (#395): the runner passes and reports note.json as waiting for its operation.
+PLANNED_VECTOR = """set -e
+out="$(uv run pytest -rs tests/test_invariants.py)" || { printf '%s\\n' "$out"; exit 1; }
+printf '%s\\n' "$out" | grep -F "tests/vectors/note.json"
+"""
 CHECKS = [
     ("data model", ["python3", "scripts/data_model_ddl.py", "--check"]),
     ("model package", ["python3", "scripts/data_model_package.py", "--check"]),
@@ -98,6 +104,7 @@ CHECKS = [
     ("mypy", ["uv", "run", "mypy"]),
     ("import layers", ["uv", "run", "lint-imports"]),
     ("tests", ["uv", "run", "pytest"]),
+    ("planned vector", ["sh", "-c", PLANNED_VECTOR]),
     ("vectors", ["python3", "../scripts/ci/check_vectors.py", ".."]),
     ("database checks", ["uv", "run", "python", "-m", "scripts.db_checks"]),
     (
@@ -387,6 +394,12 @@ def mutations(product: Path) -> list[Mutation]:
             ),
             ["uv", "run", "pytest", "tests/test_invariants.py"],
             'case "four decimals": expected valid, got invalid with "share-format"',
+        ),
+        Mutation(  # the vector of a planned operation waits for its entry only while it is planned
+            "a built operation whose vector has no registry entry",
+            lambda p: edit(p / "contracts/openapi.yaml", "      x-planned: T-2\n", ""),
+            ["uv", "run", "pytest", "tests/test_invariants.py"],
+            'tests/vectors/note.json: no entry "note" in app/invariants.py',
         ),
     ]
 
