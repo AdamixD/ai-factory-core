@@ -25,12 +25,12 @@ from hypothesis import HealthCheck, settings
 from schemathesis.checks import positive_data_acceptance
 
 from tests.contract.conftest import (
-    CONFLICT,
     TOKEN,
     UNPROCESSABLE,
-    conflict_failure,
+    body_of,
     contract_schema,
     invariant_refusal,
+    unbound_conflict,
 )
 
 CANON = Path(__file__).resolve().parents[3] / "contracts" / "openapi.yaml"
@@ -49,13 +49,6 @@ schema = schemathesis.pytest.from_fixture("canon").exclude(
 )
 
 
-def body_of(response: Any) -> object:
-    try:
-        return response.json()
-    except ValueError:
-        return None
-
-
 def refuses_an_invariant(case: schemathesis.Case[Any], response: Any) -> bool:
     if response.status_code != UNPROCESSABLE:  # only then is the body read
         return False
@@ -65,13 +58,6 @@ def refuses_an_invariant(case: schemathesis.Case[Any], response: Any) -> bool:
         response.status_code,
         body_of(response),
     )
-
-
-def unbound_conflict(case: schemathesis.Case[Any], response: Any) -> str | None:
-    positive = case.meta is not None and case.meta.generation.mode.is_positive
-    if not positive or response.status_code != CONFLICT:  # only then is the body read
-        return None
-    return conflict_failure(case.operation.definition.raw, response.status_code, body_of(response))
 
 
 @schema.parametrize()

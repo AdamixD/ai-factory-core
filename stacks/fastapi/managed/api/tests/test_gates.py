@@ -650,6 +650,45 @@ def test_gate_3_leaves_every_other_response_as_it_was(
     assert conflict_failure(path, status, body, state_vectors) is None
 
 
+class Response:
+    """Stands in for a Schemathesis response: a status and a JSON body, or none."""
+
+    def __init__(self, status: int, body: object = None) -> None:
+        self.status_code = status
+        self.body = body
+
+    def json(self) -> object:
+        if self.body is None:
+            raise ValueError("no JSON body")
+        return self.body
+
+
+def generated(path: str, positive: bool | None) -> types.SimpleNamespace:
+    """Stands in for a Schemathesis case of `path`: positive, negative or without metadata
+    (an explicit example)."""
+    mode = types.SimpleNamespace(is_positive=positive)
+    meta = None if positive is None else types.SimpleNamespace(generation=types.SimpleNamespace(mode=mode))
+    raw = conflict_canon()["paths"][path]["post"]
+    return types.SimpleNamespace(
+        meta=meta, operation=types.SimpleNamespace(definition=types.SimpleNamespace(raw=raw))
+    )
+
+
+def test_gate_3_binds_the_409_of_a_positive_case_only(state_vectors: Path) -> None:
+    def judge(path: str, positive: bool | None, response: Response) -> str | None:
+        return contract.unbound_conflict(generated(path, positive), response, state_vectors)
+
+    wrong, right = Response(409, conflict("cards-locked")), Response(409, conflict("cards-total-missing"))
+    assert judge("/v1/cards/commit", True, wrong) is not None
+    assert judge("/v1/cards/commit", True, Response(409)) is not None
+    assert judge("/v1/cards/commit", True, right) is None
+    # negative data may meet any conflict; a case without metadata is no generated positive case
+    assert judge("/v1/cards/commit", False, wrong) is None
+    assert judge("/v1/cards/commit", None, wrong) is None
+    assert judge("/v1/cards/archive", True, wrong) is None
+    assert judge("/v1/cards/commit", True, Response(422, problem("x"))) is None
+
+
 # Gate 3 sends no NUL in text (core #441): core answers it with 422 `text_invalid`
 
 

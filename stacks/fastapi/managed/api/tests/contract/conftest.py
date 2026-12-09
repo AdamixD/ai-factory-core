@@ -177,6 +177,23 @@ def conflict_failure(
     )
 
 
+def body_of(response: Any) -> object:
+    """The response's JSON body, or None when it has none."""
+    try:
+        return response.json()
+    except ValueError:
+        return None
+
+
+def unbound_conflict(case: Any, response: Any, vectors: Path = VECTORS) -> str | None:
+    """`conflict_failure` for a Schemathesis case and its response: only a positive case is
+    bound (negative data may meet any conflict), and the body is read only for a 409."""
+    positive = case.meta is not None and case.meta.generation.mode.is_positive
+    if not positive or response.status_code != CONFLICT:
+        return None
+    return conflict_failure(case.operation.definition.raw, response.status_code, body_of(response), vectors)
+
+
 def contract_schema(path: Path, application: FastAPI) -> schemathesis.BaseSchema:
     """The canon file as gate 3 loads it: sent to the application in process, and no `\\x00` in
     generated strings (core's 422 `text_invalid`, core #441)."""
