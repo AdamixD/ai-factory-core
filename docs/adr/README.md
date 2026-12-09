@@ -118,4 +118,4 @@ move to product repositories.
 | [ADR-0073](ADR-0073-shared-registers-and-the-roadmap-merge-by-row-id-through-a-git-merge-driver.md) | Shared registers and the roadmap merge by row ID through a git merge driver | accepted | – |
 | [ADR-0074](ADR-0074-one-definition-of-a-breaking-change-for-core-and-products-marked-with-a-bang-and-checked-from-the-diff.md) | One definition of a breaking change for core and products, marked with `!` and checked from the diff | accepted | – |
 | [ADR-0075](ADR-0075-a-deploy-ready-backend-image-production-server-separate-migration-step-and-readiness.md) | A deploy-ready backend: one managed image, a production server, a separate migration step and readiness | accepted | – |
-| [ADR-0077](ADR-0077-a-red-develop-takes-the-sync-pull-request-that-fixes-it.md) | A red develop takes the sync pull request that fixes it | proposed | – |
+| [ADR-0077](ADR-0077-a-red-develop-takes-the-sync-pull-request-that-fixes-it.md) | A red develop takes the sync pull request that fixes it | accepted | – |

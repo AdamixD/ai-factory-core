@@ -40,7 +40,8 @@ sync through the train.
   temporary worktree of the clone. `Core sync` green on the head proves that file is core's at
   the tag. The product-sync runbook gives the commands, and later syncs use `develop`'s train.
 - Q: An ADR? → A: Yes. The rule refines the accepted ADR-0002 ("a red `develop` stops the
-  train") and extends ADR-0064 to the train's step 2; ADR-0077 is `proposed`.
+  train") and extends ADR-0064 to the train's step 2; ADR-0077 was written `proposed` and
+  accepted by the maintainer on 2026-12-09.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -97,8 +98,8 @@ refused while `develop` is red, and only the sync can fix it.
 - **FR-004**: A shell test MUST cover FR-001 to FR-003, and a unit test MUST pin the train's
   bash copy of `SYNC_BRANCH` to `process_rules.SYNC_BRANCH`.
 - **FR-005**: `docs/runbooks/product-sync.md` MUST name the case and the one-off recovery for a
-  product whose train predates the rule; `docs/tech.md` MUST describe the rule; a `proposed` ADR
-  MUST record it.
+  product whose train predates the rule; `docs/tech.md` MUST describe the rule; an ADR MUST record it
+  (written `proposed`, accepted by the maintainer).
 
 ## Success Criteria *(mandatory)*
 
@@ -128,4 +129,4 @@ refused while `develop` is red, and only the sync can fix it.
 | ADR-0064 | accepted | the sync exemption and `Core sync` |
 | ADR-0070 | accepted | no check override in the train |
 | ADR-0074 | accepted | the breaking-change self-assessment |
-| ADR-0077 | proposed | this decision |
+| ADR-0077 | accepted 2026-12-09 | this decision |

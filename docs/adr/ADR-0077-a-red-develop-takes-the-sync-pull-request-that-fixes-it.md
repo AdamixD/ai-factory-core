@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-09
-decision-date:
+decision-date: 2026-12-09
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
@@ -104,3 +104,4 @@ pull request) and extends the sync exemption of ADR-0064 to step 2 of the train.
 - Refines ADR-0002 and ADR-0064.
 - Issue #393; #382; AdamixD/ai-factory-report-service#11, commit `515a74c`; ADR-0021,
   ADR-0070, ADR-0074; GR-GIT-004, GR-GIT-005.
+- Accepted by the maintainer on 2026-12-09, before the pull request of #393: "Akceptuję".

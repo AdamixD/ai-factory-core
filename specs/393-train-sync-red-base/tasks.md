@@ -9,3 +9,4 @@
 - [x] T005 The checks of `AGENTS.md`, ShellCheck and the merge train tests (spec SC-002)
 - [ ] T006 The review round (`af-code-review`)
 - [x] T007 Review round 1: a head that moves to a non-exempt commit, the Core sync refusal's reason and a base pending past the timeout are tested; `docs/runbooks/merge-train.md` names the exception; the header's step 4; one cleanup in `sync_exemption_of` (R1-1 to R1-6)
+- [x] T008 ADR-0077 accepted by the maintainer: status, decision date, index row

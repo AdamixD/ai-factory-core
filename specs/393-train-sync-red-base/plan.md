@@ -14,7 +14,7 @@ requires `Core sync` from the base and repeats the helper on the merged head.
 | Principle | Result |
 |---|---|
 | I. Spec Kit path | Pass – full path (`scripts/`, `.github/`) |
-| II. `docs/` living state | Pass – `docs/tech.md`, `docs/runbooks/product-sync.md`, ADR-0077 (`proposed`); a Bug has no roadmap row |
+| II. `docs/` living state | Pass – `docs/tech.md`, `docs/runbooks/product-sync.md`, ADR-0077 (accepted 2026-12-09); a Bug has no roadmap row |
 | III. Stable IDs | Pass – one new ADR, its number from the coordinating session |
 | VI. `MUST` rules have checks | Pass – no rule changes; GR-GIT-005 holds (green head), the shell test is the regression check |
 
