@@ -77,6 +77,14 @@ ticket; a ticket with no, several or an unknown repository label gets no write a
   and closes the intake issue when it is still open. A person sets the right `af-` label and moves
   the ticket to "Ready for AI Intake Review"; that repository's bot takes it.
 
+### Session 2026-12-09 (`/speckit-clarify`)
+
+- Q: What does the bot do when a person moves an intake ticket whose issue is open back to Refining
+  or New to rework it? → A: it corrects the move as in US-36: the state follows the repository
+  (ADR-0081), with the comment on the first correction and the fuse; stopping an intake is a
+  withdrawal in the chat (FR-51), and until the issue is claimed the edited text reaches the issue
+  anyway.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A Jira intake becomes one intake issue with the ticket's text (Priority: P1)
@@ -234,6 +242,10 @@ a registered intake issue, run twice.
   media are listed as attachments.
 - The register of another repository cannot be read: its label is unknown for this run, which may
   give a warning; it never gives a write.
+- An intake ticket moved by hand away from AI Intake Review while its issue is open: corrected back
+  with the fuse (Clarifications); a person stops an intake through a withdrawal in the chat.
+- A ticket that changes after its intake issue was closed: no update and no comment (the intake
+  was handed over or ended).
 - `external-tracker: none`: no call to Jira or GitHub, as in US-35.
 
 ## Requirements *(mandatory)*
