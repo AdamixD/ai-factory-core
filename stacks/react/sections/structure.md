@@ -95,6 +95,9 @@ against your own pages.
 - The rule's cases live only in the vector file, never in a unit test. `npm test` validates
   every file with `../.factory/schemas/invariant-vectors.schema.json`, fails on a file
   without an entry or an entry without a file, and runs every case on its error code.
+- A file whose invariant `../contracts/openapi.yaml` names only where planned operations
+  (`x-planned`) reach needs no entry yet: the pull request that builds the first of them adds
+  it, and `npm test` reports the file as skipped until then (ai-factory-core #441).
 - Fixed-precision decimals are strings with a pattern in the domain schema
   (`z.string().regex(...)`, ai-factory-core ADR-0051); conversion to a number, and
   arithmetic in integer units, happen at the edge of the user interface.
