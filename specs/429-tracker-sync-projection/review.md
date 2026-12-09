@@ -44,8 +44,22 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P1 | standards | scripts/tracker_sync.py:1083 | FR-007, AC US2/7 | The register now keeps the origin of a Done's resolution (`entry["q"]`) and a monotonic Done reuses it in the resolution comment, but no test covers that path: `test_monotonic_done_keeps_its_resolution` offers the resolution field, so no comment is written. | open |
-| R3-2 | P3 | spec | scripts/tracker_sync.py:1226 | ADR-0081 | When the ticket is already Done, the register stores Jira's resolution with the computed origin, so a person's Won't Do on a `completed` issue is recorded as "Won't Do / GitHub state_reason completed"; an entry written without `q` falls back to "an earlier projection", which is neither origin `docs/tech.md` names. | open |
-| R3-3 | P3 | standards | scripts/tracker_sync.py:1004 | – | `"parts": 999` is an unexplained placeholder that reserves room for the count of parts; a four-digit count would pass the measured size by one byte. | open |
+| R3-1 | P1 | standards | scripts/tracker_sync.py:1083 | FR-007, AC US2/7 | The register now keeps the origin of a Done's resolution (`entry["q"]`) and a monotonic Done reuses it in the resolution comment, but no test covers that path: `test_monotonic_done_keeps_its_resolution` offers the resolution field, so no comment is written. | fixed in `f1bb5ee` |
+| R3-2 | P3 | spec | scripts/tracker_sync.py:1226 | ADR-0081 | When the ticket is already Done, the register stores Jira's resolution with the computed origin, so a person's Won't Do on a `completed` issue is recorded as "Won't Do / GitHub state_reason completed"; an entry written without `q` falls back to "an earlier projection", which is neither origin `docs/tech.md` names. | deferred: #433 |
+| R3-3 | P3 | standards | scripts/tracker_sync.py:1004 | – | `"parts": 999` is an unexplained placeholder that reserves room for the count of parts; a four-digit count would pass the measured size by one byte. | deferred: #433 |
 
 Verdict: blocked
+
+## Round 4 – 2026-12-09 – `f1bb5ee`
+
+Escalated: Napraw, zgoda na rundy 4–5
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
