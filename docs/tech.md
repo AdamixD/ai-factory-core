@@ -1334,13 +1334,16 @@ public with a known `owner/name`, the page reads the open pull requests again in
 the GitHub REST API without a token (`dashboard/src/api/live.ts`, `GitHubPublicSource`): the list
 (`GET /repos/{o}/{r}/pulls?state=open&per_page=100`, truncated at 100 like the snapshot) and, per
 head SHA, the check runs (`filter=latest`) and the combined commit statuses, each paged, through
-`checksOf` in `src/domain/dashboard.ts`, the mirror of `checks()` in `scripts/factory_status.py`.
+`checksOf` in `src/domain/dashboard.ts`, the mirror of `checks()` in `scripts/factory_status.py`
+(`dashboard/parity.rules.test.ts` fails when its constants or the branch rule drift from Python).
 The item comes from the branch name (`BRANCH` of `scripts/ci/process_rules.py`) and the
 snapshot's items. One read runs when the page opens; later reads only from the "Refresh" button.
 A refresh first reads `GET /rate_limit` (not counted) and sends nothing when the remaining
-anonymous limit (60 an hour per address; a 304 counts too) is below 1 + 2 × the open pull
-requests whose CI is not final; a head whose checks all finished keeps its state for the page's
-life. Requests are conditional (`If-None-Match`). A refresh is atomic: on 403 or 429 from the
+anonymous limit (60 an hour per address; a 304 counts too) is below its estimate, 1 + 2 × the
+open pull requests of the last read (or the snapshot) whose CI is not final; once the list names
+the heads it reads their CI only when the limit left covers 2 per head without a final state
+(pages beyond the first 100 check runs or statuses are not counted ahead; every page is read). A
+head whose checks all finished keeps its state for the page's life. Requests are conditional (`If-None-Match`). A refresh is atomic: on 403 or 429 from the
 limit, 404, another status or a network error the panels keep their previous source and
 `GitHubNotice` names the cause. `DashboardProvider` overlays the result (`applyOverlay`: the
 snapshot's review, artefacts, files, specs and path for a known pull request; none for a new one,
@@ -1350,7 +1353,8 @@ labels every panel of every page with it. The live source is the interface `Live
 server-side source (US-18) can replace it. The local mode and private repositories never ask the
 API. The built page carries a Content-Security-Policy `<meta>` (`vite.config.ts`, build only):
 `default-src 'self'; connect-src 'self' https://api.github.com; style-src 'self' 'unsafe-inline';
-object-src 'none'; base-uri 'self'; form-action 'none'`; Zod runs `jitless`
+object-src 'none'; base-uri 'self'; form-action 'none'`; the source labels write times as the header does (the time today, with the date on another
+day); Zod runs `jitless`
 (`src/lib/strict-csp.ts`, imported first) so it never probes `new Function`. The end-to-end tests
 stub `api.github.com` in `e2e/scenario.ts` (a request to any other host is aborted and recorded),
 cover the live pages and each failure (`e2e/live.spec.ts`) and load every page in both modes

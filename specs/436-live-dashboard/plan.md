@@ -131,7 +131,10 @@ A refresh asks `budget` first: with `remaining < needed` it stops with `blocked`
 failure, sends nothing more. A failed `read` keeps the previous overlay (or none). `useDashboard()`
 keeps its shape (`data` is the overlaid document); a new `useProvenance()` gives the provenance.
 `needed` = 1 + 2 × the open pull requests known so far (the last overlay, otherwise the snapshot)
-whose head has no final CI state.
+whose head has no final CI state – an estimate; `read` checks again once the list names the heads
+(the limit left, from the list's `X-RateLimit-*` headers, against 2 per head without a final state)
+and reads no CI when it falls short. Pages beyond the first 100 check runs or statuses are not
+counted ahead; every page is read (no cap).
 
 ### Views
 

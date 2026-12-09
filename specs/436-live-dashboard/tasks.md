@@ -57,11 +57,11 @@ Paths are relative to the repository root.
 
 - [x] T017 Add the Content-Security-Policy plugin (build only) to `dashboard/vite.config.ts`, and Zod `jitless` in `dashboard/src/lib/strict-csp.ts` imported first by `dashboard/src/main.tsx`
 - [x] T018 Route `api.github.com` by default in `dashboard/e2e/scenario.ts` (answers from the fixture; any other host fails the test) and add `dashboard/e2e/live.spec.ts` (a new pull request, 403, 404, network error) and `dashboard/e2e/csp.spec.ts` (every page, no violation)
-- [ ] T019 Render the new baselines in the pinned container (`npm --prefix dashboard run e2e:update`) into `dashboard/e2e/__screenshots__/`
+- [x] T019 Render the new baselines in the pinned container (`npm --prefix dashboard run e2e:update`) into `dashboard/e2e/__screenshots__/`
 - [x] T020 [P] Write `docs/adr/ADR-0084-…md` (proposed) and its row in `docs/adr/README.md`
 - [x] T021 [P] Add FR-54 (proposed) to `docs/requirements/requirements.md`
 - [x] T022 [P] Update `docs/tech.md`, `docs/structure.md` and `docs/GLOSSARY.md`; set US-41 `done` with FR-54 in `docs/roadmap.md`
-- [ ] T023 Run the checks of `AGENTS.md` (dashboard gates, e2e, doc IDs, roadmap, spec artefacts, unit tests of scripts)
+- [x] T023 Run the checks of `AGENTS.md` (dashboard gates, e2e, doc IDs, roadmap, spec artefacts, unit tests of scripts)
 
 ## Dependencies
 

@@ -67,9 +67,12 @@ the seam where option 4 can come later for private repositories.
   option: today it would make the live state differ from the snapshot, and core has no required
   checks.
 - **Budget.** One read when the page opens, then only the "Refresh" button, no polling. A refresh
-  reads `GET /rate_limit` first (free) and sends nothing when the remaining limit is below
-  1 + 2 × the open pull requests whose CI is not final; a head whose checks all finished keeps its
-  state for the page's life (a re-run on the same head is not seen until a reload). Requests carry
+  reads `GET /rate_limit` first (free) and sends nothing when the remaining limit is below its
+  estimate, 1 + 2 × the open pull requests of the last read (or the snapshot) whose CI is not
+  final; once the list names the heads, it reads their CI only when the limit left covers 2 per
+  head without a final state (pages beyond the first 100 check runs or statuses are not counted
+  ahead, and every page is read). A head whose checks all finished keeps its state for the page's
+  life (a re-run on the same head is not seen until a reload). Requests carry
   `If-None-Match`: anonymous 304s still count, so this saves transfer and readies the code for a
   token-backed source, where 304s are free.
 - **Atomic refresh.** A refresh succeeds whole or changes nothing: on 403 or 429 from the limit
@@ -100,7 +103,8 @@ the seam where option 4 can come later for private repositories.
 - Neutral: review verdicts, artefacts and new collisions still wait for the next snapshot.
 
 ### Confirmation
-- Vitest: the CI rule against the snapshot's cases, the overlay against `dashboard.schema.json`,
+- Vitest: the CI rule against the snapshot's cases and its constants against the Python ones
+  (`dashboard/parity.rules.test.ts` reads `FAILED`, `PASSED`, `BRANCH_TYPES` and `SEGMENT`), the overlay against `dashboard.schema.json`,
   the source with a fake `fetch` (304 reuse, final states, paging, each failure), the provider
   (one read, refresh, the budget, atomic failure, never in the local mode or for a private
   repository) and the labels on every page.

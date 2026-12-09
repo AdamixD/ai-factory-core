@@ -2,7 +2,7 @@ import { CircleAlertIcon, ExternalLinkIcon, RefreshCwIcon, TriangleAlertIcon } f
 import type { ReactNode } from "react";
 import { ContractError, type LiveFailure, type Part, type Source, useDashboard, useProvenance } from "@/api/dashboard";
 import { StatusBadge } from "@/components/blocks/data-table";
-import { useLocale } from "@/components/blocks/i18n";
+import { useFormat, useLocale } from "@/components/blocks/i18n";
 import { ErrorState, LoadingState } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -160,10 +160,19 @@ export function GitHubNotice({ dashboard }: { dashboard: Dashboard }) {
 
 // --- sources (US-41, ADR-0084) --------------------------------------------------------------
 
+/** A moment as the header writes it: the time alone today, with the date on another day. */
 function useClock(): (at: number) => string {
   const locale = useLocale();
-  const format = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  return (at) => format.format(at);
+  const format = useFormat();
+  const time = new Intl.DateTimeFormat(locale, { timeStyle: "short" });
+  const today = new Date().toDateString();
+  return (at) => (new Date(at).toDateString() === today ? time.format(at) : format.dateTime(new Date(at)));
+}
+
+/** What a part of the page shows, for a sentence: "the live read of 9:00 AM". */
+function shownText(source: Source, t: Text, time: (at: number) => string): string {
+  if (source.kind === "live") return t.source.shownLive(time(source.at));
+  return source.branch && source.head ? t.source.shownSnapshot(source.branch, source.head, time(source.at)) : t.source.shownSnapshotUnknown(time(source.at));
 }
 
 function sourceLabel(source: Source, t: Text, time: (at: number) => string): string {
@@ -184,8 +193,9 @@ export function PanelSource({ parts }: { parts: readonly Part[] }) {
   const labels = [...new Set(parts.map((part) => sourceLabel(provenance.parts[part], t, time)))];
   const live = provenance.live && parts.some((part) => provenance.live?.parts.includes(part)) ? provenance.live : null;
   return (
-    <div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-      <span>
+    <div data-panel-source className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+      {/* A live panel's label changes on Refresh: announced politely (failures come as an alert). */}
+      <span aria-live={live ? "polite" : undefined}>
         <Inline text={labels.join(" · ")} />
       </span>
       {live ? (
@@ -201,16 +211,17 @@ export function PanelSource({ parts }: { parts: readonly Part[] }) {
   );
 }
 
-function failureText(failure: LiveFailure, t: Text, time: (at: number) => string): { title: string; description: string } {
+/** The banner of a failed live read: what to do, and what the list shows meanwhile (UX-TEXT-02). */
+function failureText(failure: LiveFailure, shown: string, t: Text, time: (at: number) => string): { title: string; description: string } {
   switch (failure.kind) {
     case "limit":
-      return { title: t.live.limitTitle, description: failure.reset !== null ? t.live.limit(time(failure.reset)) : t.live.limitUnknown };
+      return { title: t.live.limitTitle, description: failure.reset !== null ? t.live.limit(time(failure.reset), shown) : t.live.limitUnknown(shown) };
     case "not-found":
-      return { title: t.live.notFoundTitle, description: t.live.notFound };
+      return { title: t.live.notFoundTitle, description: t.live.notFound(shown) };
     case "network":
-      return { title: t.live.networkTitle, description: t.live.network };
+      return { title: t.live.networkTitle, description: t.live.network(shown) };
     default:
-      return { title: t.live.httpTitle, description: t.live.http(failure.status !== null ? `HTTP ${failure.status}` : "–") };
+      return { title: t.live.httpTitle, description: t.live.http(shown) };
   }
 }
 
@@ -220,13 +231,16 @@ function LiveNotice() {
   const t = useText();
   const time = useClock();
   const failure = provenance?.live?.failure;
-  if (!failure) return null;
-  const { title, description } = failureText(failure, t, time);
+  if (!provenance || !failure) return null;
+  const shown = shownText(provenance.parts["pull-requests"], t, time);
+  const { title, description } = failureText(failure, shown, t, time);
   return (
     <Alert>
       <CircleAlertIcon />
       <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>{description}</AlertDescription>
+      <AlertDescription>
+        <Inline text={description} />
+      </AlertDescription>
     </Alert>
   );
 }

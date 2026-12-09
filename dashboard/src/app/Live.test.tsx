@@ -1,10 +1,13 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Dashboard } from "@/domain/dashboard";
 import { fixture } from "@/test/fixture";
 import { type Budget, LiveError, type LiveSource, type Overlay } from "@/api/live";
 import { App } from "./App";
+
+// The graph's canvas needs a browser; its tests (Graph.test.tsx) cover it.
+vi.mock("@/features/graph/GraphCanvas", () => ({ GraphCanvas: () => null }));
 
 // The live layer in the provider and the views (US-41, ADR-0084): one read when a public
 // snapshot arrives, later reads on "Refresh", the overlay in the document every view reads, a
@@ -57,9 +60,13 @@ describe("the live layer", () => {
     const row = within(table).getByText("Opened after the snapshot").closest("tr");
     expect(row).not.toBeNull();
     expect(within(row as HTMLElement).getAllByText("–, next snapshot")).toHaveLength(2);
-    expect(within(table).queryByText(/#30/)).toBeNull();
-    // Collisions with #30 are hidden; the pull requests panel says live, the collisions the snapshot.
-    expect(screen.getByText(/live, \d\d:05/)).toBeInTheDocument();
+    // #30 merged since the snapshot; its row leaves with the table's exit animation.
+    await waitFor(() => expect(within(table).queryByText(/#30/)).toBeNull());
+    // The collision of #30 and #31 is hidden; the union of #31 and #32 stays (both still open).
+    expect(screen.queryByText("#30 and #31 change the same files")).toBeNull();
+    expect(screen.getByText("#31 and #32 share only union files")).toBeInTheDocument();
+    // The pull requests panel says live, the collisions the snapshot.
+    expect(screen.getByText(/^live, /)).toBeInTheDocument();
     expect(screen.getByText("Collisions with pull requests opened after the snapshot appear with the next snapshot.")).toBeInTheDocument();
     expect(screen.getAllByText(/snapshot of/).length).toBeGreaterThan(0);
   });
@@ -69,7 +76,7 @@ describe("the live layer", () => {
     show("/", base, fakeSource([liveOverlay(base)]));
     expect(await screen.findByText(/#31 /)).toBeInTheDocument();
     const blocked = screen.getByRole("heading", { name: "What blocks us" }).closest("section") as HTMLElement;
-    expect(within(blocked).getByText(/snapshot of .* · live, \d\d:05/)).toBeInTheDocument();
+    expect(within(blocked).getByText(/snapshot of .* · live, /)).toBeInTheDocument();
     expect(within(blocked).getByRole("button", { name: "Refresh" })).toBeEnabled();
   });
 
@@ -99,7 +106,7 @@ describe("the live layer", () => {
   it.each([
     [new LiveError({ kind: "not-found", status: 404, reset: null }, "404"), "GitHub does not show this repository"],
     [new LiveError({ kind: "network", status: null, reset: null }, "network"), "GitHub could not be reached"],
-    [new LiveError({ kind: "http", status: 502, reset: null }, "502"), "GitHub refused the live read"],
+    [new LiveError({ kind: "http", status: 502, reset: null }, "502"), "GitHub did not answer the live read"],
   ])("falls back to the snapshot with a banner (%s)", async (error, title) => {
     const base = snapshot();
     show("/work", base, fakeSource([error]));
@@ -116,13 +123,13 @@ describe("the live layer", () => {
     expect(await screen.findByText("GitHub's limit for reads without sign-in is used up")).toBeInTheDocument();
     expect(live.read).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Refresh" })).toBeDisabled();
-    expect(screen.getByText(/^GitHub allows a new read at \d\d:\d\d$/)).toBeInTheDocument();
+    expect(screen.getByText(/^GitHub allows a new read at .+$/)).toBeInTheDocument();
   });
 
   it("never reads in the local mode or for a private repository", async () => {
     const live = fakeSource([liveOverlay(snapshot())]);
     const { unmount } = show("/work", fixture(), live);
-    expect(await screen.findAllByText(/^local, \d\d:\d\d$/)).not.toHaveLength(0);
+    expect(await screen.findAllByText(/^local, .+$/)).not.toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Refresh" })).toBeNull();
     unmount();
     show("/work", snapshot((d) => (d.repository.visibility = "private")), live);
@@ -132,15 +139,26 @@ describe("the live layer", () => {
     expect(live.read).not.toHaveBeenCalled();
   });
 
-  it("labels a panel on every page", async () => {
+  it("labels every panel of every page", async () => {
     const base = snapshot();
-    for (const path of ["/", "/plan", "/work", "/requirements", "/decisions", "/changes", "/findings"]) {
-      const { unmount } = show(path, base, fakeSource([liveOverlay(base)]));
-      expect(await screen.findAllByText(/snapshot of/)).not.toHaveLength(0);
+    // The panels of each page: Overview's four sections, the board, Work's collisions and pull
+    // requests, the graph, each register's table; My branch (local) its summary and three sections.
+    const panels: [string, Dashboard, number][] = [
+      ["/", base, 4],
+      ["/plan", base, 1],
+      ["/work", base, 2],
+      ["/graph", base, 1],
+      ["/requirements", base, 1],
+      ["/decisions", base, 1],
+      ["/changes", base, 1],
+      ["/findings", base, 1],
+      ["/branch", fixture(), 4],
+    ];
+    for (const [path, document, count] of panels) {
+      const { container, unmount } = show(path, document, fakeSource([liveOverlay(base)]));
+      await screen.findAllByText(document === base ? /snapshot of/ : /^local, /);
+      expect(container.ownerDocument.querySelectorAll("[data-panel-source]"), path).toHaveLength(count);
       unmount();
     }
-    const { unmount } = show("/branch", fixture(), fakeSource([]));
-    expect(await screen.findAllByText(/^local, /)).not.toHaveLength(0);
-    unmount();
   });
 });

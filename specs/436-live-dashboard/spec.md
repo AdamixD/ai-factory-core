@@ -172,8 +172,11 @@ without any change in the views.
 - **FR-006**: Requests MUST be conditional (`If-None-Match` with the last `ETag`); the CI state of
   a head whose checks all finished MUST be reused without a request.
 - **FR-007**: A refresh MUST first read the remaining limit (a read that does not count against
-  it) and MUST NOT send any counted request when the remaining limit is lower than the requests it
-  needs; the label MUST then name the reset time and "Refresh" MUST be disabled until then.
+  it) and MUST NOT send any counted request when the remaining limit is lower than its estimate
+  (1 + 2 per open pull request of the last read, or of the snapshot, whose CI is not final); once
+  the list names the heads, it MUST NOT read their CI when the limit left is lower than 2 per head
+  whose CI is not final (pages beyond the first 100 check runs or statuses of a head are not
+  counted ahead); the label MUST then name the reset time and "Refresh" MUST be disabled until then.
 - **FR-008**: A refresh MUST be atomic: on a 403 or 429, a 404, any other failed answer or a
   network error the panels MUST keep their previous source, and a banner MUST name the cause (and
   the reset time for a limit).

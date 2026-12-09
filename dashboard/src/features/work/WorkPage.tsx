@@ -29,6 +29,8 @@ interface Row {
   item: string;
   updated: string | null;
   draft: boolean;
+  /** Opened after the snapshot: review and artefacts come with the next one. */
+  pending: boolean;
 }
 
 const getRowId = (row: Row) => row.id;
@@ -37,7 +39,7 @@ const searchText = (row: Row) => `${row.number} ${row.title} ${row.author} ${row
 
 function rows(prs: PullRequest[], t: Text, notInSnapshot: readonly number[]): Row[] {
   return prs.map((pr) => {
-    if (notInSnapshot.includes(pr.number)) return row(pr, t.source.nextSnapshot, t.source.nextSnapshot);
+    if (notInSnapshot.includes(pr.number)) return { ...row(pr, t.source.nextSnapshot, t.source.nextSnapshot), pending: true };
     const artefacts = pr.artefacts
       ? (["spec", "plan", "tasks", "review"] as const).filter((name) => pr.artefacts?.[name]).join(", ") || "–"
       : pr.path === "lean"
@@ -61,6 +63,7 @@ function row(pr: PullRequest, review: string, artefacts: string): Row {
     item: pr.item ?? (pr.issue ? `#${pr.issue}` : "–"),
     updated: pr.updated_at,
     draft: pr.draft,
+    pending: false,
   };
 }
 
@@ -116,7 +119,12 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
       statusColumn<Row, Checks>("checks", t.work.columns.checks, { options: checks }),
       {
         ...textColumn<Row>("review", t.work.columns.review),
-        cell: ({ row }: { row: { original: Row } }) => <StatusBadge label={row.original.review} tone={statusTone(row.original.review)} />,
+        cell: ({ row }: { row: { original: Row } }) =>
+          row.original.pending ? (
+            <span className="text-muted-foreground">{row.original.review}</span>
+          ) : (
+            <StatusBadge label={row.original.review} tone={statusTone(row.original.review)} />
+          ),
       } as DataColumn<Row>,
       textColumn<Row>("artefacts", t.work.columns.artefacts, { variant: "muted" }),
       textColumn<Row>("item", t.work.columns.item, { variant: "mono" }),

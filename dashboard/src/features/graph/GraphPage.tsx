@@ -40,10 +40,10 @@ export function GraphPage() {
       <PageHeader title={t.pages.graph} description={t.graph.description} />
       <WithDashboard shape="sections">
         {(dashboard) => (
-          <>
+          <div className="flex flex-col gap-3">
             <PanelSource parts={["document"]} />
             <Graph dashboard={dashboard} search={search} setSearch={setSearch} />
-          </>
+          </div>
         )}
       </WithDashboard>
     </PageContainer>

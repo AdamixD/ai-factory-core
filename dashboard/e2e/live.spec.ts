@@ -32,9 +32,12 @@ function today(dashboard: Dashboard): PullRequest[] {
 test("work in progress, live", async ({ page }) => {
   const opened = await openDashboard(page, "/work", snapshot, { live: today });
   await expect(page.getByText("Show the formula history")).toBeVisible();
-  await expect(page.getByText(/^live, \d\d:00$/)).toBeVisible();
+  await expect(page.getByText(/^live, /)).toBeVisible();
   await expect(page.getByText("Collisions with pull requests opened after the snapshot appear with the next snapshot.")).toBeVisible();
   await expect(page.getByRole("row", { name: /#30/ })).toHaveCount(0);
+  // #30 merged since the snapshot: its collision with #31 is hidden, the union of #31 and #32 stays.
+  await expect(page.getByText("#30 and #31 change the same files")).toHaveCount(0);
+  await expect(page.getByText("#31 and #32 share only union files")).toBeVisible();
   await expect(page.getByRole("row", { name: /#34/ }).getByText("–, next snapshot")).toHaveCount(2);
   expect(opened.github.filter((url) => url !== "/rate_limit")).toHaveLength(1 + 2 * 4); // the list, then check runs and statuses of #31 to #34
   await checkState(page, "work in progress live");
@@ -42,17 +45,25 @@ test("work in progress, live", async ({ page }) => {
 
 test("overview, live", async ({ page }) => {
   await openDashboard(page, "/", snapshot, { live: today });
-  await expect(page.getByText(/snapshot of develop @ 578f906, \d\d:50 · live, \d\d:00/)).toBeVisible();
+  await expect(page.getByText(/snapshot of develop @ 578f906, .+ · live, /)).toBeVisible();
   await expect(page.getByRole("link", { name: /#31 / })).toBeVisible();
   await checkState(page, "overview live");
 });
 
-test("refresh reads again", async ({ page }) => {
-  const opened = await openDashboard(page, "/work", snapshot, { live: today });
+test("refresh shows what GitHub lists now", async ({ page }) => {
+  let refreshed = false;
+  // After the first read, #34 got its first check result and #32 was merged.
+  const later = (dashboard: Dashboard) =>
+    today(dashboard)
+      .filter((pr) => !refreshed || pr.number !== 32)
+      .map((pr) => (refreshed && pr.number === 34 ? { ...pr, checks: "success" as const, title: "Show the formula history (ready)" } : pr));
+  await openDashboard(page, "/work", snapshot, { live: later });
   await expect(page.getByText("Show the formula history")).toBeVisible();
-  const before = opened.github.length;
+  refreshed = true;
   await page.getByRole("button", { name: "Refresh" }).click();
-  await expect.poll(() => opened.github.length).toBeGreaterThan(before);
+  await expect(page.getByText("Show the formula history (ready)")).toBeVisible();
+  await expect(page.getByRole("row", { name: /#32/ })).toHaveCount(0);
+  await expect(page.getByRole("row", { name: /#34/ }).getByText("Passing")).toBeVisible();
   await expect(page.getByRole("button", { name: "Refresh" })).toBeEnabled();
   await checkState(page, "work in progress refreshed");
 });
@@ -82,7 +93,7 @@ test("no connection keeps the snapshot", async ({ page }) => {
 
 test("the local mode never asks GitHub", async ({ page }) => {
   const opened = await openDashboard(page, "/work");
-  await expect(page.getByText(/^local, \d\d:00$/).first()).toBeVisible();
+  await expect(page.getByText(/^local, /).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Refresh" })).toHaveCount(0);
   expect(opened.github).toEqual([]);
   expect(opened.offsite).toEqual([]);

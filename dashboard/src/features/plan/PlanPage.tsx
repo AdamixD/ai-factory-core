@@ -40,10 +40,10 @@ export function PlanPage() {
       />
       <WithDashboard shape="board">
         {(dashboard) => (
-          <>
+          <div className="flex flex-col gap-3">
             <PanelSource parts={["document"]} />
             <Board dashboard={dashboard} horizon={horizon} />
-          </>
+          </div>
         )}
       </WithDashboard>
     </PageContainer>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Dashboard } from "@/domain/dashboard";
 import { fixture } from "@/test/fixture";
 import Ajv2020 from "ajv/dist/2020.js";
 import schema from "../../dashboard.schema.json";
@@ -132,14 +133,16 @@ describe("applyOverlay", () => {
 describe("GitHubPublicSource", () => {
   it("applies only to a snapshot of a public repository", () => {
     const source = new GitHubPublicSource();
+    const changed = (change: (d: Dashboard) => void) => {
+      const document = snapshot();
+      change(document);
+      return document;
+    };
     expect(source.applies(snapshot())).toBe(true);
     expect(source.applies(fixture())).toBe(false); // the local mode
-    expect(source.applies(fixture((d) => Object.assign(d.generated, { mode: "snapshot" }) && (d.repository.visibility = "private")))).toBe(false);
-    expect(source.applies(fixture((d) => Object.assign(d.generated, { mode: "snapshot" }) && (d.repository.name = null)))).toBe(false);
-    expect(source.applies(snapshot())).toBe(true);
-    const withoutGitHub = snapshot();
-    withoutGitHub.github.available = false;
-    expect(source.applies(withoutGitHub)).toBe(false);
+    expect(source.applies(changed((d) => (d.repository.visibility = "private")))).toBe(false);
+    expect(source.applies(changed((d) => (d.repository.name = null)))).toBe(false);
+    expect(source.applies(changed((d) => (d.github.available = false)))).toBe(false);
   });
 
   it("reads the open pull requests with their CI state and item", async () => {
@@ -197,6 +200,34 @@ describe("GitHubPublicSource", () => {
     const { fetcher } = fakeGitHub(routes);
     const overlay = await new GitHubPublicSource(fetcher, "https://api.github.test").read(snapshot());
     expect(overlay.pullRequests[0]?.checks).toBe("failure");
+  });
+
+  it("reads every page, however many", async () => {
+    const runs = Array.from({ length: 100 }, () => done("success"));
+    const routes = routesFor([pull(30, "feat/4-edit-formulas", "a")], { a: { runs, statuses: [] } });
+    routes[`${REPO}/commits/a/check-runs?filter=latest&per_page=100`] = { body: { total_count: 1201, check_runs: runs } };
+    for (let page = 2; page <= 12; page += 1) {
+      routes[`${REPO}/commits/a/check-runs?filter=latest&per_page=100&page=${page}`] = { body: { total_count: 1201, check_runs: runs } };
+    }
+    routes[`${REPO}/commits/a/check-runs?filter=latest&per_page=100&page=13`] = { body: { total_count: 1201, check_runs: [done("failure")] } };
+    const { fetcher } = fakeGitHub(routes);
+    const overlay = await new GitHubPublicSource(fetcher, "https://api.github.test").read(snapshot());
+    expect(overlay.pullRequests[0]?.checks).toBe("failure");
+  });
+
+  it("reads no CI when the limit left after the list does not cover the heads", async () => {
+    const routes = routesFor([pull(30, "feat/4-edit-formulas", "a"), pull(31, "feat/7-export", "b")], {
+      a: { runs: [done("success")], statuses: [] },
+      b: { runs: [done("success")], statuses: [] },
+    });
+    routes[`${REPO}/pulls?state=open&per_page=100`] = {
+      body: [pull(30, "feat/4-edit-formulas", "a"), pull(31, "feat/7-export", "b")],
+      headers: { "X-RateLimit-Remaining": "3", "X-RateLimit-Reset": "1768471200" },
+    };
+    const { fetcher, requests } = fakeGitHub(routes);
+    const caught = await new GitHubPublicSource(fetcher, "https://api.github.test").read(snapshot()).catch((error: unknown) => error);
+    expect((caught as LiveError).failure).toEqual({ kind: "limit", status: null, reset: 1_768_471_200_000 });
+    expect(requests.map((request) => request.url).filter((url) => url.includes("/commits/"))).toEqual([]);
   });
 
   it("marks a full page of pull requests as truncated", async () => {
@@ -262,6 +293,12 @@ describe("GitHubPublicSource", () => {
 
     it("refuses an answer of another shape", async () => {
       expect(await failure({ body: { message: "not a list" } })).toEqual({ kind: "http", status: null, reset: null });
+    });
+
+    it("names an answer that is not JSON as a refusal, not the network", async () => {
+      const broken = (async () => new Response("<html>", { status: 200 })) as unknown as typeof fetch;
+      const caught = await new GitHubPublicSource(broken, "https://api.github.test").read(snapshot()).catch((error: unknown) => error);
+      expect((caught as LiveError).failure).toEqual({ kind: "http", status: 200, reset: null });
     });
   });
 });

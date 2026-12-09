@@ -229,7 +229,10 @@ export function specKitPosition(step: string): { index: number; done: boolean } 
 
 // --- the CI state of a pull request's head (US-41, ADR-0084) -------------------------------
 
-/** Conclusions that fail a head, and those that pass it: `FAILED` and `PASSED` of scripts/factory_status.py. */
+/**
+ * Conclusions that fail a head, and those that pass it: `FAILED` and `PASSED` of
+ * scripts/factory_status.py (parity.rules.test.ts compares them).
+ */
 export const FAILED: readonly string[] = ["FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR"];
 export const PASSED: readonly string[] = ["SUCCESS", "NEUTRAL", "SKIPPED"];
 
@@ -270,13 +273,17 @@ export function checksOf(runs: readonly CheckRun[], statuses: readonly CommitSta
  * run completed and no commit status is pending. A re-run on the same head is not seen (ADR-0084).
  */
 export function isFinal(runs: readonly CheckRun[], statuses: readonly CommitStatus[]): boolean {
-  if (runs.length + statuses.length === 0) return false;
-  return runs.every((run) => run.status.toLowerCase() === "completed") && statuses.every((status) => status.state.toLowerCase() !== "pending");
+  const all = results(runs, statuses);
+  return all.length > 0 && all.every(([status, conclusion]) => status === "COMPLETED" && conclusion !== "PENDING" && conclusion !== "");
 }
 
-/** A work branch `<type>/<issue>-<slug>`: `BRANCH` of scripts/ci/process_rules.py (GR-GIT-003). */
-const SEGMENT = String.raw`(?:[a-z0-9]+|v?[0-9]+(?:\.[0-9]+)+)`;
-export const BRANCH = new RegExp(String.raw`^(feat|fix|chore|docs|refactor|spike|hotfix|sync)/([1-9][0-9]*)-(${SEGMENT}(?:-${SEGMENT})*)$`);
+/**
+ * A work branch `<type>/<issue>-<slug>`: `BRANCH_TYPES`, `SEGMENT` and `BRANCH` of
+ * scripts/ci/process_rules.py (GR-GIT-003; parity.rules.test.ts compares them).
+ */
+export const BRANCH_TYPES: readonly string[] = ["feat", "fix", "chore", "docs", "refactor", "spike", "hotfix", "sync"];
+export const SEGMENT = String.raw`(?:[a-z0-9]+|v?[0-9]+(?:\.[0-9]+)+)`;
+export const BRANCH = new RegExp(String.raw`^(${BRANCH_TYPES.join("|")})/([1-9][0-9]*)-(${SEGMENT}(?:-${SEGMENT})*)$`);
 
 /** The issue a work branch names, or null. */
 export function issueOfBranch(branch: string | null): number | null {

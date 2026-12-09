@@ -41,28 +41,30 @@ function Branch({ dashboard }: { dashboard: Dashboard }) {
   }
   return (
     <>
-      <PanelSource parts={["document"]} />
-      <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-4">
-        <dt className="text-sm text-muted-foreground">{t.branch.branch}</dt>
-        <dd className="sm:col-span-3 flex flex-wrap items-center gap-2">
-          <span className="font-mono">{status.branch.name}</span>
-          {status.branch.uncommitted > 0 ? <Badge variant="outline">{t.branch.uncommitted(status.branch.uncommitted)}</Badge> : null}
-        </dd>
-        {status.branch.issue ? (
-          <>
-            <dt className="text-sm text-muted-foreground">{t.branch.issue}</dt>
-            <dd className="sm:col-span-3">
-              <ExternalLink href={githubUrl(dashboard, "issues", status.branch.issue)} mono>{`#${status.branch.issue}`}</ExternalLink>
-            </dd>
-          </>
-        ) : null}
-        {status.branch.path ? (
-          <>
-            <dt className="text-sm text-muted-foreground">{t.branch.path}</dt>
-            <dd className="sm:col-span-3">{t.branch.paths[status.branch.path]}</dd>
-          </>
-        ) : null}
-      </dl>
+      <div className="flex flex-col gap-3">
+        <PanelSource parts={["document"]} />
+        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-4">
+          <dt className="text-sm text-muted-foreground">{t.branch.branch}</dt>
+          <dd className="sm:col-span-3 flex flex-wrap items-center gap-2">
+            <span className="font-mono">{status.branch.name}</span>
+            {status.branch.uncommitted > 0 ? <Badge variant="outline">{t.branch.uncommitted(status.branch.uncommitted)}</Badge> : null}
+          </dd>
+          {status.branch.issue ? (
+            <>
+              <dt className="text-sm text-muted-foreground">{t.branch.issue}</dt>
+              <dd className="sm:col-span-3">
+                <ExternalLink href={githubUrl(dashboard, "issues", status.branch.issue)} mono>{`#${status.branch.issue}`}</ExternalLink>
+              </dd>
+            </>
+          ) : null}
+          {status.branch.path ? (
+            <>
+              <dt className="text-sm text-muted-foreground">{t.branch.path}</dt>
+              <dd className="sm:col-span-3">{t.branch.paths[status.branch.path]}</dd>
+            </>
+          ) : null}
+        </dl>
+      </div>
       <PageSections>
         <PageSection title={t.branch.stepsTitle} description={t.branch.stepsDescription}>
           <PanelSource parts={["document"]} />

@@ -81,10 +81,8 @@ export function notInSnapshot(base: Dashboard, overlay: Overlay): number[] {
 // --- the anonymous GitHub REST API ----------------------------------------------------------
 
 export const GITHUB_API = "https://api.github.com";
-/** One page of open pull requests, the snapshot's PR_LIMIT. */
+/** One page of open pull requests (the snapshot's PR_LIMIT), check runs or statuses. */
 const PAGE = 100;
-/** Pages of check runs or statuses read for one head at most. */
-const MAX_PAGES = 10;
 const REPOSITORY = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 interface RawPull {
@@ -129,6 +127,8 @@ export class GitHubPublicSource implements LiveSource {
   private readonly stored = new Map<string, { etag: string; body: unknown }>();
   private readonly finals = new Map<string, Checks>();
   private heads: string[] | null = null;
+  /** The limit as the last answer reported it. */
+  private rate: { remaining: number; reset: number } | null = null;
 
   constructor(
     private readonly fetcher: typeof fetch = (input, init) => fetch(input, init),
@@ -153,6 +153,8 @@ export class GitHubPublicSource implements LiveSource {
     if (typeof core?.remaining !== "number" || typeof core.reset !== "number") {
       throw new LiveError({ kind: "http", status: null, reset: null }, "GET /rate_limit: unexpected answer");
     }
+    this.rate = { remaining: core.remaining, reset: core.reset * 1000 };
+    // An estimate from the last read (or the snapshot): read() checks again once the list names the heads.
     const open = this.heads ? this.heads.filter((sha) => !this.finals.has(sha)).length : base.github.pull_requests.length;
     return { remaining: core.remaining, reset: core.reset * 1000, needed: 1 + 2 * open };
   }
@@ -162,6 +164,12 @@ export class GitHubPublicSource implements LiveSource {
     const list = await this.get(`${repository}/pulls?state=open&per_page=${PAGE}`);
     if (!Array.isArray(list) || !list.every(isRawPull)) {
       throw new LiveError({ kind: "http", status: null, reset: null }, "GET pulls: unexpected answer");
+    }
+    // The list names the heads; read their CI only when the limit left covers it (FR-007). Pages
+    // beyond the first 100 check runs or statuses of a head are not counted ahead.
+    const unread = new Set(list.map((pull) => pull.head.sha).filter((sha) => !this.finals.has(sha))).size;
+    if (this.rate && this.rate.remaining < 2 * unread) {
+      throw new LiveError({ kind: "limit", status: null, reset: this.rate.reset }, `${unread} heads need ${2 * unread} requests; ${this.rate.remaining} remain`);
     }
     const items = new Map<number, string>();
     for (const item of base.items) if (item.issue && item.kind !== "epic") items.set(item.issue, item.id);
@@ -210,15 +218,15 @@ export class GitHubPublicSource implements LiveSource {
 
   private async pages<T>(url: string, key: "check_runs" | "statuses"): Promise<T[]> {
     const entries: T[] = [];
-    for (let page = 1; page <= MAX_PAGES; page += 1) {
+    for (let page = 1; ; page += 1) {
       const body = (await this.get(page === 1 ? url : `${url}&page=${page}`)) as Record<string, unknown>;
       const found = body[key];
       if (!Array.isArray(found)) throw new LiveError({ kind: "http", status: null, reset: null }, `${key}: unexpected answer`);
       entries.push(...(found as T[]));
       const total = typeof body.total_count === "number" ? body.total_count : entries.length;
-      if (found.length < PAGE || entries.length >= total) break;
+      // Every page is read; a short or empty page ends the list even when total_count says more.
+      if (found.length < PAGE || entries.length >= total) return entries;
     }
-    return entries;
   }
 
   private async get(url: string, conditional = true): Promise<unknown> {
@@ -231,9 +239,17 @@ export class GitHubPublicSource implements LiveSource {
     } catch (cause) {
       throw new LiveError({ kind: "network", status: null, reset: null }, `${url}: ${String(cause)}`, { cause });
     }
+    const remaining = header(response.headers, "X-RateLimit-Remaining");
+    const reset = header(response.headers, "X-RateLimit-Reset");
+    if (remaining !== null && reset !== null) this.rate = { remaining, reset: reset * 1000 };
     if (response.status === 304 && stored) return stored.body;
     if (!response.ok) throw this.failure(url, response);
-    const body: unknown = await response.json();
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch (cause) {
+      throw new LiveError({ kind: "http", status: response.status, reset: null }, `${url}: the answer is not JSON`, { cause });
+    }
     const etag = response.headers.get("ETag");
     if (conditional && etag) this.stored.set(url, { etag, body });
     return body;

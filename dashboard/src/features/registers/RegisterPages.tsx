@@ -116,10 +116,10 @@ function RegisterPage({ title, description, children }: { title: string; descrip
       <PageHeader title={title} description={description} />
       <WithDashboard shape="table">
         {(dashboard) => (
-          <>
+          <div className="flex flex-col gap-3">
             <PanelSource parts={["document"]} />
             {children(dashboard)}
-          </>
+          </div>
         )}
       </WithDashboard>
     </PageContainer>

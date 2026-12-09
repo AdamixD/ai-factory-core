@@ -132,7 +132,9 @@ export function DashboardProvider({
       setBlocked(null);
     } catch (caught) {
       if (!mounted.current) return;
-      const why: LiveFailure = caught instanceof LiveError ? caught.failure : { kind: "network", status: null, reset: null };
+      // A LiveError names its cause; anything else is a fault of this page, not of the network.
+      if (!(caught instanceof LiveError)) console.error("live read failed", caught);
+      const why: LiveFailure = caught instanceof LiveError ? caught.failure : { kind: "http", status: null, reset: null };
       setFailure(why);
       setBlocked(why.kind === "limit" && why.reset !== null ? { reset: why.reset } : null);
     } finally {
