@@ -95,6 +95,24 @@ elif args[0] == "api" and args[-3].endswith("/assets"):
     tag = by_id(args[-3].split("/")[-2])
     for name, digest in state["releases"][tag]["assets"].items():
         print(f"{name}\t{digest}")
+elif args[:2] == ["issue", "view"]:
+    issues = state.setdefault("issues", json.loads(os.environ.get("FAKE_GH_ISSUES", "{}")))
+    if os.environ.get("FAKE_GH_ISSUE_FAIL"):
+        print("HTTP 502", file=sys.stderr); sys.exit(1)
+    print(issues.get(args[2], {}).get("state", "OPEN"))
+    save()
+elif args[:2] == ["issue", "close"]:
+    issues = state.setdefault("issues", json.loads(os.environ.get("FAKE_GH_ISSUES", "{}")))
+    issues.setdefault(args[2], {})["state"] = "CLOSED"
+    issues[args[2]]["comment"] = option("--comment")
+    save()
+elif args[:2] == ["api", "--paginate"]:
+    if os.environ.get("FAKE_GH_DRIFT_FAIL"):
+        print("HTTP 503", file=sys.stderr); sys.exit(1)
+    for issue in json.loads(os.environ.get("FAKE_GH_LIST", "[]")):
+        print(json.dumps(issue))
+elif args[:2] == ["api", "repos/{owner}/{repo}"]:
+    print("true")
 elif args[:2] == ["pr", "view"]:
     pr = os.environ.get("FAKE_GH_PR")
     if pr is None:
@@ -116,6 +134,31 @@ elif args[:2] == ["release", "edit"]:
 else:
     print("fake gh: unexpected: " + " ".join(args), file=sys.stderr); sys.exit(1)
 '''
+
+ROADMAP = """\
+# Roadmap – test
+
+## Stage
+- Current: KM2
+- Stages: KM2, KM3, KM3b, KM4, KM5
+- Gate: g
+- Done when: d
+
+## Now
+| ID | Item | FR | After | State | Issue | Notes |
+|---|---|---|---|---|---|---|
+| E2 | Core v0.2.0 | – | – | in-progress | #300 | – |
+| US-05 | A story | – | – | done | #205 | – |
+| T-12 | Release `v0.2.0` | – | – | in-progress | #204 | – |
+
+## Next
+| ID | Item | FR | After | State | Issue | Notes |
+|---|---|---|---|---|---|---|
+
+## Later
+| ID | Item | FR | After | State | Issue | Notes |
+|---|---|---|---|---|---|---|
+"""
 
 CHANGELOG_010 = release.HEADER + textwrap.dedent("""
     ## [0.1.0] - 2026-12-05
@@ -145,6 +188,8 @@ class Repo:
         (self.work / ".github/PULL_REQUEST_TEMPLATE").mkdir(parents=True)
         shutil.copy(ROOT / release.PR_TEMPLATE, self.work / release.PR_TEMPLATE)
         self.write("CHANGELOG.md", CHANGELOG_010)
+        (self.work / "docs").mkdir()
+        self.write("docs/roadmap.md", ROADMAP)
         self.git("add", "-A")
         self.commit("feat: #2 first thing (#3)")
         self.release_merge("chore(release): #192 v0.1.0 (#215)")
@@ -259,7 +304,11 @@ class Prepare(ReleaseCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.repo.git("branch", "--show-current"), "chore/204-release-v0.2.0")
         self.assertEqual(self.repo.git("log", "-1", "--format=%s"), "chore(release): #204 v0.2.0")
-        self.assertEqual(self.repo.git("diff", "--name-only", "origin/develop..HEAD"), "CHANGELOG.md")
+        self.assertEqual(self.repo.git("diff", "--name-only", "origin/develop..HEAD"), "CHANGELOG.md\ndocs/roadmap.md")
+        roadmap = (self.repo.work / "docs/roadmap.md").read_text()
+        self.assertIn("| E2 | Core v0.2.0 | – | – | done | #300 | – |", roadmap)  # a minor release closes the epic
+        self.assertIn("| T-12 | Release `v0.2.0` | – | – | done | #204 | – |", roadmap)
+        self.assertIn("set E2, T-12 done in docs/roadmap.md", result.stdout)
         text = (self.repo.work / "CHANGELOG.md").read_text()
         notes = release.section(text, "0.2.0")
         self.assertIn("### Added\n\n- New skill (#7, #8)", notes)
@@ -317,6 +366,44 @@ class Prepare(ReleaseCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("already has a section [0.1.1]", result.stderr)
 
+    def test_patch_release_sets_only_the_release_row(self) -> None:
+        self.repo.write("docs/roadmap.md", ROADMAP.replace("| A story | – | – | done |", "| A story | – | – | planned |"))
+        self.repo.git("commit", "-q", "-am", "docs: #5 plan (#6)")
+        self.commits("fix: #9 a bug (#10)")
+        result = self.prepare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        roadmap = (self.repo.work / "docs/roadmap.md").read_text()
+        self.assertIn("| E2 | Core v0.2.0 | – | – | in-progress | #300 | – |", roadmap)
+        self.assertIn("| T-12 | Release `v0.2.0` | – | – | done | #204 | – |", roadmap)
+
+    def assertGateRefuses(self, *fragments: str, **env: str) -> None:
+        result = self.run_release("prepare", "--issue", "204", "--repo-url", "https://github.com/example/repo", **env)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("the release gate refuses", result.stderr)
+        for fragment in fragments:
+            self.assertIn(fragment, result.stderr)
+        self.assertEqual(self.repo.git("branch", "--show-current"), "develop")
+        self.assertEqual(self.repo.git("branch", "--list", "chore/*"), "")
+
+    def test_gate_refuses_without_a_row_or_an_open_issue(self) -> None:
+        self.repo.write("docs/roadmap.md", ROADMAP.replace("| #204 |", "| #999 |"))
+        self.repo.git("commit", "-q", "-am", "docs: #5 plan (#6)")
+        self.commits("fix: #9 a bug (#10)")
+        self.assertGateRefuses("issue #204 has no row in docs/roadmap.md", "issue #204 is closed",
+                               FAKE_GH_ISSUES=json.dumps({"204": {"state": "CLOSED"}}))
+
+    def test_minor_release_refuses_an_unfinished_epic_item(self) -> None:
+        self.repo.write("docs/roadmap.md", ROADMAP.replace("| A story | – | – | done |", "| A story | – | – | planned |"))
+        self.repo.git("commit", "-q", "-am", "docs: #5 plan (#6)")
+        self.commits("feat: #7 new skill (#8)")
+        self.assertGateRefuses("a minor release closes epic E2, and its items US-05 (planned) are not finished")
+
+    def test_gate_refuses_on_drift_or_without_github(self) -> None:
+        self.commits("fix: #9 a bug (#10)")
+        listed = json.dumps([[205, "open", "", "User Story", False, "A story"], [204, "open", "", "Task", False, "R"]])
+        self.assertGateRefuses("drift: issue-open US-05: the row is done but #205 is open", FAKE_GH_LIST=listed)
+        self.assertGateRefuses("the consistency check could not read GitHub", FAKE_GH_DRIFT_FAIL="1")
+
     def test_dirty_tree_is_refused(self) -> None:
         self.commits("fix: #9 a bug (#10)")
         self.repo.write("CHANGELOG.md", "edited\n")
@@ -356,6 +443,32 @@ class PublishCase(ReleaseCase):
         self.assertIsNone(self.repo.tag_type("v0.2.0", "origin"))
 
 
+class PublishClosesTheEpic(PublishCase):
+    """A minor release whose prep commit set the epic row done: publish closes the epic's issue."""
+
+    def setUp(self) -> None:
+        ReleaseCase.setUp(self)
+        self.repo.write("docs/roadmap.md", ROADMAP.replace("| in-progress | #300 |", "| done | #300 |")
+                        .replace("| in-progress | #204 |", "| done | #204 |"))
+        self.repo.write("CHANGELOG.md", release.insert_section(
+            CHANGELOG_010, f"## [0.2.0] - 2026-12-10\n\n{self.NOTES}\n",
+            "[0.2.0]: https://github.com/example/repo/compare/v0.1.0...v0.2.0"))
+        self.repo.git("commit", "-q", "-am", "chore(release): #204 v0.2.0 (#231)")
+        self.repo.release_merge(self.MERGE_SUBJECT)
+        self.repo.push()
+        self.target = self.repo.git("rev-parse", "main")
+        self.repo.git("switch", "-q", "develop")
+
+    def test_publish_closes_the_release_issue_and_the_epic(self) -> None:
+        result = self.run_release("publish", "--version", "0.2.0", "--repo", "example/repo", "--yes",
+                                  FAKE_GH_ISSUES=json.dumps({"205": {"state": "CLOSED"}}))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        issues = json.loads(self.state.read_text())["issues"]
+        self.assertEqual(issues["204"]["state"], "CLOSED")
+        self.assertEqual(issues["300"], {"state": "CLOSED", "comment": "Released in v0.2.0."})
+        self.assertEqual(issues["205"], {"state": "CLOSED"})
+
+
 class Publish(PublishCase):
     """US2: draft Release, digests, annotated tag, push, publication – on one yes."""
 
@@ -378,6 +491,22 @@ class Publish(PublishCase):
         calls = self.gh_calls()
         self.assertLess(calls.index("release create v0.2.0"), calls.index("release edit v0.2.0"))
         self.assertIn("--draft ", calls)
+
+    def issues(self) -> dict:
+        return json.loads(self.state.read_text()).get("issues", {}) if self.state.exists() else {}
+
+    def test_publish_closes_the_release_issue(self) -> None:
+        """Core T-41 (spec 373 US4): the release Task closes at publish; the epic row is not done here."""
+        result = self.publish("--yes")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.issues()["204"], {"state": "CLOSED", "comment": "Released in v0.2.0."})
+        self.assertNotIn("300", self.issues())
+        self.assertIn("closed #204", result.stdout)
+
+    def test_failed_close_is_a_warning(self) -> None:
+        result = self.publish("--yes", FAKE_GH_ISSUE_FAIL="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(self.releases()["v0.2.0"]["draft"])
 
     def test_notes_of_tag_release_and_section_are_identical(self) -> None:
         self.assertEqual(self.publish("--yes").returncode, 0)
