@@ -24,6 +24,7 @@ from tests.vectors import (
     load_schema,
     planned_invariants,
     vector_failures,
+    waiting,
 )
 
 CODES = {"decimal_string_pattern": "share-format", "decimal_string_type": "share-type"}
@@ -220,3 +221,13 @@ def test_the_canon_is_read_from_the_product_root(tmp_path: Path) -> None:
     (tmp_path / "contracts").mkdir()
     (tmp_path / "contracts" / "openapi.yaml").write_text("openapi: 3.1.1\npaths: {}\n", encoding="utf-8")
     assert load_canon(tmp_path) == {"openapi": "3.1.1", "paths": {}}
+
+
+def test_the_files_that_wait_are_the_planned_ones_without_an_entry() -> None:
+    files: Files = {FILE: share(VALID), "tests/vectors/limit.json": {}, "tests/vectors/note.json": {}}
+    planned = {"share", "note", "limit"}
+    assert waiting(files, {"limit": REGISTRY["share"]}, planned) == [
+        "tests/vectors/note.json",
+        "tests/vectors/share.json",
+    ]
+    assert waiting(files, {}, set()) == []

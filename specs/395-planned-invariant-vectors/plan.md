@@ -29,18 +29,22 @@ only through planned operations, and reports it as skipped. `af-derive-model` st
     unreachable schemas dropped.
   - `parity_failures` and `vector_failures` take `planned` (default empty): a file without an
     entry is no failure when its invariant is planned.
+  - `waiting(files, registry, planned)`: the files the run reports as waiting, sorted.
 - `stacks/fastapi/template/tests/test_invariants.py`: `PLANNED` from the canon, passed to the
   parity check. When some file waits, `test_planned_vectors_wait_for_their_operation` skips and
   names those files (defined only then, like the case tests).
+- `stacks/fastapi/template/app/invariants.py`: its docstring names the exception.
 - `stacks/fastapi/template/tests/test_vector_runner.py`: tests for `planned_invariants`, the
   planned parity and `load_canon`.
 - Golden slice: `PATCH /v1/items/{itemId}` (`noteItem`, `x-planned: T-2`) with the request schema
   `ItemNote` whose `noteDesc` names `x-invariants: [note]`, `BR-02` in the domain model, and
   `tests/vectors/note.json` without an entry. Mutation "a built operation whose vector has no
-  registry entry" removes the marker and expects `no entry "note"`.
+  registry entry" removes the marker and expects `no entry "note"`. The check "planned vector"
+  runs `pytest -rs tests/test_invariants.py` and needs `tests/vectors/note.json` in its report.
 - Docs: `skills/af-derive-model/SKILL.md` step 7, `skills/af-fastapi/SKILL.md` "Invariant
   vectors", `docs/tech.md` (FR-29 section), `stacks/fastapi/sections/tech.md` and
-  `structure.md`.
+  `structure.md`; they also say how a product made before v0.3.3 gets the runner (the template
+  files of that release).
 - Not changed: `scripts/ci/check_vectors.py` (it checks the files from P3 either way) and the web
   runner.
 

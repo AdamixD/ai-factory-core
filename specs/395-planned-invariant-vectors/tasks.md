@@ -8,3 +8,4 @@
 - [x] T004 `af-derive-model` step 7, `af-fastapi`, `docs/tech.md`, the stack's sections (spec FR-005)
 - [ ] T005 The checks of `AGENTS.md`: the stack smoke and the golden run of `fastapi`, the unit tests (spec SC-002, SC-003)
 - [ ] T006 The review round (`af-code-review`)
+- [x] T007 Review round 1: the golden `deleteItem` keeps its `422`, the skip names the files and the golden run checks it, the docs name the unreached invariant and existing products, the registry's docstring (R1-1 to R1-5)

@@ -90,6 +90,11 @@ left="$({COMPOSE} exec -T db psql -v ON_ERROR_STOP=1 -U "$1" -d "$2" -tAc \
   "SELECT count(*) FROM pg_database WHERE datname LIKE 'image\_smoke\_%'")"
 test "$left" = 0 || {{ echo "the image smoke left $left throwaway databases" >&2; exit 1; }}
 """
+# The planned vector (#395): the runner passes and reports note.json as waiting for its operation.
+PLANNED_VECTOR = """set -e
+out="$(uv run pytest -rs tests/test_invariants.py)" || { printf '%s\\n' "$out"; exit 1; }
+printf '%s\\n' "$out" | grep -F "tests/vectors/note.json"
+"""
 CHECKS = [
     ("data model", ["python3", "scripts/data_model_ddl.py", "--check"]),
     ("model package", ["python3", "scripts/data_model_package.py", "--check"]),
@@ -99,6 +104,7 @@ CHECKS = [
     ("mypy", ["uv", "run", "mypy"]),
     ("import layers", ["uv", "run", "lint-imports"]),
     ("tests", ["uv", "run", "pytest"]),
+    ("planned vector", ["sh", "-c", PLANNED_VECTOR]),
     ("vectors", ["python3", "../scripts/ci/check_vectors.py", ".."]),
     ("database checks", ["uv", "run", "python", "-m", "scripts.db_checks"]),
     (

@@ -99,6 +99,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableContent"
     patch:
       operationId: noteItem
       summary: Add a note to an item
@@ -124,8 +126,6 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "422":
-          $ref: "#/components/responses/UnprocessableContent"
         "422":
           $ref: "#/components/responses/UnprocessableContent"
 components:

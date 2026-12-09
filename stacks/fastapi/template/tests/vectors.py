@@ -186,6 +186,11 @@ def runnable_cases(files: Files, schema: Mapping[str, Any]) -> list[tuple[str, d
     return cases
 
 
+def waiting(files: Files, registry: Mapping[str, Check], planned: Collection[str]) -> list[str]:
+    """The vector files without an entry whose invariant is planned, which the run reports."""
+    return sorted(file for file in files if stem(file) in planned and stem(file) not in registry)
+
+
 def vector_failures(
     files: Files, schema: Mapping[str, Any], registry: Mapping[str, Check], planned: Collection[str] = ()
 ) -> list[Failure]:

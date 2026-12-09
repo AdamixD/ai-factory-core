@@ -329,8 +329,9 @@ A business rule that maps an input to valid or invalid has a vector file
 `tests/vectors/<invariant>.json` at the product root, named by the canon's `x-invariants`
 (core FR-29, core ADR-0016). `uv run pytest` runs every file against the registry `app/invariants.py`
 and fails on a file without an entry, an entry without a file, or a case that disagrees. A file
-whose every operation is still planned (`x-planned`) is skipped until then (core #395): the pull
-request that removes the marker of the first such operation adds the entry.
+whose invariant only planned operations (`x-planned`) reach is skipped until then (core #395):
+the pull request that removes the marker of the first such operation adds the entry. An
+invariant that no operation reaches still needs its entry.
 
 - One entry per vector file. It wraps the schema type the endpoint itself uses, with
   `pydantic_check` and a map from Pydantic error types to the vector's `errorCode`s; the rule

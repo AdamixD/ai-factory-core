@@ -24,6 +24,7 @@ from tests.vectors import (
     planned_invariants,
     runnable_cases,
     stem,
+    waiting,
 )
 
 FILES = load_files()
@@ -31,7 +32,7 @@ SCHEMA_DATA = load_schema()
 PLANNED = planned_invariants(load_canon())
 MISSING = f"{SCHEMA} is missing: restore it with factory init or product sync"
 # Vector files without an entry whose operations are all planned: reported as skipped below.
-WAITING = sorted(stem(file) for file in FILES if stem(file) in PLANNED and stem(file) not in INVARIANTS)
+WAITING = waiting(FILES, INVARIANTS, PLANNED)
 # Cases of the well-formed files that have an entry; the others fail the format and parity test.
 CASES = [
     (file, vector_case)
@@ -55,7 +56,7 @@ if WAITING:  # shown in the report, so a planned vector is never forgotten
 
     def test_planned_vectors_wait_for_their_operation() -> None:
         pytest.skip(
-            "no entry in app/invariants.py yet, every operation that names them is planned (x-planned): "
+            "no entry in app/invariants.py yet, only planned operations (x-planned) reach their invariants: "
             + ", ".join(WAITING)
         )
 

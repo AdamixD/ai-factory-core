@@ -95,11 +95,12 @@ the function that finds planned invariants.
   a built operation through `$ref`, inline in a built operation, on no operation, no canon, a
   planned file with a broken format, and an entry without a file.
 - **FR-004**: The golden slice MUST hold a planned operation whose vector has no entry and pass,
-  and a mutation that removes the marker MUST be caught by the vector runner.
+  with the run reporting that file as skipped, and a mutation that removes the marker MUST be
+  caught by the vector runner.
 - **FR-005**: `af-derive-model` step 7 MUST say that, with a backend stack, the registry entry
   comes with the P4 pull request that builds the first operation and that the runner reports
   the vector as skipped until then; `af-fastapi`, `docs/tech.md` and the stack's sections MUST
-  say the same.
+  say the same, and how a product made before the fix gets the runner.
 
 ## Success Criteria *(mandatory)*
 
