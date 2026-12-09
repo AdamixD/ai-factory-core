@@ -758,8 +758,15 @@ release-prep branch); `develop` is accepted as the head of the release pull requ
 Conventional Commits type (`build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
 `refactor`, `revert`, `style`, `test`); branch types such as `spike`, `hotfix` and
 `sync` are not commit types; product sync's branch `sync/<N>-core-vX.Y.Z` and commit
-`chore: #<N> sync ai-factory-core vX.Y.Z` pass unchanged (ADR-0064). The branch rules (types,
-pattern, the sync name) come from `scripts/ci/process_rules.py`, the one definition of the
+`chore: #<N> sync ai-factory-core vX.Y.Z` pass unchanged (ADR-0064). The title also fits its
+head (GR-GIT-001, CR-016, spec 380): its type is one the branch type allows (`feat/` feat or fix,
+`fix/` fix, ci, test or build, `chore/` chore, ci, test or build, `docs/` docs, `refactor/`
+refactor, `hotfix/` fix, `sync/` and `spike/` chore, head `develop` chore), its only scope is
+`chore(release)`, which the release-prep branch `chore/<N>-release-vX.Y.Z` and head `develop`
+require (`release.py` and the merge train find a release by it; `cliff.toml` drops every other
+scope), and a description over 70 characters warns without failing. The branch's commits keep the
+syntax check alone: the squash replaces them with the title. The branch rules (types,
+pattern, the sync name, the title types `TITLE_TYPES`) come from `scripts/ci/process_rules.py`, the one definition of the
 process rules (ADR-0065); `create-feature-branch.sh`, `check_catalogue_changes.py` and
 `sync_exemption.py` keep copies that `scripts/tests/test_process_rules.py` pins to it, because
 bash cannot import it and product CI runs the last two from the merge base. The title matters most: the merge train squashes into
