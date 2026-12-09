@@ -8,8 +8,14 @@ with the same notes. Nothing is tagged by hand; products sync only from annotate
 (ADR-0021). The tool details and limits are in `docs/tech.md` ("Release versioning").
 
 ## Before
-- The release has a Task issue in `docs/roadmap.md` (for example T-12 #204 for `v0.2.0`);
-  every item the stage gate names is done and `develop` is green.
+- The release has an open Task issue with a row in `docs/roadmap.md` (for example T-12 #204
+  for `v0.2.0`); every item the stage gate names is done and `develop` is green. A minor
+  release closes the current epic: every other item of Now is `done`, `dropped` or `deferred`
+  (move the rest to another epic or horizon with `af-roadmap` first).
+- `python3 scripts/ci/check_consistency.py` finds no drift: no row behind its closed issue, no
+  ended row with an open issue, no open Task or User Story without a row, no `proposed` ADR,
+  FR, NFR or CR that no open row cites (the maintainer accepts or rejects it first), and the
+  repository deletes merged head branches. `prepare` runs it and refuses on drift (core T-41).
 - A clone with push access, `gh` signed in, `uv` installed (git-cliff runs through it),
   `git config core.hooksPath scripts/hooks`, and a clean working tree.
 - Assets: none today. From US-17 the dashboard's static bundle (ADR-0062); its build
@@ -19,9 +25,11 @@ with the same notes. Nothing is tagged by hand; products sync only from annotate
 ```bash
 python3 scripts/release.py prepare --issue <issue>
 ```
-It prints the last release, the computed version and the branch
+It checks the release gate (above; a refusal lists every cause and leaves no branch), then
+prints the last release, the computed version and the branch
 `chore/<issue>-release-vX.Y.Z` with one commit `chore(release): #<issue> vX.Y.Z` that
-changes only `CHANGELOG.md`. The maintainer confirms the version or raises it
+changes `CHANGELOG.md` and sets the release Task's row `done` in `docs/roadmap.md` – on a
+minor release the current epic's row too. The maintainer confirms the version or raises it
 (`--version X.Y.Z`, never lower, below `1.0.0`); a raise is rerun from `develop`
 (`git switch develop && git branch -D chore/<issue>-release-vX.Y.Z`).
 
@@ -67,13 +75,14 @@ both push a merge commit straight to `develop`, and `Through a pull request` the
 ```bash
 python3 scripts/release.py publish --version X.Y.Z --yes   # add --asset <file> per asset
 ```
-Done when it prints `published the Release vX.Y.Z`. Check:
+Done when it prints `published the Release vX.Y.Z`; it then closes the release issue and, on a
+minor release, the issue of every epic row that is `done`, with the comment `Released in
+vX.Y.Z.` (a failed close is a warning: close it by hand). Check:
 ```bash
 git fetch origin --tags && git cat-file -t vX.Y.Z     # prints: tag
 gh release view vX.Y.Z --json isDraft,tagName,assets
 ```
-Then close the release issue and move the stage with `af-roadmap` when the release
-closes it.
+Then move the stage with `af-roadmap` when the release closes it.
 
 ## When it stops
 - Exit 1 (refused): nothing was created. The message names the cause: an existing tag or

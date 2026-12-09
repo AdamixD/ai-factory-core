@@ -31,6 +31,10 @@ or the ADR index is expected to update cleanly.
 5. **Report**: the merge result, or the exit code and the step that stopped the
    train (1 refused, 2 checks failed, 3 update or merge failed, 4 base kept moving
    or timeout). After a merge, sync locally: `git switch <base> && git pull --ff-only`.
+   Then clean up (core ADR-0076): run `python3 scripts/clean_merged.py` and show the
+   maintainer what it would delete (branches and clean worktrees of merged or closed
+   pull requests) and keep; only on their explicit yes run it with `--yes`. Done when
+   it exits 0.
 6. **Tag and Release** (a release in core only, core FR-32, core ADR-0060): after a
    `--release` merge, ask the maintainer once whether to create the annotated tag
    and the GitHub Release `vX.Y.Z` (the version is in the title

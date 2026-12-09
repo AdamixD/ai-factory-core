@@ -187,8 +187,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: docs/roadmap.md follows the af-roadmap format and covers every requirement (ADR-0025)
-        run: python3 scripts/ci/check_roadmap.py
+      - name: docs/roadmap.md follows the af-roadmap format and covers every requirement; a pull request that closes its item's issue carries the done row, and a requirement whose items ended is implemented (ADR-0025)
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 scripts/ci/check_roadmap.py ${HEAD_REF:+--head-branch "$HEAD_REF"}
 
   contract:
     name: Contract
