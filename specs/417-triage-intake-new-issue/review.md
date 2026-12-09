@@ -26,10 +26,24 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | skills/af-triage/evals/evals.json:115 | FR-005 | A product's intake issue whose defect is in a part core owns still has no eval or test (the failed create and the closed intake are now covered). | open |
-| R2-2 | P2 | standards | skills/af-roadmap/evals/fixture/gh_stub.py:15 | – | The stub's `fail` list also covers `issue comment` and `issue close`, but no test or eval uses that; only a failing create is tested. | open |
-| R2-3 | P3 | standards | skills/af-roadmap/evals/fixture/gh_stub.py:79 | – | `read_body` serves only `issue comment`; `issue create` keeps its own copy of the body logic. | open |
-| R2-4 | P3 | standards | skills/af-roadmap/evals/fixture/gh_stub.py:151 | – | The HTTP 502 failure is built in two places; one `fail` branch before the issue commands would do. | open |
-| R2-5 | P3 | spec | skills/af-roadmap/evals/fixture/gh_stub.py:14 | plan.md "Design" | The stub's `fail` list and the three new evals are not named in `plan.md` or `tasks.md`; the plan still says two cases. | open |
+| R2-1 | P2 | spec | skills/af-triage/evals/evals.json:115 | FR-005 | A product's intake issue whose defect is in a part core owns still has no eval or test (the failed create and the closed intake are now covered). | fixed in `1bca2b2` |
+| R2-2 | P2 | standards | skills/af-roadmap/evals/fixture/gh_stub.py:15 | – | The stub's `fail` list also covers `issue comment` and `issue close`, but no test or eval uses that; only a failing create is tested. | fixed in `1bca2b2` |
+| R2-3 | P3 | standards | skills/af-roadmap/evals/fixture/gh_stub.py:79 | – | `read_body` serves only `issue comment`; `issue create` keeps its own copy of the body logic. | fixed in `1bca2b2` |
+| R2-4 | P3 | standards | skills/af-roadmap/evals/fixture/gh_stub.py:151 | – | The HTTP 502 failure is built in two places; one `fail` branch before the issue commands would do. | fixed in `1bca2b2` |
+| R2-5 | P3 | spec | skills/af-roadmap/evals/fixture/gh_stub.py:14 | plan.md "Design" | The stub's `fail` list and the three new evals are not named in `plan.md` or `tasks.md`; the plan still says two cases. | fixed in `1bca2b2` |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-09 – `1bca2b2`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P2 | standards | skills/af-triage/evals/evals.json:178 | – | The stub ignores `--repo`: a Bug filed in core lands in the product's issue list with a product URL, so `en-intake-core-defect` can tell the two apart only by the flag in `calls.log`. | open |
+| R3-2 | P3 | spec | specs/417-triage-intake-new-issue/plan.md:74 | plan.md "Design" | The shared "Expectations" sentence says every intake eval has `From #11`, a comment and a close; wrong for the core-defect, no-yes, closed and failed-create cases. | open |
+| R3-3 | P3 | standards | skills/af-triage/evals/evals.json:178 | – | The planted defect uses `str.replace` on an exact line; if core rewrites it, the setup silently plants nothing. | open |
 
 Verdict: pass with remarks
