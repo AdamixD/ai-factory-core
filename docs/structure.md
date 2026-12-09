@@ -101,7 +101,8 @@ ai-factory-core/
 │   │                        type its branch type does not take (`git config core.hooksPath scripts/hooks`)
 │   ├── speckit-python       Python with PyYAML for Spec Kit template resolution (ADR-0027)
 │   ├── tests/               tests of scripts, hooks and the local update; `fake_jira.py`, `openapi_check.py`
-│   │                        and `fixtures/jira/` – the fake Jira and the contract of tracker-sync (spec 424)
+│   │                        and `fixtures/jira/` – the fake Jira and the contract of tracker-sync (spec 424);
+│   │                        `fake_github.py` and `repo_builder.py` – GitHub and git for its projection (spec 429)
 │   └── ci/                  CI checks (`check_sources.py`, `check_roadmap.py`, `check_consistency.py` – the
 │                            roadmap and registers against GitHub for the router and the release, not a pull
 │                            request check (FR-47, ADR-0076), `check_contract.py`,

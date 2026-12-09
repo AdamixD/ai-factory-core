@@ -100,8 +100,13 @@ flowchart TB
   train, which never call Jira. Its job `Jira` runs only with the overlay on, with the GitHub
   Environment `jira` that gives the platform account's token to `develop` and `main` only; it
   reaches Jira only through the gateway `api.atlassian.com/ex/jira/<cloudId>`. Mode `bootstrap`
-  checks the project before any write (`docs/runbooks/jira-overlay.md`); the projection (US-36)
-  and the intake gate (US-37) follow.
+  checks the project before any write (`docs/runbooks/jira-overlay.md`). The projection (modes
+  `project` and `full`, spec 429) reads the repository – issues and pull requests through the
+  GitHub API with read access, the roadmap of `develop`, ancestry and tags from the full history –
+  computes one ticket per roadmap row and Bug issue with its state (ADR-0081), and writes Jira
+  only: tickets registered in the creating call, the register in the platform account's
+  properties, corrections with a fuse; its alarms live in the run's report, which the router reads
+  (US-38). The intake gate (US-37) follows.
 - **Managed and local layers (ADR-0013):** sync writes only the files of the manifest and
   the Spec Kit paths; a managed file changed locally (hash differs from the manifest) is
   not overwritten but listed as a conflict in the sync pull request, and `Core sync` stays
