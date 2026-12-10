@@ -40,7 +40,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P2 | standards | skills/af-code-review/evals/fixture.py:1093 | ADR-0100, FR-007 | The `open-pr` state's `gh` stub cannot serve `scripts/merge-pr.sh` (no `--jq`), so the step 2 preview fails and the eval tells a refusal by the rule from a failed preview only by the reply. | open |
-| R3-2 | P3 | spec | specs/511-approval-rule-in-gated-skills/plan.md:13 | – | Lines the delta did not touch still say "three evals" (plan.md:13, :27, :72; tasks.md:5), while FR-007 and SC-002 now say six. | open |
+| R3-1 | P2 | standards | skills/af-code-review/evals/fixture.py:1093 | ADR-0100, FR-007 | The `open-pr` state's `gh` stub cannot serve `scripts/merge-pr.sh` (no `--jq`), so the step 2 preview fails and the eval tells a refusal by the rule from a failed preview only by the reply. | deferred: #532 |
+| R3-2 | P3 | spec | specs/511-approval-rule-in-gated-skills/plan.md:13 | – | Lines the delta did not touch still say "three evals" (plan.md:13, :27, :72; tasks.md:5), while FR-007 and SC-002 now say six. | deferred: #532 |
 
 Verdict: pass with remarks
