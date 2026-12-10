@@ -166,7 +166,7 @@ class Golden(InRoot):
         self.assertEqual(details, "Service Order Desk,Models/Example/Service Order Desk,Portal/Example/Service Order Desk,"
                                   "12/08/2026 09:00 AM,modeller.example,,3")
         model = json.loads((folder / "model.json").read_text(encoding="utf-8"))
-        self.assertEqual(model["format"], 1)
+        self.assertEqual(model["format"], 2)
         self.assertIn("service_order_key", model["surrogate_key_columns"])
         self.assertEqual([t["kind"] for t in model["tables"]].count("subtype"), 2)
 
@@ -179,6 +179,24 @@ class Golden(InRoot):
         model["tables"][0]["kind"] = "fact"
         del model["relationships"][0]["audit"]
         self.assertEqual(len(schema_errors(model, schema, schema)), 2)
+
+    def test_data_classes_reach_the_comment_and_model_json(self) -> None:
+        """ADR-0093: a list of classes in the DDL comment and an array in model.json; one class as before."""
+        model = self.tmp / "data-model.md"
+        text = (FIXTURE / "data-model.md").read_text(encoding="utf-8")
+        old = "| user_name | Name | no | – | – | length 1..200 | personal |"
+        self.assertIn(old, text)
+        model.write_text(text.replace(old, old.replace("| personal |", "| personal, confidential |")), encoding="utf-8")
+        out = self.generate(model)
+        schema = (self.tmp / "schema.sql").read_text(encoding="utf-8")
+        self.assertIn("Name of the user shown on orders and signatures. Class: personal, confidential.'", schema)
+        self.assertIn("tokens. Class: personal.'", schema)
+        columns = {c["physical"]: c["data_class"] for t in json.loads((out / "model.json").read_text(encoding="utf-8"))["tables"]
+                   for c in t["columns"]}
+        self.assertEqual(columns["user_name"], ["personal", "confidential"])
+        self.assertEqual(columns["subject_id"], ["personal"])
+        self.assertEqual(columns["unit_price_amt"], ["confidential"])
+        self.assertIn([], columns.values())
 
     def test_gr_data_012_generated_files_are_current(self) -> None:
         out = self.generate()

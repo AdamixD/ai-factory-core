@@ -46,7 +46,9 @@ follows over the P4 stories, each pull request green (core T-29):
    frozen `schema.sql` and the seeded system user); later ones
    `uv run alembic revision --autogenerate -m "<change>"`, corrected by hand. Done when
    `uv run python -m scripts.db_checks` passes (one head, models equal the migrations, Squawk, the
-   migrations equal `schema.sql`, identity included).
+   migrations equal `schema.sql`, identity and comments included: a change of only a comment in
+   `schema.sql` gets a migration with the `COMMENT ON` statements the comparison prints,
+   core ADR-0093).
 3. **Repository** (`repository.py`): the only module with queries; models in, models out. A
    relationship a query must not load is `raiseload(Model.relation)`; never `noload()`, which
    SQLAlchemy 2.1 deprecates (the warning is an error in the tests) and which answers `None`
@@ -462,7 +464,7 @@ docker compose -f compose.yaml --profile app up --build   # db, migrate, then ap
 | gate 3: `ST202 Schema-valid request rejected` with a 422 | a valid body was refused; gate 3 accepts a 422 only for an invariant the request body names in `x-invariants`, with every `errors[].code` an `errorCode` of its vector (core #403) | the code path: raise the rule as a Pydantic error whose type is the vector's `errorCode` (for a rule across fields, a field validator of the checked field, "Invariant vectors"); never weaken the gate or the canon |
 | gate 3: `… declares x-invariants […], so a 409 must carry one of their vectors' errorCodes` | an operation that names a rule over stored state in its own `x-invariants` refused with another code, or with no problem `code` (core #447) | the code path: `raise DomainError(<the vector's errorCode>, detail)` (409) for that rule; a 409 that is no such rule belongs on an operation without its own `x-invariants`, or the rule's vector and the canon change through the feature's spec |
 | canon check (CI `Contract`) | `contracts/` changed and no spec of the pull request names it | name it in the spec, or revert the canon change |
-| schema comparison | the migrations do not produce `schema.sql` | the migration (or the model through `af-derive-model`) |
+| schema comparison | the migrations do not produce `schema.sql`, its comments included | the migration (for comments: the printed statements in `op.execute`), or the model through `af-derive-model` |
 | `tests/rules` | a `MUST` rule is broken | the code; never weaken the test or the configuration |
 | `AuditError` | an audited row was flushed with no caller bound, the system user is missing, or the user table has a `NOT NULL` column the helper cannot fill | take `AuditedSession` (or `system_session` in a job); the baseline migration; the model through `af-derive-model` |
 | canon check GR-DATA-013 (CI `Contract`) | the canon names a surrogate key | the canon, through its feature's spec: `id` or `<parent>Id` |
