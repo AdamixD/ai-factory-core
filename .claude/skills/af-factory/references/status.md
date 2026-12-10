@@ -151,7 +151,7 @@ inside `read_github`, so the dashboard's cached reader caches them (core ADR-006
 
 ## Start hooks
 
-`--format claude|copilot` (core ADR-0090, spec 464) implies `--brief` and prints one JSON object:
+`--format claude|copilot` (core ADR-0090, core spec 464) implies `--brief` and prints one JSON object:
 Claude Code `{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": <text>}}`,
 Copilot `{"additionalContext": <text>}` (`{}` when the hook input on stdin has `source: "resume"`).
 `<text>` is one header line saying the state was read offline by the start hook, then the brief; on

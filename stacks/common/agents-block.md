@@ -21,7 +21,7 @@
   reason, naming the gates that block them; a first message that names concrete work gets one
   line of state and the work starts. A start hook's brief state, where one ran, is context, not a
   substitute for that run. `/af-factory`, or the word "menu", brings the guided path back at any
-  time – say so when the human seems lost (core ADR-0090, ADR-0099).
+  time – say so when the human seems lost (core ADR-0090, core ADR-0099).
 - Spec Kit's template resolution needs Python with PyYAML (`SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python`):
   Claude Code gets it from `env` in `.claude/settings.json`. An agent whose tool has no repository `env` (the
   Copilot harness) sets it in the same command that runs a Spec Kit script, because no variable carries over to

@@ -131,7 +131,7 @@ test for every script it ships.
 - [X] T028 [P] Update the roadmap row US-44 in docs/roadmap.md: Item "Session start and agent guards in both targets", details in Notes (spec 464), status `done` (spec FR-017)
 - [X] T029a [P] Update the "Router and repository state" bullet of docs/architecture.md: the always-on start rule as the floor, the offline start hooks of both tools where hooks run, and the agent guard over one deny list as a best-effort layer above `pre-push`, CI and the merge train (ADR-0088, ADR-0090, ADR-0105) (spec FR-017)
 - [X] T029 Update the generated-files lists in AGENTS.md and stacks/common/template/AGENTS.md if they name `.github/instructions/af-*` without the ADR-0103 condition, and add `.github/hooks/af-*` to the generated files (spec FR-017)
-- [ ] T030 Run the checks of AGENTS.md "Checks": check_doc_ids, check_speckit_drift --offline, factory_sync --check, check_must_coverage --list, check_sources, the scripts and generator unit tests, test_pre_push.sh, test_check_spec_artifacts, check_commits and check_breaking with the planned `feat!` title, and the init smoke commands locally (quickstart.md 1–5)
+- [X] T030 Run the checks of AGENTS.md "Checks": check_doc_ids, check_speckit_drift --offline, factory_sync --check, check_must_coverage --list, check_sources, the scripts and generator unit tests, test_pre_push.sh, test_check_spec_artifacts, check_commits and check_breaking with the planned `feat!` title, and the init smoke commands locally (quickstart.md 1–5)
 
 ---
 
