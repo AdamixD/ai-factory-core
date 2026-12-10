@@ -86,7 +86,7 @@ Every later phase runs on the updated branch.
 - [x] T025 [P] Update `docs/structure.md`: `agents/af-worker.md`, `skills/af-orchestrate/`, `policies/coordination/`, `.worktrees/` (git-ignored)
 - [x] T026 [P] Append glossary entries `brief`, `stop point` and `board` to `docs/GLOSSARY.md` (FR-59, ADR-0100)
 - [x] T027 Set roadmap row US-46 to `done` in `docs/roadmap.md` (only this row)
-- [ ] T028 Run `uv run generator/factory_sync.py` then the checks of quickstart steps 1, 2 and 4 (generator tests, `--check`, MUST coverage, unit tests, doc IDs, spec artefacts, React init smoke); all pass
+- [x] T028 Run `uv run generator/factory_sync.py` then the checks of quickstart steps 1, 2 and 4 (generator tests, `--check`, MUST coverage, unit tests, doc IDs, spec artefacts, React init smoke); all pass
 - [ ] T029 Review the branch with `af-code-review` and write `pr-510-body.md` and `handoff-510.md` to the coordinator's notes folder
 
 ## Dependencies & order
