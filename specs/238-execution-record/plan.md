@@ -69,15 +69,16 @@ No violations. Re-checked after the design: unchanged.
 
 ## Validation
 
-| Scenario | Check |
-|---|---|
-| US1/1–3, SC-001, SC-002 | `test_execution_record.py` `Write` (fixture branch, no store) |
-| US1/4, SC-003 | `test_check_review_record.py` (record-only commit after a round; one that also changes code) |
-| US1/5 | `test_execution_record.py` `Refusals` |
-| US2/1–3 | `test_execution_record.py` `Line` |
-| US3/1, SC-005 | init smoke (CI `Init smoke`, local run) |
-| SC-004 | `test_execution_record.py` (no `SENTINEL`, no session id in the record or the line) |
-| Whole branch | `python3 scripts/execution_record.py write` on this branch at `af-pr` |
+| Scenario | Check | Result |
+|---|---|---|
+| US1/1–3, SC-001, SC-002 | `test_execution_record.py` `Write` (fixture branch, no store), `Steps` | pass (2026-12-10) |
+| US1/4, SC-003 | `test_check_review_record.py`, `test_factory_status.py` (record-only commit after a round; one that also changes code) | pass |
+| US1/5 | `test_execution_record.py` `Refusals` (`develop`, `main`, detached, no or two spec directories, bad options, unknown summary version) | pass |
+| US2/1–3 | `test_execution_record.py` `Line` | pass |
+| US3/1, SC-005 | `factory_init.py --product smoke` and the CI block "The product passes its own checks" run locally; the product runs `execution_record.py --help` | pass |
+| SC-004 | `test_execution_record.py` (no `SENTINEL`, session id or temporary path in the record or the line) | pass |
+| Quickstart 2–4 | `execution_record.py line` / `write` / `check` on this branch: Claude Code `measured`, Copilot `unavailable`, tasks and implement from the commits; `write` on `develop` exits 2 | pass |
+| Local checks | script tests 1351 (27 skipped; the one failure, a path-read lint of `execution_record.py`, fixed and re-run), generator tests 380, `check_doc_ids`, `check_speckit_drift --offline`, `factory_sync --check`, `check_must_coverage --list`, `check_sources`, `check_env_files`, `check_commits`, `check_breaking`, `check_spec_artifacts`, `check_roadmap` | pass |
 
 ## Project Structure
 

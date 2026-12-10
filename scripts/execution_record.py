@@ -108,8 +108,8 @@ def feature_dir(root: Path, base: str) -> str:
 
 def branch_commits(root: Path, base: str) -> list[tuple[datetime | None, list[tuple[str, str]]]]:
     """The branch's own commits, oldest first, without merges: (author time, [(status, path)])."""
-    out = git(root, "log", "--reverse", "--no-merges", "--no-renames", "--name-status",
-              "--format=%x00%aI", "HEAD", "--not", base)
+    out = process_rules.git_text("log", "--reverse", "--no-merges", "--no-renames", "--name-status",
+                                 "--format=%x00%aI", "HEAD", "--not", base, cwd=root)
     commits = []
     for chunk in out.split("\0")[1:]:
         lines = chunk.splitlines()
