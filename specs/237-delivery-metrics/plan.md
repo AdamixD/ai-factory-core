@@ -49,7 +49,7 @@ run lists of ≤ 10 pages); the local mode reads them at most every 10 minutes.
 - II (`docs/` living state): `docs/tech.md` (contract and application sections), `docs/structure.md`
   (schema 2, the delivery pages), `docs/GLOSSARY.md` (dashboard contract, execution card, delivery window),
   `docs/roadmap.md` (US-19 `done`, After `US-21`, notes cite ADR-0096 and ADR-0097), ADR-0097 and its index
-  row. FR-37 keeps its status (the maintainer's words decide it).
+  row. FR-37 `implemented` (ADR-0076: FR statuses follow their items).
 - III (IDs): ADR-0097 reserved by the coordinator; no new FR.
 - IV (no fork of Spec Kit): no Spec Kit file touched.
 - V (one source, two agents): no skill or generated file changes.

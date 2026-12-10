@@ -71,8 +71,9 @@ latest release, 30 or 90 days) each with its sample size, and the AI review metr
 - Q: Which records change? → A: ADR-0097 (proposed) records the sources, the definitions, the windows, the
   meanings of "no data", "unknown" and "unavailable" and schema 2. The roadmap row US-19 is `done` in the
   pull request, its After is `US-21` only (T-21, the unrelated contract spike, dropped) and its notes cite
-  ADR-0096 and ADR-0097. FR-37 stays `accepted`: a requirement's status changes on the maintainer's own words;
-  the hand-over says it is ready for `implemented`. Not breaking (ADR-0074). Jira: `–`.
+  ADR-0096 and ADR-0097. FR-37 becomes `implemented` in the same pull request: it follows from the accepted
+  rule of ADR-0076 (FR statuses follow their items; CI `Roadmap` enforces it), not a new decision
+  (coordinator, 2026-12-10). Not breaking (ADR-0074). Jira: `–`.
 - Q: How is it tested? → A: Python unit tests of the facts and definitions on synthetic repositories and
   synthetic GitHub answers; Vitest for the pages; Playwright end-to-end with axe for Delivery and the card,
   with new visual baselines rendered in the pinned container; review axes spec, standards, contract and ui.
