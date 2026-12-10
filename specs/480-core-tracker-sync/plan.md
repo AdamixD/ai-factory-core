@@ -93,7 +93,7 @@ specs/480-core-tracker-sync/
 ```text
 .github/workflows/tracker-sync.yml        # new: byte copy of stacks/common/managed/tracker-sync.yml
 scripts/tests/test_tracker_sync_workflow.py  # "core gets no copy" -> equality; the guard skips core's copy by path
-scripts/tests/test_core_jira_profile.py   # docstring: stages 2 and 3 run through core's copy
+scripts/tests/test_core_jira_profile.py   # docstring; CoreTrialRunbook: the steps around the merge (AC US4/1)
 generator/tests/test_core_jira_profile.py # unchanged (reads the profile only)
 .factory/factory.yaml                     # comment only: the trial's stages
 docs/runbooks/jira-overlay.md             # "Core's own trial (T-50)": stages, steps around the merge

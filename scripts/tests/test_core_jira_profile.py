@@ -76,9 +76,16 @@ class CoreProfile(unittest.TestCase):
 class CoreTrialRunbook(unittest.TestCase):
     """The runbook's steps around the merge of T-70 (spec 480 FR-005, AC US4/1)."""
 
-    section = (ROOT / "docs/runbooks/jira-overlay.md").read_text(encoding="utf-8") \
-        .split("## Core's own trial (T-50)\n", 1)[1].split("\n## ", 1)[0]
-    workflow = (ROOT / ".github/workflows/tracker-sync.yml").read_text(encoding="utf-8")
+    HEADING = "## Core's own trial (T-50)\n"
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        runbook = (ROOT / "docs/runbooks/jira-overlay.md").read_text(encoding="utf-8")
+        cls.section = runbook.split(cls.HEADING, 1)[-1].split("\n## ", 1)[0] if cls.HEADING in runbook else ""
+        cls.workflow = (ROOT / ".github/workflows/tracker-sync.yml").read_text(encoding="utf-8")
+
+    def setUp(self) -> None:
+        self.assertTrue(self.section, f"docs/runbooks/jira-overlay.md has no section {self.HEADING.strip()!r}")
 
     def test_each_step_around_the_merge_names_who_takes_it(self) -> None:
         merge = self.section.split("**Stages 2 and 3: the merge of T-70.**", 1)[1]
