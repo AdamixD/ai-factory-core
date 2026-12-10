@@ -46,6 +46,6 @@ Reviewers: subagent, claude-sonnet-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P3 | spec | specs/538-accept-adr-cr022/plan.md:22 | plan decision 2 | Decision 2 names `.github/ISSUE_TEMPLATE/user-story.yml` but not its product-template twin, which the branch now also changes. | open |
+| R4-1 | P3 | spec | specs/538-accept-adr-cr022/plan.md:22 | plan decision 2 | Decision 2 names `.github/ISSUE_TEMPLATE/user-story.yml` but not its product-template twin, which the branch now also changes. | deferred: #545 |
 
 Verdict: pass with remarks
