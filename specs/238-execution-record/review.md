@@ -28,8 +28,18 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | standards | scripts/execution_record.py:111 | – | `branch_commits` calls `process_rules.git_text(..., cwd=root)` directly while the module's `git()` helper does the same; the reason (the path-read lint of `test_process_rules.py` reads the call line) is not named. | open |
-| R2-2 | P3 | standards | scripts/tests/test_execution_record.py:227 | – | Two blank lines inside class `Refusals` before `test_bad_options`. | open |
-| R2-3 | P3 | standards | scripts/tests/test_execution_record.py:255 | – | `assertNotIn("checklist", found)` cannot fail, since `timeline` iterates `STEPS` only; assert something observable instead. | open |
+| R2-1 | P3 | standards | scripts/execution_record.py:111 | – | `branch_commits` calls `process_rules.git_text(..., cwd=root)` directly while the module's `git()` helper does the same; the reason (the path-read lint of `test_process_rules.py` reads the call line) is not named. | fixed in `b19d9ceb` |
+| R2-2 | P3 | standards | scripts/tests/test_execution_record.py:227 | – | Two blank lines inside class `Refusals` before `test_bad_options`. | fixed in `b19d9ceb` |
+| R2-3 | P3 | standards | scripts/tests/test_execution_record.py:255 | – | `assertNotIn("checklist", found)` cannot fail, since `timeline` iterates `STEPS` only; assert something observable instead. | fixed in `b19d9ceb` |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-10 – `b19d9ceb`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
