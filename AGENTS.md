@@ -38,7 +38,7 @@ repository, not in the chat history. Report bugs through `af-triage` (ADR-0034).
   `policies/<domain>/POLICY.md`, `skills/<name>/`, `agents/af-<name>.md` or the
   `file-classes` and `provides` of `stacks/<stack>/stack.yaml` and run `uv run generator/factory_sync.py`.
   Core's managed copies – the paths under `managed-copies:` of `.factory/factory.yaml`, today
-  `.github/workflows/tracker-sync.yml` – are generated too: edit their managed source in `stacks/common/`
+  `.github/workflows/tracker-sync.yml` and `.github/workflows/review.yml` – are generated too: edit their managed source in `stacks/common/`
   and run the same command (ADR-0098). An agent source
   uses only the fields listed in `docs/tech.md` (ADR-0029).
   A skill for products only declares `metadata.scope` (`kind:product`, `stack:<name>`,

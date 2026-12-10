@@ -164,11 +164,11 @@ class InvalidKey(RepoCase):
 
 
 class CoreProfile(unittest.TestCase):
-    def test_core_copies_the_bots_workflow_and_nothing_else(self) -> None:
-        """T-71: core runs the Jira bot's workflow as a managed copy; review.yml follows in its own Task."""
+    def test_core_copies_the_bots_workflow_and_the_review_gate(self) -> None:
+        """T-71: core runs the Jira bot's workflow as a managed copy; T-80 (spec 554): and the review gate."""
         profile, errors = load_profile(CORE)
         self.assertEqual(errors, [])
-        self.assertEqual(profile.managed_copies, (".github/workflows/tracker-sync.yml",))
+        self.assertEqual(profile.managed_copies, (".github/workflows/tracker-sync.yml", ".github/workflows/review.yml"))
 
 
 if __name__ == "__main__":

@@ -64,22 +64,23 @@ class Repo(unittest.TestCase):
         self.git("commit", "-q", "-m", message)
         return self.git("rev-parse", "--short", "HEAD")
 
-    def run_check(self, *extra: str, body: str | None = None, path: Path | None = None) -> subprocess.CompletedProcess[str]:
+    def run_check(self, *extra: str, body: str | None = None, path: Path | None = None,
+                  check: Path = CHECK) -> subprocess.CompletedProcess[str]:
         env = {k: v for k, v in os.environ.items() if k != "PR_BODY"}
         if body is not None:
             env["PR_BODY"] = body
         if path is not None:
             env["PATH"] = f"{path}{os.pathsep}{env['PATH']}"
-        return subprocess.run([sys.executable, str(CHECK), "--base", "develop", *extra], cwd=self.root,
+        return subprocess.run([sys.executable, str(check), "--base", "develop", *extra], cwd=self.root,
                               capture_output=True, text=True, env=env)
 
-    def assertPasses(self, *extra: str, body: str | None = None) -> str:
-        result = self.run_check(*extra, body=body)
+    def assertPasses(self, *extra: str, body: str | None = None, check: Path = CHECK) -> str:
+        result = self.run_check(*extra, body=body, check=check)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result.stdout
 
-    def assertFails(self, text: str, body: str | None = None, path: Path | None = None) -> str:
-        result = self.run_check(body=body, path=path)
+    def assertFails(self, text: str, body: str | None = None, path: Path | None = None, check: Path = CHECK) -> str:
+        result = self.run_check(body=body, path=path, check=check)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn(text, result.stderr)
         return result.stderr
@@ -827,10 +828,33 @@ class ResolvedMerges(RecordRepo):
         self.assertFails("cannot be re-merged to verify it", path=fake)
 
     def test_a_register_merge_the_driver_resolves_passes(self) -> None:  # #360
+        self.register_merge()
+        self.assertPasses()
+
+    def test_a_register_merge_passes_with_the_check_run_from_a_copy(self) -> None:  # #554
+        """The managed review.yml runs the check from a copy in $RUNNER_TEMP; the driver is the checked repository's."""
+        self.register_merge()
+        copy_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(copy_dir.cleanup)
+        checks = Path(copy_dir.name) / "checks"
+        checks.mkdir()
+        for name in ("check_review_record.py", "process_rules.py"):
+            shutil.copy(CHECK.parent / name, checks / name)
+        self.assertPasses(check=checks / "check_review_record.py")
+
+    def test_a_register_merge_without_the_driver_in_the_repository_fails(self) -> None:  # #554
+        self.register_merge(driver=False)
+        self.assertIn("resolves conflicts", self.assertFails("after the reviewed"))
+
+    def register_merge(self, *, driver: bool = True) -> None:
+        """A merge of develop after the reviewed commit that is clean only with the register driver; the
+        repository carries the driver at scripts/merge_registers.py, as core and every product do."""
         table = "# Roadmap\n\n| ID | State |\n|---|---|\n| T-01 | planned |\n"
         self.git("switch", "-q", "develop")
         self.write(".gitattributes", "docs/roadmap.md merge=register\n")
         self.write("docs/roadmap.md", table)
+        if driver:
+            self.write("scripts/merge_registers.py", DRIVER.read_text(encoding="utf-8"))
         self.commit("chore: #3 roadmap")
         self.git("switch", "-q", "feat/2-x")
         self.git("merge", "-q", "--ff-only", "develop")
@@ -842,7 +866,6 @@ class ResolvedMerges(RecordRepo):
         self.commit("chore: #3 another row")
         self.git("switch", "-q", "feat/2-x")
         self.git("-c", f"merge.register.driver={sys.executable} '{DRIVER}' %O %A %B %P", "merge", "-q", "--no-edit", "develop")
-        self.assertPasses()
 
     def test_a_base_merge_round_after_the_resolution_passes(self) -> None:
         sha = self.reviewed_then_develop_moves("print(3)\n")
