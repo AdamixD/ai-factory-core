@@ -4,8 +4,8 @@
   "feature": "464-session-start-guards",
   "branch": "feat/464-session-start-guards",
   "base": "origin/develop",
-  "head": "f314cd87b248fc69f3691fb921006b92e1c4c0e7",
-  "measured_at": "2026-12-10T20:10:11Z",
+  "head": "af0f5fe12ccbdaf87973d60a60e4adc0c87a1d2f",
+  "measured_at": "2026-12-10T21:23:14Z",
   "away_minutes": 15,
   "summary_version": 1,
   "tools": [
@@ -26,46 +26,46 @@
         "models": {
           "claude-opus-5-5": {
             "main": {
-              "input_tokens": 298,
-              "output_tokens": 131194,
-              "cache_read_tokens": 46191574,
-              "cache_write_tokens": 258722,
-              "requests": 132
+              "input_tokens": 410,
+              "output_tokens": 165783,
+              "cache_read_tokens": 68827401,
+              "cache_write_tokens": 319002,
+              "requests": 178
             },
             "subagent": {
-              "input_tokens": 124,
-              "output_tokens": 41005,
-              "cache_read_tokens": 3060686,
-              "cache_write_tokens": 335699,
-              "requests": 62
+              "input_tokens": 196,
+              "output_tokens": 60832,
+              "cache_read_tokens": 3920753,
+              "cache_write_tokens": 528792,
+              "requests": 98
             }
           }
         },
         "totals": {
           "main": {
-            "input_tokens": 298,
-            "output_tokens": 131194,
-            "cache_read_tokens": 46191574,
-            "cache_write_tokens": 258722,
-            "requests": 132
+            "input_tokens": 410,
+            "output_tokens": 165783,
+            "cache_read_tokens": 68827401,
+            "cache_write_tokens": 319002,
+            "requests": 178
           },
           "subagent": {
-            "input_tokens": 124,
-            "output_tokens": 41005,
-            "cache_read_tokens": 3060686,
-            "cache_write_tokens": 335699,
-            "requests": 62
+            "input_tokens": 196,
+            "output_tokens": 60832,
+            "cache_read_tokens": 3920753,
+            "cache_write_tokens": 528792,
+            "requests": 98
           },
           "all": {
-            "input_tokens": 422,
-            "output_tokens": 172199,
-            "cache_read_tokens": 49252260,
-            "cache_write_tokens": 594421,
-            "requests": 194
+            "input_tokens": 606,
+            "output_tokens": 226615,
+            "cache_read_tokens": 72748154,
+            "cache_write_tokens": 847794,
+            "requests": 276
           }
         },
-        "active_seconds": 1923,
-        "waiting_seconds": 929
+        "active_seconds": 2456,
+        "waiting_seconds": 934
       },
       "unattributed": {
         "sessions": 1,
