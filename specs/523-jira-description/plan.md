@@ -14,7 +14,7 @@ a change of the source and recognises a person's edit as `j` no longer matching.
 the description is restored, with the state fuse's model (restore times in the ticket property, the third restore
 within 7 days becomes an alarm; a changed source is always written). A body over 30,000 characters is never cut: the
 ticket keeps its description, the report warns and `check_consistency.py` lists the issue (drift `long-body`).
-ADR-0102 (proposed) reverses spec 429 FR-009; a new FR records the requirement.
+ADR-0102 (proposed) reverses spec 429 FR-009; FR-62 (change request CR-023) records the requirement.
 
 ## Technical Context
 
@@ -48,8 +48,8 @@ fingerprints of 8 characters per entry).
 
 - I. Full Spec Kit path: spec, clarify, plan, tasks, analyze, implement – yes.
 - II. `docs/` in the same pull request: `docs/tech.md` "Bot `tracker-sync`", `docs/runbooks/jira-overlay.md`, the
-  new FR row, ADR-0102 and its index row, the roadmap row US-50 – yes.
-- III. Stable identifiers: the new FR takes the number the coordinator allocates (`scripts/next_id.py`); ADR-0102 is
+  FR-62 and CR-023, ADR-0102 and its index row, the roadmap row US-50 – yes.
+- III. Stable identifiers: FR-62 and CR-023 from `scripts/next_id.py`, confirmed by the coordinator; ADR-0102 is
   reserved; spec 429 stays as it is (history), ADR-0102 states the reversal of its FR-009.
 - V. One source, two agents: `skills/af-roadmap/` and `skills/af-triage/` are edited at the source, then
   `uv run generator/factory_sync.py`.
@@ -73,10 +73,10 @@ Result: pass, before and after the design.
 | `skills/af-roadmap/SKILL.md`, `skills/af-triage/SKILL.md` | one line each: an issue body stays within 30,000 characters (the Jira description, ADR-0102); paraphrase and cite instead of pasting; then `factory_sync.py` |
 | `.github/ISSUE_TEMPLATE/{task,user-story,bug}.yml`, `stacks/common/template/.github/ISSUE_TEMPLATE/{task,user-story,bug}.yml` | the form's description names the title's 80 characters and the body's 30,000 |
 | `docs/adr/ADR-0102-…md`, `docs/adr/README.md` | the decision (proposed): the bot owns the description; a person's edit becomes a comment; reverses spec 429 FR-009 |
-| `docs/requirements/requirements.md` | the new FR row (number from the coordinator) |
+| `docs/requirements/requirements.md`, `docs/requirements/changes.md` | FR-62 and its change request CR-023 (a new FR after core's baseline) |
 | `docs/tech.md` | "Bot `tracker-sync`": the description, `d`/`j`, the comment, the fuse, the limit, the converter |
 | `docs/runbooks/jira-overlay.md` | what a person sees and does: the footer, the comment, the fuse alarm, the warning and its fix |
-| `docs/roadmap.md` | row US-50: the new FR, `done` |
+| `docs/roadmap.md` | row US-50: FR-62, `done` |
 
 Not touched: `scripts/factory_status.py` (US-48; the router already shows the report's warnings and alarms and the
 consistency drift), `.github/workflows/tracker-sync.yml` and its managed source (no new trigger), `tracker_read.py`

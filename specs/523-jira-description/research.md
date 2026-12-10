@@ -38,8 +38,9 @@
 ## R5. Backfill of the existing tickets
 
 - **Decision**: an entry without `j` is backfilled in the next run that examines it (every registered ticket in
-  `full`; in `project` `_differs` sees the missing `d`). A current description whose text starts with "Mirrored by
-  tracker-sync from " (the old sentence) or is empty is replaced; any other becomes a comment first.
+  `full`; in `project` `_differs` sees the missing `j`). A current description equal to the computed one is only
+  recorded; one that is empty or whose text holds "Mirrored by tracker-sync from " (the old sentence, or the footer
+  of a description a lost register left) is replaced; any other becomes a comment first.
 
 ## R6. The limit
 

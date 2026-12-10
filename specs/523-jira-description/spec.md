@@ -11,7 +11,7 @@
 linking to it; the bot owns the field without conflicts and never cuts it. Today the bot writes one
 sentence and a link at creation and spec 429 FR-009 forbids any later change; with short titles (T-81)
 the description is the only place in Jira where the scope can be read. ADR-0102 (proposed) reverses spec
-429 FR-009; the requirement is a new FR (number allocated by the coordinator), FR-49 stays as it is.
+429 FR-009; the requirement is FR-62 (CR-023), FR-49 stays as it is.
 
 ## Clarifications
 
@@ -31,7 +31,7 @@ the description is the only place in Jira where the scope can be read. ADR-0102 
   and the body's 30,000).
 - Q: When is the description rewritten? → A: the register keeps a fingerprint of the description per Ref;
   the bot rewrites only when it changes. A `full` run backfills every registered ticket.
-- Q: Amend FR-49 or a new FR? → A: a new FR; FR-49 unchanged.
+- Q: Amend FR-49 or a new FR? → A: a new FR (FR-62, CR-023); FR-49 unchanged.
 - Q: In which runs is a person's edit detected? → A: every run (`project` and `full`); the search that
   lists the labelled tickets reads their descriptions too.
 - Q: What happens at the backfill to a ticket whose current description is not the bot's old sentence
@@ -184,8 +184,9 @@ its report warns naming the issue and ticket, and `check_consistency.py` lists t
   stops only restores of an unchanged source: when the computed description changes, the bot writes it,
   the person's text going into a comment first.
 - **FR-009**: Every run MUST backfill each registered ticket it examines that the register has no description
-  fingerprint for, and a `full` run examines every registered ticket; a current description that is neither empty nor the bot's old sentence MUST become a
-  comment first.
+  fingerprint for, and a `full` run examines every registered ticket; a current description that is neither empty
+  nor the bot's own text (its old sentence, or a description with its footer, which a lost register leaves) MUST
+  become a comment first; one equal to the computed description is recorded without a write.
 - **FR-010**: The bot MUST NOT cut a body: for a body over 30,000 characters (counted in the Markdown as
   GitHub holds it) it MUST keep the ticket's
   description as it is (a new ticket gets "The issue body is over 30,000 characters; read it on GitHub."
@@ -199,7 +200,7 @@ its report warns naming the issue and ticket, and `check_consistency.py` lists t
   and in the product template) MUST name the title's 80 characters and the body's 30,000.
 - **FR-015**: The docs (the Jira overlay runbook, `docs/tech.md`'s tracker section) MUST describe the
   description, the footer, the ownership, the comment on an edit, the fuse and the limit; ADR-0102
-  (proposed) records the reversal of spec 429 FR-009, and a new FR row records the requirement.
+  (proposed) records the reversal of spec 429 FR-009, and FR-62 (CR-023) records the requirement.
 
 ### Key Entities
 
@@ -253,5 +254,7 @@ its report warns naming the issue and ticket, and `check_consistency.py` lists t
 | ADR-0081 | accepted | owned fields, corrections and the fuse |
 | ADR-0074 | accepted | the breaking-change self-assessment |
 | spec 429 | `specs/429-tracker-sync-projection/spec.md`, FR-009 | the rule this story reverses (ADR-0102) |
+| FR-62 | `docs/requirements/requirements.md`, proposed (CR-023) | the requirement this story implements |
+| ADR-0102 | proposed 2026-12-10 | the decision: the bot owns the description, edits become comments, the limit |
 | T-81 | #522 | the 80-character title limit named in the templates |
 | Feature grilling | maintainer, 2026-12-10 (Clarifications) | every decision above |

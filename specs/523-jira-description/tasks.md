@@ -74,7 +74,7 @@ consistency drift.
 ## Phase 6: Polish & cross-cutting
 
 - [ ] T017 [P] ADR-0102 (proposed) with `af-adr` in `docs/adr/` and its row in `docs/adr/README.md`
-- [ ] T018 [P] The new FR row (number from the coordinator) with `af-requirements` in
+- [ ] T018 [P] FR-62 and CR-023 (numbers confirmed by the coordinator) with `af-requirements` in
   `docs/requirements/requirements.md`; the spec's Sources and the roadmap row US-50's FR column
 - [ ] T019 [P] "Bot `tracker-sync`" in `docs/tech.md`; `docs/runbooks/jira-overlay.md` (footer, comment, fuse alarm,
   warning and its fix, the first full run); the module docstring of `scripts/tracker_sync.py`
