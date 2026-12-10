@@ -6,7 +6,10 @@
 //   npm run e2e:accept -- <run-id> [--into <dir>]   take the `baselines` artefact of a CI run
 //                                                   (needs the GitHub CLI `gh`, no container)
 //   npm run e2e:update [-- <playwright arguments>]  render them here in the container (needs docker)
+//   npm run e2e:update -- --last-failed --workers=1 rerun only the tests that failed, one at a time
 //
+// The container is amd64 like CI; on any other host (Apple silicon) it runs emulated: slower, and
+// its images may differ from CI's by a few pixels, so CI's are preferred (ai-factory-core #526).
 // The image digest must equal the one in the CI workflow; its tag must equal the
 // @playwright/test pin in package.json (core test scripts/tests/test_playwright_pins.py).
 import { spawnSync } from "node:child_process";
@@ -21,6 +24,11 @@ export const IMAGE =
 export const ARTEFACT = "baselines";
 export const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const SCREENSHOTS = join(WEB, "e2e", "__screenshots__");
+
+/** The host runs the amd64 container emulated: it is not x64, or says so (a Node under Rosetta reports x64). */
+export function emulated(arch, env) {
+  return arch !== "x64" || env.AF_E2E_EMULATED === "1";
+}
 
 function fail(message) {
   console.error(`baselines: ${message}`);
@@ -84,15 +92,25 @@ function update(args) {
   if (docker.status !== 0) fail("docker is installed but not running; start it, or take the baselines from CI with npm run e2e:accept -- <run-id>");
   // node_modules for Linux live in a named volume, so the host's own install is left alone.
   const volume = `af-web-node-modules-${createHash("sha256").update(WEB).digest("hex").slice(0, 12)}`;
+  const emulation = emulated(process.arch, process.env);
+  if (emulation) {
+    console.log(`baselines: amd64 is emulated on this ${process.arch} host: the run is slower, and its images may differ ` +
+      "from CI's by a few pixels; CI's images are preferred (npm run e2e:accept -- <run-id>)");
+  }
   const command = ["npm ci --no-audit --no-fund", `npx playwright test --update-snapshots=changed ${args.map((a) => `'${a.replaceAll("'", "'\\''")}'`).join(" ")}`].join(" && ");
   // The dashboard reads the UI catalogue from ../stacks/react/catalogue: mount the repository.
   const result = spawnSync(
     "docker",
     ["run", "--rm", "--platform", "linux/amd64", "--ipc=host", "--init", "-v", `${resolve(WEB, "..")}:/repo`, "-v", `${volume}:/repo/dashboard/node_modules`, "-w", "/repo/dashboard",
-      "-e", "AF_BASELINES=1", IMAGE, "bash", "-c", command],
+      "-e", "AF_BASELINES=1", ...(emulation ? ["-e", "AF_E2E_EMULATED=1"] : []), IMAGE, "bash", "-c", command],
     { stdio: "inherit" },
   );
-  if (result.status !== 0) fail("the end-to-end tests failed in the container; fix them, then run npm run e2e:update again");
+  if (result.status !== 0) {
+    fail("the end-to-end tests failed in the container; fix them, then run npm run e2e:update again" + (emulation
+      ? ". Under emulation, rerun only the failed tests, one at a time: npm run e2e:update -- --last-failed --workers=1; " +
+        "or take CI's images: npm run e2e:accept -- <run-id>"
+      : ""));
+  }
   console.log("baselines: review the changed images (git status, git diff), then commit them in this pull request");
 }
 

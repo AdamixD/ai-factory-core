@@ -49,6 +49,18 @@ class Tooling(unittest.TestCase):
         server = re.compile(r"\n(  // [^\n]*\n)*  webServer: \{.*?\n  \},", re.S)
         self.assertEqual(server.sub("", mine), server.sub("", theirs))
         self.assertIn("npm run build && npx vite preview --port ${port} --strictPort", mine)
+        # The web server block differs only in its command: both wait 900 s under emulation (#526).
+        timeout = '    timeout: process.env.AF_E2E_EMULATED === "1" ? 900_000 : 60_000,\n'
+        for name, config in (("dashboard", mine), ("template", theirs)):
+            with self.subTest(copy=name):
+                self.assertIn(timeout, server.search(config).group(0))
+
+    def test_ci_never_marks_emulation(self) -> None:
+        # Only scripts/baselines.mjs sets AF_E2E_EMULATED, on a host that emulates amd64; CI runs amd64
+        # natively, so a server that never starts fails there within 60 s (#526, spec 526 SC-002).
+        for workflow in (*sorted((ROOT / ".github/workflows").glob("*.yml")), ROOT / "stacks/react/managed/ci.yml"):
+            with self.subTest(workflow=workflow.name):
+                self.assertNotIn("AF_E2E_EMULATED", text(workflow))
 
     def test_baselines_script_differs_only_in_the_mount(self) -> None:
         mine, theirs = text(DASHBOARD / "scripts/baselines.mjs"), text(TEMPLATE / "scripts/baselines.mjs")
