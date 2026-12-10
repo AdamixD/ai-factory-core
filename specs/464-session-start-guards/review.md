@@ -8,15 +8,29 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R1-1 | P1 | spec | specs/464-session-start-guards/spec.md:78 | AC US1/1, AC US1/3, AC US5/1 | No test or init-smoke assertion checks that core's `AGENTS.md` and `stacks/common/agents-block.md` (and so a product's `AGENTS.md`) hold the start rule, `/af-factory`, "menu" and the POSIX and PowerShell forms of the `SPECKIT_PYTHON_EXECUTABLE` rule; only the "menu" eval exists. | open |
-| R1-2 | P1 | spec | docs/tech.md:7 | II | The "Agents" row still says `factory sync` generates `.github/instructions`, `.github/skills` and `.github/agents` for Copilot: no ADR-0103 condition and no `.github/hooks/af-*`. | open |
-| R1-3 | P2 | standards | scripts/hooks/agent_guard.py:265 | ADR-0088 | `config_hooks_path` keeps the values of `git config` options and ignores its subcommands, so `git config --file .git/config core.hooksPath /tmp`, `git config --type path core.hooksPath /tmp` and `git config set core.hooksPath /tmp` pass the `hooks-path` rule; the contract table test has no row for them. | open |
-| R1-4 | P3 | standards | generator/tests/test_copilot.py:107 | – | In `test_domain_without_globs_gets_no_file` the call `self.claude_rule("logging")` is dead: the next lines set the profile and sync again. | open |
-| R1-5 | P3 | standards | scripts/factory_status.py:1606 | – | `hook_main` repeats `main`'s sequence (chdir, the repository and profile guard, `sync`, `collect`); a shared helper would keep the two paths from drifting. | open |
-| R1-6 | P3 | spec | generator/factory_sync.py:18 | plan.md (Source Code) | The module docstring lists the Copilot outputs without the ADR-0103 condition and without `.github/hooks/af-*`. | open |
-| R1-7 | P3 | spec | scripts/hooks/agent_guard.py:315 | data-model.md (GuardDecision) | The data model gives the deny reason as `"<rule id>: <reason> (command: …)"`, the guard prints `"agent guard, rule <id>: <reason> (command: …)"`. | open |
-| R1-8 | P3 | spec | scripts/hooks/agent_guard.py:144 | FR-008, SC-002 | git accepts unique abbreviations of long options (`--forc`, `--no-verif`, `--force-with-l`); the guard matches only exact long options. | open |
-| R1-9 | P3 | spec | generator/tests/test_product_sync.py:1034 | plan.md, tasks.md | The changed test serves FR-007 and FR-013, but plan.md and tasks.md do not name it. | open |
-| R1-10 | P3 | spec | docs/tech.md:791 | FR-011 | The `.claude/settings.json` row says `permissions.deny` denies "`core.hooksPath` overrides"; its globs cover `-c`/`--config-env` and `--unset`, not `git config core.hooksPath <other value>`. | open |
+| R1-1 | P1 | spec | specs/464-session-start-guards/spec.md:78 | AC US1/1, AC US1/3, AC US5/1 | No test or init-smoke assertion checks that core's `AGENTS.md` and `stacks/common/agents-block.md` (and so a product's `AGENTS.md`) hold the start rule, `/af-factory`, "menu" and the POSIX and PowerShell forms of the `SPECKIT_PYTHON_EXECUTABLE` rule; only the "menu" eval exists. | fixed in `334d5d0d` |
+| R1-2 | P1 | spec | docs/tech.md:7 | II | The "Agents" row still says `factory sync` generates `.github/instructions`, `.github/skills` and `.github/agents` for Copilot: no ADR-0103 condition and no `.github/hooks/af-*`. | fixed in `334d5d0d` |
+| R1-3 | P2 | standards | scripts/hooks/agent_guard.py:265 | ADR-0088 | `config_hooks_path` keeps the values of `git config` options and ignores its subcommands, so `git config --file .git/config core.hooksPath /tmp`, `git config --type path core.hooksPath /tmp` and `git config set core.hooksPath /tmp` pass the `hooks-path` rule; the contract table test has no row for them. | fixed in `334d5d0d` |
+| R1-4 | P3 | standards | generator/tests/test_copilot.py:107 | – | In `test_domain_without_globs_gets_no_file` the call `self.claude_rule("logging")` is dead: the next lines set the profile and sync again. | fixed in `334d5d0d` |
+| R1-5 | P3 | standards | scripts/factory_status.py:1606 | – | `hook_main` repeats `main`'s sequence (chdir, the repository and profile guard, `sync`, `collect`); a shared helper would keep the two paths from drifting. | fixed in `334d5d0d` |
+| R1-6 | P3 | spec | generator/factory_sync.py:18 | plan.md (Source Code) | The module docstring lists the Copilot outputs without the ADR-0103 condition and without `.github/hooks/af-*`. | fixed in `334d5d0d` |
+| R1-7 | P3 | spec | scripts/hooks/agent_guard.py:315 | data-model.md (GuardDecision) | The data model gives the deny reason as `"<rule id>: <reason> (command: …)"`, the guard prints `"agent guard, rule <id>: <reason> (command: …)"`. | fixed in `334d5d0d` |
+| R1-8 | P3 | spec | scripts/hooks/agent_guard.py:144 | FR-008, SC-002 | git accepts unique abbreviations of long options (`--forc`, `--no-verif`, `--force-with-l`); the guard matches only exact long options. | fixed in `334d5d0d` |
+| R1-9 | P3 | spec | generator/tests/test_product_sync.py:1034 | plan.md, tasks.md | The changed test serves FR-007 and FR-013, but plan.md and tasks.md do not name it. | fixed in `334d5d0d` |
+| R1-10 | P3 | spec | docs/tech.md:791 | FR-011 | The `.claude/settings.json` row says `permissions.deny` denies "`core.hooksPath` overrides"; its globs cover `-c`/`--config-env` and `--unset`, not `git config core.hooksPath <other value>`. | carried: R2-2 |
+
+Verdict: blocked
+
+## Round 2 – 2026-12-10 – `334d5d0d`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R2-1 | P1 | spec | scripts/factory_status.py:1626 | ADR-0056 (user-visible defect) | Moving `os.chdir` into `read_state()` broke the "cannot enter" path: a missing root raises `FileNotFoundError` (filename `<root>`), which the earlier `except FileNotFoundError` re-raises, so `--root /missing` ends in a traceback instead of `cannot enter …` and exit 2; and the new `except OSError` labels any other `OSError` of sync or collect as "cannot enter <root>". No test covers the path. | open |
+| R2-2 | P3 | spec | docs/tech.md:789 | FR-011 | The `.claude/settings.json` row says `core.hooksPath` is denied when "unset", but the deny rules cover only `git config --unset core.hooksPath…`, not `--unset-all` or `git config unset core.hooksPath`. | open |
+| R2-3 | P3 | standards | scripts/hooks/agent_guard.py:304 | – | `config_hooks_path` reads a value pattern of the read-only forms (`git config --get core.hooksPath <pattern>`, `--get-all`, `--get-regexp`) as a value being set and denies them. | open |
 
 Verdict: blocked
