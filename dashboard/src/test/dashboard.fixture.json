@@ -243,9 +243,15 @@
             },
             {
               "at": "2026-01-02T12:00:00Z",
-              "seconds": 252000,
+              "seconds": 86400,
               "source": "commits",
               "step": "implement"
+            },
+            {
+              "at": "2026-01-03T12:00:00Z",
+              "seconds": 165600,
+              "source": "review.md",
+              "step": "review"
             }
           ],
           "tools": [
@@ -370,7 +376,7 @@
         "failed_runs": 0,
         "issue": 5,
         "item": "T-05",
-        "merge_sha": "d3a4b91",
+        "merge_sha": "d248aff",
         "number": 13,
         "path": null,
         "review": {
@@ -381,7 +387,7 @@
           "source": null
         },
         "size": {
-          "additions": 123,
+          "additions": 128,
           "deletions": 2,
           "files": 2
         },
@@ -874,7 +880,7 @@
   "generated": {
     "at": "2026-01-15T08:50:00Z",
     "branch": "feat/4-edit-formulas",
-    "head": "443c807",
+    "head": "89de024",
     "mode": "local"
   },
   "github": {
@@ -1756,7 +1762,7 @@
       ],
       "issue": 5,
       "pull_request": 13,
-      "sha": "d3a4b91",
+      "sha": "d248aff",
       "subject": "docs: #5 plan (#13)",
       "type": "docs"
     },
@@ -1828,7 +1834,7 @@
         "date": "2026-01-12T10:00:00Z",
         "issue": 5,
         "pull_request": 13,
-        "sha": "d3a4b91",
+        "sha": "d248aff",
         "subject": "docs: #5 plan (#13)",
         "type": "docs"
       },
@@ -2008,7 +2014,7 @@
     "branch": {
       "base": "develop",
       "changed": 3,
-      "head": "443c807",
+      "head": "89de024",
       "issue": 4,
       "name": "feat/4-edit-formulas",
       "origin": true,
@@ -2246,7 +2252,7 @@
         {
           "branch": "feat/4-edit-formulas",
           "current": true,
-          "head": "443c8070",
+          "head": "89de0247",
           "locked": false,
           "path": ".",
           "prunable": false,

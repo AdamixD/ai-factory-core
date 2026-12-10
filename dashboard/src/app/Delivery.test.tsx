@@ -161,7 +161,9 @@ describe("Execution card", () => {
     expect(within(card).getByRole("table", { name: "Review" })).toHaveTextContent("blocked");
     const steps = within(card).getByRole("table", { name: "Spec Kit steps" });
     expect(within(steps).getAllByText("session (claude-code)")).toHaveLength(2);
-    expect(within(steps).getAllByText("commits (end of step, approximate)")).toHaveLength(3);
+    expect(within(steps).getAllByText("from commits, approximate")).toHaveLength(3);
+    expect(within(steps).getByText("Review")).toBeInTheDocument(); // the seventh step of a version 2 record (spec 525)
+    expect(within(steps).getByText("review record, approximate")).toBeInTheDocument();
     expect(within(card).getByText("aaaaaaa")).toBeInTheDocument();
     const usage = within(card).getByRole("table", { name: "Agent usage" });
     expect(within(usage).getByText("unavailable")).toBeInTheDocument();
@@ -225,7 +227,8 @@ describe("Execution card", () => {
       show("/delivery/execution?pr=10");
       const card = await screen.findByRole("region", { name: /Pull request #10/ });
       expect(within(card).getByText("Koszt łączny: 23,28 USD–23,45 USD")).toBeInTheDocument();
-      expect(within(card).getAllByText("commity (koniec kroku, w przybliżeniu)")).toHaveLength(3);
+      expect(within(card).getAllByText("z commitów, w przybliżeniu")).toHaveLength(3);
+      expect(within(card).getByText("zapis przeglądu, w przybliżeniu")).toBeInTheDocument();
     } finally {
       window.localStorage.removeItem("locale");
     }

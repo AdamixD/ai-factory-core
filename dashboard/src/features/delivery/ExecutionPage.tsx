@@ -245,6 +245,13 @@ function Review({ fact, level }: { fact: Fact; level: 3 | 4 }) {
   );
 }
 
+/** The label of where a step's start comes from (spec 525 contracts/execution-record-v2.md "Readers"). */
+function stepSource(source: string | null, t: ReturnType<typeof useText>): string {
+  if (source === null) return t.delivery.unknown;
+  const approximate: Record<string, string> = { commits: t.execution.commits, hook: t.execution.hook, "review.md": t.execution.reviewRecord };
+  return approximate[source] ?? t.execution.session(source);
+}
+
 interface StepRow {
   id: string;
   step: string;
@@ -266,7 +273,7 @@ function Steps({ fact, level }: { fact: Fact; level: 3 | 4 }) {
           step: t.execution.steps[step.step],
           start: step.at ? format.dateTime(step.at) : t.delivery.unknown,
           duration: step.seconds === null ? t.delivery.unknown : duration(step.seconds),
-          source: step.source === null ? t.delivery.unknown : step.source === "commits" ? t.execution.commits : t.execution.session(step.source),
+          source: stepSource(step.source, t),
         }),
       ),
     [usage, t, format, duration],
