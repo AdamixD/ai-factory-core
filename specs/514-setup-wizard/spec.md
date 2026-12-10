@@ -85,6 +85,21 @@ of US-47 (`--answers`).
   `implemented` in this change only if the whole criterion of FR-61 is met on the branch; otherwise keep it
   `accepted` and report what is missing. The roadmap row US-49 becomes `done`.
 
+### Session 2026-12-10 (clarify; the coordinating session answers for the maintainer)
+
+- Q: When the new-product entry runs from a core session inside a git worktree, where does "next to core" put
+  the new product? → A: Next to core's main clone: the parent of the directory that holds core's common git
+  directory (for example `~/Projects/ai-factory-<name>`), whatever checkout the session runs in; offered as the
+  default target, which the human can change in the interview.
+- Q: How does the new-product interview ask for the values it cannot read? → A: In one round: the offered
+  values (owner, stacks, agent tools, target, no Jira) for confirmation together with the open ones (name,
+  visibility); a second round only on Jira yes (site, project key, label); then the table and "save?". Through
+  the tool's structured question interface where it has one (GR-CHAT-004).
+- Q: After the bootstrap dispatches every workflow once on `develop`, does the wizard wait for those runs
+  before it hands over? → A: No: it dispatches and hands over. The resume entry in the product first reads the
+  dispatched runs on `develop`: a red one is reported (fixing it is a Bug, outside the wizard), a still-running
+  one is named and the wizard continues with the human-only steps; then the setup list.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Resume the setup at the first open step (Priority: P1)
@@ -165,7 +180,7 @@ visibility, shows the table and "save?", and that no repository is created witho
 
 1. **Given** a clean core checkout, **When** the maintainer asks to set up a new product, **Then** the
    wizard offers core's owner, the stacks and agent tools core offers, the target `ai-factory-<name>` next to
-   core and "no Jira", and asks only for the product name and the visibility (and the Jira values on yes).
+   core's main clone (even from a core worktree) and "no Jira", and asks only for the product name and the visibility (and the Jira values on yes).
 2. **Given** an answer that fails validation (a name with capitals, an existing repository, a non-empty
    target, an unknown stack), **When** the wizard checks it, **Then** it says why and asks again for that
    value only.
@@ -208,6 +223,8 @@ the router's next step already names it (US-48).
 
 - The state cannot be read (offline, no `gh`): the wizard reports the reason and does not guess the steps;
   steps with an unknown state are named, never treated as `todo` or `done`.
+- A workflow run dispatched by the bootstrap failed or is still running when the product session resumes:
+  the wizard names it (a failure is a Bug for the fix path) and continues with the setup list.
 - A step stays `todo` after the human says it is done: the wizard reports the check's reason and offers to
   retry or skip for now.
 - The product name is taken on GitHub, or the target directory is not empty: validation fails for that value
@@ -243,16 +260,21 @@ the router's next step already names it (US-48).
   session; a worker returns such a step to the lead.
 - **FR-007**: The interview MUST offer every value the skill can read (owner, stacks, agent tools, target,
   Jira site, label), take list options from core, ask only for the rest, validate each answer, show the whole
-  set as a table and ask "save?" before writing anything (GR-CHAT-005).
+  set as a table and ask "save?" before writing anything (GR-CHAT-005). It asks in one round (the offered values
+  for confirmation and the open ones), a second round only for the Jira details on Jira yes, through the tool's
+  structured question interface where it has one.
 - **FR-008**: The new-product entry MUST run `factory init` non-interactively from an answers file kept
-  outside both repositories and deleted afterwards, into a directory next to core, from a clean core
-  checkout.
+  outside both repositories and deleted afterwards, into a directory next to core's main clone (also when the
+  session runs in a core worktree), from a clean core checkout.
 - **FR-009**: The new-product entry MUST create the GitHub repository only after a yes separate from the
   "save?" yes, with the visibility the human chose (never assumed).
 - **FR-010**: The new-product entry MUST run the bootstrap runbook's steps after one yes that lists all of
   them, with the Actions events policy of a public repository as a human-only step before the first push.
 - **FR-011**: The new-product entry MUST end with the proposal of the core sync-list Task and a tool-neutral
-  hand-over to a session in the new repository.
+  hand-over to a session in the new repository, without waiting for the dispatched workflow runs.
+- **FR-019**: In a product, the resume entry MUST first read the workflow runs dispatched on `develop` by the
+  bootstrap: it reports a failed run (a Bug, outside the wizard) and a run still in progress, then continues
+  with the setup list.
 - **FR-012**: In a product the skill MUST NOT edit core: the `sync-list` step's action is a request in a core
   session.
 - **FR-013**: Marking a step not applicable MUST go through the profile key `setup-not-applicable:` with a
