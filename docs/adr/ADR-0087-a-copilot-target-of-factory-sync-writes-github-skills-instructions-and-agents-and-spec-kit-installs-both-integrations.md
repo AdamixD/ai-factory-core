@@ -64,7 +64,8 @@ source, at the cost of a second generated copy.
   - `.github/agents/af-<name>.agent.md`: one per agent of `agents/`, with the tool names and
     the Copilot-only fields mapped by US-42 after the empirical test T-64 (ADR-0091);
   - `.github/hooks/af-session.json` (`sessionStart`, ADR-0090) and `.github/hooks/af-guard.json`
-    (`preToolUse`, ADR-0088), calling the scripts US-44 writes.
+    (`preToolUse`, ADR-0088); US-44 adds them to the target together with the scripts they call,
+    so no hook file ships before its script.
   It writes no `.github/copilot-instructions.md` (the harness reads `AGENTS.md` itself; this
   replaces that row of ADR-0008), no prompt files and no Local-only field (ADR-0086).
   `AGENTS.md` stays the shared instructions file for both tools.

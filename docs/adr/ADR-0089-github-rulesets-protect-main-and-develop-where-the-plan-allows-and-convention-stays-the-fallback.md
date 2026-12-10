@@ -66,7 +66,8 @@ changes nothing elsewhere.
 - **No bypass list.** The bot only pushes `sync/*` branches and opens pull requests; the release
   pushes only a tag; neither needs a bypass. In an emergency the maintainer disables the ruleset
   for the shortest time, records it in an issue (reason, start and end), and enables it again –
-  a step of the merge-train runbook (`docs/runbooks/merge-train.md`) and of the product template.
+  a step of core's merge-train runbook (`docs/runbooks/merge-train.md`) and of the product
+  template's `docs/runbooks/bootstrap.md`.
 - **Who applies them.** Not `factory init` (it runs before the remote exists and without admin
   rights). `scripts/setup_rulesets.py`, run by the repository administrator after the bootstrap
   push, creates or updates both rulesets idempotently; its step goes where the product's
