@@ -1,7 +1,8 @@
 # Runbook – release of core
 
 A release of ai-factory-core takes two pull requests and one yes of the maintainer
-(FR-32, ADR-0060): a release-prep pull request writes the version's section of the root
+(FR-32, ADR-0060); a patch from `main` after a hotfix takes one pull request and one yes
+(below, FR-56, ADR-0085): a release-prep pull request writes the version's section of the root
 `CHANGELOG.md` into `develop`, the release pull request merges `develop` into `main`, and
 on the yes `scripts/release.py publish` creates the annotated tag and the GitHub Release
 with the same notes. Nothing is tagged by hand; products sync only from annotated tags
@@ -32,6 +33,10 @@ changes `CHANGELOG.md` and sets the release Task's row `done` in `docs/roadmap.m
 minor release the current epic's row too. The maintainer confirms the version or raises it
 (`--version X.Y.Z`, never lower, below `1.0.0`); a raise is rerun from `develop`
 (`git switch develop && git branch -D chore/<issue>-release-vX.Y.Z`).
+A fix a patch already released (below) is not listed again: `prepare` leaves out each
+`develop` commit `fix: #<N>` whose issue N a hotfix commit on `main` since the last
+release carries, and prints `left out <sha> '<subject>': #<N> was released in a hotfix`
+for each (ADR-0085); check those lines when you read the section.
 
 Read the section and edit it by hand where the generated lines need it (wording, a
 missing decision worth naming, a warning about an empty section); keep the headings and
@@ -83,6 +88,42 @@ git fetch origin --tags && git cat-file -t vX.Y.Z     # prints: tag
 gh release view vX.Y.Z --json isDraft,tagName,assets
 ```
 Then move the stage with `af-roadmap` when the release closes it.
+
+## Patch release after a hotfix (FR-56, ADR-0085)
+A hotfix reaches `develop` and `main` through two pull requests (ADR-0065, `af-merge
+--hotfix`). When `develop` holds features or breaking changes that are not released, the
+usual release cannot ship the hotfix alone; this path releases it as the next patch of
+`main`'s last tag. The maintainer decides when; several hotfixes may share one patch.
+
+1. **Before.** A release Task with a row in Now (for example "Release `v0.3.5`"), as above;
+   the hotfixes are merged into `main` with `--hotfix`. Work in a checkout of `develop`:
+   `release.py` on `main` is the last release's and has no `--hotfix` (the commands read
+   `origin/main` and `origin/develop`, not the checked-out tree).
+2. **Prepare the notes** (pull request into `develop`):
+   ```bash
+   git switch develop && git pull
+   python3 scripts/release.py prepare --hotfix --issue <issue>
+   ```
+   The commits are `<last tag>..origin/main`; each must be the squash of a merged pull
+   request `hotfix/<N>-<slug> → main` (read with `gh pr view`), and a merge commit, any
+   other commit, a breaking `fix!:` or no commit refuses. The version is the next patch
+   (`--version` refuses: a higher version is the usual release). It writes the section into
+   `develop`'s `CHANGELOG.md` on `chore/<issue>-release-vX.Y.Z` with the release row `done`,
+   under the same release gate (a patch closes no epic). Then the lean path as in step 1:
+   `af-code-review`, `af-pr` (`chore(release): #<issue> vX.Y.Z`, `Refs #<issue>`), `af-merge`.
+   There is no release pull request into `main`: `main` already holds the hotfixes.
+3. **Tag and Release** (one yes), from the `develop` checkout:
+   ```bash
+   python3 scripts/release.py publish --hotfix --version X.Y.Z --yes
+   ```
+   It checks the commits again, reads the section from `origin/develop` (it refuses when it is
+   missing or does not name the pull request of every hotfix on `main` since the tag: a
+   hotfix merged after the prep pull request goes into the section through another pull
+   request into `develop` first), tags the tip of `main` and publishes the Release as in
+   step 3, and closes the release issue and no epic. The exit codes are those below.
+4. **After.** `CHANGELOG.md` on `main` has no section `[X.Y.Z]` until the next release
+   merge brings `develop`'s file; products read the tag and the Release, not the file. The
+   next release pull request merges as above (`main` adds nothing `develop` lacks).
 
 ## When it stops
 - Exit 1 (refused): nothing was created. The message names the cause: an existing tag or
