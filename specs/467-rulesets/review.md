@@ -47,6 +47,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | standards | scripts/setup_rulesets.py:286 | – | The `covers()` docstring says the setup list "decides on exact refs", but it also takes `~ALL` and `~DEFAULT_BRANCH` in include; the difference is only patterns and the `~` names in exclude. | open |
+| R3-1 | P3 | standards | scripts/setup_rulesets.py:286 | – | The `covers()` docstring says the setup list "decides on exact refs", but it also takes `~ALL` and `~DEFAULT_BRANCH` in include; the difference is only patterns and the `~` names in exclude. | deferred: #570 |
 
 Verdict: pass with remarks
