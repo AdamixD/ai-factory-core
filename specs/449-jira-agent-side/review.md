@@ -50,7 +50,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | spec | specs/449-jira-agent-side/spec.md:409 | III | The Sources row for FR-57 and CR-020 says "(proposed)" and plan.md:53 "proposed until the maintainer accepts them"; both rows are `accepted`. | open |
+| R3-1 | P3 | spec | specs/449-jira-agent-side/spec.md:409 | III | The Sources row for FR-57 and CR-020 says "(proposed)" and plan.md:53 "proposed until the maintainer accepts them"; both rows are `accepted`. | deferred: #457 |
 
 Verdict: pass with remarks
 
