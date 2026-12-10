@@ -44,3 +44,19 @@ Reviewers: subagent, claude-opus-5-5
 No findings.
 
 Verdict: pass
+
+## Round 4 – 2026-12-10 – `4b866394`
+
+Kind: technical – ci: CI `Roadmap` fails because, with US-17 `done`, every item citing FR-34 has ended (ADR-0076), so FR-34 was set `implemented`
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P1 | spec | docs/requirements/requirements.md:58 | II, FR-34, ADR-0062 | FR-34 is set `implemented`, but its criterion's product part – graph nodes for the data model's entities and the contract in products (also ADR-0062) – is not built (`dashboard/dashboard.schema.json` node types and `graph()` in `scripts/factory_dashboard.py` have none) and no roadmap item plans it, so the register would state something false. | open |
+
+Verdict: blocked
