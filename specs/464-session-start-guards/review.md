@@ -75,8 +75,8 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R5-1 | P2 | spec | scripts/hooks/agent_guard.py:148 | FR-008, ADR-0088 | `Context.creates` takes a missing remote-tracking ref for a creation, so where the local refs do not mirror the remote (a `--single-branch` clone of a work branch, a remote never fetched, a narrow fetch refspec) a push to an existing `develop` or `main` passes the guard, and it checks `origin` when the push goes to a `pushRemote`/`pushDefault`; `docs/tech.md:791` says "as in `pre-push`", which overstates it (`pre-push` stays the backstop). | open |
-| R5-2 | P3 | standards | scripts/hooks/agent_guard.py:149 | – | The docstring of `Context.creates` says "Unknown → False", but a failing `rev-parse` (an error, a timeout) also makes it return True – the fail-open case the docstring does not describe. | open |
+| R5-1 | P2 | spec | scripts/hooks/agent_guard.py:148 | FR-008, ADR-0088 | `Context.creates` takes a missing remote-tracking ref for a creation, so where the local refs do not mirror the remote (a `--single-branch` clone of a work branch, a remote never fetched, a narrow fetch refspec) a push to an existing `develop` or `main` passes the guard, and it checks `origin` when the push goes to a `pushRemote`/`pushDefault`; `docs/tech.md:791` says "as in `pre-push`", which overstates it (`pre-push` stays the backstop). | deferred: #560 |
+| R5-2 | P3 | standards | scripts/hooks/agent_guard.py:149 | – | The docstring of `Context.creates` says "Unknown → False", but a failing `rev-parse` (an error, a timeout) also makes it return True – the fail-open case the docstring does not describe. | deferred: #560 |
 
 Verdict: pass with remarks
 
