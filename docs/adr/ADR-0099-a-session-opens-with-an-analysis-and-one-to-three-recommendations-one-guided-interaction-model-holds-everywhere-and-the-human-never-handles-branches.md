@@ -95,8 +95,8 @@ session (I1), and it keeps the process out of the human's way.
 - Good: one model for products, core and both tools; text works where cards do not.
 - Good: a fresh `develop` makes the state and the recommendations true at the start.
 - Bad: `factory_status.py` now writes to the repository (fetch, fast-forward); FR-22's "without
-  writing" changes through the change request of this decision, and the schema of the state
-  document gets a new version.
+  writing" changes through CR-022 (FR-60), and the schema of the state document gets a new
+  version.
 - Bad: the analysis costs GitHub calls at every session start, and recommendations are
   judgement that an agent may get wrong; the evals of the router and review watch it.
 - Bad: an experienced human cannot switch the questions off.
@@ -129,7 +129,8 @@ session (I1), and it keeps the process out of the human's way.
 ## More Information
 - Refines ADR-0033 (the state script fetches and fast-forwards `develop`, and reports work in
   progress) and ADR-0090 (what the first reply and `--brief` show).
-- Related: FR-04, FR-22, FR-57, FR-58; ADR-0017, ADR-0058, ADR-0069, ADR-0100, ADR-0101;
+- Requirements: CR-022 replaces FR-04 with FR-59 and FR-22 with FR-60.
+- Related: FR-57, FR-58; ADR-0017, ADR-0058, ADR-0069, ADR-0100, ADR-0101;
   roadmap E6 (US-44 and the greeting item).
 - Source: the maintainer's grilling of 2026-12-10 (decisions I1–I4), quoted in the pull request
   that records this ADR.

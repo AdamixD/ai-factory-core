@@ -121,7 +121,8 @@ and keeps the lead free for decisions.
 ## More Information
 - Refines ADR-0091: who starts the portable workers, which work they take, how they report and
   where the gates run.
-- Related: FR-04, FR-58; ADR-0024, ADR-0056, ADR-0069, ADR-0075, ADR-0099; roadmap E6 (T-66,
+- Requirements: FR-59 (CR-022).
+- Related: FR-58; ADR-0024, ADR-0056, ADR-0069, ADR-0075, ADR-0099; roadmap E6 (T-66,
   T-69 and the items of this decision).
 - Source: the maintainer's grilling of 2026-12-10 (decisions L1–L5), quoted in the pull request
   that records this ADR.
