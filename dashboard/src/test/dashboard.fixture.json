@@ -73,10 +73,659 @@
       ]
     }
   ],
+  "delivery": {
+    "pull_requests": [
+      {
+        "failed_runs": null,
+        "issue": 1,
+        "item": null,
+        "merge_sha": "7f3a46a",
+        "number": 2,
+        "path": null,
+        "review": {
+          "findings": null,
+          "first_pass": null,
+          "last": null,
+          "rounds": [],
+          "source": null
+        },
+        "size": {
+          "additions": 56,
+          "deletions": 0,
+          "files": 6
+        },
+        "spec": null,
+        "state": "merged",
+        "tasks": null,
+        "times": {
+          "first_commit": null,
+          "issue_opened": null,
+          "merged": "2025-11-20T10:00:00Z",
+          "opened": null
+        },
+        "title": "chore: #1 bootstrap (#2)",
+        "type": "chore",
+        "usage": {
+          "head": null,
+          "measured_at": null,
+          "reason": "no execution record and no Usage: line",
+          "source": null,
+          "steps": null,
+          "tools": []
+        }
+      },
+      {
+        "failed_runs": 1,
+        "issue": 4,
+        "item": "US-04",
+        "merge_sha": "7094bd3",
+        "number": 10,
+        "path": "full",
+        "review": {
+          "findings": {
+            "P0": 0,
+            "P1": 1,
+            "P2": 0,
+            "P3": 1
+          },
+          "first_pass": false,
+          "last": {
+            "round": 2,
+            "verdict": "pass"
+          },
+          "rounds": [
+            {
+              "axes": [
+                "spec",
+                "standards"
+              ],
+              "date": "2026-12-02",
+              "findings": {
+                "P0": 0,
+                "P1": 1,
+                "P2": 0,
+                "P3": 1
+              },
+              "number": 1,
+              "sha": "abc1234",
+              "verdict": "blocked"
+            },
+            {
+              "axes": [
+                "spec",
+                "standards"
+              ],
+              "date": "2026-12-03",
+              "findings": {
+                "P0": 0,
+                "P1": 0,
+                "P2": 0,
+                "P3": 0
+              },
+              "number": 2,
+              "sha": "def5678",
+              "verdict": "pass"
+            }
+          ],
+          "source": "record"
+        },
+        "size": {
+          "additions": 38,
+          "deletions": 1,
+          "files": 7
+        },
+        "spec": "004-edit-formulas",
+        "state": "merged",
+        "tasks": {
+          "done": 1,
+          "total": 2
+        },
+        "times": {
+          "first_commit": "2026-01-02T09:00:00Z",
+          "issue_opened": "2025-12-20T09:00:00Z",
+          "merged": "2026-01-05T10:00:00Z",
+          "opened": "2026-01-03T10:00:00Z"
+        },
+        "title": "feat: #4 edit formulas (#10)",
+        "type": "feat",
+        "usage": {
+          "head": "aaaaaaa",
+          "measured_at": "2026-01-04T09:00:00Z",
+          "reason": null,
+          "source": "record",
+          "steps": [
+            {
+              "at": "2026-01-02T09:00:00Z",
+              "seconds": 2400,
+              "source": "claude-code",
+              "step": "specify"
+            },
+            {
+              "at": "2026-01-02T09:40:00Z",
+              "seconds": 1200,
+              "source": "claude-code",
+              "step": "clarify"
+            },
+            {
+              "at": "2026-01-02T10:00:00Z",
+              "seconds": 3600,
+              "source": "commits",
+              "step": "plan"
+            },
+            {
+              "at": "2026-01-02T11:00:00Z",
+              "seconds": 3600,
+              "source": "commits",
+              "step": "tasks"
+            },
+            {
+              "at": null,
+              "seconds": null,
+              "source": null,
+              "step": "analyze"
+            },
+            {
+              "at": "2026-01-02T12:00:00Z",
+              "seconds": 252000,
+              "source": "commits",
+              "step": "implement"
+            }
+          ],
+          "tools": [
+            {
+              "active_seconds": 600,
+              "models": [
+                "model-a"
+              ],
+              "requests": 5,
+              "status": "measured",
+              "tokens": 100,
+              "tool": "claude-code",
+              "unattributed_seconds": 120,
+              "waiting_seconds": 60
+            },
+            {
+              "active_seconds": null,
+              "models": [],
+              "requests": null,
+              "status": "unavailable",
+              "tokens": null,
+              "tool": "copilot",
+              "unattributed_seconds": null,
+              "waiting_seconds": null
+            }
+          ]
+        }
+      },
+      {
+        "failed_runs": 0,
+        "issue": 5,
+        "item": "T-05",
+        "merge_sha": "541ba02",
+        "number": 11,
+        "path": "lean",
+        "review": {
+          "findings": null,
+          "first_pass": false,
+          "last": {
+            "round": 2,
+            "verdict": "pass"
+          },
+          "rounds": [],
+          "source": "line"
+        },
+        "size": {
+          "additions": 2,
+          "deletions": 0,
+          "files": 2
+        },
+        "spec": null,
+        "state": "merged",
+        "tasks": null,
+        "times": {
+          "first_commit": "2026-01-08T07:30:00Z",
+          "issue_opened": "2025-12-21T09:00:00Z",
+          "merged": "2026-01-08T10:00:00Z",
+          "opened": "2026-01-08T08:00:00Z"
+        },
+        "title": "docs: #5 accept ADR-0001 (#11)",
+        "type": "docs",
+        "usage": {
+          "head": null,
+          "measured_at": null,
+          "reason": null,
+          "source": "line",
+          "steps": null,
+          "tools": [
+            {
+              "active_seconds": 3900,
+              "models": [
+                "m1"
+              ],
+              "requests": 10,
+              "status": "measured",
+              "tokens": 1000,
+              "tool": "claude-code",
+              "unattributed_seconds": 0,
+              "waiting_seconds": 600
+            }
+          ]
+        }
+      },
+      {
+        "failed_runs": 0,
+        "issue": 5,
+        "item": "T-05",
+        "merge_sha": "3ed63e0",
+        "number": 13,
+        "path": null,
+        "review": {
+          "findings": null,
+          "first_pass": null,
+          "last": null,
+          "rounds": [],
+          "source": null
+        },
+        "size": {
+          "additions": 88,
+          "deletions": 2,
+          "files": 2
+        },
+        "spec": null,
+        "state": "merged",
+        "tasks": null,
+        "times": {
+          "first_commit": "2026-01-12T07:00:00Z",
+          "issue_opened": "2025-12-21T09:00:00Z",
+          "merged": "2026-01-12T10:00:00Z",
+          "opened": "2026-01-12T08:00:00Z"
+        },
+        "title": "docs: #5 plan (#13)",
+        "type": "docs",
+        "usage": {
+          "head": null,
+          "measured_at": null,
+          "reason": "no execution record and no Usage: line",
+          "source": null,
+          "steps": null,
+          "tools": []
+        }
+      },
+      {
+        "failed_runs": 1,
+        "issue": 24,
+        "item": null,
+        "merge_sha": "ebf22ef",
+        "number": 14,
+        "path": "lean",
+        "review": {
+          "findings": null,
+          "first_pass": true,
+          "last": {
+            "round": 1,
+            "verdict": "pass"
+          },
+          "rounds": [],
+          "source": "line"
+        },
+        "size": {
+          "additions": 1,
+          "deletions": 0,
+          "files": 1
+        },
+        "spec": null,
+        "state": "merged",
+        "tasks": null,
+        "times": {
+          "first_commit": "2026-01-06T14:00:00Z",
+          "issue_opened": "2026-01-06T08:00:00Z",
+          "merged": "2026-01-07T10:00:00Z",
+          "opened": "2026-01-06T15:00:00Z"
+        },
+        "title": "fix: #24 round formulas (#14)",
+        "type": "fix",
+        "usage": {
+          "head": null,
+          "measured_at": null,
+          "reason": null,
+          "source": "line",
+          "steps": null,
+          "tools": [
+            {
+              "active_seconds": 1500,
+              "models": [
+                "claude-opus-5-5"
+              ],
+              "requests": 40,
+              "status": "measured",
+              "tokens": 120000,
+              "tool": "claude-code",
+              "unattributed_seconds": 0,
+              "waiting_seconds": 300
+            }
+          ]
+        }
+      },
+      {
+        "failed_runs": 1,
+        "issue": 4,
+        "item": "US-04",
+        "merge_sha": null,
+        "number": 30,
+        "path": "full",
+        "review": {
+          "findings": null,
+          "first_pass": false,
+          "last": {
+            "round": 2,
+            "verdict": "pass with remarks"
+          },
+          "rounds": [],
+          "source": "comment"
+        },
+        "size": {
+          "additions": 120,
+          "deletions": 8,
+          "files": 4
+        },
+        "spec": "004-edit-more",
+        "state": "open",
+        "tasks": {
+          "done": 2,
+          "total": 3
+        },
+        "times": {
+          "first_commit": "2026-01-14T07:00:00Z",
+          "issue_opened": "2025-12-20T09:00:00Z",
+          "merged": null,
+          "opened": "2026-01-14T08:00:00Z"
+        },
+        "title": "feat: #4 change",
+        "type": "feat",
+        "usage": {
+          "head": null,
+          "measured_at": null,
+          "reason": null,
+          "source": "line",
+          "steps": null,
+          "tools": [
+            {
+              "active_seconds": 6000,
+              "models": [
+                "claude-opus-5-5"
+              ],
+              "requests": 310,
+              "status": "measured",
+              "tokens": 2400000,
+              "tool": "claude-code",
+              "unattributed_seconds": 600,
+              "waiting_seconds": 1200
+            }
+          ]
+        }
+      },
+      {
+        "failed_runs": 1,
+        "issue": 7,
+        "item": null,
+        "merge_sha": null,
+        "number": 31,
+        "path": "full",
+        "review": {
+          "findings": null,
+          "first_pass": null,
+          "last": null,
+          "rounds": [],
+          "source": null
+        },
+        "size": {
+          "additions": 40,
+          "deletions": 6,
+          "files": 2
+        },
+        "spec": null,
+        "state": "open",
+        "tasks": null,
+        "times": {
+          "first_commit": "2026-01-12T16:00:00Z",
+          "issue_opened": "2026-01-11T09:00:00Z",
+          "merged": null,
+          "opened": "2026-01-13T08:00:00Z"
+        },
+        "title": "feat: #7 change",
+        "type": "feat",
+        "usage": {
+          "head": null,
+          "measured_at": null,
+          "reason": "no execution record and no Usage: line",
+          "source": null,
+          "steps": null,
+          "tools": []
+        }
+      },
+      {
+        "failed_runs": 0,
+        "issue": 5,
+        "item": "T-05",
+        "merge_sha": null,
+        "number": 32,
+        "path": "lean",
+        "review": {
+          "findings": null,
+          "first_pass": null,
+          "last": null,
+          "rounds": [],
+          "source": null
+        },
+        "size": {
+          "additions": 4,
+          "deletions": 0,
+          "files": 1
+        },
+        "spec": null,
+        "state": "open",
+        "tasks": null,
+        "times": {
+          "first_commit": "2026-01-13T08:00:00Z",
+          "issue_opened": "2025-12-21T09:00:00Z",
+          "merged": null,
+          "opened": "2026-01-13T09:00:00Z"
+        },
+        "title": "feat: #5 change",
+        "type": "feat",
+        "usage": {
+          "head": null,
+          "measured_at": null,
+          "reason": "no execution record and no Usage: line",
+          "source": null,
+          "steps": null,
+          "tools": []
+        }
+      },
+      {
+        "failed_runs": 0,
+        "issue": 4,
+        "item": "US-04",
+        "merge_sha": null,
+        "number": 33,
+        "path": "full",
+        "review": {
+          "findings": null,
+          "first_pass": null,
+          "last": null,
+          "rounds": [],
+          "source": null
+        },
+        "size": {
+          "additions": 12,
+          "deletions": 3,
+          "files": 1
+        },
+        "spec": null,
+        "state": "open",
+        "tasks": null,
+        "times": {
+          "first_commit": "2026-01-14T10:30:00Z",
+          "issue_opened": "2025-12-20T09:00:00Z",
+          "merged": null,
+          "opened": "2026-01-14T11:00:00Z"
+        },
+        "title": "feat: #4 change",
+        "type": "feat",
+        "usage": {
+          "head": null,
+          "measured_at": null,
+          "reason": "no execution record and no Usage: line",
+          "source": null,
+          "steps": null,
+          "tools": []
+        }
+      }
+    ],
+    "sources": {
+      "issues": {
+        "available": true,
+        "reason": null,
+        "typed": true
+      },
+      "pull_requests": {
+        "available": true,
+        "reason": null,
+        "truncated": false
+      },
+      "runs": {
+        "available": true,
+        "oldest": null,
+        "reason": null
+      }
+    },
+    "windows": [
+      {
+        "change_failure": {
+          "bugs": 2,
+          "features": 1,
+          "reason": null
+        },
+        "end": "2026-01-15T08:50:00Z",
+        "id": "release",
+        "lead_time": {
+          "median": 37800,
+          "n": 4,
+          "reason": null
+        },
+        "merges": 4,
+        "release": {
+          "date": "2025-11-20T10:00:00Z",
+          "tag": "v0.1.0"
+        },
+        "releases": 0,
+        "restore": {
+          "median": 93600,
+          "n": 1,
+          "reason": null
+        },
+        "review": {
+          "findings": {
+            "P0": 0,
+            "P1": 1,
+            "n": 1
+          },
+          "first_pass": {
+            "n": 3,
+            "passed": 1
+          },
+          "rounds": {
+            "n": 3,
+            "total": 5
+          }
+        },
+        "seconds": 4834200,
+        "start": "2025-11-20T10:00:00Z"
+      },
+      {
+        "change_failure": {
+          "bugs": 2,
+          "features": 1,
+          "reason": null
+        },
+        "end": "2026-01-15T08:50:00Z",
+        "id": "30",
+        "lead_time": {
+          "median": 37800,
+          "n": 4,
+          "reason": null
+        },
+        "merges": 4,
+        "release": null,
+        "releases": 0,
+        "restore": {
+          "median": 93600,
+          "n": 1,
+          "reason": null
+        },
+        "review": {
+          "findings": {
+            "P0": 0,
+            "P1": 1,
+            "n": 1
+          },
+          "first_pass": {
+            "n": 3,
+            "passed": 1
+          },
+          "rounds": {
+            "n": 3,
+            "total": 5
+          }
+        },
+        "seconds": 2592000,
+        "start": "2025-12-16T08:50:00Z"
+      },
+      {
+        "change_failure": {
+          "bugs": 2,
+          "features": 1,
+          "reason": null
+        },
+        "end": "2026-01-15T08:50:00Z",
+        "id": "90",
+        "lead_time": {
+          "median": 37800,
+          "n": 4,
+          "reason": null
+        },
+        "merges": 5,
+        "release": null,
+        "releases": 1,
+        "restore": {
+          "median": 93600,
+          "n": 1,
+          "reason": null
+        },
+        "review": {
+          "findings": {
+            "P0": 0,
+            "P1": 1,
+            "n": 1
+          },
+          "first_pass": {
+            "n": 3,
+            "passed": 1
+          },
+          "rounds": {
+            "n": 3,
+            "total": 5
+          }
+        },
+        "seconds": 7776000,
+        "start": "2025-10-17T08:50:00Z"
+      }
+    ]
+  },
   "generated": {
     "at": "2026-01-15T08:50:00Z",
     "branch": "feat/4-edit-formulas",
-    "head": "578f906",
+    "head": "f1285f0",
     "mode": "local"
   },
   "github": {
@@ -348,6 +997,11 @@
       },
       {
         "kind": "issue",
+        "source": "pr:14",
+        "target": "issue:24"
+      },
+      {
+        "kind": "issue",
         "source": "pr:2",
         "target": "issue:1"
       },
@@ -594,6 +1248,16 @@
         "url": "https://github.com/acme/demo-core/issues/10"
       },
       {
+        "horizons": [],
+        "id": "issue:24",
+        "label": "#24",
+        "path": null,
+        "status": null,
+        "title": null,
+        "type": "issue",
+        "url": "https://github.com/acme/demo-core/issues/24"
+      },
+      {
         "horizons": [
           "Now"
         ],
@@ -698,6 +1362,16 @@
         "title": "docs: #5 plan (#13)",
         "type": "pull-request",
         "url": "https://github.com/acme/demo-core/pull/13"
+      },
+      {
+        "horizons": [],
+        "id": "pr:14",
+        "label": "PR #14",
+        "path": null,
+        "status": "merged",
+        "title": "fix: #24 round formulas (#14)",
+        "type": "pull-request",
+        "url": "https://github.com/acme/demo-core/pull/14"
       },
       {
         "horizons": [],
@@ -926,29 +1600,42 @@
   ],
   "merged": [
     {
-      "date": "2026-12-06T12:11:29+01:00",
+      "date": "2026-01-12T10:00:00Z",
       "files": [
-        "docs/roadmap.md"
+        "docs/roadmap.md",
+        "specs/004-edit-formulas/usage.json"
       ],
       "issue": 5,
       "pull_request": 13,
-      "sha": "7194a0d",
+      "sha": "3ed63e0",
       "subject": "docs: #5 plan (#13)",
       "type": "docs"
     },
     {
-      "date": "2026-12-06T12:11:29+01:00",
+      "date": "2026-01-07T10:00:00Z",
       "files": [
+        "scripts/rounding.py"
+      ],
+      "issue": 24,
+      "pull_request": 14,
+      "sha": "ebf22ef",
+      "subject": "fix: #24 round formulas (#14)",
+      "type": "fix"
+    },
+    {
+      "date": "2026-01-08T10:00:00Z",
+      "files": [
+        "README.md",
         "docs/tech.md"
       ],
       "issue": 5,
       "pull_request": 11,
-      "sha": "e281fb6",
+      "sha": "541ba02",
       "subject": "docs: #5 accept ADR-0001 (#11)",
       "type": "docs"
     },
     {
-      "date": "2026-12-06T12:11:29+01:00",
+      "date": "2026-01-05T10:00:00Z",
       "files": [
         "docs/adr/ADR-0001-formulas-as-data.md",
         "docs/requirements/requirements.md",
@@ -960,12 +1647,12 @@
       ],
       "issue": 4,
       "pull_request": 10,
-      "sha": "9ab7499",
+      "sha": "7094bd3",
       "subject": "feat: #4 edit formulas (#10)",
       "type": "feat"
     },
     {
-      "date": "2026-12-06T12:11:28+01:00",
+      "date": "2025-11-20T10:00:00Z",
       "files": [
         ".factory/factory.yaml",
         ".gitattributes",
@@ -976,47 +1663,55 @@
       ],
       "issue": 1,
       "pull_request": 2,
-      "sha": "5734dca",
+      "sha": "7f3a46a",
       "subject": "chore: #1 bootstrap (#2)",
       "type": "chore"
     }
   ],
   "release": {
     "latest": {
-      "date": "2026-12-06T12:11:28+01:00",
-      "sha": "5734dca",
+      "date": "2025-11-20T10:00:00Z",
+      "sha": "7f3a46a",
       "tag": "v0.1.0"
     },
     "since": [
       {
-        "date": "2026-12-06T12:11:29+01:00",
+        "date": "2026-01-12T10:00:00Z",
         "issue": 5,
         "pull_request": 13,
-        "sha": "7194a0d",
+        "sha": "3ed63e0",
         "subject": "docs: #5 plan (#13)",
         "type": "docs"
       },
       {
-        "date": "2026-12-06T12:11:29+01:00",
+        "date": "2026-01-07T10:00:00Z",
+        "issue": 24,
+        "pull_request": 14,
+        "sha": "ebf22ef",
+        "subject": "fix: #24 round formulas (#14)",
+        "type": "fix"
+      },
+      {
+        "date": "2026-01-09T10:00:00Z",
         "issue": null,
         "pull_request": null,
-        "sha": "c8b2939",
+        "sha": "6dd9f2b",
         "subject": "direct commit without a pull request",
         "type": null
       },
       {
-        "date": "2026-12-06T12:11:29+01:00",
+        "date": "2026-01-08T10:00:00Z",
         "issue": 5,
         "pull_request": 11,
-        "sha": "e281fb6",
+        "sha": "541ba02",
         "subject": "docs: #5 accept ADR-0001 (#11)",
         "type": "docs"
       },
       {
-        "date": "2026-12-06T12:11:29+01:00",
+        "date": "2026-01-05T10:00:00Z",
         "issue": 4,
         "pull_request": 10,
-        "sha": "9ab7499",
+        "sha": "7094bd3",
         "subject": "feat: #4 edit formulas (#10)",
         "type": "feat"
       }
@@ -1065,7 +1760,7 @@
       "title": "Fast"
     }
   ],
-  "schema": 1,
+  "schema": 2,
   "specs": [
     {
       "artefacts": {
@@ -1164,7 +1859,7 @@
     "branch": {
       "base": "develop",
       "changed": 3,
-      "head": "578f906",
+      "head": "f1285f0",
       "issue": 4,
       "name": "feat/4-edit-formulas",
       "origin": true,

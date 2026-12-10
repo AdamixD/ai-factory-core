@@ -1,8 +1,9 @@
-import { CircleAlertIcon, ExternalLinkIcon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
+import { CircleAlertIcon, ExternalLinkIcon, GaugeIcon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { ContractError, type LiveFailure, type Part, type Source, useDashboard, useProvenance } from "@/api/dashboard";
 import { StatusBadge } from "@/components/blocks/data-table";
 import { useFormat, useLocale } from "@/components/blocks/i18n";
+import { Link } from "@/components/blocks/navigation";
 import { ErrorState, LoadingState } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,20 @@ export function ExternalLink({ href, children, mono = false }: { href: string | 
       {children}
       <ExternalLinkIcon aria-hidden className="size-3 shrink-0" />
     </a>
+  );
+}
+
+/** The look of a link inside the dashboard (a route, not GitHub). */
+export const LINK_LOOK =
+  "inline-flex w-fit items-center gap-1 text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+
+/** A link to the execution card of a pull request or a roadmap item (spec 237), named for screen readers by `label`. */
+export function ExecutionLink({ pr, item, label, children }: { pr?: number; item?: string; label: string; children: ReactNode }) {
+  return (
+    <Link to="/delivery/execution" search={pr !== undefined ? { pr } : { item }} aria-label={label} className={LINK_LOOK}>
+      <GaugeIcon aria-hidden className="size-3 shrink-0" />
+      {children}
+    </Link>
   );
 }
 

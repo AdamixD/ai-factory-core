@@ -112,6 +112,7 @@ jobs:
     name: Dashboard snapshot
     runs-on: ubuntu-latest
     permissions:
+      actions: read          # failed CI runs of the delivery metrics (ADR-0097)
       contents: read
       issues: read
       pull-requests: read

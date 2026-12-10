@@ -16,5 +16,8 @@ it("a renamed or missing field fails the contract", () => {
   broken.stage.currentStage = broken.stage.current;
   delete broken.stage.current;
   expect(contractProblems(broken).join("\n")).toMatch(/current/);
-  expect(contractProblems({ ...fixture, schema: 2 })).not.toEqual([]);
+  expect(contractProblems({ ...fixture, schema: 1 })).not.toEqual([]);
+  const withoutDelivery = structuredClone(fixture);
+  delete withoutDelivery.delivery;
+  expect(contractProblems(withoutDelivery).join("\n")).toMatch(/delivery/);
 });
