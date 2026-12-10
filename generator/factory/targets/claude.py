@@ -5,7 +5,8 @@
   scope note. `render` receives only the policies and rules that apply (`Profile.policies`,
   ADR-0058).
 - `.claude/skills/af-<name>/`: byte copies of `skills/<name>/` for skills the profile selects
-  (`metadata.scope`, ADR-0026).
+  (`metadata.scope`, ADR-0026), plus `references/policy-<domain>.md` for each policy that skill loads
+  (`applies-to: [skill:<name>]`, core ADR-0100), which gets no rules file.
 - `.claude/agents/af-<name>.md`: byte copies of `agents/af-<name>.md` for agents the profile
   selects (`metadata.scope`, ADR-0029).
 - `CLAUDE.md`: exactly `@AGENTS.md`.
@@ -22,7 +23,7 @@ from ..agents import Agent
 from ..policies import Policy
 from ..profile import Profile
 from ..skills import IGNORED, PREFIX, Skill
-from . import rules_body
+from . import rules_body, skill_policy_files
 
 RULES = ".claude/rules"
 SKILLS = ".claude/skills"
@@ -52,6 +53,7 @@ class ClaudeTarget:
                 continue
             for rel, content in skill.files.items():
                 out[f"{SKILLS}/{skill.name}/{rel}"] = content
+        out.update(skill_policy_files(policies, profile, skills, SKILLS))
         for agent in agents:
             if profile.selects(agent.scope):
                 out[f"{AGENTS}/{agent.name}.md"] = agent.content
