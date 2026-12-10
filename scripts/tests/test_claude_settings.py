@@ -100,6 +100,8 @@ GATED = [
     "git push origin +feat/510-x",
     "git push origin feat/510-x +feat/511-y",
     "git push origin feat/510-x refs/heads/develop",
+    "git push origin feat/510-x:develop",
+    "git push origin feat/510-x main~0",
     "git push origin feat/510-x refs/heads/main",
     "git push origin feat/510-x develop~0",
     "git push origin feat/510-x HEAD",
@@ -113,8 +115,14 @@ GATED = [
     "git push origin feat/510-x --delete",
     "git push origin feat/510-x -d feat/511-y",
     'git push origin feat/510-x "develop"',
+    'git push origin feat/510-x "main"',
     "git push origin feat/510-x 'main'",
+    "git push origin feat/510-x 'develop'",
+    'git push origin feat/510-x "HEAD"',
+    'git push origin feat/510-x "@"',
+    'git push origin feat/510-x "v1.0.0"',
     "git push origin feat/510-x @",
+    "git push origin feat/510-x @ feat/511-y",
 ]
 
 # Smoke steps of the stack packages that are not routine checks of a worker (installs with system
@@ -225,6 +233,18 @@ class ClaudeSettings(unittest.TestCase):
     def test_no_bare_tool_prefix(self) -> None:
         bare = [rule for rule in self.allow if stem(rule).rstrip("*").strip() in BARE_PREFIXES]
         self.assertEqual(bare, [])
+
+    def test_every_added_deny_rule_is_needed(self) -> None:
+        """Each deny rule added beside the original ones is the only rule that stops some gated push,
+        so the list grows only by rules a test needs (a worker is not restricted further)."""
+        unneeded = []
+        for rule in self.deny:
+            if rule in ORIGINAL_DENY:
+                continue
+            others = [other for other in self.deny if other != rule]
+            if not any(any(matches(a, cmd) for a in self.allow) and not any(matches(o, cmd) for o in others) for cmd in GATED):
+                unneeded.append(rule)
+        self.assertEqual(unneeded, [])
 
     def test_routine_commands_are_allowed(self) -> None:
         self.assertEqual([cmd for cmd in ROUTINE if not self.allowed(cmd)], [])
