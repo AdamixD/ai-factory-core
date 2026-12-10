@@ -237,7 +237,8 @@ def test_client_credentials_and_a_delegated_call_with_the_local_issuer() -> None
 
 
 def own_manifest(issuer_id: str, *, named: bool = True) -> dict[str, object]:
-    """A product's manifest with none of the template's personas; without `named`, no user has a name."""
+    """A product's manifest with none of the template's personas; without `named`, no user with a
+    role has a name."""
 
     def mapping(client: str, **claims: object) -> dict[str, object]:
         return {"requestParam": "client_id", "match": client, "claims": claims}
@@ -259,7 +260,8 @@ def own_manifest(issuer_id: str, *, named: bool = True) -> dict[str, object]:
                     mapping(
                         "auditor", roles=["Plan.Reader", "Plan.Auditor"], name="Auditor" if named else None
                     ),
-                    mapping("approver", roles=["Plan.Approver"], name="Approver" if named else None),  # later
+                    # a named user listed after auditor: the manifest's order, not the names', decides
+                    mapping("approver", roles=["Plan.Approver"], name="Approver" if named else None),
                 ],
             },
         ]

@@ -84,8 +84,9 @@ smoke:
   - docker compose -f compose.yaml up -d --wait db idp
   - uv run pytest
   - OIDC_SMOKE=1 uv run pytest tests/test_oidc_smoke.py
-  # the same against the issuer of the other local profile (core T-56): its personas' roles and names
-  - OIDC_SMOKE=1 OIDC_PROFILE=local-ping OIDC_ISSUER="$(sed -n 's|^OIDC_ISSUER=\(.*\)/[^/]*$|\1/local-ping|p' .env)" uv run pytest tests/test_oidc_smoke.py
+  # the same against the issuer of the other local profile (core T-56): .env's OIDC_ISSUER with its
+  # last segment (the issuerId) replaced by local-ping; its personas' roles and names
+  - issuer="$(sed -n 's|^OIDC_ISSUER=\(.*\)/[^/]*$|\1/local-ping|p' .env)"; test -n "$issuer" || { echo "smoke - .env sets no OIDC_ISSUER of the form <url>/<issuerId>" >&2; exit 1; }; OIDC_SMOKE=1 OIDC_PROFILE=local-ping OIDC_ISSUER="$issuer" uv run pytest tests/test_oidc_smoke.py
   - uv run python -m scripts.db_checks
   - uv run python -m scripts.gates all
   - docker build -f Dockerfile -t api-smoke:local ..

@@ -1,9 +1,14 @@
 """Gate 3 (ADR-0050): Schemathesis loads the canon file and calls the application in process.
 
 Managed by ai-factory-core (stack package `fastapi`, T-29): do not edit. The product's own
-overrides for gate 3 (a fake of each upstream, never a real URL or secret; a request limit of its
-own raised, as every case comes with one token, core T-56) live in `tests/contract/overrides.py`, a
-function `apply(app: FastAPI) -> None` this fixture calls when the module exists.
+overrides for gate 3 (a fake of each upstream, never a real URL or secret) live in
+`tests/contract/overrides.py`, a function `apply(app: FastAPI) -> None` this fixture calls when the
+module exists.
+
+A request limit of the product's own (core T-56): gate 3 sends every case with one token, so the
+product raises its limit in `overrides.py`. That lifts it only for gate 3's client, the application
+this fixture builds; a test of the product's own must still prove the limit and its 429, or the
+limit has no test at all.
 
 An invariant refusal (core #403): a cross-field business rule (`x-invariants` of the canon, FR-29)
 is not in the request's JSON Schema, so Schemathesis sends schema-valid bodies that break it, and
