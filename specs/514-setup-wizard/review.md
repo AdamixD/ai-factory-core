@@ -65,7 +65,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P3 | spec | stacks/common/template/AGENTS.md:15 | II | Products still read that the maintainer bootstraps by the runbook; the wizard now runs or resumes it. | open |
+| R4-1 | P3 | spec | stacks/common/template/AGENTS.md:15 | II | Products still read that the maintainer bootstraps by the runbook; the wizard now runs or resumes it. | deferred: #557 |
 
 Verdict: pass with remarks
 
