@@ -58,6 +58,8 @@ class CoreProfile(unittest.TestCase):
         """The runbook's stage 1 command, against the fake Jira in the shape of AF (AC US3/1)."""
         with fake_jira.FakeJira() as fake:
             fake.project["key"] = "AF"
+            for name in tracker_sync.BOT_TYPES:  # a ticket per type for the resolution on Done (Bug #493)
+                fake.person_ticket(f"a {name}", [], kind=name, status="To Do")
             out, err = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
                 code = tracker_sync.main(["--mode", "bootstrap", "--dry-run", "--json", "--root", str(ROOT)],
