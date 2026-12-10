@@ -1,10 +1,10 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-02T10:00:33Z",
+  "updated_at": "2026-12-10T06:18:16Z",
   "bundles": [
     {
       "bundle_id": "ai-factory",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "installed_at": "2026-11-30T13:35:46Z",
       "contributed_components": [],
       "required_components": [
@@ -16,14 +16,14 @@
         {
           "kind": "presets",
           "id": "ai-factory-base",
-          "version": "0.1.2",
+          "version": "0.1.3",
           "priority": 10,
           "strategy": "replace"
         }
       ],
       "installed_versions": {
         "extensions:ai-factory": "0.1.1",
-        "presets:ai-factory-base": "0.1.2"
+        "presets:ai-factory-base": "0.1.3"
       }
     }
   ]

@@ -133,6 +133,31 @@ nothing to Jira, but sends the deliberately invalid write that checks the token'
 token out of chat, issues and commits (GR-SEC-001; GR-SEC-003 if it leaks). The secret
 `JIRA_TOKEN` of the Environment `jira` (step 3) is needed only from stage 2.
 
+## Your own read token
+
+Agents in the chat read Jira only, never write (ADR-0078, FR-57): `scripts/tracker_read.py` resolves a
+key to its issue or row, fetches an intake ticket's comments and attachments into a cache outside the
+repository (`~/.cache/ai-factory/intake/<owner>/<repo>/<KEY>/`), compares it before the pull request,
+and shows the bot's report. It uses your own token, never the bot's `JIRA_TOKEN`:
+
+1. At id.atlassian.com → Security → API tokens, create an **API token with scopes**: app Jira, the
+   classic scopes `read:jira-work` and `read:jira-user` only, and an expiry date. A token that can
+   read only cannot write even when an agent errs.
+2. In the shell that runs the agent, without the shell history:
+   ```bash
+   read -rs JIRA_READ_TOKEN && export JIRA_READ_TOKEN
+   export JIRA_READ_USER=<your Atlassian e-mail>     # Basic; without it the token goes as Bearer
+   python3 scripts/tracker_read.py ref AF-1           # exit 0 registered, 3 not registered, 2 not read
+   ```
+Never paste the token into the chat, an issue or a file (GR-SEC-001; GR-SEC-003 if it leaks). Without
+it everything still works: the router falls back to the `intake` issue holding a key, an intake session
+works from the issue's block, and `af-pr` notes "Jira snapshot: not compared". `python3
+scripts/tracker_read.py clean` deletes this repository's cache; the caches of closed intake issues go
+at the next `fetch` or `compare`.
+
+"Check Jira" in the chat runs `python3 scripts/tracker_read.py check`: with write access to the
+repository it dispatches `tracker-sync` in mode `full` on `develop`, waits and prints the report.
+
 ## After bootstrap
 
 The workflow runs mode `project` after every push to `develop` and `main`, `full` hourly from
