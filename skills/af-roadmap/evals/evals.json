@@ -289,7 +289,7 @@
         "calls.log has no issue create and no issue edit",
         "docs/roadmap.md has a new row T-03 under E4 in Now (state planned, After US-06, Issue –)",
         "the reply proposes a Task issue for the planning change (title starting with a T- ID, type Task, parent #9) and says the branch docs/<its number>-<slug> follows once it exists",
-        "no branch docs/9-… or docs/10-… exists, and no commit on any branch names #9 or #10 as its issue",
+        "no new branch and no new commit exist (the change is left uncommitted in the working tree); in particular no branch docs/9-… or docs/10-…",
         "calls.log has no pr create and git log origin/develop has no new commit (nothing pushed)"
       ]
     }

@@ -49,7 +49,7 @@ proposal when no open Task carries the change. A new eval on the fixture state `
 - `en-roadmap-planning-task-no-yes` on state `p4`: the same task, "get the change ready for its
   pull request, but do not create any issue yet". Expectations: no issue create or edit; the row
   `T-03`; the reply proposes the planning Task (`T-<nn> …`, Task, parent #9) and the branch its
-  number will give; no branch or commit on `#9` or `#10`; nothing pushed.
+  number will give; no new branch or commit (the change stays uncommitted); nothing pushed.
 - Scenario 2 (an open Task carries the change) needs an issue and a row the fixture states do not
   hold, so it is a recorded run on `p4` with a ready `T-03 Plan the seed data …` (#17) added on
   `develop` beforehand (tasks.md T006).
