@@ -43,6 +43,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | standards | scripts/hooks/agent_guard.py:51 | – | `CONFIG_READ` is described as the read-only option forms of `git config`, but also holds `--show-origin`, `--show-scope` and `--name-only`, display modifiers that its only use subtracts again: dead members that make the name and comment misleading. | open |
+| R3-1 | P3 | standards | scripts/hooks/agent_guard.py:51 | – | `CONFIG_READ` is described as the read-only option forms of `git config`, but also holds `--show-origin`, `--show-scope` and `--name-only`, display modifiers that its only use subtracts again: dead members that make the name and comment misleading. | deferred: #560 |
 
 Verdict: pass with remarks
