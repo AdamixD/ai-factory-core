@@ -22,7 +22,7 @@ train update merge (research R1).
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm the baseline: `cmp` shows core's `.github/workflows/review.yml` differs from `stacks/common/managed/review.yml`, and `python3 -m unittest discover -s scripts/tests -p 'test_*.py'` passes on the branch's base
+- [x] T001 Confirm the baseline: `cmp` shows core's `.github/workflows/review.yml` differs from `stacks/common/managed/review.yml`, and `python3 -m unittest discover -s scripts/tests -p 'test_*.py'` passes on the branch's base
 
 ---
 
@@ -41,12 +41,12 @@ check lies (spec FR-003).
 
 ### Tests for User Story 2
 
-- [ ] T002 [US2] In `scripts/tests/test_check_review_record.py` (class `ResolvedMerges`), add a test that copies `check_review_record.py` and `process_rules.py` into a temporary directory outside the repository and runs the check from there on the register merge of `test_a_register_merge_the_driver_resolves_passes`, with `scripts/merge_registers.py` committed in the test repository; it passes (spec FR-004). Run it on the old lookup and see it fail with "resolves conflicts"
-- [ ] T003 [US2] In `scripts/tests/test_check_review_record.py`, make `test_a_register_merge_the_driver_resolves_passes` commit the driver at `scripts/merge_registers.py` of its test repository (as core and every product carry it), and add a test that the same merge without the driver in the repository fails with "resolves conflicts" (git's text merge, data-model.md "Register merge driver lookup")
+- [x] T002 [US2] In `scripts/tests/test_check_review_record.py` (class `ResolvedMerges`), add a test that copies `check_review_record.py` and `process_rules.py` into a temporary directory outside the repository and runs the check from there on the register merge of `test_a_register_merge_the_driver_resolves_passes`, with `scripts/merge_registers.py` committed in the test repository; it passes (spec FR-004). Run it on the old lookup and see it fail with "resolves conflicts"
+- [x] T003 [US2] In `scripts/tests/test_check_review_record.py`, make `test_a_register_merge_the_driver_resolves_passes` commit the driver at `scripts/merge_registers.py` of its test repository (as core and every product carry it), and add a test that the same merge without the driver in the repository fails with "resolves conflicts" (git's text merge, data-model.md "Register merge driver lookup")
 
 ### Implementation for User Story 2
 
-- [ ] T004 [US2] In `scripts/ci/check_review_record.py`, replace `REGISTER_DRIVER` beside the file with a lookup of `scripts/merge_registers.py` under `git rev-parse --show-toplevel` of the working directory, computed once when a merge is re-merged; no root or no file means no driver (data-model.md "Register merge driver lookup"); update the comment and the module docstring if it names the driver's place; T002 and T003 pass
+- [x] T004 [US2] In `scripts/ci/check_review_record.py`, replace `REGISTER_DRIVER` beside the file with a lookup of `scripts/merge_registers.py` under `git rev-parse --show-toplevel` of the working directory, computed once when a merge is re-merged; no root or no file means no driver (data-model.md "Register merge driver lookup"); update the comment and the module docstring if it names the driver's place; T002 and T003 pass
 
 **Checkpoint**: the check finds the driver in place and from a copy.
 
@@ -60,11 +60,11 @@ check lies (spec FR-003).
 
 ### Implementation for User Story 1
 
-- [ ] T005 [US1] In `.factory/factory.yaml`, add `- .github/workflows/review.yml` under `managed-copies:` after `tracker-sync.yml` with a comment (data-model.md "Profile key `managed-copies:`"), and drop "review.yml follows in T-80" from the `tracker-sync.yml` comment
-- [ ] T006 [US1] Run `uv run generator/factory_sync.py` so it writes `.github/workflows/review.yml` from `stacks/common/managed/review.yml`; then `--check` passes and `cmp` finds them equal
-- [ ] T007 [P] [US1] In `generator/tests/test_managed_copies.py` (`CoreProfile`), assert core's profile lists `.github/workflows/tracker-sync.yml` and `.github/workflows/review.yml`, and update the test's docstring
-- [ ] T008 [P] [US1] In `scripts/tests/test_ci_scope.py`, reduce `REVIEWS` to the managed source (core's copy is now the same file and `factory sync --check` keeps it equal), and keep every assertion that used it
-- [ ] T009 [US1] Run the tests that read core's workflow or profile – `scripts/tests/test_ci_scope.py`, `scripts/tests/test_core_sync_job.py`, `scripts/tests/test_tracker_sync_workflow.py`, `scripts/tests/test_core_jira_profile.py`, the generator tests – and the guards of `.github/workflows/ci.yml` that grep core's `review.yml` (`name: Review summary`, `review --action "$ACTION"`); fix only what reads the old text
+- [x] T005 [US1] In `.factory/factory.yaml`, add `- .github/workflows/review.yml` under `managed-copies:` after `tracker-sync.yml` with a comment (data-model.md "Profile key `managed-copies:`"), and drop "review.yml follows in T-80" from the `tracker-sync.yml` comment
+- [x] T006 [US1] Run `uv run generator/factory_sync.py` so it writes `.github/workflows/review.yml` from `stacks/common/managed/review.yml`; then `--check` passes and `cmp` finds them equal
+- [x] T007 [P] [US1] In `generator/tests/test_managed_copies.py` (`CoreProfile`), assert core's profile lists `.github/workflows/tracker-sync.yml` and `.github/workflows/review.yml`, and update the test's docstring
+- [x] T008 [P] [US1] In `scripts/tests/test_ci_scope.py`, reduce `REVIEWS` to the managed source (core's copy is now the same file and `factory sync --check` keeps it equal), and keep every assertion that used it
+- [x] T009 [US1] Run the tests that read core's workflow or profile – `scripts/tests/test_ci_scope.py`, `scripts/tests/test_core_sync_job.py`, `scripts/tests/test_tracker_sync_workflow.py`, `scripts/tests/test_core_jira_profile.py`, the generator tests – and the guards of `.github/workflows/ci.yml` that grep core's `review.yml` (`name: Review summary`, `review --action "$ACTION"`); fix only what reads the old text
 
 **Checkpoint**: core runs the managed workflow; every test that reads it passes.
 
@@ -76,11 +76,11 @@ check lies (spec FR-003).
 
 **Independent Test**: `python3 scripts/ci/check_doc_ids.py --base origin/develop` and `check_roadmap.py` pass.
 
-- [ ] T010 [P] [US3] `AGENTS.md`: name `.github/workflows/review.yml` beside `tracker-sync.yml` among core's managed copies (one sentence of "Rules"; nothing of the session-start text)
-- [ ] T011 [P] [US3] `docs/structure.md`: `.github/workflows/review.yml` is a managed copy of `stacks/common/managed/review.yml` (ADR-0098, spec 554); edit the managed file, never the copy
-- [ ] T012 [P] [US3] `docs/tech.md`: core lists both copies (the managed-copies paragraph), and where the review gate's merge verification is described, that the register driver comes from the checked repository's root (#360, spec 554)
-- [ ] T013 [P] [US3] `docs/runbooks/self-install-recovery.md`: the managed copies include core's `review.yml`; a broken managed review gate is restored like the other copies
-- [ ] T014 [US3] `docs/roadmap.md`: row T-80 gets #554 and `done`
+- [x] T010 [P] [US3] `AGENTS.md`: name `.github/workflows/review.yml` beside `tracker-sync.yml` among core's managed copies (one sentence of "Rules"; nothing of the session-start text)
+- [x] T011 [P] [US3] `docs/structure.md`: `.github/workflows/review.yml` is a managed copy of `stacks/common/managed/review.yml` (ADR-0098, spec 554); edit the managed file, never the copy
+- [x] T012 [P] [US3] `docs/tech.md`: core lists both copies (the managed-copies paragraph), and where the review gate's merge verification is described, that the register driver comes from the checked repository's root (#360, spec 554)
+- [x] T013 [P] [US3] `docs/runbooks/self-install-recovery.md`: the managed copies include core's `review.yml`; a broken managed review gate is restored like the other copies
+- [x] T014 [US3] `docs/roadmap.md`: row T-80 gets #554 and `done`
 
 **Checkpoint**: docs and roadmap match the change.
 
