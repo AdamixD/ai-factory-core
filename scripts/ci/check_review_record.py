@@ -387,15 +387,20 @@ def commits_after(sha: str, head: str, base: str, path: str) -> list[tuple[str, 
     return found
 
 
-REGISTER_DRIVER = Path(__file__).resolve().parents[1] / "merge_registers.py"
+REGISTER_DRIVER = "scripts/merge_registers.py"  # in core and, as a managed file, in every product
 
 
+@functools.cache
 def driver_config() -> list[str]:
     """The register merge driver for `merge=register` files, as the merge train and a set-up clone
-    use it (core #360): without it git's text merge would see conflicts the driver resolved."""
-    if not REGISTER_DRIVER.is_file():
+    use it (core #360): without it git's text merge would see conflicts the driver resolved. The
+    driver of the repository checked, not one beside this file: review.yml runs a copy of this
+    check from the runner's temporary directory (core spec 554). No work tree or no driver: none."""
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    driver = Path(top.stdout.strip()) / REGISTER_DRIVER if top.returncode == 0 and top.stdout.strip() else None
+    if driver is None or not driver.is_file():
         return []
-    return ["-c", f"merge.register.driver={sys.executable} '{REGISTER_DRIVER}' %O %A %B %P"]
+    return ["-c", f"merge.register.driver={sys.executable} '{driver}' %O %A %B %P"]
 
 
 def resolved_merges(sha: str, head: str, base: str) -> list[tuple[str, str]]:

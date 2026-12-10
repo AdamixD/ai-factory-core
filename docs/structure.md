@@ -39,7 +39,9 @@ ai-factory-core/
 │   │                        base is current, commit messages, spec artefacts, generated
 │   │                        files, sources, data model, init smoke, template smoke,
 │   │                        shell scripts; nightly full run on develop (ADR-0061)
-│   ├── workflows/review.yml review record and the review comment (ADR-0041, ADR-0061 rule 6)
+│   ├── workflows/review.yml review record and the review comment (ADR-0041, ADR-0061 rule 6): a managed
+│   │                        copy that `factory sync` generates from stacks/common/managed/review.yml
+│   │                        (`managed-copies:`, ADR-0098, spec 554); edit the managed file, never the copy
 │   ├── workflows/dashboard.yml  the dashboard (ADR-0062, spec 235): Dashboard app (gates, end-to-end
 │   │                        tests, baselines), Dashboard snapshot (contract-checked build), Dashboard on
 │   │                        Pages (push to develop or main and on demand, public repositories only)
@@ -193,8 +195,8 @@ ai-factory-core/
 │   │   │                    spec 304), `.factory/schemas/` in products
 │   │   ├── managed/data-model.schema.json  format of `docs/generated/data-model/model.json`
 │   │   │                    (FR-42, ADR-0068), `.factory/schemas/` in products
-│   │   └── managed/review.yml product review workflow (review record, review comment;
-│   │                        ADR-0061 rule 6)
+│   │   └── managed/review.yml review workflow of products and core (review record, review comment;
+│   │                        ADR-0061 rule 6; core's copy through `managed-copies:`, spec 554)
 │   ├── fastapi/             stack `fastapi` (ADR-0048, spec 195): stack.yaml (`directory: api`,
 │   │   │                    `provides: [api]`, `dev-port`, `backend-contract`)
 │   │   ├── sections/        tech.md and structure.md appended to the product's docs/
