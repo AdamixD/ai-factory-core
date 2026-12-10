@@ -3,7 +3,8 @@
 `python3 scripts/factory_status.py [--json | --brief] [--offline] [--root <dir>]` prints one
 JSON document with `--json` (core FR-60, core ADR-0033, core ADR-0099, core ADR-0101), the
 analysis facts for the greeting with `--brief` (see Brief), and a short text summary
-without either. Before it reads anything, the command line syncs the checkout (see Sync);
+without either; `--format claude|copilot` prints the brief as a tool's start-hook output and never
+fails (see Start hooks). Before it reads anything, the command line syncs the checkout (see Sync);
 apart from that it never writes. It exits 0 whenever it could read the state (closed gates
 and a failed sync are data) and 2 outside a git repository with `.factory/factory.yaml`. The
 same state gives the same bytes: keys sorted, lists sorted or in rule order, no timestamps.
@@ -147,6 +148,15 @@ The state of each step, first match wins (core ADR-0101):
 The setup costs at most 13 `gh` calls plus one per active Actions policy and per active branch ruleset, and none
 for a step decided by rules 1 and 2. They run
 inside `read_github`, so the dashboard's cached reader caches them (core ADR-0062).
+
+## Start hooks
+
+`--format claude|copilot` (core ADR-0090, core spec 464) implies `--brief` and prints one JSON object:
+Claude Code `{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": <text>}}`,
+Copilot `{"additionalContext": <text>}` (`{}` when the hook input on stdin has `source: "resume"`).
+`<text>` is one header line saying the state was read offline by the start hook, then the brief; on
+any error the header and `State not read: <message>`. It always exits 0. The start hooks pass
+`--offline`; the router still reads `--json` at its first run, which syncs and reads GitHub.
 
 ## Brief
 

@@ -136,6 +136,9 @@ ai-factory-core/
 │   │                        spec 238); managed into products
 │   ├── hooks/pre-push       rejects pushes to main/develop and the first push of a work branch whose issue
 │   │                        type its branch type does not take (`git config core.hooksPath scripts/hooks`)
+│   ├── hooks/agent_guard.py the agent guard: a tool hook of Claude Code and Copilot that refuses commands
+│   │                        bypassing the merge train, from the deny list `hooks/agent_guard.json`
+│   │                        (ADR-0088, spec 464); both managed into products
 │   ├── speckit-python       Python with PyYAML for Spec Kit template resolution (ADR-0027)
 │   ├── tests/               tests of scripts, hooks and the local update; `fake_jira.py`, `openapi_check.py`
 │   │                        and `fixtures/jira/` – the fake Jira and the contract of tracker-sync (spec 424);
@@ -281,7 +284,7 @@ ai-factory-core/
 | `agents/af-<name>.md` | core maintainers | yes – the source of the agent; then run `factory sync` |
 | `policies/<domain>/` | core maintainers | yes – the source of rules; then run `factory sync` |
 | `policies/README.md` | core maintainers | yes – keep it in step with ADR-0016, ADR-0058 and constitution VI |
-| `.claude/skills/af-*`, `.claude/rules/af-*`, `.claude/agents/af-*`, `CLAUDE.md` (target `claude`); `.github/skills/af-*`, `.github/instructions/af-*`, `.github/agents/af-*` (target `copilot`; the profile's `agents:` selects the targets, ADR-0087); `.factory/file-classes.json`, `.factory/capabilities.json`; in products also `.factory/policies.md` and `.factory/policies/`; in core the managed copies its profile lists under `managed-copies:` (`.github/workflows/tracker-sync.yml`; ADR-0098) | `factory sync` (`uv run generator/factory_sync.py`) | no – CI `Generated files` fails |
+| `.claude/skills/af-*`, `.claude/rules/af-*`, `.claude/agents/af-*`, `CLAUDE.md` (target `claude`); `.github/skills/af-*`, `.github/agents/af-*`, `.github/hooks/af-*` and, only without the target `claude`, `.github/instructions/af-*` (target `copilot`; the profile's `agents:` selects the targets, ADR-0087, ADR-0103); `.factory/file-classes.json`, `.factory/capabilities.json`; in products also `.factory/policies.md` and `.factory/policies/`; in core the managed copies its profile lists under `managed-copies:` (`.github/workflows/tracker-sync.yml`; ADR-0098) | `factory sync` (`uv run generator/factory_sync.py`) | no – CI `Generated files` fails |
 | `.specify/memory/constitution.md` | core maintainers | yes, through a pull request |
 | `AGENTS.md` | core maintainers; in products the block between the `AI-FACTORY` markers comes from product sync | yes – in products only outside the block |
 | In products: the files of `.factory/manifest.json`, the Spec Kit paths, the manifest and `.factory/factory.lock` | product sync (`docs/runbooks/product-sync.md`) | no – CI `Core sync` fails; the next sync keeps a hand-edited manifest file as a conflict and replaces a Spec Kit file; request the change in core (ADR-0013, ADR-0064) |

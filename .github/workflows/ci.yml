@@ -408,7 +408,17 @@ jobs:
           grep -qx 'agents: \[claude, copilot\].*' .factory/factory.yaml
           test -f .github/skills/af-intake/SKILL.md && test -f .github/skills/af-code-review/references/axis-data.md
           cmp .claude/skills/af-pr/SKILL.md .github/skills/af-pr/SKILL.md
-          head -3 .github/instructions/af-git.instructions.md | grep -qx 'applyTo: "\*\*"'
+          # beside the Claude target no Copilot instructions: the harness reads .claude/rules (ADR-0103, spec 464)
+          test ! -e .github/instructions
+          # the start hook and the agent guard for both tools (ADR-0088, ADR-0090, spec 464)
+          grep -qF '"bash": "python3 scripts/factory_status.py --brief --format copilot --offline"' .github/hooks/af-session.json
+          grep -qF '"bash": "python3 scripts/hooks/agent_guard.py --format copilot"' .github/hooks/af-guard.json
+          python3 -c 'import json; h = json.load(open(".claude/settings.json"))["hooks"]; assert h["SessionStart"][0]["matcher"] == "startup" and h["PreToolUse"][0]["matcher"] == "Bash", h'
+          test -x scripts/hooks/agent_guard.py && test -f scripts/hooks/agent_guard.json
+          # the always-on start rule and the same-command Spec Kit Python rule reach the product's AGENTS.md (spec 464)
+          grep -qF 'the word "menu"' AGENTS.md && grep -qF "\$env:SPECKIT_PYTHON_EXECUTABLE='scripts/speckit-python'" AGENTS.md
+          echo '{"tool_name":"Bash","tool_input":{"command":"git push origin develop"}}' | python3 scripts/hooks/agent_guard.py --format claude | grep -qF '"permissionDecision": "deny"'
+          python3 scripts/factory_status.py --brief --format claude --offline | python3 -c 'import json, sys; assert json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"].startswith("AI Factory state")'
           grep -qx 'include-custom-instructions: true' .github/agents/af-reviewer.agent.md
           grep -qx 'tools: \[read, search, execute\]' .github/agents/af-reviewer.agent.md
           test ! -e .github/copilot-instructions.md && test ! -e .github/prompts
@@ -523,9 +533,20 @@ jobs:
           grep -qx 'agents: \[claude\].*' "$PRODUCT/.factory/factory.yaml"
           test -f "$PRODUCT/.claude/skills/af-ui/SKILL.md" && test -f "$PRODUCT/.claude/skills/speckit-specify/SKILL.md"
           test ! -e "$PRODUCT/.github/skills" && test ! -e "$PRODUCT/.github/instructions" && test ! -e "$PRODUCT/.github/agents"
+          test ! -e "$PRODUCT/.github/hooks/af-session.json" && test ! -e "$PRODUCT/.github/hooks/af-guard.json"
           test ! -e "$PRODUCT/.specify/integrations/copilot.manifest.json"
           python3 -c 'import json, sys; s = json.load(open(sys.argv[1])); assert s["installed_integrations"] == ["claude"], s' "$PRODUCT/.specify/integration.json"
           uv run generator/factory_sync.py --root . --product "$PRODUCT" --check --unreleased
+      - name: A Copilot-only product gets the Copilot instructions and both hook files (FR-63, ADR-0103, spec 464)
+        if: needs.scope.outputs.init != 'skip'
+        env:
+          PRODUCT: ${{ runner.temp }}/ai-factory-smoke-copilot
+        run: |
+          uv run generator/factory_init.py --product smoke-copilot --agents copilot --skip-speckit "$PRODUCT" </dev/null
+          grep -qx 'agents: \[copilot\].*' "$PRODUCT/.factory/factory.yaml"
+          head -3 "$PRODUCT/.github/instructions/af-git.instructions.md" | grep -qx 'applyTo: "\*\*"'
+          test -f "$PRODUCT/.github/hooks/af-session.json" && test -f "$PRODUCT/.github/hooks/af-guard.json"
+          test ! -e "$PRODUCT/.claude/rules" && test ! -e "$PRODUCT/CLAUDE.md"
       - name: The react product resolves the stack sections and records both bundles
         if: needs.scope.outputs.init != 'skip'
         working-directory: ${{ runner.temp }}/ai-factory-smoke-web

@@ -1,4 +1,5 @@
-"""The allowlist of routine commands in `.claude/settings.json` (spec 510 US5, FR-014, FR-014a; core ADR-0100).
+"""The allowlist of routine commands in `.claude/settings.json` (spec 510 US5, FR-014, FR-014a; core ADR-0100),
+and its hooks and deny rules beside the agent guard's deny list (spec 464 FR-006, FR-008a, FR-011; core ADR-0088).
 
 A background worker stops on a permission prompt nobody sees, so routine commands are allowed;
 gated steps are not, so a worker stops there and returns the step to the lead. The rules follow
@@ -15,6 +16,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SETTINGS = ROOT / ".claude/settings.json"
+DENY_LIST = ROOT / "scripts/hooks/agent_guard.json"
+HOOKS_DIR = ROOT / "scripts/hooks"
+# git hooks a repository may ship in scripts/hooks/ -> the command whose `--no-verify` skips them (spec 464 FR-008a)
+GIT_HOOK_COMMANDS = {
+    "pre-push": "push",
+    "pre-commit": "commit",
+    "commit-msg": "commit",
+    "prepare-commit-msg": "commit",
+    "pre-merge-commit": "merge",
+}
+GUARD_FILES = {"agent_guard.py", "agent_guard.json"}
 # Where a check is documented: core's and the template's `AGENTS.md`, and core's skills.
 DOCUMENTS = (ROOT / "AGENTS.md", ROOT / "stacks/common/template/AGENTS.md", *sorted((ROOT / "skills").glob("*/SKILL.md")))
 
@@ -213,6 +225,8 @@ class ClaudeSettings(unittest.TestCase):
         self.settings = json.loads(SETTINGS.read_text(encoding="utf-8"))
         self.allow = self.settings["permissions"]["allow"]
         self.deny = self.settings["permissions"]["deny"]
+        self.rules = json.loads(DENY_LIST.read_text(encoding="utf-8"))["rules"]
+        self.covered = [e["command"] for rule in self.rules for e in rule["examples"] if e["settings"]]
 
     def allowed(self, cmd: str) -> bool:
         if any(matches(rule, cmd) for rule in self.deny):
@@ -242,8 +256,11 @@ class ClaudeSettings(unittest.TestCase):
             if rule in ORIGINAL_DENY:
                 continue
             others = [other for other in self.deny if other != rule]
-            if not any(any(matches(a, cmd) for a in self.allow) and not any(matches(o, cmd) for o in others) for cmd in GATED):
-                unneeded.append(rule)
+            if any(any(matches(a, cmd) for a in self.allow) and not any(matches(o, cmd) for o in others) for cmd in GATED):
+                continue
+            if any(matches(rule, cmd) and not any(matches(o, cmd) for o in others) for cmd in self.covered):
+                continue  # it covers an example of the agent guard's deny list (spec 464 FR-011)
+            unneeded.append(rule)
         self.assertEqual(unneeded, [])
 
     def test_routine_commands_are_allowed(self) -> None:
@@ -267,6 +284,42 @@ class ClaudeSettings(unittest.TestCase):
         documented = "\n".join(path.read_text(encoding="utf-8") for path in DOCUMENTS)
         steps = [step for step in smoke_steps(ROOT / "stacks") if step != "npm run typecheck"]
         self.assertEqual(stale_rules(self.allow, documented, steps), ["Bash(npm run typecheck)"])
+
+    def test_every_deny_list_rule_is_covered(self) -> None:
+        """Spec 464 FR-011, SC-005: `permissions.deny` stays a second layer under the guard for every rule."""
+        uncovered = [rule["id"] for rule in self.rules if not any(e["settings"] for e in rule["examples"])]
+        self.assertEqual(uncovered, [])
+        self.assertEqual([cmd for cmd in self.covered if not any(matches(rule, cmd) for rule in self.deny)], [])
+
+    def test_every_git_hook_has_its_no_verify_rule(self) -> None:
+        """Spec 464 FR-008a: `--no-verify` is denied for the command of every git hook the repository ships."""
+        unknown, missing = [], []
+        for path in sorted(HOOKS_DIR.iterdir()):
+            if path.name in GUARD_FILES:
+                continue
+            command = GIT_HOOK_COMMANDS.get(path.name)
+            if command is None:
+                unknown.append(path.name)
+                continue
+            if not any("--no-verify" in rule.get("options", []) and any(e["command"].startswith(f"git {command} ")
+                                                                      for e in rule["examples"]) for rule in self.rules):
+                missing.append(path.name)
+        self.assertEqual(unknown, [], "a new file in scripts/hooks/: name its git command in GIT_HOOK_COMMANDS")
+        self.assertEqual(missing, [])
+
+    def test_hooks_run_the_guard_and_the_brief_state(self) -> None:
+        """Spec 464 FR-006, contracts/hook-files.md: the guard before every shell command, the state at a new session."""
+        hooks = self.settings["hooks"]
+        [guard] = hooks["PreToolUse"]
+        self.assertEqual(guard["matcher"], "Bash")
+        self.assertEqual(guard["hooks"][0]["command"],
+                         'python3 "$CLAUDE_PROJECT_DIR/scripts/hooks/agent_guard.py" --format claude')
+        [start] = hooks["SessionStart"]
+        self.assertEqual(start["matcher"], "startup")
+        command = start["hooks"][0]["command"]
+        for part in ("scripts/factory_status.py", "--brief", "--format claude", "--offline"):
+            self.assertIn(part, command)
+        self.assertNotIn("prompt", {hook["type"] for entry in hooks.values() for group in entry for hook in group["hooks"]})
 
 
 if __name__ == "__main__":

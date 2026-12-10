@@ -3,6 +3,32 @@
   "env": {
     "SPECKIT_PYTHON_EXECUTABLE": "scripts/speckit-python"
   },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/factory_status.py\" --brief --format claude --offline --root \"$CLAUDE_PROJECT_DIR\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/hooks/agent_guard.py\" --format claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
   "permissions": {
     "allow": [
       "Bash(git status:*)",
@@ -133,7 +159,9 @@
       "Bash(git push * -d*)",
       "Bash(git push * @ *)",
       "Bash(git push *\"*)",
-      "Bash(git push *'*)"
+      "Bash(git push *'*)",
+      "Bash(git *core.hooksPath=*)",
+      "Bash(git config --unset core.hooksPath*)"
     ]
   }
 }

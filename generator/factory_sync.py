@@ -15,8 +15,9 @@ Usage:
 Sources: policies/<domain>/POLICY.md, skills/af-*/, agents/af-*.md, .factory/factory.yaml
 and stacks/<stack>/stack.yaml. Output, for the targets the profile's `agents:` selects:
 claude – .claude/rules/af-*.md, .claude/skills/af-*/, .claude/agents/af-*.md, CLAUDE.md
-(ADR-0017, ADR-0020, ADR-0029); copilot – .github/instructions/af-*.instructions.md,
-.github/skills/af-*/, .github/agents/af-*.agent.md (ADR-0087, ADR-0091); in core also the
+(ADR-0017, ADR-0020, ADR-0029); copilot – .github/skills/af-*/, .github/agents/af-*.agent.md,
+.github/hooks/af-*.json and, only without the claude target, .github/instructions/af-*.instructions.md
+(ADR-0087, ADR-0091, ADR-0103); in core also the
 managed copies its profile lists under `managed-copies:`, byte copies of their managed sources
 (ADR-0098). Exit code 0 = ok, 1 = errors or differences.
 

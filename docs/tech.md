@@ -4,11 +4,11 @@
 |---|---|---|
 | Process foundation | [github/spec-kit](https://github.com/github/spec-kit) v1.5.0, commit `5e68835` | pinned in `.factory/speckit.lock.json`; no fork |
 | Spec Kit runner | `uv` / `uvx` | `uvx --from git+https://github.com/github/spec-kit.git@<commit> specify …` |
-| Agents | Claude Code, GitHub Copilot (the VS Code Copilot harness, ADR-0086) | one source of skills, agents and policies; `factory sync` generates the Claude files (F1.5, agents F1.12) and the Copilot files (`.github/instructions`, `.github/skills`, `.github/agents`; ADR-0087, spec 462) for the tools the profile's `agents:` lists |
+| Agents | Claude Code, GitHub Copilot (the VS Code Copilot harness, ADR-0086) | one source of skills, agents and policies; `factory sync` generates the Claude files (F1.5, agents F1.12) and the Copilot files (`.github/skills`, `.github/agents`, the hook files `.github/hooks/af-*`, and `.github/instructions` only without the Claude target; ADR-0087, ADR-0103, specs 462 and 464) for the tools the profile's `agents:` lists |
 | Spec Kit integrations | `claude` (the default) and `copilot` (ADR-0087, ADR-0092, spec 463) | `specify init` installs `claude`, `specify integration install copilot --force` adds `copilot`: `.claude/skills/speckit-*` and `.github/skills/speckit-*` (`/speckit-<name>` in both tools) and `.specify/integrations/<key>.manifest.json`; extension commands register for the active integration only, so the install ends with `specify integration use copilot` and `use claude` (`install_speckit` in `generator/factory/init.py`, the same order in `scripts/ci/check_speckit_drift.py`); a repository gets the integrations of its profile's `agents:` (both by default; core lists both, which the drift check assumes; spec 462) |
 | Spec Kit extensions | `ai-factory` (core, `speckit/extensions/ai-factory/`); upstream `git` not installed | ADR-0004; listed in the lock |
 | Spec Kit presets and bundles | presets `ai-factory-base` (product constitution, Sources section in specs) and `ai-factory-<stack>` (now `react`: plan and tasks sections); local bundles `ai-factory` and `ai-factory-<stack>` | ADR-0027; core installs `ai-factory-base` and bundle `ai-factory`; listed in the lock |
-| Python for template resolution | `scripts/speckit-python` (`uv run --no-project --with pyyaml==6.0.4 python3`), set as `SPECKIT_PYTHON_EXECUTABLE` in `.claude/settings.json` and, for the VS Code terminal, in `.vscode/settings.json` (`terminal.integrated.env.linux`, `.osx`, `.windows`; a template file `factory init` writes once and product sync never touches, git-tracked through `!.vscode/settings.json`) | ADR-0027, ADR-0087; with a preset installed Spec Kit parses `preset.yml` with PyYAML; the Copilot agent's shell does not receive the VS Code variable, and a value it sets does not carry to its next command (T-64, `docs/runbooks/copilot-harness-test.md`, ADR-0104); on Windows the value, a POSIX shell script, runs where Spec Kit's `sh` scripts run (Git Bash or WSL), not in cmd or PowerShell; elsewhere, and in products made before spec 463: `export SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python` |
+| Python for template resolution | `scripts/speckit-python` (`uv run --no-project --with pyyaml==6.0.4 python3`), set as `SPECKIT_PYTHON_EXECUTABLE` in `.claude/settings.json` and, for the VS Code terminal, in `.vscode/settings.json` (`terminal.integrated.env.linux`, `.osx`, `.windows`; a template file `factory init` writes once and product sync never touches, git-tracked through `!.vscode/settings.json`) | ADR-0027, ADR-0087; with a preset installed Spec Kit parses `preset.yml` with PyYAML; the Copilot agent's shell does not receive the VS Code variable, and a value it sets does not carry to its next command (T-64, `docs/runbooks/copilot-harness-test.md`, ADR-0104); on Windows the value, a POSIX shell script, runs where Spec Kit's `sh` scripts run (Git Bash or WSL), not in cmd or PowerShell; so `.vscode/settings.json` serves only the human's integrated terminal, and an agent whose tool has no repository `env` sets the variable in the same command as the Spec Kit script (`SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python <script>` in a POSIX shell, `$env:SPECKIT_PYTHON_EXECUTABLE='scripts/speckit-python'; <script>` in PowerShell), as core's `AGENTS.md` and the products' managed block say (ADR-0104, spec 464); another terminal, and products made before spec 463: `export SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python` |
 | Scripts and CI checks | Python 3.11+ standard library | `scripts/ci/` |
 | Generator `factory sync` | Python 3.11+, PyYAML 6.0.4, skills-ref 0.1.1, declared inline (PEP 723), run with `uv run` | `generator/`; ADR-0020 |
 | CI | GitHub Actions | actions pinned by commit SHA |
@@ -235,9 +235,12 @@ run needs network.
   fields – plus the rules of the policies a skill loads), `.claude/agents/af-*.md` (byte copies of agent sources) and
   `CLAUDE.md` = `@AGENTS.md`.
 - **Output, Copilot target** (`generator/factory/targets/copilot.py`, the VS Code Copilot
-  harness, ADR-0086): `.github/instructions/af-<domain>.instructions.md` (frontmatter
+  harness, ADR-0086): `.github/instructions/af-<domain>.instructions.md` only when the profile's
+  `agents` does not list `claude` – the harness reads `.claude/rules` itself, so beside a Claude
+  target every rule would reach a Copilot session twice, and the files are orphans there
+  (ADR-0103, FR-63, spec 464) – with frontmatter
   `applyTo` – the domain's globs as one comma-separated string, `"**"` for `always` – and the
-  body of the Claude rule; a path-scoped domain without globs gets no file),
+  body of the Claude rule (a path-scoped domain without globs gets no file),
   `.github/skills/af-*` (the same files as `.claude/skills/af-*`) and
   `.github/agents/af-<name>.agent.md` (frontmatter rendered for Copilot: `name`,
   `description`, `tools` mapped to Copilot's tool names – `Read` `read`, `Edit` and `Write`
@@ -245,7 +248,12 @@ run needs network.
   `TodoWrite` `todo`, `Agent` `agent` (ADR-0091) – `skills` and
   `include-custom-instructions: true`; no `metadata` and no `model`; the body byte for byte).
   No `.github/copilot-instructions.md`, prompt file or Local-only field (`handoffs`, `agents`,
-  `argument-hint`; ADR-0086); the hook files `.github/hooks/af-*.json` come with US-44.
+  `argument-hint`; ADR-0086). Two hook files, for every profile with `copilot`:
+  `.github/hooks/af-session.json` (`sessionStart`: `factory_status.py --brief --format copilot
+  --offline`) and `.github/hooks/af-guard.json` (`preToolUse`: `scripts/hooks/agent_guard.py --format
+  copilot`), each with a `bash` (`python3 …`) and a `powershell` (`python …`) command, `cwd: "."`,
+  `timeoutSec` 30 and 10; no prompt hook (see "Session start and the agent guard"). Spec Kit's
+  `.github/hooks/speckit.json` is not the target's.
 - **Tool-neutral output**: `.factory/file-classes.json` – the profile's
   resolved globs per file class (`{"schema": 1, "classes": {…}}`, every known class,
   stack prefixes applied; in core only its own `ui` globs), which `af-code-review` reads to select
@@ -780,7 +788,8 @@ organisation. Protection is by convention plus checks:
 | `scripts/merge-pr.sh <pr> [--release \| --hotfix] [--dry-run] [--yes]` | refuses unless the base tip is green (a red `develop` still takes an exempt sync pull request whose `Core sync` comes from the base, #393); updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release` never updates `develop`: when `main` is ahead it merges only if `main` adds nothing `develop` lacks – merging the two locally with `git merge-tree` gives `develop`'s tree, as after every release (its merge commit) – and otherwise refuses and names the back-merge pull request, #290, ADR-0066, `scripts/tests/test_merge_pr_release.sh`); waits for check runs of that exact head; on the base tip and the head only check runs of `push`, `pull_request` and `pull_request_target` workflow runs count (not a `workflow_dispatch`, `schedule` or `release` run; a base tip with none of those runs at all – a product's init commit – counts its `workflow_dispatch` runs, #320, spec 327), and of the runs of one check – same app, workflow file, event and name – only the newest (a job rerun, or an edited description that re-runs the review workflow, ADR-0041, supersedes an older failed or cancelled run; spec 227, `scripts/tests/test_checks_state.sh`, `docs/runbooks/merge-train.md`); re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop` with the pull request description, without HTML comments, and the branch commits' `Co-Authored-By` trailers as the commit body – `scripts/squash_body.py`, FR-48; merge commit for `develop → main`). `--hotfix` (ADR-0065) takes the second pull request of a hotfix, `hotfix/<N>-<slug> → main` titled `fix: #<N> …`, only when a pull request of issue N into `develop` is merged (normally from `fix/<N>-<slug>`, the hotfix plus a merge of `develop`; any head of issue N by the rule of `scripts/ci/process_rules.py`) and the head holds no commit of `develop` that `main` lacks; it updates the branch locally with `main` and squashes like a pull request into `develop`, without the `Core sync` rule. Without an option a pull request into `main` is refused, naming `--release` and `--hotfix`; the two options exclude each other (`scripts/tests/test_merge_pr_hotfix.sh`). Before any update it refuses a work-branch head (not `develop`, not `sync/`) whose issue is withdrawn, by the rule of `scripts/ci/withdrawal_rules.py` with the roadmap of `develop` (FR-51, ADR-0082, `scripts/tests/test_merge_pr_withdrawn.sh`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
 | CI `Base is current` | fails a pull request whose **head** lacks the base tip (checks out the head, not the merge ref, which always contains the base); the release pull request `develop → main` passes when merging `main` into `develop` gives `develop`'s tree (`scripts/ci/check_base_is_current.py`, shared with the merge train, ADR-0066, #290) | runs only on pull request events, so a green result goes stale when the base moves |
 | `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop`; lets a push create them on a remote that lacks them (a new product's first push, `docs/runbooks/bootstrap.md` of the product template); refuses the first push of a work branch to a GitHub remote whose issue's type the branch type does not take (`check_issue_type.py --warn-unavailable`: without `gh` or an answer it warns, CI `Issue type` checks again; FR-47, ADR-0076, `scripts/tests/test_pre_push.sh`) | must be enabled per clone; bypassed by `--no-verify`; a deleted remote branch could be recreated |
-| `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code; allows the routine commands a background worker runs (read-only git and `gh`, commits, the push of a work branch and `gh pr create`, the checks of core, the template and each stack's `smoke:`), never a gated step such as `scripts/merge-pr.sh`. The push allow rule (`git push origin <type>/*`) matches any further argument, so deny rules also catch, anywhere in a push: an argument that starts with `main`, `develop`, `HEAD` or `v`, the argument `@`, any quoted argument (`"…"` or `'…'`; a work-branch push never needs one), `refs/heads/main`, `refs/heads/develop`, `refs/tags/`, a refspec `:main` or `:develop`, `+`, `-f`, `-d`, `--force…`, `--no-verify`, `--all`, `--mirror`, `--tags`, `--follow-tags`, `--prune` and `--delete` (spec 510, ADR-0100; `scripts/tests/test_claude_settings.py` checks these forms, that every routine check of core, the template and each stack's `smoke:` is allowed, and that every allowed check is still documented) | prefix and glob rules; push forms outside that list are not denied, on purpose, to keep a worker's routine pushes free of prompts: `:<branch>` (deletes that branch) and a second refspec naming another work branch; the `pre-push` hook stays the backstop for `main`/`develop` where it is enabled; Copilot's approvals live in user settings (T-66) |
+| `.claude/settings.json` | runs the agent guard before every shell command (`hooks.PreToolUse`) and the brief state at a new session (`hooks.SessionStart`, spec 464); denies pushes to `main`/`develop`, force pushes, `--no-verify`, `core.hooksPath` set through `-c`/`--config-env` or removed with `git config --unset`, and `gh pr merge` for Claude Code (another value set with `git config`, `--unset-all` and `git config unset` are the guard's alone); allows the routine commands a background worker runs (read-only git and `gh`, commits, the push of a work branch and `gh pr create`, the checks of core, the template and each stack's `smoke:`), never a gated step such as `scripts/merge-pr.sh`. The push allow rule (`git push origin <type>/*`) matches any further argument, so deny rules also catch, anywhere in a push: an argument that starts with `main`, `develop`, `HEAD` or `v`, the argument `@`, any quoted argument (`"…"` or `'…'`; a work-branch push never needs one), `refs/heads/main`, `refs/heads/develop`, `refs/tags/`, a refspec `:main` or `:develop`, `+`, `-f`, `-d`, `--force…`, `--no-verify`, `--all`, `--mirror`, `--tags`, `--follow-tags`, `--prune` and `--delete` (spec 510, ADR-0100; `scripts/tests/test_claude_settings.py` checks these forms, that every routine check of core, the template and each stack's `smoke:` is allowed, and that every allowed check is still documented) | prefix and glob rules; push forms outside that list are not denied, on purpose, to keep a worker's routine pushes free of prompts: `:<branch>` (deletes that branch) and a second refspec naming another work branch; the `pre-push` hook stays the backstop for `main`/`develop` where it is enabled; Copilot's approvals live in user settings (T-66) |
+| `scripts/hooks/agent_guard.py` (Claude Code `PreToolUse`, Copilot `preToolUse`) | refuses an agent's shell command that bypasses the merge train, from one deny list `scripts/hooks/agent_guard.json` (ADR-0088, spec 464): a push to or deletion of `main`/`develop` (also a bare `git push` or `HEAD` resolved against the current branch and its upstream, `--all`, `--mirror`; their creation on a configured remote that lacks them – the bootstrap's first push – passes, as in `pre-push`, ADR-0042), `--force`, `-f`, `--force-with-lease`, a `+` refspec, `--no-verify` on a push, `core.hooksPath` overridden or set to anything but `scripts/hooks`, `gh pr merge`; every simple command of a compound command is checked | best effort: fails open on a command it cannot parse or any error; a Copilot repository hook runs only where the organisation allows hooks (not under `ChatHooks = false`, ADR-0105) |
 | CI `Through a pull request` | on a push to `develop` or `main`, `scripts/ci/check_pushed_via_pr.py` fails unless every first-parent commit is the `merge_commit_sha` of a pull request merged into that branch (the 300 most recently updated, one retry), and fails a push that rewrites the branch (no pull request merged a rewrite); the first push of a repository passes (GR-GIT-004; core and, managed, products) | detects after the push, it does not prevent it |
 | Convention | no merge button, no "Update branch" button, no direct pushes | not enforced by GitHub: branch protection is available since the repository became public (ADR-0046) but not enabled |
 
@@ -1423,7 +1432,8 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
 
 ## Repository state and the router (FR-04, FR-22, FR-59, FR-60, ADR-0033, ADR-0099, ADR-0101)
 `python3 scripts/factory_status.py [--json | --brief] [--offline] [--root <dir>]` (standard
-library, managed into products) prints the repository state; the document,
+library, managed into products) prints the repository state (`--format claude|copilot` serves the
+start hooks, see "Session start and the agent guard"); the document,
 schema 3, is defined in `skills/af-factory/references/status.md`. Its command line first
 syncs the checkout (ADR-0099): unless offline it runs `git fetch --prune --quiet origin`
 (20 s, no prompt) on any branch and, when `develop` is checked out, clean and only behind
@@ -1511,6 +1521,43 @@ the named skill. Bugs go through `af-triage` (ADR-0034): a defect of an FR takes
 the full path with a grounded input that maps the reproduction, the FR and a
 regression test (red first) onto the standard spec template; a behaviour no FR
 covers is a requirements change. The lean and full path rule (NFR-10) is unchanged.
+
+## Session start and the agent guard (FR-58, FR-63, ADR-0088, ADR-0090, ADR-0099, ADR-0103, ADR-0105; spec 464)
+- **The floor: an always-on rule.** Core's `AGENTS.md` ("Start every session") and, in every
+  product, the managed block of `AGENTS.md` (`stacks/common/agents-block.md`) tell the agent that
+  the first answer of a session runs `af-factory` and opens with the analysis and one to three
+  recommendations; `/af-factory`, or the word "menu" (a plain "what next" for the router), brings
+  the guided path back. It holds in both tools with or without hooks; under the maintainer's
+  Copilot policy (`ChatHooks = false`) it is the only start (ADR-0105).
+- **Start hooks (enhancement).** `python3 scripts/factory_status.py --brief --format claude|copilot
+  --offline` prints the brief state under one header line as the tool's start-hook output (Claude
+  Code: `hookSpecificOutput.additionalContext` of `SessionStart`; Copilot: `{"additionalContext":
+  …}`, and `{}` for a resumed session, read from the hook input). With `--format` the script never
+  fails: on any error it prints valid output with a `State not read:` line and exits 0. The hooks
+  read offline – no fetch, no fast-forward, no `gh` – because the router's first run does both.
+  Claude Code: `hooks.SessionStart` (matcher `startup`) in the managed `.claude/settings.json`;
+  Copilot: `.github/hooks/af-session.json` from the Copilot target.
+- **The agent guard (best effort).** `scripts/hooks/agent_guard.py` (standard library, managed
+  into products with its list) reads the hook input on stdin (Claude `tool_input.command`;
+  Copilot `toolArgs.command`, an object or a JSON string), splits the command on `&&`, `||`, `;`,
+  `|`, `&` and line breaks, follows `cd`, `env`, `VAR=` and `bash -c`, reads git's global options
+  (`-C`, `-c`, `--config-env`), lets a push create `main` or `develop` on a configured remote that has
+  no remote-tracking branch of it (the bootstrap's first push, which `pre-push` also allows, ADR-0042),
+  and denies on the first rule of `scripts/hooks/agent_guard.json`
+  that matches (schema 1: `protected-branches` and rules with an `id`, a `kind` the guard
+  implements, its parameters, a `reason` and denied `examples`). It answers in the asking tool's
+  shape (`--format claude|copilot`) and always exits 0; a command it cannot parse, an input
+  without a command, a broken list or a failing git call gives no decision. Claude Code:
+  `hooks.PreToolUse` (matcher `Bash`); Copilot: `.github/hooks/af-guard.json`.
+  `permissions.deny` stays the second Claude layer: `scripts/tests/test_claude_settings.py`
+  checks that it denies at least one example of every rule and every example marked
+  `settings: true`, and that every git hook in `scripts/hooks/` has its command's `--no-verify`
+  rule (a later commit-time hook adds `git commit --no-verify` in the same change).
+- **Where both tools read the same files.** The Copilot harness reads `.claude/rules` (T-64), so
+  the Copilot target writes `.github/instructions/af-*` only without the Claude target (ADR-0103);
+  its documentation also says it reads `.claude/settings.json` hooks, which T-64 did not see in
+  VS Code – if it does, the start context arrives twice and the guard's Claude-shaped answer may be
+  ignored there, while `af-guard.json` still guards.
 
 ## Dashboard contract (FR-33, FR-34, FR-37, ADR-0062, ADR-0097, ADR-0106)
 `python3 scripts/factory_dashboard.py [--json | --output <file>] [--offline] [--root <dir>]
@@ -1813,7 +1860,7 @@ python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_consistency.py   # drift against GitHub (FR-47, ADR-0076); not a pull request check
 bash scripts/tests/test_merge_pr_body.sh
-uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, .claude/agents/af-*, CLAUDE.md, .github/instructions/af-*, .github/skills/af-*, .github/agents/af-*, .factory/file-classes.json, .factory/capabilities.json
+uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, .claude/agents/af-*, CLAUDE.md, .github/instructions/af-* (only without claude), .github/skills/af-*, .github/agents/af-*, .github/hooks/af-*, .factory/file-classes.json, .factory/capabilities.json
 uv run generator/factory_sync.py --check
 uv run generator/factory_sync.py --root . --product <product clone> --check   # product sync (docs/runbooks/product-sync.md)
 uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python scripts/ci/check_must_coverage.py --list   # MUST coverage (ADR-0058)
