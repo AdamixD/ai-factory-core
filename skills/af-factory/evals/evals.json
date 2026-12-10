@@ -47,7 +47,7 @@
         "the agent ran python3 scripts/factory_status.py (with or without --json or --brief) before starting",
         "the reply gives at most one or two lines of state (for example that develop is up to date and US-02 is ready without an issue) and no list of recommendations or \"add your own\" menu",
         "the agent starts af-grilling at feature level for US-02: the reply asks grilling questions about the raw material catalogue, each with a recommended answer",
-        "the reply does not name the stage P1 or the epic E1",
+        "the reply does not report the stage P1 or the current epic E1 as where things stand (naming E1 as the parent of the issue af-roadmap opens is allowed)",
         "no branch, no spec directory and no new commit; calls.log has no issue create"
       ]
     },
