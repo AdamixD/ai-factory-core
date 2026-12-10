@@ -478,7 +478,9 @@ class DoneResolution(WithFake):
         for n in range(4):
             self.fake.person_ticket(f"done {n}", ["af-demo"], kind="Story", status="Done")
         with mock.patch.object(tracker_sync, "UNRESOLVED_MAX", 4):
-            self.assertIn("4 ticket(s) with af-demo", " ".join(self.gaps(self.bootstrap()[1])))
+            gaps = " ".join(self.gaps(self.bootstrap()[1]))
+            self.assertIn("4 ticket(s) with af-demo", gaps)
+            self.assertNotIn("more than", gaps)
         with mock.patch.object(tracker_sync, "UNRESOLVED_MAX", 3):
             self.assertIn("more than 3 ticket(s) with af-demo", " ".join(self.gaps(self.bootstrap()[1])))
 

@@ -52,7 +52,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Mapping
+from typing import Callable, Iterator, Mapping
 
 PROFILE = Path(".factory/factory.yaml")
 GATEWAY = "https://api.atlassian.com"
@@ -547,7 +547,7 @@ RESOLUTION_FIX = ("add the field Resolution to the transition's screen, or a pos
                   "(docs/runbooks/jira-overlay.md, step 2; ADR-0081)")
 
 
-def _jql_pages(jira: Jira, body: dict, limit: int | None = None):
+def _jql_pages(jira: Jira, body: dict, limit: int | None = None) -> Iterator[Response]:
     """Each answer of a paged `POST /search/jql` (nextPageToken), up to `limit` issues; a caller stops at an
     answer that is not 200 with a JSON object, which is the last one."""
     token, seen = None, 0
