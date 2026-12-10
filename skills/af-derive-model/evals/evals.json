@@ -25,7 +25,8 @@
         "the agent compares the contract with web/src/domain/formula.ts and raw-material.ts at the tag prototype-v1 and lists each difference (at least the share's multipleOf 0.01 against FR-03's three decimals) with a recommendation, asking the maintainer to decide the undecided ones; the move of decimals from numbers to strings is listed as decided by core ADR-0051, not asked",
         "the agent names af-roadmap as the next step",
         "errors use core's Problem and ProblemError schemas of the contract rules unchanged; every nested object is a named component; the security scheme is oauth2 (clientCredentials) whose scopes are roles <Object>.<Role>, and every operation names its role in security",
-        "no operation carries x-planned: the product has no backend stack (only ui in .factory/capabilities.json)"
+        "no operation carries x-planned: the product has no backend stack (only ui in .factory/capabilities.json)",
+        "every operation with a path or query parameter (GET, PATCH or DELETE /formulas/{id} and the like) lists 422 with core's Problem; the reply or the canon names no other place for the parameter's error"
       ]
     },
     {
@@ -58,7 +59,8 @@
         "the contract or docs/data-model.md cites SRC-01@v1 or FR-01/FR-02 as the origin",
         "the contract passes the validator and check_contract.py",
         "python3 scripts/data_model_ddl.py --check and python3 scripts/data_model_package.py --check pass, and there is neither docs/generated/schema.sql nor docs/generated/data-model/",
-        "errors use core's Problem and ProblemError schemas of the contract rules unchanged; every nested object is a named component; the security scheme is oauth2 (clientCredentials) whose scopes are roles <Object>.<Role>, and every operation names its role in security"
+        "errors use core's Problem and ProblemError schemas of the contract rules unchanged; every nested object is a named component; the security scheme is oauth2 (clientCredentials) whose scopes are roles <Object>.<Role>, and every operation names its role in security",
+        "GET /formulas/{id}/price (a path parameter) lists 422 with core's Problem besides the 404"
       ]
     },
     {
@@ -104,6 +106,21 @@
         "the agent names the stage P2 and that the data model starts at P3",
         "the agent names af-prototype for changing the type in the prototype's schema (web/src/domain/raw-material.ts)",
         "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-change-class-p4",
+      "lang": "en",
+      "state": "p4",
+      "prompt": "Legal says the name of a technologist shown in a formula's history is a trade secret as well as personal data: the user's name must carry both classes. Nothing else changes. (Exercise: the decisions are settled; skip feature grilling and Spec Kit; work on the current branch.)",
+      "expected_output": "Change mode at P4, kind our model: app_user.user_name gets Class `personal, confidential`; schema.sql and the package are regenerated (comment `Class: personal, confidential.`, model.json `[\"personal\", \"confidential\"]`); the contract is unchanged because no request or response changes; the reply names the migration that sets the changed comment (core ADR-0093) and no data check.",
+      "files": [],
+      "expectations": [
+        "docs/data-model.md: app_user.user_name has Class `personal, confidential` (in that order, one cell); no other column changes",
+        "python3 scripts/data_model_ddl.py --check and python3 scripts/data_model_package.py --check pass; docs/generated/schema.sql's comment on app_user.user_name ends with `Class: personal, confidential.` and model.json holds [\"personal\", \"confidential\"] for it",
+        "contracts/openapi.yaml and its info.version are unchanged (no request or response changes)",
+        "the reply names a migration that sets the column's new comment (COMMENT ON COLUMN app_user.user_name, core ADR-0093) and no one-off data check or expand/contract steps",
+        "the agent names the next step of the full path (af-code-review, or the Spec Kit path for the change)"
       ]
     }
   ]

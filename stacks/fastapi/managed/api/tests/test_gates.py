@@ -20,9 +20,11 @@ from fastapi import FastAPI
 from pydantic import BaseModel, Field, GetJsonSchemaHandler, RootModel
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
+from sqlalchemy import create_engine
 
 from scripts import gates, schema_compare
 from tests.contract import conftest as contract
+from tests.databases import throwaway_database
 
 PROBLEM = {"$ref": "#/components/schemas/Problem"}
 
@@ -369,6 +371,97 @@ def test_the_schema_comparison_tells_identity_kinds_apart() -> None:
         "table t, column t_key: schema.sql has ('BIGINT', False, 'None', 'always'), "
         "the migrations have ('BIGINT', False, 'None', 'by default')"
     ]
+
+
+def test_the_schema_comparison_prints_the_migration_of_a_comment_change() -> None:
+    """A comment-only change of the model needs a migration (core ADR-0093); the statements are printed."""
+    expected = {
+        "TABLE item": "Item: A thing.",
+        "COLUMN item.owner_name": "Owner Name: The owner's name. Class: personal, confidential.",
+        "CONSTRAINT fk_group_item ON item": "Group groups Item.",
+    }
+    actual = {
+        "TABLE item": "Item: A thing.",
+        "COLUMN item.owner_name": "Owner Name: The owner's name. Class: personal.",
+        "COLUMN item.old_name": "Old Name: Gone.",
+    }
+    found, upgrade, downgrade = schema_compare.comment_differences(expected, actual)
+    assert found == [
+        "comment on COLUMN item.old_name: schema.sql has None, the migrations have 'Old Name: Gone.'",
+        "comment on COLUMN item.owner_name: schema.sql has \"Owner Name: The owner's name. Class: personal, "
+        'confidential.", the migrations have "Owner Name: The owner\'s name. Class: personal."',
+        "comment on CONSTRAINT fk_group_item ON item: schema.sql has 'Group groups Item.', the migrations have None",
+    ]
+    assert upgrade == [
+        "COMMENT ON COLUMN item.old_name IS NULL;",
+        "COMMENT ON COLUMN item.owner_name IS 'Owner Name: The owner''s name. Class: personal, confidential.';",
+        "COMMENT ON CONSTRAINT fk_group_item ON item IS 'Group groups Item.';",
+    ]
+    assert downgrade == [
+        "COMMENT ON COLUMN item.old_name IS 'Old Name: Gone.';",
+        "COMMENT ON COLUMN item.owner_name IS 'Owner Name: The owner''s name. Class: personal.';",
+        "COMMENT ON CONSTRAINT fk_group_item ON item IS NULL;",
+    ]
+    assert schema_compare.comment_differences(expected, dict(expected)) == ([], [], [])
+    hint = schema_compare.migration_hint(upgrade, downgrade)
+    assert "def upgrade() -> None:\n    op.execute('COMMENT ON COLUMN item.old_name IS NULL;')" in hint
+    assert "    op.execute(\"COMMENT ON CONSTRAINT fk_group_item ON item IS 'Group groups Item.';\")" in hint
+    assert "def downgrade() -> None:" in hint
+
+
+def test_the_schema_comparison_compares_comments_only_once_the_structure_is_equal() -> None:
+    rest: dict[str, object] = {
+        part: () for part in ("primary key", "foreign keys", "unique", "checks", "indexes")
+    }
+    wide: dict[str, dict[str, object]] = {"t": {"columns": {"c": ("TEXT", True, "None", None)}, **rest}}
+    narrow: dict[str, dict[str, object]] = {
+        "t": {"columns": {"c": ("VARCHAR(10)", True, "None", None)}, **rest}
+    }
+    want = {"COLUMN t.c": "C: New."}
+    got = {"COLUMN t.c": "C: Old."}
+    found, upgrade, downgrade = schema_compare.compare((wide, want), (narrow, got))
+    assert [line.split(":")[0] for line in found] == ["table t, column c"]
+    assert (upgrade, downgrade) == ([], [])
+    found, upgrade, downgrade = schema_compare.compare((wide, want), (wide, got))
+    assert found == ["comment on COLUMN t.c: schema.sql has 'C: New.', the migrations have 'C: Old.'"]
+    assert upgrade == ["COMMENT ON COLUMN t.c IS 'C: New.';"]
+    assert downgrade == ["COMMENT ON COLUMN t.c IS 'C: Old.';"]
+
+
+@pytest.mark.db
+def test_the_schema_comparison_reads_the_comments_of_tables_columns_and_constraints() -> None:
+    """The comments come from pg_description, keyed by their COMMENT ON target; the printed
+    statements make two databases equal."""
+    with throwaway_database() as first, throwaway_database() as second:
+        engines = [create_engine(first), create_engine(second)]
+        try:
+            for engine in engines:
+                with engine.begin() as connection:
+                    connection.exec_driver_sql(
+                        "CREATE TABLE item_group (item_group_key bigint PRIMARY KEY);"
+                        "CREATE TABLE item (item_key bigint PRIMARY KEY, owner_name text,"
+                        " item_group_key bigint CONSTRAINT fk_item_group_item REFERENCES item_group);"
+                    )
+            with engines[0].begin() as connection:
+                connection.exec_driver_sql(
+                    "COMMENT ON TABLE item IS 'Item: A thing.';"
+                    "COMMENT ON COLUMN item.owner_name IS 'Owner Name: The owner''s name. Class: personal, confidential.';"
+                    "COMMENT ON CONSTRAINT fk_item_group_item ON item IS 'Item Group groups Item.';"
+                )
+            expected = schema_compare.comments(engines[0])
+            assert expected == {
+                "TABLE item": "Item: A thing.",
+                "COLUMN item.owner_name": "Owner Name: The owner's name. Class: personal, confidential.",
+                "CONSTRAINT fk_item_group_item ON item": "Item Group groups Item.",
+            }
+            _, upgrade, _ = schema_compare.comment_differences(expected, schema_compare.comments(engines[1]))
+            with engines[1].begin() as connection:
+                for statement in upgrade:
+                    connection.exec_driver_sql(statement)
+            assert schema_compare.comments(engines[1]) == expected
+        finally:
+            for engine in engines:
+                engine.dispose()
 
 
 def test_the_model_may_run_ahead_of_the_first_migration_until_p5(

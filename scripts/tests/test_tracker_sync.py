@@ -8,6 +8,7 @@ Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import io
 import json
@@ -17,6 +18,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -382,23 +384,6 @@ class Bootstrap(WithFake):
         self.assertEqual((code, out), (2, ""))
         self.assertIn("cannot read the cloudId", err)
 
-    def test_retry_honours_retry_after(self) -> None:
-        self.fake.fail_next = [(429, {"Retry-After": "7"}), (503, {})]
-        self.assertEqual(self.bootstrap()[0], 0)
-        self.assertEqual(self.sleeps, [7.0, 4.0])
-
-    def test_retry_after_is_capped(self) -> None:
-        self.fake.fail_next = [(429, {"Retry-After": "3600"})]
-        self.assertEqual(self.bootstrap()[0], 0)
-        self.assertEqual(self.sleeps, [60.0])
-
-    def test_gives_up_after_the_retries(self) -> None:
-        self.fake.fail_next = [(503, {})] * tracker_sync.ATTEMPTS
-        code, out, err = self.run_bot("--mode", "bootstrap")
-        self.assertEqual(code, 2)
-        self.assertIn(f"answered 503 {tracker_sync.ATTEMPTS} times", err)
-        self.assertEqual(len(self.sleeps), tracker_sync.ATTEMPTS - 1)
-
     def test_text_and_summary_reports(self) -> None:
         self.type_("Bug")["states"].remove("In Review")
         summary = self.root / "summary.md"
@@ -420,6 +405,150 @@ class Bootstrap(WithFake):
         text = "".join(out + err for _, out, err in outputs) + summary.read_text(encoding="utf-8")
         self.assertNotIn(fake_jira.TOKEN, text)
         self.assertNotIn(fake_jira.TOKEN, repr(tracker_sync.Jira("https://x", "https://y", fake_jira.TOKEN, None, False)))
+
+
+def jitter(pick):
+    """The jitter factor at one end of its range: `min` for the shortest waits, `max` for the longest."""
+    return mock.patch.object(tracker_sync.random, "uniform", lambda low, high: pick(low, high))
+
+
+class Retries(WithFake):
+    """Spec 485 FR-001, FR-002: six attempts, doubling waits with jitter, `Retry-After` as given."""
+
+    def test_waits_double_with_jitter(self) -> None:
+        for pick, factor in ((min, 0.7), (max, 1.3)):
+            with self.subTest(factor=factor):
+                self.fresh()
+                self.fake.fail_next = [(503, {})] * 5
+                with jitter(pick):
+                    self.assertEqual(self.bootstrap()[0], 0)
+                for slept, base in zip(self.sleeps, (2, 4, 8, 16, 32), strict=True):
+                    self.assertAlmostEqual(slept, base * factor)
+
+    def test_a_wait_is_capped(self) -> None:
+        with jitter(max):
+            self.assertEqual(tracker_sync._delay(None, 6), 60.0)
+
+    def test_an_outage_of_30_s_lets_the_run_finish(self) -> None:
+        for pick in (min, max):
+            with self.subTest(pick=pick.__name__):
+                self.fresh()
+                self.fake.fail_next = [(503, {})] * 100
+
+                def sleep(seconds: float) -> None:
+                    self.sleeps.append(seconds)
+                    if sum(self.sleeps) >= 30:  # the gateway is back
+                        self.fake.fail_next.clear()
+
+                with jitter(pick), contextlib.redirect_stdout(io.StringIO()):
+                    code = tracker_sync.main(["--mode", "bootstrap", "--root", str(self.root)], self.env,
+                                             site_url=self.fake.url, gateway=self.fake.url, sleep=sleep)
+                self.assertEqual(code, 0)
+
+    def test_retry_honours_retry_after(self) -> None:
+        self.fake.fail_next = [(429, {"Retry-After": "7"}), (503, {})]
+        with jitter(max):
+            self.assertEqual(self.bootstrap()[0], 0)
+        self.assertEqual(self.sleeps, [7.0, 4 * 1.3])
+
+    def test_retry_after_is_capped(self) -> None:
+        self.fake.fail_next = [(429, {"Retry-After": "3600"})]
+        self.assertEqual(self.bootstrap()[0], 0)
+        self.assertEqual(self.sleeps, [60.0])
+
+
+class Diagnostics(WithFake):
+    """Spec 485 FR-003, FR-004: a run that ends on a non-2xx names the cause, never a credential."""
+
+    def failed(self, *answer: object, env: dict | None = None) -> str:
+        """The message of a run in which every request gets `answer`."""
+        self.fake.fail_next = [answer] * tracker_sync.ATTEMPTS
+        code, out, err = self.run_bot("--mode", "bootstrap", env=env)
+        self.assertEqual((code, out), (2, ""))
+        return err
+
+    def test_the_final_message_names_the_cause(self) -> None:
+        body = json.dumps({"errorMessages": ["The gateway is degraded.", "x" * 300]}).encode()
+        err = self.failed(503, {"ATL-TraceId": "trace-1", "X-Request-Id": "request-2", "Retry-After": "5"}, body)
+        self.assertIn(f"GET /_edge/tenant_info answered 503 {tracker_sync.ATTEMPTS} times; giving up (", err)
+        for part in ("ATL-TraceId: trace-1", "X-Request-Id: request-2", "Retry-After: 5",
+                     "error: The gateway is degraded."):
+            self.assertIn(part, err)
+        text = err.split("error: ", 1)[1].rstrip().removesuffix(")")
+        self.assertEqual(len(text), 200)
+        self.assertEqual(len(self.sleeps), tracker_sync.ATTEMPTS - 1)
+
+    def test_header_names_in_any_case_and_a_message_field(self) -> None:
+        err = self.failed(502, {"atl-traceid": "trace-1"}, b'{"message": "Bad\\ngateway"}')
+        self.assertIn("(ATL-TraceId: trace-1; error: Bad gateway)", err)
+
+    def test_an_error_page_gives_the_identifiers_only(self) -> None:
+        err = self.failed(503, {"ATL-TraceId": "trace-1"}, b"<html>Service Unavailable</html>")
+        self.assertTrue(err.rstrip().endswith("giving up (ATL-TraceId: trace-1)"), err)
+
+    def test_nothing_to_quote(self) -> None:
+        err = self.failed(503, {}, b"")
+        self.assertTrue(err.rstrip().endswith(f"{tracker_sync.ATTEMPTS} times; giving up"), err)
+
+    def test_an_echoed_credential_is_removed(self) -> None:
+        user, token = "bot@example.invalid", fake_jira.TOKEN
+        basic = base64.b64encode(f"{user}:{token}".encode()).decode()
+        with_user = {**self.env, "JIRA_USER": user}
+        cases = {
+            "Bearer across the cut": (self.env, "x" * 180 + f" got Bearer {token}"),
+            "Basic as sent": (with_user, f"got Basic {basic}"),
+            "Basic decoded": (with_user, f"got {user}:{token}"),
+            "the token of a Basic pair": (with_user, f"got {token}"),
+        }
+        for name, (env, echoed) in cases.items():
+            with self.subTest(name):
+                self.fresh()
+                # tenant_info carries no credential, so the echo comes from the first authenticated request
+                body = json.dumps({"errorMessages": [echoed]}).encode()
+                self.fake.fail_next = [(200, {}, json.dumps({"cloudId": fake_jira.CLOUD_ID}).encode())]
+                self.fake.fail_next += [(503, {}, body)] * tracker_sync.ATTEMPTS
+                code, out, err = self.run_bot("--mode", "bootstrap", env=env)
+                self.assertEqual(code, 2)
+                self.assertIn("GET /rest/api/3/myself answered 503", err)
+                self.assertIn("…", err)  # the echo was quoted, without the credential
+                for secret in (token[:8], basic[:8]):
+                    self.assertNotIn(secret, out + err)
+
+    def test_a_refusal_that_ends_the_run_names_the_cause(self) -> None:
+        self.fake.fail_next = [(403, {"ATL-TraceId": "trace-1"}, b'{"message": "blocked"}')]
+        code, _, err = self.run_bot("--mode", "bootstrap")
+        self.assertEqual(code, 2)
+        self.assertIn("GET /_edge/tenant_info answered 403) (ATL-TraceId: trace-1; error: blocked)", err)
+        self.assertEqual(self.sleeps, [])
+
+
+class CauseInEveryRunEndingMessage(unittest.TestCase):
+    """Spec 485 FR-003: each message that ends a run on a non-2xx answer carries the answer's cause."""
+
+    def test_the_cause_is_appended(self) -> None:
+        refused = tracker_sync.Response(403, None, {}, " (CAUSE)")
+        github = tracker_sync.GitHub("http://github.invalid", "o/r", "t", lambda _: None)
+        jira = mock.Mock()
+        jira.call.return_value = refused
+        register = tracker_sync.Register("o/r")
+        search = mock.Mock(jira=jira)
+        sites = {
+            "GitHub write": lambda: github.write("POST", "issues", {}, (201,)),
+            "GitHub comments": lambda: github.comments(1),
+            "GitHub label": lambda: github.has_label("intake"),
+            "GitHub listing": lambda: github.listing("issues"),
+            "register read": lambda: tracker_sync.Register._get(jira, "account", "key"),
+            "register write": lambda: register.save(jira, "account"),
+            "ticket search": lambda: tracker_sync.Projection._search_jql(search, "project = FIN", ("summary",)),
+            "refused token on a ticket": lambda: tracker_sync.Projection._ok(
+                tracker_sync.Response(401, None, {}, " (CAUSE)"), (204,), "edit issue on FIN-1"),
+        }
+        with mock.patch.object(tracker_sync, "_request", return_value=refused):
+            for name, site in sites.items():
+                with self.subTest(name):
+                    with self.assertRaises(tracker_sync.TrackerError) as caught:
+                        site()
+                    self.assertTrue(str(caught.exception).endswith("(CAUSE)"), str(caught.exception))
 
 
 class DryRun(WithFake):

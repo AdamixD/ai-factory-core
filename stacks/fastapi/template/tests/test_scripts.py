@@ -65,7 +65,7 @@ def baseline(tmp_path: Path, sql: str, model: dict[str, object] | None = None) -
     versions.mkdir()
     schema.write_text(sql, encoding="utf-8")
     if model is not None:
-        package.write_text(json.dumps({"format": 1, "model": model}), encoding="utf-8")
+        package.write_text(json.dumps({"format": 2, "model": model}), encoding="utf-8")
     return baseline_migration.write_baseline(schema, versions, package).read_text(encoding="utf-8")
 
 

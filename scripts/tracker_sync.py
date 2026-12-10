@@ -41,6 +41,7 @@ import datetime
 import hashlib
 import json
 import os
+import random
 import re
 import subprocess
 import sys
@@ -55,8 +56,11 @@ from typing import Callable, Mapping
 PROFILE = Path(".factory/factory.yaml")
 GATEWAY = "https://api.atlassian.com"
 TIMEOUT = 30  # seconds per request
-ATTEMPTS = 4  # one request and at most 3 retries on 429, 5xx or a network error
-RETRY_AFTER_MAX = 60  # seconds; a longer Retry-After is capped
+ATTEMPTS = 6  # one request and at most 5 retries on 429, 5xx or a network error
+DELAY_MAX = 60  # seconds; caps every wait, a longer Retry-After too
+JITTER = (0.7, 1.3)  # the random factor of a doubling wait
+CAUSE_HEADERS = ("ATL-TraceId", "X-Request-Id", "Retry-After")  # of a non-2xx answer, quoted in messages
+CAUSE_MAX = 200  # characters of an answer's error text, and of each of those headers, in a message
 
 # The profile rules of US-34, mirrored from generator/factory/profile.py (the bot runs without the
 # generator); generator/tests/test_tracker_sync_profile.py keeps them equal.
@@ -242,6 +246,7 @@ class Response:
     status: int
     body: object  # parsed JSON, or None
     headers: dict = field(default_factory=dict)
+    cause: str = ""  # a non-2xx answer's diagnostics, a suffix for the message that ends a run (spec 485)
 
 
 class Jira:
@@ -273,7 +278,7 @@ class Jira:
             cloud = body.get("cloudId")
             if response.status != 200 or not isinstance(cloud, str) or not re.fullmatch(r"[0-9A-Za-z-]+", cloud):
                 raise TrackerError(f"cannot read the cloudId of {self.site_url} (GET /_edge/tenant_info answered "
-                                   f"{response.status})")
+                                   f"{response.status}){response.cause}")
             self._cloud_id = cloud
         return self._cloud_id
 
@@ -308,7 +313,8 @@ class Jira:
 def _request(method: str, url: str, body: object, headers: Mapping[str, str], label: str, *,
              sleep: Callable[[float], None], timeout: float, raw: bool = False) -> Response:
     """One HTTP request with JSON in and out and the bounded retries on 429, 5xx and network errors
-    (Jira and GitHub alike). A 4xx other than 429 is returned; the headers never reach a message.
+    (Jira and GitHub alike). A 4xx other than 429 is returned. The request's headers never reach a
+    message; of the last answer's, only CAUSE_HEADERS do.
     With `raw` a successful answer's body is its bytes, unparsed (spec 449)."""
     data = json.dumps(body).encode() if body is not None else None
     sent = {"Accept": "*/*" if raw else "application/json", "User-Agent": "ai-factory-tracker-sync", **headers}
@@ -316,7 +322,7 @@ def _request(method: str, url: str, body: object, headers: Mapping[str, str], la
         sent["Content-Type"] = "application/json"
     for attempt in range(1, ATTEMPTS + 1):
         request = urllib.request.Request(url, data=data, method=method, headers=sent)
-        retry_after = None
+        retry_after, cause = None, ""
         try:
             with urllib.request.urlopen(request, timeout=timeout) as answer:  # noqa: S310 (https or the test fakes)
                 content = answer.read()
@@ -332,15 +338,17 @@ def _request(method: str, url: str, body: object, headers: Mapping[str, str], la
                     payload = _json(error.read())
                 except ValueError:  # an error page; the status says enough
                     payload = None
+            answered = dict(error.headers.items()) if error.headers else {}
+            cause = _cause(answered, payload, _secrets(headers))
             if error.code != 429 and error.code < 500:
-                return Response(error.code, payload, dict(error.headers.items()) if error.headers else {})
+                return Response(error.code, payload, answered, cause)
             status = f"answered {error.code}"
             retry_after = error.headers.get("Retry-After") if error.headers else None
         except OSError as error:  # URLError and TimeoutError included
             reason = getattr(error, "reason", error)
             status = f"failed ({type(reason).__name__})"
         if attempt == ATTEMPTS:
-            raise TrackerError(f"{label} {status} {ATTEMPTS} times; giving up")
+            raise TrackerError(f"{label} {status} {ATTEMPTS} times; giving up{cause}")
         sleep(_delay(retry_after, attempt))
     raise AssertionError("unreachable")
 
@@ -351,9 +359,43 @@ def _json(raw: bytes) -> object:
 
 
 def _delay(retry_after: str | None, attempt: int) -> float:
+    """The seconds before retry `attempt`: the answer's Retry-After, else 2, 4, 8 … s times a random
+    factor of JITTER (Atlassian's advice); at most DELAY_MAX."""
     if retry_after and retry_after.strip().isdigit():
-        return min(float(retry_after.strip()), RETRY_AFTER_MAX)
-    return float(2 ** attempt)
+        return min(float(retry_after.strip()), DELAY_MAX)
+    return min(2 ** attempt * random.uniform(*JITTER), DELAY_MAX)
+
+
+def _secrets(headers: Mapping[str, str]) -> list[str]:
+    """The strings of the request's credential that no message may hold, as sent and as encoded in it."""
+    scheme, _, credential = headers.get("Authorization", "").partition(" ")
+    if scheme != "Basic":
+        return [credential]
+    pair = base64.b64decode(credential).decode()
+    return [credential, pair, pair.partition(":")[2]]
+
+
+def _cause(headers: Mapping[str, str], body: object, secrets: list[str]) -> str:
+    """` (ATL-TraceId: …; X-Request-Id: …; Retry-After: …; error: …)` with what a non-2xx answer has of
+    them, or "": the error text is the body's `message` and `errorMessages` (GR-SEC-004, spec 485)."""
+    found = {name.lower(): value for name, value in headers.items()}
+    parts = [f"{name}: {_quoted(found[name.lower()], secrets)}" for name in CAUSE_HEADERS if found.get(name.lower())]
+    if isinstance(body, dict):
+        messages = body.get("errorMessages")
+        texts = [body.get("message"), *(messages if isinstance(messages, list) else [])]
+        text = _quoted("; ".join(t for t in texts if isinstance(t, str)), secrets)
+        if text:
+            parts.append(f"error: {text}")
+    return f" ({'; '.join(parts)})" if parts else ""
+
+
+def _quoted(text: str, secrets: list[str]) -> str:
+    """One line without the credential, at most CAUSE_MAX characters; a line break of an answer could read
+    as a workflow command in the run's log."""
+    for secret in secrets:
+        if secret:
+            text = text.replace(secret, "…")
+    return " ".join(text.split())[:CAUSE_MAX]
 
 
 # --- report ---------------------------------------------------------------------
@@ -749,7 +791,7 @@ class GitHub:
         if response.status not in expected:
             if response.status in (401, 403):
                 raise TrackerError(f"GitHub refused {method} /repos/{self.repository}/{path} ({response.status}): "
-                                   "the workflow's token needs `issues: write`")
+                                   f"the workflow's token needs `issues: write`{response.cause}")
             raise Refused(f"GitHub refused {method} /repos/{self.repository}/{path} ({response.status})")
         return response.body if isinstance(response.body, dict) else {}
 
@@ -763,7 +805,7 @@ class GitHub:
                                 sleep=self.sleep, timeout=self.timeout)
             if response.status != 200 or not isinstance(response.body, list):
                 raise TrackerError(f"GitHub GET /repos/{self.repository}/issues/{number}/comments answered "
-                                   f"{response.status}")
+                                   f"{response.status}{response.cause}")
             bodies += [str(c.get("body") or "") for c in response.body if isinstance(c, dict)]
             url = _next_link(response.headers)
         return bodies
@@ -773,7 +815,8 @@ class GitHub:
         response = _request("GET", url, None, self._headers, f"GitHub GET /repos/{self.repository}/labels/{name}",
                             sleep=self.sleep, timeout=self.timeout)
         if response.status not in (200, 404):
-            raise TrackerError(f"GitHub GET /repos/{self.repository}/labels/{name} answered {response.status}")
+            raise TrackerError(f"GitHub GET /repos/{self.repository}/labels/{name} answered {response.status}"
+                               f"{response.cause}")
         return response.status == 200
 
     def __repr__(self) -> str:  # never shows the token
@@ -787,7 +830,7 @@ class GitHub:
                                 sleep=self.sleep, timeout=self.timeout)
             if response.status != 200 or not isinstance(response.body, list):
                 raise TrackerError(f"GitHub GET /repos/{self.repository}/{what} answered {response.status}: the token "
-                                   "needs read access to issues and pull requests")
+                                   f"needs read access to issues and pull requests{response.cause}")
             items += [item for item in response.body if isinstance(item, dict)]
             url = _next_link(response.headers)
         return items
@@ -1383,7 +1426,8 @@ class Register:
         if response.status == 404:
             return None
         if response.status != 200 or not isinstance(response.body, dict) or not isinstance(response.body.get("value"), dict):
-            raise TrackerError(f"cannot read the register {key} (GET /user/properties answered {response.status})")
+            raise TrackerError(f"cannot read the register {key} (GET /user/properties answered {response.status})"
+                               f"{response.cause}")
         return response.body["value"]
 
     def parts(self) -> list[dict]:
@@ -1413,7 +1457,8 @@ class Register:
             key = self.key if index == 1 else f"{self.key}.{index}"
             response = jira.call("set_user_property", {"propertyKey": key}, {"accountId": account}, parts[index - 1])
             if response is not None and response.status not in (200, 201):
-                raise TrackerError(f"cannot write the register {key} (PUT /user/properties answered {response.status})")
+                raise TrackerError(f"cannot write the register {key} (PUT /user/properties answered {response.status})"
+                                   f"{response.cause}")
         if not jira.dry_run:
             self._saved = json.dumps(parts, sort_keys=True)
 
@@ -1455,7 +1500,7 @@ class Projection:
     def run(self, desired: dict[str, Desired]) -> None:
         me = self.jira.call("myself")
         if me.status != 200 or not isinstance(me.body, dict) or not me.body.get("accountId"):
-            raise TrackerError(f"the token is not accepted: GET /myself answered {me.status}")
+            raise TrackerError(f"the token is not accepted: GET /myself answered {me.status}{me.cause}")
         account = str(me.body["accountId"])
         self.account = account
         self.register.load(self.jira, account)
@@ -1523,7 +1568,8 @@ class Projection:
                 body["nextPageToken"] = token
             response = self.jira.call("search", body=body)
             if response.status != 200 or not isinstance(response.body, dict):
-                raise TrackerError(f"cannot search the tickets ({jql}): POST /search/jql answered {response.status}")
+                raise TrackerError(f"cannot search the tickets ({jql}): POST /search/jql answered {response.status}"
+                                   f"{response.cause}")
             for bean in response.body.get("issues") or []:
                 if isinstance(bean, dict) and bean.get("key"):
                     found[str(bean["key"])] = _ticket(bean)
@@ -1997,7 +2043,7 @@ class Projection:
         if response is None or response.status in expected:  # None: a write held back in a dry-run
             return
         if response.status == 401:
-            raise TrackerError(f"Jira refused the token while trying to {what} (401)")
+            raise TrackerError(f"Jira refused the token while trying to {what} (401){response.cause}")
         messages = []
         if isinstance(response.body, dict):
             messages = list(response.body.get("errorMessages") or []) + [f"{k}: {v}" for k, v in

@@ -46,7 +46,7 @@
 | conceptual model | A product's `docs/domain-model.md`: its concepts with their system of record, relationships with a verb phrase in both directions and cardinalities, business rules and lifecycles, without keys or types (ADR-0038). | – |
 | logical model | A product's `docs/data-model.md` in the data model convention: tables of a kind, columns of a domain, keys, constraints, validation rules, data classes and definitions derived from the conceptual model; the source of truth of the data at every stage, from which `docs/generated/schema.sql` and the data model package are generated (ADR-0038, ADR-0039, ADR-0068). | – |
 | system of record | The product or external system that owns a concept's data; another product only references it by a key. | – |
-| data class | The sensitivity of a column in the logical model: `personal`, `special` (GDPR art. 9), `confidential` or none. | – |
+| data class | The sensitivity of a column in the logical model: `personal`, `special` (GDPR art. 9), `confidential`; a column has none, one or several (ADR-0093). | – |
 | model change | A change of a column, type, key or relationship after P3 (or a new source version that changes a type); `af-derive-model` makes it, on the full path (ADR-0039). | – |
 | invariant vector | A product's `tests/vectors/<invariant>.json`: one business rule's cases as data (`input`, `valid`, an `errorCode` when invalid) that every implementation of the rule must pass – the prototype from P1, the backend from P4 (FR-29, ADR-0016). | – |
 | stack package | `stacks/<name>/` in core: a building block of a product with its directory, template, sections, managed files, smoke and `provides:`; it never names another package (ADR-0024, ADR-0047, `stacks/README.md`). | stack |

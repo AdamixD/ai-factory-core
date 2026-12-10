@@ -27,6 +27,7 @@ PostgreSQL volume, as a product's `API image` job runs it (#382):
 | a hand-edited file of the model package | GR-DATA-012 (`data_model_package.py --check`) |
 | a drifted column in `schema.sql` | the schema comparison |
 | an identity key drifted in `schema.sql` (`BY DEFAULT`) | the schema comparison |
+| a column comment of `schema.sql` that no migration sets | the schema comparison (core ADR-0093) |
 | a model that differs from the migrations | the database checks |
 | a second Alembic head | the database checks |
 | a migration Squawk flags (a blocking index) | the database checks (Squawk) |
@@ -291,6 +292,16 @@ def mutations(product: Path) -> list[Mutation]:
             ),
             ["uv", "run", "python", "-m", "scripts.schema_compare"],
             "column item_name",
+        ),
+        Mutation(  # a comment-only change of the model needs a migration (core ADR-0093)
+            "a column comment of schema.sql that no migration sets",
+            lambda p: edit(
+                p / "docs/generated/schema.sql",
+                "'Item Name: Name of the item.'",
+                "'Item Name: Name of the item. Class: confidential.'",
+            ),
+            ["uv", "run", "python", "-m", "scripts.schema_compare"],
+            "op.execute(\"COMMENT ON COLUMN item.item_name IS 'Item Name: Name of the item. Class: confidential.';\")",
         ),
         Mutation(
             "an identity key drifted in schema.sql",

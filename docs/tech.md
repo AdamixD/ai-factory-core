@@ -537,7 +537,9 @@ each in the contract's `x-invariants` on the schema or property that enforces it
 Details `errors[].code` carries the vector's `errorCode`), and a backend's runner passes them
 at P4 (ADR-0047's backend stack contract). Gate 3 also binds an `x-invariants` on the operation
 itself, a rule over stored state refused with 409 and the vector's `errorCode` as the problem's
-`code` (#447, below); the contract rules of `af-derive-model` take up that placement in #440.
+`code` (#447, below); the contract rules of `af-derive-model` name that placement (#440), and
+their version table reads an `x-invariants`-only change by its effect: `y` in 0.x and a patch from
+1.0.0 when the operation already refused the rule, breaking when it is a new refusal.
 Two checks with different roles: the managed `scripts/ci/check_vectors.py` (standard library, a
 step of product CI `Contract`) validates the files with the schema through `uvx
 check-jsonschema`, the file names, unique case names, that every cited rule exists and, once
@@ -596,11 +598,12 @@ table, positions, primary-key, alternate-key and inversion-entry indexes) and on
 guardrail of `policies/data-model/POLICY.md` (GR-DATA-001…014; ERROR fails, WARN is explained
 in the pull request). `scripts/data_model_ddl.py` writes `docs/generated/schema.sql`
 (PostgreSQL 16: identity surrogate keys, `gen_random_uuid()` public identifiers, rule checks,
-comments); `scripts/data_model_package.py` writes `docs/generated/data-model/`: the 11 CSV
+comments with each column's data classes, a list since ADR-0093); `scripts/data_model_package.py` writes `docs/generated/data-model/`: the 11 CSV
 files of the erwin Web Portal export in its headers and byte format and `model.json`
-(`.factory/schemas/data-model.schema.json`, format 1, read by the diagrams of US-30 and by CI
+(`.factory/schemas/data-model.schema.json`, format 2 since ADR-0093, read by the diagrams of US-30 and by CI
 `Contract` for GR-DATA-013). The logical model stays the source of truth at every stage;
-migrations of the backend stack apply the DDL (F2.1 compares them). `scripts/data_model_diagram.py`
+migrations of the backend stack apply the DDL, its comments included (F2.1 compares them; a
+comment-only change of the model needs a migration, ADR-0093). `scripts/data_model_diagram.py`
 reads `model.json` and the optional hand-written placement `docs/data-model-layout.json` (grid
 cells per table, product-owned) and writes `<Model>_logical.svg` and `<Model>_physical.svg` beside
 the CSV files: Information Engineering notation in the style of the reference export's diagrams
@@ -817,9 +820,13 @@ roadmap T-71.
 - **Jira.** Only through the gateway `https://api.atlassian.com/ex/jira/<cloudId>`; the cloudId
   from `https://<site>/_edge/tenant_info`. `JIRA_TOKEN` (the platform account's scoped token,
   classic scopes `read:jira-work`, `write:jira-work`, `read:jira-user`) as Bearer, or Basic with
-  `JIRA_USER`; the token is never printed. 429, 5xx and network errors are retried 3 times
-  (`Retry-After`, at most 60 s; else 2, 4, 8 s), then exit 2. `OPERATIONS` lists every operation
-  the bot calls, with its kind (read or write).
+  `JIRA_USER`; the token is never printed. 429, 5xx and network errors are retried 5 times (6
+  attempts; `Retry-After`, else 2, 4, 8, 16, 32 s each times a random 0.7–1.3; no wait over 60 s),
+  then exit 2. A message that ends a run with exit 2 on a non-2xx answer, Jira's or GitHub's,
+  quotes the answer's `ATL-TraceId`, `X-Request-Id`, `Retry-After` and its `message` and
+  `errorMessages` (200 characters, one line, the credential removed), never a request header (spec
+  485); the gaps of `bootstrap` and the alarms of refused writes do not. `OPERATIONS` lists every
+  operation the bot calls, with its kind (read or write).
 - **Dry-run.** A write is not sent; it is listed in the report (`planned`). Reads still happen.
 - **`bootstrap`.** In order, a stopping gap ending the checks: the token (`GET /myself`), the
   project (`GET /project/{key}`; its style reported), the 10 states of ADR-0081 per type
