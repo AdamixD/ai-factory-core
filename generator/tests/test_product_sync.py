@@ -65,6 +65,16 @@ if args[:2] == ["release", "view"]:
         print("release not found", file=sys.stderr)
         sys.exit(1)
     print(json.dumps(release))
+elif args[:1] == ["api"] and "/releases/tags/" in args[1]:  # the dashboard asset's digest (spec 541)
+    if os.path.exists(os.path.join(state, "fail-assets")):
+        print("HTTP 502", file=sys.stderr)
+        sys.exit(1)
+    release = load("releases.json", {}).get(args[1].rsplit("/", 1)[1])
+    if release is None:
+        print("gh: Not Found (HTTP 404)", file=sys.stderr)
+        sys.exit(1)
+    for asset in release.get("assets", []):
+        print(f"{asset['name']}\\t{asset.get('digest') or ''}")
 elif args[:2] == ["issue", "list"]:
     if os.path.exists(os.path.join(state, "fail-issue-list")):
         print("HTTP 502", file=sys.stderr)
@@ -147,6 +157,9 @@ class ProductCase(CatalogueCase):
         patcher = mock.patch.dict(os.environ, {**identity, "FAKE_GH": str(self.state), "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"})
         patcher.start()
         self.addCleanup(patcher.stop)
+        no_network = mock.patch.object(product, "https_fetch", self.fetch)  # every path, init and stack add included
+        no_network.start()
+        self.addCleanup(no_network.stop)
         core = self.work / "core"
         self.product = self.target = self.work / "product"
         self.product_remote = self.work / "product.git"
@@ -220,8 +233,40 @@ class ProductCase(CatalogueCase):
     def sync(self, **options) -> tuple[int, str]:
         lines: list[str] = []
         options.setdefault("skip_speckit", True)
+        options.setdefault("fetch", self.fetch)
         code = product.run(self.root, self.product, out=lines.append, **options)
         return code, "\n".join(lines)
+
+    # the dashboard asset (spec 541): archives served by URL, never the network
+    served: dict[str, bytes]
+    fetched: list[str]
+
+    def fetch(self, url: str) -> bytes | None:
+        self.__dict__.setdefault("fetched", []).append(url)
+        failure = self.__dict__.get("fetch_failure")
+        if failure:
+            raise OSError(failure)
+        return self.__dict__.get("served", {}).get(url)
+
+    def dashboard_archive(self, files: dict[str, str]) -> bytes:
+        dist = self.work / "dist-src"
+        if dist.exists():
+            shutil.rmtree(dist)
+        for rel, text in files.items():
+            (dist / rel).parent.mkdir(parents=True, exist_ok=True)
+            (dist / rel).write_text(text, encoding="utf-8")
+        return product.dashboard_bundle.pack_bytes(dist, 1700000000)
+
+    def publish_dashboard(self, tag: str, data: bytes, *, digest: str | None = None) -> str:
+        """Attach `data` as the dashboard asset of the Release `tag` and serve it; returns its name."""
+        name = product.dashboard_bundle.asset_name(tag)
+        releases = self.gh_state("releases.json", {})
+        releases[tag].setdefault("assets", []).append(
+            {"name": name, "digest": "sha256:" + hashlib.sha256(data).hexdigest() if digest is None else digest})
+        (self.state / "releases.json").write_text(json.dumps(releases), encoding="utf-8")
+        self.__dict__.setdefault("served", {})[
+            f"https://github.com/{REPOSITORY}/releases/download/{tag}/{name}"] = data
+        return name
 
     def commit_product(self, message: str = "docs: #2 local change") -> None:
         git(self.product, "add", "-A")
@@ -1266,6 +1311,221 @@ class SpecKit(ProductCase):
         helper = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(helper)
         self.assertEqual(helper.SPECKIT_PATHS, speckit.SPECKIT_PATHS)
+
+
+def unsafe_archive() -> bytes:
+    """A dashboard archive with a member outside its directory (spec 541 FR-005)."""
+    import gzip
+    import io
+    import tarfile
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w") as tar:
+        for name, data in (("index.html", b"<html></html>"), ("../../AGENTS.md", b"owned")):
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+    return gzip.compress(raw.getvalue(), mtime=0)
+
+
+class Dashboard(ProductCase):
+    """Spec 541 US2 and US4: the dashboard bundle of the Release, installed, pinned and proven."""
+
+    V3 = {"index.html": "<html>v3</html>", "assets/app.js": "app(3)", "assets/old.js": "old()"}
+    V4 = {"index.html": "<html>v4</html>", "assets/app.js": "app(3)"}
+    INDEX = ".factory/dashboard/index.html"
+
+    def url(self, tag: str) -> str:
+        return f"https://github.com/{REPOSITORY}/releases/download/{tag}/ai-factory-dashboard-{tag}.tar.gz"
+
+    def synced(self, tag: str = "v0.3.0", files: dict[str, str] | None = None) -> bytes:
+        """Release `tag` with a dashboard asset, sync and commit the product; returns the archive."""
+        self.release(tag)
+        data = self.dashboard_archive(files or self.V3)
+        self.publish_dashboard(tag, data)
+        code, out = self.sync()
+        self.assertEqual(code, 0, out)
+        self.commit_product("chore: #3 sync")
+        return data
+
+    def test_sync_installs_and_pins_the_bundle(self) -> None:
+        data = self.synced()
+        digest = hashlib.sha256(data).hexdigest()
+        self.assertEqual(self.pout(self.INDEX), "<html>v3</html>")
+        self.assertEqual(self.pout(".factory/dashboard/assets/old.js"), "old()")
+        files = self.manifest()["files"]
+        for rel, text in self.V3.items():
+            self.assertEqual(files[".factory/dashboard/" + rel], hashlib.sha256(text.encode()).hexdigest())
+        self.assertEqual(self.lock()["assets"], {"dashboard": {"name": "ai-factory-dashboard-v0.3.0.tar.gz", "sha256": digest}})
+        self.assertEqual(oct((self.product / self.INDEX).stat().st_mode & 0o777), oct(0o644))
+        calls_before, self.fetched = len(self.gh_calls()), []
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.fetched, [self.url("v0.3.0")])  # --check downloads the archive again …
+        self.assertEqual(len(self.gh_calls()), calls_before)  # … without gh (no token in product CI)
+
+    def test_report_and_pull_request_name_the_bundle(self) -> None:
+        self.release("v0.3.0")
+        data = self.dashboard_archive(self.V3)
+        self.publish_dashboard("v0.3.0", data)
+        code, out = self.sync(pr=True)
+        self.assertEqual(code, 0, out)
+        line = f"ai-factory-dashboard-v0.3.0.tar.gz (sha256 {hashlib.sha256(data).hexdigest()})"
+        self.assertIn(f"  dashboard: {line}", out)
+        [pr] = self.gh_state("prs.json", [])
+        self.assertIn(f"Dashboard: {line} – installed in `.factory/dashboard/`", pr["body"])
+        self.assertIn(f"`{self.INDEX}`", pr["body"])
+
+    def test_a_new_release_replaces_and_removes_bundle_files(self) -> None:
+        self.synced()
+        self.release("v0.4.0")
+        self.publish_dashboard("v0.4.0", self.dashboard_archive(self.V4))
+        code, out = self.sync()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.pout(self.INDEX), "<html>v4</html>")
+        self.assertFalse((self.product / ".factory/dashboard/assets/old.js").exists())
+        self.assertIn("  removed .factory/dashboard/assets/old.js", out)
+        self.assertNotIn(".factory/dashboard/assets/old.js", self.manifest()["files"])
+        self.assertEqual(self.lock()["assets"]["dashboard"]["name"], "ai-factory-dashboard-v0.4.0.tar.gz")
+        self.assertEqual(self.sync(check=True)[0], 0)
+
+    def test_local_edit_is_a_conflict(self) -> None:
+        self.synced()
+        self.pwrite(self.INDEX, "<html>mine</html>")
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"  {self.INDEX}: conflict", out)
+        code, out = self.sync()
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"  conflict {self.INDEX} (changed locally)", out)
+        self.assertEqual(self.pout(self.INDEX), "<html>mine</html>")
+
+    def test_refusals_write_nothing(self) -> None:
+        self.release("v0.3.0")
+        good = self.dashboard_archive(self.V3)
+        cases = {
+            "digest mismatch": (good, "sha256:" + "0" * 64, None, "GitHub's digest is sha256:000"),
+            "empty digest": (good, "", None, "reports no SHA-256 digest"),
+            "unsafe member": (unsafe_archive(), None, None, "refused archive – '../../AGENTS.md'"),
+            "download failure": (good, None, "connection reset", "cannot download https://github.com/"),
+        }
+        for label, (data, digest, failure, message) in cases.items():
+            with self.subTest(label):
+                releases = self.gh_state("releases.json", {})
+                releases["v0.3.0"].pop("assets", None)
+                (self.state / "releases.json").write_text(json.dumps(releases), encoding="utf-8")
+                self.publish_dashboard("v0.3.0", data, digest=digest)
+                self.fetch_failure = failure
+                code, out = self.sync()
+                self.fetch_failure = None
+                self.assertEqual(code, 2, out)
+                self.assertIn(message, out)
+                self.assertEqual(self.status(), "")
+                self.assertFalse((self.product / ".factory/dashboard").exists())
+
+    def test_listed_but_not_downloadable_and_failed_listing_refuse(self) -> None:
+        self.release("v0.3.0")
+        self.publish_dashboard("v0.3.0", self.dashboard_archive(self.V3))
+        self.served.clear()
+        code, out = self.sync()
+        self.assertEqual(code, 2, out)
+        self.assertIn("404, although the Release lists ai-factory-dashboard-v0.3.0.tar.gz", out)
+        (self.state / "fail-assets").write_text("")
+        code, out = self.sync()
+        self.assertEqual(code, 2, out)
+        self.assertIn("cannot list the assets of the Release v0.3.0", out)
+        self.assertEqual(self.status(), "")
+
+    def test_check_refuses_a_bundle_changed_with_its_manifest_and_lock(self) -> None:
+        """Clarify 2026-12-10: a `sync/` pull request cannot swap the bundle past `Core sync`."""
+        self.synced()
+        forged = "<html><script>steal()</script></html>"
+        self.pwrite(self.INDEX, forged)
+        manifest = self.manifest()
+        manifest["files"][self.INDEX] = hashlib.sha256(forged.encode()).hexdigest()
+        self.pwrite(product.MANIFEST, json.dumps(manifest, indent=2) + "\n")
+        lock = self.lock()
+        lock["assets"]["dashboard"]["sha256"] = "f" * 64
+        self.pwrite(product.CORE_LOCK, json.dumps(lock, indent=2) + "\n")
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"  {self.INDEX}: differs", out)
+        self.assertIn(f"  {product.CORE_LOCK}: differs", out)
+
+    def test_check_fails_on_a_missing_file_and_on_a_download_error(self) -> None:
+        self.synced()
+        (self.product / ".factory/dashboard/assets/app.js").unlink()
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("  .factory/dashboard/assets/app.js: missing", out)
+        self.fetch_failure = "HTTP 503 Service Unavailable"
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"[FAIL] product sync check: cannot download {self.url('v0.3.0')}: HTTP 503", out)
+
+    def test_check_fails_when_lock_and_release_disagree_on_the_asset(self) -> None:
+        self.synced()
+        self.served.clear()  # the Release lost its asset (404): the installed bundle is not core's
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"  {product.CORE_LOCK}: differs", out)
+        self.assertIn(f"  {self.INDEX}: not regenerated", out)
+        self.release("v0.4.0")
+        self.assertEqual(self.sync()[0], 0)  # synced without an asset …
+        self.publish_dashboard("v0.4.0", self.dashboard_archive(self.V4))  # … then the Release gains one
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"  {self.INDEX}: missing", out)
+
+    def test_tag_without_the_asset(self) -> None:
+        self.release("v0.3.0")
+        code, out = self.sync(pr=True)
+        self.assertEqual(code, 0, out)
+        self.assertIn("  dashboard: none in v0.3.0", out)
+        self.assertNotIn("assets", self.lock())
+        [pr] = self.gh_state("prs.json", [])
+        self.assertIn("Dashboard: none in v0.3.0\n", pr["body"])
+        self.assertEqual(self.__dict__.get("fetched", []), [])  # not listed: no download
+
+    def test_a_tag_without_the_asset_removes_an_earlier_bundle(self) -> None:
+        self.synced()
+        self.pwrite(".factory/dashboard/assets/app.js", "mine()")
+        self.release("v0.4.0")
+        code, out = self.sync()
+        self.assertEqual(code, 1, out)
+        self.assertFalse((self.product / self.INDEX).exists())
+        self.assertIn(f"  removed {self.INDEX}", out)
+        self.assertIn("  conflict .factory/dashboard/assets/app.js (dropped by core and changed locally)", out)
+        self.assertNotIn("assets", self.lock())
+
+    def test_unreleased_makes_no_request(self) -> None:
+        self.release("v0.3.0")
+        self.publish_dashboard("v0.3.0", self.dashboard_archive(self.V3))
+        git(self.root, "commit", "--quiet", "--allow-empty", "-m", "next")
+        calls = len(self.gh_calls())
+        code, out = self.sync(unreleased=True)
+        self.assertEqual(code, 0, out)
+        self.assertIn("  dashboard: none (unreleased)", out)
+        self.assertEqual(self.sync(unreleased=True, check=True)[0], 0)
+        self.assertEqual(self.__dict__.get("fetched", []), [])
+        self.assertEqual(len(self.gh_calls()), calls)
+        self.assertNotIn("assets", self.lock())
+
+    def test_init_from_a_release_tag_installs_the_bundle(self) -> None:
+        """Spec 541 US4 (FR-010): init installs the bundle through the same code as sync."""
+        self.release("v0.3.0")
+        data = self.dashboard_archive(self.V3)
+        self.publish_dashboard("v0.3.0", data)
+        target = self.work / "fresh"
+        with mock.patch.object(product, "https_fetch", self.fetch):
+            self.assertEqual(self.run_init("ui", target=target), [])
+        self.assertEqual((target / self.INDEX).read_text(encoding="utf-8"), "<html>v3</html>")
+        lock = json.loads((target / product.CORE_LOCK).read_text(encoding="utf-8"))
+        self.assertEqual(lock["assets"]["dashboard"]["sha256"], hashlib.sha256(data).hexdigest())
+        files = json.loads((target / product.MANIFEST).read_text(encoding="utf-8"))["files"]
+        self.assertIn(self.INDEX, files)
+        lines: list[str] = []
+        code = product.run(self.root, target, check=True, skip_speckit=True, fetch=self.fetch, out=lines.append)
+        self.assertEqual(code, 0, "\n".join(lines))
 
 
 class Cli(ProductCase):
