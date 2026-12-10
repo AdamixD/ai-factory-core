@@ -74,6 +74,11 @@
     }
   ],
   "delivery": {
+    "prices": {
+      "as_of": "2026-12-01",
+      "available": true,
+      "reason": null
+    },
     "pull_requests": [
       {
         "failed_runs": null,
@@ -106,6 +111,12 @@
         "title": "chore: #1 bootstrap (#2)",
         "type": "chore",
         "usage": {
+          "cost": {
+            "as_of": null,
+            "high": null,
+            "low": null,
+            "reason": "no execution record and no Usage: line"
+          },
           "head": null,
           "measured_at": null,
           "reason": "no execution record and no Usage: line",
@@ -189,6 +200,12 @@
         "title": "feat: #4 edit formulas (#10)",
         "type": "feat",
         "usage": {
+          "cost": {
+            "as_of": "2026-12-01",
+            "high": 23.4455,
+            "low": 23.275,
+            "reason": null
+          },
           "head": "aaaaaaa",
           "measured_at": "2026-01-04T09:00:00Z",
           "reason": null,
@@ -234,19 +251,40 @@
           "tools": [
             {
               "active_seconds": 600,
+              "cache_read_tokens": 42100000,
+              "cache_write_tokens": 1210000,
+              "cost": {
+                "as_of": "2026-12-01",
+                "high": 23.4455,
+                "low": 23.275,
+                "reason": null
+              },
+              "input_tokens": 92000,
               "models": [
-                "model-a"
+                "claude-haiku-5-5",
+                "claude-opus-5-5"
               ],
-              "requests": 5,
+              "output_tokens": 335000,
+              "requests": 530,
               "status": "measured",
-              "tokens": 100,
+              "tokens": 43737000,
               "tool": "claude-code",
               "unattributed_seconds": 120,
               "waiting_seconds": 60
             },
             {
               "active_seconds": null,
+              "cache_read_tokens": null,
+              "cache_write_tokens": null,
+              "cost": {
+                "as_of": null,
+                "high": null,
+                "low": null,
+                "reason": "not measured"
+              },
+              "input_tokens": null,
               "models": [],
+              "output_tokens": null,
               "requests": null,
               "status": "unavailable",
               "tokens": null,
@@ -291,6 +329,12 @@
         "title": "docs: #5 accept ADR-0001 (#11)",
         "type": "docs",
         "usage": {
+          "cost": {
+            "as_of": null,
+            "high": null,
+            "low": null,
+            "reason": "the `Usage:` line has no per-model tokens"
+          },
           "head": null,
           "measured_at": null,
           "reason": null,
@@ -299,9 +343,19 @@
           "tools": [
             {
               "active_seconds": 3900,
+              "cache_read_tokens": null,
+              "cache_write_tokens": null,
+              "cost": {
+                "as_of": null,
+                "high": null,
+                "low": null,
+                "reason": "the `Usage:` line has no per-model tokens"
+              },
+              "input_tokens": null,
               "models": [
                 "m1"
               ],
+              "output_tokens": null,
               "requests": 10,
               "status": "measured",
               "tokens": 1000,
@@ -316,7 +370,7 @@
         "failed_runs": 0,
         "issue": 5,
         "item": "T-05",
-        "merge_sha": "3ed63e0",
+        "merge_sha": "d3a4b91",
         "number": 13,
         "path": null,
         "review": {
@@ -327,7 +381,7 @@
           "source": null
         },
         "size": {
-          "additions": 88,
+          "additions": 123,
           "deletions": 2,
           "files": 2
         },
@@ -343,6 +397,12 @@
         "title": "docs: #5 plan (#13)",
         "type": "docs",
         "usage": {
+          "cost": {
+            "as_of": null,
+            "high": null,
+            "low": null,
+            "reason": "no execution record and no Usage: line"
+          },
           "head": null,
           "measured_at": null,
           "reason": "no execution record and no Usage: line",
@@ -385,6 +445,12 @@
         "title": "fix: #24 round formulas (#14)",
         "type": "fix",
         "usage": {
+          "cost": {
+            "as_of": null,
+            "high": null,
+            "low": null,
+            "reason": "the `Usage:` line has no per-model tokens"
+          },
           "head": null,
           "measured_at": null,
           "reason": null,
@@ -393,9 +459,19 @@
           "tools": [
             {
               "active_seconds": 1500,
+              "cache_read_tokens": null,
+              "cache_write_tokens": null,
+              "cost": {
+                "as_of": null,
+                "high": null,
+                "low": null,
+                "reason": "the `Usage:` line has no per-model tokens"
+              },
+              "input_tokens": null,
               "models": [
                 "claude-opus-5-5"
               ],
+              "output_tokens": null,
               "requests": 40,
               "status": "measured",
               "tokens": 120000,
@@ -443,6 +519,12 @@
         "title": "feat: #4 change",
         "type": "feat",
         "usage": {
+          "cost": {
+            "as_of": null,
+            "high": null,
+            "low": null,
+            "reason": "the `Usage:` line has no per-model tokens"
+          },
           "head": null,
           "measured_at": null,
           "reason": null,
@@ -451,9 +533,19 @@
           "tools": [
             {
               "active_seconds": 6000,
+              "cache_read_tokens": null,
+              "cache_write_tokens": null,
+              "cost": {
+                "as_of": null,
+                "high": null,
+                "low": null,
+                "reason": "the `Usage:` line has no per-model tokens"
+              },
+              "input_tokens": null,
               "models": [
                 "claude-opus-5-5"
               ],
+              "output_tokens": null,
               "requests": 310,
               "status": "measured",
               "tokens": 2400000,
@@ -495,6 +587,12 @@
         "title": "feat: #7 change",
         "type": "feat",
         "usage": {
+          "cost": {
+            "as_of": null,
+            "high": null,
+            "low": null,
+            "reason": "no execution record and no Usage: line"
+          },
           "head": null,
           "measured_at": null,
           "reason": "no execution record and no Usage: line",
@@ -534,6 +632,12 @@
         "title": "feat: #5 change",
         "type": "feat",
         "usage": {
+          "cost": {
+            "as_of": null,
+            "high": null,
+            "low": null,
+            "reason": "no execution record and no Usage: line"
+          },
           "head": null,
           "measured_at": null,
           "reason": "no execution record and no Usage: line",
@@ -573,6 +677,12 @@
         "title": "feat: #4 change",
         "type": "feat",
         "usage": {
+          "cost": {
+            "as_of": null,
+            "high": null,
+            "low": null,
+            "reason": "no execution record and no Usage: line"
+          },
           "head": null,
           "measured_at": null,
           "reason": "no execution record and no Usage: line",
@@ -605,6 +715,19 @@
           "bugs": 2,
           "features": 1,
           "reason": null
+        },
+        "cost": {
+          "median": {
+            "high": 23.4455,
+            "low": 23.275
+          },
+          "n": 1,
+          "reason": null,
+          "total": {
+            "high": 23.4455,
+            "low": 23.275
+          },
+          "without": 3
         },
         "end": "2026-01-15T08:50:00Z",
         "id": "release",
@@ -648,6 +771,19 @@
           "features": 1,
           "reason": null
         },
+        "cost": {
+          "median": {
+            "high": 23.4455,
+            "low": 23.275
+          },
+          "n": 1,
+          "reason": null,
+          "total": {
+            "high": 23.4455,
+            "low": 23.275
+          },
+          "without": 3
+        },
         "end": "2026-01-15T08:50:00Z",
         "id": "30",
         "lead_time": {
@@ -687,6 +823,19 @@
           "features": 1,
           "reason": null
         },
+        "cost": {
+          "median": {
+            "high": 23.4455,
+            "low": 23.275
+          },
+          "n": 1,
+          "reason": null,
+          "total": {
+            "high": 23.4455,
+            "low": 23.275
+          },
+          "without": 4
+        },
         "end": "2026-01-15T08:50:00Z",
         "id": "90",
         "lead_time": {
@@ -725,7 +874,7 @@
   "generated": {
     "at": "2026-01-15T08:50:00Z",
     "branch": "feat/4-edit-formulas",
-    "head": "f1285f0",
+    "head": "443c807",
     "mode": "local"
   },
   "github": {
@@ -1607,7 +1756,7 @@
       ],
       "issue": 5,
       "pull_request": 13,
-      "sha": "3ed63e0",
+      "sha": "d3a4b91",
       "subject": "docs: #5 plan (#13)",
       "type": "docs"
     },
@@ -1679,7 +1828,7 @@
         "date": "2026-01-12T10:00:00Z",
         "issue": 5,
         "pull_request": 13,
-        "sha": "3ed63e0",
+        "sha": "d3a4b91",
         "subject": "docs: #5 plan (#13)",
         "type": "docs"
       },
@@ -1859,7 +2008,7 @@
     "branch": {
       "base": "develop",
       "changed": 3,
-      "head": "f1285f0",
+      "head": "443c807",
       "issue": 4,
       "name": "feat/4-edit-formulas",
       "origin": true,
@@ -2097,7 +2246,7 @@
         {
           "branch": "feat/4-edit-formulas",
           "current": true,
-          "head": "f1285f08",
+          "head": "443c8070",
           "locked": false,
           "path": ".",
           "prunable": false,

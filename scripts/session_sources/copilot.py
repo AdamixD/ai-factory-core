@@ -55,7 +55,8 @@ def _usage(values: dict, requests: int | None) -> Usage | None:
         return None
     read = as_int(values.get("cacheReadTokens"))
     write = as_int(values.get("cacheWriteTokens"))
-    # inputTokens includes both cache buckets (assumed format): fresh input is known only with both.
+    # inputTokens includes both cache buckets (assumed format): fresh input is known only with both. The records give
+    # no 5-minute / 1-hour split of the cache writes, so it stays unknown (spec 524).
     fresh = None if None in (total, read, write) else max(total - read - write, 0)
     return Usage(input_tokens=fresh, output_tokens=output, cache_read_tokens=read, cache_write_tokens=write,
                  requests=requests)
