@@ -180,8 +180,8 @@ asset: init installs it.
   treated as no asset; the archive name is derived from the tag.
 - The download fails (network, 404 on the asset after the listing, `gh` missing): sync refuses and
   names the cause; it never installs a partial bundle.
-- The archive is empty, or holds a file outside a single top-level layout the pack step writes:
-  refused as malformed.
+- The archive is empty, lacks `index.html`, or holds a member that is not a plain relative path
+  (no top directory is written): refused as malformed.
 - A product's `.factory/local/` or other product files are never touched by the bundle install.
 - An archive member whose name differs only by case from another, or a duplicate member: refused.
 - A product lock written by an older core (no `assets` key) is read as "no bundle installed".
