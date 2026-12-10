@@ -142,6 +142,29 @@ else:
     print("fake gh: unexpected: " + " ".join(args), file=sys.stderr); sys.exit(1)
 '''
 
+FAKE_NODE = r'''#!PYTHON
+import os
+print(os.environ.get("FAKE_NODE_VERSION", "v26.13.0"))
+'''
+
+FAKE_NPM = r'''#!PYTHON
+# Fake npm for test_release.py: logs `<args>`; `run build` writes a dist under --prefix.
+import os, sys
+from pathlib import Path
+args = sys.argv[1:]
+with open(os.environ["FAKE_NPM_LOG"], "a") as log:
+    log.write(" ".join(args) + "\n")
+prefix = Path(args[args.index("--prefix") + 1])
+if os.environ.get("FAKE_NPM_FAIL") and os.environ["FAKE_NPM_FAIL"] in args:
+    print("npm ERR! build broke", file=sys.stderr); sys.exit(1)
+if args[-2:] == ["run", "build"]:
+    (prefix / "dist" / "assets").mkdir(parents=True, exist_ok=True)
+    (prefix / "dist" / ".vite").mkdir(exist_ok=True)
+    (prefix / "dist" / "index.html").write_text("<html>" + (prefix / "package.json").read_text() + "</html>")
+    (prefix / "dist" / "assets" / "app.js").write_text("console.log(1)")
+    (prefix / "dist" / ".vite" / "manifest.json").write_text("{}")
+'''
+
 ROADMAP = """\
 # Roadmap – test
 
@@ -197,6 +220,8 @@ class Repo:
         self.write("CHANGELOG.md", CHANGELOG_010)
         (self.work / "docs").mkdir()
         self.write("docs/roadmap.md", ROADMAP)
+        (self.work / "dashboard").mkdir()
+        self.write("dashboard/package.json", '{"name": "dashboard"}')
         self.git("add", "-A")
         self.commit("feat: #2 first thing (#3)")
         self.release_merge("chore(release): #192 v0.1.0 (#215)")
@@ -239,10 +264,16 @@ class ReleaseCase(unittest.TestCase):
         fake = bin_dir / "gh"
         fake.write_text(FAKE_GH.replace("PYTHON", sys.executable, 1))
         fake.chmod(0o755)
+        for tool, text in (("node", FAKE_NODE), ("npm", FAKE_NPM)):  # the dashboard build of publish (US-17)
+            (bin_dir / tool).write_text(text.replace("PYTHON", sys.executable, 1))
+            (bin_dir / tool).chmod(0o755)
+        self.bin_dir = bin_dir
+        self.npm_log = self.tmp / "npm.log"
         self.state = self.tmp / "gh-state.json"
         self.gh_log = self.tmp / "gh.log"
         self.env = {**ENV, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "FAKE_GH_STATE": str(self.state),
-                    "FAKE_GH_LOG": str(self.gh_log), "FAKE_REMOTE": str(self.repo.origin)}
+                    "FAKE_GH_LOG": str(self.gh_log), "FAKE_REMOTE": str(self.repo.origin),
+                    "FAKE_NPM_LOG": str(self.npm_log)}
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
@@ -509,7 +540,8 @@ class Publish(PublishCase):
         self.assertEqual(self.repo.git("rev-parse", "v0.2.0^{commit}"), self.target)
         rel = self.releases()["v0.2.0"]
         self.assertFalse(rel["draft"])
-        self.assertEqual((rel["target"], rel["title"], rel["assets"]), (self.target, "v0.2.0", {}))
+        self.assertEqual((rel["target"], rel["title"], list(rel["assets"])),
+                         (self.target, "v0.2.0", ["ai-factory-dashboard-v0.2.0.tar.gz"]))
         calls = self.gh_calls()
         self.assertLess(calls.index("release create v0.2.0"), calls.index("release edit v0.2.0"))
         self.assertIn("--draft ", calls)
@@ -548,9 +580,11 @@ class Publish(PublishCase):
         result = self.publish("--yes", "--asset", a, "--asset", b)
         self.assertEqual(result.returncode, 0, result.stderr)
         assets = self.releases()["v0.2.0"]["assets"]
-        self.assertEqual(assets, {"a.tar.gz": "sha256:" + hashlib.sha256(b"bundle").hexdigest(),
-                                  "b.json": "sha256:" + hashlib.sha256(b"{}").hexdigest()})
-        self.assertIn("2 asset digest(s) match", result.stdout)
+        self.assertEqual(list(assets), ["ai-factory-dashboard-v0.2.0.tar.gz", "a.tar.gz", "b.json"])
+        self.assertEqual({k: v for k, v in assets.items() if not k.startswith("ai-factory-dashboard-")},
+                         {"a.tar.gz": "sha256:" + hashlib.sha256(b"bundle").hexdigest(),
+                          "b.json": "sha256:" + hashlib.sha256(b"{}").hexdigest()})
+        self.assertIn("3 asset digest(s) match", result.stdout)
 
     def test_missing_asset_stops_before_the_draft_and_the_tag(self) -> None:
         result = self.publish("--yes", "--asset", str(self.tmp / "missing.tar.gz"))
@@ -637,6 +671,97 @@ class Publish(PublishCase):
         result = self.publish("--yes")
         self.assertEqual(result.returncode, 1)
         self.assertIn("is not the merge commit of the release pull request for v0.2.0", result.stderr)
+        self.assert_nothing_created()
+
+
+class DashboardAsset(PublishCase):
+    """Spec 541 US1 (FR-001–FR-003): the dashboard archive, built from the tagged commit, first in the asset list."""
+
+    NAME = "ai-factory-dashboard-v0.2.0.tar.gz"
+
+    def test_archive_is_built_from_the_tagged_commit_and_attached_first(self) -> None:
+        self.repo.write("dashboard/package.json", '{"name": "dirty working tree"}')  # never what is built
+        result = self.publish("--yes", "--asset", self.asset("extra.txt", b"x"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        assets = self.releases()["v0.2.0"]["assets"]
+        self.assertEqual(list(assets), [self.NAME, "extra.txt"])
+        create = next(line for line in self.gh_calls().splitlines() if line.startswith("release create"))
+        archive = Path(create.split()[-2])
+        self.assertEqual(archive.name, self.NAME)
+        self.assertIn(f"asset {self.NAME}: sha256 {assets[self.NAME][len('sha256:'):]} (dashboard, built from "
+                      f"{self.target[:7]})", result.stdout)
+        npm = self.npm_log.read_text().splitlines()
+        self.assertEqual([line.split()[2:] for line in npm], [["ci", "--no-audit", "--no-fund"], ["run", "build"]])
+        prefix = Path(npm[0].split()[1])
+        self.assertNotEqual(prefix.resolve(), (self.repo.work / "dashboard").resolve())
+        self.assertFalse(prefix.exists())  # the temporary worktree is gone …
+        self.assertNotIn(str(prefix.parent), self.repo.git("worktree", "list"))  # … and unregistered
+
+    def test_archive_holds_the_build_without_vite_and_is_reproducible(self) -> None:
+        self.assertEqual(self.publish("--yes").returncode, 0)
+        digest = self.releases()["v0.2.0"]["assets"][self.NAME]
+        tree = self.tmp / "again"
+        self.repo.git("worktree", "add", "-q", "--detach", str(tree), self.target)
+        dist = tree / "dashboard" / "dist"
+        (dist / "assets").mkdir(parents=True)
+        (dist / "index.html").write_text('<html>{"name": "dashboard"}</html>')
+        (dist / "assets" / "app.js").write_text("console.log(1)")
+        mtime = int(self.repo.git("log", "-1", "--format=%ct", self.target))
+        data = release.dashboard_bundle.pack_bytes(dist, mtime)
+        self.assertEqual("sha256:" + hashlib.sha256(data).hexdigest(), digest)
+        self.assertEqual(sorted(release.dashboard_bundle.read(data)), ["assets/app.js", "index.html"])
+
+    def test_an_asset_named_like_the_archive_is_refused(self) -> None:
+        result = self.publish("--yes", "--asset", self.asset(self.NAME, b"x"))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("two assets share a file name", result.stderr)
+        self.assert_nothing_created()
+
+    def test_node_other_than_26_refuses_before_anything_is_created(self) -> None:
+        result = self.publish("--yes", FAKE_NODE_VERSION="v25.2.0")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("the dashboard asset needs Node 26 (found v25.2.0)", result.stderr)
+        self.assertNotIn("release create", self.gh_calls())
+        self.assertFalse(self.npm_log.exists())
+        self.assert_nothing_created()
+
+    def test_no_node_refuses_before_anything_is_created(self) -> None:
+        (self.bin_dir / "node").write_text("#!/bin/sh\nexit 127\n")  # as if node were not installed
+        result = self.publish("--yes")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("the dashboard asset needs Node 26 (found no node)", result.stderr)
+        self.assert_nothing_created()
+
+    def test_failed_build_refuses_and_leaves_no_worktree(self) -> None:
+        result = self.publish("--yes", FAKE_NPM_FAIL="build")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("npm run build of the dashboard failed: npm ERR! build broke", result.stderr)
+        self.assertNotIn("release create", self.gh_calls())
+        self.assert_nothing_created()
+        self.assertEqual(len(self.repo.git("worktree", "list").splitlines()), 1)
+
+    def test_a_worktree_that_cannot_be_removed_is_named(self) -> None:
+        """Review R1-5: the release says so instead of claiming the worktree is gone."""
+        real_git = shutil.which("git")
+        wrapper = self.bin_dir / "git"  # refuses `git worktree remove`, passes everything else through
+        wrapper.write_text(f'#!/bin/sh\ncase "$1 $2" in "worktree remove") echo "locked" >&2; exit 1;; esac\n'
+                           f'exec "{real_git}" "$@"\n')
+        wrapper.chmod(0o755)
+        result = self.publish("--yes", FAKE_NPM_FAIL="build")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("warning: the temporary worktree", result.stdout)
+        self.assertIn("is still registered (locked); remove it with `git worktree remove --force", result.stdout)
+
+    def test_a_commit_without_the_dashboard_is_refused(self) -> None:
+        self.repo.git("switch", "-q", "main")
+        self.repo.git("rm", "-q", "dashboard/package.json")
+        self.repo.git("commit", "-q", "--amend", "--no-edit")
+        self.repo.git("push", "-q", "-f", "origin", "main")
+        self.target = self.repo.git("rev-parse", "main")
+        self.repo.git("switch", "-q", "develop")
+        result = self.publish("--yes")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("has no dashboard/package.json", result.stderr)
         self.assert_nothing_created()
 
 
@@ -884,6 +1009,7 @@ class HotfixPublish(HotfixCase):
         self.assertEqual(message, f"v0.1.1\n\n{notes}")
         rel = self.releases()["v0.1.1"]
         self.assertEqual((rel["draft"], rel["target"], rel["notes"]), (False, target, notes + "\n"))
+        self.assertEqual(list(rel["assets"]), ["ai-factory-dashboard-v0.1.1.tar.gz"])  # spec 541: hotfixes too
         issues = json.loads(self.state.read_text())["issues"]
         self.assertEqual(issues["204"], {"state": "CLOSED", "comment": "Released in v0.1.1."})
         self.assertNotIn("300", issues)

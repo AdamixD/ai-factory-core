@@ -1087,10 +1087,23 @@ def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None 
 
 # --- local mode (`factory dashboard`, US-21) ----------------------------------------
 
-APP = HERE.parent / "dashboard" / "dist"  # `npm run build` in dashboard/ (core); products: US-17
+CORE_APP = Path("dashboard") / "dist"  # `npm run build` in dashboard/ (core)
+PRODUCT_APP = Path(".factory") / "dashboard"  # the bundle product sync installs from core's Release (US-17, spec 541)
+
+
+def default_app(repo: Path = HERE.parent) -> Path:
+    """The built application: core's `dashboard/dist` when it is built, else a product's installed bundle."""
+    for app in (repo / CORE_APP, repo / PRODUCT_APP):
+        if (app / "index.html").is_file():
+            return app
+    return repo / CORE_APP
+
+
+APP = default_app()
 HOST = "127.0.0.1"  # the local mode is for this machine only
 PORT = 8765
 BUILD_HINT = "npm --prefix dashboard ci && npm --prefix dashboard run build"
+SYNC_HINT = "in a product, sync it from a core release that ships the dashboard (docs/runbooks/product-sync.md in ai-factory-core)"
 
 
 class LocalDashboard:
@@ -1153,7 +1166,8 @@ def serve(app: Path, port: int, offline: bool, ready: Callable[[ThreadingHTTPSer
     """`factory dashboard`: serve until interrupted. 2 when the application is not built."""
     if not (app / "index.html").is_file():
         print(f"factory dashboard: the application is not built ({app}/index.html is missing); "
-              f"run `{BUILD_HINT}` in the repository root, then `python3 scripts/factory_dashboard.py` again",
+              f"in core run `{BUILD_HINT}` in the repository root, then `python3 scripts/factory_dashboard.py` again; "
+              f"{SYNC_HINT}",
               file=sys.stderr)
         return 2
     local = LocalDashboard(offline)
@@ -1184,7 +1198,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path("."), help="repository root (default: .)")
     parser.add_argument("--mode", choices=MODES, default="local", help="local (default) or snapshot (CI)")
     parser.add_argument("--port", type=int, default=PORT, help=f"local mode: the port on {HOST} (default: {PORT})")
-    parser.add_argument("--app", type=Path, default=APP, help="local mode: the built application (default: dashboard/dist)")
+    parser.add_argument("--app", type=Path, default=APP, help="local mode: the built application (default: dashboard/dist, else .factory/dashboard)")
     args = parser.parse_args(argv)
     output = args.output.resolve() if args.output else None
     app = args.app.resolve()
