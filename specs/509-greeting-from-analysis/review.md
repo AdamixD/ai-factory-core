@@ -33,10 +33,23 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | standards | scripts/factory_status.py:648 | axis-standards (tests) | The new path where `read_work` cannot read the local branches (`branches`, `pull_requests` and `cleanup` `None` with a reason) has no test of the document or of `--brief`. | open |
-| R2-2 | P2 | standards | scripts/factory_status.py:649 | – | When the local branches cannot be read, the open pull requests read from GitHub are dropped too, `--brief` prints "Work on GitHub: not read" for a local git failure, and `status.md` does not say `branches` can be `null`. | open |
-| R2-3 | P2 | standards | skills/af-factory/evals/fixture.py:211 | – | `no_runs` reuses the stub's `tracker_runs` for `develop`'s runs, so "no tracker-sync workflow" becomes "no finished run" and an eval that sets tracker runs feeds them to `develop`'s checks too. | open |
-| R2-4 | P3 | standards | scripts/factory_status.py:1061 | – | `collect` lists the alarm steps of `next` itself instead of sharing `alarm_steps`, so the two can drift apart. | open |
-| R2-5 | P3 | spec | specs/509-greeting-from-analysis/plan.md:23 | plan.md (Primary Dependencies) | The plan names one more `gh pr list` call but not the `gh run list --branch develop` call of FR-012. | open |
+| R2-1 | P1 | standards | scripts/factory_status.py:648 | axis-standards (tests) | The new path where `read_work` cannot read the local branches (`branches`, `pull_requests` and `cleanup` `None` with a reason) has no test of the document or of `--brief`. | fixed in `9fe8a2d1` |
+| R2-2 | P2 | standards | scripts/factory_status.py:649 | – | When the local branches cannot be read, the open pull requests read from GitHub are dropped too, `--brief` prints "Work on GitHub: not read" for a local git failure, and `status.md` does not say `branches` can be `null`. | fixed in `9fe8a2d1` |
+| R2-3 | P2 | standards | skills/af-factory/evals/fixture.py:211 | – | `no_runs` reuses the stub's `tracker_runs` for `develop`'s runs, so "no tracker-sync workflow" becomes "no finished run" and an eval that sets tracker runs feeds them to `develop`'s checks too. | fixed in `9fe8a2d1` |
+| R2-4 | P3 | standards | scripts/factory_status.py:1061 | – | `collect` lists the alarm steps of `next` itself instead of sharing `alarm_steps`, so the two can drift apart. | fixed in `9fe8a2d1` |
+| R2-5 | P3 | spec | specs/509-greeting-from-analysis/plan.md:23 | plan.md (Primary Dependencies) | The plan names one more `gh pr list` call but not the `gh run list --branch develop` call of FR-012. | fixed in `9fe8a2d1` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-10 – `acc8f68c`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P2 | standards | dashboard/src/test/dashboard.fixture.json:1907 | GR-ERR-001 | The dashboard test's `gh` stub answers `run list` only with `--status`, so the develop `run list` crashes and the regenerated fixture holds `"reason": "gh run list: Traceback …"` as `develop`'s state; the stub should answer that call and the fixture be regenerated. | open |
+| R3-2 | P3 | standards | scripts/tests/test_factory_status.py:724 | – | The edited expected-dict literals of `test_pr_offline` and `test_pr_list_error_makes_github_unavailable` put `"open_bugs": None,` on its own line at another indentation. | open |
+
+Verdict: pass with remarks
