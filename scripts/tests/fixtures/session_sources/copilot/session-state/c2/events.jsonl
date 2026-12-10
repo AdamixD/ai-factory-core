@@ -1,0 +1,3 @@
+{"type": "user.message", "id": "e-13:00:00", "parentId": null, "timestamp": "2026-12-03T13:00:00Z", "data": {"content": "SENTINEL-COPILOT-C2"}}
+{"type": "assistant.message", "id": "e-13:05:00", "parentId": null, "timestamp": "2026-12-03T13:05:00Z", "data": {"content": "SENTINEL"}}
+{"type": "session.shutdown", "id": "e-13:40:00", "parentId": null, "timestamp": "2026-12-03T13:40:00Z", "data": {"modelMetrics": {"claude-sonnet-5-5": {"requests": {"count": 3}, "usage": {"inputTokens": 900, "outputTokens": 90, "cacheReadTokens": 400, "cacheWriteTokens": 100}}}}}

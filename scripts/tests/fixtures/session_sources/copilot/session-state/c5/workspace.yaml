@@ -1,0 +1,4 @@
+# ASSUMED FORMAT (spec 468 research R2): synthetic fixture
+id: c5
+cwd: /work/demo
+client_name: vscode-agent-host

@@ -73,7 +73,8 @@ events give no time.
   `unavailable` (no store on this machine). For `none` and `unavailable` both parts have `sessions: 0` and
   every other measure `null` (`models` and `steps` `null`).
 - A measure is `null` when any counted session does not know it; each such case adds one gap. `subagent`
-  usage is `null` when the tool does not tell subagent calls apart, and then `main` holds every call.
-- `steps` holds the earliest invocation of each step over both parts (the `specify` step usually starts before
+  usage is `null` when the tool does not tell subagent calls apart, and then `main` holds every call and
+  `all` equals `main`.
+- `steps` holds the earliest invocation of each step, by the main thread or a subagent, over both parts (the `specify` step usually starts before
   the branch exists, in the unattributed part); `null` when the tool's records cannot show steps.
 - Times are whole seconds; timestamps are UTC with `Z`.
