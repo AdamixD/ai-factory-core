@@ -79,6 +79,8 @@ A maintainer runs `af-code-review` in Claude Code or in the VS Code Copilot harn
 
 ## Sources *(mandatory)*
 
+**Jira**: –
+
 | Source | Reference | Used for |
 |---|---|---|
 | #465 | issue body, 2026-12-10 | the scope and the acceptance |
