@@ -195,9 +195,15 @@ gh workflow run tracker-sync.yml --repo AdamixD/ai-factory-core --ref develop -f
 - Withdrawal: a second test ticket's intake issue #494, withdrawn in the chat (`scripts/withdraw.py`),
   closed as not planned; the next run moved its ticket to Done with the comment "Resolution: Won't
   Do".
-- Seven runs, no manual fix, no duplicate ticket. Transitions from merges (In Review, Ready for
-  Deployment, Done) are watched in the observation after the trial (ADR-0078; a manual fix or a
-  duplicate there is a Bug under E8).
+- Transitions of ordinary work (the maintainer: observe them on the pull requests of T-72 and of
+  this record): the push run of T-72's merge (PR #496, run 48540163265) created T-72's ticket and
+  moved it to Ready for Deployment under T-72's own rule, while the Done tickets of T-56, T-57, T-59
+  and T-65 stayed Done (Done is monotonic). With this record's draft pull request #498 and T-68's
+  pull request #499 open, a dispatched `project` run (48540400559) moved both tickets to In Review:
+  a draft counts as an open pull request, and In Progress was skipped because the branch and the
+  pull request both existed before the run. The states after this record's merge are watched in
+  the observation after the trial (ADR-0078; a manual fix or a duplicate there is a Bug under E8).
+- Nine runs, no manual fix, no duplicate ticket.
 
 Findings:
 - Every ticket the bot moved to Done has no resolution: `AF`'s transitions take no fields, and for
