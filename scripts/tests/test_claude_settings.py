@@ -112,6 +112,9 @@ GATED = [
     "git push origin feat/510-x --prune",
     "git push origin feat/510-x --delete",
     "git push origin feat/510-x -d feat/511-y",
+    'git push origin feat/510-x "develop"',
+    "git push origin feat/510-x 'main'",
+    "git push origin feat/510-x @",
 ]
 
 # Smoke steps of the stack packages that are not routine checks of a worker (installs with system

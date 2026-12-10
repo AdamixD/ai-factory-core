@@ -133,7 +133,13 @@
       "Bash(git push * v*)",
       "Bash(git push *--prune*)",
       "Bash(git push *--delete*)",
-      "Bash(git push * -d*)"
+      "Bash(git push * -d*)",
+      "Bash(git push *\"main*)",
+      "Bash(git push *\"develop*)",
+      "Bash(git push *'main*)",
+      "Bash(git push *'develop*)",
+      "Bash(git push * @)",
+      "Bash(git push * @ *)"
     ]
   }
 }
