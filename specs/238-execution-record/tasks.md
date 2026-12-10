@@ -44,7 +44,7 @@ records; `scripts/tests/test_check_review_record.py` for the record commit.
 
 ## Phase 5: User Story 3 – The record in every product (P2)
 
-- [ ] T010 [US3] `scripts/execution_record.py` and the 8 files of `scripts/session_sources/` in `managed:` of
+- [X] T010 [US3] `scripts/execution_record.py` and the 8 files of `scripts/session_sources/` in `managed:` of
   `stacks/common/stack.yaml`; the init smoke of `.github/workflows/ci.yml` runs `python3
   scripts/execution_record.py --help` in the product; run the init smoke locally
 
