@@ -53,7 +53,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | standards | dashboard/src/features/delivery/DeliveryPage.tsx:79 | – | `Delivery` checks `period.start` in two ternaries, and the comment on the no-start rule sits away from the `Measures` line it explains. | open |
-| R3-2 | P3 | standards | dashboard/src/app/Delivery.test.tsx:65 | – | The no-tag window is built by hand in the unit test and again in `e2e/delivery.spec.ts`; a shared helper or a fixture from the contract script would keep them in step. | open |
+| R3-1 | P3 | standards | dashboard/src/features/delivery/DeliveryPage.tsx:79 | – | `Delivery` checks `period.start` in two ternaries, and the comment on the no-start rule sits away from the `Measures` line it explains. | deferred: #520 |
+| R3-2 | P3 | standards | dashboard/src/app/Delivery.test.tsx:65 | – | The no-tag window is built by hand in the unit test and again in `e2e/delivery.spec.ts`; a shared helper or a fixture from the contract script would keep them in step. | deferred: #520 |
 
 Verdict: pass with remarks
