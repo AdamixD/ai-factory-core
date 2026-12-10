@@ -278,13 +278,16 @@ def differences(current: dict, wanted: dict) -> list[str]:
     return changed
 
 
-def covers(ruleset: dict, branch: str) -> bool:
+def covers(ruleset: dict, branch: str, default: str | None) -> bool:
+    """Whether a ruleset's branch condition takes `branch` (`~DEFAULT_BRANCH` only the default branch)."""
     refs = (ruleset.get("conditions") or {}).get("ref_name") or {}
     ref = f"refs/heads/{branch}"
-    if any(matches(glob, ref) for glob in refs.get("exclude") or [] if glob.startswith("refs/")):
-        return False
-    return any(glob in ("~ALL", "~DEFAULT_BRANCH") or (glob.startswith("refs/") and matches(glob, ref))
-               for glob in refs.get("include") or [])
+
+    def named(glob: str) -> bool:
+        return glob == "~ALL" or (glob == "~DEFAULT_BRANCH" and branch == default) or (
+            glob.startswith("refs/") and matches(glob, ref))
+    return not any(named(glob) for glob in refs.get("exclude") or []) and any(
+        named(glob) for glob in refs.get("include") or [])
 
 
 # --- GitHub through gh ----------------------------------------------------------------------------------------
@@ -360,13 +363,17 @@ def run(args: argparse.Namespace, github: GitHub, root: Path) -> int:
             print(f"PyYAML is missing; run:\n  {COMMAND}{' --dry-run' if args.dry_run else ''}", file=sys.stderr)
             return 2
         checks, notes = derive(root / WORKFLOWS)
+        print(f"required checks read from {WORKFLOWS.as_posix()}/ of the working tree "
+              "(run this on an up-to-date develop):")
         for branch in BRANCHES:
-            listed = ", ".join(checks[branch]) or "none: no workflow reports on every pull request into it"
-            print(f"required checks on {branch} ({len(checks[branch])}): {listed}")
+            names = ", ".join(checks[branch]) or "none: no workflow reports on every pull request into it"
+            print(f"required checks on {branch} ({len(checks[branch])}): {names}")
         for note in notes:
             print(f"note: {note}")
-    view = github.gh(["repo", "view", *([args.repo] if args.repo else []), "--json", "nameWithOwner,isPrivate"])
+    view = github.gh(["repo", "view", *([args.repo] if args.repo else []),
+                      "--json", "nameWithOwner,isPrivate,defaultBranchRef"])
     repo, private = view["nameWithOwner"], bool(view.get("isPrivate"))
+    default = (view.get("defaultBranchRef") or {}).get("name")
     try:
         listed = github.api("GET", f"repos/{repo}/rulesets?includes_parents=true") or []
     except ApiError as error:
@@ -385,7 +392,7 @@ def run(args: argparse.Namespace, github: GitHub, root: Path) -> int:
             ours[branch] = github.api("GET", f"repos/{repo}/rulesets/{entry['id']}")
         elif entry.get("enforcement") == "active":
             detail = entry if "conditions" in entry else github.api("GET", f"repos/{repo}/rulesets/{entry['id']}")
-            covered = [b for b in BRANCHES if covers(detail, b)]
+            covered = [b for b in BRANCHES if covers(detail, b, default)]
             if covered:
                 print(f"note: ruleset {entry.get('name')} ({entry.get('id')}) also applies to "
                       f"{' and '.join(covered)}; left as it is")

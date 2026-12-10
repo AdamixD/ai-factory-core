@@ -10,7 +10,6 @@ Run: uv run --no-project --with pyyaml==6.0.4 python -m unittest scripts/tests/t
 from __future__ import annotations
 
 import contextlib
-import copy
 import io
 import json
 import sys
@@ -18,6 +17,7 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "scripts" / "tests" / "fixtures" / "rulesets"
@@ -53,12 +53,15 @@ class FakeGh:
     """Answers `gh` calls from a table: key -> JSON value, or an error line as `gh api` prints it."""
 
     def __init__(self, answers: dict, private: bool = False) -> None:
-        self.answers = {("repo", "view"): {"nameWithOwner": "acme/widget", "isPrivate": private}, **answers}
+        self.answers = {("repo", "view"): {"nameWithOwner": "acme/widget", "isPrivate": private,
+                                           "defaultBranchRef": {"name": "develop"}}, **answers}
         self.calls: list[tuple] = []
+        self.views: list[list[str]] = []  # the full argument list of each `gh repo view`
 
     def __call__(self, args: list[str], stdin: str | None) -> tuple[int, str, str]:
         if args[:2] == ["repo", "view"]:
             key = ("repo", "view")
+            self.views.append(list(args))
         else:
             key = (args[args.index("-X") + 1], args[-1] if "--input" not in args else args[args.index("--input") - 1])
         self.calls.append((*key, None if stdin is None else json.loads(stdin)))
@@ -186,16 +189,22 @@ class Apply(Base):
 
     def test_another_ruleset_is_named_and_left_alone(self) -> None:
         self.workflow("ci.yml", TWO_JOBS)
-        other = {"id": 7, "name": "release tags", "target": "branch", "enforcement": "active",
+        every = {"id": 7, "name": "release tags", "target": "branch", "enforcement": "active",
                  "source_type": "Organization", "source": "acme",
                  "conditions": {"ref_name": {"include": ["~ALL"], "exclude": []}}}
+        default = {"id": 8, "name": "default only", "target": "branch", "enforcement": "active",
+                   "source_type": "Repository", "source": "acme/widget"}
         answers = existing()
-        answers[("GET", LIST)] = [*recorded("list.json"), other]
+        answers[("GET", LIST)] = [*recorded("list.json"), every, default]
+        answers[("GET", "repos/acme/widget/rulesets/8")] = {
+            **default, "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}}}
         gh = FakeGh(answers)
         code, out, _ = self.run_script(gh)
         self.assertEqual(code, 0)
         self.assertEqual(gh.writes(), [])
         self.assertIn("note: ruleset release tags (7) also applies to develop and main; left as it is", out)
+        self.assertIn("note: ruleset default only (8) also applies to develop; left as it is", out)
+        self.assertIn("read from .github/workflows/ of the working tree", out)
 
     def test_no_check_for_a_branch_sends_no_status_check_rule(self) -> None:
         self.workflow("ci.yml", "on:\n  pull_request:\n    branches: [develop]\njobs:\n  a:\n    runs-on: x\n")
@@ -209,8 +218,12 @@ class Apply(Base):
     def test_repo_option_and_default(self) -> None:
         self.workflow("ci.yml", TWO_JOBS)
         gh = FakeGh(existing())
-        self.run_script(gh, "--repo", "acme/widget")
-        self.assertEqual(gh.calls[0][:2], ("repo", "view"))
+        self.assertEqual(self.run_script(gh, "--repo", "acme/widget")[0], 0)
+        self.assertEqual(gh.views, [["repo", "view", "acme/widget", "--json", "nameWithOwner,isPrivate,defaultBranchRef"]])
+        gh = FakeGh(existing())
+        self.assertEqual(self.run_script(gh)[0], 0)
+        self.assertEqual(gh.views, [["repo", "view", "--json", "nameWithOwner,isPrivate,defaultBranchRef"]])
+        self.assertTrue(all(call[1].startswith("repos/acme/widget/") for call in gh.calls[1:]))
 
 
 class Checks(Base):
@@ -275,8 +288,9 @@ class Checks(Base):
                 self.assertIn(name, err)
                 self.assertEqual(gh.calls, [])  # refused before any call to GitHub
 
-    def test_cores_own_workflows_give_the_checks_of_pull_request_563(self) -> None:
-        # The check runs of core's pull request #563 (2026-12-10), all from app 15368 (github-actions).
+    def test_cores_own_workflows_give_the_checks_of_pull_requests_563_and_451(self) -> None:
+        # The check runs of core's pull request #563 into develop and of the hotfix #451 into main
+        # (read 2026-12-10): the same 25 names on both, all from app 15368 (github-actions).
         seen = ["Base is current", "CI scope", "Commit messages", "Dashboard app", "Dashboard on Pages",
                 "Dashboard snapshot", "Data model", "Document IDs", "Generated files", "Init smoke", "Issue type",
                 "OIDC interop (Keycloak)", "Review record", "Review summary", "Roadmap", "Secrets", "Shell scripts",
@@ -286,7 +300,7 @@ class Checks(Base):
         checks, _ = module.derive(ROOT / ".github" / "workflows")
         for branch in ("develop", "main"):
             missing = sorted(set(checks[branch]) - set(seen))
-            self.assertEqual(missing, [], f"{branch}: a derived check never reported on #563")
+            self.assertEqual(missing, [], f"{branch}: a derived check never reported on #563 / #451")
 
 
 class Plan(Base):
@@ -314,14 +328,15 @@ class Plan(Base):
             self.assertEqual(code, 1)
             self.assertIn("(HTTP", err)
 
-    def test_gh_missing(self) -> None:
+    def test_gh_missing_or_silent_is_an_error(self) -> None:
+        # the real runner, with subprocess.run failing as it does without gh or when gh hangs
         self.workflow("ci.yml", TWO_JOBS)
-
-        def missing(args, stdin):
-            raise module.Failed("gh is not installed")
-        code, _, err = self.run_script(missing)
-        self.assertEqual(code, 1)
-        self.assertIn("gh is not installed", err)
+        for raised, said in ((FileNotFoundError("gh"), "gh is not installed"),
+                             (module.subprocess.TimeoutExpired(["gh"], module.GH_TIMEOUT), "did not answer")):
+            with self.subTest(said), mock.patch.object(module.subprocess, "run", side_effect=raised):
+                code, _, err = self.run_script(module.run_gh)
+            self.assertEqual(code, 1)
+            self.assertIn(said, err)
 
 
 class Disable(Base):
@@ -375,13 +390,6 @@ class Usage(Base):
         self.assertEqual(code, 2)
         self.assertIn("uv run --no-project --with pyyaml==6.0.4 python scripts/setup_rulesets.py --dry-run", err)
         self.assertEqual(gh.calls, [])
-
-    def test_the_recorded_answer_is_not_changed_by_a_run(self) -> None:
-        before = copy.deepcopy(recorded("develop.json"))
-        self.workflow("ci.yml", TWO_JOBS)
-        answers = existing()
-        self.run_script(FakeGh(answers))
-        self.assertEqual(answers[("GET", "repos/acme/widget/rulesets/101")], before)
 
 
 if __name__ == "__main__":

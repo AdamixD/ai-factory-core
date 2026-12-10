@@ -202,8 +202,9 @@ with the runbook section; with the plan refusal still `n/a`.
 - **FR-013**: The setup list's `rulesets` step MUST read `todo` when the plan offers rulesets and none covers
   `main` and `develop`, with its runbook pointing at the `Rulesets` section of `docs/runbooks/merge-train.md`.
 - **FR-014**: `docs/tech.md` and `docs/structure.md` MUST describe the rulesets layer and the script.
-- **FR-015**: Without PyYAML the command MUST exit 2 and print the `uv` command that provides it; everything else
-  it uses is the standard library.
+- **FR-015**: A run that reads the workflows (every run but `--disable`, which an emergency must not make wait
+  for a dependency) MUST exit 2 without PyYAML and print the `uv` command that provides it; everything else it
+  uses is the standard library.
 
 ### Key Entities
 
