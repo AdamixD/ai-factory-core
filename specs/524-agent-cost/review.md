@@ -38,12 +38,27 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | standards | dashboard/src/features/delivery/values.tsx:81 | UX-TABLE-07, UX-TABLE-03 | `costColumn` sorts by the low end in USD with unknown costs last, but no test sorts a cost column holding a known, a range and an unknown cost. | open |
-| R2-2 | P2 | spec | dashboard/src/features/delivery/DeliveryPage.tsx:249 | SC-002, AC US2/3 | The merged table's cost cell is built without `{ reason: true }`: an unknown cost there is a bare "unknown" although its reason is in the document. | open |
-| R2-3 | P3 | ui | dashboard/src/lib/text/en.ts:386 | UX-TEXT-02 | `Usage:` in the reason "the Usage: line has no per-model tokens" is plain text in the lean card's cost cell and total, while the line above shows it as code. | open |
-| R2-4 | P3 | spec | scripts/factory_dashboard.py:1374 | – | The `--prices FILE` option and `scripts/tests/fixtures/model_prices.json` are in docs/tech.md but in neither plan.md nor tasks.md. | open |
-| R2-5 | P3 | standards | dashboard/src/features/delivery/values.tsx:56 | – | `CostCell.known` always equals `sort !== undefined`; the redundant field can drift. | open |
-| R2-6 | P3 | ui | dashboard/src/features/delivery/DeliveryPage.tsx:274 | E3 | A cost range breaks at the en dash over two lines of the large tile value. | open |
-| R2-7 | P3 | ui | dashboard/src/features/delivery/ExecutionPage.tsx:405 | ui-patterns | The "Tokens and cost" table has no visible heading and follows the hint about the first table's Unattributed column. | open |
+| R2-1 | P1 | standards | dashboard/src/features/delivery/values.tsx:81 | UX-TABLE-07, UX-TABLE-03 | `costColumn` sorts by the low end in USD with unknown costs last, but no test sorts a cost column holding a known, a range and an unknown cost. | fixed in `be605973` |
+| R2-2 | P2 | spec | dashboard/src/features/delivery/DeliveryPage.tsx:249 | SC-002, AC US2/3 | The merged table's cost cell is built without `{ reason: true }`: an unknown cost there is a bare "unknown" although its reason is in the document. | fixed in `be605973` |
+| R2-3 | P3 | ui | dashboard/src/lib/text/en.ts:386 | UX-TEXT-02 | `Usage:` in the reason "the Usage: line has no per-model tokens" is plain text in the lean card's cost cell and total, while the line above shows it as code. | fixed in `be605973` |
+| R2-4 | P3 | spec | scripts/factory_dashboard.py:1374 | – | The `--prices FILE` option and `scripts/tests/fixtures/model_prices.json` are in docs/tech.md but in neither plan.md nor tasks.md. | fixed in `be605973` |
+| R2-5 | P3 | standards | dashboard/src/features/delivery/values.tsx:56 | – | `CostCell.known` always equals `sort !== undefined`; the redundant field can drift. | fixed in `be605973` |
+| R2-6 | P3 | ui | dashboard/src/features/delivery/DeliveryPage.tsx:274 | E3 | A cost range breaks at the en dash over two lines of the large tile value. | fixed in `be605973` |
+| R2-7 | P3 | ui | dashboard/src/features/delivery/ExecutionPage.tsx:405 | ui-patterns | The "Tokens and cost" table has no visible heading and follows the hint about the first table's Unattributed column. | fixed in `be605973` |
+
+Verdict: blocked
+
+## Round 3 – 2026-12-10 – `99f717c1`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P1 | ui | dashboard/src/features/delivery/DeliveryPage.tsx:332 | AC US2/3, FR-014, ADR-0056 | With the reason in Delivery's cost cell and table cells not wrapping, "unknown – the `Usage:` line has no per-model tokens" widens the merged pull requests table past the 1280 px viewport: the Cost header and the known cost of #10 are off-screen and the reason is cut (baseline delivery-merged-pull-requests-with-their-cost). | open |
+| R3-2 | P1 | ui | dashboard/src/features/delivery/DeliveryPage.tsx:280 | FR-014, E3, ADR-0056 | A cost range on a tile is `text-xl whitespace-nowrap` in a card with `overflow-hidden`: a range of four-digit amounts ("$1,163.75–$1,172.25", about 199 px against about 168 px) is clipped, hiding the high end of the window's total or median. | open |
+| R3-3 | P3 | spec | scripts/factory_dashboard.py:685 | data-model.md | The contract's reason is now "the `Usage:` line has no per-model tokens"; data-model.md:74 and spec.md FR-010 (lines 173, 207) still quote it without the code marks. | open |
+| R3-4 | P3 | standards | dashboard/src/app/Delivery.test.tsx:97 | – | `expect(order().slice(2)).not.toContain("#11")` cannot fail once the line before passes; the order of the unknown cost #14 after the known rows is checked only indirectly. | open |
 
 Verdict: blocked
