@@ -1257,8 +1257,8 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   the maintainer overrides with a reason or moves a P1 to a Bug; stops on a `bug:`
   issue that does not exist or is not of type Bug, ADR-0056; defers P2/P3 it does
   not fix to one Task issue, `Deferred review findings of #<issue>`, under the
-  story issue's parent epic when it has one, ADR-0054), `check_commits.py`,
-  the execution record after the gate (`scripts/execution_record.py`, below; FR-38, ADR-0096),
+  story issue's parent epic when it has one, ADR-0054), then the execution record
+  (`scripts/execution_record.py`, below; FR-38, ADR-0096), then the checks `check_commits.py`,
   `check_breaking.py` (a breaking change carries `!`, ADR-0074), `check_spec_artifacts.py`,
   `check_review_record.py`; pushes and runs `gh pr create` only on the
   maintainer's explicit yes, never merges and names `af-merge`.

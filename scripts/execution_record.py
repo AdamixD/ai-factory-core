@@ -50,6 +50,7 @@ COMMITS = "commits"
 BASES = ("origin/develop", "develop")
 PROTECTED = (process_rules.INTEGRATION, process_rules.PRODUCTION)
 SHA = re.compile(r"^[0-9a-f]{40}$")
+UTC = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")  # a timestamp of the record (data-model.md)
 KEYS = ("schema", "version", "feature", "branch", "base", "head", "measured_at", "away_minutes",
         "summary_version", "tools", "steps", "gaps")
 
@@ -226,20 +227,24 @@ def count(value: object) -> str:
     return str(value) if isinstance(value, int) and not isinstance(value, bool) else "unknown"
 
 
-def tokens(totals: object) -> object:
-    usage = (totals or {}).get("all") if isinstance(totals, dict) else None
-    if not isinstance(usage, dict):
-        return None
+def all_usage(part: dict) -> dict:
+    """The part's `totals.all` usage block, or {} when the part has none."""
+    totals = part.get("totals")
+    usage = totals.get("all") if isinstance(totals, dict) else None
+    return usage if isinstance(usage, dict) else {}
+
+
+def tokens(usage: dict) -> int | None:
     values = [usage.get(key) for key in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")]
-    return sum(values) if all(isinstance(v, int) for v in values) else None
+    return sum(values) if all(isinstance(v, int) and not isinstance(v, bool) for v in values) else None
 
 
 def segment(tool: dict) -> str:
     attributed, unattributed = tool.get("attributed") or {}, tool.get("unattributed") or {}
     models = ",".join(sorted(attributed.get("models") or {})) or "unknown"
-    usage = (attributed.get("totals") or {}).get("all") or {}
+    usage = all_usage(attributed)
     later = "0h00m" if not unattributed.get("sessions") else duration(unattributed.get("active_seconds"))
-    return (f"{tool['tool']} {models} {count(tokens(attributed.get('totals')))} tokens, "
+    return (f"{tool['tool']} {models} {count(tokens(usage))} tokens, "
             f"{count(usage.get('requests'))} requests, active {duration(attributed.get('active_seconds'))}, "
             f"waiting {duration(attributed.get('waiting_seconds'))}, unattributed {later}")
 
@@ -262,9 +267,11 @@ def problems(record: object) -> list[str]:
         return found
     if record["schema"] != SCHEMA or record["version"] != VERSION:
         return [f"schema {record['schema']!r} version {record['version']!r}, expected {SCHEMA!r} version {VERSION}"]
-    for key in ("feature", "branch", "base", "measured_at"):
+    for key in ("feature", "branch", "base"):
         if not isinstance(record[key], str) or not record[key]:
             found.append(f"{key} is not a non-empty string")
+    if not isinstance(record["measured_at"], str) or not UTC.match(record["measured_at"]):
+        found.append("measured_at is not a UTC time ending in Z")
     if not isinstance(record["head"], str) or not SHA.match(record["head"]):
         found.append("head is not a full SHA")
     for key in ("away_minutes", "summary_version"):
@@ -277,8 +284,12 @@ def problems(record: object) -> list[str]:
         found.append(f"steps does not list {', '.join(STEPS)} in order")
     else:
         for s in steps:
-            if not (s.get("at") is None or parse_time(s.get("at"))) or not (s.get("source") is None or isinstance(s.get("source"), str)) \
-                    or (s.get("at") is None) != (s.get("source") is None):
+            at, source = s.get("at"), s.get("source")
+            if at is not None and not (isinstance(at, str) and UTC.match(at)):
+                found.append(f"step {s['step']}: at is not a UTC time ending in Z")
+            if source is not None and not (isinstance(source, str) and source):
+                found.append(f"step {s['step']}: source is not a non-empty string")
+            if (at is None) != (source is None):
                 found.append(f"step {s['step']}: at and source must both be set or both null")
     if not isinstance(record["gaps"], list) or not all(isinstance(g, dict) and {"tool", "field", "reason"} <= g.keys() for g in record["gaps"]):
         found.append("gaps is not a list of {tool, field, reason}")

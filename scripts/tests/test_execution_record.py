@@ -15,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 SCRIPT = SCRIPTS / "execution_record.py"
@@ -170,7 +171,6 @@ class Write(Branch):
 
     def test_rewrite_and_check(self) -> None:
         self.assertEqual(self.run_script("write").returncode, 0)
-        self.git("add", "-A")
         self.commit("chore: #7 record the execution record", "2026-12-02T12:00:00+00:00")
         self.sessions()
         self.assertEqual(self.run_script("write", claude=self.claude).returncode, 0)
@@ -200,6 +200,8 @@ class Refusals(Branch):
         self.git("switch", "-q", "develop")
         self.assertRefused("write", "on develop")
         self.assertRefused("line", "on develop")
+        self.git("switch", "-q", "-c", "main", BRANCH)
+        self.assertRefused("write", "on main")
         self.git("switch", "-q", "--detach", BRANCH)
         self.assertRefused("write", "HEAD is detached")
 
@@ -221,6 +223,37 @@ class Refusals(Branch):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 2)
         self.assertIn("base origin/nope not found", result.stderr)
+
+
+    def test_bad_options(self) -> None:
+        for args, text in ((("--away-minutes", "0"), "--away-minutes must be positive"),
+                           (("--now", "yesterday"), "--now is not an ISO 8601 time: yesterday")):
+            result = subprocess.run([sys.executable, str(SCRIPT), "write", *args], cwd=self.root, env=ENV,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn(text, result.stderr)
+
+    def test_unknown_summary_version(self) -> None:  # spec 238 Edge Cases
+        with mock.patch.object(er, "measure", return_value={"version": 2, "tools": []}), \
+                mock.patch.object(er, "from_git", return_value=None):
+            with self.assertRaisesRegex(er.Refused, "summary of version 2; this record knows 1"):
+                er.summary_of(self.root, BRANCH, "develop", {}, None, er.AWAY)
+
+
+class Steps(unittest.TestCase):
+    """ADR-0096 point 2: the step rules on tool objects (spec 238 data-model.md)."""
+
+    def test_two_tools_show_a_step_the_earliest_wins(self) -> None:
+        tools = [{"tool": "claude-code", "steps": {"plan": "2026-12-02T10:00:00Z", "specify": "2026-12-02T09:00:00Z",
+                                                   "checklist": "2026-12-02T08:00:00Z"}},
+                 {"tool": "copilot", "steps": {"plan": "2026-12-02T09:30:00Z", "specify": "2026-12-02T09:00:00Z"}},
+                 {"tool": "other", "steps": None}]
+        steps, gaps = er.timeline(tools, {"plan": er.parse_time("2026-12-02T08:00:00Z")})
+        found = {s["step"]: (s["at"], s["source"]) for s in steps}
+        self.assertEqual(found["plan"], ("2026-12-02T09:30:00Z", "copilot"))  # sessions before commits, earliest tool
+        self.assertEqual(found["specify"], ("2026-12-02T09:00:00Z", "claude-code"))  # a tie: the first tool listed
+        self.assertNotIn("checklist", found)
+        self.assertEqual([g["field"] for g in gaps], ["steps.clarify", "steps.tasks", "steps.analyze", "steps.implement"])
 
 
 class Line(unittest.TestCase):
@@ -271,6 +304,13 @@ class Check(unittest.TestCase):
                                             "steps does not list specify, clarify, plan, tasks, analyze, implement in order"])
         half = {**self.RECORD, "steps": [{"step": s, "at": NOW, "source": None} for s in er.STEPS]}
         self.assertIn("step specify: at and source must both be set or both null", er.problems(half))
+        wrong = {**self.RECORD, "measured_at": 1733130000000,
+                 "steps": [{"step": s, "at": "2026-12-02T10:00:00+01:00", "source": 7} for s in er.STEPS]}
+        found = er.problems(wrong)
+        self.assertIn("measured_at is not a UTC time ending in Z", found)
+        self.assertIn("step plan: at is not a UTC time ending in Z", found)
+        self.assertIn("step plan: source is not a non-empty string", found)
+        self.assertNotIn("step plan: at and source must both be set or both null", found)
 
     def test_unreadable_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
