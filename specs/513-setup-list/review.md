@@ -29,7 +29,19 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | specs/513-setup-list/plan.md:36 | SC-003 (spec 513) | The plan still says "at most 15 extra `gh` calls" and `test_the_number_of_calls_is_bounded` still checks `<= 15`, while SC-003 now states 13 plus one call per active Actions policy and branch ruleset. | open |
-| R2-2 | P3 | standards | scripts/tests/test_factory_status.py:2155 | maintainability | The expected count `13 - 4 + 1 + 2` does not say what the `- 4` is (the four job lists not read), and the test asserts an exact count under a name about a bound. | open |
+| R2-1 | P2 | spec | specs/513-setup-list/plan.md:36 | SC-003 (spec 513) | The plan still says "at most 15 extra `gh` calls" and `test_the_number_of_calls_is_bounded` still checks `<= 15`, while SC-003 now states 13 plus one call per active Actions policy and branch ruleset. | fixed in `4d5f2e3d` |
+| R2-2 | P3 | standards | scripts/tests/test_factory_status.py:2155 | maintainability | The expected count `13 - 4 + 1 + 2` does not say what the `- 4` is (the four job lists not read), and the test asserts an exact count under a name about a bound. | fixed in `4d5f2e3d` |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-10 – `4d5f2e3d`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | scripts/tests/test_factory_status.py:2161 | maintainability | `assertLessEqual(len(self.calls()), 13 + 1 + 2)` cannot fail after the exact list of calls is asserted; make the bound a comment or assert it on the expected list. | open |
 
 Verdict: pass with remarks
