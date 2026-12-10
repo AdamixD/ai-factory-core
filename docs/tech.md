@@ -819,10 +819,11 @@ locally until stage 2, which copies the workflow into core after US-36.
   classic scopes `read:jira-work`, `write:jira-work`, `read:jira-user`) as Bearer, or Basic with
   `JIRA_USER`; the token is never printed. 429, 5xx and network errors are retried 5 times (6
   attempts; `Retry-After`, else 2, 4, 8, 16, 32 s each times a random 0.7–1.3; no wait over 60 s),
-  then exit 2. A message that ends a run on a non-2xx answer, Jira's or GitHub's, quotes the
-  answer's `ATL-TraceId`, `X-Request-Id`, `Retry-After` and its `message` and `errorMessages` (200
-  characters, one line, the credential removed), never a request header (spec 485). `OPERATIONS`
-  lists every operation the bot calls, with its kind (read or write).
+  then exit 2. A message that ends a run with exit 2 on a non-2xx answer, Jira's or GitHub's,
+  quotes the answer's `ATL-TraceId`, `X-Request-Id`, `Retry-After` and its `message` and
+  `errorMessages` (200 characters, one line, the credential removed), never a request header (spec
+  485); the gaps of `bootstrap` and the alarms of refused writes do not. `OPERATIONS` lists every
+  operation the bot calls, with its kind (read or write).
 - **Dry-run.** A write is not sent; it is listed in the report (`planned`). Reads still happen.
 - **`bootstrap`.** In order, a stopping gap ending the checks: the token (`GET /myself`), the
   project (`GET /project/{key}`; its style reported), the 10 states of ADR-0081 per type

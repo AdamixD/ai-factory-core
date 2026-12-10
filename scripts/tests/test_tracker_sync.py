@@ -491,20 +491,27 @@ class Diagnostics(WithFake):
         self.assertTrue(err.rstrip().endswith(f"{tracker_sync.ATTEMPTS} times; giving up"), err)
 
     def test_an_echoed_credential_is_removed(self) -> None:
-        user = "bot@example.invalid"
-        basic = base64.b64encode(f"{user}:{fake_jira.TOKEN}".encode()).decode()
-        for env, echoed in ((self.env, f"Bearer {fake_jira.TOKEN}"),
-                            ({**self.env, "JIRA_USER": user}, f"Basic {basic} is {user}:{fake_jira.TOKEN}")):
-            with self.subTest(echoed=echoed.split()[0]):
+        user, token = "bot@example.invalid", fake_jira.TOKEN
+        basic = base64.b64encode(f"{user}:{token}".encode()).decode()
+        with_user = {**self.env, "JIRA_USER": user}
+        cases = {
+            "Bearer across the cut": (self.env, "x" * 180 + f" got Bearer {token}"),
+            "Basic as sent": (with_user, f"got Basic {basic}"),
+            "Basic decoded": (with_user, f"got {user}:{token}"),
+            "the token of a Basic pair": (with_user, f"got {token}"),
+        }
+        for name, (env, echoed) in cases.items():
+            with self.subTest(name):
                 self.fresh()
                 # tenant_info carries no credential, so the echo comes from the first authenticated request
-                body = json.dumps({"errorMessages": ["x" * 180 + f" got {echoed}"]}).encode()
+                body = json.dumps({"errorMessages": [echoed]}).encode()
                 self.fake.fail_next = [(200, {}, json.dumps({"cloudId": fake_jira.CLOUD_ID}).encode())]
                 self.fake.fail_next += [(503, {}, body)] * tracker_sync.ATTEMPTS
                 code, out, err = self.run_bot("--mode", "bootstrap", env=env)
                 self.assertEqual(code, 2)
                 self.assertIn("GET /rest/api/3/myself answered 503", err)
-                for secret in (fake_jira.TOKEN[:8], basic[:8]):
+                self.assertIn("…", err)  # the echo was quoted, without the credential
+                for secret in (token[:8], basic[:8]):
                     self.assertNotIn(secret, out + err)
 
     def test_a_refusal_that_ends_the_run_names_the_cause(self) -> None:
@@ -513,6 +520,35 @@ class Diagnostics(WithFake):
         self.assertEqual(code, 2)
         self.assertIn("GET /_edge/tenant_info answered 403) (ATL-TraceId: trace-1; error: blocked)", err)
         self.assertEqual(self.sleeps, [])
+
+
+class CauseInEveryRunEndingMessage(unittest.TestCase):
+    """Spec 485 FR-003: each message that ends a run on a non-2xx answer carries the answer's cause."""
+
+    def test_the_cause_is_appended(self) -> None:
+        refused = tracker_sync.Response(403, None, {}, " (CAUSE)")
+        github = tracker_sync.GitHub("http://github.invalid", "o/r", "t", lambda _: None)
+        jira = mock.Mock()
+        jira.call.return_value = refused
+        register = tracker_sync.Register("o/r")
+        search = mock.Mock(jira=jira)
+        sites = {
+            "GitHub write": lambda: github.write("POST", "issues", {}, (201,)),
+            "GitHub comments": lambda: github.comments(1),
+            "GitHub label": lambda: github.has_label("intake"),
+            "GitHub listing": lambda: github.listing("issues"),
+            "register read": lambda: tracker_sync.Register._get(jira, "account", "key"),
+            "register write": lambda: register.save(jira, "account"),
+            "ticket search": lambda: tracker_sync.Projection._search_jql(search, "project = FIN", ("summary",)),
+            "refused token on a ticket": lambda: tracker_sync.Projection._ok(
+                tracker_sync.Response(401, None, {}, " (CAUSE)"), (204,), "edit issue on FIN-1"),
+        }
+        with mock.patch.object(tracker_sync, "_request", return_value=refused):
+            for name, site in sites.items():
+                with self.subTest(name):
+                    with self.assertRaises(tracker_sync.TrackerError) as caught:
+                        site()
+                    self.assertTrue(str(caught.exception).endswith("(CAUSE)"), str(caught.exception))
 
 
 class DryRun(WithFake):
