@@ -38,7 +38,7 @@ Jira and fake GitHub.
 - [x] T011 [P] Update the states in `docs/runbooks/jira-overlay.md`, with the transitional note for tickets set Done before the update
 - [x] T012 Roadmap row T-72 `done` in `docs/roadmap.md` (the pull request closes #491)
 - [x] T013 Check SC-001 against core without Jira: `read_repository()` of `scripts/tracker_sync.py` with `dry_run=True` and `GH_TOKEN` from `gh auth token` (GitHub and git read only), printing each Ref's computed state. Result on 2026-12-10 at `develop` `84d9a2f3`: T-56, T-57, T-59 and T-65 → Ready for Deployment (the old rule gave Done); T-62, the v0.3.5 release Task after a hotfix, → Ready for Deployment (the Clarification on ADR-0085); E1–E4 → Done
-- [ ] T014 Run the checks of `AGENTS.md` that the change touches (unit tests, doc IDs, roadmap, sources, spec artefacts, commits, breaking, `factory_sync.py --check`)
+- [x] T014 Run the checks of `AGENTS.md` that the change touches (unit tests, doc IDs, roadmap, sources, spec artefacts, commits, breaking, `factory_sync.py --check`): 1302 unit tests OK (27 skipped) on 2026-12-10
 
 ## Dependencies
 
