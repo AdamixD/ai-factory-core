@@ -1363,10 +1363,10 @@ the full path with a grounded input that maps the reproduction, the FR and a
 regression test (red first) onto the standard spec template; a behaviour no FR
 covers is a requirements change. The lean and full path rule (NFR-10) is unchanged.
 
-## Dashboard contract (FR-33, FR-34, ADR-0062)
+## Dashboard contract (FR-33, FR-34, FR-37, ADR-0062, ADR-0097)
 `python3 scripts/factory_dashboard.py [--json | --output <file>] [--offline] [--root <dir>]
 [--mode local|snapshot]` (standard library and `gh`; without `--json` and `--output` it is the
-local mode, below) writes `dashboard.json`, schema 1,
+local mode, below) writes `dashboard.json`, schema 2 (schema 1 plus `delivery`, below),
 described by `dashboard/dashboard.schema.json` (JSON Schema 2020-12; every object is closed
 except `status`, whose own format and tests are those of `factory_status.py`, so the schema
 checks only its top-level keys; a breaking change raises `schema`). It holds `status`, the `factory_status.py` document of the
@@ -1396,6 +1396,27 @@ apart from `generated.at` (`SOURCE_DATE_EPOCH`); exit 2 outside a repository wit
 Tests: `scripts/tests/test_factory_dashboard.py` (temporary repositories, a `gh` stub, the
 schema, and core itself offline). The application (US-21) and the graph tab (US-22) read it.
 
+**Delivery metrics** (FR-37, ADR-0097; spec 237 `data-model.md`). `delivery.pull_requests` holds one
+fact record per merged pull request of `develop` and per open one: the times of the issue's opening, the
+first commit, the opening and the merge; the size (`git --numstat` of the squash commit, or GitHub for an
+open one); the review – the rounds of `review.md` with distinct P0–P3 (a `carried:` row is a repeat), the
+lean `Review:` line of the squash body (`check_review_record.LEAN_REVIEW`) or the `af-review` comment; the
+tasks; the failed CI runs before the merge; and the usage – the execution record `specs/<dir>/usage.json`
+when `execution_record.problems()` accepts it (step durations from each start to the next known one, the
+last to the merge; tokens per tool from the attributed `all` totals; unattributed apart), else the
+`Usage:` line of the squash body or the open pull request's description (spec 238
+`contracts/usage-line.md`), else "no data" with the reason. `delivery.windows` holds `release` (since the
+newest `v*` tag), `30` and `90` days before `generated.at`: merges, releases, the median lead time
+(opening → merge), the change failure rate as counts (Bugs opened / `feat` merges, an approximation), the
+median time to restore (a Bug's opening → the first `fix` or `hotfix` merge naming it) and the AI review
+metrics (first-round pass, rounds, P0 and P1 of the full path), each median and rate with its sample
+size. GitHub gives one GraphQL query for the newest 300 pull requests into `develop` (opening, merge,
+first commit, head branch, size), `gh issue list --state all` and `gh run list` for `failure`,
+`timed_out` and `startup_failure` (a run counts when it is a `pull_request` run of the branch before the
+merge; GitHub keeps runs 90 days, so older merges have unknown runs), read in parallel and cached 10
+minutes (`DELIVERY_TTL`) in the local mode; the snapshot job has `actions: read`. A missing source makes
+its measures `null` with the reason in `delivery.sources`; `null` is never 0.
+
 ## Dashboard application and local mode (FR-33, ADR-0062; spec 235)
 `dashboard/` is a Vite React application shaped like a product's `web/`: `npm run catalogue`
 (run before `dev`, `build`, `test`, `typecheck`, `lint` and the end-to-end scripts) copies the
@@ -1404,8 +1425,8 @@ and `src/styles` (git-ignored; the copied `globals.css` gains an `@source` of th
 directory, since Tailwind skips ignored files), and the template's ESLint rules, `e2e/state.ts`
 (axe, visual baselines in the pinned Playwright container) and bundle and licence checks apply
 unchanged. Views: Overview (landing), Plan (Now with a horizon toggle in the URL), Work in
-progress (collisions and the open pull requests), Registers (FR and NFR, ADR, CR, deferred
-findings), Graph (below) and My branch (local only); English with a Polish dictionary (`src/lib/text/`), the
+progress (collisions and the open pull requests), Delivery and the execution card (below),
+Registers (FR and NFR, ADR, CR, deferred findings), Graph (below) and My branch (local only); English with a Polish dictionary (`src/lib/text/`), the
 choice remembered in the browser; a hash history and relative assets, so one bundle runs under
 a Pages sub-path. The page reads `dashboard.json` beside it, refuses another `schema`, and in
 the local mode reloads it every 5 s while the tab is visible (an unchanged document is kept, so
@@ -1432,10 +1453,22 @@ picture with a text summary: a details panel (links, neighbours by edge kind, ev
 request) and the list of shown nodes with their statuses make it usable with the keyboard and a
 screen reader.
 
+Delivery (FR-37, ADR-0097; spec 237) shows the contract's `delivery`: a window switch in the URL
+(`window=release|30d|90d`), the flow tiles (merges and releases with their rate per week, the
+median lead time, the change failure rate labelled an approximation, the median time to restore)
+and the AI review tiles (first-round pass, mean rounds, P0 and P1 per pull request, the open
+deferred findings), each with its sample size or the reason it is unavailable, and the window's
+merged pull requests. The execution card (`/execution?pr=<n>` or `?item=<id>`, linked from
+Delivery, Work in progress, the Plan board and the graph's details) shows a pull request's
+timeline with the durations between, its change (path, size, tasks, failed CI runs), its review
+rounds, its Spec Kit steps with their source (a session, or the commits as an approximation) and
+its agent usage per tool with the record's measured head; a missing value says "unknown" or "no
+data" with the reason, never 0. The shared rules are `src/domain/delivery.ts`.
+
 `python3 scripts/factory_dashboard.py` without `--json` or `--output` is `factory dashboard`: a
 standard-library server on 127.0.0.1 (`--port`, default 8765) serves the built application
 (`--app`, default `dashboard/dist`) and builds `dashboard.json` on every request, GitHub through
-one 60 s cache; without a built application it exits 2 and prints
+one 60 s cache (10 minutes for the delivery's reads); without a built application it exits 2 and prints
 `npm --prefix dashboard ci && npm --prefix dashboard run build`. It answers only the host names
 `127.0.0.1:<port>` and `localhost:<port>` (403 otherwise, so a page elsewhere cannot read the
 document through DNS rebinding); a failed build answers 500 and prints why in the terminal.
