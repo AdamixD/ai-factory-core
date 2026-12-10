@@ -96,7 +96,7 @@ ran (core ADR-0019 leaves that to review).
 ## Sync
 
 Only the command line syncs (`main()`); `collect()`, which the dashboard calls every minute,
-never does (core ADR-0062, ADR-0099):
+never does (core ADR-0062, core ADR-0099):
 
 1. `--offline`: nothing; both `skipped` with `offline`. No remote `origin`: both `skipped`.
 2. `git fetch --prune --quiet origin` with a 20 s timeout and `GIT_TERMINAL_PROMPT=0`, on any
