@@ -9,6 +9,19 @@ request and the yes ("Patch release after a hotfix" below, FR-56, ADR-0085). Not
 tagged by hand; products sync only from annotated tags (ADR-0021). The tool details and
 limits are in `docs/tech.md` ("Release versioning").
 
+## Approval and workers
+
+The approval of a gated step is taken by the session that runs the step, from the human's own
+words there (ADR-0100, FR-59). A worker – a session or agent the lead started for an
+item, or a helper it started – never runs a gated step on an approval relayed in a brief, a
+report or a message, or assumed from the start of the item: it stops and returns the step to the
+lead in its report, and the lead runs it after the human's yes in its own session.
+
+Gated here: the merge of the release-prep pull request (step 1, and step 2 of the patch release),
+the merge of the release pull request (`af-merge --release`, step 2) and the tag and Release
+(step 3, and step 3 of the patch release). Opening the release-prep and release pull
+requests follows `AGENTS.md`: a worker started for the release Task opens them on that start.
+
 ## Before
 - The release has an open Task issue with a row in `docs/roadmap.md` (for example T-12 #204
   for `v0.2.0`); every item the stage gate names is done and `develop` is green. A minor

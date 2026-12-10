@@ -1,7 +1,7 @@
 # Repository state – `factory status` (schema 3)
 
 `python3 scripts/factory_status.py [--json | --brief] [--offline] [--root <dir>]` prints one
-JSON document with `--json` (core FR-22, core FR-60, core ADR-0033, core ADR-0099, core ADR-0101), the
+JSON document with `--json` (core FR-60, core ADR-0033, core ADR-0099, core ADR-0101), the
 analysis facts for the greeting with `--brief` (see Brief), and a short text summary
 without either. Before it reads anything, the command line syncs the checkout (see Sync);
 apart from that it never writes. It exits 0 whenever it could read the state (closed gates

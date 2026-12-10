@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""factory status – the repository state for the router and the dashboard (FR-22, FR-60, ADR-0033, ADR-0099, ADR-0101).
+"""factory status – the repository state for the router and the dashboard (FR-60, ADR-0033, ADR-0099, ADR-0101).
 
 Usage: python3 scripts/factory_status.py [--json | --brief] [--offline] [--root DIR]
 

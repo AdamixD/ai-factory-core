@@ -96,11 +96,17 @@ first) and a requirements change.
   round in `specs/<feature>/review.md`; lean path: the line
   `Review: round <n> at <sha>, verdict <verdict>` in the description; CI `Review
   record` and the `Review summary` comment) and prepare the pull request with
-  `af-pr`; it pushes only on the maintainer's yes. Round 1 reviews the whole branch,
+  `af-pr`; it pushes only on the maintainer's yes (for a worker, the start of its
+  item). Round 1 reviews the whole branch,
   later rounds only the delta; a passing round ends the review, and after round 3
   the maintainer decides.
 - Do not push, open pull requests or change repository settings without the
-  maintainer's explicit approval. Never push to `main` or `develop`; merge only
+  maintainer's explicit approval. Starting an item with a worker (core ADR-0100) is that
+  approval for pushing the item's branch and opening its pull request, nothing beyond: the
+  merge, status changes of ADRs, FRs and CRs, review round escalations, licence exceptions,
+  the release and its tag and repository settings run in the lead's session after the
+  maintainer's yes there, and a worker never relays or assumes an approval ("Approval and
+  workers" in the gated skills). Never push to `main` or `develop`; merge only
   through the merge train (`af-merge`, `scripts/merge-pr.sh`).
 
 ## Setup (once per clone)

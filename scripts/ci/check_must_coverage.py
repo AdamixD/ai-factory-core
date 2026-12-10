@@ -7,7 +7,8 @@ reads. A rule's scope is its policy's `scope:` and the note of the rule
 (`**MUST** (scope: provides:api) – …`, selector grammar of `generator/factory/scope.py`).
 
 Layers and where a rule applies:
-- `core` – this repository: rules of an `always` policy whose scopes select `kind:core`;
+- `core` – this repository: rules of an `always` policy whose scopes select `kind:core` (a
+  skill-loaded policy, `applies-to: [skill:<name>]`, counts as `always` everywhere, core ADR-0100);
 - `common` – the common layer every product receives: rules of an `always` policy whose scopes
   select a product, and rules of a policy whose file classes are all common-layer classes
   (`contract`, `data`);
@@ -86,11 +87,12 @@ def rule_scope(rule: Rule) -> tuple[str, ...]:
 def applies(policy: Policy, scope: tuple[str, ...], layer: Layer, common: Layer) -> bool:
     if not (selects(policy.scope, layer) and selects(scope, layer)):
         return False
+    always = policy.always or policy.skill is not None  # a skill-loaded policy applies like `always` (core ADR-0100)
     if layer.name == "core":
-        return policy.always
+        return always
     if layer.name == "common":
-        return policy.always or set(policy.applies_to or ()) <= common.classes
-    if policy.always:
+        return always or set(policy.applies_to or ()) <= common.classes
+    if always:
         return not (selects(policy.scope, common) and selects(scope, common))
     classes = set(policy.applies_to or ())
     return not classes <= common.classes and bool(classes & (layer.classes | common.classes))

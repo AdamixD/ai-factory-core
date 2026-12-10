@@ -41,6 +41,25 @@ def rules_body(policy: Policy) -> str:
     return "\n".join(lines).rstrip("\n") + "\n"
 
 
+def skill_policy_path(policy: Policy) -> str:
+    """Where a skill-loaded policy's rules go, relative to the skill directory (core ADR-0100)."""
+    return f"references/policy-{policy.domain}.md"
+
+
+def skill_policy_files(policies: list[Policy], profile: Profile, skills: list[Skill], skills_dir: str) -> dict[str, bytes]:
+    """The rules of each skill-loaded policy in a target's copy of its skill, when the profile selects the skill.
+
+    Such a policy gets no rules or instructions file (`Profile.paths` gives it no globs); its rules
+    travel with the skill that loads it, in the body every rules file has (`rules_body`).
+    """
+    selected = {skill.name for skill in skills if profile.selects(skill.scope)}
+    return {
+        f"{skills_dir}/{policy.skill}/{skill_policy_path(policy)}": rules_body(policy).encode()
+        for policy in policies
+        if policy.skill is not None and policy.skill in selected
+    }
+
+
 def targets() -> list[Target]:
     """Every target, in the order of `profile.AGENT_TOOLS`."""
     from .claude import ClaudeTarget

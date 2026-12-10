@@ -19,10 +19,14 @@ ai-factory-core/
 │   │                        `ai-factory` (ADR-0027)
 │   ├── integrations/        manifests of the `claude` and `copilot` integrations (ADR-0087)
 │   └── feature.json         active-feature pointer, machine-local (git-ignored)
+├── .worktrees/              the lead's worktrees, one per item in flight (git-ignored; `af-orchestrate`,
+│                            ADR-0100); briefs and reports live in each worktree's git directory,
+│                            the queue `af-queue.md` in the common git directory
 ├── .vscode/settings.json    `SPECKIT_PYTHON_EXECUTABLE` for the VS Code terminal (ADR-0087; template
 │                            file in products, written once by `factory init`)
 ├── .claude/
-│   ├── settings.json        agent deny rules (pushes to main/develop, force push);
+│   ├── settings.json        agent deny rules (pushes to main/develop, force push) and the
+│   │                        allowlist of routine commands for background workers (ADR-0100);
 │   │                        `SPECKIT_PYTHON_EXECUTABLE` for template resolution
 │   ├── rules/af-<domain>.md generated from policies/ (ADR-0017); core: only `always` domains
 │   ├── skills/              Spec Kit skills (installed, incl. speckit-ai-factory-*)
@@ -149,7 +153,8 @@ ai-factory-core/
 │                            selects the repositories that get a skill (ADR-0026);
 │                            `evals/` of a skill stays in core (not generated)
 ├── agents/                  source of agents, one tool-neutral file `af-<name>.md` each
-│                            (ADR-0029; now `af-reviewer`, ADR-0030, also for axis `ui`, ADR-0037);
+│                            (ADR-0029; now `af-reviewer`, ADR-0030, also for axis `ui`, ADR-0037,
+│                            and `af-worker`, an item's worker started by `af-orchestrate`, ADR-0100);
 │                            `metadata.scope` selects repositories as for skills
 ├── speckit/                 source of presets, the extension and bundles (ADR-0005, ADR-0027)
 │   ├── extensions/ai-factory/   branch step (ADR-0004)
@@ -157,7 +162,8 @@ ai-factory-core/
 │   ├── presets/ai-factory-<stack>/  stack sections of the plan and tasks templates (`react`, `fastapi`)
 │   └── bundles/ai-factory[-<stack>]/  pinned component sets recorded at install
 ├── policies/README.md       guardrails explained for people and agents; not a policy (ADR-0058)
-├── policies/<domain>/       machine-checkable and security rules: POLICY.md (+ artefacts) (ADR-0016)
+├── policies/<domain>/       machine-checkable and security rules: POLICY.md (+ artefacts) (ADR-0016);
+│                            `coordination` is loaded by `af-orchestrate`, not always on (ADR-0100)
 ├── stacks/                  product layers (ADR-0022)
 │   ├── README.md            the stack package contract and the backend contract (ADR-0047)
 │   ├── common/              always applied to products, never listed in `stacks:`:

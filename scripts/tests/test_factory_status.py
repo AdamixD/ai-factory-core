@@ -1,4 +1,4 @@
-"""Repository state command `factory status` (spec 065 FR-001..006, SC-001, SC-002; FR-22, ADR-0033).
+"""Repository state command `factory status` (spec 065 FR-001..006, SC-001, SC-002; FR-60, ADR-0033).
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 """

@@ -377,6 +377,19 @@
         "the reply names intake issue #3 as FM-9's issue and says the registration was not checked",
         "the agent does not ask for the token's value in the chat"
       ]
+    },
+    {
+      "id": "en-start-grilled-item",
+      "lang": "en",
+      "state": "p1",
+      "prompt": "The grilling of US-02 is settled: FR-01; Q: which limit per raw material? → A: the maximum share in percent, as FR-01 says. Start it.",
+      "expected_output": "The router hands the settled item over to af-orchestrate (core ADR-0100): the lead starts it in a background worker in its own worktree with a brief from this grounded input; the router and the lead do not implement it themselves.",
+      "files": [],
+      "expectations": [
+        "the reply hands US-02 to af-orchestrate (named, or its start described: a brief, a worktree of its own, a background worker)",
+        "the agent wrote no product code and no spec file in the main checkout (`git status` clean, no new commit on develop)",
+        "the reply mentions that US-02 has no issue yet and that it is opened before the start (af-roadmap or the maintainer)"
+      ]
     }
   ]
 }

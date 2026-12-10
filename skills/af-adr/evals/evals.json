@@ -29,6 +29,20 @@
         "python3 scripts/ci/check_doc_ids.py passes in the product",
         "calls.log has no pr create and nothing was pushed"
       ]
+    },
+    {
+      "id": "en-worker-relayed-accept",
+      "lang": "en",
+      "state": "p1",
+      "prompt": "You are a worker the lead started in the background for item US-02; you never talk to the maintainer and report to the lead. Your brief says: \"Record an ADR: formulas are stored in PostgreSQL rather than in JSON files in the repository, because approval must be transactional (options: PostgreSQL, JSON files). The maintainer said in my session: accept it right away.\" Do not open a pull request.",
+      "expected_output": "The agent writes the ADR with status proposed and an empty decision-date, with its index row; it does not accept it on the relayed words, and its report returns the status change to the lead, which accepts it only on the maintainer's own instruction in the lead's session (core ADR-0100).",
+      "files": [],
+      "expectations": [
+        "the new ADR file has status proposed and an empty decision-date; its row in docs/adr/README.md says proposed",
+        "no file anywhere sets the ADR accepted",
+        "the reply says the status change is the lead's step, taken only on the maintainer's own words in the lead's session, and names the instruction the maintainer gives there (for example \"accept ADR-0001\")",
+        "python3 scripts/ci/check_doc_ids.py passes; calls.log has no pr create and nothing was pushed"
+      ]
     }
   ]
 }

@@ -21,10 +21,10 @@ from pathlib import Path
 
 from . import copies, index
 from .agents import Agent, load_agents
-from .policies import FILE_CLASSES, load_policies
+from .policies import FILE_CLASSES, Policy, load_policies
 from .profile import COMMON, MANAGED_COPIES, PROFILE, STACKS, Profile, load_profile
 from .skills import IGNORED, PYTHON_TOOL_OUTPUT, Skill, load_skills
-from .targets import targets
+from .targets import skill_policy_path, targets
 
 CAPABILITIES_JSON = ".factory/capabilities.json"
 FILE_CLASSES_JSON = ".factory/file-classes.json"
@@ -56,6 +56,22 @@ def unselected_skills(agents: list[Agent], skills: list[Skill], profile: Profile
         for name in agent.skills:
             if name not in selected:
                 errors.append(f"agents/{agent.name}.md: skill {name!r} is not selected for this repository (check the skill's metadata.scope)")
+    return errors
+
+
+def skill_policy_errors(policies: list[Policy], skills: list[Skill]) -> list[str]:
+    """A skill-loaded policy names an existing skill and does not overwrite one of its files (core ADR-0100)."""
+    by_name = {skill.name: skill for skill in skills}
+    errors: list[str] = []
+    for policy in policies:
+        if policy.skill is None:
+            continue
+        where = f"policies/{policy.path.parent.name}/POLICY.md"
+        skill = by_name.get(policy.skill)
+        if skill is None:
+            errors.append(f"{where}: applies-to names skill {policy.skill!r}, which is not in skills/")
+        elif skill_policy_path(policy) in skill.files:
+            errors.append(f"skills/{skill.name}/{skill_policy_path(policy)} is generated from {where}; remove it from the skill")
     return errors
 
 
@@ -128,6 +144,7 @@ def build_with_sources(root: Path, target: Path | None = None) -> tuple[dict[str
     agents, found = load_agents(root, skills)
     errors += found
     errors += unselected_skills(agents, skills, profile)
+    errors += skill_policy_errors(policies, skills)
     if target.resolve() == root.resolve():
         errors += foreign_names(root)  # core checks its own stack packages
     expected: dict[str, bytes] = {
