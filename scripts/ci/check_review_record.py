@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Review record check (FR-48, ADR-0030, ADR-0041, ADR-0056, ADR-0058, ADR-0071, ADR-0096; spec 057 FR-014, spec 091, spec 170, spec 188, spec 238).
+"""Review record check (FR-48, FR-64, ADR-0030, ADR-0041, ADR-0056, ADR-0058, ADR-0071, ADR-0096, ADR-0107; spec 057 FR-014, spec 091, spec 170, spec 188, spec 238, spec 525).
 
 Full path – a pull request into develop that adds a spec directory specs/<name>/ (NFR-10)
 must carry specs/<name>/review.md, written by `af-code-review`, in which:
@@ -32,7 +32,12 @@ must carry specs/<name>/review.md, written by `af-code-review`, in which:
   by the file classes of .factory/file-classes.json (contract, data, ui); the last round
   holds those its own delta requires;
 - every `GR-<DOM>-NNN` in a round's `Cites` column is a `### GR-…` heading of policies/*/POLICY.md
-  at the head, or of .factory/policies.md when policies/ is absent (ADR-0058).
+  at the head, or of .factory/policies.md when policies/ is absent (ADR-0058);
+- the Spec Kit step gate (FR-64, ADR-0107, spec 525): specs/<name>/usage.json, the execution record, exists
+  and is valid (record_rules.py, versions 1 and 2), and every Spec Kit step (specify, clarify, plan, tasks,
+  analyze, implement) is shown invoked by a measured tool's sessions, or review.md has a section
+  `## Spec Kit steps` with `- <step>: overridden: <the maintainer's words>`; a step that a measured tool
+  cannot show (its steps unknown: Copilot today) is a warning, not a failure.
 
 Lean path – a pull request that adds no spec directory: the description, passed in the
 environment variable PR_BODY, has a line `Review: round <n> at <sha>, verdict <verdict>`
@@ -67,6 +72,7 @@ from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import process_rules  # noqa: E402
+import record_rules  # noqa: E402  (the execution record's rules; CI copies it beside this script, ADR-0107)
 
 CHECKED_TARGET = process_rules.INTEGRATION
 PREFIX = "Review record:"
@@ -78,6 +84,8 @@ ALWAYS = ("spec", "standards")
 AXES = ("spec", "standards", "contract", "data", "ui")
 CLASS_AXES = ("contract", "data", "ui")  # file classes that select a review axis (ADR-0030, ADR-0037)
 VERDICTS = ("pass", "pass with remarks", "blocked")
+STEPS_HEADING = "## Spec Kit steps"  # the maintainer's overrides of steps not invoked (FR-64, ADR-0107)
+STEP_OVERRIDE = re.compile(r"^- ([a-z][a-z0-9-]*): overridden:(.*)$")
 ROUND = re.compile(r"^## Round (\d+) [–-] (\d{4}-\d{2}-\d{2}) [–-] `([0-9a-f]{7,40})`\s*$")
 SEVERITY = re.compile(r"^P[0-3]$")
 FIXED = re.compile(r"^fixed in `?([0-9a-f]{7,40})`?$")
@@ -578,7 +586,73 @@ def check_dir(directory: str, base: str, head: str, merge_base: str | None = Non
         for commit, others in commits_after(sha, head, base, path)
     ]
     problems += merge_problems(where, sha, head, base, "review the resolution in a round 'Kind: technical – base merge: …'")
-    return problems + round_problems(path, found, base, head, merge_base)
+    steps, notes = step_gate(directory, head)
+    for note in notes:
+        print(note)
+    return problems + round_problems(path, found, base, head, merge_base) + steps
+
+
+def step_overrides(path: str, text: str) -> tuple[dict[str, str], list[str]]:
+    """The `## Spec Kit steps` section of a review record: {step: reason} and the problems of its lines."""
+    lines = text.splitlines()
+    starts = [i for i, line in enumerate(lines) if line.rstrip() == STEPS_HEADING]
+    if not starts:
+        return {}, []
+    where = f"{path} {STEPS_HEADING}"
+    problems = [f"{path}: '{STEPS_HEADING}' appears {len(starts)} times"] if len(starts) > 1 else []
+    end = next((i for i in range(starts[0] + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    overrides: dict[str, str] = {}
+    for line in (line.strip() for line in lines[starts[0] + 1 : end]):
+        if not line:
+            continue
+        found = STEP_OVERRIDE.match(line)
+        if not found:
+            problems.append(f"{where}: line {line!r} is not '- <step>: overridden: <reason>'")
+            continue
+        step, reason = found.group(1), found.group(2).strip()
+        if step not in record_rules.SPEC_KIT_STEPS:
+            problems.append(f"{where}: {step} is not a Spec Kit step ({', '.join(record_rules.SPEC_KIT_STEPS)})")
+        elif not reason:
+            problems.append(f"{where}: {step}: override without a reason")
+        elif step in overrides:
+            problems.append(f"{where}: {step} is overridden twice")
+        else:
+            overrides[step] = reason
+    return overrides, problems
+
+
+def step_gate(directory: str, head: str) -> tuple[list[str], list[str]]:
+    """Problems and notes of the Spec Kit step gate (FR-64, ADR-0107, spec 525 contracts/step-gate.md): the
+    execution record must exist and show every Spec Kit step invoked, or the maintainer's override names it."""
+    usage = f"{directory}/{USAGE}"
+    again = "write the execution record again (af-pr step 6, FR-64)"
+    if not succeeds("cat-file", "-e", f"{head}:{usage}"):
+        return [f"{usage}: missing; write the execution record (af-pr step 6, FR-64)"], []
+    try:
+        record = json.loads(git("show", f"{head}:{usage}"))
+    except ValueError:
+        return [f"{usage}: not JSON; {again}"], []
+    found = record_rules.problems(record)
+    if found:
+        return [f"{usage}: {found[0]}; {again}"], []
+    review = f"{directory}/{RECORD}"
+    overrides, problems = step_overrides(review, git("show", f"{head}:{review}"))
+    notes: list[str] = []
+    blind = ", ".join(record_rules.blind_tools(record))
+    for step, state in record_rules.step_states(record).items():
+        if state == record_rules.NOT_INVOKED and step in overrides:
+            notes.append(f"{PREFIX} {directory}: step {step} overridden: {overrides[step]}")
+        elif state == record_rules.NOT_INVOKED:
+            problems.append(f"{usage}: step {step} was not invoked ({record_rules.step_source(record, step)}); invoke "
+                            f"/speckit-{step} and write the record again, or record the maintainer's override in "
+                            f"{review}: '{STEPS_HEADING}' with '- {step}: overridden: <reason>' (FR-64, ADR-0107)")
+        else:
+            if state == record_rules.UNVERIFIED:
+                notes.append(f"::warning title=Review record::{usage}: step {step} is unverified: the records of "
+                             f"{blind} show no Spec Kit invocations")
+            if step in overrides:
+                notes.append(f"{PREFIX} {directory}: step {step} is overridden but {state}; the line is not needed")
+    return problems, notes
 
 
 def check_lean(body: str | None, base: str, head: str) -> list[str]:
