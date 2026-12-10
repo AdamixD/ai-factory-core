@@ -102,6 +102,19 @@ class ClaudeCodeAdapter(unittest.TestCase):
                                                 "tasks": "2026-12-02T09:08:00Z",
                                                 "plan": "2026-12-02T09:13:00Z"})
 
+    def test_review_skill_is_the_review_step(self):  # spec 525 FR-010, ADR-0107
+        from session_sources import claude_code
+
+        def skill(name):
+            return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Skill", "input": {"skill": name}}]}}
+
+        command = {"type": "user", "message": {"content": "<command-name>/af-code-review</command-name> SENTINEL-PROMPT"}}
+        self.assertEqual(claude_code._step(skill("af-code-review")), "review")
+        self.assertEqual(claude_code._step(command), "review")
+        self.assertEqual(claude_code._step(skill("speckit-analyze")), "analyze")
+        self.assertIsNone(claude_code._step(skill("af-pr")))  # other skills mark no step
+        self.assertIsNone(claude_code._step(skill("af-code-review-extra")))
+
     def test_active_waiting_and_away(self):  # US1/5
         part = self.result["attributed"]
         # 55 + 240 + 60 + 60 + 360 s in s1 (the 40-minute pause is away, the subagent adds none) + 120 s in s2
