@@ -2,7 +2,7 @@
 """factory dashboard – the dashboard contract `dashboard.json` (FR-33, FR-34, ADR-0062).
 
 Usage: python3 scripts/factory_dashboard.py [--json | --output FILE] [--offline] [--root DIR]
-                                            [--mode local|snapshot] [--port N] [--app DIR]
+                                            [--mode local|snapshot] [--port N] [--app DIR] [--prices FILE]
 
 Without --json or --output it is `factory dashboard`, the local mode (US-21): a standard-library
 server on 127.0.0.1 serves the built application (dashboard/dist, `npm run build` in dashboard/)
@@ -673,11 +673,172 @@ def read_tags() -> list[dict]:
     return sorted(out, key=lambda t: t["date"])
 
 
+# --- agent cost (spec 524, ADR-0106) -----------------------------------------------------------
+
+PRICES = HERE / "model_prices.json"  # managed beside this script in products (spec 524 FR-002)
+PRICES_SCHEMA, PRICES_VERSION = "af-model-prices", 1
+RATES = ("input", "output", "cache_read", "cache_write_5m", "cache_write_1h")
+PRICE_KEYS = {*RATES, "as_of", "source", "long_context"}
+DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+MICRO = 1_000_000  # micro-dollars per dollar
+SPLIT = ("cache_write_5m_tokens", "cache_write_1h_tokens")
+LINE_COST = "the `Usage:` line has no per-model tokens"
+
+
+def unknown_cost(reason: str) -> dict:
+    return {"as_of": None, "high": None, "low": None, "reason": reason}
+
+
+def rate(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0
+
+
+def price_problems(table: object) -> list[str]:
+    """What makes a price table unusable (spec 524 data-model.md "Price table"); [] when none."""
+    if not isinstance(table, dict):
+        return ["not a JSON object"]
+    if table.get("schema") != PRICES_SCHEMA or table.get("version") != PRICES_VERSION:
+        return [f"schema {table.get('schema')!r} version {table.get('version')!r}, expected {PRICES_SCHEMA!r} version {PRICES_VERSION}"]
+    found = [] if table.get("currency") == "USD" else [f"currency {table.get('currency')!r} is not 'USD'"]
+    models = table.get("models")
+    if not isinstance(models, dict) or not models:
+        return found + ["models is not a non-empty object"]
+    for name, entry in models.items():
+        if not isinstance(entry, dict):
+            found.append(f"{name}: not an object")
+            continue
+        found += [f"{name}: unknown key {key}" for key in sorted(set(entry) - PRICE_KEYS)]
+        found += [f"{name}: {key} is not a non-negative number" for key in RATES if not rate(entry.get(key))]
+        if not (isinstance(entry.get("as_of"), str) and DAY.match(entry["as_of"])):
+            found.append(f"{name}: as_of is not a date YYYY-MM-DD")
+        if not (isinstance(entry.get("source"), str) and entry["source"].startswith("https://")):
+            found.append(f"{name}: source is not an https URL")
+        tier = entry.get("long_context")
+        if tier is not None:
+            if not isinstance(tier, dict) or set(tier) != {"above_prompt_tokens", *RATES}:
+                found.append(f"{name}: long_context needs above_prompt_tokens and the five rates")
+            else:
+                above = tier["above_prompt_tokens"]
+                if not (isinstance(above, int) and not isinstance(above, bool) and above > 0):
+                    found.append(f"{name}: long_context.above_prompt_tokens is not a positive integer")
+                found += [f"{name}: long_context.{key} is not a non-negative number" for key in RATES if not rate(tier[key])]
+    return found
+
+
+def read_prices(path: Path = PRICES) -> dict:
+    """The price table as `{available, reason, as_of, models}`; never raises."""
+    if not path.is_file():
+        return {"as_of": None, "available": False, "models": {}, "reason": "no price table"}
+    try:
+        table = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError):
+        return {"as_of": None, "available": False, "models": {}, "reason": "the price table is invalid: not JSON"}
+    found = price_problems(table)
+    if found:
+        return {"as_of": None, "available": False, "models": {}, "reason": f"the price table is invalid: {found[0]}"}
+    return {"as_of": min(entry["as_of"] for entry in table["models"].values()), "available": True,
+            "models": table["models"], "reason": None}
+
+
+def priced(tokens: int, per_million: float) -> int:
+    """Micro-dollars of `tokens` at a rate in dollars per million tokens."""
+    return round(tokens * per_million)
+
+
+def model_usage(slot: object) -> dict | None:
+    """The `all` usage of one model's `{main, subagent}` slot: subagent apart only where the tool tells it apart."""
+    if not isinstance(slot, dict) or not isinstance(slot.get("main"), dict):
+        return None
+    main, sub = slot["main"], slot.get("subagent")
+    if not isinstance(sub, dict) or all(value is None for value in sub.values()):
+        return dict(main)
+    keys = set(main) | set(sub)
+    return {key: (None if main.get(key) is None or sub.get(key) is None else main[key] + sub[key]) for key in keys}
+
+
+def model_cost(model: str, usage: dict, prices: dict) -> tuple[int, int, str] | str:
+    """`(low, high, as_of)` in micro-dollars of one model's usage, or the reason it is unknown."""
+    entry = prices["models"].get(model)
+    if entry is None:
+        return f"no price for model {model}"
+    counts = [integer(usage.get(key)) for key in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")]
+    if any(count is None for count in counts):
+        return f"tokens unknown for {model}"
+    fresh, output, read_tokens, write = counts  # type: ignore[misc]
+    five, hour = (integer(usage.get(key)) for key in SPLIT)
+    tiers = [entry] + ([entry["long_context"]] if entry.get("long_context") else [])
+    ends = []
+    for tier in tiers:
+        base = priced(fresh, tier["input"]) + priced(output, tier["output"]) + priced(read_tokens, tier["cache_read"])
+        if five is not None and hour is not None and five + hour == write:
+            writes = [priced(five, tier["cache_write_5m"]) + priced(hour, tier["cache_write_1h"])]
+        else:
+            writes = [priced(write, tier["cache_write_5m"]), priced(write, tier["cache_write_1h"])]
+        ends += [base + amount for amount in writes]
+    return min(ends), max(ends), entry["as_of"]
+
+
+def dollars(micro: int) -> float:
+    return round(micro / MICRO, 6)
+
+
+def cost_of(low: int, high: int, as_of: str | None) -> dict:
+    return {"as_of": as_of, "high": dollars(high), "low": dollars(low), "reason": None}
+
+
+def tool_cost(tool: dict, prices: dict) -> dict:
+    """The cost of one tool of an execution record (spec 524 data-model.md "Tool cost computation")."""
+    if tool.get("status") != "measured":
+        return unknown_cost("not measured")
+    if not prices["available"]:
+        return unknown_cost(prices["reason"])
+    attributed = tool.get("attributed") if isinstance(tool.get("attributed"), dict) else {}
+    models = attributed.get("models")
+    if not isinstance(models, dict):
+        return unknown_cost("no per-model usage")
+    low = high = 0
+    dates = []
+    for model, slot in sorted(models.items()):
+        usage = model_usage(slot)
+        found = model_cost(str(model), usage, prices) if usage is not None else f"no usage for model {model}"
+        if isinstance(found, str):
+            return unknown_cost(found)
+        low, high = low + found[0], high + found[1]
+        dates.append(found[2])
+    return cost_of(low, high, min(dates) if dates else None)
+
+
+def total_cost(tools: list[dict]) -> dict:
+    """The pull request's cost: the sum of its measured tools, unknown when any of them is (spec 524 FR-009)."""
+    measured = [tool for tool in tools if tool["status"] == "measured"]
+    if not measured:
+        return unknown_cost("no measured tool")
+    for tool in measured:
+        if tool["cost"]["reason"]:
+            return unknown_cost(f"{tool['tool']}: {tool['cost']['reason']}")
+    dates = [tool["cost"]["as_of"] for tool in measured if tool["cost"]["as_of"]]
+    return cost_of(sum(round(t["cost"]["low"] * MICRO) for t in measured),
+                   sum(round(t["cost"]["high"] * MICRO) for t in measured), min(dates) if dates else None)
+
+
+def window_cost(merges: list[dict]) -> dict:
+    """Total and median cost over a window's merged pull requests with a known cost (spec 524 FR-012)."""
+    known = [f["usage"]["cost"] for f in merges if f["usage"]["cost"]["reason"] is None]
+    lows = [round(c["low"] * MICRO) for c in known]
+    highs = [round(c["high"] * MICRO) for c in known]
+    if not known:
+        return {"median": None, "n": 0, "reason": None, "total": None, "without": len(merges)}
+    return {"median": {"high": dollars(median(highs)), "low": dollars(median(lows))}, "n": len(known),
+            "reason": None, "total": {"high": dollars(sum(highs)), "low": dollars(sum(lows))},
+            "without": len(merges) - len(known)}
+
+
 # --- usage and review of one pull request --------------------------------------------------
 
 
 def no_usage(reason: str) -> dict:
-    return {"head": None, "measured_at": None, "reason": reason, "source": None, "steps": None, "tools": []}
+    return {"cost": unknown_cost(reason), "head": None, "measured_at": None, "reason": reason, "source": None, "steps": None,
+            "tools": []}
 
 
 def line_seconds(text: str) -> int | None:
@@ -700,14 +861,17 @@ def usage_from_line(body: str) -> dict | None:
             return no_usage("the Usage: line does not follow its contract")
         number = lambda key: int(part.group(key)) if part.group(key).isdigit() else None  # noqa: E731
         tools.append({"active_seconds": line_seconds(part.group("active")),
+                      "cache_read_tokens": None, "cache_write_tokens": None, "cost": unknown_cost(LINE_COST),
+                      "input_tokens": None,
                       "models": [] if part.group("models") == "unknown" else sorted(part.group("models").split(",")),
-                      "requests": number("requests"), "status": "measured", "tokens": number("tokens"),
+                      "output_tokens": None, "requests": number("requests"), "status": "measured", "tokens": number("tokens"),
                       "tool": part.group("tool"), "unattributed_seconds": line_seconds(part.group("unattributed")),
                       "waiting_seconds": line_seconds(part.group("waiting"))})
-    return {"head": None, "measured_at": None, "reason": None, "source": "line", "steps": None, "tools": tools}
+    return {"cost": unknown_cost(LINE_COST), "head": None, "measured_at": None, "reason": None, "source": "line",
+            "steps": None, "tools": tools}
 
 
-def record_tool(tool: dict) -> dict:
+def record_tool(tool: dict, prices: dict) -> dict:
     attributed = tool.get("attributed") if isinstance(tool.get("attributed"), dict) else {}
     unattributed = tool.get("unattributed") if isinstance(tool.get("unattributed"), dict) else {}
     usage = execution_record.all_usage(attributed)
@@ -715,13 +879,17 @@ def record_tool(tool: dict) -> dict:
     models = attributed.get("models")
     later = (0 if not unattributed.get("sessions") else integer(unattributed.get("active_seconds"))) if measured else None
     return {"active_seconds": integer(attributed.get("active_seconds")),
+            "cache_read_tokens": integer(usage.get("cache_read_tokens")),
+            "cache_write_tokens": integer(usage.get("cache_write_tokens")), "cost": tool_cost(tool, prices),
+            "input_tokens": integer(usage.get("input_tokens")),
             "models": sorted(m for m in models if isinstance(m, str)) if isinstance(models, dict) else [],
+            "output_tokens": integer(usage.get("output_tokens")),
             "requests": integer(usage.get("requests")), "status": str(tool.get("status")),
             "tokens": execution_record.tokens(usage), "tool": str(tool.get("tool")), "unattributed_seconds": later,
             "waiting_seconds": integer(attributed.get("waiting_seconds"))}
 
 
-def usage_from_record(path: Path, end: str | None) -> dict | None:
+def usage_from_record(path: Path, end: str | None, prices: dict) -> dict | None:
     """The usage of an execution record (ADR-0096), "no data" when it is invalid, None without a file."""
     if not path.is_file():
         return None
@@ -739,14 +907,15 @@ def usage_from_record(path: Path, end: str | None) -> dict | None:
         following = next((at for at in known[index + 1:] if at), None)
         timeline.append({"at": step["at"], "seconds": seconds_between(step["at"], following or end) if step["at"] else None,
                          "source": step["source"], "step": step["step"]})
-    return {"head": record["head"][:7], "measured_at": record["measured_at"], "reason": None, "source": "record",
-            "steps": timeline, "tools": [record_tool(tool) for tool in record["tools"]]}
+    tools = [record_tool(tool, prices) for tool in record["tools"]]
+    return {"cost": total_cost(tools), "head": record["head"][:7], "measured_at": record["measured_at"], "reason": None,
+            "source": "record", "steps": timeline, "tools": tools}
 
 
-def usage_of(spec: str | None, body: str, end: str | None) -> dict:
+def usage_of(spec: str | None, body: str, end: str | None, prices: dict) -> dict:
     """The record of the spec directory, else the `Usage:` line, else "no data" (ADR-0097)."""
     if spec:
-        found = usage_from_record(SPECS / spec / execution_record.RECORD, end)
+        found = usage_from_record(SPECS / spec / execution_record.RECORD, end, prices)
         if found:
             return found
     return usage_from_line(body) or no_usage("no execution record and no Usage: line")
@@ -804,7 +973,7 @@ def failed_runs(runs: dict, branch: str | None, merged: str | None, end: str) ->
 # --- facts and windows ---------------------------------------------------------------------
 
 
-def delivery_facts(doc: dict, gh_part: dict, squashes: dict[str, dict], bodies: dict[int, str]) -> list[dict]:
+def delivery_facts(doc: dict, gh_part: dict, squashes: dict[str, dict], bodies: dict[int, str], prices: dict) -> list[dict]:
     end = doc["generated"]["at"]
     nodes = {node["number"]: node for node in gh_part["pull_requests"]["nodes"]}
     opened = {issue["number"]: utc(issue.get("createdAt")) for issue in gh_part["issues"]["issues"]}
@@ -834,7 +1003,7 @@ def delivery_facts(doc: dict, gh_part: dict, squashes: dict[str, dict], bodies: 
             "path": "full" if spec else "lean" if review["source"] == "line" else None,
             "review": review, "size": squash["size"], "spec": spec, "state": "merged",
             "tasks": specs[spec]["tasks"] if spec else None, "times": {**times, "merged": merged}, "title": change["subject"],
-            "type": change["type"], "usage": usage_of(spec, squash["body"], merged),
+            "type": change["type"], "usage": usage_of(spec, squash["body"], merged, prices),
         })
     for pr in doc["github"]["pull_requests"]:
         node, times = github_times(pr["number"], pr["issue"])
@@ -849,7 +1018,7 @@ def delivery_facts(doc: dict, gh_part: dict, squashes: dict[str, dict], bodies: 
             "spec": pr["spec"], "state": "open", "tasks": spec["tasks"] if spec else None,
             "times": {**times, "merged": None, "opened": times["opened"] or utc(pr["created_at"])}, "title": pr["title"],
             "type": title.group("type") if title else None,
-            "usage": usage_of(pr["spec"], bodies.get(pr["number"], ""), None),
+            "usage": usage_of(pr["spec"], bodies.get(pr["number"], ""), None, prices),
         })
     for fact in facts:  # an open record ends its last step at its measurement
         usage = fact["usage"]
@@ -879,7 +1048,9 @@ def delivery_window(ident: str, days: int | None, doc: dict, facts: list[dict], 
                            "seconds": seconds_between(start, end), "start": start}
     if start is None:
         reason = "no release tag"
-        return {**out, "change_failure": {"bugs": None, "features": None, "reason": reason}, "lead_time": timed([], reason),
+        return {**out, "change_failure": {"bugs": None, "features": None, "reason": reason},
+                "cost": {"median": None, "n": None, "reason": reason, "total": None, "without": None},
+                "lead_time": timed([], reason),
                 "merges": None, "releases": None, "restore": timed([], reason),
                 "review": {"findings": None, "first_pass": None, "rounds": None}}
     low, high = moment(start), moment(end)
@@ -904,6 +1075,7 @@ def delivery_window(ident: str, days: int | None, doc: dict, facts: list[dict], 
     return {**out,
             "change_failure": {"bugs": None if issue_reason else sum(1 for b in bugs if inside(b.get("createdAt"))),
                                "features": sum(1 for f in merges if f["type"] == "feat"), "reason": issue_reason},
+            "cost": window_cost(merges),
             "lead_time": timed([seconds_between(f["times"]["opened"], f["times"]["merged"]) for f in merges],
                                None if prs["available"] else prs["reason"]),
             "merges": len(merges), "releases": sum(1 for t in tags if inside(t["date"])),
@@ -915,11 +1087,13 @@ def delivery_window(ident: str, days: int | None, doc: dict, facts: list[dict], 
                        "rounds": {"n": len(reviewed), "total": sum(f["review"]["last"]["round"] for f in reviewed)}}}
 
 
-def build_delivery(doc: dict, gh_part: dict, squashes: dict[str, dict], bodies: dict[int, str], tags: list[dict]) -> dict:
-    """The `delivery` part of the document (spec 237 data-model.md, ADR-0097)."""
-    facts = delivery_facts(doc, gh_part, squashes, bodies)
+def build_delivery(doc: dict, gh_part: dict, squashes: dict[str, dict], bodies: dict[int, str], tags: list[dict],
+                   prices: dict | None = None) -> dict:
+    """The `delivery` part of the document (spec 237 data-model.md, ADR-0097; the cost: spec 524, ADR-0106)."""
+    prices = prices if prices is not None else read_prices()
+    facts = delivery_facts(doc, gh_part, squashes, bodies, prices)
     issues, prs, runs = gh_part["issues"], gh_part["pull_requests"], gh_part["runs"]
-    return {"pull_requests": facts,
+    return {"prices": {key: prices[key] for key in ("as_of", "available", "reason")}, "pull_requests": facts,
             "sources": {"issues": source(issues["available"], issues["reason"], typed=issues["typed"]),
                         "pull_requests": source(prs["available"], prs["reason"], truncated=prs["truncated"]),
                         "runs": source(runs["available"], runs["reason"], oldest=runs["oldest"])},
@@ -1031,7 +1205,7 @@ def build_graph(doc: dict, unions: list[str]) -> dict:
 # --- document --------------------------------------------------------------
 
 
-def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None = None) -> dict:
+def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None = None, prices: Path = PRICES) -> dict:
     """The dashboard document of the repository in the current directory (schema 2)."""
     def cached(key: Any, read_fn: Callable[[], Any], ttl: float | None = None) -> Any:
         return cache.get(key, read_fn, ttl) if cache else read_fn()
@@ -1081,7 +1255,7 @@ def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None 
     seen = raw if github["available"] else {"available": False, "reason": github["reason"]}
     gh_part = cached(("delivery", offline), lambda: read_delivery_github(offline, seen), DELIVERY_TTL)
     bodies = {pr["number"]: pr["body"] for pr in raw.get("prs") or [] if github["available"] and isinstance(pr.get("body"), str)}
-    doc["delivery"] = build_delivery(doc, gh_part, read_squashes(integration_ref()), bodies, read_tags())
+    doc["delivery"] = build_delivery(doc, gh_part, read_squashes(integration_ref()), bodies, read_tags(), read_prices(prices))
     return doc
 
 
@@ -1197,11 +1371,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--offline", action="store_true", help="do not call gh")
     parser.add_argument("--root", type=Path, default=Path("."), help="repository root (default: .)")
     parser.add_argument("--mode", choices=MODES, default="local", help="local (default) or snapshot (CI)")
+    parser.add_argument("--prices", type=Path, default=PRICES,
+                        help="the price table of the agent cost (default: model_prices.json beside this script; spec 524)")
     parser.add_argument("--port", type=int, default=PORT, help=f"local mode: the port on {HOST} (default: {PORT})")
     parser.add_argument("--app", type=Path, default=APP, help="local mode: the built application (default: dashboard/dist, else .factory/dashboard)")
     args = parser.parse_args(argv)
     output = args.output.resolve() if args.output else None
     app = args.app.resolve()
+    prices = args.prices.resolve()
     try:
         os.chdir(args.root)
     except OSError as error:
@@ -1210,7 +1387,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if not args.json and not output:
             return serve(app, args.port, args.offline)
-        doc = build(args.offline, args.mode)
+        doc = build(args.offline, args.mode, prices=prices)
     except (status_rules.NotARepository, process_rules.QuotedPath) as error:
         print(f"factory dashboard: {error}", file=sys.stderr)
         return 2

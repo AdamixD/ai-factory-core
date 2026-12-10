@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "factory_dashboard.py"
+# Fixed rates for the cost rules (spec 524): a routine update of scripts/model_prices.json changes no test.
+TEST_PRICES = REPO / "scripts" / "tests" / "fixtures" / "model_prices.json"
 STATUS = REPO / "scripts" / "factory_status.py"
 SCHEMA = json.loads((REPO / "dashboard" / "dashboard.schema.json").read_text(encoding="utf-8"))
 sys.path.insert(0, str(REPO / "scripts"))
@@ -114,7 +117,7 @@ REVIEW_COMMENT = ("<!-- af-review -->\n### AI review: passed with remarks\n\nCI 
 
 # --- JSON Schema subset ----------------------------------------------------
 
-TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "null": type(None)}
+TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "null": type(None), "number": (int, float)}
 
 
 def problems(value, schema: dict, path: str = "$", root: dict = SCHEMA) -> list[str]:
@@ -254,7 +257,7 @@ class Base(unittest.TestCase):
 
     def run_dashboard(self, *extra: str, path: str | None = None) -> subprocess.CompletedProcess[str]:
         env = {**self.env, "PATH": path if path is not None else os.environ["PATH"]}
-        return subprocess.run([sys.executable, str(SCRIPT), "--json", "--root", str(self.root), *extra],
+        return subprocess.run([sys.executable, str(SCRIPT), "--json", "--root", str(self.root), "--prices", str(TEST_PRICES), *extra],
                               cwd=self.root, env=env, capture_output=True, text=True)
 
     def doc(self, *extra: str, path: str | None = None) -> dict:
@@ -522,15 +525,38 @@ STEP_TIMES = {"specify": ("2026-11-29T09:00:00Z", "claude-code"), "clarify": (No
               "analyze": (None, None), "implement": ("2026-11-29T12:00:00Z", "commits")}
 
 
-def usage_record(**change: object) -> str:
-    """A synthetic execution record (spec 238 data-model.md)."""
-    usage = {"input_tokens": 10, "output_tokens": 20, "cache_read_tokens": 30, "cache_write_tokens": 40, "requests": 5}
+def tokens(i: int, o: int, r: int, w: int, five: int | None = None, hour: int | None = None, requests: int = 1) -> dict:
+    usage = {"input_tokens": i, "output_tokens": o, "cache_read_tokens": r, "cache_write_tokens": w, "requests": requests}
+    if five is not None or hour is not None:
+        usage.update(cache_write_5m_tokens=five, cache_write_1h_tokens=hour)
+    return usage
+
+
+def measured(models: object, tool: str = "claude-code", status: str = "measured") -> dict:
+    return {"tool": tool, "status": status, "attributed": {"models": models}}
+
+
+def blank(usage: dict, value: object = 0) -> dict:
+    return {key: value for key in usage}
+
+
+def usage_record(models: dict | None = None, **change: object) -> str:
+    """A synthetic execution record (spec 238 data-model.md; the usage blocks of spec 524 with the cache-write split).
+    Its Claude Code tool used Claude Opus 5.5 with 10 input, 20 output, 30 cache-read and 40 1-hour cache-write
+    tokens: 40 + 400 + 6 + 320 micro-dollars."""
+    usage = {"input_tokens": 10, "output_tokens": 20, "cache_read_tokens": 30, "cache_write_tokens": 40, "requests": 5,
+             "cache_write_5m_tokens": 0, "cache_write_1h_tokens": 40}
+    if models is None:
+        models = {"claude-opus-5-5": {"main": usage, "subagent": blank(usage)}}
+    else:  # the attributed `all` totals of the given models
+        usage = {key: sum(slot[part][key] or 0 for slot in models.values() for part in ("main", "subagent"))
+                 for key in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "requests")}
     record = {
         "schema": "af-execution-record", "version": 1, "feature": "004-edit-formulas", "branch": "feat/4-edit-formulas",
         "base": "origin/develop", "head": "a" * 40, "measured_at": "2026-11-30T09:00:00Z", "away_minutes": 15,
         "summary_version": 1,
         "tools": [{"tool": "claude-code", "status": "measured", "steps": None,
-                   "attributed": {"sessions": 1, "models": {"model-a": {}}, "totals": {"all": usage},
+                   "attributed": {"sessions": 1, "models": models, "totals": {"all": usage},
                                   "active_seconds": 600, "waiting_seconds": 60},
                    "unattributed": {"sessions": 1, "models": {}, "totals": {}, "active_seconds": 120, "waiting_seconds": 0}},
                   {"tool": "copilot", "status": "unavailable", "steps": None, "attributed": None, "unattributed": None}],
@@ -634,10 +660,17 @@ class Delivery(LeanSeed):
         self.assertEqual([(s["step"], s["seconds"], s["source"]) for s in usage["steps"]],
                          [("specify", 3600, "claude-code"), ("clarify", None, None), ("plan", 3600, "commits"),
                           ("tasks", 3600, "commits"), ("analyze", None, None), ("implement", 165600, "commits")])
-        self.assertEqual(usage["tools"][0], {"active_seconds": 600, "models": ["model-a"], "requests": 5, "status": "measured",
+        exact = {"as_of": "2026-12-01", "high": 0.000766, "low": 0.000766, "reason": None}
+        self.assertEqual(usage["tools"][0], {"active_seconds": 600, "cache_read_tokens": 30, "cache_write_tokens": 40,
+                                             "cost": exact, "input_tokens": 10, "models": ["claude-opus-5-5"],
+                                             "output_tokens": 20, "requests": 5, "status": "measured",
                                              "tokens": 100, "tool": "claude-code", "unattributed_seconds": 120, "waiting_seconds": 60})
-        self.assertEqual(usage["tools"][1], {"active_seconds": None, "models": [], "requests": None, "status": "unavailable",
-                                             "tokens": None, "tool": "copilot", "unattributed_seconds": None, "waiting_seconds": None})
+        self.assertEqual(usage["tools"][1], {"active_seconds": None, "cache_read_tokens": None, "cache_write_tokens": None,
+                                             "cost": {"as_of": None, "high": None, "low": None, "reason": "not measured"},
+                                             "input_tokens": None, "models": [], "output_tokens": None, "requests": None,
+                                             "status": "unavailable", "tokens": None, "tool": "copilot",
+                                             "unattributed_seconds": None, "waiting_seconds": None})
+        self.assertEqual(usage["cost"], exact)  # copilot was not measured, so it does not count
 
     def test_lean_and_unknown_usage_lines(self) -> None:
         self.scenario()
@@ -645,13 +678,18 @@ class Delivery(LeanSeed):
         lean = facts[11]
         self.assertEqual((lean["path"], lean["review"]["source"], lean["review"]["first_pass"], lean["review"]["findings"]),
                          ("lean", "line", False, None))
-        self.assertEqual(lean["usage"], {"head": None, "measured_at": None, "reason": None, "source": "line", "steps": None,
-                                         "tools": [{"active_seconds": 3900, "models": ["m1"], "requests": 10, "status": "measured",
+        line_cost = {"as_of": None, "high": None, "low": None, "reason": "the `Usage:` line has no per-model tokens"}
+        self.assertEqual(lean["usage"], {"cost": line_cost, "head": None, "measured_at": None, "reason": None, "source": "line",
+                                         "steps": None,
+                                         "tools": [{"active_seconds": 3900, "cache_read_tokens": None, "cache_write_tokens": None,
+                                                    "cost": line_cost, "input_tokens": None, "models": ["m1"],
+                                                    "output_tokens": None, "requests": 10, "status": "measured",
                                                     "tokens": 1000, "tool": "claude-code", "unattributed_seconds": 0,
                                                     "waiting_seconds": 600}]})
         self.assertEqual((lean["times"]["first_commit"], lean["failed_runs"]), (None, 0))
         fix = facts[12]
         self.assertEqual((fix["usage"]["source"], fix["usage"]["reason"]), (None, "Usage: unknown (claude-code none)"))
+        self.assertEqual(fix["usage"]["cost"]["reason"], "Usage: unknown (claude-code none)")
         self.assertEqual((fix["review"]["first_pass"], fix["failed_runs"]), (True, 1))  # timed_out counts
         bootstrap = facts[2]
         self.assertEqual((bootstrap["path"], bootstrap["review"]["source"], bootstrap["usage"]["reason"], bootstrap["failed_runs"]),
@@ -706,6 +744,11 @@ class Delivery(LeanSeed):
                                              "rounds": {"n": 1, "total": 1}})
         self.assertEqual(quarter["review"], {"findings": {"P0": 0, "P1": 1, "n": 1}, "first_pass": {"n": 3, "passed": 1},
                                              "rounds": {"n": 3, "total": 5}})
+        # #10 has a priced record; #11 a Usage: line, #12 an unknown line, the bootstrap nothing (spec 524 FR-012)
+        self.assertEqual(quarter["cost"], {"median": {"high": 0.000766, "low": 0.000766}, "n": 1, "reason": None,
+                                           "total": {"high": 0.000766, "low": 0.000766}, "without": 3})
+        self.assertEqual(release["cost"], {"median": None, "n": 0, "reason": None, "total": None, "without": 1})
+        self.assertEqual(found["prices"], {"as_of": "2026-12-01", "available": True, "reason": None})
 
     def test_offline_keeps_git_and_files(self) -> None:
         self.scenario()
@@ -740,6 +783,7 @@ class Delivery(LeanSeed):
         self.assertEqual((release["start"], release["merges"], release["releases"], release["release"]), (None, None, None, None))
         self.assertEqual(release["lead_time"], {"median": None, "n": None, "reason": "no release tag"})
         self.assertEqual(release["review"], {"findings": None, "first_pass": None, "rounds": None})
+        self.assertEqual(release["cost"], {"median": None, "n": None, "reason": "no release tag", "total": None, "without": None})
 
     def test_graphql_pages_and_truncation(self) -> None:
         self.scenario()
@@ -862,6 +906,11 @@ PLANNED = f"""# Roadmap
 FIXTURE_DATES = {"bootstrap": "2025-11-20T10:00:00Z", "#10": "2026-01-05T10:00:00Z", "#11": "2026-01-08T10:00:00Z",
                  "direct": "2026-01-09T10:00:00Z", "#13": "2026-01-12T10:00:00Z", "#14": "2026-01-07T10:00:00Z",
                  "edit more": "2026-01-14T09:00:00Z"}
+# Opus 5.5 with the cache-write split and Haiku 5.5 subagents without it: a range (spec 524).
+FIXTURE_OPUS = tokens(12_000, 310_000, 41_200_000, 1_150_000, 150_000, 1_000_000, requests=410)
+FIXTURE_HAIKU = tokens(80_000, 25_000, 900_000, 60_000, requests=120)
+FIXTURE_MODELS = {"claude-opus-5-5": {"main": FIXTURE_OPUS, "subagent": blank(FIXTURE_OPUS)},
+                  "claude-haiku-5-5": {"main": blank(FIXTURE_HAIKU), "subagent": FIXTURE_HAIKU}}
 FIXTURE_STEPS = {"specify": ("2026-01-02T09:00:00Z", "claude-code"), "clarify": ("2026-01-02T09:40:00Z", "claude-code"),
                  "plan": ("2026-01-02T10:00:00Z", "commits"), "tasks": ("2026-01-02T11:00:00Z", "commits"),
                  "analyze": (None, None), "implement": ("2026-01-02T12:00:00Z", "commits")}
@@ -903,7 +952,7 @@ class FixtureTest(LeanSeed):
         self.commit("fix: #24 round formulas (#14)\n\nReview: round 1 at abc1234, verdict pass\n"
                     "Usage: claude-code claude-opus-5-5 120000 tokens, 40 requests, active 0h25m, waiting 0h05m, unattributed 0h00m")
         self.write("docs/roadmap.md", PLANNED)
-        self.write("specs/004-edit-formulas/usage.json", usage_record(steps=[
+        self.write("specs/004-edit-formulas/usage.json", usage_record(models=FIXTURE_MODELS, steps=[
             {"step": step, "at": at, "source": src} for step, (at, src) in FIXTURE_STEPS.items()], measured_at="2026-01-04T09:00:00Z"))
         self.commit("docs: #5 plan (#13)")
         self.git("switch", "-q", "-c", "feat/4-edit-formulas")
@@ -1074,6 +1123,143 @@ class Core(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(problems(json.loads(result.stdout), SCHEMA), [])
+
+
+# --- agent cost (spec 524, ADR-0106) -----------------------------------------------------------
+
+
+class Cost(unittest.TestCase):
+    """The price table and the cost rules (spec 524 FR-001–FR-012, data-model.md)."""
+
+    PRICES = factory_dashboard.read_prices(TEST_PRICES)
+
+    def write_table(self, table: object) -> Path:
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        path = folder / "model_prices.json"
+        path.write_text(json.dumps(table) if not isinstance(table, str) else table, encoding="utf-8")
+        return path
+
+    def cost(self, models: object, **kw: str) -> dict:
+        return factory_dashboard.tool_cost(measured(models, **kw), self.PRICES)
+
+    def test_the_committed_table_is_complete(self) -> None:  # the only test that reads the committed rates (FR-003)
+        table = json.loads(factory_dashboard.PRICES.read_text(encoding="utf-8"))
+        self.assertEqual(factory_dashboard.price_problems(table), [])
+        committed = factory_dashboard.read_prices()
+        self.assertTrue(committed["available"])
+        for model in ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5:fast"):
+            self.assertIn(model, committed["models"])
+        self.assertEqual(factory_dashboard.price_problems(json.loads(TEST_PRICES.read_text(encoding="utf-8"))), [])
+
+    def test_problems_of_a_table(self) -> None:
+        good = {"input": 1, "output": 2, "cache_read": 0.1, "cache_write_5m": 1.25, "cache_write_1h": 2,
+                "as_of": "2026-12-01", "source": "https://example.com/pricing"}
+        table = {"schema": "af-model-prices", "version": 1, "currency": "USD", "unit": "per million tokens", "models": {"m": good}}
+        self.assertEqual(factory_dashboard.price_problems(table), [])
+        cases = [({**table, "version": 2}, "schema 'af-model-prices' version 2"),
+                 ({**table, "currency": "EUR"}, "currency 'EUR'"),
+                 ({**table, "models": {}}, "models is not a non-empty object"),
+                 ({**table, "models": {"m": {k: v for k, v in good.items() if k != "output"}}}, "m: output is not a non-negative number"),
+                 ({**table, "models": {"m": {**good, "input": -1}}}, "m: input is not a non-negative number"),
+                 ({**table, "models": {"m": {**good, "as_of": "10.12.2026"}}}, "m: as_of is not a date"),
+                 ({**table, "models": {"m": {**good, "source": "http://x"}}}, "m: source is not an https URL"),
+                 ({**table, "models": {"m": {**good, "alias": "x"}}}, "m: unknown key alias"),
+                 ({**table, "models": {"m": {**good, "long_context": {"input": 1}}}}, "m: long_context needs"),
+                 ({**table, "models": {"m": {**good, "long_context": {"above_prompt_tokens": 0, "input": 1, "output": 1,
+                                                                     "cache_read": 1, "cache_write_5m": 1, "cache_write_1h": 1}}}},
+                  "m: long_context.above_prompt_tokens")]
+        for broken, start in cases:
+            found = factory_dashboard.price_problems(broken)
+            self.assertTrue(found and found[0].startswith(start), (start, found))
+
+    def test_a_missing_or_invalid_table_makes_every_cost_unknown(self) -> None:
+        missing = factory_dashboard.read_prices(Path(tempfile.gettempdir()) / "no-such-dir" / "model_prices.json")
+        self.assertEqual(missing, {"as_of": None, "available": False, "models": {}, "reason": "no price table"})
+        invalid = factory_dashboard.read_prices(self.write_table({"schema": "x"}))
+        self.assertTrue(invalid["reason"].startswith("the price table is invalid: schema 'x'"))
+        self.assertEqual(factory_dashboard.read_prices(self.write_table("{"))["reason"], "the price table is invalid: not JSON")
+        usage = tokens(1, 1, 1, 0, 0, 0)
+        for prices in (missing, invalid):
+            found = factory_dashboard.tool_cost(measured({"claude-opus-5-5": {"main": usage, "subagent": blank(usage)}}), prices)
+            self.assertEqual(found, {"as_of": None, "high": None, "low": None, "reason": prices["reason"]})
+
+    def test_exact_cost_with_the_split(self) -> None:
+        # US-19 at Opus 5.5: 1M input, 0.1M output, 92.3M cache reads, 1M 1-hour writes
+        usage = tokens(1_000_000, 100_000, 92_300_000, 1_000_000, 0, 1_000_000)
+        found = self.cost({"claude-opus-5-5": {"main": usage, "subagent": blank(usage)}})
+        self.assertEqual(found, {"as_of": "2026-12-01", "high": 32.46, "low": 32.46, "reason": None})
+
+    def test_a_record_without_the_split_is_a_range(self) -> None:
+        usage = tokens(1_000_000, 100_000, 92_300_000, 1_000_000)  # written before spec 524
+        found = self.cost({"claude-opus-5-5": {"main": usage, "subagent": blank(usage)}})
+        self.assertEqual((found["low"], found["high"]), (29.46, 32.46))  # all at 5 m ($5) – all at 1 h ($8)
+        inconsistent = tokens(0, 0, 0, 100, 10, 10)  # a split that does not add up is no split
+        self.assertEqual(self.cost({"claude-opus-5-5": {"main": inconsistent, "subagent": blank(inconsistent)}})["low"], 0.0005)
+
+    def test_subagents_are_added_where_the_tool_tells_them_apart(self) -> None:
+        main, sub = tokens(1_000_000, 0, 0, 0, 0, 0), tokens(0, 1_000_000, 0, 0, 0, 0)
+        self.assertEqual(self.cost({"claude-opus-5-5": {"main": main, "subagent": sub}})["low"], 24.0)
+        self.assertEqual(self.cost({"claude-opus-5-5": {"main": main, "subagent": blank(sub, None)}})["low"], 4.0)
+
+    def test_the_long_prompt_tier_is_a_range(self) -> None:
+        usage = tokens(1_000_000, 1_000_000, 0, 0, 0, 0)
+        found = self.cost({"claude-haiku-5-5": {"main": usage, "subagent": blank(usage)}})
+        self.assertEqual((found["low"], found["high"]), (0.6, 3.0))
+
+    def test_fast_mode_has_its_own_entry(self) -> None:
+        usage = tokens(1_000_000, 0, 0, 0, 0, 0)
+        self.assertEqual(self.cost({"claude-opus-5-5:fast": {"main": usage, "subagent": blank(usage)}})["low"], 8.0)
+
+    def test_unknown_costs_say_why(self) -> None:
+        usage = tokens(1, 1, 1, 0, 0, 0)
+        self.assertEqual(self.cost({"gpt-5": {"main": usage, "subagent": blank(usage)}})["reason"], "no price for model gpt-5")
+        self.assertEqual(self.cost({"unknown": {"main": usage, "subagent": blank(usage)}})["reason"], "no price for model unknown")
+        self.assertEqual(self.cost(None)["reason"], "no per-model usage")
+        nothing = tokens(1, 1, 1, 0)
+        nothing["input_tokens"] = None
+        self.assertEqual(self.cost({"claude-opus-5-5": {"main": nothing, "subagent": blank(nothing, None)}}, tool="copilot")["reason"],
+                         "tokens unknown for claude-opus-5-5")
+        self.assertEqual(self.cost({}, status="none")["reason"], "not measured")
+        zero = tokens(0, 0, 0, 0, 0, 0)
+        self.assertEqual(self.cost({"claude-opus-5-5": {"main": zero, "subagent": blank(zero)}}),
+                         {"as_of": "2026-12-01", "high": 0.0, "low": 0.0, "reason": None})  # a measured zero is a value
+
+    def test_the_total_is_unknown_when_a_measured_tool_is(self) -> None:
+        known = {"tool": "claude-code", "status": "measured", "cost": {"as_of": "2026-12-01", "high": 2.0, "low": 1.0, "reason": None}}
+        other = {"tool": "claude-code-2", "status": "measured", "cost": {"as_of": "2026-12-01", "high": 0.5, "low": 0.5, "reason": None}}
+        lost = {"tool": "copilot", "status": "measured", "cost": factory_dashboard.unknown_cost("tokens unknown for gpt-5")}
+        idle = {"tool": "copilot", "status": "unavailable", "cost": factory_dashboard.unknown_cost("not measured")}
+        self.assertEqual(factory_dashboard.total_cost([known, other, idle]),
+                         {"as_of": "2026-12-01", "high": 2.5, "low": 1.5, "reason": None})  # the earliest date
+        self.assertEqual(factory_dashboard.total_cost([known, lost])["reason"], "copilot: tokens unknown for gpt-5")
+        self.assertEqual(factory_dashboard.total_cost([idle])["reason"], "no measured tool")
+
+    def test_window_cost(self) -> None:
+        def fact(low: float | None, high: float | None) -> dict:
+            cost = {"as_of": "2026-12-01", "high": high, "low": low, "reason": None if low is not None else "no record"}
+            return {"usage": {"cost": cost}}
+        merges = [fact(10.0, 10.0), fact(20.0, 24.0), fact(None, None)]  # the spec's example (US2 scenario 1)
+        self.assertEqual(factory_dashboard.window_cost(merges), {"median": {"high": 17.0, "low": 15.0}, "n": 2, "reason": None,
+                                                                 "total": {"high": 34.0, "low": 30.0}, "without": 1})
+        self.assertEqual(factory_dashboard.window_cost([fact(None, None)]),
+                         {"median": None, "n": 0, "reason": None, "total": None, "without": 1})
+        odd = [fact(0.000001, 0.000001), fact(0.000002, 0.000002)]  # the even median floors in micro-dollars
+        self.assertEqual(factory_dashboard.window_cost(odd)["median"], {"high": 0.000001, "low": 0.000001})
+
+    def test_a_price_change_rewrites_no_record(self) -> None:
+        # SC-003: the cost is computed when the record is read; the record file is never written
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        record = folder / "usage.json"
+        record.write_text(usage_record(), encoding="utf-8")
+        before = record.read_bytes()
+        table = json.loads(TEST_PRICES.read_text(encoding="utf-8"))
+        first = factory_dashboard.usage_from_record(record, None, self.PRICES)["cost"]
+        table["models"]["claude-opus-5-5"]["output"] = 40
+        second = factory_dashboard.usage_from_record(record, None, factory_dashboard.read_prices(self.write_table(table)))["cost"]
+        self.assertEqual((first["low"], second["low"]), (0.000766, 0.001166))
+        self.assertEqual(record.read_bytes(), before)
 
 
 if __name__ == "__main__":

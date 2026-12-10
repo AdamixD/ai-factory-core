@@ -149,7 +149,9 @@ class Write(Branch):
         claude = record["tools"][0]
         self.assertEqual((claude["tool"], claude["status"]), ("claude-code", "measured"))
         self.assertEqual(claude["attributed"]["totals"]["all"],
-                         {"input_tokens": 15, "output_tokens": 25, "cache_read_tokens": 100, "cache_write_tokens": 0, "requests": 2})
+                         {"input_tokens": 15, "output_tokens": 25, "cache_read_tokens": 100, "cache_write_tokens": 0, "requests": 2,
+                          "cache_write_5m_tokens": 0, "cache_write_1h_tokens": 0})  # the split of spec 524, additive
+        self.assertEqual(er.problems(record), [])
         self.assertEqual(result.stdout, "Usage: claude-code claude-opus-5-5 140 tokens, 2 requests, active 0h07m, "
                                         "waiting 0h03m, unattributed 0h01m\n")
         text = (self.root / "specs/007-demo/usage.json").read_text(encoding="utf-8")
@@ -277,6 +279,10 @@ class Line(unittest.TestCase):
         self.assertEqual(er.usage_line([tool]), "Usage: copilot unknown unknown tokens, unknown requests, active unknown, "
                                                 "waiting unknown, unattributed unknown")
 
+    def test_fast_mode_is_a_model_of_its_own(self) -> None:  # spec 524: `<id>:fast` fits the line's models field
+        line = er.usage_line([self.tool("claude-code", models={"claude-opus-5-5": {}, "claude-opus-5-5:fast": {}})])
+        self.assertTrue(line.startswith("Usage: claude-code claude-opus-5-5,claude-opus-5-5:fast 10 tokens"), line)
+
     def test_two_measured_tools_and_none(self) -> None:
         line = er.usage_line([self.tool("claude-code"), self.tool("copilot")])
         self.assertEqual(line.count("; "), 1)
@@ -293,6 +299,15 @@ class Check(unittest.TestCase):
 
     def test_valid_record(self) -> None:
         self.assertEqual(er.problems(self.RECORD), [])
+
+    def test_records_with_and_without_the_split_stay_valid(self) -> None:  # spec 524 US3/4: version 1 either way
+        old = {"input_tokens": 1, "output_tokens": 2, "cache_read_tokens": 3, "cache_write_tokens": 4, "requests": 5}
+        new = {**old, "cache_write_5m_tokens": 1, "cache_write_1h_tokens": 3}
+        for usage in (old, new):
+            tool = {"tool": "claude-code", "status": "measured", "steps": None,
+                    "attributed": {"sessions": 1, "models": {"claude-opus-5-5": {"main": usage, "subagent": usage}},
+                                   "totals": {"all": usage}, "active_seconds": 1, "waiting_seconds": 0}}
+            self.assertEqual(er.problems({**self.RECORD, "tools": [tool]}), [])
 
     def test_invalid_records(self) -> None:
         self.assertEqual(er.problems({**self.RECORD, "version": 2}),

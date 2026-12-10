@@ -295,6 +295,12 @@ export const pl: Text = {
     restoreHint: "Od otwarcia Buga do scalenia jego poprawki.",
     sample: (n: number) => `n = ${n.toLocaleString("pl")}`,
     noSample: "Brak próby",
+    costTitle: "Koszt agentów",
+    costTotal: "Koszt łącznie",
+    costTotalHint: "Z pull requestów scalonych w oknie, które mają koszt.",
+    costMedian: "Koszt na pull request, mediana",
+    costSample: (n: number, without: number) => `n = ${n.toLocaleString("pl")} · bez kosztu: ${without.toLocaleString("pl")}`,
+    noPrices: (reason: string) => `Brak kosztu: ${reason}.`,
     unknown: "nieznane",
     unavailable: "Niedostępne",
     noData: "brak danych",
@@ -310,7 +316,7 @@ export const pl: Text = {
     deferredHint: "Teraz, nie w oknie.",
     mergedTitle: "Scalone pull requesty",
     mergedDescription: "Scalenia w oknie, od najnowszego. Otwórz kartę, żeby zobaczyć, jak poszło.",
-    columns: { number: "Pull request", title: "Tytuł", merged: "Scalony", leadTime: "Czas realizacji", review: "Przegląd", failedRuns: "Nieudane przebiegi CI", usage: "Tokeny" },
+    columns: { number: "Pull request", title: "Tytuł", merged: "Scalony", leadTime: "Czas realizacji", review: "Przegląd", failedRuns: "Nieudane przebiegi CI", usage: "Tokeny", cost: "Koszt" },
     search: "Szukaj po numerze lub tytule",
     emptyTitle: "Brak scaleń w tym oknie",
     emptyDescription: "Tu pojawiają się pull requesty scalone do gałęzi integracyjnej.",
@@ -355,7 +361,7 @@ export const pl: Text = {
     steps: { specify: "Specify", clarify: "Clarify", plan: "Plan", tasks: "Tasks", analyze: "Analyze", implement: "Implement" },
     stepColumns: { step: "Krok", start: "Początek", duration: "Czas trwania", source: "Źródło" },
     session: (tool: string) => `sesja (${tool})`,
-    commits: "commity, w przybliżeniu",
+    commits: "commity (koniec kroku, w przybliżeniu)",
     noSteps: "Brak osi kroków: zużycie pochodzi z linii opisu.",
     noStepsData: "Brak danych; powód jest pod Zużyciem agenta.",
     checks: "CI ostatniego commita",
@@ -363,7 +369,24 @@ export const pl: Text = {
     measuredAt: (head: string, time: string) => `Zmierzono na \`${head}\`, ${time}; praca po tym nie jest w zapisie.`,
     fromLine: "Z linii `Usage:` opisu (z dokładnością do minuty).",
     noData: (reason: string) => `Brak danych: ${reason}.`,
-    usageColumns: { tool: "Narzędzie", status: "Stan", models: "Modele", tokens: "Tokeny", requests: "Żądania", active: "Aktywnie", waiting: "Oczekiwanie", unattributed: "Nieprzypisane" },
+    usageColumns: {
+      tool: "Narzędzie",
+      status: "Stan",
+      models: "Modele",
+      input: "Wejście",
+      cacheRead: "Odczyt cache",
+      cacheWrite: "Zapis cache",
+      output: "Wyjście",
+      tokens: "Tokeny",
+      cost: "Koszt",
+      requests: "Żądania",
+      active: "Aktywnie",
+      waiting: "Oczekiwanie",
+      unattributed: "Nieprzypisane",
+    },
+    tokensTitle: "Tokeny i koszt",
+    totalCost: (value: string) => `Koszt łączny: ${value}`,
+    totalUnknown: (reason: string) => `Koszt łączny nieznany – ${reason}.`,
     unattributedHint: "Nieprzypisane: praca sprzed powstania gałęzi, nigdy niedodawana do sum.",
   },
   duration: (days: number, hours: number, minutes: number) =>
@@ -375,6 +398,13 @@ export const pl: Text = {
         ? minutes > 0
           ? `${hours} godz. ${minutes} min`
           : `${hours} godz.`
-        : `${minutes} min`,
+        : minutes > 0
+          ? `${minutes} min`
+          : "< 1 min",
+  cost: {
+    estimate: (date: string) => `Szacunek według cen katalogowych z ${date}. Plan abonamentowy nie płaci za tokeny.`,
+    unknownBecause: (reason: string) => `nieznany – ${reason}`,
+  },
+  money: { below: (cent: string) => `< ${cent}`, range: (low: string, high: string) => `${low}–${high}` },
   locale: { en: "English", pl: "Polski" },
 };

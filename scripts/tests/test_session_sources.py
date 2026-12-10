@@ -35,8 +35,12 @@ ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.inva
        "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 
 
-def usage(i, o, r, w, n):
-    return {"input_tokens": i, "output_tokens": o, "cache_read_tokens": r, "cache_write_tokens": w, "requests": n}
+def usage(i, o, r, w, n, five=None, hour=None):
+    """A usage block; the cache-write split (spec 524) is 0/0 without cache writes, else unknown unless given."""
+    if five is None and hour is None and w == 0:
+        five = hour = 0
+    return {"input_tokens": i, "output_tokens": o, "cache_read_tokens": r, "cache_write_tokens": w, "requests": n,
+            "cache_write_5m_tokens": five, "cache_write_1h_tokens": hour}
 
 
 NULL = usage(None, None, None, None, None)
@@ -277,6 +281,64 @@ class ThirdAdapter(unittest.TestCase):
         self.assertEqual(result["attributed"]["totals"]["all"], usage(1, 2, 3, 4, 1))
         self.assertEqual(result["attributed"]["active_seconds"], 120)
         self.assertEqual(result["steps"], {"implement": "2026-12-02T09:02:00Z"})
+
+
+class CacheSplitAndFastMode(unittest.TestCase):
+    """Spec 524 US3: the 5-minute / 1-hour split of cache writes and fast-mode calls (synthetic lines)."""
+
+    CWD = "/work/demo/.claude/worktrees/w1"
+
+    def line(self, minute, ident, usage, model="claude-opus-5-5"):
+        return {"type": "assistant", "timestamp": f"2026-12-02T09:{minute:02d}:00Z", "sessionId": "s",
+                "cwd": self.CWD, "gitBranch": BRANCH, "isSidechain": False, "requestId": f"req-{ident}",
+                "message": {"id": ident, "role": "assistant", "model": model, "content": [], "usage": usage}}
+
+    def measure(self, *lines):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "projects" / encode(self.CWD)
+            folder.mkdir(parents=True)
+            prompt = {"type": "user", "timestamp": "2026-12-02T09:00:00Z", "sessionId": "s", "cwd": self.CWD,
+                      "gitBranch": BRANCH, "isSidechain": False, "message": {"role": "user", "content": "SENTINEL-PROMPT"}}
+            (folder / "s9.jsonl").write_text("\n".join(json.dumps(x) for x in (prompt, *lines)) + "\n", encoding="utf-8")
+            return tool(summary(ClaudeCode(Path(tmp))), "claude-code")["attributed"]
+
+    @staticmethod
+    def call(write, five=None, hour=None, speed=None):
+        usage = {"input_tokens": 1, "output_tokens": 2, "cache_read_input_tokens": 3, "cache_creation_input_tokens": write}
+        if five is not None:
+            usage["cache_creation"] = {"ephemeral_5m_input_tokens": five, "ephemeral_1h_input_tokens": hour}
+        if speed:
+            usage["speed"] = speed
+        return usage
+
+    def test_the_split_is_summed(self):
+        part = self.measure(self.line(1, "a", self.call(40, 10, 30)), self.line(2, "b", self.call(0)))
+        self.assertEqual(part["totals"]["all"], usage(2, 4, 6, 40, 2, five=10, hour=30))
+
+    def test_a_call_without_the_split_makes_it_unknown(self):
+        part = self.measure(self.line(1, "a", self.call(40, 10, 30)), self.line(2, "b", self.call(5)))
+        self.assertEqual(part["totals"]["all"], usage(2, 4, 6, 45, 2))  # the other counts stay known
+        self.assertEqual(part["models"]["claude-opus-5-5"]["main"]["cache_write_1h_tokens"], None)
+
+    def test_a_split_that_does_not_add_up_is_unknown(self):
+        part = self.measure(self.line(1, "a", self.call(40, 10, 10)))
+        self.assertEqual(part["totals"]["all"]["cache_write_5m_tokens"], None)
+
+    def test_a_fast_call_is_priced_apart(self):
+        part = self.measure(self.line(1, "a", self.call(0, speed="fast")), self.line(2, "b", self.call(0, speed="standard")))
+        self.assertEqual(sorted(part["models"]), ["claude-opus-5-5", "claude-opus-5-5:fast"])
+        self.assertEqual(part["models"]["claude-opus-5-5:fast"]["main"], usage(1, 2, 3, 0, 1))
+
+    def test_unknown_tokens_hide_the_split(self):
+        source = ThirdAdapter.Fake()
+        session = source.sessions(REPO)[0]
+        event = session.events[1]
+        session.events[1] = ss.Event(event.time, event.kind, branch=BRANCH, model="m",
+                                     usage=ss.Usage(1, 2, 3, 4, 1, 4, 0))
+        session.unknown["tokens"] = "assumed format"
+        source.sessions = lambda repo: [session]
+        result = tool(summary(source), "fake")
+        self.assertEqual(result["attributed"]["totals"]["all"], usage(None, None, None, None, 1))
 
 
 class Command(unittest.TestCase):
