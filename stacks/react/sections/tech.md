@@ -35,5 +35,6 @@ npm run e2e                              # end-to-end on its own server at port 
 npm run e2e:shots -- <dir>               # screenshots of every checked state for the ui review
 npm run e2e:accept -- <run id>           # new baselines from a failed CI run's artefact
 npm run e2e:update                       # new baselines rendered locally in the pinned container (Docker)
+npm run e2e:update -- --last-failed --workers=1   # rerun only the failed tests, one at a time (amd64 is emulated on Apple silicon: prefer e2e:accept)
 npm run tokens -- --check                # compare tokens.css with .factory/design/ (part of lint)
 ```

@@ -1402,7 +1402,11 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   container (product job `Web`, core `Template smoke`); elsewhere it is skipped. On a failure
   CI uploads `e2e-results` (expected, actual, diff) and `baselines` (re-rendered with
   `--update-snapshots=changed`) when it rendered any image, 7 days; the job summary says how many images it rendered or why none (#70); it never commits. Update:
-  `docs/runbooks/visual-baselines.md`.
+  `docs/runbooks/visual-baselines.md`. Locally `npm run e2e:update` runs the same amd64 container; on a host that is
+  not x64 (Apple silicon) it runs emulated, so `web/scripts/baselines.mjs` passes `AF_E2E_EMULATED=1` and
+  `web/playwright.config.ts` gives the server 900 s to start instead of 60 s (CI never sets the marker and fails fast); the
+  emulated images may differ from CI's by a few pixels, so CI's (`e2e:accept`) are preferred, and failed tests rerun with
+  `--last-failed --workers=1` (#526).
 - **Protected gates**: the `Catalogue` job also covers `web/e2e/state.ts`,
   `web/playwright.config.ts`, `web/scripts/baselines.mjs`, `web/scripts/e2e-shots.mjs`, the
   showcase baselines and the npm scripts `e2e:shots`, `e2e:accept`, `e2e:update`; lint in

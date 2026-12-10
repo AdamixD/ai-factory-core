@@ -48,5 +48,9 @@ export default defineConfig({
     command: `npm run build && npx vite preview --port ${port} --strictPort`,
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
+    // Under amd64 emulation (an Apple silicon host; scripts/baselines.mjs sets AF_E2E_EMULATED=1)
+    // the server takes minutes to start; elsewhere, CI included, one that does not answer within a
+    // minute is broken (ai-factory-core #526).
+    timeout: process.env.AF_E2E_EMULATED === "1" ? 900_000 : 60_000,
   },
 });

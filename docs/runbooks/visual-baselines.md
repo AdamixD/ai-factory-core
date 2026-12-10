@@ -45,10 +45,30 @@ npm run e2e:update
 ```
 
 Runs the end-to-end tests in the pinned container (`docker run --platform linux/amd64 --ipc=host --init`:
-amd64 like CI, emulated on Apple silicon, because Chromium may rasterise a pixel differently on
-arm64; a named volume for
+amd64 like CI, because Chromium may rasterise a pixel differently on arm64; a named volume for
 the Linux `node_modules`) with `--update-snapshots=changed`. Without `docker` it stops and
-points to `e2e:accept`. The output is identical to CI's.
+points to `e2e:accept`. Arguments after `--` go to Playwright.
+
+On a native amd64 (x64) host the output is identical to CI's. On any other host – Apple silicon –
+the container runs emulated:
+
+- `scripts/baselines.mjs` says so before the run and passes `AF_E2E_EMULATED=1` into the container;
+  `playwright.config.ts` then gives the web server 900 s to start instead of 60 s (the dashboard's
+  build and the dev server take minutes under emulation; CI never sets the marker, so a server
+  that does not start still fails there within a minute). A Node translated by Rosetta reports
+  x64: set `AF_E2E_EMULATED=1` in your shell for the run.
+- Tests may time out under emulation. Rerun only the failed ones, one at a time:
+
+  ```bash
+  npm run e2e:update -- --last-failed --workers=1
+  ```
+
+  The script prints this command when an emulated run fails. Never raise a test's time limit or
+  the comparison to make it pass.
+- The images may differ from CI's by a few pixels (PR #521: 2 pixels). **Prefer CI's images**
+  whenever the emulated run is slow or the next CI run reports a few-pixel difference from an
+  image you rendered: push and take them with `npm run e2e:accept -- <run id>` (above). Use the
+  emulated run for fixing iterations, not as the last word on a baseline.
 
 ## Rules
 - Never commit a baseline rendered outside the container (macOS or Windows fonts and
@@ -77,3 +97,7 @@ points to `e2e:accept`. The output is identical to CI's.
   `baselines` (94 images, 47 states × 2 modes), accepted with `npm run e2e:accept`. Two earlier
   runs showed that a dead dev server left as a zombie holds Vite's lock: the container runs with
   `--init`.
+- Under amd64 emulation on Apple silicon (#526, 2026-12-10): the dashboard's web server did not
+  start within Playwright's default 60 s (PR #521, run 48575762770) and an emulated image differed
+  from CI's by 2 pixels; the marker, the 900 s limit and the printed commands are covered by the
+  template's rule tests (`playwright.rules.test.ts`, `baselines.rules.test.ts`).

@@ -21,7 +21,7 @@ holds the dashboard's copies).
 
 ## Phase 1: Setup
 
-- [ ] T001 Install the template's packages for its rule tests: `npm ci --no-audit --no-fund` in `stacks/react/template/` (or reuse an existing install), and the dashboard's in `dashboard/`
+- [X] T001 Install the template's packages for its rule tests: `npm ci --no-audit --no-fund` in `stacks/react/template/` (or reuse an existing install), and the dashboard's in `dashboard/`
 
 ---
 
@@ -41,16 +41,16 @@ without `AF_E2E_EMULATED=1` (quickstart.md scenario 1).
 
 ### Tests for User Story 1
 
-- [ ] T002 [P] [US1] Add to `stacks/react/template/playwright.rules.test.ts`: the server's start limit is 60 000 ms without `AF_E2E_EMULATED`, 60 000 ms with a value other than `1`, and 900 000 ms with `AF_E2E_EMULATED=1` (data-model.md "Server start limit"; contracts/e2e-update.md `webServer.timeout`)
-- [ ] T003 [P] [US1] Add to `stacks/react/template/baselines.rules.test.ts`: `emulated()` for `arm64`, `x64`, `x64` with `AF_E2E_EMULATED=1` and with another value (data-model.md `emulated(arch, env)`); `update` with a fake `docker` that answers `info` and records the `run` arguments, run with host `AF_E2E_EMULATED=1` and the run failing: the arguments contain `-e AF_E2E_EMULATED=1`, stdout has the emulation note, stderr has `--last-failed --workers=1` and `npm run e2e:accept`; and `emulated()` false (`x64`, no marker) leaves the marker out – tested through `emulated()` since a child's `process.arch` cannot be set (research.md R5)
+- [X] T002 [P] [US1] Add to `stacks/react/template/playwright.rules.test.ts`: the server's start limit is 60 000 ms without `AF_E2E_EMULATED`, 60 000 ms with a value other than `1`, and 900 000 ms with `AF_E2E_EMULATED=1` (data-model.md "Server start limit"; contracts/e2e-update.md `webServer.timeout`)
+- [X] T003 [P] [US1] Add to `stacks/react/template/baselines.rules.test.ts`: `emulated()` for `arm64`, `x64`, `x64` with `AF_E2E_EMULATED=1` and with another value (data-model.md `emulated(arch, env)`); `update` with a fake `docker` that answers `info` and records the `run` arguments, run with host `AF_E2E_EMULATED=1` and the run failing: the arguments contain `-e AF_E2E_EMULATED=1`, stdout has the emulation note, stderr has `--last-failed --workers=1` and `npm run e2e:accept`; and `emulated()` false (`x64`, no marker) leaves the marker out – tested through `emulated()` since a child's `process.arch` cannot be set (research.md R5)
 
 ### Implementation for User Story 1
 
-- [ ] T004 [P] [US1] In `stacks/react/template/playwright.config.ts` set `webServer.timeout` to `process.env.AF_E2E_EMULATED === "1" ? 900_000 : 60_000` with a comment citing #526 and `scripts/baselines.mjs` (contracts/e2e-update.md)
-- [ ] T005 [P] [US1] In `stacks/react/template/scripts/baselines.mjs` export `emulated(arch, env)`; in `update` print the emulation note before `docker run`, add `-e AF_E2E_EMULATED=1` after `-e AF_BASELINES=1` when emulated, and on failure add the rerun and CI hint under emulation (contracts/e2e-update.md; usage comment in the header names `--last-failed --workers=1`)
-- [ ] T006 [US1] Copy T004 into `dashboard/playwright.config.ts` and T005 into `dashboard/scripts/baselines.mjs`, keeping only the stated differences (the web server command and the container mount)
-- [ ] T007 [US1] In `scripts/tests/test_dashboard_tooling.py` assert that both `playwright.config.ts` copies carry the same `timeout:` line in `webServer` (the comparison strips that block)
-- [ ] T008 [US1] Run the rule tests (`npx vitest run playwright.rules.test.ts baselines.rules.test.ts` in the template) and `python3 -m unittest discover -s scripts/tests -p 'test_dashboard_tooling.py'`
+- [X] T004 [P] [US1] In `stacks/react/template/playwright.config.ts` set `webServer.timeout` to `process.env.AF_E2E_EMULATED === "1" ? 900_000 : 60_000` with a comment citing #526 and `scripts/baselines.mjs` (contracts/e2e-update.md)
+- [X] T005 [P] [US1] In `stacks/react/template/scripts/baselines.mjs` export `emulated(arch, env)`; in `update` print the emulation note before `docker run`, add `-e AF_E2E_EMULATED=1` after `-e AF_BASELINES=1` when emulated, and on failure add the rerun and CI hint under emulation (contracts/e2e-update.md; usage comment in the header names `--last-failed --workers=1`)
+- [X] T006 [US1] Copy T004 into `dashboard/playwright.config.ts` and T005 into `dashboard/scripts/baselines.mjs`, keeping only the stated differences (the web server command and the container mount)
+- [X] T007 [US1] In `scripts/tests/test_dashboard_tooling.py` assert that both `playwright.config.ts` copies carry the same `timeout:` line in `webServer` (the comparison strips that block)
+- [X] T008 [US1] Run the rule tests (`npx vitest run playwright.rules.test.ts baselines.rules.test.ts` in the template) and `python3 -m unittest discover -s scripts/tests -p 'test_dashboard_tooling.py'`
 
 **Checkpoint**: US1 works and is tested.
 
@@ -63,9 +63,9 @@ the rerun path.
 
 **Independent Test**: quickstart.md scenario 4.
 
-- [ ] T009 [US2] Rewrite "Render them locally (Docker)" in `docs/runbooks/visual-baselines.md`: native amd64 renders CI's pixels; on Apple silicon the run is emulated (`AF_E2E_EMULATED`, server limit 900 s), slower, and may differ by a few pixels (PR #521) – prefer `npm run e2e:accept -- <run id>`; tests that time out: `npm run e2e:update -- --last-failed --workers=1`; the thresholds are never raised; add a Verification status line for this change
-- [ ] T010 [P] [US2] Update `docs/tech.md` "Visual baselines" (and the dashboard paragraph if it names the server) with the emulation marker and the 900 s / 60 s limits, citing #526
-- [ ] T011 [P] [US2] Add the rerun command to the products' command list in `stacks/react/sections/tech.md`
+- [X] T009 [US2] Rewrite "Render them locally (Docker)" in `docs/runbooks/visual-baselines.md`: native amd64 renders CI's pixels; on Apple silicon the run is emulated (`AF_E2E_EMULATED`, server limit 900 s), slower, and may differ by a few pixels (PR #521) – prefer `npm run e2e:accept -- <run id>`; tests that time out: `npm run e2e:update -- --last-failed --workers=1`; the thresholds are never raised; add a Verification status line for this change
+- [X] T010 [P] [US2] Update `docs/tech.md` "Visual baselines" (and the dashboard paragraph if it names the server) with the emulation marker and the 900 s / 60 s limits, citing #526
+- [X] T011 [P] [US2] Add the rerun command to the products' command list in `stacks/react/sections/tech.md`
 
 ---
 
@@ -81,7 +81,7 @@ the rerun path.
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T013 Set the T-83 row of `docs/roadmap.md` to `done` with #526 and the spec reference
+- [X] T013 Set the T-83 row of `docs/roadmap.md` to `done` with #526 and the spec reference
 - [ ] T014 Dashboard checks: `npm --prefix dashboard ci && npm --prefix dashboard run lint && npm --prefix dashboard run typecheck && npm --prefix dashboard test && npm --prefix dashboard run build`
 - [ ] T015 Manual check under emulation on this Apple silicon Mac with the pinned image already present (no pull; no images written): in `dashboard/`, `docker run` as `baselines.mjs` does with `-e AF_E2E_EMULATED=1` and `npx playwright test --project light <one spec> --update-snapshots=none`, recording the server start time; record the result in the runbook's Verification status (quickstart.md scenario 3); restore any file the run changes outside `test-results/`
 - [ ] T016 Core checks from AGENTS.md: `check_doc_ids.py --base origin/develop`, `check_sources.py`, `check_spec_artifacts.py`, the `scripts/tests` suite, `factory_sync.py --check`, `check_env_files.py`
