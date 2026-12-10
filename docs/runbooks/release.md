@@ -33,8 +33,10 @@ requests follows `AGENTS.md`: a worker started for the release Task opens them o
   repository deletes merged head branches. `prepare` runs it and refuses on drift (core T-41).
 - A clone with push access, `gh` signed in, `uv` installed (git-cliff runs through it),
   `git config core.hooksPath scripts/hooks`, and a clean working tree.
-- Assets: none today. From US-17 the dashboard's static bundle (ADR-0062); its build
-  command and file name are added here.
+- Node 26 (`node --version` prints `v26.*`) and npm: `publish` builds the dashboard's release
+  asset `ai-factory-dashboard-vX.Y.Z.tar.gz` itself, from a temporary worktree of the commit it
+  tags, and attaches it first (US-17, ADR-0062; the build takes a minute or two). Products install
+  it through product sync (`docs/runbooks/product-sync.md`). Other assets: `--asset <file>`.
 
 ## 1. Prepare the notes (pull request into `develop`)
 ```bash
@@ -94,9 +96,10 @@ both push a merge commit straight to `develop`, and `Through a pull request` the
 ## 3. Tag and Release (one yes)
 `af-merge` asks once. On the maintainer's yes, from the same clone:
 ```bash
-python3 scripts/release.py publish --version X.Y.Z --yes   # add --asset <file> per asset
+python3 scripts/release.py publish --version X.Y.Z --yes   # add --asset <file> per extra asset
 ```
-Done when it prints `published the Release vX.Y.Z`; it then closes the release issue and, on a
+Before the yes it logs `asset ai-factory-dashboard-vX.Y.Z.tar.gz: sha256 <hex> (dashboard, built
+from <sha>)`. Done when it prints `published the Release vX.Y.Z`; it then closes the release issue and, on a
 minor release, the issue of every epic row that is `done`, with the comment `Released in
 vX.Y.Z.` (a failed close is a warning: close it by hand). Check:
 ```bash
@@ -143,7 +146,10 @@ usual release cannot ship the hotfix alone; this path releases it as the next pa
 
 ## When it stops
 - Exit 1 (refused): nothing was created. The message names the cause: an existing tag or
-  Release, a missing asset file, `main` not at the release merge commit (the merge train's subject, or GitHub's default merge subject of the merged release pull request `develop` → `main`, #290), no `--yes`.
+  Release, a missing asset file, no Node 26, a commit without `dashboard/package.json`, a failed
+  `npm ci` or `npm run build` of the dashboard (the message ends with npm's last lines; fix the build
+  on `develop` through a pull request – the worktree is already removed), an `--asset` named like
+  the dashboard archive, `main` not at the release merge commit (the merge train's subject, or GitHub's default merge subject of the merged release pull request `develop` → `main`, #290), no `--yes`.
   With `--hotfix` also: no commit on `main` since the last tag, a commit there that is not
   the squash of a merged `hotfix/<N>-<slug> → main` pull request (a merge, another subject
   or head, an unreadable pull request), a `fix!:` hotfix, `--version` on `prepare`, a

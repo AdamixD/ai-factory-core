@@ -17,9 +17,19 @@ Files (plan I2):
   path sync writes outside the Spec Kit paths (for `AGENTS.md` and `.gitattributes`, the hash of
   the block), not
   the profile migration, the manifest or the lock. It is the base of conflict detection.
-- `.factory/factory.lock` `{schema: 1, core: {repository, tag, commit}}` – kept minimal on
-  purpose: US-03 (adding a stack) and US-17 (release assets) extend it, so readers ignore keys
-  they do not know. `tag` is null for `--unreleased` and for init from an untagged core.
+- `.factory/factory.lock` `{schema: 1, core: {repository, tag, commit}[, assets: {dashboard: {name, sha256}}]}`
+  – kept minimal on purpose: US-03 (adding a stack) and US-17 (release assets) extend it, so readers
+  ignore keys they do not know. `tag` is null for `--unreleased` and for init from an untagged core.
+
+The dashboard bundle (US-17, spec 541; ADR-0062, ADR-0060): the archive `ai-factory-dashboard-<tag>.tar.gz`
+of core's Release of the tag (`scripts/dashboard_bundle.py`) is more files core produces – its
+members under `.factory/dashboard/`, each in the manifest, so the conflict rule, the removal and
+`--check` apply to them unchanged – and the lock's `assets.dashboard` names it. Sync reads GitHub's
+digest of the asset with `gh` and refuses before writing anything unless the downloaded bytes match;
+a Release without the asset (or `--unreleased`) gives no bundle. `--check` downloads the archive again
+(plain HTTPS from core's public Release, no token) and fails when it cannot: the `sync/` exemption
+(ADR-0064) is safe only because `Core sync` regenerates every file sync owns, so a bundle changed
+together with its manifest entries and the lock must still differ from the Release's archive.
 
 Conflict rule per path: without an old manifest every file is adopted (written); a file
 missing on disk, equal to its old manifest hash or already equal to the new content is
@@ -32,10 +42,14 @@ removed when unchanged and a conflict when changed.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
+import os
 import re
 import subprocess
 import tempfile
+import urllib.error
+import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -74,6 +88,48 @@ MALFORMED = "malformed"
 SYMLINK = "symlink"  # a managed path that is a symbolic link never equals core's file
 
 Shell = Callable[[list[str], Path], "subprocess.CompletedProcess[str]"]
+Fetch = Callable[[str], "bytes | None"]  # the bytes at a URL, None on 404, OSError otherwise
+
+DASHBOARD_DIR = ".factory/dashboard/"  # the installed dashboard bundle (US-17): sync-owned
+DOWNLOAD = "https://github.com/{repository}/releases/download/{tag}/{name}"
+ASSET_DIGESTS = '.assets[] | [.name, (.digest // "")] | @tsv'
+MAX_DOWNLOAD = 64 * 1024 * 1024
+
+
+def _load_bundle_rules():
+    """`scripts/dashboard_bundle.py` of the core checkout this module runs from (standard library only)."""
+    path = Path(__file__).resolve().parents[2] / "scripts" / "dashboard_bundle.py"
+    spec = importlib.util.spec_from_file_location("dashboard_bundle", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+dashboard_bundle = _load_bundle_rules()
+
+
+def https_fetch(url: str) -> bytes | None:
+    """GET `url` (core's public Release: no token); None on 404, OSError on any other failure."""
+    request = urllib.request.Request(url, headers={"User-Agent": "ai-factory-product-sync"})
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 (an https URL built here)
+            data = response.read(MAX_DOWNLOAD + 1)
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        if exc.code == 404:
+            return None
+        raise OSError(f"HTTP {exc.code} {exc.reason}") from None
+    if len(data) > MAX_DOWNLOAD:
+        raise OSError(f"larger than {MAX_DOWNLOAD} bytes")
+    return data
+
+
+@dataclass(frozen=True)
+class Bundle:
+    """The dashboard archive of a release, read and verified (spec 541 data model)."""
+    name: str
+    sha256: str
+    files: dict[str, bytes]  # product path under DASHBOARD_DIR -> content
 
 
 def subprocess_shell(cmd: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
@@ -306,15 +362,91 @@ def render_manifest(source: Source, files: dict[str, str]) -> bytes:
     return dump({"schema": 1, "core": {"tag": source.tag, "commit": source.commit}, "files": dict(sorted(files.items()))})
 
 
-def render_core_lock(source: Source) -> bytes:
-    return dump({"schema": 1, "core": {"repository": source.repository, "tag": source.tag, "commit": source.commit}})
+def render_core_lock(source: Source, bundle: Bundle | None = None) -> bytes:
+    lock: dict = {"schema": 1, "core": {"repository": source.repository, "tag": source.tag, "commit": source.commit}}
+    if bundle is not None:
+        lock["assets"] = {"dashboard": {"name": bundle.name, "sha256": bundle.sha256}}
+    return dump(lock)
 
 
-def record(core: Path, product: Path, shell: Shell = subprocess_shell) -> list[str]:
+def dashboard(core: Path, source: Source, shell: Shell, fetch: Fetch | None = None, *, check: bool = False) -> Bundle | None:
+    """The dashboard bundle of `source`'s Release, None without a tag or without the asset (spec 541).
+
+    Sync and init (`check=False`) list the Release's assets with `gh` and accept the download only when
+    its SHA-256 equals GitHub's digest; `--check` downloads by name and treats 404 as no asset. The
+    repository is core's origin, never a value from the product. Refused names any failure.
+    """
+    if source.tag is None:
+        return None
+    owner_name, url = repository(core, shell)
+    if owner_name is None:
+        raise Refused(f"core's origin {url!r} is not a GitHub repository: the dashboard asset of {source.tag} cannot be read")
+    name = dashboard_bundle.asset_name(source.tag)
+    digest = None
+    if not check:
+        done = shell(["gh", "api", f"repos/{owner_name}/releases/tags/{source.tag}", "--jq", ASSET_DIGESTS], core)
+        if done.returncode != 0:
+            reason = (done.stderr.strip().splitlines() or ["no output"])[0]
+            raise Refused(f"cannot list the assets of the Release {source.tag} of {owner_name} (gh: {reason})")
+        listed = dict(line.split("\t", 1) for line in done.stdout.splitlines() if "\t" in line)
+        if name not in listed:
+            return None
+        digest = listed[name]
+        if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+            raise Refused(f"the Release {source.tag} reports no SHA-256 digest for {name} ({digest or 'empty'})")
+    link = DOWNLOAD.format(repository=owner_name, tag=source.tag, name=name)
+    try:
+        data = (fetch or https_fetch)(link)
+    except OSError as exc:
+        raise Refused(f"cannot download {link}: {exc}") from None
+    if data is None:
+        if check:
+            return None
+        raise Refused(f"cannot download {link}: 404, although the Release lists {name}")
+    found = dashboard_bundle.sha256(data)
+    if digest is not None and digest != f"sha256:{found}":
+        raise Refused(f"{name}: the download has sha256:{found}, GitHub's digest is {digest}; nothing written")
+    try:
+        members = dashboard_bundle.read(data)
+    except ValueError as exc:
+        raise Refused(f"{name}: refused archive – {exc}") from None
+    return Bundle(name, found, {DASHBOARD_DIR + rel: content for rel, content in members.items()})
+
+
+def add_bundle(exp: Expected, bundle: Bundle | None) -> None:
+    """The bundle's files join what core produces (spec 541 research R5)."""
+    for rel, content in (bundle.files.items() if bundle is not None else ()):
+        exp.files[rel] = Wanted(content, 0o644)
+
+
+def stray_bundle_files(product: Path, known: set[str]) -> list[str]:
+    """Paths under `.factory/dashboard/` that are neither in the archive nor in the manifest (spec 541 FR-008):
+    the directory is sync-owned, so anything else there fails `--check` and is a conflict of sync."""
+    root = product / DASHBOARD_DIR
+    found: list[str] = []
+    if root.is_symlink() or (root.exists() and not root.is_dir()):
+        return [DASHBOARD_DIR.rstrip("/")]
+    for folder, dirs, files in os.walk(root):  # follows no link: a linked directory is listed, not entered
+        base = Path(folder)
+        for name in files + [d for d in dirs if (base / d).is_symlink()]:
+            rel = (base / name).relative_to(product).as_posix()
+            if rel not in known:
+                found.append(rel)
+    return sorted(found)
+
+
+def bundle_line(source: Source, bundle: Bundle | None) -> str:
+    if bundle is not None:
+        return f"{bundle.name} (sha256 {bundle.sha256})"
+    return f"none in {source.tag}" if source.tag else "none (unreleased)"
+
+
+def record(core: Path, product: Path, shell: Shell = subprocess_shell, fetch: Fetch | None = None) -> list[str]:
     """For `factory init`: insert the block and write the manifest and the lock of what init wrote.
 
     The tag is the annotated release tag at core's HEAD, else null. This is the starting point
-    later stories extend (US-03 adds a stack, US-17 release assets in the lock).
+    later stories extend (US-03 adds a stack). From a release tag on a GitHub origin the dashboard
+    bundle of its Release is installed as in sync (US-17, spec 541 FR-010).
     """
     exp = expected(core, product)
     if exp.errors:
@@ -322,6 +454,18 @@ def record(core: Path, product: Path, shell: Shell = subprocess_shell) -> list[s
     tags = release_tags(core, shell)
     owner_name, url = repository(core, shell)
     source = Source(tags[0] if tags else None, core_commit(core), owner_name or url)
+    bundle = None
+    if source.tag is not None and owner_name is not None:
+        try:
+            bundle = dashboard(core, source, shell, fetch)
+        except Refused as exc:
+            return [f"dashboard bundle: {exc}"]
+    add_bundle(exp, bundle)
+    for rel, out in (bundle.files.items() if bundle is not None else ()):
+        path = product / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(out)
+        path.chmod(0o644)
     for rel, block in exp.blocks.items():
         path = product / rel
         try:
@@ -331,7 +475,7 @@ def record(core: Path, product: Path, shell: Shell = subprocess_shell) -> list[s
         path.write_text(text, encoding="utf-8")
     (product / MANIFEST).parent.mkdir(parents=True, exist_ok=True)
     (product / MANIFEST).write_bytes(render_manifest(source, exp.hashes()))
-    (product / CORE_LOCK).write_bytes(render_core_lock(source))
+    (product / CORE_LOCK).write_bytes(render_core_lock(source, bundle))
     return []
 
 
@@ -345,6 +489,8 @@ class Report:
     removed: list[str] = field(default_factory=list)
     conflicts: list[tuple[str, str]] = field(default_factory=list)  # (path, reason)
     required: list[str] = field(default_factory=list)  # product changes sync never makes (#299)
+    dashboard: str = ""  # the installed dashboard bundle, or why there is none (spec 541)
+    bundle: Bundle | None = None
     overridden: list[str] = field(default_factory=list)  # product `.gitattributes` lines the block overrides
 
     @property
@@ -359,10 +505,10 @@ class Report:
 class ProductSync:
     def __init__(self, core: Path, product: Path, *, unreleased: bool = False, skip_speckit: bool = False,
                  shell: Shell = subprocess_shell, speckit_runner: Runner = subprocess_runner,
-                 out: Callable[[str], None] = print) -> None:
+                 out: Callable[[str], None] = print, fetch: Fetch | None = None) -> None:
         self.core, self.product = core, product
         self.unreleased, self.skip_speckit = unreleased, skip_speckit
-        self.shell, self.speckit_runner, self.out = shell, speckit_runner, out
+        self.shell, self.speckit_runner, self.out, self.fetch = shell, speckit_runner, out, fetch
 
     # helpers
     def git(self, *args: str) -> subprocess.CompletedProcess[str]:
@@ -456,7 +602,9 @@ class ProductSync:
         if old is not None and not isinstance(recorded, dict):
             self.invalid([f"{MANIFEST}: files must be an object"])
             return None
-        report = Report(source)
+        bundle = dashboard(self.core, source, self.shell, self.fetch)  # verified before anything is written
+        add_bundle(exp, bundle)
+        report = Report(source, dashboard=bundle_line(source, bundle), bundle=bundle)
         with tempfile.TemporaryDirectory(prefix="factory-speckit-") as tmp:
             installed = Path(tmp) / "speckit"
             if not self.skip_speckit:
@@ -497,6 +645,8 @@ class ProductSync:
                 else:
                     report.conflicts.append((rel, "dropped by core and changed locally"))
                     manifest[rel] = recorded[rel]
+            for rel in stray_bundle_files(self.product, set(wanted) | set(recorded or {})):
+                report.conflicts.append((rel, "not in the dashboard archive"))  # kept: the product removes it
             for rel in sorted(exp.orphans - set(recorded or {}) - set(wanted)):
                 speckit.remove(self.product, rel)  # generated output without a source
                 report.removed.append(rel)
@@ -507,7 +657,7 @@ class ProductSync:
                 report.changed += changed
                 report.removed += removed
         data_model.regenerate(self.product, self.shell, report)  # the package of docs/data-model.md (ADR-0068)
-        for rel, content in ((MANIFEST, render_manifest(source, manifest)), (CORE_LOCK, render_core_lock(source))):
+        for rel, content in ((MANIFEST, render_manifest(source, manifest)), (CORE_LOCK, render_core_lock(source, bundle))):
             if self.write(rel, Wanted(content, None)):
                 report.changed.append(rel)
         report.required = self.required_changes()
@@ -530,6 +680,8 @@ class ProductSync:
                 self.out(f"  {kind} {rel}")
         for rel, reason in report.conflicts:
             self.out(f"  conflict {rel} ({reason})")
+        if report.dashboard:
+            self.out(f"  dashboard: {report.dashboard}")
         status = "[FAIL]" if report.conflicts else "[ok]"
         self.out(f"{status} product sync {report.version} ({len(report.touched)} change(s), {len(report.conflicts)} conflict(s))")
         if report.conflicts:
@@ -571,6 +723,12 @@ class ProductSync:
             return self.invalid([str(exc)])
         recorded = (old or {}).get("files") or {}
         source, diffs = self.check_source(lock)
+        try:  # the Release's archive is the only truth for the bundle (spec 541 clarify): fail closed
+            bundle = dashboard(self.core, source, self.shell, self.fetch, check=True)
+        except Refused as exc:
+            self.out(f"[FAIL] product sync check: {exc}")
+            return FAILED
+        add_bundle(exp, bundle)
         wanted = exp.hashes()
         for rel, new in wanted.items():
             disk = self.disk_hash(rel)
@@ -590,11 +748,13 @@ class ProductSync:
             disk = self.disk_hash(rel)
             if disk is not None:
                 diffs.append((rel, "conflict" if disk != recorded[rel] else "not regenerated"))
+        for rel in stray_bundle_files(self.product, set(wanted) | set(recorded)):
+            diffs.append((rel, "not in the dashboard archive"))
         for rel in sorted(exp.orphans - set(recorded) - set(wanted)):
             diffs.append((rel, "not regenerated"))
         if exp.profile is not None:
             diffs.append((PROFILE.as_posix(), "differs"))  # the profile still has the old `ui:` line
-        for rel, content in ((MANIFEST, render_manifest(source, wanted)), (CORE_LOCK, render_core_lock(source))):
+        for rel, content in ((MANIFEST, render_manifest(source, wanted)), (CORE_LOCK, render_core_lock(source, bundle))):
             path = self.product / rel
             if any(d[0] == rel for d in diffs):
                 continue
@@ -679,7 +839,10 @@ class ProductSync:
     def body(self, report: Report, issue: int) -> str:
         tag = report.source.tag
         lines = [f"Sync with ai-factory-core {tag}: {report.source.release}", "", f"Closes #{issue}", "",
-                 "Opened by `factory sync --pr`; the branch name carries the sync issue."]
+                 "Opened by `factory sync --pr`; the branch name carries the sync issue.", "",
+                 f"Dashboard: {report.dashboard}" + ("" if report.bundle is None else
+                                                     " – installed in `.factory/dashboard/`; CI `Core sync` compares "
+                                                     "it with the Release's archive")]
         for title, paths in (("Changed", report.changed), ("Adopted", report.adopted), ("Removed", report.removed)):
             if paths:
                 lines += ["", f"### {title} ({len(paths)})", *(f"- `{rel}`" for rel in paths)]
@@ -776,13 +939,13 @@ class ProductSync:
 
 def run(core: Path, product: Path, *, check: bool = False, pr: bool = False, unreleased: bool = False,
         skip_speckit: bool = False, shell: Shell = subprocess_shell, speckit_runner: Runner = subprocess_runner,
-        out: Callable[[str], None] = print) -> int:
+        out: Callable[[str], None] = print, fetch: Fetch | None = None) -> int:
     """Product-mode `factory sync` (plan I1): 0 done, 1 invalid/differences/conflicts, 2 refused, 64 usage."""
     if pr and (check or unreleased):
         out("[FAIL] factory sync: --pr cannot be combined with --check or --unreleased")
         return USAGE
     sync = ProductSync(core.resolve(), product.resolve(), unreleased=unreleased, skip_speckit=skip_speckit,
-                       shell=shell, speckit_runner=speckit_runner, out=out)
+                       shell=shell, speckit_runner=speckit_runner, out=out, fetch=fetch)
     try:
         if check:
             return sync.check()

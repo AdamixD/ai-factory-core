@@ -30,8 +30,17 @@ Without `--pr` the command only writes the product's working tree, for a look fi
    the files and commits `chore: #<N> sync ai-factory-core vX.Y.Z` (no commit and no pull
    request when nothing differs);
 3. pushes with force-with-lease and creates, or edits, the pull request into `develop`;
-   its body says `Closes #<N>`, links the Release and lists the changed, adopted, removed
-   and conflicting files.
+   its body says `Closes #<N>`, links the Release, names the dashboard bundle and lists the
+   changed, adopted, removed and conflicting files.
+
+The dashboard bundle (US-17): when the Release lists `ai-factory-dashboard-vX.Y.Z.tar.gz`, sync
+checks the download against GitHub's digest and installs it in `.factory/dashboard/` (collapsed as
+generated in the pull request); the report prints `dashboard: <name> (sha256 …)` and the body
+`Dashboard: <name> (sha256 …) – installed in .factory/dashboard/; …`. A release without it (before
+v0.4.0, the v0.3.x line) gives `dashboard: none in vX.Y.Z` / `Dashboard: none in vX.Y.Z` and removes
+an earlier bundle. The directory belongs to sync: a file there that is not in the archive is a
+conflict – delete it in a product pull request. After the merge, `python3 scripts/factory_dashboard.py` serves it at
+`http://127.0.0.1:8765/` – no Node needed.
 
 A rerun from the same tag reuses the issue, the branch and the pull request.
 
@@ -47,6 +56,8 @@ A rerun from the same tag reuses the issue, the branch and the pull request.
 | dirty working tree, missing `origin/develop` | the product clone is not ready | commit or stash; fetch `develop` |
 | push rejected (force-with-lease) | someone changed the remote sync branch since the last fetch | fetch, check what changed, rerun |
 | `gh` failed | not signed in or no access | fix `gh auth`, rerun: it edits or creates the pull request |
+| cannot list the assets of the Release, cannot download `…/ai-factory-dashboard-…` | `gh` or the network failed | rerun; nothing was written |
+| the download has sha256:…, GitHub's digest is … / refused archive | the asset is not the one the release attached | do not sync; open an issue in ai-factory-core (the Release's asset was replaced or is broken) |
 
 These stop with exit 2 (refused: guard, git state, a failed Spec Kit install, push or `gh`
 failure); the product is switched back to its original branch with nothing staged, and a
@@ -197,7 +208,9 @@ their blocks (ADR-0064, ADR-0073);
 `Commit messages`, `Core sync` and every other check run. The three checks use the exemption
 helper as it is at the merge base, and `Core sync` (workflow `core-sync.yml`) runs on
 `pull_request_target`, that is, as it is on `develop`: the pull request cannot change either
-for itself. Any other file on the
+for itself. `Core sync` downloads the dashboard archive of the lock's tag again and fails when a
+file of `.factory/dashboard/` or the lock's `assets` differs from it, or when the download fails
+(rerun the check). Any other file on the
 branch removes the exemption. A breaking core change (the release notes mark it **Breaking:**,
 core ADR-0074) that the product must answer in the same merge – a change of the generated
 DDL needs a migration (core ADR-0068), a check that now fails needs a fix – is taken on the

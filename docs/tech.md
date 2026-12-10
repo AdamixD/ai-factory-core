@@ -418,8 +418,27 @@ Run from a core checkout at a release tag against a product clone (steps:
   replaces the product's Spec Kit paths (`.specify/**` except the constitution and the
   overrides, `.claude/skills/speckit-*/**`, `.github/skills/speckit-*/**`); hand edits there are replaced, not reported;
   `--skip-speckit` skips it.
+- **Dashboard bundle** (US-17, spec 541; ADR-0062, ADR-0060): when the Release of the tag lists
+  the asset `ai-factory-dashboard-vX.Y.Z.tar.gz`, sync reads its digest (`gh api
+  repos/<core>/releases/tags/<tag>`), downloads it over plain HTTPS from the Release
+  (`https://github.com/<core>/releases/download/<tag>/<name>`, no token; `<core>` is core's
+  `origin`, never a product value) and, before anything is written, refuses (exit 2) unless the
+  SHA-256 equals the digest and `scripts/dashboard_bundle.py` accepts the archive (regular files at
+  plain relative paths only: no link, absolute path, `..`, duplicate or case collision, at most
+  2,000 members and 64 MB, `index.html` required). Its members become more files core produces,
+  under `.factory/dashboard/` (mode 0644): each is in the manifest, so the conflict rule, the
+  removal of a dropped file and `--check` apply as to any managed file; any other file under
+  `.factory/dashboard/` is kept and reported as a conflict (`not in the dashboard archive`). A
+  Release without the asset, `--unreleased` and init from an untagged core install none; the report
+  prints `  dashboard: <name> (sha256 …)` or `  dashboard: none in vX.Y.Z` / `none (unreleased)`, and
+  the sync pull request body the line `Dashboard: <the same text>`, followed for an installed bundle
+  by where it is and that `Core sync` compares it. The `.gitattributes` block marks the directory
+  `-text linguist-generated=true`. `factory init` from a release tag installs it through the same
+  code (`product.record`).
 - **Formats**: `.factory/factory.lock` = `{"schema": 1, "core": {"repository": "<owner>/<name>",
-  "tag": "vX.Y.Z" | null, "commit": "<sha>"}}` (repository from core's `origin`);
+  "tag": "vX.Y.Z" | null, "commit": "<sha>"}}` (repository from core's `origin`), plus
+  `"assets": {"dashboard": {"name": "ai-factory-dashboard-vX.Y.Z.tar.gz", "sha256": "<hex>"}}` when a
+  dashboard bundle is installed (readers ignore keys they do not know, so the schema stays 1);
   `.factory/manifest.json` = `{"schema": 1, "core": {"tag", "commit"}, "files": {"<path>":
   "<sha256>"}}` – every path sync writes outside the Spec Kit paths (for `AGENTS.md` and `.gitattributes`
   the hash of the block), not the manifest, the lock or the profile migration.
@@ -452,7 +471,13 @@ Run from a core checkout at a release tag against a product clone (steps:
   `required product change: <change>` per required product change (not a failure); `--check` prints
   `<path>: differs|mode differs|missing|not regenerated|conflict` (a symlinked managed file is a
   conflict) and `[ok] product matches
-  ai-factory-core vX.Y.Z`. `0` done or no difference; `1` invalid sources, differences or
+  ai-factory-core vX.Y.Z`. With a release tag `--check` downloads the tag's dashboard archive again
+  (no `gh`, no token; 404 = no bundle expected), compares every `.factory/dashboard/` file and the
+  lock's `assets` with it (a file that is neither a member nor in the manifest: `not in the dashboard
+  archive`), and fails closed when the download fails (`[FAIL] product sync check:
+  cannot download <url>: <cause>`, exit 1): the exemption below trusts `Core sync` to regenerate
+  every file sync owns, so a bundle changed together with its manifest entries and the lock still
+  fails (spec 541 clarify). `0` done or no difference; `1` invalid sources, differences or
   conflicts (with `--pr` the pull request is still opened or edited); `2` refused: the Release
   guard, a dirty core or product tree, a missing `origin/develop`, a failed Spec Kit install, a
   Spec Kit directory of the product that is a symbolic link (checked before anything is written;
@@ -819,8 +844,20 @@ asset file, a `main` that is not the release merge commit, no terminal without `
 exit 1, nothing created. A digest mismatch, a failed create or a failed push: the draft
 and the local tag are deleted, exit 2, and a rerun starts from the beginning. A failed
 publication: the pushed tag and the draft stay, exit 3, and the maintainer publishes the
-draft by hand (runbook). The asset list is empty until US-17 adds the dashboard bundle
-(ADR-0062). Limits: the digests come from GitHub's REST API (`digest` of a release asset)
+draft by hand (runbook).
+
+The dashboard archive (US-17, spec 541; ADR-0062): before the yes, `publish` (and `publish
+--hotfix`) checks `node --version` is `v26.*` and that the commit it tags has
+`dashboard/package.json`, adds a detached worktree of that commit in a temporary directory (never
+the maintainer's working tree), runs `npm ci` and `npm run build` there and packs
+`dashboard/dist` with `scripts/dashboard_bundle.py` into `ai-factory-dashboard-vX.Y.Z.tar.gz`:
+the regular files at sorted relative paths without the build's `.vite/`, owner 0, mode 0644, the
+commit's time on every member, USTAR in a gzip stream without a time – equal files give equal
+bytes. The worktree is removed in every case. The archive is the first asset, logged with its
+SHA-256 and the commit, and the digest check covers it like any `--asset`; another Node, a missing
+`dashboard/package.json`, a failed `npm` step or an `--asset` of the same name refuses with exit 1,
+nothing created. `python3 scripts/dashboard_bundle.py pack|read` packs or checks an archive by hand.
+Products install it through product sync (section above). Limits: the digests come from GitHub's REST API (`digest` of a release asset)
 and drafts are found by tag name by `gh`; the fake `gh` of the tests stands in for both,
 and the release `v0.2.0` (T-12) is the end-to-end check.
 
@@ -1581,7 +1618,7 @@ one 60 s cache (10 minutes for the delivery's reads); without a built applicatio
 `npm --prefix dashboard ci && npm --prefix dashboard run build`. It answers only the host names
 `127.0.0.1:<port>` and `localhost:<port>` (403 otherwise, so a page elsewhere cannot read the
 document through DNS rebinding); a failed build answers 500 and prints why in the terminal.
-Products receive a prebuilt bundle with US-17. The tooling copied from `stacks/react/template`
+Products run the same script on the bundle product sync installs from core's Release in `.factory/dashboard/` (US-17, spec 541): `scripts/factory_dashboard.py` is a managed file, and its `--app` defaults to `dashboard/dist` when that is built, else `.factory/dashboard`; without either it exits 2 and names the core build and product sync. A product needs no Node. The tooling copied from `stacks/react/template`
 (ESLint configuration, `e2e/state.ts`, the bundle, licence and screenshot scripts; Playwright and
 the baselines script differ only in the web server and the container mount) is held equal to
 the template by `scripts/tests/test_dashboard_tooling.py`, so the template's rule tests cover
