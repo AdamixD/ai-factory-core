@@ -62,9 +62,11 @@ flowchart TB
   `docs/runbooks/self-install-recovery.md` describes the fallback.
 - **Router and repository state:** every session starts with the `af-factory`
   skill, which reads `scripts/factory_status.py --json` (deterministic, standard
-  library, managed into products), names the step and the next skill, and refuses
-  steps whose gate is closed; bugs go through `af-triage` first (ADR-0033,
-  ADR-0034).
+  library, managed into products; it first fetches `origin` and fast-forwards a clean
+  `develop`), opens the session with an analysis of what needs attention and one to three
+  recommendations (the always-on policy `policies/interaction`), names the next skill, and
+  refuses steps whose gate is closed; bugs go through `af-triage` first (ADR-0033,
+  ADR-0034, ADR-0099).
 - **Withdrawal (FR-51, ADR-0082):** work is withdrawn in the chat: the router
   recognises the intent for a Jira key, an issue or a roadmap row and runs
   `scripts/withdraw.py`, whose preview the person confirms before `--yes` closes the
