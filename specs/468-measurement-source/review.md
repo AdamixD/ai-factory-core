@@ -48,6 +48,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | standards | scripts/session_sources/claude_code.py:111 | – | The untimed branch assigns `unknown["records"]` and so overwrites the names of unreadable files that `_Tally.note` wrote; the branch below uses `setdefault`. | open |
+| R3-1 | P3 | standards | scripts/session_sources/claude_code.py:111 | – | The untimed branch assigns `unknown["records"]` and so overwrites the names of unreadable files that `_Tally.note` wrote; the branch below uses `setdefault`. | deferred: #497 |
 
 Verdict: pass with remarks
