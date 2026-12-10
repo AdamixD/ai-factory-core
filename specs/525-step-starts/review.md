@@ -44,6 +44,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | standards | skills/af-pr/SKILL.md:153 | – | The new stop names the section's problems by the pattern `… ## Spec Kit steps: …` as "malformed, unknown or repeated" lines; a second section is reported as `<path>: '## Spec Kit steps' appears <n> times`, which fits neither, so an agent reading the text literally could pass over it. | open |
+| R3-1 | P3 | standards | skills/af-pr/SKILL.md:153 | – | The new stop names the section's problems by the pattern `… ## Spec Kit steps: …` as "malformed, unknown or repeated" lines; a second section is reported as `<path>: '## Spec Kit steps' appears <n> times`, which fits neither, so an agent reading the text literally could pass over it. | deferred: #572 |
 
 Verdict: pass with remarks
