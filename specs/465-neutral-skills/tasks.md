@@ -27,7 +27,8 @@
 
 ## Phase 5: Polish
 
-- [X] T008 Regenerate with `uv run generator/factory_sync.py`; run the local checks and the SC-001 search
+- [X] T008 Regenerate with `uv run generator/factory_sync.py`; run the local checks and the checks of plan.md "Validation", with their results recorded there
+- [X] T011 [US2] Test that `agents/af-reviewer.md` has no `skills:` and names its checklist and severities, in `generator/tests/test_agents.py`
 - [X] T009 Roadmap row T-65 `in-progress` in `docs/roadmap.md`
 
 ## Dependencies

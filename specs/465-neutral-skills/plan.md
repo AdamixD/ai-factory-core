@@ -29,6 +29,16 @@ Markdown sources under `skills/`, `agents/`, `policies/git/`; generated copies u
 | `docs/tech.md` | the `af-reviewer` sentence and the allowed agent tools |
 | `generator/factory/agents.py`, `generator/tests/test_agents.py` | `Agent` in `TOOLS`; a test that an agent with `Agent` syncs |
 
+## Validation
+
+| Scenario | Check | Result (2026-12-10) |
+|---|---|---|
+| AC US1/1–3 | evals `en-one-at-a-time` and `en-sequential` of `af-code-review` | cases present |
+| AC US2/1 | `generator/tests/test_agents.py` `test_reviewer_needs_no_preloaded_skill` | passes |
+| AC US3/1 (SC-001) | ``grep -rnE '\.claude/(skills\|agents\|rules)\|\.github/(skills\|agents\|instructions\|hooks)\|Agent\(\|runSubagent\|`task`\|in the background' skills agents policies --exclude-dir=evals`` | only `policies/README.md:102` and `:147`, which describe the generated files (edge case) |
+| AC US3/2 | `grep -n Co-Authored-By policies/git/POLICY.md` | `Co-Authored-By: <agent name> <agent's noreply address>` |
+| AC US4/1 | `generator/tests/test_agents.py` `test_agent_tool_is_allowed` | passes |
+
 ## Project Structure
 
 ### Documentation (this feature)

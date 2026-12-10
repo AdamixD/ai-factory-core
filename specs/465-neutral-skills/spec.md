@@ -22,7 +22,7 @@
 
 A maintainer runs `af-code-review` in Claude Code or in the VS Code Copilot harness and gets the same record, whether the tool runs reviewers in parallel, one at a time, or not at all.
 
-**Independent Test**: eval `en-one-at-a-time` and the existing `en-sequential` of `af-code-review`.
+**Independent Test**: eval `en-one-at-a-time` and the existing `en-sequential` of `af-code-review`. Every scenario's check is listed in plan.md "Validation".
 
 **Acceptance Scenarios**:
 

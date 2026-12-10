@@ -166,7 +166,11 @@ One table row per finding, the same for every reviewer and for the record:
    tool cannot run agents in parallel, start them one after another; when it cannot
    start agents at all, review the axes yourself, one after another, each time
    reading only the same inputs and that axis's checklist (for `ui`, look at the
-   images). The result is the same either way; only the `Reviewers:` line differs. A tool that
+   images). The result is the same either way; only the `Reviewers:` line differs:
+   `subagent` when reviewers ran as agents (in parallel or not), `sequential` when
+   you reviewed the axes yourself. A reviewer runs read-only git commands; in a tool
+   that asks before running a command, a command nobody approves stops the reviewer,
+   so approve them or run the axes yourself. A tool that
    cannot read images reviews `ui` from the code only and says so in the record's
    findings (P2, `Cites` core ADR-0037). In round n > 1 give each reviewer also the
    previous round's findings of its axis (ID, severity, location, finding), and
@@ -190,8 +194,8 @@ One table row per finding, the same for every reviewer and for the record:
    - Full path: append a round to `specs/<feature>/review.md` in the format of
      [references/review-record.md](references/review-record.md), with the
      reviewed HEAD SHA (`git rev-parse --short HEAD` before the record commit),
-     the `Reviewers:` line (`subagent` or `sequential`, and the model your tool
-     reports), on a technical round the `Kind:` line, on every narrow round the
+     the `Reviewers:` line (`subagent` or `sequential` as in step 5, and the model
+     your tool reports), on a technical round the `Kind:` line, on every narrow round the
      line `Scope: narrow`, and on review round 4, every review round after the
      fifth and every technical round after the second the `Escalated:` line. For each finding `open`
      in the previous round, except a P2 or P3 of a narrow round
