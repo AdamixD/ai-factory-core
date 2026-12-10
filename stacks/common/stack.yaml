@@ -45,6 +45,7 @@ managed:
   - {from: stacks/common/managed/idp.schema.json, to: .factory/schemas/idp.schema.json}
   - {from: scripts/data_model_ddl.py, to: scripts/data_model_ddl.py}
   - {from: scripts/ci/check_review_record.py, to: scripts/ci/check_review_record.py}
+  - {from: scripts/ci/record_rules.py, to: scripts/ci/record_rules.py}
   - {from: scripts/ci/sync_exemption.py, to: scripts/ci/sync_exemption.py}
   - {from: scripts/ci/review_summary.py, to: scripts/ci/review_summary.py}
   - {from: scripts/squash_body.py, to: scripts/squash_body.py}

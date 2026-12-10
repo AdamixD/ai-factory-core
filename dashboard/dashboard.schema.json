@@ -1724,7 +1724,8 @@
             "plan",
             "tasks",
             "analyze",
-            "implement"
+            "implement",
+            "review"
           ]
         },
         "at": {

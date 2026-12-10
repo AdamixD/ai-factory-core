@@ -34,7 +34,8 @@ valid hook output with one line saying the state could not be read, and exits 0.
 `--offline`; the router's first run syncs `develop` and reads GitHub.
 Standard library only; products receive this file as a managed copy and import
 process_rules.py, check_roadmap.py (which imports check_doc_ids.py, the register's row
-parser), check_review_record.py, check_spec_artifacts.py, check_consistency.py and
+parser), check_review_record.py (which imports record_rules.py, the execution record's rules),
+check_spec_artifacts.py, check_consistency.py and
 withdrawal_rules.py from scripts/ci/ next to it
 (all managed), so the router and CI share their rules (core ADR-0065).
 """

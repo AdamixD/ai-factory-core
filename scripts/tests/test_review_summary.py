@@ -205,7 +205,7 @@ class ReviewSummary(Repo):
         self.write("scripts/ci/check_commits.py", "v2\n")
         self.commit("chore: #57 sync ai-factory-core v0.2.0")
         with tempfile.TemporaryDirectory() as temp:
-            for name in ("review_summary.py", "check_review_record.py", "process_rules.py"):  # as product CI copies them
+            for name in ("review_summary.py", "check_review_record.py", "record_rules.py", "process_rules.py"):  # as product CI copies them
                 (Path(temp) / name).write_text((SCRIPT.parent / name).read_text(encoding="utf-8"), encoding="utf-8")
             env = {k: v for k, v in os.environ.items() if k != "PR_BODY"}
             result = subprocess.run([sys.executable, str(Path(temp) / "review_summary.py"), "--base", "develop",

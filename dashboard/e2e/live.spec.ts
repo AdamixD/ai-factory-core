@@ -45,7 +45,7 @@ test("work in progress, live", async ({ page }) => {
 
 test("overview, live", async ({ page }) => {
   await openDashboard(page, "/", snapshot, { live: today });
-  await expect(page.getByText(/snapshot of develop @ 443c807, .+ · live, /)).toBeVisible();
+  await expect(page.getByText(/snapshot of develop @ 89de024, .+ · live, /)).toBeVisible();
   await expect(page.getByRole("link", { name: /#31 / })).toBeVisible();
   await checkState(page, "overview live");
 });

@@ -162,7 +162,7 @@ export interface Collision {
 
 export const WINDOW_IDS = ["release", "30", "90"] as const;
 export type WindowId = (typeof WINDOW_IDS)[number];
-export const USAGE_STEPS = ["specify", "clarify", "plan", "tasks", "analyze", "implement"] as const;
+export const USAGE_STEPS = ["specify", "clarify", "plan", "tasks", "analyze", "implement", "review"] as const;
 export type UsageStepName = (typeof USAGE_STEPS)[number];
 
 export interface DeliverySource {

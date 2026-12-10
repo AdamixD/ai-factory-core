@@ -1,4 +1,4 @@
-"""The execution record of a branch: `scripts/execution_record.py` (spec 238, ADR-0096, FR-38).
+"""The execution record of a branch: `scripts/execution_record.py` (spec 238, spec 525, ADR-0096, ADR-0107, FR-38).
 
 Each test builds a temporary git repository with a feature branch and writes synthetic Claude Code records for
 it: every text is a SENTINEL placeholder, never real session content.
@@ -126,22 +126,31 @@ class Write(Branch):
         self.assertEqual(result.returncode, 0, result.stderr)
         record = self.record()
         self.assertEqual({k: v for k, v in record.items() if k not in ("tools", "gaps")}, {
-            "schema": "af-execution-record", "version": 1, "feature": "007-demo", "branch": BRANCH,
+            "schema": "af-execution-record", "version": 2, "feature": "007-demo", "branch": BRANCH,
             "base": "develop", "head": self.git("rev-parse", "HEAD"), "measured_at": NOW, "away_minutes": 15,
             "summary_version": 1,
             "steps": [
                 {"step": "specify", "at": "2026-12-02T08:00:00Z", "source": "claude-code"},
                 {"step": "clarify", "at": None, "source": None},
                 {"step": "plan", "at": "2026-12-02T09:40:00Z", "source": "claude-code"},
-                {"step": "tasks", "at": "2026-12-02T10:00:00Z", "source": "commits"},
+                {"step": "tasks", "at": "2026-12-02T09:45:00Z", "source": "commits"},  # the commit before tasks.md
                 {"step": "analyze", "at": None, "source": None},
-                {"step": "implement", "at": "2026-12-02T10:30:00Z", "source": "commits"},
+                {"step": "implement", "at": "2026-12-02T10:00:00Z", "source": "commits"},  # where tasks ended
+                {"step": "review", "at": None, "source": None},
             ]})
         self.assertEqual(record["gaps"], [
             {"tool": "copilot", "field": "records", "reason": "no session record store of this tool on this machine"},
             {"tool": "commits", "field": "steps.clarify", "reason": "no session shows the step and it leaves no file"},
             {"tool": "commits", "field": "steps.analyze", "reason": "no session shows the step and it leaves no file"},
+            {"tool": "commits", "field": "steps.review", "reason": "no session shows af-code-review after implement's "
+                                                                   "start and review.md names no round 1 commit on the branch"},
         ])
+        notes = [line for line in result.stderr.splitlines() if "was not invoked" in line]  # spec 525 US1/10
+        self.assertEqual([line.split()[2] for line in notes], ["clarify", "tasks", "analyze", "implement"])
+        self.assertIn("execution_record: step tasks was not invoked (timed from commits); invoke /speckit-tasks and "
+                      "write the record again, or record the maintainer's override in specs/007-demo/review.md: "
+                      "'## Spec Kit steps' with '- tasks: overridden: <reason>' (FR-64, ADR-0107)", result.stderr)
+
         summary = subprocess.run([sys.executable, str(SCRIPTS / "session_sources"), "--branch", BRANCH, "--base", "develop",
                                   "--now", NOW, "--claude-home", str(self.claude), "--copilot-home", str(self.none)],
                                  cwd=self.root, env=ENV, capture_output=True, text=True, check=True)
@@ -159,6 +168,19 @@ class Write(Branch):
             self.assertNotIn(secret, text + result.stdout)
         self.assertTrue(text.endswith("}\n") and text.startswith('{\n  "schema"'))
 
+    def test_an_overridden_step_is_no_stop(self) -> None:  # spec 525 FR-006, review R1-2
+        self.write("specs/007-demo/review.md", "## Spec Kit steps\n\n- clarify: overridden: done by hand\n- tasks overridden\n")
+        result = self.run_script("write")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("step clarify was not invoked", result.stderr)
+        self.assertIn("execution_record: step clarify overridden: done by hand", result.stderr)
+        self.assertIn("line '- tasks overridden' is not '- <step>: overridden: <reason>'", result.stderr)
+        self.assertEqual(result.stderr.count("was not invoked"), 5)
+        lines = result.stderr.splitlines()
+        problem = next(i for i, line in enumerate(lines) if "is not '- <step>: overridden: <reason>'" in line)
+        override = next(i for i, line in enumerate(lines) if "step clarify overridden" in line)
+        self.assertLess(problem, override)  # what CI fails comes first (review R2-3)
+
     def test_no_store_gives_unavailable_tools_and_commit_steps(self) -> None:
         result = self.run_script("write")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -166,9 +188,11 @@ class Write(Branch):
         self.assertEqual([(t["tool"], t["status"]) for t in record["tools"]], [("claude-code", "unavailable"), ("copilot", "unavailable")])
         self.assertEqual([(s["step"], s["at"], s["source"]) for s in record["steps"]], [
             ("specify", "2026-12-02T09:00:00Z", "commits"), ("clarify", None, None),
-            ("plan", "2026-12-02T09:30:00Z", "commits"), ("tasks", "2026-12-02T10:00:00Z", "commits"),
-            ("analyze", None, None), ("implement", "2026-12-02T10:30:00Z", "commits")])
-        self.assertEqual([g["field"] for g in record["gaps"]], ["records", "records", "steps.clarify", "steps.analyze"])
+            ("plan", "2026-12-02T09:00:00Z", "commits"), ("tasks", "2026-12-02T09:45:00Z", "commits"),
+            ("analyze", None, None), ("implement", "2026-12-02T10:00:00Z", "commits"), ("review", None, None)])
+        self.assertEqual([g["field"] for g in record["gaps"]],
+                         ["records", "records", "steps.clarify", "steps.analyze", "steps.review"])
+        self.assertEqual(result.stderr.count("was not invoked"), 6)  # nothing measured: every Spec Kit step (FR-064)
         self.assertEqual(result.stdout, "Usage: unknown (claude-code unavailable, copilot unavailable)\n")
 
     def test_rewrite_and_check(self) -> None:
@@ -186,7 +210,17 @@ class Write(Branch):
         self.assertEqual(self.run_script("write").returncode, 0)
         steps = {s["step"]: (s["at"], s["source"]) for s in self.record()["steps"]}
         self.assertEqual(steps["tasks"], (None, None))
-        self.assertEqual(steps["implement"], ("2026-12-02T09:45:00Z", "commits"))
+        self.assertEqual(steps["implement"], ("2026-12-02T09:30:00Z", "commits"))  # the spike, from the plan commit
+
+    def test_review_starts_at_round_1(self) -> None:  # spec 525 US3/2, US3/3
+        reviewed = self.git("rev-parse", "HEAD~1")  # the tasks commit, 10:00 UTC
+        self.write("specs/007-demo/review.md", f"# Review\n\n## Round 1 – 2026-12-02 – `{reviewed[:7]}`\n\nAxes: spec\n")
+        self.assertEqual(self.run_script("write").returncode, 0)
+        steps = {s["step"]: (s["at"], s["source"]) for s in self.record()["steps"]}
+        self.assertEqual(steps["review"], ("2026-12-02T10:00:00Z", "review.md"))
+        self.write("specs/007-demo/review.md", "## Round 1 – 2026-12-02 – `0123456789abcdef`\n")  # not on the branch
+        self.assertEqual(self.run_script("write").returncode, 0)
+        self.assertEqual({s["step"]: s["at"] for s in self.record()["steps"]}["review"], None)
 
 
 class Refusals(Branch):
@@ -245,16 +279,80 @@ class Steps(unittest.TestCase):
     """ADR-0096 point 2: the step rules on tool objects (spec 238 data-model.md)."""
 
     def test_two_tools_show_a_step_the_earliest_wins(self) -> None:
-        tools = [{"tool": "claude-code", "steps": {"plan": "2026-12-02T10:00:00Z", "specify": "2026-12-02T09:00:00Z",
-                                                   "checklist": "2026-12-02T08:00:00Z"}},
-                 {"tool": "copilot", "steps": {"plan": "2026-12-02T09:30:00Z", "specify": "2026-12-02T09:00:00Z"}},
-                 {"tool": "other", "steps": None}]
-        steps, gaps = er.timeline(tools, {"plan": er.parse_time("2026-12-02T08:00:00Z")})
+        tools = [{"tool": "claude-code", "status": "measured",
+                  "steps": {"plan": "2026-12-02T10:00:00Z", "specify": "2026-12-02T09:00:00Z", "checklist": "2026-12-02T08:00:00Z"}},
+                 {"tool": "copilot", "status": "measured", "steps": {"plan": "2026-12-02T09:30:00Z", "specify": "2026-12-02T09:00:00Z"}},
+                 {"tool": "other", "status": "measured", "steps": None}]
+        steps, gaps = er.timeline(tools, {"plan": (T("08:00"), T("08:00"))})
         found = {s["step"]: (s["at"], s["source"]) for s in steps}
         self.assertEqual(found["plan"], ("2026-12-02T09:30:00Z", "copilot"))  # sessions before commits, earliest tool
         self.assertEqual(found["specify"], ("2026-12-02T09:00:00Z", "claude-code"))  # a tie: the first tool listed
-        self.assertEqual(list(found), list(er.STEPS))  # a step outside Spec Kit's six (checklist) is not listed
-        self.assertEqual([g["field"] for g in gaps], ["steps.clarify", "steps.tasks", "steps.analyze", "steps.implement"])
+        self.assertEqual(list(found), list(er.STEPS))  # a step outside the record's seven (checklist) is not listed
+        self.assertEqual([g["field"] for g in gaps],
+                         ["steps.clarify", "steps.tasks", "steps.analyze", "steps.implement", "steps.review"])
+
+    def test_a_tool_without_sessions_on_the_branch_shows_nothing(self) -> None:  # spec 525 FR-001
+        tools = [{"tool": "claude-code", "status": "none", "steps": {"plan": "2026-12-02T10:00:00Z"}}]
+        steps, _ = er.timeline(tools, {})
+        self.assertEqual(steps[2], {"step": "plan", "at": None, "source": None})
+
+
+def T(clock: str):  # noqa: N802 - a time of 2026-12-02 UTC
+    return er.parse_time(f"2026-12-02T{clock}:00Z")
+
+
+class Starts(unittest.TestCase):
+    """spec 525 US2 and US3: starts from commits, the feature hook, the review step (data-model.md)."""
+
+    def test_a_step_starts_at_the_commit_before_its_artefact(self) -> None:  # US2/1
+        commits = [(T("09:00"), [("A", "specs/007-x/spec.md")]), (T("09:20"), [("M", "specs/007-x/spec.md")]),
+                   (T("09:50"), [("A", "specs/007-x/plan.md")]), (T("10:10"), [("A", "specs/007-x/tasks.md")]),
+                   (T("10:40"), [("M", "scripts/a.py")])]
+        windows = er.commit_windows(commits, "specs/007-x")
+        self.assertEqual(windows, {"specify": (T("09:00"), T("09:00")), "plan": (T("09:20"), T("09:50")),
+                                   "tasks": (T("09:50"), T("10:10")), "implement": (T("10:10"), T("10:40"))})
+        steps, _ = er.timeline([], windows)
+        self.assertEqual([(s["step"], s["at"]) for s in steps if s["at"]],
+                         [("specify", "2026-12-02T09:00:00Z"), ("plan", "2026-12-02T09:20:00Z"),
+                          ("tasks", "2026-12-02T09:50:00Z"), ("implement", "2026-12-02T10:10:00Z")])
+
+    def test_raised_to_an_earlier_start_and_capped_at_the_artefact(self) -> None:  # US2/2, SC-003
+        clarify = {"tool": "claude-code", "status": "measured", "steps": {"clarify": "2026-12-02T09:30:00Z"}}
+        steps, _ = er.timeline([clarify], {"plan": (T("09:20"), T("09:50"))})
+        self.assertEqual(steps[2], {"step": "plan", "at": "2026-12-02T09:30:00Z", "source": "commits"})
+        clarify["steps"]["clarify"] = "2026-12-02T11:00:00Z"  # clarify invoked after plan.md was committed
+        steps, _ = er.timeline([clarify], {"plan": (T("09:20"), T("09:50"))})
+        self.assertEqual(steps[2]["at"], "2026-12-02T09:50:00Z")
+
+    def test_specify_from_the_feature_hook(self) -> None:  # US2/3
+        tool = {"tool": "claude-code", "status": "measured", "steps": {"ai-factory-feature": "2026-12-02T08:55:00Z"}}
+        steps, _ = er.timeline([tool], {"specify": (T("09:00"), T("09:00"))})
+        self.assertEqual(steps[0], {"step": "specify", "at": "2026-12-02T08:55:00Z", "source": "hook"})
+        record = {"tools": [tool], "steps": steps}
+        self.assertIn("step specify was not invoked (timed from hook)", er.step_notes(record)[0])
+
+    def test_session_starts_are_not_moved(self) -> None:  # US2/5
+        tool = {"tool": "claude-code", "status": "measured",
+                "steps": {"clarify": "2026-12-02T11:00:00Z", "plan": "2026-12-02T09:00:00Z"}}
+        steps, _ = er.timeline([tool], {"plan": (T("09:20"), T("09:50"))})
+        self.assertEqual(steps[2], {"step": "plan", "at": "2026-12-02T09:00:00Z", "source": "claude-code"})
+
+    def test_review_step(self) -> None:  # US3/1–3
+        implement = {"implement": (T("10:00"), T("10:30"))}
+        late = {"tool": "claude-code", "status": "measured", "steps": {"review": "2026-12-02T12:00:00Z"}}
+        steps, gaps = er.timeline([late], implement, T("11:00"))
+        self.assertEqual(steps[6], {"step": "review", "at": "2026-12-02T12:00:00Z", "source": "claude-code"})
+        early = {"tool": "claude-code", "status": "measured", "steps": {"review": "2026-12-02T08:00:00Z"}}
+        steps, _ = er.timeline([early], implement, T("11:00"))  # a review of the spec, before implement
+        self.assertEqual(steps[6], {"step": "review", "at": "2026-12-02T11:00:00Z", "source": "review.md"})
+        steps, gaps = er.timeline([early], implement)
+        self.assertEqual((steps[6]["at"], gaps[-1]["field"]), (None, "steps.review"))
+
+    def test_unverified_steps_are_named(self) -> None:  # FR-004
+        record = {"tools": [{"tool": "copilot", "status": "measured", "steps": None}], "steps": []}
+        notes = er.step_notes(record)
+        self.assertEqual(len(notes), 6)
+        self.assertEqual(notes[0], "step specify is unverified: the records of copilot show no Spec Kit invocations")
 
 
 class Line(unittest.TestCase):
@@ -293,12 +391,16 @@ class Line(unittest.TestCase):
 class Check(unittest.TestCase):
     """spec 238 FR-006."""
 
-    RECORD = {"schema": "af-execution-record", "version": 1, "feature": "007-demo", "branch": BRANCH, "base": "develop",
+    RECORD = {"schema": "af-execution-record", "version": 2, "feature": "007-demo", "branch": BRANCH, "base": "develop",
               "head": "a" * 40, "measured_at": NOW, "away_minutes": 15, "summary_version": 1, "tools": [],
               "steps": [{"step": s, "at": None, "source": None} for s in er.STEPS], "gaps": []}
 
     def test_valid_record(self) -> None:
         self.assertEqual(er.problems(self.RECORD), [])
+        version_1 = {**self.RECORD, "version": 1, "steps": self.RECORD["steps"][:6]}  # spec 525 FR-011
+        self.assertEqual(er.problems(version_1), [])
+        self.assertEqual(er.problems({**self.RECORD, "version": 1}),
+                         ["steps does not list specify, clarify, plan, tasks, analyze, implement in order"])
 
     def test_records_with_and_without_the_split_stay_valid(self) -> None:  # spec 524 US3/4: version 1 either way
         old = {"input_tokens": 1, "output_tokens": 2, "cache_read_tokens": 3, "cache_write_tokens": 4, "requests": 5}
@@ -310,12 +412,12 @@ class Check(unittest.TestCase):
             self.assertEqual(er.problems({**self.RECORD, "tools": [tool]}), [])
 
     def test_invalid_records(self) -> None:
-        self.assertEqual(er.problems({**self.RECORD, "version": 2}),
-                         ["schema 'af-execution-record' version 2, expected 'af-execution-record' version 1"])
+        self.assertEqual(er.problems({**self.RECORD, "version": 3}),
+                         ["schema 'af-execution-record' version 3, expected 'af-execution-record' version 1 or 2"])
         self.assertEqual(er.problems({k: v for k, v in self.RECORD.items() if k != "gaps"}), ["missing gaps"])
         bad = {**self.RECORD, "head": "abc", "steps": self.RECORD["steps"][::-1]}
         self.assertEqual(er.problems(bad), ["head is not a full SHA",
-                                            "steps does not list specify, clarify, plan, tasks, analyze, implement in order"])
+                                            "steps does not list specify, clarify, plan, tasks, analyze, implement, review in order"])
         half = {**self.RECORD, "steps": [{"step": s, "at": NOW, "source": None} for s in er.STEPS]}
         self.assertIn("step specify: at and source must both be set or both null", er.problems(half))
         wrong = {**self.RECORD, "measured_at": 1733130000000,

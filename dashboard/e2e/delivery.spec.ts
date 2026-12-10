@@ -91,6 +91,24 @@ test("the execution card of a pull request with its record", async ({ page }) =>
   await checkState(page, "execution card tokens and a cost range");
 });
 
+test("the execution card of a version 1 record with a start from the feature hook", async ({ page }) => {
+  await openDashboard(page, "/delivery/execution?pr=10", (dashboard) => {
+    const fact = dashboard.delivery.pull_requests.find((candidate) => candidate.number === 10);
+    if (!fact?.usage.steps) return;
+    // a record written before version 2 lists six steps (spec 525 AC US3/5); specify started by its hook (AC US2/3)
+    fact.usage.steps = fact.usage.steps.filter((step) => step.step !== "review");
+    const [specify] = fact.usage.steps;
+    if (specify) specify.source = "hook";
+    const implement = fact.usage.steps.find((step) => step.step === "implement");
+    if (implement) implement.seconds = 252000; // without a review step, implement runs to the merge (Jan 5, 10:00)
+  });
+  const steps = page.getByRole("table", { name: "Spec Kit steps" });
+  await steps.scrollIntoViewIfNeeded();
+  await expect(steps.getByText("feature hook, approximate")).toBeVisible();
+  await expect(steps.getByRole("row")).toHaveCount(7);
+  await checkState(page, "execution card of a version 1 record");
+});
+
 test("the execution card with an exact cost", async ({ page }) => {
   await openDashboard(page, "/delivery/execution?pr=10", (dashboard) => {
     const fact = dashboard.delivery.pull_requests.find((candidate) => candidate.number === 10);

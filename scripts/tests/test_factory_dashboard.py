@@ -697,7 +697,7 @@ class Delivery(LeanSeed):
 
     def test_an_invalid_record_is_no_data(self) -> None:
         self.scenario()
-        for change, reason in (({"version": 2}, "the record is invalid: schema 'af-execution-record' version 2"),
+        for change, reason in (({"version": 3}, "the record is invalid: schema 'af-execution-record' version 3"),
                                ({"head": "abc"}, "the record is invalid: head is not a full SHA")):
             self.write("specs/004-edit-formulas/usage.json", usage_record(**change))
             usage = next(f for f in self.delivery("--offline")["pull_requests"] if f["number"] == 10)["usage"]
@@ -706,6 +706,15 @@ class Delivery(LeanSeed):
         self.write("specs/004-edit-formulas/usage.json", "{not json")
         usage = next(f for f in self.delivery("--offline")["pull_requests"] if f["number"] == 10)["usage"]
         self.assertEqual(usage["reason"], "the record is not JSON")
+
+    def test_a_version_2_record_ends_implement_at_review(self) -> None:  # spec 525 US3/4, SC-004
+        self.scenario()
+        steps = [{"step": step, "at": at, "source": src} for step, (at, src) in STEP_TIMES.items()]
+        steps.append({"step": "review", "at": "2026-11-30T08:00:00Z", "source": "review.md"})
+        self.write("specs/004-edit-formulas/usage.json", usage_record(version=2, steps=steps))
+        usage = next(f for f in self.delivery("--offline")["pull_requests"] if f["number"] == 10)["usage"]
+        self.assertEqual([(s["step"], s["seconds"], s["source"]) for s in usage["steps"]][-2:],
+                         [("implement", 72000, "commits"), ("review", 93600, "review.md")])  # to the merge 2026-12-01T10:00Z
 
     def test_open_pull_request(self) -> None:
         self.scenario()
@@ -913,7 +922,8 @@ FIXTURE_MODELS = {"claude-opus-5-5": {"main": FIXTURE_OPUS, "subagent": blank(FI
                   "claude-haiku-5-5": {"main": blank(FIXTURE_HAIKU), "subagent": FIXTURE_HAIKU}}
 FIXTURE_STEPS = {"specify": ("2026-01-02T09:00:00Z", "claude-code"), "clarify": ("2026-01-02T09:40:00Z", "claude-code"),
                  "plan": ("2026-01-02T10:00:00Z", "commits"), "tasks": ("2026-01-02T11:00:00Z", "commits"),
-                 "analyze": (None, None), "implement": ("2026-01-02T12:00:00Z", "commits")}
+                 "analyze": (None, None), "implement": ("2026-01-02T12:00:00Z", "commits"),
+                 "review": ("2026-01-03T12:00:00Z", "review.md")}
 FIXTURE_GITHUB = {
     "graphql": pages([node(33, "2026-01-14T11:00:00Z", "fix/4-formula-rounding", "2026-01-14T10:30:00Z", (12, 3, 1)),
                       node(32, "2026-01-13T09:00:00Z", "docs/5-accept-adr", "2026-01-13T08:00:00Z", (4, 0, 1)),
@@ -953,7 +963,8 @@ class FixtureTest(LeanSeed):
                     "Usage: claude-code claude-opus-5-5 120000 tokens, 40 requests, active 0h25m, waiting 0h05m, unattributed 0h00m")
         self.write("docs/roadmap.md", PLANNED)
         self.write("specs/004-edit-formulas/usage.json", usage_record(models=FIXTURE_MODELS, steps=[
-            {"step": step, "at": at, "source": src} for step, (at, src) in FIXTURE_STEPS.items()], measured_at="2026-01-04T09:00:00Z"))
+            {"step": step, "at": at, "source": src} for step, (at, src) in FIXTURE_STEPS.items()], measured_at="2026-01-04T09:00:00Z",
+            version=2))
         self.commit("docs: #5 plan (#13)")
         self.git("switch", "-q", "-c", "feat/4-edit-formulas")
         for name, text in (("spec.md", SPEC), ("plan.md", "# Plan\n"), ("tasks.md", "- [x] T001 a\n- [x] T002 b\n- [ ] T003 c\n")):

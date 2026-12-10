@@ -3,8 +3,8 @@
 Reads `<CLAUDE_CONFIG_DIR or ~/.claude>/projects/<encoded cwd>/<session>.jsonl` and the session's
 `<session>/subagents/agent-*.jsonl`. Takes from each `user` and `assistant` line only its time, working
 directory, branch, sidechain flag, model (with `:fast` for a fast-mode call), usage (with the 5-minute / 1-hour
-split of its cache writes) and API message id, and the name of an invoked `speckit-*`
-skill or command; it keeps no text of the session.
+split of its cache writes) and API message id, and the name of an invoked `speckit-*` or `af-code-review`
+skill or command (the latter as the step `review`, ADR-0107); it keeps no text of the session.
 """
 
 from __future__ import annotations
@@ -18,8 +18,14 @@ from pathlib import Path
 from .model import Event, Repo, Session, Usage, as_int, parse_time, register
 
 TOOL = "claude-code"
-COMMAND = re.compile(r"<command-name>/?speckit-([a-z][a-z0-9-]*)</command-name>")
-SKILL = re.compile(r"^speckit-([a-z][a-z0-9-]*)$")
+COMMAND = re.compile(r"<command-name>/?(speckit-[a-z][a-z0-9-]*|af-code-review)</command-name>")
+SKILL = re.compile(r"^(speckit-[a-z][a-z0-9-]*|af-code-review)$")
+REVIEW_SKILL, REVIEW_STEP = "af-code-review", "review"  # the review step of the execution record (ADR-0107)
+
+
+def _step_name(skill: str) -> str:
+    """The step a skill or command marks: `speckit-<step>` gives `<step>`, `af-code-review` gives `review`."""
+    return REVIEW_STEP if skill == REVIEW_SKILL else skill.removeprefix("speckit-")
 
 
 def default_home() -> Path:
@@ -50,16 +56,16 @@ def _step(line: dict) -> str | None:
     content = (line.get("message") or {}).get("content")
     if line.get("type") == "user" and isinstance(content, str):
         found = COMMAND.search(content)
-        return found.group(1) if found else None
+        return _step_name(found.group(1)) if found else None
     for block in _blocks(content):
         if line.get("type") == "user" and block.get("type") == "text":
             found = COMMAND.search(str(block.get("text", "")))
             if found:
-                return found.group(1)
+                return _step_name(found.group(1))
         if block.get("type") == "tool_use" and block.get("name") == "Skill":
             found = SKILL.match(str((block.get("input") or {}).get("skill", "")))
             if found:
-                return found.group(1)
+                return _step_name(found.group(1))
     return None
 
 

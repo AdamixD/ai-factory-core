@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Execution record of a branch (FR-38, ADR-0096, ADR-0095; spec 238).
+"""Execution record of a branch (FR-38, FR-64, ADR-0096, ADR-0095, ADR-0107; spec 238, spec 525).
 
 `af-pr` runs it after its review gate. It measures the branch through the session sources
-(`scripts/session_sources/`, ADR-0095), adds the Spec Kit step timeline – the earliest invocation the
-sessions show, else the branch's commits – and
+(`scripts/session_sources/`, ADR-0095), adds the step timeline of version 2 – the Spec Kit steps and review:
+the earliest invocation the sessions show, else specify's feature hook, the branch's commits (a step starts
+at the commit before the one that ends it) or review's round 1 (spec 525 data-model.md) – and
 
 - `write`: writes the record `specs/<feature>/usage.json` of the one spec directory the branch adds
-  (spec 238 data-model.md) and prints its `Usage:` line;
+  (spec 238 data-model.md, spec 525 contracts/execution-record-v2.md), prints its `Usage:` line, and names on
+  stderr every Spec Kit step the record does not show as invoked and `review.md` does not override (CI
+  `Review record` fails them, FR-64), then the unverified and the overridden steps;
 - `line`: prints the `Usage:` line only (the lean path, spec 238 contracts/usage-line.md);
-- `check FILE`: says whether FILE is a record of this schema and version.
+- `check FILE`: says whether FILE is a record of this schema and of a known version (1 or 2).
 
 The record holds counts, model and step names, timestamps, statuses, the reasons of gaps, the spec
 directory's name, the branch and base names and the head SHA – no session content, session id or path.
@@ -25,7 +28,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -35,24 +37,26 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "ci"))
 import process_rules  # noqa: E402
+import record_rules  # noqa: E402  (the record's own rules, shared with CI Review record; ADR-0107)
 from session_sources import AWAY, adapters, measure  # noqa: E402
 from session_sources.model import parse_time  # noqa: E402
 from session_sources.repo import RepoError, from_git  # noqa: E402
 
 PREFIX = "execution_record:"
-SCHEMA = "af-execution-record"
-VERSION = 1
+SCHEMA = record_rules.SCHEMA
+VERSION = record_rules.VERSION
 SUMMARY_VERSIONS = (1,)  # the branch summary versions this record knows (spec 468 data-model.md)
 RECORD = "usage.json"
-STEPS = ("specify", "clarify", "plan", "tasks", "analyze", "implement")
+STEPS = record_rules.STEPS_V2
 STEP_FILES = {"specify": "spec.md", "plan": "plan.md", "tasks": "tasks.md"}
 COMMITS = "commits"
+HOOK = "hook"  # specify started by its feature hook, not invoked itself (ADR-0107)
+HOOK_STEP = "ai-factory-feature"  # the step name the session sources give the feature hook
+REVIEW = "review"
+REVIEW_SKILL = "af-code-review"
+RECORD_REVIEW = "review.md"  # the review step started from round 1 of the review record
 BASES = ("origin/develop", "develop")
 PROTECTED = (process_rules.INTEGRATION, process_rules.PRODUCTION)
-SHA = re.compile(r"^[0-9a-f]{40}$")
-UTC = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")  # a timestamp of the record (data-model.md)
-KEYS = ("schema", "version", "feature", "branch", "base", "head", "measured_at", "away_minutes",
-        "summary_version", "tools", "steps", "gaps")
 
 
 class Refused(Exception):
@@ -126,35 +130,47 @@ def iso(moment: datetime) -> str:
 
 
 def session_starts(tools: list[dict]) -> dict[str, tuple[datetime, str]]:
-    """The earliest invocation of each step over every tool (the first tool listed wins a tie)."""
+    """The earliest invocation of each step over the measured tools (the first tool listed wins a tie); a tool
+    without sessions on the branch shows nothing (spec 525 FR-001). Holds every step name the tools give."""
     starts: dict[str, tuple[datetime, str]] = {}
-    for tool in tools:
+    for tool in record_rules.measured_tools({"tools": tools}):
         for step, value in (tool.get("steps") or {}).items():
             moment = parse_time(value)
-            if step in STEPS and moment is not None and (step not in starts or moment < starts[step][0]):
+            if moment is not None and (step not in starts or moment < starts[step][0]):
                 starts[step] = (moment, tool["tool"])
     return starts
 
 
-def commit_starts(commits: list[tuple[datetime | None, list[tuple[str, str]]]], feature: str) -> dict[str, datetime]:
-    """Step starts from the commits (ADR-0096 point 2): the first commit adding spec.md, plan.md and
-    tasks.md of the feature, and the first commit at or after the tasks commit that changes a path outside it."""
-    starts: dict[str, datetime] = {}
-    tasks_at: int | None = None
+Commits = list[tuple[datetime | None, list[tuple[str, str]]]]
+
+
+def artefact_commits(commits: Commits, feature: str) -> dict[str, int]:
+    """The commit that ends each step the commits show (ADR-0096 point 2): the first adding spec.md, plan.md
+    and tasks.md of the feature, and the first at or after the tasks commit that changes a path outside it."""
+    found: dict[str, int] = {}
     for index, (moment, changes) in enumerate(commits):
         added = {path for status, path in changes if status.startswith("A")}
         for step, name in STEP_FILES.items():
-            if f"{feature}/{name}" in added and step not in starts and moment is not None:
-                starts[step] = moment
-                if step == "tasks":
-                    tasks_at = index
+            if f"{feature}/{name}" in added and step not in found and moment is not None:
+                found[step] = index
     for index, (moment, changes) in enumerate(commits):
-        if tasks_at is not None and index < tasks_at:
+        if index < found.get("tasks", 0):
             continue
         if moment is not None and any(not path.startswith(f"{feature}/") for _, path in changes):
-            starts["implement"] = moment
+            found["implement"] = index
             break
-    return starts
+    return found
+
+
+def commit_windows(commits: Commits, feature: str) -> dict[str, tuple[datetime, datetime]]:
+    """(start, end) of each step the commits show: it ends at its artefact commit and starts at the commit
+    before it, where the previous piece of work ended; the branch's first commit starts at itself (ADR-0107)."""
+    windows: dict[str, tuple[datetime, datetime]] = {}
+    for step, index in artefact_commits(commits, feature).items():
+        end = commits[index][0]
+        before = commits[index - 1][0] if index > 0 else None
+        windows[step] = (before if before is not None and before <= end else end, end)
+    return windows
 
 
 def missing_reason(step: str) -> str:
@@ -162,22 +178,51 @@ def missing_reason(step: str) -> str:
         return f"no session shows the step and no commit of the branch adds {STEP_FILES[step]}"
     if step == "implement":
         return "no session shows the step and no commit of the branch changes a path outside the spec directory"
+    if step == REVIEW:
+        return f"no session shows {REVIEW_SKILL} after implement's start and {RECORD_REVIEW} names no round 1 commit on the branch"
     return "no session shows the step and it leaves no file"
 
 
-def timeline(tools: list[dict], commits: dict[str, datetime]) -> tuple[list[dict], list[dict]]:
+def timeline(tools: list[dict], windows: dict[str, tuple[datetime, datetime]],
+             review_at: datetime | None = None) -> tuple[list[dict], list[dict]]:
+    """The step starts of spec 525 data-model.md "Step start rules": a step's own invocation; else specify's
+    feature hook, a commit window raised to the latest earlier start and capped at its artefact commit, or
+    review's round 1; else null with a gap."""
     sessions = session_starts(tools)
     steps, gaps = [], []
+    latest: datetime | None = None  # the latest start among the earlier steps
+    implement: datetime | None = None
     for step in STEPS:
-        if step in sessions:
-            moment, source = sessions[step]
-            steps.append({"step": step, "at": iso(moment), "source": source})
-        elif step in commits:
-            steps.append({"step": step, "at": iso(commits[step]), "source": COMMITS})
-        else:
+        moment, source = None, None
+        own = sessions.get(step)
+        if own and not (step == REVIEW and implement is not None and own[0] < implement):
+            moment, source = own
+        elif step == "specify" and HOOK_STEP in sessions:
+            moment, source = sessions[HOOK_STEP][0], HOOK
+        elif step in windows:
+            start, end = windows[step]
+            moment, source = min(max(start, latest) if latest else start, end), COMMITS
+        elif step == REVIEW and review_at is not None:
+            moment, source = review_at, RECORD_REVIEW
+        if moment is None:
             steps.append({"step": step, "at": None, "source": None})
             gaps.append({"tool": COMMITS, "field": f"steps.{step}", "reason": missing_reason(step)})
+            continue
+        steps.append({"step": step, "at": iso(moment), "source": source})
+        latest = moment if latest is None else max(latest, moment)
+        if step == "implement":
+            implement = moment
     return steps, gaps
+
+
+def review_start(root: Path, feature: str) -> datetime | None:
+    """The author time of the commit that round 1 of the feature's review.md names, when it is on the branch."""
+    path = root / feature / RECORD_REVIEW
+    sha = record_rules.first_round_sha(path.read_text(encoding="utf-8")) if path.is_file() else None
+    if sha is None or subprocess.run(["git", "merge-base", "--is-ancestor", sha, "HEAD"], cwd=root,
+                                     capture_output=True).returncode != 0:
+        return None
+    return parse_time(process_rules.git_text("log", "-1", "--format=%aI", sha, cwd=root).strip())
 
 
 def summary_of(root: Path, branch: str, base: str, homes: dict[str, Path | None], now: datetime | None,
@@ -193,7 +238,8 @@ def summary_of(root: Path, branch: str, base: str, homes: dict[str, Path | None]
 
 def build(root: Path, branch: str, base: str, feature: str, summary: dict) -> dict:
     name = feature.split("/", 1)[1]
-    steps, gaps = timeline(summary["tools"], commit_starts(branch_commits(root, base), feature))
+    steps, gaps = timeline(summary["tools"], commit_windows(branch_commits(root, base), feature),
+                           review_start(root, feature))
     return {
         "schema": SCHEMA,
         "version": VERSION,
@@ -255,41 +301,17 @@ def usage_line(tools: list[dict]) -> str:
 # --- check ------------------------------------------------------------------------
 
 
-def problems(record: object) -> list[str]:
-    if not isinstance(record, dict):
-        return ["not a JSON object"]
-    found = [f"missing {key}" for key in KEYS if key not in record]
-    if found:
-        return found
-    if record["schema"] != SCHEMA or record["version"] != VERSION:
-        return [f"schema {record['schema']!r} version {record['version']!r}, expected {SCHEMA!r} version {VERSION}"]
-    for key in ("feature", "branch", "base"):
-        if not isinstance(record[key], str) or not record[key]:
-            found.append(f"{key} is not a non-empty string")
-    if not isinstance(record["measured_at"], str) or not UTC.match(record["measured_at"]):
-        found.append("measured_at is not a UTC time ending in Z")
-    if not isinstance(record["head"], str) or not SHA.match(record["head"]):
-        found.append("head is not a full SHA")
-    for key in ("away_minutes", "summary_version"):
-        if not isinstance(record[key], int) or isinstance(record[key], bool):
-            found.append(f"{key} is not an integer")
-    if not isinstance(record["tools"], list) or not all(isinstance(t, dict) and "tool" in t and "status" in t for t in record["tools"]):
-        found.append("tools is not a list of tool objects")
-    steps = record["steps"]
-    if not isinstance(steps, list) or [s.get("step") if isinstance(s, dict) else None for s in steps] != list(STEPS):
-        found.append(f"steps does not list {', '.join(STEPS)} in order")
-    else:
-        for s in steps:
-            at, source = s.get("at"), s.get("source")
-            if at is not None and not (isinstance(at, str) and UTC.match(at)):
-                found.append(f"step {s['step']}: at is not a UTC time ending in Z")
-            if source is not None and not (isinstance(source, str) and source):
-                found.append(f"step {s['step']}: source is not a non-empty string")
-            if (at is None) != (source is None):
-                found.append(f"step {s['step']}: at and source must both be set or both null")
-    if not isinstance(record["gaps"], list) or not all(isinstance(g, dict) and {"tool", "field", "reason"} <= g.keys() for g in record["gaps"]):
-        found.append("gaps is not a list of {tool, field, reason}")
-    return found
+problems = record_rules.problems  # versions 1 and 2 (ADR-0107)
+
+
+def step_notes(record: dict, review: str = RECORD_REVIEW, text: str = "") -> list[str]:
+    """The Spec Kit steps of the record as CI `Review record` judges them (FR-64, ADR-0107): first what CI fails –
+    one line per step not invoked and not overridden in the review record's `## Spec Kit steps` (`text`), and the
+    problems of the section's lines – then the unverified steps and the overrides. `af-pr` stops on the first
+    kind (`was not invoked`, `## Spec Kit steps`)."""
+    overrides, problems = record_rules.step_overrides(review, text)
+    failures, warnings, notes = record_rules.step_report(record, overrides, review)
+    return failures + problems + warnings + notes
 
 
 # --- command ----------------------------------------------------------------------
@@ -324,7 +346,7 @@ def run_check(path: Path) -> int:
     for problem in found:
         print(f"{PREFIX} {path}: {problem}", file=sys.stderr)
     if not found:
-        print(f"{PREFIX} {path}: ok ({SCHEMA} version {VERSION})")
+        print(f"{PREFIX} {path}: ok ({SCHEMA} version {record['version']})")
     return 1 if found else 0
 
 
@@ -354,6 +376,10 @@ def main(argv: list[str] | None = None) -> int:
             target.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             print(f"{PREFIX} wrote {feature}/{RECORD}; commit it alone: chore: #<issue> record the execution record",
                   file=sys.stderr)
+            review = root / feature / RECORD_REVIEW
+            text = review.read_text(encoding="utf-8") if review.is_file() else ""
+            for note in step_notes(record, f"{feature}/{RECORD_REVIEW}", text):
+                print(f"{PREFIX} {note}", file=sys.stderr)
     except (Refused, RepoError, process_rules.QuotedPath) as error:
         print(f"{PREFIX} {error}", file=sys.stderr)
         return 2

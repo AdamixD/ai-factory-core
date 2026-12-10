@@ -161,7 +161,9 @@ describe("Execution card", () => {
     expect(within(card).getByRole("table", { name: "Review" })).toHaveTextContent("blocked");
     const steps = within(card).getByRole("table", { name: "Spec Kit steps" });
     expect(within(steps).getAllByText("session (claude-code)")).toHaveLength(2);
-    expect(within(steps).getAllByText("commits (end of step, approximate)")).toHaveLength(3);
+    expect(within(steps).getAllByText("from commits, approximate")).toHaveLength(3);
+    expect(within(steps).getByText("Review")).toBeInTheDocument(); // the seventh step of a version 2 record (spec 525)
+    expect(within(steps).getByText("review record, approximate")).toBeInTheDocument();
     expect(within(card).getByText("aaaaaaa")).toBeInTheDocument();
     const usage = within(card).getByRole("table", { name: "Agent usage" });
     expect(within(usage).getByText("unavailable")).toBeInTheDocument();
@@ -219,13 +221,32 @@ describe("Execution card", () => {
     expect(within(card).getByText("An estimate at list prices as of Dec 1, 2026. A subscription plan does not pay per token.")).toBeInTheDocument();
   });
 
+  it("shows the six steps of a version 1 record and a start from the feature hook", async () => {
+    show(
+      "/delivery/execution?pr=10",
+      fixture((d) => {
+        const fact = d.delivery.pull_requests.find((candidate) => candidate.number === 10);
+        if (!fact?.usage.steps) return;
+        fact.usage.steps = fact.usage.steps.filter((step) => step.step !== "review"); // a version 1 record (spec 525 AC US3/5)
+        const [specify] = fact.usage.steps;
+        if (specify) specify.source = "hook";
+      }),
+    );
+    const card = await screen.findByRole("region", { name: /Pull request #10/ });
+    const steps = within(card).getByRole("table", { name: "Spec Kit steps" });
+    expect(within(steps).getAllByRole("row")).toHaveLength(7); // the header and six steps
+    expect(within(steps).queryByText("Review")).toBeNull();
+    expect(within(steps).getByText("feature hook, approximate")).toBeInTheDocument();
+  });
+
   it("formats the cost and short durations for the Polish locale", async () => {
     window.localStorage.setItem("locale", "pl");
     try {
       show("/delivery/execution?pr=10");
       const card = await screen.findByRole("region", { name: /Pull request #10/ });
       expect(within(card).getByText("Koszt łączny: 23,28 USD–23,45 USD")).toBeInTheDocument();
-      expect(within(card).getAllByText("commity (koniec kroku, w przybliżeniu)")).toHaveLength(3);
+      expect(within(card).getAllByText("z commitów, w przybliżeniu")).toHaveLength(3);
+      expect(within(card).getByText("zapis przeglądu, w przybliżeniu")).toBeInTheDocument();
     } finally {
       window.localStorage.removeItem("locale");
     }
