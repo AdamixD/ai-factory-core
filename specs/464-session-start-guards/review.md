@@ -59,7 +59,24 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P1 | spec | skills/af-setup/references/steps.md:22 | FR-61, GR-GIT-004, ADR-0042, ADR-0088 | The merged `af-setup` (US-49) has the agent run the bootstrap's first push, `git push -u origin develop main`, which `pre-push` allows only as the creation of both branches (GR-GIT-004); the guard's `push-protected` rule has no creation exception, so it denies the push in both formats with a reason ("only through a pull request and the merge train") that contradicts that exception, and `.github/hooks/af-guard.json` extends the block to Copilot. | open |
+| R4-1 | P1 | spec | skills/af-setup/references/steps.md:22 | FR-61, GR-GIT-004, ADR-0042, ADR-0088 | The merged `af-setup` (US-49) has the agent run the bootstrap's first push, `git push -u origin develop main`, which `pre-push` allows only as the creation of both branches (GR-GIT-004); the guard's `push-protected` rule has no creation exception, so it denies the push in both formats with a reason ("only through a pull request and the merge train") that contradicts that exception, and `.github/hooks/af-guard.json` extends the block to Copilot. | fixed in `43503b32` |
 
 Verdict: blocked
+
+## Round 5 – 2026-12-10 – `d7a15055`
+
+Escalated: Napraw tu (zalecane)
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R5-1 | P2 | spec | scripts/hooks/agent_guard.py:148 | FR-008, ADR-0088 | `Context.creates` takes a missing remote-tracking ref for a creation, so where the local refs do not mirror the remote (a `--single-branch` clone of a work branch, a remote never fetched, a narrow fetch refspec) a push to an existing `develop` or `main` passes the guard, and it checks `origin` when the push goes to a `pushRemote`/`pushDefault`; `docs/tech.md:791` says "as in `pre-push`", which overstates it (`pre-push` stays the backstop). | open |
+| R5-2 | P3 | standards | scripts/hooks/agent_guard.py:149 | – | The docstring of `Context.creates` says "Unknown → False", but a failing `rev-parse` (an error, a timeout) also makes it return True – the fail-open case the docstring does not describe. | open |
+
+Verdict: pass with remarks
 
