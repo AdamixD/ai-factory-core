@@ -52,6 +52,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P3 | standards | skills/af-roadmap/SKILL.md:190 | – | The rewrap that keeps `core ADR-0040` on one line leaves lines 190–191 at 79 and 95 characters, a second uneven pair next to R3-1; the generated copy has the same wrap. | open |
+| R4-1 | P3 | standards | skills/af-roadmap/SKILL.md:190 | – | The rewrap that keeps `core ADR-0040` on one line leaves lines 190–191 at 79 and 95 characters, a second uneven pair next to R3-1; the generated copy has the same wrap. | deferred: #477 |
 
 Verdict: pass with remarks
