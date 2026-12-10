@@ -305,12 +305,13 @@ problems = record_rules.problems  # versions 1 and 2 (ADR-0107)
 
 
 def step_notes(record: dict, review: str = RECORD_REVIEW, text: str = "") -> list[str]:
-    """The Spec Kit steps of the record as CI `Review record` judges them (FR-64, ADR-0107): one line per step not
-    invoked and not overridden in the review record's `## Spec Kit steps` (`text`), then the unverified steps,
-    the overrides and the problems of the section's lines. `af-pr` stops on the first kind (`was not invoked`)."""
+    """The Spec Kit steps of the record as CI `Review record` judges them (FR-64, ADR-0107): first what CI fails –
+    one line per step not invoked and not overridden in the review record's `## Spec Kit steps` (`text`), and the
+    problems of the section's lines – then the unverified steps and the overrides. `af-pr` stops on the first
+    kind (`was not invoked`, `## Spec Kit steps`)."""
     overrides, problems = record_rules.step_overrides(review, text)
     failures, warnings, notes = record_rules.step_report(record, overrides, review)
-    return failures + warnings + notes + problems
+    return failures + problems + warnings + notes
 
 
 # --- command ----------------------------------------------------------------------

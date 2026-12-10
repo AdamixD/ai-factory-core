@@ -150,7 +150,9 @@ is unchanged.
    - **Spec Kit steps** (full path; core FR-64, core ADR-0107). `write` names on stderr every Spec Kit step
      the record does not show as invoked and `review.md` does not override (`step <step> was not invoked`):
      its skill or command never ran in a session of this machine, so the step was written by hand or
-     elsewhere. An overridden step (`step <step> overridden: …`) is no stop. **Stop**: list the steps and say
+     elsewhere; it also names each malformed, unknown or repeated line of `review.md`'s `## Spec Kit steps`
+     (`… ## Spec Kit steps: …`), which CI fails too. An overridden step (`step <step> overridden: …`) is no
+     stop. **Stop** on the others: list them and say
      that CI `Review record` fails them. Either redo each step through its skill (`/speckit-<step>`), then run
      `write` again; or record the maintainer's override – only when the maintainer gives it in this
      conversation, for named steps, with a reason ("Approval and workers") – in `review.md` as a section

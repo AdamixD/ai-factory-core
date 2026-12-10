@@ -25,8 +25,10 @@ pull request into `develop` adds (the full path); not to the lean path, not to a
 
 - Unverified step: stdout `::warning title=Review record::specs/<f>/usage.json: step <step> is unverified: the records of <tools> show no Spec Kit invocations`.
 - Override of a step not invoked: stdout `Review record: specs/<f>: step <step> overridden: <reason>`.
-- The wording of failures, warnings and notes is `record_rules.step_report`, shared with the writer.
 - Override of a step that is invoked or unverified: stdout `Review record: specs/<f>: step <step> is overridden but <invoked|unverified>; the line is not needed`.
+
+The wording of the failures, warnings and notes is `record_rules.step_report` (and `step_overrides` for the
+section's lines), shared with the writer.
 
 ## Order
 

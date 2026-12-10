@@ -176,6 +176,10 @@ class Write(Branch):
         self.assertIn("execution_record: step clarify overridden: done by hand", result.stderr)
         self.assertIn("line '- tasks overridden' is not '- <step>: overridden: <reason>'", result.stderr)
         self.assertEqual(result.stderr.count("was not invoked"), 5)
+        lines = result.stderr.splitlines()
+        problem = next(i for i, line in enumerate(lines) if "is not '- <step>: overridden: <reason>'" in line)
+        override = next(i for i, line in enumerate(lines) if "step clarify overridden" in line)
+        self.assertLess(problem, override)  # what CI fails comes first (review R2-3)
 
     def test_no_store_gives_unavailable_tools_and_commit_steps(self) -> None:
         result = self.run_script("write")

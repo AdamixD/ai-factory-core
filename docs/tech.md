@@ -1806,12 +1806,15 @@ start and capped at that commit (`source: "commits"`); else, for review, the aut
 round 1 of `review.md` names (`source: "review.md"`); else `null` with a gap; `gaps` are the summary's, then
 the record's. The record's rules – schema, versions 1 (six steps) and 2, validation and the evidence of
 invoked steps – are `scripts/ci/record_rules.py` (managed), which `execution_record.py`, CI `Review record`
-and the dashboard import. `write` also names on stderr every Spec Kit step the record does not show as
-invoked (below), still exit 0. No totals across tools, no session content, session id or path. The `Usage:`
+and the dashboard import. `write` also reads the `## Spec Kit steps` section of the feature's `review.md`
+and names on stderr, in the gate's own wording (`record_rules.step_report`), every Spec Kit step the record
+does not show as invoked and the section does not override, and every problem of the section's lines, then
+the unverified and the overridden steps (below), still exit 0. No totals across tools, no session content, session id or path. The `Usage:`
 line (spec 238 `contracts/usage-line.md`): per measured tool `<tool> <models> <n> tokens, <n> requests,
 active <h>h<mm>m, waiting <h>h<mm>m, unattributed <h>h<mm>m`, `unknown` for a `null`; with no measured tool
-`Usage: unknown (<tool> <status>, …)`; `af-pr` writes `Usage: unknown (not recorded: <message>)` when the
-command exits 2. `af-pr` commits the record alone (`chore: #<issue> record the execution record`), and CI
+`Usage: unknown (<tool> <status>, …)`; when the command exits 2, `af-pr` writes `Usage: unknown (not
+recorded: <message>)` on the lean path, and on the full path stops to fix the cause, since CI `Review record`
+fails a full-path pull request without a valid record (FR-64). `af-pr` commits the record alone (`chore: #<issue> record the execution record`), and CI
 `Review record` and the state's `covers_head` let such a commit follow the last round. US-19 (#237) reads it
 and shows "no data" for a missing record or an unknown `schema` or `version`. The usage blocks gained the
 cache-write split additively (spec 524), and a record without the split stays valid.
@@ -1824,8 +1827,9 @@ record` requires, for every spec directory a pull request into `develop` adds, a
 fails every step not invoked unless `review.md` has a section `## Spec Kit steps` with
 `- <step>: overridden: <the maintainer's words>`; an unverified step is a `::warning` annotation; a
 malformed, unknown, empty or duplicate override line, or a second section, fails. `review.yml` copies
-`record_rules.py` beside the check. `af-pr` stops at its execution-record step on a step not invoked (redo it
-through its skill, or the maintainer's override, committed alone). Tests:
+`record_rules.py` beside the check. `af-pr` stops at its execution-record step on a step not invoked and not
+overridden (redo it through its skill, or the maintainer's override, committed alone) and on a problem of the
+section's lines; an overridden step is no stop. Tests:
 `scripts/tests/test_execution_record.py` (a temporary repository with synthetic Claude Code records),
 `scripts/tests/test_record_rules.py` (US-19's record as the fixture) and the `StepGate` tests of
 `scripts/tests/test_check_review_record.py`.
