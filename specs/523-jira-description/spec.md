@@ -166,7 +166,8 @@ its report warns naming the issue and ticket, and `check_consistency.py` lists t
 - **FR-002**: The conversion MUST keep headings, paragraphs, emphasis, strikethrough, inline code, code
   blocks with their language, bullet, numbered and task lists (nested), quotes, links, tables and rules,
   MUST make `#N` and `owner/repo#N` outside code links to the GitHub issue, MUST drop HTML comments, and
-  MUST never fail: what it cannot map stays as text.
+  MUST never fail: what it cannot map stays as text, and a body it cannot convert at all becomes plain text with
+  a warning in the run's report.
 - **FR-003**: The footer MUST be a rule followed by "Mirrored by tracker-sync from <Ref, a link to the
   issue or the roadmap> (<origin>). The repository owns this description, the summary, the state and the
   label (ADR-0078, ADR-0081, ADR-0102): change the work there; an edit here becomes a comment. Comments here
@@ -185,8 +186,8 @@ its report warns naming the issue and ticket, and `check_consistency.py` lists t
   the person's text going into a comment first.
 - **FR-009**: Every run MUST backfill each registered ticket it examines that the register has no description
   fingerprint for, and a `full` run examines every registered ticket; a current description that is neither empty
-  nor the bot's own text (its old sentence alone, or a description ending in its footer, which a lost register leaves) MUST
-  become a comment first; one equal to the computed description is recorded without a write.
+  nor exactly the bot's old sentence (nothing typed into or around it) MUST become a comment first; one equal to
+  the computed description is recorded without a write.
 - **FR-010**: The bot MUST NOT cut a body: for a body over 30,000 characters (counted in the Markdown as
   GitHub holds it) it MUST keep the ticket's
   description as it is (a new ticket gets "The issue body is over 30,000 characters; read it on GitHub."

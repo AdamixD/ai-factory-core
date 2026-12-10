@@ -312,8 +312,9 @@ drift that blocks the stage and the release until the body is shortened).
 
 The first run of any mode after a repository gets this bot version (core v0.4.0) – usually the
 `project` run after the merge of the sync pull request into `develop` – writes every registered
-ticket's description once; a description that is neither empty nor the bot's text alone (its old
-sentence, or a description ending in its footer) becomes a comment first. The workflow runs that
+ticket's description once; a description that is neither empty nor exactly the bot's old sentence
+becomes a comment first (so does one a lost register leaves: whether a person edited it cannot be
+told). The workflow runs that
 bot only after the merge, so to see the writes before it, run the local dry-run above in a checkout
 of the sync branch.
 

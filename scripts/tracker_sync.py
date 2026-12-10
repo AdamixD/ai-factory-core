@@ -1496,17 +1496,15 @@ def _fingerprint(text: str) -> str:
 
 
 def _bot_text(description: object) -> bool:
-    """Whether a description is the bot's own text: its sentence of before spec 523 alone, or a description ending
-    in its rule and footer (a register lost after the write). Anything else holds a person's text (spec 523
-    FR-009)."""
+    """Whether a description is exactly the sentence the bot wrote at creation before spec 523: one paragraph of
+    text and links whose whole text is that sentence. Anything else may hold a person's text and becomes a comment
+    at the backfill (spec 523 FR-009)."""
     blocks = description.get("content") if isinstance(description, dict) else None
-    if not isinstance(blocks, list) or not blocks:
+    if not isinstance(blocks, list) or len(blocks) != 1 or not isinstance(blocks[0], dict):
         return False
-    if len(blocks) == 1:
-        return blocks[0].get("type") == "paragraph" and _plain(blocks[0]).startswith(BOT_MARK)
-    footer = _plain(blocks[-1])
-    return (blocks[-2].get("type") == "rule" and footer.startswith(BOT_MARK)
-            and "The repository owns this description" in footer)
+    nodes = blocks[0].get("content") or []
+    return (blocks[0].get("type") == "paragraph" and all(isinstance(n, dict) and n.get("type") == "text" for n in nodes)
+            and bool(OLD_SENTENCE.fullmatch(_plain(blocks[0]))))
 
 
 def _doc_print(document: object) -> str:
@@ -1545,7 +1543,10 @@ def _adf(*parts: str | tuple[str, str]) -> dict:
 # --- the description: GitHub Markdown to the Atlassian document format (spec 523, ADR-0102) ---------
 
 BODY_MAX = 30000  # characters of an issue body the description mirrors; over it the ticket keeps its last one
-BOT_MARK = "Mirrored by tracker-sync from "  # the start of the bot's old sentence and of its footer
+BOT_MARK = "Mirrored by tracker-sync from "  # the start of the bot's footer (and of its sentence before spec 523)
+OLD_SENTENCE = re.compile(  # the whole description the bot wrote at creation before spec 523
+    r"Mirrored by tracker-sync from \S+ \([^()]*\)\. The repository decides this ticket's state, summary and label "
+    r"\(ADR-0078, ADR-0081\): change the work there; comments here are welcome\.")
 FOOTER = ("The repository owns this description, the summary, the state and the label (ADR-0078, ADR-0081, "
           "ADR-0102): change the work there; an edit here becomes a comment. Comments here are welcome.")
 OVER_LIMIT = f"The issue body is over {BODY_MAX:,} characters; read it on GitHub."

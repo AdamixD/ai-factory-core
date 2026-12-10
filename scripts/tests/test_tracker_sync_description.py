@@ -562,14 +562,30 @@ class PersonEdit(Described):
         self.assertEqual(len(comments), 1)
         self.assertIn("Scope added by hand.", plain(comments[0]))
 
-    def test_the_backfill_of_a_description_with_the_footer_needs_no_comment(self) -> None:
+    def test_the_backfill_keeps_text_typed_into_the_old_sentence(self) -> None:
+        for extra in ({"type": "text", "text": " Scope typed on."}, {"type": "hardBreak"}):
+            with self.subTest(extra=extra["type"]):
+                self.ok()
+                self.old_sentence("US-01")
+                key = self.ticket("US-01")["key"]
+                self.jira.issues[key]["comments"] = []
+                paragraph = self.jira.issues[key]["description"]["content"][0]
+                paragraph["content"] += [extra, {"type": "text", "text": "Typed after it."}]
+                self.ok("full")
+                comments = self.comments("US-01")
+                self.assertEqual(len(comments), 1)
+                self.assertIn("Typed after it.", plain(comments[0]))
+
+    def test_a_description_left_by_a_lost_register_is_kept_as_a_comment(self) -> None:
+        # whether a person edited it cannot be told without the fingerprints: kept, never lost (spec 523 FR-009)
         self.ok()
         found = self.description("US-01")
         self.old_sentence("US-01")
-        self.jira.issues[self.ticket("US-01")["key"]]["description"] = found  # the register was lost, not the text
+        self.jira.issues[self.ticket("US-01")["key"]]["description"] = found
         self.github.issue(2, "Layout and navigation", body="A new scope.")
         self.ok("full")
-        self.assertEqual(self.comments("US-01"), [])
+        self.assertEqual(len(self.comments("US-01")), 1)
+        self.assertIn("Layout and navigation for #3.", plain(self.comments("US-01")[0]))
         self.assertIn("A new scope.", plain(self.description("US-01")))
 
     def test_an_intake_tickets_description_is_never_written(self) -> None:
@@ -605,6 +621,17 @@ class Mirrors(unittest.TestCase):
                 self.assertIn("30,000 characters", text)
                 self.assertIn("paraphrase", text)
                 self.assertIn("ADR-0102", text)
+
+
+class ConverterFailure(Described):
+    """Spec 523 FR-002: a body the converter cannot convert is plain text, and the run says so."""
+
+    def test_the_run_warns_and_writes_plain_text(self) -> None:
+        with mock.patch.object(tracker_sync._Markdown, "document", side_effect=KeyError("type")):
+            report = self.ok()
+        self.assertTrue(any(w.startswith(f"{REPO}/US-01: its body could not be converted (KeyError: 'type')")
+                            and "af-triage" in w for w in report["warnings"]), report["warnings"])
+        self.assertIn("Layout and **navigation** for #3.", plain(self.description("US-01")))
 
 
 class Limit(Described):
