@@ -867,7 +867,8 @@ roadmap T-71.
   whose issue has a pull request merged into `develop` or `main` (any files) follows that rule
   whatever the issue's state, one without → Done (ADR-0094); a row without an issue → `done` is
   Done; an Epic is Done when all its items (the rows below it in its table) are, or when its row
-  is `done` and none of its items is Ready for Deployment (then the Epic is Ready for Deployment).
+  is `done` and none of its items is Ready for Deployment; while one is, an Epic whose row is
+  `done` is Ready for Deployment.
   A Ref the bot set Done stays Done (ADR-0081).
 - **Projection: what it writes.** The register: user properties of the platform account,
   `ai-factory.<owner>.<repo>` (`label`, `parts`, `tickets`: per Ref the key, the last state set

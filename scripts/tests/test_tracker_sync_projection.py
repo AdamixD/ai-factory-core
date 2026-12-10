@@ -391,6 +391,7 @@ class States(Projected):
         self.repo.set_roadmap([r.replace("| in-progress | #1 |", "| done | #1 |") for r in ROWS])  # issue #1 open
         self.ok()
         self.assertEqual(self.state("E1"), ("Done", "Done"))
+        self.assertEqual(self.register()["tickets"][f"{REPO}/E1"]["q"], "roadmap row done")
 
     def test_t_row_done_without_a_merged_pull_request_is_done_whatever_its_issue(self) -> None:
         self.repo.release("v0.1.0")
@@ -411,10 +412,11 @@ class States(Projected):
     def test_t_row_done_with_merged_work_waits_for_main(self) -> None:  # ADR-0094
         self.repo.release("v0.1.0")
         self.jira.project["versions"] = ["0.2.0"]
-        self.merged(10, 3, head="chore/3-setup")
+        self.merged(10, 3, head="docs/3-setup")  # a docs-only pull request counts like any other
         self.github.issue(3, "Set up the repository", kind="Task")  # open, as the release Task's until the tag
         self.ok()
         self.assertEqual(self.state("T-01"), ("Ready for Deployment", None))
+        self.assertEqual(self.ticket("T-01")["fixVersions"], [])
         self.github.close(3)
         self.ok()
         self.assertEqual(self.state("T-01"), ("Ready for Deployment", None))  # the issue's state does not matter
@@ -424,9 +426,10 @@ class States(Projected):
         self.assertEqual(self.ticket("T-01")["fixVersions"], ["0.2.0"])
 
     def test_t_row_done_with_merged_work_before_the_first_release_is_done(self) -> None:
-        self.merged(10, 3, head="docs/3-setup")  # docs-only counts like any pull request
+        self.merged(10, 3, head="chore/3-setup")
         self.ok()
         self.assertEqual(self.state("T-01"), ("Done", "Done"))
+        self.assertEqual(self.ticket("T-01")["fixVersions"], [])
 
     def test_e_row_done_waits_for_its_items(self) -> None:  # ADR-0094
         self.repo.release("v0.1.0")
@@ -441,6 +444,7 @@ class States(Projected):
         self.repo.release("v0.2.0")
         self.ok()
         self.assertEqual(self.state("E1"), ("Done", "Done"))  # the deferred item does not hold it back
+        self.assertEqual(self.register()["tickets"][f"{REPO}/E1"]["q"], "roadmap row done")
 
     def test_a_task_registered_done_stays_done_and_gets_its_fix_version(self) -> None:
         self.repo.release("v0.1.0")
