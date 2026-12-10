@@ -10,7 +10,7 @@ and builds `dashboard.json` on every request – the page asks every 5 s while i
 with GitHub read at most once a minute (GitHubCache). It refuses to start when the application
 is not built and prints the build command.
 
-Builds one versioned document (schema 1, described by dashboard/dashboard.schema.json) from
+Builds one versioned document (schema 2, described by dashboard/dashboard.schema.json) from
 what the repository holds and, through `gh`, from GitHub:
 - `status`: the state document of scripts/factory_status.py of the same run (FR-22);
 - the stage, the roadmap items with their horizons and pull requests, the registers (FR and
@@ -22,7 +22,11 @@ what the repository holds and, through `gh`, from GitHub:
   and visibility; without it `github.available` is false with the reason (FR-22);
 - the collisions of open pull requests (`conflict`, `union`, `same-item`);
 - the knowledge graph: typed nodes and the edges computed from the IDs the documents cite
-  (FR-34).
+  (FR-34);
+- the delivery metrics (FR-37, ADR-0097; spec 237): a fact record per open or merged pull request
+  (times, size, review, tasks, failed CI runs, the usage of its execution record or `Usage:` line)
+  and the aggregates of three windows, from git, the files and GitHub (GraphQL, every issue, failed
+  runs; the local mode reads these at most every 10 minutes).
 
 Never writes in the repository (`--output` writes the named file only). Deterministic apart from
 `generated.at` (`SOURCE_DATE_EPOCH` fixes it). Exit code 0 when the state was read, 2 when DIR is
@@ -43,7 +47,8 @@ import re
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -57,11 +62,12 @@ sys.path.insert(0, str(HERE / "ci"))
 import check_review_record as review_rules  # noqa: E402
 import check_roadmap as roadmap_rules  # noqa: E402
 import check_spec_artifacts as path_rules  # noqa: E402
+import execution_record  # noqa: E402  (read-only: the record's own rules, ADR-0096)
 import factory_status as status_rules  # noqa: E402
 import process_rules  # noqa: E402  (paths from git: core.quotepath=off, #203 E-3)
 import review_summary  # noqa: E402
 
-SCHEMA = 1
+SCHEMA = 2
 MODES = ("local", "snapshot")
 INTEGRATION = "develop"
 ADR_DIR = Path("docs/adr")
@@ -73,6 +79,7 @@ PR_LIMIT = 100
 ISSUE_LIMIT = 200
 FILES_LIMIT = 100  # gh lists at most 100 files of a pull request
 GITHUB_TTL = 60.0  # seconds (ADR-0062: GitHub data at most every 60 s)
+DELIVERY_TTL = 600.0  # the delivery's GitHub reads change slowly (ADR-0097)
 GH_TIMEOUT = status_rules.GH_TIMEOUT
 # IDs a document can cite; `vault:ADR-…` names the maintainer's design vault, not this repository.
 CITED = re.compile(r"(?<![\w:-])(FR-\d{2,}|NFR-\d{2,}|ADR-\d{4}|CR-\d{3,}|E[1-9]\d*|US-\d{2,}|T-\d{2,})(?![\w-])")
@@ -97,10 +104,10 @@ class GitHubCache:
         self.ttl, self.clock = ttl, clock
         self.entries: dict[Any, tuple[float, Any]] = {}
 
-    def get(self, key: Any, read: Callable[[], Any]) -> Any:
+    def get(self, key: Any, read: Callable[[], Any], ttl: float | None = None) -> Any:
         now = self.clock()
         found = self.entries.get(key)
-        if found and now - found[0] < self.ttl:
+        if found and now - found[0] < (self.ttl if ttl is None else ttl):
             return found[1]
         value = read()
         self.entries[key] = (now, value)
@@ -355,7 +362,7 @@ def read_github(offline: bool) -> dict:
     try:
         repo = gh("repo", "view", "--json", "url,visibility,nameWithOwner")
         prs = gh("pr", "list", "--state", "open", "--limit", str(PR_LIMIT), "--json",
-                 "number,title,url,author,headRefName,isDraft,createdAt,updatedAt,statusCheckRollup,files,comments")
+                 "number,title,url,author,headRefName,isDraft,createdAt,updatedAt,statusCheckRollup,files,comments,body")
         issues = gh("issue", "list", "--state", "open", "--limit", str(ISSUE_LIMIT), "--json", "number,title,url,issueType")
         if issues.returncode != 0:  # a gh without issue types
             issues = gh("issue", "list", "--state", "open", "--limit", str(ISSUE_LIMIT), "--json", "number,title,url")
@@ -478,6 +485,439 @@ def collisions(prs: list[dict], unions: list[str]) -> list[dict]:
     return out
 
 
+# --- delivery (FR-37, ADR-0097; spec 237) ---------------------------------------------
+
+DELIVERY_PAGES = 3  # GraphQL pages of 100: the newest 300 pull requests into the integration branch
+ISSUES_ALL_LIMIT = 1000
+RUNS_LIMIT = 1000
+RUN_FAILURES = ("failure", "timed_out", "startup_failure")  # `cancelled` is a superseded run
+RUN_RETENTION = 90 * 86400  # seconds GitHub keeps workflow runs
+WINDOWS = (("release", None), ("30", 30), ("90", 90))
+PASSING = ("pass", "pass with remarks")
+FIX_TYPES = ("fix", "hotfix")
+# spec 238 contracts/usage-line.md
+USAGE_LINE = re.compile(r"^Usage: (unknown \((?P<statuses>[^)]*)\)|(?P<segments>.+))$", re.M)
+DUR = r"\d+h\d{2}m|unknown"
+USAGE_SEGMENT = re.compile(rf"^(?P<tool>\S+) (?P<models>\S+) (?P<tokens>\d+|unknown) tokens, (?P<requests>\d+|unknown) requests, "
+                           rf"active (?P<active>{DUR}), waiting (?P<waiting>{DUR}), unattributed (?P<unattributed>{DUR})$")
+PULL_REQUESTS_QUERY = """query($owner: String!, $name: String!, $base: String!, $cursor: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequests(baseRefName: $base, states: [OPEN, MERGED], first: 100, after: $cursor,
+                 orderBy: {field: CREATED_AT, direction: DESC}) {
+      pageInfo { hasNextPage endCursor }
+      nodes { number createdAt mergedAt headRefName additions deletions changedFiles
+              commits(first: 1) { nodes { commit { authoredDate } } } }
+    }
+  }
+}"""
+
+
+def moment(text: object) -> datetime | None:
+    """A git or GitHub time as an aware datetime, or None."""
+    if not isinstance(text, str) or not text:
+        return None
+    try:
+        found = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return found if found.tzinfo else None
+
+
+def utc(text: object) -> str | None:
+    """A time as UTC with `Z` and whole seconds, or None."""
+    found = moment(text)
+    return found.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z") if found else None
+
+
+def seconds_between(start: object, end: object) -> int | None:
+    first, last = moment(start), moment(end)
+    return max(0, int((last - first).total_seconds())) if first and last else None
+
+
+def integer(value: object) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def median(values: list[int]) -> int | None:
+    """The middle value; of an even sample the floor of the mean of the two middle ones (ADR-0097)."""
+    ordered = sorted(values)
+    if not ordered:
+        return None
+    half = len(ordered) // 2
+    return ordered[half] if len(ordered) % 2 else (ordered[half - 1] + ordered[half]) // 2
+
+
+def source(available: bool, reason: str | None, **extra: Any) -> dict:
+    return {"available": available, "reason": reason, **extra}
+
+
+def gh_json(*args: str) -> tuple[Any, str | None]:
+    """The JSON answer of `gh <args>`, or (None, the reason)."""
+    try:
+        result = gh(*args)
+    except FileNotFoundError:
+        return None, "gh (GitHub CLI) is not installed"
+    except subprocess.TimeoutExpired:
+        return None, f"gh did not answer within {GH_TIMEOUT} s"
+    if result.returncode != 0:
+        return None, status_rules.first_line(result.stderr) or f"gh exited with {result.returncode}"
+    try:
+        return json.loads(result.stdout or "null"), None
+    except json.JSONDecodeError as error:
+        return None, f"unexpected gh output: {error}"
+
+
+def read_pull_request_nodes(name: str) -> dict:
+    owner, _, repo = name.partition("/")
+    nodes: list = []
+    cursor = None
+    for _ in range(DELIVERY_PAGES):
+        args = ["api", "graphql", "-f", f"query={PULL_REQUESTS_QUERY}", "-f", f"owner={owner}", "-f", f"name={repo}",
+                "-f", f"base={INTEGRATION}"] + (["-f", f"cursor={cursor}"] if cursor else [])
+        answer, reason = gh_json(*args)
+        if reason:
+            return source(False, reason, truncated=False, nodes=[])
+        try:
+            if answer.get("errors"):
+                return source(False, f"GitHub GraphQL: {answer['errors'][0].get('message')}", truncated=False, nodes=[])
+            found = answer["data"]["repository"]["pullRequests"]
+            page, info = found["nodes"], found["pageInfo"]
+            if not isinstance(page, list) or not all(isinstance(n, dict) and isinstance(n.get("number"), int) for n in page):
+                raise TypeError("nodes")
+        except (AttributeError, KeyError, TypeError, IndexError):
+            return source(False, "unexpected gh output: gh api graphql did not return the pull requests", truncated=False, nodes=[])
+        nodes += page
+        cursor = info.get("endCursor") if info.get("hasNextPage") else None
+        if not cursor:
+            return source(True, None, truncated=False, nodes=nodes)
+    return source(True, None, truncated=True, nodes=nodes)
+
+
+def read_all_issues() -> dict:
+    answer, reason = gh_json("issue", "list", "--state", "all", "--limit", str(ISSUES_ALL_LIMIT), "--json", "number,createdAt,issueType")
+    typed = reason is None
+    if reason:  # a gh without issue types: no Bug is known
+        answer, reason = gh_json("issue", "list", "--state", "all", "--limit", str(ISSUES_ALL_LIMIT), "--json", "number,createdAt")
+    if reason:
+        return source(False, reason, typed=False, issues=[])
+    if not isinstance(answer, list) or not all(isinstance(i, dict) and isinstance(i.get("number"), int) for i in answer):
+        return source(False, "unexpected gh output: gh issue list did not return a list of objects with a number", typed=False, issues=[])
+    return source(True, None, typed=typed, issues=answer)
+
+
+def read_failed_runs() -> dict:
+    runs: list = []
+    oldest = None
+    for status in RUN_FAILURES:
+        answer, reason = gh_json("run", "list", "--status", status, "--limit", str(RUNS_LIMIT), "--json", "headBranch,event,createdAt")
+        if reason:
+            return source(False, reason, oldest=None, runs=[])
+        if not isinstance(answer, list) or not all(isinstance(r, dict) for r in answer):
+            return source(False, "unexpected gh output: gh run list did not return a list of objects", oldest=None, runs=[])
+        runs += answer
+        if len(answer) >= RUNS_LIMIT:  # older runs of this status are not listed
+            first = min((utc(r.get("createdAt")) for r in answer if utc(r.get("createdAt"))), default=None)
+            oldest = max(filter(None, (oldest, first)), default=None)
+    return source(True, None, oldest=oldest, runs=runs)
+
+
+def read_delivery_github(offline: bool, raw: dict) -> dict:
+    """GitHub's part of the delivery: the pull requests, every issue and the failed runs, each with its reason."""
+    name = (raw.get("repository") or {}).get("nameWithOwner") if raw.get("available") else None
+    if offline or not raw.get("available") or not isinstance(name, str) or "/" not in name:
+        reason = "offline" if offline else raw.get("reason") or "the repository's name is unknown"
+        return {"issues": source(False, reason, typed=False, issues=[]), "pull_requests": source(False, reason, truncated=False, nodes=[]),
+                "runs": source(False, reason, oldest=None, runs=[])}
+    with ThreadPoolExecutor(max_workers=3) as pool:  # three independent reads, about 10 s together
+        issues, prs, runs = pool.submit(read_all_issues), pool.submit(read_pull_request_nodes, name), pool.submit(read_failed_runs)
+        return {"issues": issues.result(), "pull_requests": prs.result(), "runs": runs.result()}
+
+
+def read_squashes(ref: str) -> dict[str, dict]:
+    """Body and size (numstat) of every commit of `ref`, by short SHA (as `merged[].sha`)."""
+    if not status_rules.git_ok("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"):
+        return {}
+    log = process_rules.git_text("log", "--no-renames", "--numstat", "--format=%x1e%H%x1f%B%x1d", ref)
+    out = {}
+    for record in log.split("\x1e")[1:]:
+        sha, _, rest = record.partition("\x1f")
+        body, _, stats = rest.partition("\x1d")
+        added = deleted = files = 0
+        for line in stats.splitlines():
+            parts = line.split("\t")
+            if len(parts) == 3:
+                files += 1
+                added += int(parts[0]) if parts[0].isdigit() else 0  # `-` for a binary file
+                deleted += int(parts[1]) if parts[1].isdigit() else 0
+        out[sha[:7]] = {"body": body, "size": {"additions": added, "deletions": deleted, "files": files}}
+    return out
+
+
+def read_tags() -> list[dict]:
+    """The `v*` tags with the date of the commit each names (as `release.latest`)."""
+    out = []
+    for line in git("for-each-ref", "--format=%(refname:short)%09%(*committerdate:iso-strict)%09%(committerdate:iso-strict)",
+                    "refs/tags/v*").splitlines():
+        tag, peeled, own = (line.split("\t") + ["", ""])[:3]
+        when = utc(peeled or own)
+        if tag and when:
+            out.append({"date": when, "tag": tag})
+    return sorted(out, key=lambda t: t["date"])
+
+
+# --- usage and review of one pull request --------------------------------------------------
+
+
+def no_usage(reason: str) -> dict:
+    return {"head": None, "measured_at": None, "reason": reason, "source": None, "steps": None, "tools": []}
+
+
+def line_seconds(text: str) -> int | None:
+    found = re.fullmatch(r"(\d+)h(\d{2})m", text)
+    return int(found.group(1)) * 3600 + int(found.group(2)) * 60 if found else None
+
+
+def usage_from_line(body: str) -> dict | None:
+    """The usage of a `Usage:` line (spec 238 contracts/usage-line.md), or None without a line."""
+    found = list(USAGE_LINE.finditer(body or ""))
+    if not found:
+        return None
+    line = found[-1]
+    if line.group("statuses") is not None:
+        return no_usage(f"Usage: unknown ({line.group('statuses')})")
+    tools = []
+    for segment in line.group("segments").split("; "):
+        part = USAGE_SEGMENT.match(segment)
+        if not part:
+            return no_usage("the Usage: line does not follow its contract")
+        number = lambda key: int(part.group(key)) if part.group(key).isdigit() else None  # noqa: E731
+        tools.append({"active_seconds": line_seconds(part.group("active")),
+                      "models": [] if part.group("models") == "unknown" else sorted(part.group("models").split(",")),
+                      "requests": number("requests"), "status": "measured", "tokens": number("tokens"),
+                      "tool": part.group("tool"), "unattributed_seconds": line_seconds(part.group("unattributed")),
+                      "waiting_seconds": line_seconds(part.group("waiting"))})
+    return {"head": None, "measured_at": None, "reason": None, "source": "line", "steps": None, "tools": tools}
+
+
+def record_tool(tool: dict) -> dict:
+    attributed = tool.get("attributed") if isinstance(tool.get("attributed"), dict) else {}
+    unattributed = tool.get("unattributed") if isinstance(tool.get("unattributed"), dict) else {}
+    usage = execution_record.all_usage(attributed)
+    measured = tool.get("status") == "measured"
+    models = attributed.get("models")
+    later = (0 if not unattributed.get("sessions") else integer(unattributed.get("active_seconds"))) if measured else None
+    return {"active_seconds": integer(attributed.get("active_seconds")),
+            "models": sorted(m for m in models if isinstance(m, str)) if isinstance(models, dict) else [],
+            "requests": integer(usage.get("requests")), "status": str(tool.get("status")),
+            "tokens": execution_record.tokens(usage), "tool": str(tool.get("tool")), "unattributed_seconds": later,
+            "waiting_seconds": integer(attributed.get("waiting_seconds"))}
+
+
+def usage_from_record(path: Path, end: str | None) -> dict | None:
+    """The usage of an execution record (ADR-0096), "no data" when it is invalid, None without a file."""
+    if not path.is_file():
+        return None
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError):
+        return no_usage("the record is not JSON")
+    found = execution_record.problems(record)
+    if found:
+        return no_usage(f"the record is invalid: {found[0]}")
+    steps = record["steps"]
+    known = [step["at"] for step in steps]
+    timeline = []
+    for index, step in enumerate(steps):
+        following = next((at for at in known[index + 1:] if at), None)
+        timeline.append({"at": step["at"], "seconds": seconds_between(step["at"], following or end) if step["at"] else None,
+                         "source": step["source"], "step": step["step"]})
+    return {"head": record["head"][:7], "measured_at": record["measured_at"], "reason": None, "source": "record",
+            "steps": timeline, "tools": [record_tool(tool) for tool in record["tools"]]}
+
+
+def usage_of(spec: str | None, body: str, end: str | None) -> dict:
+    """The record of the spec directory, else the `Usage:` line, else "no data" (ADR-0097)."""
+    if spec:
+        found = usage_from_record(SPECS / spec / execution_record.RECORD, end)
+        if found:
+            return found
+    return usage_from_line(body) or no_usage("no execution record and no Usage: line")
+
+
+def distinct_findings(text: str) -> dict:
+    """P0–P3 of every round of a review record; a `carried:` row repeats an earlier finding."""
+    counts = {severity: 0 for severity in SEVERITIES}
+    for found in review_rules.rounds(text):
+        table = review_rules.findings_table(found.body)
+        where = review_rules.columns(table[0]) if table else None
+        if not where:
+            continue
+        severity, status, _ = where
+        for cells in table[1]:
+            if len(cells) > max(severity, status) and cells[severity] in counts and not review_rules.CARRIED.match(cells[status]):
+                counts[cells[severity]] += 1
+    return counts
+
+
+def passing(verdict: object) -> bool:
+    return isinstance(verdict, str) and verdict.strip().lower() in PASSING
+
+
+def review_of_fact(spec: dict | None, body: str, comment: dict | None) -> dict:
+    if spec and spec["review"]:
+        rounds = spec["review"]
+        return {"findings": distinct_findings(read(SPECS / spec["directory"] / "review.md")),
+                "first_pass": rounds[0]["number"] == 1 and passing(rounds[0]["verdict"]),
+                "last": {"round": rounds[-1]["number"], "verdict": rounds[-1]["verdict"]}, "rounds": rounds, "source": "record"}
+    lines = review_rules.LEAN_REVIEW.findall(body or "")
+    if lines:
+        number, _, verdict = lines[-1]
+        return {"findings": None, "first_pass": int(number) == 1 and passing(verdict),
+                "last": {"round": int(number), "verdict": verdict}, "rounds": [], "source": "line"}
+    if comment and comment.get("round"):
+        return {"findings": None, "first_pass": comment["round"] == 1 and passing(comment.get("verdict")),
+                "last": {"round": comment["round"], "verdict": comment.get("verdict")}, "rounds": [], "source": "comment"}
+    return {"findings": None, "first_pass": None, "last": None, "rounds": [], "source": None}
+
+
+def failed_runs(runs: dict, branch: str | None, merged: str | None, end: str) -> int | None:
+    """Failed runs of the pull request's branch before its merge (open: so far), or None when unknown."""
+    if not runs["available"] or not branch:
+        return None
+    if merged and (seconds_between(merged, end) or 0) > RUN_RETENTION:
+        return None
+    if merged and runs["oldest"] and merged <= runs["oldest"]:
+        return None
+    limit = moment(merged)
+    return sum(1 for run in runs["runs"] if run.get("event") == "pull_request" and run.get("headBranch") == branch
+               and (limit is None or (moment(run.get("createdAt")) or limit) < limit))
+
+
+# --- facts and windows ---------------------------------------------------------------------
+
+
+def delivery_facts(doc: dict, gh_part: dict, squashes: dict[str, dict], bodies: dict[int, str]) -> list[dict]:
+    end = doc["generated"]["at"]
+    nodes = {node["number"]: node for node in gh_part["pull_requests"]["nodes"]}
+    opened = {issue["number"]: utc(issue.get("createdAt")) for issue in gh_part["issues"]["issues"]}
+    specs = {spec["directory"]: spec for spec in doc["specs"]}
+    spec_of = {spec["pull_request"]: spec["directory"] for spec in doc["specs"] if spec["pull_request"]}
+    items = {item["issue"]: item["id"] for item in doc["items"] if item["issue"] and item["kind"] != "epic"}
+
+    def github_times(number: int, issue: int | None) -> tuple[dict | None, dict]:
+        node = nodes.get(number)
+        first = ((node or {}).get("commits") or {}).get("nodes") or [] if node else []
+        return node, {"first_commit": utc(((first[0] if first else {}).get("commit") or {}).get("authoredDate")),
+                      "issue_opened": opened.get(issue) if issue else None,
+                      "opened": utc((node or {}).get("createdAt"))}
+
+    facts = []
+    for change in doc["merged"]:
+        number = change["pull_request"]
+        squash = squashes.get(change["sha"], {"body": "", "size": None})
+        spec = spec_of.get(number)
+        node, times = github_times(number, change["issue"])
+        merged = utc(change["date"])
+        review = review_of_fact(specs.get(spec) if spec else None, squash["body"], None)
+        facts.append({
+            "failed_runs": failed_runs(gh_part["runs"], (node or {}).get("headRefName"), merged, end),
+            "issue": change["issue"], "item": items.get(change["issue"]) if change["issue"] else None,
+            "merge_sha": change["sha"], "number": number,
+            "path": "full" if spec else "lean" if review["source"] == "line" else None,
+            "review": review, "size": squash["size"], "spec": spec, "state": "merged",
+            "tasks": specs[spec]["tasks"] if spec else None, "times": {**times, "merged": merged}, "title": change["subject"],
+            "type": change["type"], "usage": usage_of(spec, squash["body"], merged),
+        })
+    for pr in doc["github"]["pull_requests"]:
+        node, times = github_times(pr["number"], pr["issue"])
+        title = SUBJECT.match(pr["title"])
+        spec = specs.get(pr["spec"]) if pr["spec"] else None
+        facts.append({
+            "failed_runs": failed_runs(gh_part["runs"], pr["branch"], None, end),
+            "issue": pr["issue"], "item": pr["item"], "merge_sha": None, "number": pr["number"], "path": pr["path"],
+            "review": review_of_fact(None, bodies.get(pr["number"], ""), pr["review"]),
+            "size": ({"additions": node["additions"], "deletions": node["deletions"], "files": node["changedFiles"]}
+                     if node and all(isinstance(node.get(k), int) for k in ("additions", "deletions", "changedFiles")) else None),
+            "spec": pr["spec"], "state": "open", "tasks": spec["tasks"] if spec else None,
+            "times": {**times, "merged": None, "opened": times["opened"] or utc(pr["created_at"])}, "title": pr["title"],
+            "type": title.group("type") if title else None,
+            "usage": usage_of(pr["spec"], bodies.get(pr["number"], ""), None),
+        })
+    for fact in facts:  # an open record ends its last step at its measurement
+        usage = fact["usage"]
+        if fact["state"] == "open" and usage["source"] == "record":
+            last = next((s for s in reversed(usage["steps"]) if s["at"]), None)
+            if last and not any(s["at"] for s in usage["steps"][usage["steps"].index(last) + 1:]):
+                last["seconds"] = seconds_between(last["at"], usage["measured_at"])
+    return sorted(facts, key=lambda f: f["number"])
+
+
+def timed(values: list[int | None], reason: str | None) -> dict:
+    if reason:
+        return {"median": None, "n": None, "reason": reason}
+    sample = [v for v in values if v is not None]
+    return {"median": median(sample), "n": len(sample), "reason": None}
+
+
+def delivery_window(ident: str, days: int | None, doc: dict, facts: list[dict], tags: list[dict], gh_part: dict) -> dict:
+    end = doc["generated"]["at"]
+    latest = doc["release"]["latest"]
+    if days is None:
+        start = utc(latest["date"]) if latest else None
+    else:
+        start = utc((moment(end) - timedelta(days=days)).isoformat())
+    out: dict[str, Any] = {"end": end, "id": ident, "release": ({"date": utc(latest["date"]), "tag": latest["tag"]}
+                                                                if days is None and latest else None),
+                           "seconds": seconds_between(start, end), "start": start}
+    if start is None:
+        reason = "no release tag"
+        return {**out, "change_failure": {"bugs": None, "features": None, "reason": reason}, "lead_time": timed([], reason),
+                "merges": None, "releases": None, "restore": timed([], reason),
+                "review": {"findings": None, "first_pass": None, "rounds": None}}
+    low, high = moment(start), moment(end)
+
+    def inside(text: object) -> bool:
+        when = moment(text)
+        return bool(when and low < when <= high)
+
+    merged = [f for f in facts if f["state"] == "merged"]
+    merges = [f for f in merged if inside(f["times"]["merged"])]
+    prs, issues = gh_part["pull_requests"], gh_part["issues"]
+    issue_reason = issues["reason"] if not issues["available"] else None if issues["typed"] else "the issues have no types"
+    bugs = [i for i in issues["issues"] if status_rules.type_name(i) == "Bug"] if not issue_reason else []
+    restore = []
+    for bug in bugs:
+        fix = min((f for f in merged if f["type"] in FIX_TYPES and f["issue"] == bug["number"]),
+                  key=lambda f: f["times"]["merged"], default=None)
+        if fix and inside(fix["times"]["merged"]):
+            restore.append(seconds_between(bug.get("createdAt"), fix["times"]["merged"]))
+    reviewed = [f for f in merges if f["review"]["last"]]
+    counted = [f for f in reviewed if f["review"]["findings"] is not None]
+    return {**out,
+            "change_failure": {"bugs": None if issue_reason else sum(1 for b in bugs if inside(b.get("createdAt"))),
+                               "features": sum(1 for f in merges if f["type"] == "feat"), "reason": issue_reason},
+            "lead_time": timed([seconds_between(f["times"]["opened"], f["times"]["merged"]) for f in merges],
+                               None if prs["available"] else prs["reason"]),
+            "merges": len(merges), "releases": sum(1 for t in tags if inside(t["date"])),
+            "restore": timed(restore, issue_reason),
+            "review": {"findings": {"P0": sum(f["review"]["findings"]["P0"] for f in counted),
+                                    "P1": sum(f["review"]["findings"]["P1"] for f in counted), "n": len(counted)},
+                       "first_pass": {"n": sum(1 for f in reviewed if f["review"]["first_pass"] is not None),
+                                      "passed": sum(1 for f in reviewed if f["review"]["first_pass"])},
+                       "rounds": {"n": len(reviewed), "total": sum(f["review"]["last"]["round"] for f in reviewed)}}}
+
+
+def build_delivery(doc: dict, gh_part: dict, squashes: dict[str, dict], bodies: dict[int, str], tags: list[dict]) -> dict:
+    """The `delivery` part of the document (spec 237 data-model.md, ADR-0097)."""
+    facts = delivery_facts(doc, gh_part, squashes, bodies)
+    issues, prs, runs = gh_part["issues"], gh_part["pull_requests"], gh_part["runs"]
+    return {"pull_requests": facts,
+            "sources": {"issues": source(issues["available"], issues["reason"], typed=issues["typed"]),
+                        "pull_requests": source(prs["available"], prs["reason"], truncated=prs["truncated"]),
+                        "runs": source(runs["available"], runs["reason"], oldest=runs["oldest"])},
+            "windows": [delivery_window(ident, days, doc, facts, tags, gh_part) for ident, days in WINDOWS]}
+
+
 # --- graph -----------------------------------------------------------------
 
 
@@ -584,9 +1024,9 @@ def build_graph(doc: dict, unions: list[str]) -> dict:
 
 
 def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None = None) -> dict:
-    """The dashboard document of the repository in the current directory (schema 1)."""
-    def cached(key: Any, read_fn: Callable[[], Any]) -> Any:
-        return cache.get(key, read_fn) if cache else read_fn()
+    """The dashboard document of the repository in the current directory (schema 2)."""
+    def cached(key: Any, read_fn: Callable[[], Any], ttl: float | None = None) -> Any:
+        return cache.get(key, read_fn, ttl) if cache else read_fn()
 
     def status_github(branch: dict, off: bool) -> dict:
         return cached(("status", branch["name"], off), lambda: status_rules.read_github(branch, off))
@@ -600,7 +1040,8 @@ def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None 
         spec["pull_request"] = spec_prs.get(spec["directory"])
     items_by_issue = {item["issue"]: item["id"] for item in items
                       if item["issue"] and not roadmap_rules.EPIC_ID.fullmatch(item["id"])}
-    github = shape_github(cached(("dashboard", offline), lambda: read_github(offline)), items_by_issue)
+    raw = cached(("dashboard", offline), lambda: read_github(offline))
+    github = shape_github(raw, items_by_issue)
     for item in items:
         if item["issue"]:
             numbers = {c["pull_request"] for c in merged if c["issue"] == item["issue"]}
@@ -629,6 +1070,10 @@ def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None 
         "status": status,
     }
     doc["graph"] = build_graph(doc, unions)
+    seen = raw if github["available"] else {"available": False, "reason": github["reason"]}
+    gh_part = cached(("delivery", offline), lambda: read_delivery_github(offline, seen), DELIVERY_TTL)
+    bodies = {pr["number"]: pr["body"] for pr in raw.get("prs") or [] if github["available"] and isinstance(pr.get("body"), str)}
+    doc["delivery"] = build_delivery(doc, gh_part, read_squashes(integration_ref()), bodies, read_tags())
     return doc
 
 
@@ -725,7 +1170,7 @@ def serve(app: Path, port: int, offline: bool, ready: Callable[[ThreadingHTTPSer
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     target = parser.add_mutually_exclusive_group()
-    target.add_argument("--json", action="store_true", help="print the document (schema 1)")
+    target.add_argument("--json", action="store_true", help="print the document (schema 2)")
     target.add_argument("--output", type=Path, help="write the document to this file")
     parser.add_argument("--offline", action="store_true", help="do not call gh")
     parser.add_argument("--root", type=Path, default=Path("."), help="repository root (default: .)")
