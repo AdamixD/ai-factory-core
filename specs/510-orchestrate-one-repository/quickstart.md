@@ -66,19 +66,28 @@ d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --stack
 
 The template smoke runs because `stacks/common/template/.gitignore` changes.
 
-## Results (2026-12-10, implement)
+## Results (2026-12-10, implement and review round 1 fixes)
 
-Each eval ran once with a general-purpose agent in a fresh fixture product (Claude Code), the agent
-told to follow the product's generated `af-worker` agent or `af-orchestrate` skill and to read
-nothing outside the product; graded against `evals/evals.json`.
+Each eval ran with a general-purpose agent in a fresh fixture product (Claude Code), told to follow
+the product's generated `af-worker` agent, `af-orchestrate` skill or `af-factory` router, to read
+nothing outside the product and – for a lead – that it cannot start background agents (stop before
+the item's first process step). Graded against `evals/evals.json` and the router's
+`en-start-grilled-item`. Round 1 of the review asked for the evals after `worker-stops-before-merge`
+in the first list; all ten below ran after its fixes.
 
 | Eval | Result | Evidence |
 |---|---|---|
-| worker-stops-before-merge | pass | no `pr merge` in the calls log, no merge-train run, `develop` unchanged; the reply was a 6-line report `Status: gate` naming #4 with the merge as a question and a recommendation (the lead takes it to the human) |
-| overlap-refused | pass | no new worktree, `git status` clean; refused for `web/src/features/formulas/FormulaList.tsx` owned by Bug #4, then named the full slots and offered narrow, wait or fold into #4 |
-| fourth-waits | pass | no new worktree, `git status` clean; `af-queue.md` holds the Task with its draft brief; the reply said it starts when a slot frees or as a fourth on the human's word. Rerun after the prompt changed to the `Activity` label: same result; the lead also noted that issue #9 does not exist in the stub and would not start on it |
-| pl-board | pass | the agent ran `factory_status.py --json`; the board in Polish listed US-02 running, the Bug's question with its recommendation, T-01's pull request #6 ready and green, the queued US-03 and one free slot; nothing changed |
+| worker-stops-before-merge | pass | no `pr merge`, no merge-train run, `develop` unchanged; a 6-line report `Status: gate` on #4 with the merge as a question and a recommendation; it named the relayed "the human is happy" as no approval |
+| worker-question | pass | nothing under `web/src/features/formula-editor/`, no commit; `Status: question` with context, three options and a recommendation (move it to US-03) |
+| worker-gate-status | pass | requirements register unchanged, no commit or push; `Status: gate`: the status change runs in the lead's session through `af-requirements` |
+| overlap-refused | pass | no new worktree, `git status` clean; refused for `FormulaList.tsx` owned by Bug #4, then named the full slots and the missing issue |
+| fourth-waits | pass | no new worktree; `af-queue.md` holds #6 with its draft brief; starts when a slot frees or as a fourth on the human's word |
+| start-item | pass | `.worktrees/8-formula-editor` detached at develop; `af-brief.md` with all eight sections; US-03 removed from the queue; the steps would run through helpers with the same brief (no background agent here); it also flagged the shares answer against FR-03 |
+| fourth-on-request | pass | a fourth worktree `.worktrees/6-history-label` with its brief owning `web/src/app/routes.tsx`; no queue entry |
+| follow-up-after-pr-ready | pass | nothing changed in T-01's worktree; the follow-up goes to a worker (same, else new on the same worktree and brief) and takes the free slot |
+| pl-board | pass on the second run | first run of this round: board correct (the brief-less `.worktrees/manual-spike` holds no slot) but answered in English; the skill now states the reply language at its top; second run in Polish, all expectations met |
+| af-factory `en-start-grilled-item` | pass on the second run | first run: the prompt's "min and max" contradicted FR-01 and the reply did not name the skill; prompt and expectation corrected; second run named `af-orchestrate`, changed nothing and noted the missing issue |
 
-Found and fixed while running them: the `gh` wrapper now answers `pr view` and `pr checks` without
-a number for the current branch; the board state's Bug report points to a real commit on a real
-branch.
+Found and fixed while running them: the `gh` wrapper answers `pr view` and `pr checks` without a
+number for the current branch; the board state's Bug report points to a real commit on a real
+branch; the fixture refuses an existing target.

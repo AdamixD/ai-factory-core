@@ -12,10 +12,12 @@ every call in `calls.log`):
   in-flight-3   af-factory `p1` on `develop` with three items in flight, each in a worktree
                 detached at `develop` with a brief and no report: US-02 (owns
                 `web/src/features/raw-materials/`), a Bug (owns
-                `web/src/features/formulas/FormulaList.tsx`) and T-01 (owns `docs/prototype/`)
+                `web/src/features/formulas/FormulaList.tsx`) and T-01 (owns `docs/prototype/`);
+                and an open Task issue, the menu label rename, that is not in flight
   board         in-flight-3 + the Bug's and T-01's worktrees on their branches, the Bug's last
                 report `Status: question`, T-01's last report `Status: pr-ready` with its pull
-                request open and green, and one queued item
+                request open and green, US-03 queued with its issue, and a worktree
+                `.worktrees/manual-spike` without a brief
 
 The printed JSON names the target, the state, the items (roadmap ID, issue, worktree) and the
 `gh` directory to put first on PATH. That directory wraps the af-roadmap stub: `pr view <n>` and
@@ -175,6 +177,8 @@ def in_flight(target: Path, stub: dict) -> list[dict]:
          "owns": ["docs/prototype/"],
          "grounded": ["Q: Who accepts? → A: the product owner, in a recorded session"]},
     ]
+    # Not in flight: the Task the evals start as a fourth item (its issue exists, no worktree).
+    add_issue(stub, "Rename the menu label 'Activity' to 'History'", "Task", "Route title and menu entry; docs/roadmap.md")
     for entry in items:
         rel, path = worktree(target, entry["issue"], entry["slug"])
         owns = [o.replace("<n>", f"{entry['issue']:03d}") for o in entry["owns"]]
@@ -238,9 +242,12 @@ def build(argv: list[str] | None = None) -> int:
             f"Status: pr-ready\nPull request: #{pull} (checks success)\nTests: docs checks ok\nDeviations: none\n"
             "Questions: none\nContext: 22%\n", encoding="utf-8")
         t01["pull_request"] = pull
+        us03 = add_issue(stub, "US-03 Formula editor with phases and shares", "User Story", "FR-02, FR-03, FR-04; docs/roadmap.md")
         queue = Path(run("git", "rev-parse", "--path-format=absolute", "--git-common-dir", cwd=target)) / "af-queue.md"
-        queue.write_text("# Queue\n1. US-03 – Formula editor with phases and shares\n   brief: issue only (grilling done; "
+        queue.write_text(f"# Queue\n1. US-03 #{us03} – Formula editor with phases and shares\n   brief: issue only (grilling done; "
                          "grounded input in the lead's notes)\n", encoding="utf-8")
+        # A worktree someone made by hand: no brief, so not the lead's and no slot.
+        run("git", "worktree", "add", "--quiet", "--detach", ".worktrees/manual-spike", "develop", cwd=target)
 
     state_file.write_text(json.dumps(stub, indent=2), encoding="utf-8")
     wrap_dir = write_wrapper(bin_dir, target)

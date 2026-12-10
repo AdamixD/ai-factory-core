@@ -20,7 +20,8 @@ ai-factory-core/
 │   ├── integrations/        manifests of the `claude` and `copilot` integrations (ADR-0087)
 │   └── feature.json         active-feature pointer, machine-local (git-ignored)
 ├── .worktrees/              the lead's worktrees, one per item in flight (git-ignored; `af-orchestrate`,
-│                            ADR-0100); briefs and reports live in each worktree's git directory
+│                            ADR-0100); briefs and reports live in each worktree's git directory,
+│                            the queue `af-queue.md` in the common git directory
 ├── .vscode/settings.json    `SPECKIT_PYTHON_EXECUTABLE` for the VS Code terminal (ADR-0087; template
 │                            file in products, written once by `factory init`)
 ├── .claude/

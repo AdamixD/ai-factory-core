@@ -73,6 +73,10 @@ class SkillPolicies(RepoCase):
         self.write("policies/coordination/POLICY.md", policy("coordination", "[skill:af-demo, source]", RULES))
         self.assertSyncError("applies-to must be")
 
+    def test_mix_with_always_fails(self) -> None:
+        self.write("policies/coordination/POLICY.md", policy("coordination", "[skill:af-demo, always]", RULES))
+        self.assertSyncError("applies-to must be")
+
     def test_two_skills_fail(self) -> None:
         self.write("policies/coordination/POLICY.md", policy("coordination", "[skill:af-demo, skill:af-other]", RULES))
         self.assertSyncError("applies-to must be")

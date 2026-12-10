@@ -11,6 +11,9 @@ do not implement. Each item – a roadmap item, a Bug or a Task – runs in a ba
 (the `af-worker` agent) in its own worktree and branch, from its first process step to an open
 pull request. This skill covers one repository.
 
+Every reply to the human is in the language of the human's last message, whatever the
+language of the files you read; briefs, reports and records stay in English.
+
 First read the coordination rules in
 [references/policy-coordination.md](references/policy-coordination.md) (generated from core's
 `policies/coordination`; they load with this skill, not in every session).
@@ -83,7 +86,7 @@ Asked what is running, or before starting an item, show the board. It is read-on
    worktree whose brief remains is "worktree missing" – restart or park it. A part that could
    not be read (`work.reason`, GitHub offline) is named as unknown, never shown as empty.
 
-Answer in the human's language; change nothing.
+Change nothing.
 
 ## Gotchas
 

@@ -408,7 +408,7 @@ every existing deny rule is still there.
 | ADR-0091 | accepted 2026-12-10 | portable workers, neutral skills, flat first, `Agent` tool |
 | ADR-0069 | accepted | IDs allocated by the coordinator |
 | ADR-0058 | accepted | levels, MUST only with a deterministic check |
-| ADR-0099 | accepted | the work-in-progress section the board reads |
+| ADR-0099 | proposed | the work-in-progress section the board reads |
 | ADR-0029 | accepted | agent source fields |
 | ADR-0074 | accepted | breaking-change decision |
 | US-45 | #509, PR #530 | the `work` section of the repository state |

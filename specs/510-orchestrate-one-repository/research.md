@@ -48,6 +48,10 @@ read 2026-12-10.
   `uv run lint-imports`, `uv run python -m scripts.check_licenses`, `uv run pytest` and
   `uv run pytest:*`, `uv run python -m scripts.db_checks`, `uv run python -m scripts.gates all`,
   `docker compose -f compose.yaml up -d --wait db idp`).
+- **Also allowed**, as reads or local steps the process names: `gh pr list`, `gh pr diff`,
+  `gh issue list`, `git branch --show-current`, `python3 scripts/clean_merged.py` without `--yes`
+  (it only lists) and `python3 scripts/execution_record.py` (`af-pr` writes the execution record with
+  it); the drift test therefore also reads core's `skills/*/SKILL.md` as documentation.
 - **Not routine** (no allow rule, so a worker stops): `scripts/merge-pr.sh`, `scripts/release.py`,
   `scripts/next_id.py` (the lead allocates IDs, ADR-0069), `scripts/clean_merged.py --yes`,
   `gh pr merge` (denied), `gh issue create|edit|close|comment`, `gh api`, `gh repo`, `gh secret`,
