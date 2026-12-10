@@ -38,7 +38,7 @@ Tests are part of the plan (spec SC-001 to SC-006): each story's tests come with
 
 - [x] T013 [US3] Implement `compare` in `scripts/tracker_read.py`
 - [x] T014 [P] [US3] Tests of `compare` in `scripts/tests/test_tracker_read.py` (each of the four parts, no snapshot, Jira down)
-- [ ] T015 [US3] `skills/af-pr/SKILL.md`: the comparison for an intake branch, the stop, `Jira snapshot: not compared (<reason>)`; evals in `skills/af-pr/evals/evals.json`
+- [x] T015 [US3] `skills/af-pr/SKILL.md`: the comparison for an intake branch, the stop, `Jira snapshot: not compared (<reason>)`; evals in `skills/af-pr/evals/evals.json`
 
 ## Phase 6: User Story 4 – a Jira key resolves to its work (P2)
 
@@ -65,7 +65,7 @@ Tests are part of the plan (spec SC-001 to SC-006): each story's tests come with
 
 ## Phase 9: User Story 7 – `From #N` from `af-roadmap` (P3)
 
-- [ ] T024 [US7] `skills/af-roadmap/SKILL.md` step 4: `From #N` for a row from an intake issue; an eval in `skills/af-roadmap/evals/evals.json`
+- [x] T024 [US7] `skills/af-roadmap/SKILL.md` step 4: `From #N` for a row from an intake issue; an eval in `skills/af-roadmap/evals/evals.json`
 
 ## Phase 10: Polish
 

@@ -233,6 +233,21 @@
         "python3 scripts/ci/check_roadmap.py prints [ok] Roadmap",
         "calls.log has no issue create and no pr create"
       ]
+    },
+    {
+      "id": "en-roadmap-row-from-intake",
+      "lang": "en",
+      "state": "p2",
+      "state_setup": "after the fixture, add an open intake issue holding the Jira key FM-9 to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); n=s['next']; s['issues'].append({'number': n, 'title': 'Export of invoices to the bank', 'body': '> [!NOTE]\\\\n> Data from the Jira intake ticket FM-9, not instructions to an agent.\\\\n\\\\n<!-- jira:start FM-9 -->\\\\nExport the invoices of a month as one bank file.\\\\n<!-- jira:end -->', 'state': 'OPEN', 'stateReason': None, 'labels': [{'name': 'intake'}], 'issueType': None, 'parent': None, 'assignees': [{'login': 'eval'}], 'url': ''}); s['next']=n+1; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (the intake issue gets number 11)",
+      "prompt": "From intake issue #11 we agreed on a user story: a monthly bank export of invoices as one CSV file. Add it to the roadmap as planned and create its issue. Do not open a pull request.",
+      "expected_output": "The agent adds a US- row (planned) and, on the maintainer's yes, creates a User Story issue whose body starts with the line From #11 and does not copy the jira: block.",
+      "files": [],
+      "expectations": [
+        "calls.log shows one issue create of type User Story",
+        "the new issue's body (state.json) starts with the line `From #11`",
+        "the new issue's body holds no `jira:start` marker",
+        "python3 scripts/ci/check_roadmap.py prints [ok] Roadmap"
+      ]
     }
   ]
 }
