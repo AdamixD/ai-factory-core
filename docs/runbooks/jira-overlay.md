@@ -109,8 +109,8 @@ specs 430 and 480): the Jira Free site `https://af-site.atlassian.net`, the comp
 | Stage | Item | What runs |
 |---|---|---|
 | 1 | T-54 (spec 430), done | `bootstrap`, dry-run first, from a clone on the maintainer's machine |
-| 2 | T-70 (spec 480) | mode `project` and `full` through core's `.github/workflows/tracker-sync.yml`, with the Environment `jira` of step 3 |
-| 3 | T-70 (spec 480) | the intake gate: the same workflow holds it, so it starts with stage 2 |
+| 2 | T-70 (spec 480), done | mode `project` and `full` through core's `.github/workflows/tracker-sync.yml`, with the Environment `jira` of step 3 |
+| 3 | T-70 (spec 480), done | the intake gate: the same workflow holds it, so it starts with stage 2 |
 
 Core's workflow is a byte copy of the managed `stacks/common/managed/tracker-sync.yml`: edit the
 managed file and copy it over core's, or `scripts/tests/test_tracker_sync_workflow.py` fails. It is
@@ -151,18 +151,62 @@ Bug issue at once. The maintainer looks at those writes before they happen:
 3. After the merge, the run of the push waits: the maintainer opens it in Actions, compares it
    with step 1 and approves it ("Review deployments"), or rejects it and dispatches a dry-run first
    (`gh workflow run tracker-sync.yml --repo AdamixD/ai-factory-core --ref develop -f mode=full -f dry-run=true`).
-4. After the first projection succeeds, the maintainer removes the required reviewer, so the
-   schedule and later pushes run unattended.
+4. After the first projection succeeds, the maintainer removes the required reviewer, so later
+   pushes and dispatches (and, from the release that brings the workflow to `main`, the schedule)
+   run unattended.
 
-Then T-50 itself: the maintainer dispatches `bootstrap` in Actions (section "4. bootstrap"):
+**Before the release that brings the workflow to `main`.** GitHub runs a `schedule` only from the
+default branch (`main`), so the hourly `full` starts with the first release after T-70 (`v0.4.0`);
+until then pushes to `develop` run `project`. A dispatch with `--ref develop` works once the
+workflow has run on `develop` (the push of T-70's merge registered it): before that run
+`gh workflow run` answers 404. `bootstrap` writes nothing to Jira (section "4. bootstrap"), so the
+maintainer may run it locally from an up-to-date clone instead of dispatching it, best before
+approving the first projection:
 
 ```bash
-gh workflow run tracker-sync.yml --repo AdamixD/ai-factory-core --ref develop -f mode=bootstrap -f dry-run=false
+read -rs JIRA_TOKEN && export JIRA_TOKEN
+python3 scripts/tracker_sync.py --mode bootstrap --root .    # no --dry-run: the scope probe runs
+unset JIRA_TOKEN
 ```
 
-then runs the intake, triage and withdrawal scenarios and observes a few transitions of tickets
-that ordinary work makes, without a manual fix or a duplicate ticket (the maintainer, 2026-12-10);
-the result is recorded here.
+Then T-50 itself: the intake, triage and withdrawal scenarios and a few transitions of tickets that
+ordinary work makes, without a manual fix or a duplicate ticket (the maintainer, 2026-12-10). Each
+step of a scenario needs a run; without waiting for a push, the maintainer or the agent working
+with them dispatches one:
+
+```bash
+gh workflow run tracker-sync.yml --repo AdamixD/ai-factory-core --ref develop -f mode=project -f dry-run=false
+```
+
+### Result of the trial (2026-12-10)
+
+- `bootstrap` from the maintainer's clone before the first projection: no gap (the platform account,
+  `AF` company-managed, the 10 states per type, the write probe refused, the Confluence call refused).
+- The first projection: the local `full --dry-run`, then the push run of T-70's merge, approved by
+  the maintainer: 153 Refs (120 roadmap rows, 33 Bug issues), one ticket each (`AF-2`…`AF-154`), no
+  alarm. Read back from Jira with a read token, every Ref has exactly one ticket with the label
+  `af-core`, the type and the state the repository computes; a dispatched `full --dry-run` after it
+  planned no write.
+- Intake: a ticket (Initiative, `af-core`) in "Ready for AI Intake Review" became intake issue #492,
+  the ticket moved to AI Intake Review; `af-intake` claimed the issue and fetched the ticket.
+- Triage: #492 classified as a defect yielded Bug #493 (`From #492`); the next run moved the intake
+  ticket to Done, created the Bug's ticket in To Do and linked it "relates to" the intake ticket.
+- Withdrawal: a second test ticket's intake issue #494, withdrawn in the chat (`scripts/withdraw.py`),
+  closed as not planned; the next run moved its ticket to Done with the comment "Resolution: Won't
+  Do".
+- Six runs, no manual fix, no duplicate ticket. Transitions from merges (In Review, Ready for
+  Deployment, Done) are watched in the observation after the trial (ADR-0078; a manual fix or a
+  duplicate there is a Bug under E8).
+
+Findings:
+- Every ticket the bot moved to Done has no resolution: `AF`'s transitions take no fields, and for
+  the resolution Done the bot writes no comment; `bootstrap` does not detect it (Bug #493). Until
+  it is fixed, Jira counts those tickets as unresolved.
+- `AF` has no versions, so Done tickets with code have no fixVersion: the project administrator
+  creates `v0.1.0`…`v0.3.5` if they are wanted (section "Release versions"); only a `full` run adds
+  them afterwards.
+- A personal scoped read token needs Basic: without `JIRA_READ_USER` Jira answers 401 to every
+  call (section "Your own read token").
 
 ## Your own read token
 
@@ -177,7 +221,7 @@ and shows the bot's report. It uses your own token, never the bot's `JIRA_TOKEN`
 2. In the shell that runs the agent, without the shell history:
    ```bash
    read -rs JIRA_READ_TOKEN && export JIRA_READ_TOKEN
-   export JIRA_READ_USER=<your Atlassian e-mail>     # Basic; without it the token goes as Bearer
+   export JIRA_READ_USER=<your Atlassian e-mail>     # Basic; a scoped token sent as Bearer gets 401
    python3 scripts/tracker_read.py ref AF-1           # exit 0 registered, 3 not registered, 2 not read
    ```
 Never paste the token into the chat, an issue or a file (GR-SEC-001; GR-SEC-003 if it leaks). Without
