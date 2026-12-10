@@ -33,8 +33,20 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | standards | scripts/setup_rulesets.py:289 | spec Edge Cases (another ruleset) | `covers()` now honours `~ALL` and `~DEFAULT_BRANCH` in `exclude`, but no test covers an exclusion: every fixture has `"exclude": []`. | open |
-| R2-2 | P2 | standards | scripts/setup_rulesets.py:281 | maintainability | Two readings of "a ruleset covers a branch": `covers()` matches patterns and the `~` names in `exclude`, the setup list (`scripts/factory_status.py:783`) exact refs only; share one or state the difference. | open |
-| R2-3 | P3 | spec | specs/467-rulesets/plan.md:52 | plan.md, tasks.md | The delta changes af-setup and af-factory references (and their generated copies), which neither the plan's tree nor a task names; constitution row V still says no skill changes. | open |
+| R2-1 | P1 | standards | scripts/setup_rulesets.py:289 | spec Edge Cases (another ruleset) | `covers()` now honours `~ALL` and `~DEFAULT_BRANCH` in `exclude`, but no test covers an exclusion: every fixture has `"exclude": []`. | fixed in `7b4d892b` |
+| R2-2 | P2 | standards | scripts/setup_rulesets.py:281 | maintainability | Two readings of "a ruleset covers a branch": `covers()` matches patterns and the `~` names in `exclude`, the setup list (`scripts/factory_status.py:783`) exact refs only; share one or state the difference. | fixed in `7b4d892b` |
+| R2-3 | P3 | spec | specs/467-rulesets/plan.md:52 | plan.md, tasks.md | The delta changes af-setup and af-factory references (and their generated copies), which neither the plan's tree nor a task names; constitution row V still says no skill changes. | fixed in `7b4d892b` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-10 – `7b4d892b`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | scripts/setup_rulesets.py:286 | – | The `covers()` docstring says the setup list "decides on exact refs", but it also takes `~ALL` and `~DEFAULT_BRANCH` in include; the difference is only patterns and the `~` names in exclude. | open |
+
+Verdict: pass with remarks
