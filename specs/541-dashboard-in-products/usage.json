@@ -1,0 +1,176 @@
+{
+  "schema": "af-execution-record",
+  "version": 1,
+  "feature": "541-dashboard-in-products",
+  "branch": "feat/541-dashboard-in-products",
+  "base": "origin/develop",
+  "head": "ca648f90d611828d736b50fc981275a518cbeaa7",
+  "measured_at": "2026-12-10T17:41:21Z",
+  "away_minutes": 15,
+  "summary_version": 1,
+  "tools": [
+    {
+      "tool": "claude-code",
+      "status": "measured",
+      "steps": {
+        "specify": "2026-12-10T17:07:43Z",
+        "ai-factory-feature": "2026-12-10T17:07:46Z",
+        "clarify": "2026-12-10T17:08:57Z",
+        "plan": "2026-12-10T17:10:01Z",
+        "tasks": "2026-12-10T17:12:49Z",
+        "analyze": "2026-12-10T17:13:37Z",
+        "implement": "2026-12-10T17:14:08Z"
+      },
+      "attributed": {
+        "sessions": 1,
+        "models": {
+          "claude-opus-5-5": {
+            "main": {
+              "input_tokens": 286,
+              "output_tokens": 129433,
+              "cache_read_tokens": 42429837,
+              "cache_write_tokens": 282336,
+              "requests": 130
+            },
+            "subagent": {
+              "input_tokens": 130,
+              "output_tokens": 37474,
+              "cache_read_tokens": 3113067,
+              "cache_write_tokens": 296013,
+              "requests": 65
+            }
+          }
+        },
+        "totals": {
+          "main": {
+            "input_tokens": 286,
+            "output_tokens": 129433,
+            "cache_read_tokens": 42429837,
+            "cache_write_tokens": 282336,
+            "requests": 130
+          },
+          "subagent": {
+            "input_tokens": 130,
+            "output_tokens": 37474,
+            "cache_read_tokens": 3113067,
+            "cache_write_tokens": 296013,
+            "requests": 65
+          },
+          "all": {
+            "input_tokens": 416,
+            "output_tokens": 166907,
+            "cache_read_tokens": 45542904,
+            "cache_write_tokens": 578349,
+            "requests": 195
+          }
+        },
+        "active_seconds": 1927,
+        "waiting_seconds": 85
+      },
+      "unattributed": {
+        "sessions": 1,
+        "models": {
+          "claude-opus-5-5": {
+            "main": {
+              "input_tokens": 60,
+              "output_tokens": 19271,
+              "cache_read_tokens": 3374728,
+              "cache_write_tokens": 111002,
+              "requests": 26
+            },
+            "subagent": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "requests": 0
+            }
+          }
+        },
+        "totals": {
+          "main": {
+            "input_tokens": 60,
+            "output_tokens": 19271,
+            "cache_read_tokens": 3374728,
+            "cache_write_tokens": 111002,
+            "requests": 26
+          },
+          "subagent": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "requests": 0
+          },
+          "all": {
+            "input_tokens": 60,
+            "output_tokens": 19271,
+            "cache_read_tokens": 3374728,
+            "cache_write_tokens": 111002,
+            "requests": 26
+          }
+        },
+        "active_seconds": 253,
+        "waiting_seconds": 0
+      }
+    },
+    {
+      "tool": "copilot",
+      "status": "unavailable",
+      "steps": null,
+      "attributed": {
+        "sessions": 0,
+        "models": null,
+        "totals": null,
+        "active_seconds": null,
+        "waiting_seconds": null
+      },
+      "unattributed": {
+        "sessions": 0,
+        "models": null,
+        "totals": null,
+        "active_seconds": null,
+        "waiting_seconds": null
+      }
+    }
+  ],
+  "steps": [
+    {
+      "step": "specify",
+      "at": "2026-12-10T17:07:43Z",
+      "source": "claude-code"
+    },
+    {
+      "step": "clarify",
+      "at": "2026-12-10T17:08:57Z",
+      "source": "claude-code"
+    },
+    {
+      "step": "plan",
+      "at": "2026-12-10T17:10:01Z",
+      "source": "claude-code"
+    },
+    {
+      "step": "tasks",
+      "at": "2026-12-10T17:12:49Z",
+      "source": "claude-code"
+    },
+    {
+      "step": "analyze",
+      "at": "2026-12-10T17:13:37Z",
+      "source": "claude-code"
+    },
+    {
+      "step": "implement",
+      "at": "2026-12-10T17:14:08Z",
+      "source": "claude-code"
+    }
+  ],
+  "gaps": [
+    {
+      "tool": "copilot",
+      "field": "records",
+      "reason": "no session record store of this tool on this machine"
+    }
+  ]
+}

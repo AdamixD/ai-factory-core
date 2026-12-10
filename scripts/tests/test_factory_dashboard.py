@@ -981,6 +981,20 @@ class LocalMode(Base):
         result = self.run_serve("--app", str(Path(self._tmp.name) / "missing"))
         self.assertEqual(result.returncode, 2)
         self.assertIn("npm --prefix dashboard ci && npm --prefix dashboard run build", result.stderr)
+        self.assertIn("in a product, sync it from a core release that ships the dashboard", result.stderr)
+
+    def test_default_application_is_core_build_else_the_product_bundle(self) -> None:
+        """Spec 541 US3 (FR-011): one script for core and products."""
+        repo = Path(self._tmp.name) / "repo"
+        self.assertEqual(factory_dashboard.default_app(repo), repo / "dashboard" / "dist")  # neither: core's hint
+        bundle = repo / ".factory" / "dashboard"
+        bundle.mkdir(parents=True)
+        (bundle / "index.html").write_text("<html></html>", encoding="utf-8")
+        self.assertEqual(factory_dashboard.default_app(repo), bundle)  # a product
+        dist = repo / "dashboard" / "dist"
+        dist.mkdir(parents=True)
+        (dist / "index.html").write_text("<html></html>", encoding="utf-8")
+        self.assertEqual(factory_dashboard.default_app(repo), dist)  # core wins when built
 
     def run_serve(self, *extra: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run([sys.executable, str(SCRIPT), "--root", str(self.root), "--offline", *extra],
