@@ -4,7 +4,8 @@
   globs as one comma-separated string, `"**"` for an `always` policy; the body is the one of
   `.claude/rules/af-<domain>.md`. A path-scoped domain without globs gets no file, as in Claude.
 - `.github/skills/af-<name>/`: byte copies of `skills/<name>/` for skills the profile selects
-  (`metadata.scope`, ADR-0026), the same set as `.claude/skills/af-*`.
+  (`metadata.scope`, ADR-0026), the same set as `.claude/skills/af-*`, with the same
+  `references/policy-<domain>.md` of each policy the skill loads (core ADR-0100).
 - `.github/agents/af-<name>.agent.md`: one per agent the profile selects; the frontmatter is
   rendered for Copilot (`name`, `description`, `tools` mapped to Copilot's tool names,
   `skills`, `include-custom-instructions: true`; no `metadata`, no `model`), the body is the
@@ -23,7 +24,7 @@ from ..agents import Agent
 from ..policies import Policy
 from ..profile import Profile
 from ..skills import IGNORED, PREFIX, Skill
-from . import rules_body
+from . import rules_body, skill_policy_files
 
 INSTRUCTIONS = ".github/instructions"
 INSTRUCTIONS_SUFFIX = ".instructions.md"
@@ -87,6 +88,7 @@ class CopilotTarget:
                 continue
             for rel, content in skill.files.items():
                 out[f"{SKILLS}/{skill.name}/{rel}"] = content
+        out.update(skill_policy_files(policies, profile, skills, SKILLS))
         for agent in agents:
             if profile.selects(agent.scope):
                 out[f"{AGENTS}/{agent.name}{AGENT_SUFFIX}"] = render_agent(agent)

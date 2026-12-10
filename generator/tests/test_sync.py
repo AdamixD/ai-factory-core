@@ -441,7 +441,7 @@ class CorePoliciesIndex(unittest.TestCase):
                 text = self.index(stacks)
                 profile, found = load_profile(CORE, self.product)
                 self.assertEqual(found, [])
-                applicable = {rule.id: rule for p in profile.policies(policies) if profile.paths(p) != () for rule in p.rules}
+                applicable = {rule.id: rule for p in profile.policies(policies) if profile.paths(p) != () or p.skill is not None for rule in p.rules}
                 self.assertEqual(set(re.findall(r"^### (GR-[A-Z]+-\d{3})$", text, re.MULTILINE)), set(applicable))
                 for rule_id, rule in applicable.items():
                     entry = text[text.index(f"### {rule_id}\n") :].split("\n### ", 1)[0].split("\n## ", 1)[0]
