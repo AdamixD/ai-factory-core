@@ -53,3 +53,19 @@ Reviewers: subagent, claude-opus-5-5
 | R3-2 | P3 | standards | scripts/tests/test_factory_status.py:724 | – | The edited expected-dict literals of `test_pr_offline` and `test_pr_list_error_makes_github_unavailable` put `"open_bugs": None,` on its own line at another indentation. | deferred: #529 |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-10 – `03ed8d74`
+
+Kind: technical – ci: CI "Init smoke" asserted state schema 1 and the schema-1 `github` keys in the fresh product's state.
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P3 | spec | .github/workflows/ci.yml:457 | plan.md, tasks.md | The init smoke's state assertions had to follow schema 2, `github.develop`, the offline sync and the offline `work`, but neither `plan.md` nor `tasks.md` named `.github/workflows/ci.yml` or an init-smoke task. | deferred: #529 |
+
+Verdict: pass with remarks
