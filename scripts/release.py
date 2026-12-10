@@ -630,7 +630,10 @@ def build_dashboard(target: str, tag: str, tmp: Path) -> Path:
             raise Stop(REFUSED, f"the dashboard build cannot be packed: {exc}; nothing created") from None
         return archive
     finally:
-        run("git", "worktree", "remove", "--force", str(tree), check=False)
+        removed = run("git", "worktree", "remove", "--force", str(tree), check=False)
+        if removed.returncode != 0:
+            log(f"warning: the temporary worktree {tree} is still registered "
+                f"({removed.stderr.strip()}); remove it with `git worktree remove --force {tree}` or `git worktree prune`")
 
 
 def is_release_merge(subject: str, tag: str, target: str, repo: str) -> bool:
@@ -650,6 +653,11 @@ def is_release_merge(subject: str, tag: str, target: str, repo: str) -> bool:
 
 
 def publish(args: argparse.Namespace) -> int:
+    with tempfile.TemporaryDirectory(prefix="release-") as work:  # the dashboard archive lives until the digest check
+        return publish_from(args, Path(work))
+
+
+def publish_from(args: argparse.Namespace, work: Path) -> int:
     remote, repo = args.remote, gh_repo(args)
     name = fmt(parse_version(args.version))
     tag = f"v{name}"
@@ -681,19 +689,14 @@ def publish(args: argparse.Namespace) -> int:
     if len(set(names)) != len(names):
         raise Stop(REFUSED, f"two assets share a file name: {', '.join(names)}")
 
-    with tempfile.TemporaryDirectory(prefix="release-") as work:
-        # The dashboard archive comes first (US-17, ADR-0062); ADR-0060's digest check below covers it.
-        log(f"building the dashboard of {target[:7]} (Node, npm ci, npm run build) …")
-        archive = build_dashboard(target, tag, Path(work))
-        assets.insert(0, (archive, sha256(archive)))
-        return _publish(args, repo, remote, tag, name, target, subject, notes, records, assets, names)
+    # The dashboard archive comes first (US-17, ADR-0062); ADR-0060's digest check below covers it.
+    log(f"building the dashboard of {target[:7]} (Node, npm ci, npm run build) …")
+    archive = build_dashboard(target, tag, work)
+    assets.insert(0, (archive, sha256(archive)))
 
-
-def _publish(args: argparse.Namespace, repo: str, remote: str, tag: str, name: str, target: str, subject: str,
-             notes: str, records: str, assets: list[tuple[Path, str]], names: list[str]) -> int:
     log(f"{tag} on {target[:7]} ('{subject}') in {repo}")
     for path, digest in assets:
-        extra = f" (dashboard, built from {target[:7]})" if path.name == names[0] else ""
+        extra = f" (dashboard, built from {target[:7]})" if path == archive else ""
         log(f"asset {path.name}: sha256 {digest}{extra}")
     confirm(f"create the Release {tag} with {len(assets)} asset(s), the annotated tag {tag}, push the tag and publish?",
             args.yes)

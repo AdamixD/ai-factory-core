@@ -44,6 +44,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -418,6 +419,22 @@ def add_bundle(exp: Expected, bundle: Bundle | None) -> None:
         exp.files[rel] = Wanted(content, 0o644)
 
 
+def stray_bundle_files(product: Path, known: set[str]) -> list[str]:
+    """Paths under `.factory/dashboard/` that are neither in the archive nor in the manifest (spec 541 FR-008):
+    the directory is sync-owned, so anything else there fails `--check` and is a conflict of sync."""
+    root = product / DASHBOARD_DIR
+    found: list[str] = []
+    if root.is_symlink() or (root.exists() and not root.is_dir()):
+        return [DASHBOARD_DIR.rstrip("/")]
+    for folder, dirs, files in os.walk(root):  # follows no link: a linked directory is listed, not entered
+        base = Path(folder)
+        for name in files + [d for d in dirs if (base / d).is_symlink()]:
+            rel = (base / name).relative_to(product).as_posix()
+            if rel not in known:
+                found.append(rel)
+    return sorted(found)
+
+
 def bundle_line(source: Source, bundle: Bundle | None) -> str:
     if bundle is not None:
         return f"{bundle.name} (sha256 {bundle.sha256})"
@@ -473,6 +490,7 @@ class Report:
     conflicts: list[tuple[str, str]] = field(default_factory=list)  # (path, reason)
     required: list[str] = field(default_factory=list)  # product changes sync never makes (#299)
     dashboard: str = ""  # the installed dashboard bundle, or why there is none (spec 541)
+    bundle: Bundle | None = None
     overridden: list[str] = field(default_factory=list)  # product `.gitattributes` lines the block overrides
 
     @property
@@ -586,7 +604,7 @@ class ProductSync:
             return None
         bundle = dashboard(self.core, source, self.shell, self.fetch)  # verified before anything is written
         add_bundle(exp, bundle)
-        report = Report(source, dashboard=bundle_line(source, bundle))
+        report = Report(source, dashboard=bundle_line(source, bundle), bundle=bundle)
         with tempfile.TemporaryDirectory(prefix="factory-speckit-") as tmp:
             installed = Path(tmp) / "speckit"
             if not self.skip_speckit:
@@ -627,6 +645,8 @@ class ProductSync:
                 else:
                     report.conflicts.append((rel, "dropped by core and changed locally"))
                     manifest[rel] = recorded[rel]
+            for rel in stray_bundle_files(self.product, set(wanted) | set(recorded or {})):
+                report.conflicts.append((rel, "not in the dashboard archive"))  # kept: the product removes it
             for rel in sorted(exp.orphans - set(recorded or {}) - set(wanted)):
                 speckit.remove(self.product, rel)  # generated output without a source
                 report.removed.append(rel)
@@ -728,6 +748,8 @@ class ProductSync:
             disk = self.disk_hash(rel)
             if disk is not None:
                 diffs.append((rel, "conflict" if disk != recorded[rel] else "not regenerated"))
+        for rel in stray_bundle_files(self.product, set(wanted) | set(recorded)):
+            diffs.append((rel, "not in the dashboard archive"))
         for rel in sorted(exp.orphans - set(recorded) - set(wanted)):
             diffs.append((rel, "not regenerated"))
         if exp.profile is not None:
@@ -818,7 +840,7 @@ class ProductSync:
         tag = report.source.tag
         lines = [f"Sync with ai-factory-core {tag}: {report.source.release}", "", f"Closes #{issue}", "",
                  "Opened by `factory sync --pr`; the branch name carries the sync issue.", "",
-                 f"Dashboard: {report.dashboard}" + ("" if report.dashboard.startswith("none") else
+                 f"Dashboard: {report.dashboard}" + ("" if report.bundle is None else
                                                      " – installed in `.factory/dashboard/`; CI `Core sync` compares "
                                                      "it with the Release's archive")]
         for title, paths in (("Changed", report.changed), ("Adopted", report.adopted), ("Removed", report.removed)):

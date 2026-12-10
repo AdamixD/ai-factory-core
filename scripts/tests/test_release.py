@@ -740,6 +740,18 @@ class DashboardAsset(PublishCase):
         self.assert_nothing_created()
         self.assertEqual(len(self.repo.git("worktree", "list").splitlines()), 1)
 
+    def test_a_worktree_that_cannot_be_removed_is_named(self) -> None:
+        """Review R1-5: the release says so instead of claiming the worktree is gone."""
+        real_git = shutil.which("git")
+        wrapper = self.bin_dir / "git"  # refuses `git worktree remove`, passes everything else through
+        wrapper.write_text(f'#!/bin/sh\ncase "$1 $2" in "worktree remove") echo "locked" >&2; exit 1;; esac\n'
+                           f'exec "{real_git}" "$@"\n')
+        wrapper.chmod(0o755)
+        result = self.publish("--yes", FAKE_NPM_FAIL="build")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("warning: the temporary worktree", result.stdout)
+        self.assertIn("is still registered (locked); remove it with `git worktree remove --force", result.stdout)
+
     def test_a_commit_without_the_dashboard_is_refused(self) -> None:
         self.repo.git("switch", "-q", "main")
         self.repo.git("rm", "-q", "dashboard/package.json")

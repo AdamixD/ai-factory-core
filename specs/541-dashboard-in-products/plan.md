@@ -100,11 +100,12 @@ scripts/
 
 generator/
 ├── factory/
-│   ├── product.py                # Bundle, dashboard(): fetch + verify; Expected.files += bundle; lock assets; check download; report line
-│   └── init.py                   # only the call of record() (passes the fetch)
+│   └── product.py                # Bundle, dashboard(): fetch + verify; Expected.files += bundle; lock assets; check
+│                                 # download; stray files; report line; record() for init (init.py unchanged)
 └── tests/
-    ├── test_product_sync.py      # install, conflict, removal, none-in-tag, digest mismatch, tampered bundle + manifest + lock
-    └── test_init.py              # init from a tag with the asset
+    └── test_product_sync.py      # install, conflict, removal, extra file, none-in-tag, digest mismatch, tampered
+                                  # bundle + manifest + lock, init from a tag (with and without a refused bundle),
+                                  # https_fetch, the managed script in a product
 
 stacks/common/
 ├── stack.yaml                    # managed: scripts/factory_dashboard.py (one line)

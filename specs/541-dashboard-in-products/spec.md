@@ -210,11 +210,12 @@ asset: init installs it.
   conflict; a file of an earlier bundle that the new one lacks is removed when unchanged).
 - **FR-007**: Sync MUST record `assets.dashboard = {name, sha256}` in `.factory/factory.lock` when a
   bundle is installed and omit the key otherwise; the lock stays `schema: 1`.
-- **FR-008**: When the lock has `assets.dashboard`, `factory sync --check` MUST download the archive
-  it names from core's Release of the lock's tag over plain HTTPS, require its SHA-256 to equal the
-  lock's, and compare every file under `.factory/dashboard/` and its manifest entry with the
-  archive's members (missing, extra or different fails); a failed download MUST fail the check and
-  name the cause. A lock without the entry MUST have no bundle files.
+- **FR-008**: With a release tag, `factory sync --check` MUST download the tag's archive from core's
+  Release over plain HTTPS (an answer 404 means no bundle is expected), require the lock's
+  `assets.dashboard` to name it with its SHA-256 (or to be absent without an archive), and compare
+  every file under `.factory/dashboard/` and its manifest entry with the archive's members
+  (missing, extra or different fails); any other failed download MUST fail the check and name the
+  cause. Without an archive, `.factory/dashboard/` MUST hold no file.
 - **FR-009**: A tag without the asset, `--unreleased` and init from an untagged core MUST install no
   bundle, write no lock entry and say so in the report (and in the sync pull request body).
 - **FR-010**: `factory init` from a release tag MUST install the bundle through the same code as

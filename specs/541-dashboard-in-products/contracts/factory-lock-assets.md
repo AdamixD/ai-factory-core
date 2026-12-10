@@ -18,7 +18,7 @@
 
 | Case | Result |
 |---|---|
-| tag set; the download of `https://github.com/<core>/releases/download/<tag>/<asset_name(tag)>` gives bytes | expected files += members, expected lock += their SHA-256; per-file and lock comparison as today |
+| tag set; the download of `https://github.com/<core>/releases/download/<tag>/<asset_name(tag)>` gives bytes | expected files += members, expected lock += their SHA-256; per-file and lock comparison as today; a file under `.factory/dashboard/` that is neither a member nor in the manifest: `<path>: not in the dashboard archive` (sync keeps it as a conflict) |
 | that download answers 404 | no bundle expected (lock without `assets`, no bundle files) |
 | any other download failure | `[FAIL] product sync check: cannot download <url>: <cause>` – exit 1 |
 | bundle file + its manifest hash + the lock's SHA-256 changed together | fails: the lock "differs" and the file "differs"/"conflict" against the Release's archive |

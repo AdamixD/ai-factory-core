@@ -35,9 +35,11 @@ Without `--pr` the command only writes the product's working tree, for a look fi
 
 The dashboard bundle (US-17): when the Release lists `ai-factory-dashboard-vX.Y.Z.tar.gz`, sync
 checks the download against GitHub's digest and installs it in `.factory/dashboard/` (collapsed as
-generated in the pull request); the report and the body say `Dashboard: <name> (sha256 …)`. A
-release without it (before v0.4.0, the v0.3.x line) says `Dashboard: none in vX.Y.Z` and removes
-an earlier bundle. After the merge, `python3 scripts/factory_dashboard.py` serves it at
+generated in the pull request); the report prints `dashboard: <name> (sha256 …)` and the body
+`Dashboard: <name> (sha256 …) – installed in .factory/dashboard/; …`. A release without it (before
+v0.4.0, the v0.3.x line) gives `dashboard: none in vX.Y.Z` / `Dashboard: none in vX.Y.Z` and removes
+an earlier bundle. The directory belongs to sync: a file there that is not in the archive is a
+conflict – delete it in a product pull request. After the merge, `python3 scripts/factory_dashboard.py` serves it at
 `http://127.0.0.1:8765/` – no Node needed.
 
 A rerun from the same tag reuses the issue, the branch and the pull request.

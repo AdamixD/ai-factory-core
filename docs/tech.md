@@ -418,10 +418,12 @@ Run from a core checkout at a release tag against a product clone (steps:
   plain relative paths only: no link, absolute path, `..`, duplicate or case collision, at most
   2,000 members and 64 MB, `index.html` required). Its members become more files core produces,
   under `.factory/dashboard/` (mode 0644): each is in the manifest, so the conflict rule, the
-  removal of a dropped file and `--check` apply as to any managed file. A Release without the
-  asset, `--unreleased` and init from an untagged core install none; the report prints
-  `dashboard: <name> (sha256 …)` or `dashboard: none in vX.Y.Z` / `none (unreleased)`, and the
-  sync pull request body carries the same line. The `.gitattributes` block marks the directory
+  removal of a dropped file and `--check` apply as to any managed file; any other file under
+  `.factory/dashboard/` is kept and reported as a conflict (`not in the dashboard archive`). A
+  Release without the asset, `--unreleased` and init from an untagged core install none; the report
+  prints `  dashboard: <name> (sha256 …)` or `  dashboard: none in vX.Y.Z` / `none (unreleased)`, and
+  the sync pull request body the line `Dashboard: <the same text>`, followed for an installed bundle
+  by where it is and that `Core sync` compares it. The `.gitattributes` block marks the directory
   `-text linguist-generated=true`. `factory init` from a release tag installs it through the same
   code (`product.record`).
 - **Formats**: `.factory/factory.lock` = `{"schema": 1, "core": {"repository": "<owner>/<name>",
@@ -462,7 +464,8 @@ Run from a core checkout at a release tag against a product clone (steps:
   conflict) and `[ok] product matches
   ai-factory-core vX.Y.Z`. With a release tag `--check` downloads the tag's dashboard archive again
   (no `gh`, no token; 404 = no bundle expected), compares every `.factory/dashboard/` file and the
-  lock's `assets` with it, and fails closed when the download fails (`[FAIL] product sync check:
+  lock's `assets` with it (a file that is neither a member nor in the manifest: `not in the dashboard
+  archive`), and fails closed when the download fails (`[FAIL] product sync check:
   cannot download <url>: <cause>`, exit 1): the exemption below trusts `Core sync` to regenerate
   every file sync owns, so a bundle changed together with its manifest entries and the lock still
   fails (spec 541 clarify). `0` done or no difference; `1` invalid sources, differences or
