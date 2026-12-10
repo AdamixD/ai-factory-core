@@ -33,4 +33,4 @@
 
 - The users are the maintainer and the release tooling of core, so the spec names the
   commands (`release.py prepare --hotfix`, `publish --hotfix`) and refs they act on; that is the
-  interface, not an implementation detail (as in spec 060's release specs).
+  interface, not an implementation detail.

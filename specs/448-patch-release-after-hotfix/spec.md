@@ -41,6 +41,14 @@ and the published GitHub Release, never `CHANGELOG.md` (`generator/factory/produ
 - Q: What guides the maintainer to the patch release? → A: the `af-merge` skill names it after a
   `--hotfix` merge, with the runbook; `scripts/merge-pr.sh` and the router stay unchanged.
 
+### Session 2026-12-10 (`/speckit-clarify`)
+
+- Q: Does `publish --hotfix` refuse when a hotfix on `main` since the last tag is missing from
+  the section on `develop` (a hotfix merged after the release-prep pull request)? → A: yes; each
+  hotfix's pull request number must appear in the section, otherwise it refuses and names the
+  hotfix; the tag is always the tip of `main`, so the section is completed through a new pull
+  request into `develop` before the tag.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Release a hotfix as a patch (Priority: P1)
@@ -95,6 +103,9 @@ code and leaves no branch, tag or Release.
    next patch, **When** it runs, **Then** it refuses.
 4. **Given** no section `[X.Y.Z]` on `develop`, **When** `publish --hotfix` runs, **Then** it
    refuses and names the release-prep pull request as the missing step.
+5. **Given** a hotfix merged into `main` after the release-prep pull request, so the section does
+   not name its pull request, **When** `publish --hotfix` runs, **Then** it refuses and names that
+   hotfix.
 
 ---
 
@@ -151,7 +162,8 @@ minor release fixes something they already have.
   as `chore(release): #<R> vX.Y.Z` on `chore/<R>-release-vX.Y.Z` from `<remote>/develop`,
   pushing nothing.
 - **FR-005**: `publish --hotfix` MUST read the notes from the section on `<remote>/develop`,
-  refuse when it is missing, and then create the draft Release, the annotated tag on the tip of
+  refuse when it is missing or does not name the pull request of every hotfix commit since the
+  last tag, and then create the draft Release, the annotated tag on the tip of
   `<remote>/main`, its push and the publication with the same checks, clean-up and exit codes as
   a usual publish (ADR-0060).
 - **FR-006**: `publish --hotfix` MUST close the release Task's issue named by the commit
