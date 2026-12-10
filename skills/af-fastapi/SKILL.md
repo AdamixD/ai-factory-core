@@ -463,9 +463,12 @@ opt-in: the CI job `API database` then starts the emulator `azurite` of the mana
 `compose.yaml` (profile `blob`) and sets `BLOB_CONNECTION_STRING=UseDevelopmentStorage=true` for
 the tests marked `db`. Settings read from the environment (GR-SEC-001), with
 `blob_connection_string` a `SecretStr`: `BLOB_CONNECTION_STRING` locally and in CI only (refused
-in production, like a local OIDC profile), `BLOB_ACCOUNT_URL` in production with the platform's
-identity (no account key, no SAS to consumers), `BLOB_CONTAINER`. Tests marked `db` create a
-throwaway container and delete it, as they do with the database.
+in production, like a local OIDC profile), `BLOB_ACCOUNT_URL` for production, `BLOB_CONTAINER`.
+The production credential (the platform's managed identity) is not wired yet: it comes with core
+US-31, and until then `azure.identity` stays banned (GR-AUTH-006), so do not add
+`DefaultAzureCredential`. `UseDevelopmentStorage=true` always means port 10000; with another
+`BLOB_PORT`, set an explicit connection string for the emulator's documented account in `.env`.
+Tests marked `db` create a throwaway container and delete it, as they do with the database.
 
 ```bash
 docker compose -f compose.yaml up -d --wait db idp azurite   # in api/; the emulator on BLOB_PORT (10000)

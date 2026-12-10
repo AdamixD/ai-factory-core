@@ -158,6 +158,28 @@ class BlobEmulatorIsOptIn(unittest.TestCase):
         self.assertIn("test", service["healthcheck"], "`up --wait` needs a health check")
         self.assertNotIn("volumes", service)
 
+    def test_its_comment_tells_a_product_how_to_opt_in(self) -> None:
+        """AC US4/1: the comment above the service is what a synced product reads."""
+        lines = COMPOSE.read_text(encoding="utf-8").splitlines()
+        service = lines.index("  azurite:")
+        start = service
+        while lines[start - 1].lstrip().startswith("#"):
+            start -= 1
+        comment = " ".join(line.strip().lstrip("#").strip() for line in lines[start:service])
+        for fragment in (
+            "profile `blob`",
+            "locks `azure-storage-blob` in api/uv.lock",
+            "`API database`",
+            "`up -d --wait db idp azurite`",
+            "`--profile blob down`",
+            "BLOB_CONNECTION_STRING=UseDevelopmentStorage=true",
+            "BLOB_CONTAINER",
+            "BLOB_ACCOUNT_URL",
+            "US-31",
+        ):
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, comment)
+
     def test_the_default_services_start_without_it(self) -> None:
         for name in ("db", "idp"):
             self.assertNotIn("profiles", self.compose["services"][name])

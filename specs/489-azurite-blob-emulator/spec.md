@@ -177,9 +177,10 @@ emulator, and the settings names for local, CI and production.
   file's `azurite`, in the job `API database` only, under the lock condition, before the `db`
   tests.
 - **FR-009**: The template smoke MUST pass unchanged.
-- **FR-010**: The managed compose comment, the stack's `tech.md` and `structure.md` sections, the
-  skill `af-fastapi`, core's `docs/structure.md` and `docs/tech.md` MUST describe the service, the
-  opt-in, the settings names and the stop command.
+- **FR-010**: The managed compose comment, the stack's `tech.md` section, the skill `af-fastapi`
+  and core's `docs/tech.md` MUST describe the service, the opt-in, the settings names and the stop
+  command; the stack's `structure.md` section and core's `docs/structure.md` MUST name the service,
+  its profile and the opt-in.
 
 ### Key Entities
 

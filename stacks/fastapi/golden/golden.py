@@ -650,7 +650,11 @@ def main(argv: list[str]) -> int:
                         f"mutation {mutation.name!r}: {name} should {want}:\n{other.stdout}\n{other.stderr}"
                     )
             restore(product, mutation.commit)
-        found = blob(product)
+        try:
+            found = blob(product)
+        finally:  # the slice as it was: the template's lock, no Blob test
+            restore(product, committed=False)
+            (api / "tests" / "test_blob_golden.py").unlink(missing_ok=True)
         print(f"golden blob emulator: {'FAILED' if found else 'ok'}")
         failures.extend(found)
     finally:

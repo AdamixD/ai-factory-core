@@ -40,10 +40,12 @@ services:
   # `blob`, so `up -d --wait db idp` and a plain `up` start nothing new. A product that stores files
   # in Blob Storage locks `azure-storage-blob` in api/uv.lock (the opt-in: the CI job `API database`
   # then starts this service), starts it with `up -d --wait db idp azurite` and stops it with
-  # `--profile blob down`. Its tests reach it with BLOB_CONNECTION_STRING=UseDevelopmentStorage=true
-  # (127.0.0.1:10000 and the emulator's well-known account; no key in any file); production uses
-  # BLOB_ACCOUNT_URL with the platform's identity. Blob service only, in memory (no volume, nothing
-  # left after `down`); a newer SDK's API version is accepted.
+  # `--profile blob down` (a plain `down` leaves it running). Its tests reach it with
+  # BLOB_CONNECTION_STRING=UseDevelopmentStorage=true (127.0.0.1:10000 and the emulator's well-known
+  # account; no key in any file; another BLOB_PORT needs an explicit connection string) and name their
+  # container in BLOB_CONTAINER. Production will read BLOB_ACCOUNT_URL with the platform's identity,
+  # wired by core US-31 (until then `azure.identity` stays banned, GR-AUTH-006). Blob service only,
+  # in memory (no volume, nothing left after `down`); a newer SDK's API version is accepted.
   azurite:
     profiles: [blob]
     image: mcr.microsoft.com/azure-storage/azurite:3.38.0@sha256:c26024d62bf4a5b88a40968afd217234c00e1fc9a4790dc6105d1ca7979f6eec
