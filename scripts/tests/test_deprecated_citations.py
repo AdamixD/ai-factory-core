@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REGISTER = ROOT / "docs" / "requirements" / "requirements.md"
 HISTORY = ("docs/", "specs/")
 SUFFIXES = {".md", ".py", ".sh", ".yml", ".yaml", ".json", ".toml", ".ts", ".tsx", ".txt"}
-PRODUCT_FACING = ("skills/", "agents/", ".claude/", "stacks/")
+PRODUCT_FACING = ("skills/", "agents/", ".claude/", ".github/skills/", "stacks/")  # .github/skills: spec 463
 FIXTURE_PARTS = {"tests", "evals"}
 CORE_VOICE = re.compile(r"^(?:scripts/|generator/|stacks/[^/]+/managed/)")
 ROW = re.compile(r"^\|\s*(N?FR-\d{2,3})\s*\|.*\|\s*deprecated \(→ ([^)]+)\)\s*\|\s*$")
@@ -117,7 +117,8 @@ class DeprecatedCitations(unittest.TestCase):
                           "3: FR-90 is deprecated (→ FR-91)"])
 
     def test_scope(self) -> None:
-        for path in ("skills/af-pr/SKILL.md", ".claude/skills/af-pr/SKILL.md", "agents/af-reviewer.md",
+        for path in ("skills/af-pr/SKILL.md", ".claude/skills/af-pr/SKILL.md", ".github/skills/speckit-plan/SKILL.md",
+                     "agents/af-reviewer.md",
                      "stacks/common/managed/review.yml", "scripts/tests/test_x.py",
                      "skills/af-factory/evals/evals.json", "generator/tests/fixtures/a.md"):
             self.assertTrue(product_context(path), path)
