@@ -183,8 +183,8 @@ its report warns naming the issue and ticket, and `check_consistency.py` lists t
   raise an alarm naming the ticket and the Ref instead, as for state corrections (ADR-0081). The fuse
   stops only restores of an unchanged source: when the computed description changes, the bot writes it,
   the person's text going into a comment first.
-- **FR-009**: A `full` run MUST backfill every registered ticket the register has no description
-  fingerprint for; a current description that is neither empty nor the bot's old sentence MUST become a
+- **FR-009**: Every run MUST backfill each registered ticket it examines that the register has no description
+  fingerprint for, and a `full` run examines every registered ticket; a current description that is neither empty nor the bot's old sentence MUST become a
   comment first.
 - **FR-010**: The bot MUST NOT cut a body: for a body over 30,000 characters (counted in the Markdown as
   GitHub holds it) it MUST keep the ticket's
@@ -193,7 +193,7 @@ its report warns naming the issue and ticket, and `check_consistency.py` lists t
 - **FR-011**: The bot MUST NOT read or write the description of an intake ticket (FR-53).
 - **FR-012**: A dry run MUST list each description write and each comment instead of sending it.
 - **FR-013**: `scripts/ci/check_consistency.py` MUST list every issue of a roadmap row and every Bug
-  issue whose body is over 30,000 characters.
+  issue that is not an intake issue whose body is over 30,000 characters.
 - **FR-014**: `af-roadmap` and `af-triage` MUST keep the issue bodies they write within 30,000 characters,
   paraphrasing source text instead of pasting it; the issue templates (`task`, `user-story`, `bug`, in core
   and in the product template) MUST name the title's 80 characters and the body's 30,000.

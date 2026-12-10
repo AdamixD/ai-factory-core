@@ -33,7 +33,8 @@ written only on a change. **Independent test**: `Mirror` in `scripts/tests/test_
 
 - [ ] T006 [US1] Tests `Mirror` (creation with the description, backfill of the bot's old sentence and of an empty
   description, no write without change, a body edit re-synced by `project`, Item and Notes, a Bug issue, the register's
-  `d` and `j`, the dry-run lists the writes) in `scripts/tests/test_tracker_sync_description.py`; record that they fail
+  `d` and `j`, a description Jira already holds is recorded without a write, a row that gains an issue takes its
+  body, the dry-run lists the writes) in `scripts/tests/test_tracker_sync_description.py`; record that they fail
 - [ ] T007 [US1] `TICKET_FIELDS` with `description`; `_create` with the description and the read-back of `j`;
   `_differs` with the found ticket; `_describe` writes, reads back and records `d` and `j` (data-model.md Register
   entry.d, Register entry.j), in `scripts/tracker_sync.py`
