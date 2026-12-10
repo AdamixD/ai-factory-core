@@ -1,7 +1,11 @@
 """`factory sync`: generate agent files from neutral sources (F1.5, ADR-0016, ADR-0017, ADR-0020, ADR-0029).
 
-Besides the targets' files, sync owns these tool-neutral outputs: the policies index of a
-product (`.factory/policies.md` and the policies' artefacts, ADR-0058, `index.py`) and two of ADR-0047:
+The profile's `agents:` selects the targets that render (ADR-0087); the files of a target it
+does not select are orphans. Besides the targets' files, sync owns these tool-neutral outputs:
+`.factory/file-classes.json` (the profile's resolved globs per file class, read by
+`af-code-review` to select review axes, because products do not contain `stacks/`, ADR-0030),
+the policies index of a product (`.factory/policies.md` and the policies' artefacts, ADR-0058,
+`index.py`) and two of ADR-0047:
 `.factory/capabilities.json` (what the selected stacks provide, read by CI `Roadmap` and
 the router, because products do not contain `stacks/`) and the migration of the profile
 (a top-level `ui:` line is removed). In core it also checks that no stack package names
@@ -17,12 +21,14 @@ from pathlib import Path
 
 from . import index
 from .agents import Agent, load_agents
-from .policies import load_policies
+from .policies import FILE_CLASSES, load_policies
 from .profile import COMMON, PROFILE, STACKS, Profile, load_profile
 from .skills import IGNORED, PYTHON_TOOL_OUTPUT, Skill, load_skills
 from .targets import targets
 
 CAPABILITIES_JSON = ".factory/capabilities.json"
+FILE_CLASSES_JSON = ".factory/file-classes.json"
+SKILL_DIRS = (".claude/skills", ".github/skills")  # below them, sync removes directories an orphaned skill leaves empty
 SKIPPED = IGNORED | PYTHON_TOOL_OUTPUT | {"node_modules", "dist", "test-results", "playwright-report"}  # build output, never distributed
 LEGACY_UI = re.compile(r"^ui:.*(?:\n|$)", re.MULTILINE)  # the profile's old `ui:` (ADR-0047 rule 1); nested keys stay
 
@@ -56,6 +62,12 @@ def render_capabilities(profile: Profile) -> str:
     """What each selected stack provides and the union (ADR-0047 rule 2)."""
     data = {"schema": 1, "provides": list(profile.capabilities), "stacks": {name: list(caps) for name, caps in profile.provides.items()}}
     return json.dumps(data, indent=2) + "\n"
+
+
+def render_file_classes(profile: Profile) -> str:
+    """Every known class, with the profile's globs (empty when no selected layer declares it)."""
+    classes = {cls: list(profile.globs.get(cls, ())) for cls in sorted(FILE_CLASSES)}
+    return json.dumps({"schema": 1, "classes": classes}, indent=2, sort_keys=True) + "\n"
 
 
 def migrated_profile(target: Path) -> bytes | None:
@@ -111,7 +123,10 @@ def build(root: Path, target: Path | None = None) -> tuple[dict[str, bytes], set
     errors += unselected_skills(agents, skills, profile)
     if target.resolve() == root.resolve():
         errors += foreign_names(root)  # core checks its own stack packages
-    expected: dict[str, bytes] = {CAPABILITIES_JSON: render_capabilities(profile).encode()}
+    expected: dict[str, bytes] = {
+        CAPABILITIES_JSON: render_capabilities(profile).encode(),
+        FILE_CLASSES_JSON: render_file_classes(profile).encode(),
+    }
     migrated = migrated_profile(target)
     if migrated is not None:
         expected[PROFILE.as_posix()] = migrated
@@ -122,8 +137,9 @@ def build(root: Path, target: Path | None = None) -> tuple[dict[str, bytes], set
     errors += found
     existing |= index.existing(target)
     for tool in targets():
-        expected.update(tool.render(applicable, profile, skills, agents))
-        existing |= tool.existing(target)
+        if tool.name in profile.agents:
+            expected.update(tool.render(applicable, profile, skills, agents))
+        existing |= tool.existing(target)  # a target not selected leaves only orphans
     return expected, existing, errors
 
 
@@ -157,9 +173,9 @@ def sync(root: Path, target: Path | None = None) -> Result:
         path = root / rel
         path.unlink()
         parent = path.parent
-        # remove directories left empty below .claude/skills (an orphaned skill) or
-        # .factory/policies (an orphaned artefact), never .claude/skills or .factory
-        while parent.parent.name == "skills" or root / ".claude/skills" in parent.parents or root / index.ARTEFACTS in (parent, *parent.parents):
+        # remove directories left empty below a skills directory (an orphaned skill) or
+        # .factory/policies (an orphaned artefact), never the skills directory or .factory
+        while parent.parent.name == "skills" or any(root / d in parent.parents for d in SKILL_DIRS) or root / index.ARTEFACTS in (parent, *parent.parents):
             if any(parent.iterdir()):
                 break
             parent.rmdir()

@@ -211,6 +211,21 @@ class CoreRevision(InitCase):
             code = factory_init.main(["--product", "demo", "--stack", "ui", "--skip-speckit", str(self.target)])
         return code, errors.getvalue()
 
+    def test_cli_agents(self) -> None:
+        """Spec 462 FR-007: `--agents` is validated like the profile key and written into the profile."""
+        self.write("stacks/common/template/.factory/factory.yaml", PROFILE + "agents: {{agents}}\n")
+        with mock.patch.object(factory_init, "CORE", self.root), contextlib.redirect_stderr(io.StringIO()):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(factory_init.main(["--product", "demo", "--agents", "claude,cursor", "--skip-speckit", str(self.target)]), 64)
+            self.assertIn("  - factory init --agents: unknown agent tool 'cursor'", out.getvalue())
+            self.assertFalse(self.target.exists())
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(factory_init.main(["--product", "demo", "--agents", "claude", "--skip-speckit", str(self.target)]), 0)
+        self.assertIn("agents: [claude]\n", self.out(".factory/factory.yaml"))
+        self.assertTrue((self.target / "CLAUDE.md").is_file())
+        self.assertFalse((self.target / ".github/instructions").exists())
+
     def test_cli_prints_no_warning_for_a_clean_core(self) -> None:
         self.assertEqual(self.run_cli(), (0, ""))
 
@@ -405,6 +420,28 @@ class SpecKitLayers(InitCase):
             ["specify", "integration", "use", "copilot"],
             ["specify", "integration", "use", "claude"],
         ])
+
+    def test_agents_select_the_integrations(self) -> None:
+        """Spec 462 FR-007: only the integrations the profile's `agents` lists, in the lock's order;
+        the template profile records the agents."""
+        self.write(".factory/speckit.lock.json", json.dumps({**LOCK, "integrations": ["claude", "copilot"]}) + "\n")
+        self.write("stacks/common/template/.factory/factory.yaml", PROFILE + "agents: {{agents}}\n")
+        self.assertEqual(init(self.root, Request("demo", (), self.target, agents=("claude",)), run=self.runner), [])
+        self.assertEqual(self.commands[0][:5], ["specify", "init", "--here", "--integration", "claude"])
+        self.assertFalse(any("copilot" in cmd for cmd in self.commands), self.commands)
+        self.assertFalse(any(cmd[1:3] == ["integration", "use"] for cmd in self.commands), self.commands)
+        self.assertIn("agents: [claude]\n", self.out(".factory/factory.yaml"))
+        self.assertFalse((self.target / ".github/agents").exists())
+
+    def test_copilot_only_installs_copilot_as_the_default(self) -> None:
+        self.write(".factory/speckit.lock.json", json.dumps({**LOCK, "integrations": ["claude", "copilot"]}) + "\n")
+        self.assertEqual(init(self.root, Request("demo", (), self.target, agents=("copilot",)), run=self.runner), [])
+        self.assertEqual(self.commands[0][:5], ["specify", "init", "--here", "--integration", "copilot"])
+        self.assertFalse(any("claude" in cmd for cmd in self.commands), self.commands)
+
+    def test_no_integration_for_the_agents_is_an_error(self) -> None:
+        errors = init(self.root, Request("demo", (), self.target, agents=("copilot",)), run=self.runner)  # LOCK: claude only
+        self.assertTrue(any("no integration of ['claude'] is in the profile's agents ['copilot']" in e for e in errors), errors)
 
     def test_drift_check_installs_in_the_same_order(self) -> None:
         """`check_speckit_drift.fresh_install` repeats `install_speckit` (a standard-library script

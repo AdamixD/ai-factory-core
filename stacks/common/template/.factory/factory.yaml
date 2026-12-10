@@ -4,6 +4,7 @@ product: {{product}}
 kind: product
 stacks: {{stacks}}          # stack packages from core; the common layer is always applied; the product's shape follows from what they provide (ai-factory-core ADR-0047)
 core-commit: {{core-commit}}  # core revision this repository was created from
+agents: {{agents}}  # claude | copilot: the agent tools this repository is worked with; their generated files and Spec Kit integrations (ai-factory-core ADR-0087)
 external-tracker: none      # none | jira: mirror this repository into a Jira project (ai-factory-core ADR-0078)
 # jira:                     # only with external-tracker: jira (ai-factory-core ADR-0079)
 #   site: https://example.atlassian.net
