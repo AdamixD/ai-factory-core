@@ -63,7 +63,7 @@ No violations. Re-checked after the design: unchanged.
 
 | File | Change |
 |---|---|
-| `scripts/factory_dashboard.py` | `SCHEMA = 2`; `read_delivery_github()` (GraphQL, issues, runs, each with its own reason); `read_squashes()` (body and numstat of the integration branch's squash commits); `usage_of()`, `lean_review()`, `record_review()`, `fact()`, `window()`, `delivery()`; `GitHubCache.get(..., ttl)` with `DELIVERY_TTL = 600`; `body,additions,deletions,changedFiles` are not needed from `gh pr list` – the open pull requests' bodies come with `body` added to its fields |
+| `scripts/factory_dashboard.py` | `SCHEMA = 2`; `read_delivery_github()` (GraphQL, issues, runs, each with its own reason); `read_squashes()` (body and numstat of the integration branch's squash commits); `usage_of()`, `lean_review()`, `record_review()`, `fact()`, `window()`, `delivery()`; `GitHubCache.get(..., ttl)` with `DELIVERY_TTL = 600`; `gh pr list` also reads `body` (the open pull requests' `Usage:` lines); size and first commit of open pull requests come from the GraphQL query |
 | `dashboard/dashboard.schema.json` | `schema` const 2, required `delivery` with `$defs` `delivery-source`, `fact`, `usage`, `usage-tool`, `usage-step`, `window`, `median` |
 | `.github/workflows/dashboard.yml` | `actions: read` on the snapshot job |
 | `scripts/tests/test_factory_dashboard.py` | delivery tests (facts, record and line, windows, offline, failures, carried findings, cache TTL); the fixture scenario gets merges on several days, GitHub answers and a record |
