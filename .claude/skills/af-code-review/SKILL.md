@@ -154,16 +154,19 @@ One table row per finding, the same for every reviewer and for the record:
    When the application does not build or a test fails, stop: report that the
    `ui` axis cannot run and why, and run no review round until it is fixed. Never
    review the `ui` axis without the screenshots.
-5. **Run.** When you can start subagents, start the agent `af-reviewer` once per
-   axis, all in parallel, each with exactly: the axis, the range, the input
-   files of step 2 and the checklist `references/axis-<axis>.md` of this skill
-   (`.claude/skills/af-code-review/references/` once generated). For `ui` add:
+5. **Run.** Start the `af-reviewer` agent once per axis, in parallel where your
+   tool can, each with exactly: the axis, the range, the input files of step 2
+   and the axis checklist `references/axis-<axis>.md` of this skill, named by its
+   path in your tool's copy of this skill so the reviewer can read it (core
+   ADR-0091). For `ui` add:
    the UX standard and the aesthetic rules (product: `.factory/design/UX.md` and
    `DESIGN.md`; core: `design/`), the catalogue index
    (`web/src/components/ui/README.md` of the product or of the scratch product),
-   the screenshot directory `<shots>` and the before and after pairs in `<pairs>`. Otherwise
-   review the axes yourself, one after another, each time reading only the same
-   inputs and that axis's checklist (for `ui`, look at the images). A tool that
+   the screenshot directory `<shots>` and the before and after pairs in `<pairs>`. When your
+   tool cannot run agents in parallel, start them one after another; when it cannot
+   start agents at all, review the axes yourself, one after another, each time
+   reading only the same inputs and that axis's checklist (for `ui`, look at the
+   images). The result is the same either way; only the `Reviewers:` line differs. A tool that
    cannot read images reviews `ui` from the code only and says so in the record's
    findings (P2, `Cites` core ADR-0037). In round n > 1 give each reviewer also the
    previous round's findings of its axis (ID, severity, location, finding), and

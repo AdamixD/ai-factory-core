@@ -14,7 +14,7 @@
   chore(release): #57 v0.4.0              (on chore/57-release-v0.4.0)
   ```
 
-- GR-GIT-002 SHOULD: A commit made with an AI agent ends with a `Co-Authored-By:` trailer naming the agent.
+- GR-GIT-002 SHOULD: A commit made with an AI agent ends with a `Co-Authored-By:` trailer naming the agent (for example Claude or GitHub Copilot).
 
   ```text
   # Incorrect
@@ -22,7 +22,7 @@
   # Correct
   feat: #57 add formula versions
 
-  Co-Authored-By: Claude <noreply@anthropic.com>
+  Co-Authored-By: <agent name> <agent's noreply address>
   ```
 
 - GR-GIT-003 MUST: A work branch is named `<type>/<issue>-<slug>`: type is one of `feat`, `fix`, `chore`, `docs`, `refactor`, `spike`, `hotfix`, `sync`; the issue number is not padded; the slug is lowercase kebab-case, and a version in it keeps its dots (`chore/204-release-v0.2.0`). A sync branch is `sync/<issue>-core-vX.Y.Z` (core ADR-0064).

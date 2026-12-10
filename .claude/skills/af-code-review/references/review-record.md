@@ -96,7 +96,8 @@ Rules (CI `Review record`, `scripts/ci/check_review_record.py`, core ADR-0030, c
   axis the changed files require by their class; the last round holds those its own
   delta requires.
 - `Reviewers: <subagent|sequential>, <model>`: how the axes ran and the model the tool
-  reports (a declaration).
+  reports, whatever the tool (a declaration; `claude-opus-5-5` in the examples above is
+  only an example).
 - Findings: the table of the skill's finding format, or the line `No findings.`
 - Status: `open`, `fixed in <sha>` (backticks optional), `overridden: <reason>` with a
   non-empty reason given by the maintainer, copied verbatim in the language they used

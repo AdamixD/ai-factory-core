@@ -1115,10 +1115,12 @@ layer declares `data`: `docs/data-model.md`, `docs/domain-model.md`,
 `docs/generated/schema.sql`, `docs/generated/data-model/**`, `docs/data-model-layout.json`), and `ui` when one
 matches class `ui` (FR-24, ADR-0037; a change without one gets no `ui` axis and no line
 about it). Each axis runs in a fresh context in the agent
-`af-reviewer` (`agents/af-reviewer.md`: `Read, Grep, Glob, Bash`, preloaded
-`af-code-review`, read-only by its prompt), which receives only the range, the
-feature's `spec.md`, `plan.md` and `tasks.md` (or the description) and the axis
-checklist; a tool without subagents runs the axes in sequence. Severity: P0 MUST
+`af-reviewer` (`agents/af-reviewer.md`: `Read, Grep, Glob, Bash`, read-only by its
+prompt, no preloaded skills: it reads the axis checklist file the task names,
+ADR-0091), which receives only the range, the feature's `spec.md`, `plan.md` and
+`tasks.md` (or the description) and the axis checklist; a tool that cannot run agents
+in parallel starts them one after another, and one without agents runs the axes in
+sequence itself. Severity: P0 MUST
 rule, constitution, accepted ADR, acceptance criterion or contract broken; P1
 spec deviation, missing test or `docs/` update; P2 SHOULD rule or
 maintainability; P3 nit. A user-visible defect (delivered behaviour that breaks an

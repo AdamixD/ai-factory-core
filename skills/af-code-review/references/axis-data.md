@@ -33,7 +33,8 @@ Check, citing the ID:
    a smaller range, `text` to `enum`) names the one-off check of the rows that would
    not fit and their conversion; a type change of data in production runs as
    expand/contract steps, each reversible until the old column is dropped in a later
-   release. Missing: P1. Stack rules (`.claude/rules/af-*` with data paths) add the
+   release. Missing: P1. Stack rules (the generated `af-*` rules with data paths, or
+   `.factory/policies.md` without them) add the
    stack's specifics.
 6. **Both sides.** When only one of `docs/domain-model.md` and
    `docs/data-model.md` changed, check the other still agrees.
