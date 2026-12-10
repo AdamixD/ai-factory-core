@@ -388,7 +388,7 @@ class FakeJira:
             "description": ticket["description"],
             "attachment": [{"id": str(70000 + index), "filename": name, "size": size, "mimeType": "application/octet-stream",
                             "self": self._self(f"attachment/{70000 + index}")}
-                           for index, (name, size) in enumerate(ticket.get("attachments", []))],
+                           for index, (name, size, *_content) in enumerate(ticket.get("attachments", []))],
             "issuelinks": [self._link_bean(ticket["key"], link) for link in ticket.get("links", [])],
             "comment": {"comments": [self._comment_bean(index, comment) for index, comment in enumerate(ticket["comments"])],
                         "maxResults": len(ticket["comments"]), "total": len(ticket["comments"]), "startAt": 0},

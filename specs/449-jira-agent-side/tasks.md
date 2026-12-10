@@ -11,14 +11,14 @@ Tests are part of the plan (spec SC-001 to SC-006): each story's tests come with
 
 ## Phase 2: Foundational
 
-- [ ] T003 Create `scripts/tracker_read.py`: profile through `tracker_sync.read_target`, the client with `JIRA_READ_TOKEN`/`JIRA_READ_USER`, one read-only call helper that refuses any non-`read` operation, the repository name, the cache root (`XDG_CACHE_HOME`), `--json`, the exit codes of the plan
-- [ ] T004 Add `scripts/tracker_read.py` to `managed:` in `stacks/common/stack.yaml`
+- [x] T003 Create `scripts/tracker_read.py`: profile through `tracker_sync.read_target`, the client with `JIRA_READ_TOKEN`/`JIRA_READ_USER`, one read-only call helper that refuses any non-`read` operation, the repository name, the cache root (`XDG_CACHE_HOME`), `--json`, the exit codes of the plan
+- [x] T004 Add `scripts/tracker_read.py` to `managed:` in `stacks/common/stack.yaml`
 
 ## Phase 3: User Story 1 – alarms at the start of a session (P1)
 
 **Independent test**: a fake `gh` with a finished run and a report → `github.tracker` holds the alarms and `next` names them first.
 
-- [ ] T005 [US1] Implement `read_report` and the command `report` in `scripts/tracker_read.py` (`gh run list`, `gh run download`, the reasons)
+- [x] T005 [US1] Implement `read_report` and the command `report` in `scripts/tracker_read.py` (`gh run list`, `gh run download`, the reasons)
 - [ ] T006 [US1] Add `github.tracker` and `tracker_step` (alarms first, then warnings) to `scripts/factory_status.py`
 - [ ] T007 [P] [US1] Tests of `report` in `scripts/tests/test_tracker_read.py` and of `github.tracker` and the order of `next` in `scripts/tests/test_factory_status.py`
 - [ ] T008 [US1] Router: `skills/af-factory/SKILL.md` step 4 and `skills/af-factory/references/status.md` (the key, the entries)
@@ -27,8 +27,8 @@ Tests are part of the plan (spec SC-001 to SC-006): each story's tests come with
 
 **Independent test**: against the fake Jira, `fetch 11` writes the four parts into the cache and nothing into the repository.
 
-- [ ] T009 [US2] Implement `fetch` and `clean` in `scripts/tracker_read.py` (issue checks, cache of closed intakes removed, `ticket.md`, `comments.md`, attachments up to 25 MB with safe names, `snapshot.json`, swap of a temporary directory)
-- [ ] T010 [P] [US2] Tests of `fetch` and `clean` in `scripts/tests/test_tracker_read.py` (no write to Jira, no file in the repository, large and unsafe attachment names, a failed fetch keeps the old cache, closed intakes cleaned, no token)
+- [x] T009 [US2] Implement `fetch` and `clean` in `scripts/tracker_read.py` (issue checks, cache of closed intakes removed, `ticket.md`, `comments.md`, attachments up to 25 MB with safe names, `snapshot.json`, swap of a temporary directory)
+- [x] T010 [P] [US2] Tests of `fetch` and `clean` in `scripts/tests/test_tracker_read.py` (no write to Jira, no file in the repository, large and unsafe attachment names, a failed fetch keeps the old cache, closed intakes cleaned, no token)
 - [ ] T011 [US2] `skills/af-intake/SKILL.md`: drop `kind:product`, mark the archive steps as a product's, add "Intake from Jira" (claim first, takeover, fetch, work from the cache, archive from it in a product)
 - [ ] T012 [P] [US2] Evals in `skills/af-intake/evals/evals.json`: claim before fetch, another assignee refused and taken over on a confirmation, no token
 
@@ -36,16 +36,16 @@ Tests are part of the plan (spec SC-001 to SC-006): each story's tests come with
 
 **Independent test**: `compare 11` exits 0 unchanged, 1 with the changed part, 2 when not compared.
 
-- [ ] T013 [US3] Implement `compare` in `scripts/tracker_read.py`
-- [ ] T014 [P] [US3] Tests of `compare` in `scripts/tests/test_tracker_read.py` (each of the four parts, no snapshot, Jira down)
+- [x] T013 [US3] Implement `compare` in `scripts/tracker_read.py`
+- [x] T014 [P] [US3] Tests of `compare` in `scripts/tests/test_tracker_read.py` (each of the four parts, no snapshot, Jira down)
 - [ ] T015 [US3] `skills/af-pr/SKILL.md`: the comparison for an intake branch, the stop, `Jira snapshot: not compared (<reason>)`; evals in `skills/af-pr/evals/evals.json`
 
 ## Phase 6: User Story 4 – a Jira key resolves to its work (P2)
 
 **Independent test**: `ref AF-12` prints the row's Ref; a draft is "not registered".
 
-- [ ] T016 [US4] Implement `ref` in `scripts/tracker_read.py`
-- [ ] T017 [P] [US4] Tests of `ref` in `scripts/tests/test_tracker_read.py` (issue and row Refs, another repository, unregistered, 401, no token)
+- [x] T016 [US4] Implement `ref` in `scripts/tracker_read.py`
+- [x] T017 [P] [US4] Tests of `ref` in `scripts/tests/test_tracker_read.py` (issue and row Refs, another repository, unregistered, 401, no token)
 - [ ] T018 [US4] Router: a key in `skills/af-factory/SKILL.md` and `references/paths.md`; `references/withdrawal.md` resolves keys with `ref` and the fallback; evals in `skills/af-factory/evals/evals.json`
 
 ## Phase 7: User Story 5 – "check Jira" (P2)

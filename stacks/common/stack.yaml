@@ -50,6 +50,7 @@ managed:
   - {from: scripts/squash_body.py, to: scripts/squash_body.py}
   - {from: scripts/factory_status.py, to: scripts/factory_status.py}
   - {from: scripts/tracker_sync.py, to: scripts/tracker_sync.py}
+  - {from: scripts/tracker_read.py, to: scripts/tracker_read.py}
   - {from: scripts/clean_merged.py, to: scripts/clean_merged.py}
   - {from: scripts/next_id.py, to: scripts/next_id.py}
   - {from: scripts/merge-pr.sh, to: scripts/merge-pr.sh}
