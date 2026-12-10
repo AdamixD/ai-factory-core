@@ -42,9 +42,9 @@ ai-factory-core/
 │   ├── workflows/product-sync.yml  Product sync (ADR-0021, spec 266): on a published core Release
 │   │                        (or on demand, a dry run by default) `factory sync --pr` in every listed
 │   │                        product with the sync App (`docs/runbooks/sync-app.md`)
-│   ├── workflows/tracker-sync.yml  the Jira bot of core's trial T-50: a byte copy of
-│   │                        stacks/common/managed/tracker-sync.yml, kept equal by a test (spec 480);
-│   │                        edit the managed file, never the copy
+│   ├── workflows/tracker-sync.yml  the Jira bot of core's trial T-50 (spec 480): a managed copy that
+│   │                        `factory sync` generates from stacks/common/managed/tracker-sync.yml
+│   │                        (`managed-copies:`, ADR-0098, spec 507); edit the managed file, never the copy
 │   ├── workflows/oidc-interop.yml  OIDC interop (spec 304): the fastapi matrix test of a fresh product
 │   │                        against Keycloak by digest, a realm written at run time
 │   ├── sync-products.json   the products a core release is synced into (`scripts/ci/sync_products.py`)
