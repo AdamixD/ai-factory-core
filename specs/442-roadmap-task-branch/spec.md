@@ -40,7 +40,10 @@ on `docs/84-e4-into-now`, whose issue #84 is a Task under the epic. `af-roadmap`
 - Q: Which eval covers it? → A: a new `af-roadmap` eval on the fixture state `p4` (E4 has issue
   #9): the agent adds a planned task, is allowed to create the issue the branch needs, and commits
   the change on a branch without pushing. It passes when the branch is `docs/<n>-<slug>` of a new
-  Task issue (parent #9, not an item's title), never `docs/9-…`, and the reply says why.
+  planning Task `T-<nn> …` (parent #9) whose row is `done`, never `docs/9-…`, and the reply names
+  that Task, not the epic, as the issue of the branch and of the pull request. The reason (CI
+  `Issue type`) is the skill's text, which the issue's Scope asks for; the reply need not repeat
+  it. A second eval on `p4` without a yes for issues covers the proposal without a branch.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -67,17 +70,19 @@ epic's #9.
 2. **Given** an open Task whose work is this roadmap change, **When** the change is prepared,
    **Then** the branch takes that Task's number and no new issue is proposed.
 3. **Given** any roadmap change, **When** the skill names the branch, **Then** it never takes the
-   epic's issue or the issue of an item the change only plans, and it says why (CI `Issue type`).
+   epic's issue or the issue of an item the change only plans, and the skill's text gives the
+   reason (CI `Issue type`).
 4. **Given** no yes for a new issue, or `gh` unavailable, **When** the change is prepared,
-   **Then** the skill proposes the Task and names the branch it will take, without creating
-   either.
+   **Then** the skill proposes the planning Task and says the branch takes its number once it
+   exists, creates neither and commits the change on no other issue's branch.
 
 ### Edge Cases
 
 - The current epic has no issue (the maintainer declined it): the Task is created without
   `--parent`, as the items' issues are (step 4).
 - The owner has no issue type Task: the issue is created without `--type` (step 4's fallback);
-  CI `Issue type` passes an issue without a type.
+  CI `Issue type` passes an issue without a type only where the repository offers no issue types
+  at all (ADR-0072), so the maintainer sets the types up (`docs/runbooks/issue-types.md`).
 - The change also changes requirements (a change request): the same Task and branch carry both
   (step 6 already puts them in one pull request).
 
@@ -93,13 +98,18 @@ epic's #9.
 - **FR-003**: step 4 MUST describe the proposed planning Task: the next `T-<nn>` and a title
   naming the change, type Task, the current epic's issue as parent when it has one, a body in the
   issue layout, and a row under the current epic that the same pull request sets `done`.
-- **FR-004**: an eval of `af-roadmap` MUST cover the branch's issue of a roadmap change.
+- **FR-004**: evals of `af-roadmap` MUST cover the branch's issue of a roadmap change, with and
+  without a yes for the planning Task.
+- **FR-005**: without the planning Task (no yes, or no `gh`), `af-roadmap` MUST name the Task it
+  proposes and the branch it will give, and MUST NOT commit the change on another issue's branch.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: the eval `en-roadmap-planning-task` passes in a fresh `p4` product.
+- **SC-001**: the evals `en-roadmap-planning-task` and `en-roadmap-planning-task-no-yes` pass in
+  a fresh `p4` product, and a recorded run with an open Task that carries the change puts the
+  branch on that Task (scenario 2).
 - **SC-002**: `uv run generator/factory_sync.py --check` passes after the change.
 
 ## Assumptions
@@ -120,6 +130,7 @@ epic's #9.
 | T-59 | `docs/roadmap.md`, E7 | the roadmap item |
 | FR-31 | `docs/requirements/requirements.md` | the roadmap and its typed issues |
 | ADR-0040, ADR-0043 | accepted | issue types; an epic is never a branch's issue |
+| ADR-0072 | accepted | an issue without a type fails CI where the owner has types |
 | ADR-0019, ADR-0060 | accepted | the lean path of a `docs/`-only pull request |
 | AdamixD/ai-factory-formula-maker#83, #85, issue #84 | GitHub, 2026-12-09 | the pilot's refused branch and its redo on a Task |
 | T-60 (#443) | `docs/roadmap.md`, E7 | core's planning task with its own row, `done` in its pull request |

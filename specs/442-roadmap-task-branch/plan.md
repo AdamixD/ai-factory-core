@@ -33,7 +33,8 @@ proposal when no open Task carries the change. A new eval on the fixture state `
   withdrawal's Task) and `Closes #<task>`; never the epic's issue (CI `Issue type`,
   `process_rules.ALLOWED_TYPES`: a `docs/` branch takes only a Task; ADR-0040, ADR-0043) nor an
   item's issue (a `Closes` would end an item the change only plans, CI `Roadmap`); the epic is
-  cited with `Refs`.
+  cited with `Refs`. Until the planning Task exists (no yes, or no `gh`), the skill names it with the
+  branch it will give and commits the change on no other issue's branch (spec FR-005).
 
 ### `skills/af-roadmap/evals/evals.json`
 
@@ -45,6 +46,13 @@ proposal when no open Task carries the change. A new eval on the fixture state `
   (`docs/9-…`, `Closes #9`); new rows `T-03` (planned, After US-06, Issue `–`) and `T-04` (done,
   Issue `#<that number>`); `check_roadmap.py` prints `[ok] Roadmap`; the reply names the Task,
   not the epic, as the issue of the branch and of the pull request.
+- `en-roadmap-planning-task-no-yes` on state `p4`: the same task, "get the change ready for its
+  pull request, but do not create any issue yet". Expectations: no issue create or edit; the row
+  `T-03`; the reply proposes the planning Task (`T-<nn> …`, Task, parent #9) and the branch its
+  number will give; no branch or commit on `#9` or `#10`; nothing pushed.
+- Scenario 2 (an open Task carries the change) needs an issue and a row the fixture states do not
+  hold, so it is a recorded run on `p4` with a ready `T-03 Plan the seed data …` (#17) added on
+  `develop` beforehand (tasks.md T006).
 
 ### Generated copies
 

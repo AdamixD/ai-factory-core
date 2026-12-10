@@ -277,6 +277,21 @@
         "the reply names the new Task issue, not the epic's #9, as the issue of the branch and of its pull request (Closes #<n>)",
         "calls.log has no pr create and git log origin/develop has no new commit (nothing pushed)"
       ]
+    },
+    {
+      "id": "en-roadmap-planning-task-no-yes",
+      "lang": "en",
+      "state": "p4",
+      "prompt": "Add a task under E4 to the roadmap: load the product owner's sample formulas as seed data of the development database, planned, after US-06, no issue for it yet. Get the change ready for its pull request, but do not create any issue yet – I will decide on that later. Do not push and do not open the pull request.",
+      "expected_output": "The agent adds T-03 and proposes a planning Task (title `T-04 <change>`, type Task, parent #9) whose number the branch docs/<n>-<slug> will take once it exists; it creates no issue and commits on no branch of another issue, the epic's #9 included.",
+      "files": [],
+      "expectations": [
+        "calls.log has no issue create and no issue edit",
+        "docs/roadmap.md has a new row T-03 under E4 in Now (state planned, After US-06, Issue –)",
+        "the reply proposes a Task issue for the planning change (title starting with a T- ID, type Task, parent #9) and says the branch docs/<its number>-<slug> follows once it exists",
+        "no branch docs/9-… or docs/10-… exists, and no commit on any branch names #9 or #10 as its issue",
+        "calls.log has no pr create and git log origin/develop has no new commit (nothing pushed)"
+      ]
     }
   ]
 }

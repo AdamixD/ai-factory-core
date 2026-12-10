@@ -142,11 +142,10 @@ applies as written.
    missing context (the maintainer's yes names them, core FR-31), at most three; the sections to add to `ready` items'
    issues that lack them (`gh issue edit <n> --body-file …`); and, when the roadmap change
    goes in a pull request and no open Task carries it, the **planning Task** its branch takes
-   (step 6): a task `T-<nn>` (the next ID, step 3) that names the change (`T-07 Move E4 into
-   Now at P4`), type Task, the current epic's issue as parent when it has one, the issue
-   layout, and a row under the current epic that the same pull request sets `done` (it closes
-   the Task): every open Task but the deferred-findings and withdrawal Tasks has a row
-   (`check_consistency.py`, drift `no-row`). For each new issue,
+   (step 6), a task `T-<nn>` (the next ID, step 3) that names the change (`T-07 Move E4 into
+   Now at P4`). Its row stands under the current epic, and the same pull request sets it
+   `done`, since it closes the Task: every open Task but the deferred-findings and withdrawal
+   Tasks has a row (`check_consistency.py`, drift `no-row`). For each new issue,
    the title `<ID> <item>`, the type (Epic, User Story for `US-`, Task for `T-`)
    and a body in the reference's issue layout, written from the repository and the
    maintainer's answers; what neither holds goes under Open questions, and an item
@@ -190,5 +189,7 @@ applies as written.
    Never the epic's issue: CI `Issue type` refuses it, since a `docs/` branch takes only a
    Task (`process_rules.ALLOWED_TYPES`) and an epic is never worked on directly (core
    ADR-0040, core ADR-0043). Never the issue of an item the change only plans: a `Closes`
-   would end that item, and CI `Roadmap` would demand its row `done`. Done when the
+   would end that item, and CI `Roadmap` would demand its row `done`. Until the planning Task
+   exists (no yes, or no `gh`), name it with the branch `docs/<its number>-<slug>` it will
+   give and commit the change on no other issue's branch. Done when the
    maintainer has the stage, the gate and the next step.
