@@ -223,6 +223,11 @@ class MustCoverage(unittest.TestCase):
         self.write(".github/workflows/ci.yml", workflow("No secret"))
         self.assertFails("GR-SEC-001 applies to layer core")
 
+    def test_skill_loaded_rule_needs_core_and_common(self) -> None:
+        self.write("policies/coordination/POLICY.md", policy("coordination", "[skill:af-orchestrate]", [("GR-CRD-001", "MUST", "")]))
+        out = self.assertFails("GR-CRD-001 applies to layer core")
+        self.assertIn("GR-CRD-001 applies to layer common", out)
+
     def test_kind_product_policy_skips_core(self) -> None:
         self.write("policies/secrets/POLICY.md", policy("secrets", "always", [("GR-SEC-001", "MUST", "")], scope="kind:product"))
         self.write(".github/workflows/ci.yml", workflow("No secret"))

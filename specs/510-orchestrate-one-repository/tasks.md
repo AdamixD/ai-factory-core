@@ -11,19 +11,19 @@ Every later phase runs on the updated branch.
 
 ## Phase 1: Setup
 
-- [ ] T001 On the coordinator's US-45 signal: `git fetch origin && git merge origin/develop` into this branch; confirm `python3 scripts/factory_status.py --json` has the `work` section and `generator/tests/test_policies.py` lists `interaction`
+- [x] T001 On the coordinator's US-45 signal: `git fetch origin && git merge origin/develop` into this branch; confirm `python3 scripts/factory_status.py --json` has the `work` section and `generator/tests/test_policies.py` lists `interaction`
 
 ## Phase 2: Foundational (the skill-loaded policy in the generator)
 
 **Purpose**: `applies-to: [skill:<name>]` must exist before the policy source can be synced (US4, needed by every story's generated files).
 
-- [ ] T002 Write tests first in `generator/tests/test_skill_policies.py` (helpers of `generator/tests/helpers.py`): a policy with `applies-to: [skill:af-x]` and a skill `af-x` renders `references/policy-<domain>.md` into `.claude/skills/af-x/` and `.github/skills/af-x/` with `rules_body`, and writes no `.claude/rules/af-<domain>.md` and no `.github/instructions/af-<domain>.instructions.md`; a profile that does not select the skill renders it nowhere; errors per data-model.md "Skill-loaded policy" (mix with a file class, mix with `always`, two `skill:` entries, a bad name, an unknown skill, a skill source that already has the path); `--check` reports a changed or missing rendered file; a product's `.factory/policies.md` says "loaded by skill"
-- [ ] T003 Parse `skill:<name>` in `generator/factory/policies.py`: `Policy.skill` (name or `None`), `applies_to == ()` for it, the parse errors of data-model.md (Skill-loaded policy `applies-to`, `Policy.skill`)
-- [ ] T004 Add a shared helper in `generator/factory/targets/__init__.py` that returns `{<skills dir>/<skill>/references/policy-<domain>.md: rules_body(policy)}` for skill-loaded policies whose skill the profile selects; call it from `generator/factory/targets/claude.py` (`.claude/skills`) and `generator/factory/targets/copilot.py` (`.github/skills`); update both module docstrings
-- [ ] T005 In `generator/factory/__init__.py` (`build_with_sources`), report an unknown skill and a clash with a file of the skill's source as errors naming the policy
-- [ ] T006 [P] In `generator/factory/index.py`, write "loaded by skill `<name>`" as the policy's Applies line
-- [ ] T007 [P] In `scripts/ci/check_must_coverage.py` `applies()`, treat a skill-loaded policy like an `always` one; add a case beside `test_always_rule_needs_core_and_common` in `scripts/tests/test_check_must_coverage.py` (a skill-loaded `MUST` needs a check in core and the common layer)
-- [ ] T008 Run the generator tests; all pass
+- [x] T002 Write tests first in `generator/tests/test_skill_policies.py` (helpers of `generator/tests/helpers.py`): a policy with `applies-to: [skill:af-x]` and a skill `af-x` renders `references/policy-<domain>.md` into `.claude/skills/af-x/` and `.github/skills/af-x/` with `rules_body`, and writes no `.claude/rules/af-<domain>.md` and no `.github/instructions/af-<domain>.instructions.md`; a profile that does not select the skill renders it nowhere; errors per data-model.md "Skill-loaded policy" (mix with a file class, mix with `always`, two `skill:` entries, a bad name, an unknown skill, a skill source that already has the path); `--check` reports a changed or missing rendered file; a product's `.factory/policies.md` says "loaded by skill"
+- [x] T003 Parse `skill:<name>` in `generator/factory/policies.py`: `Policy.skill` (name or `None`), `applies_to == ()` for it, the parse errors of data-model.md (Skill-loaded policy `applies-to`, `Policy.skill`)
+- [x] T004 Add a shared helper in `generator/factory/targets/__init__.py` that returns `{<skills dir>/<skill>/references/policy-<domain>.md: rules_body(policy)}` for skill-loaded policies whose skill the profile selects; call it from `generator/factory/targets/claude.py` (`.claude/skills`) and `generator/factory/targets/copilot.py` (`.github/skills`); update both module docstrings
+- [x] T005 In `generator/factory/__init__.py` (`build_with_sources`), report an unknown skill and a clash with a file of the skill's source as errors naming the policy
+- [x] T006 [P] In `generator/factory/index.py`, write "loaded by skill `<name>`" as the policy's Applies line
+- [x] T007 [P] In `scripts/ci/check_must_coverage.py` `applies()`, treat a skill-loaded policy like an `always` one; add a case beside `test_always_rule_needs_core_and_common` in `scripts/tests/test_check_must_coverage.py` (a skill-loaded `MUST` needs a check in core and the common layer)
+- [x] T008 Run the generator tests; all pass
 
 **Checkpoint**: the generator supports skill-loaded policies.
 
