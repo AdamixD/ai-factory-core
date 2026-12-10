@@ -4,8 +4,8 @@
 |---|---|---|
 | Process foundation | [github/spec-kit](https://github.com/github/spec-kit) v1.4.5, commit `6ba8bee` | pinned in `.factory/speckit.lock.json`; no fork |
 | Spec Kit runner | `uv` / `uvx` | `uvx --from git+https://github.com/github/spec-kit.git@<commit> specify …` |
-| Agents | Claude Code, GitHub Copilot (VS Code, cloud agent) | one source of skills, agents and policies; `factory sync` generates the Claude files (F1.5, agents F1.12), Copilot in F2.5 |
-| Spec Kit integrations | `claude` (installed); `copilot` (PoC F1.2) | |
+| Agents | Claude Code, GitHub Copilot (the VS Code Copilot harness, ADR-0086) | one source of skills, agents and policies; `factory sync` generates the Claude files (F1.5, agents F1.12); the `copilot` target is planned in E6 (ADR-0087, US-42) |
+| Spec Kit integrations | `claude` (installed); `copilot` planned (ADR-0087, US-43) | |
 | Spec Kit extensions | `ai-factory` (core, `speckit/extensions/ai-factory/`); upstream `git` not installed | ADR-0004; listed in the lock |
 | Spec Kit presets and bundles | presets `ai-factory-base` (product constitution, Sources section in specs) and `ai-factory-<stack>` (now `react`: plan and tasks sections); local bundles `ai-factory` and `ai-factory-<stack>` | ADR-0027; core installs `ai-factory-base` and bundle `ai-factory`; listed in the lock |
 | Python for template resolution | `scripts/speckit-python` (`uv run --no-project --with pyyaml==6.0.4 python3`), set as `SPECKIT_PYTHON_EXECUTABLE` in `.claude/settings.json` | ADR-0027; with a preset installed Spec Kit parses `preset.yml` with PyYAML; outside Claude Code: `export SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python` |
@@ -266,7 +266,7 @@ run needs network.
   `common` is never listed in `stacks:`. A skill's `evals/` directory is not copied.
 - **Product mode** (`--product`, FR-07, ADR-0021): "Product sync" below; it brought the
   manifest and the generated `AGENTS.md` block that v0 deferred (ADR-0020).
-- **Not in v0** (ADR-0020): the Copilot target (F2.5). The `MUST` coverage
+- **Not in v0** (ADR-0020): the Copilot target (E6, ADR-0087). The `MUST` coverage
   script came with #167 ("Guardrail checks and MUST coverage" below).
 - Tests: `generator/tests/` (`unittest`, fixture repositories in temporary
   directories).
