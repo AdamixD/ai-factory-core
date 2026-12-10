@@ -30,7 +30,17 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | standards | generator/factory/product.py:427 | FR-008 | Two branches of `stray_bundle_files` have no test: a linked directory under `.factory/dashboard/` (listed, not entered) and a `.factory/dashboard` that is itself a link or a plain file. | open |
-| R2-2 | P3 | standards | generator/tests/test_product_sync.py:1561 | – | `HttpsFetch` imports `io` and `urllib.error` inside its methods (`urllib.error` twice), and `answer()` repeats the URL instead of `self.URL`. | open |
+| R2-1 | P1 | standards | generator/factory/product.py:427 | FR-008 | Two branches of `stray_bundle_files` have no test: a linked directory under `.factory/dashboard/` (listed, not entered) and a `.factory/dashboard` that is itself a link or a plain file. | fixed in `828585d9` |
+| R2-2 | P3 | standards | generator/tests/test_product_sync.py:1561 | – | `HttpsFetch` imports `io` and `urllib.error` inside its methods (`urllib.error` twice), and `answer()` repeats the URL instead of `self.URL`. | fixed in `828585d9` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-10 – `828585d9`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
