@@ -39,7 +39,7 @@ dashboard all read them.
 - [ ] T006 [US1] Give every full-path fixture of `scripts/tests/test_check_review_record.py` a valid all-invoked `usage.json` (a helper), and adapt the tests that write `{}` as `usage.json` so they still test the record-only commit rule
 - [ ] T007 [US1] Add tests in `scripts/tests/test_check_review_record.py`: missing and invalid record; a step from commits fails with its remedy; override passes and prints; malformed line, unknown step, empty reason, duplicate, two sections fail; unverified warns and passes; no measured tool fails all six; override of an invoked step is a note; the `## Spec Kit steps` section after the last round does not change round parsing; lean path untouched; a version 1 record is gated too
 - [ ] T008 [US1] Make `scripts/execution_record.py write` print, after `wrote …`, each Spec Kit step not invoked and each unverified step (`contracts/execution-record-v2.md` "The writer"), exit 0; test it in `scripts/tests/test_execution_record.py`
-- [ ] T009 [US1] Update `skills/af-pr/SKILL.md` step 6 (stop on steps not invoked: redo through the skill and write again, or the maintainer's override in `review.md` `## Spec Kit steps`, verbatim, in the lead's session) and step 7's note on `check_review_record.py`; regenerate with `uv run generator/factory_sync.py`
+- [ ] T009 [US1] Update `skills/af-pr/SKILL.md` step 6 (stop on steps not invoked: redo through the skill and write again, or the maintainer's override in `review.md` `## Spec Kit steps`, verbatim, in the lead's session) and step 7's note on `check_review_record.py`; update the evals of `skills/af-pr/evals/evals.json` that cover step 6; regenerate with `uv run generator/factory_sync.py`
 
 **Checkpoint**: the gate works on any record, version 1 or 2.
 

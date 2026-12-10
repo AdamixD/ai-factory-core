@@ -167,7 +167,7 @@ the round's commit time; the card shows implement ending where review starts.
   makes a Spec Kit step invoked.
 - `review.md` has `## Spec Kit steps` but the step is invoked anyway: the override line is ignored, with a
   note.
-- A step overridden twice: the first line counts; the duplicate is reported.
+- A step overridden twice: the check fails and names the duplicate line.
 - The `## Spec Kit steps` section follows the last round: it does not change the round's findings or
   verdict parsing.
 - A spec directory added before this change and already merged is never checked again (CI checks only the
@@ -200,8 +200,8 @@ the round's commit time; the card shows implement ending where review starts.
   invoked and each unverified step with the remedy, and still exit 0; `af-pr` MUST stop at its
   execution-record step while a step is not invoked and not overridden.
 - **FR-007**: A step started from commits MUST start at the author time of the branch commit just before
-  its artefact commit, never before the start of an earlier step that has one; a step whose artefact commit
-  is the branch's first commit starts at that commit.
+  its artefact commit, never before the start of an earlier step that has one and never later than its
+  artefact commit; a step whose artefact commit is the branch's first commit starts at that commit.
 - **FR-008**: Specify without its own invocation MUST start at the earliest feature-hook invocation a session
   shows when there is one, with a source that says so, and otherwise follow FR-007.
 - **FR-009**: The record MUST hold a seventh step, `review`, after implement: the earliest `af-code-review`
@@ -212,7 +212,8 @@ the round's commit time; the card shows implement ending where review starts.
 - **FR-011**: The record MUST be version 2; its validation and the dashboard MUST accept versions 1 (six
   steps) and 2 (seven steps) and show "no data" for any other.
 - **FR-012**: The execution card MUST show the `review` step's row, and label starts from commits "from
-  commits, approximate" and starts from the feature hook "feature hook, approximate", in English and Polish.
+  commits, approximate", starts from the feature hook "feature hook, approximate" and the review start
+  from the review record "review record, approximate", in English and Polish.
 - **FR-013**: The review-round counting, the card's Review table and the review metrics MUST stay unchanged.
 - **FR-014**: The change MUST be recorded in ADR-0107 (proposed, refining ADR-0096) and FR-64 (proposed),
   in `docs/` where the execution record and the review gate are described, in `af-pr` and in the roadmap
