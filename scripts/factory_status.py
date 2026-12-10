@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""factory status – the repository state for the router and the dashboard (FR-60, ADR-0033, ADR-0099).
+"""factory status – the repository state for the router and the dashboard (FR-60, ADR-0033, ADR-0099, ADR-0101).
 
 Usage: python3 scripts/factory_status.py [--json | --brief] [--offline] [--root DIR]
 
@@ -10,9 +10,11 @@ requirements register, the current branch and the spec directory it adds
 tree), the task progress and the review record, and -
 unless --offline or `gh` is unavailable - the branch's pull request and its
 checks, and the work in progress (worktrees, local work branches, open pull
-requests, the clean-up list of clean_merged.py). From these facts it computes the
-current step, the next skills or commands and the gate flags by fixed rules. The
-document format (schema 2) is described in skills/af-factory/references/status.md.
+requests, the clean-up list of clean_merged.py), and the setup list (core ADR-0101): the
+steps a repository needs after factory init, each checked from the profile, the working
+tree and GitHub. From these facts it computes the current step, the next skills or
+commands and the gate flags by fixed rules. The document format (schema 3) is described
+in skills/af-factory/references/status.md.
 
 From the command line, before it reads anything, it syncs the checkout (core
 ADR-0099): unless --offline it fetches origin (pruning) and fast-forwards a clean
@@ -32,6 +34,7 @@ withdrawal_rules.py from scripts/ci/ next to it
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import re
@@ -54,7 +57,7 @@ import tracker_read  # noqa: E402  (the Jira overlay's agent side: the bot's rep
 import clean_merged as cleanup_rules  # noqa: E402  (the clean-up list's rules, read only: nothing is deleted here)
 from process_rules import ALLOWED_TYPES, BRANCH  # noqa: E402,F401  (one table with CI Issue type; BRANCH: the dashboard)
 
-SCHEMA = 2
+SCHEMA = 3
 PROFILE = Path(".factory/factory.yaml")
 CORE_LOCK = Path(".factory/factory.lock")  # product sync's record of the core it came from (core ADR-0021)
 SOURCES = Path("docs/sources/README.md")
@@ -78,6 +81,41 @@ STAGE_BLOCK = "stage"  # a closed gate that blocks the stage move brings the sta
 EPIC_GATES = ("issue-parent-mismatch", "not-in-roadmap")  # ... and these the current epic
 # The title af-pr gives the issue of a pull request's deferred review findings (core ADR-0041, ADR-0054).
 DEFERRED_PREFIX = consistency_rules.DEFERRED_PREFIX
+# The setup list (core ADR-0101, FR-60): the steps in walking order, who performs each, what is read, and the
+# runbook section in core's repository (products link to core's runbooks). T-66 and T-67 fill in their checks;
+# the ids, the order and the actors stay.
+SETUP_STEPS = (
+    ("issue-types", "human", "gh api graphql: the owner's issue types hold Task, Bug, User Story and Epic",
+     "docs/runbooks/issue-types.md#1-check"),
+    ("sync-list", "agent", "core's .github/sync-products.json on develop lists this repository",
+     "docs/runbooks/sync-app.md#4-add-a-product"),
+    ("sync-app", "human", "core's newest Product sync run with a job Sync <repository>: that job succeeded",
+     "docs/runbooks/sync-app.md#4-add-a-product"),
+    ("actions-policy", "human", "a workflow runs on pull_request_target: an active Actions policy allows that event",
+     "docs/runbooks/product-sync.md#core-sync-on-a-public-repository"),
+    ("rulesets", "human", "an active ruleset covers main and develop",
+     "docs/adr/ADR-0089-github-rulesets-protect-main-and-develop-where-the-plan-allows-and-convention-stays-the-fallback.md"),
+    ("jira", "human", "with external-tracker: jira, the Environment jira with branch policies develop and main and "
+     "its secret JIRA_TOKEN", "docs/runbooks/jira-overlay.md#3-the-profile-and-the-environment"),
+    ("vscode", "human", "with the copilot agent, the VS Code approvals mode and allowlist in user settings",
+     "docs/adr/ADR-0091-workers-are-portable-agents-that-may-delegate-and-still-work-without-nested-agents.md"),
+)
+CORE_SETUP = {  # core checks the App's own settings, not an installation (docs/runbooks/sync-app.md section 3)
+    "sync-app": ("variable SYNC_APP_CLIENT_ID and secret SYNC_APP_PRIVATE_KEY exist (names only)",
+                 "docs/runbooks/sync-app.md#3-core-settings"),
+}
+# Steps whose item is not done yet: a `todo` found today is reported `n/a` until that item lands and removes its entry.
+PENDING = {"rulesets": "T-67 (#467)", "vscode": "T-66 (#466)"}
+ISSUE_TYPES = ("Task", "Bug", "User Story", "Epic")  # core ADR-0040, ADR-0043
+SETUP_SKILLS = (Path("skills/af-setup/SKILL.md"), Path(".claude/skills/af-setup/SKILL.md"),
+                Path(".github/skills/af-setup/SKILL.md"))  # the wizard (US-49): core's source or a generated copy
+SETUP_MARKING = "setup-not-applicable"  # the profile key: setup step id -> the maintainer's reason (core ADR-0101)
+AGENT_TOOLS = ("claude", "copilot")  # an absent `agents:` means both, as factory sync reads it (core ADR-0087)
+SYNC_LIST = ".github/sync-products.json"
+SYNC_WORKFLOW = "product-sync.yml"
+SYNC_RUNS, SYNC_VIEWS = 10, 5  # Product sync runs listed, and job lists read, for the sync-app step
+POLICY_API = "X-GitHub-Api-Version: 2026-03-10"  # the Actions policies API (docs/runbooks/product-sync.md)
+TRIGGER = re.compile(r"^\s*(?:-\s*)?pull_request_target\s*(?::|$)|^\s*on\s*:.*\bpull_request_target\b")
 
 
 class NotARepository(Exception):
@@ -103,20 +141,53 @@ def gate(gate_id: str, blocks: str, reason: str) -> dict:
 # --- facts -----------------------------------------------------------------
 
 
-def read_profile() -> dict:
-    if not PROFILE.is_file():
-        raise NotARepository(f"{PROFILE} not found; run from a repository made by factory init or core")
+def profile_values() -> dict[str, str]:
+    """The top-level `key: value` lines of the profile (comments dropped)."""
     values: dict[str, str] = {}
     for line in PROFILE.read_text(encoding="utf-8").splitlines():
         match = re.match(r"^([a-z-]+):\s*(.*?)\s*(#.*)?$", line)
         if match:
             values[match.group(1)] = match.group(2)
+    return values
+
+
+def read_marking() -> dict[str, str]:
+    """`setup-not-applicable:` of the profile: step id -> the maintainer's reason (core ADR-0101). A block mapping
+    of `  <id>: <reason>` lines (quotes and a trailing comment dropped), or `{}`; nothing else is read."""
+    marked: dict[str, str] = {}
+    inside = False
+    for line in PROFILE.read_text(encoding="utf-8").splitlines():
+        if not inside:
+            inside = re.match(rf"^{SETUP_MARKING}:\s*(\{{\s*\}})?\s*(#.*)?$", line) is not None
+            continue
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if not line[0].isspace():
+            break
+        match = re.match(r"^\s+([A-Za-z0-9_.-]+):\s*(.*?)\s*$", line)
+        if match:
+            marked[match.group(1)] = unquote(match.group(2))
+    return marked
+
+
+def unquote(value: str) -> str:
+    quoted = re.match(r"""^(["'])(.*?)\1""", value)
+    if quoted:
+        return quoted.group(2)
+    return re.sub(r"\s+#.*$", "", value).strip()
+
+
+def read_profile() -> dict:
+    if not PROFILE.is_file():
+        raise NotARepository(f"{PROFILE} not found; run from a repository made by factory init or core")
+    values = profile_values()
     stacks = values.get("stacks", "[]").strip("[]")
     profile = {
         "kind": values.get("kind", "product"),
         "product": values.get("product"),
         "stacks": [part.strip() for part in stacks.split(",") if part.strip()],
         "provides": roadmap_rules.profile_provides(Path(".")),  # read as CI Roadmap reads it: None when unknown (ADR-0047)
+        "setup_not_applicable": read_marking(),  # the setup steps the maintainer marked n/a (core ADR-0101)
     }
     if profile["kind"] == "product":  # only a product has a core lock (core ADR-0021)
         profile["core_commit"] = read_core_commit()
@@ -324,6 +395,7 @@ class GitHubFacts(dict):
     dashboard's cache of `read_github` covers them too (core ADR-0062)."""
 
     pulls: dict | None = None
+    setup: dict | None = None  # step id -> (state, reason) of the steps GitHub decides (core ADR-0101)
 
 
 def read_github(branch: dict, offline: bool) -> dict:
@@ -410,6 +482,7 @@ def read_github(branch: dict, offline: bool) -> dict:
     except consistency_rules.Unavailable as error:
         github["consistency_reason"] = str(error)
     github["tracker"] = read_tracker()
+    github.setup = read_setup_facts(gh, setup_local())
     return github
 
 
@@ -522,6 +595,284 @@ def read_hotfix(branch: dict, context: "BranchContext", offline: bool) -> None:
         context.develop_pr = process_rules.develop_pull_request(branch["issue"], "open", timeout=GH_TIMEOUT)
     except RuntimeError as error:
         context.develop_error = str(error)
+
+
+# --- setup list (core FR-60, ADR-0101) ------------------------------------------
+
+
+def setup_local() -> dict:
+    """The setup facts the working tree holds: the profile's kind, Jira overlay, agents and marking, core's
+    repository from the core lock, and whether a workflow runs on `pull_request_target`."""
+    values = profile_values() if PROFILE.is_file() else {}
+    agents = values.get("agents")
+    tools = [part.strip() for part in agents.strip("[]").split(",") if part.strip()] if agents else list(AGENT_TOOLS)
+    core = None
+    try:
+        core = (json.loads(CORE_LOCK.read_text(encoding="utf-8")).get("core") or {}).get("repository")
+    except (OSError, ValueError, AttributeError):
+        pass
+    return {"agents": tools, "core": core if isinstance(core, str) and core else None,
+            "kind": values.get("kind", "product"), "marked": read_marking() if PROFILE.is_file() else {},
+            "tracker": values.get("external-tracker", "none"), "trigger": pull_request_target()}
+
+
+def pull_request_target() -> bool:
+    """Whether a workflow of `.github/workflows/` is triggered by `pull_request_target` (comments ignored)."""
+    folder = Path(".github/workflows")
+    if not folder.is_dir():
+        return False
+    for path in sorted(folder.glob("*.y*ml")):
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            if TRIGGER.search(line.split("#", 1)[0]):
+                return True
+    return False
+
+
+def local_decision(step_id: str, local: dict) -> tuple[str | None, str] | None:
+    """A step decided without GitHub: the maintainer's marking, a step that does not apply here, a pending item
+    with nothing to read, or a core lock that cannot name core; None when GitHub decides."""
+    if step_id in local["marked"]:
+        return "n/a", f"marked n/a: {local['marked'][step_id] or 'no reason given'}"
+    core = local["kind"] == "core"
+    if step_id == "sync-list" and core:
+        return "n/a", "core is not in its own sync list"
+    if step_id in ("sync-list", "sync-app") and not core and not local["core"]:
+        return None, f"no core.repository in {CORE_LOCK.as_posix()}: core's sync list and runs cannot be read"
+    if step_id == "actions-policy" and not local["trigger"]:
+        return "n/a", "no workflow runs on pull_request_target"
+    if step_id == "jira" and local["tracker"] != "jira":
+        return "n/a", f"the Jira overlay is off (external-tracker: {local['tracker']})"
+    if step_id == "vscode":
+        if "copilot" not in local["agents"]:
+            return "n/a", "the profile's agents do not include copilot"
+        if "vscode" in PENDING:  # T-66 replaces this with its check
+            return "n/a", (f"checked once {PENDING['vscode']} lands: VS Code user settings are in neither the "
+                           "repository nor GitHub")
+    return None
+
+
+class SetupUnread(Exception):
+    """A setup fact GitHub did not give; the message is the step's reason (unknown never blocks)."""
+
+
+def read_setup_facts(gh: Callable[..., subprocess.CompletedProcess[str]], local: dict) -> dict:
+    """The setup steps GitHub decides (research R2 of spec 513): step id -> (state, reason). Only steps without
+    a local decision are read; values of secrets and variables are never read, only their names."""
+
+    def call(*args: str) -> str:
+        try:
+            result = gh(*args)
+        except (FileNotFoundError, subprocess.TimeoutExpired):
+            raise SetupUnread(f"gh {args[0]} {args[1]} did not answer within {GH_TIMEOUT} s") from None
+        if result.returncode != 0:
+            raise SetupUnread(f"gh {' '.join(a for a in args[:2])}: "
+                              f"{first_line(result.stderr) or f'exited with {result.returncode}'}")
+        return result.stdout
+
+    def load(*args: str):
+        try:
+            return json.loads(call(*args) or "null")
+        except json.JSONDecodeError as error:
+            raise SetupUnread(f"unexpected gh output: {error}") from None
+
+    wanted = [step_id for step_id, *_ in SETUP_STEPS if local_decision(step_id, local) is None]
+    facts: dict = {}
+    if not wanted:
+        return facts
+    try:
+        repo = load("repo", "view", "--json", "nameWithOwner,defaultBranchRef")
+        name, default = repo["nameWithOwner"], (repo.get("defaultBranchRef") or {}).get("name")
+    except (SetupUnread, KeyError, TypeError) as error:
+        reason = str(error) if isinstance(error, SetupUnread) else f"unexpected gh output: {error}"
+        return {step_id: (None, f"this repository could not be read: {reason}") for step_id in wanted}
+    local = {**local, "default": default}  # the rulesets reader needs the default branch (~DEFAULT_BRANCH)
+    readers = {"issue-types": issue_types_fact, "sync-list": sync_list_fact, "sync-app": sync_app_fact,
+               "actions-policy": actions_policy_fact, "rulesets": rulesets_fact, "jira": jira_fact}
+    for step_id in [step_id for step_id in wanted if step_id in readers]:
+        try:
+            facts[step_id] = readers[step_id](load, name, local)
+        except SetupUnread as error:
+            facts[step_id] = (None, str(error))
+        except (KeyError, TypeError, AttributeError, ValueError) as error:
+            facts[step_id] = (None, f"unexpected gh output: {error}")
+    return facts
+
+
+def issue_types_fact(load, name: str, local: dict) -> tuple[str, str | None]:
+    owner, repo = name.split("/", 1)
+    query = ("query($owner:String!,$name:String!){repository(owner:$owner,name:$name)"
+             "{issueTypes(first:25){nodes{name isEnabled}}}}")
+    data = load("api", "graphql", "-f", f"query={query}", "-F", f"owner={owner}", "-F", f"name={repo}")
+    repository = (data.get("data") or {}).get("repository") if isinstance(data, dict) else None
+    if not isinstance(repository, dict) or "issueTypes" not in repository:  # another answer: unknown, never "no types"
+        raise SetupUnread("gh api graphql: the answer holds no issue types of the repository")
+    nodes = (repository.get("issueTypes") or {}).get("nodes") or []
+    enabled = {node.get("name") for node in nodes if node.get("isEnabled", True)}
+    missing = [kind for kind in ISSUE_TYPES if kind not in enabled]
+    if missing:
+        return "todo", f"the owner lacks the issue type(s) {', '.join(missing)} (core ADR-0043)"
+    return "done", None
+
+
+def sync_list_fact(load, name: str, local: dict) -> tuple[str, str | None]:
+    data = load("api", f"repos/{local['core']}/contents/{SYNC_LIST}?ref={process_rules.INTEGRATION}")
+    listed = json.loads(base64.b64decode(data["content"]).decode("utf-8"))
+    names = {str(entry.get("repository", "")).lower() for entry in listed.get("products") or []}
+    if name.lower() in names:
+        return "done", None
+    return "todo", f"{local['core']}'s {SYNC_LIST} on {process_rules.INTEGRATION} does not list {name}"
+
+
+def sync_app_fact(load, name: str, local: dict) -> tuple[str, str | None]:
+    if local["kind"] == "core":  # core holds the App's key; its installation is on the products (sync-app.md)
+        missing = []
+        if "SYNC_APP_CLIENT_ID" not in {entry.get("name") for entry in load("variable", "list", "--json", "name")}:
+            missing.append("variable SYNC_APP_CLIENT_ID")
+        if "SYNC_APP_PRIVATE_KEY" not in {entry.get("name") for entry in load("secret", "list", "--json", "name")}:
+            missing.append("secret SYNC_APP_PRIVATE_KEY")
+        return ("todo", f"missing {' and '.join(missing)}") if missing else ("done", None)
+    core = local["core"]
+    runs = load("run", "list", "--repo", core, "--workflow", SYNC_WORKFLOW, "--limit", str(SYNC_RUNS),
+                "--json", "databaseId,status,conclusion")
+    job_name = f"Sync {name}".lower()
+    for run in [run for run in runs if (run.get("status") or "").lower() == "completed"][:SYNC_VIEWS]:
+        jobs = load("run", "view", str(run["databaseId"]), "--repo", core, "--json", "jobs").get("jobs") or []
+        job = next((job for job in jobs if (job.get("name") or "").lower() == job_name), None)
+        if job:
+            if (job.get("conclusion") or "").lower() == "success":
+                return "done", None
+            return "todo", (f"the job Sync {name} of {core}'s Product sync run {run['databaseId']} ended "
+                            f"{(job.get('conclusion') or 'without a conclusion').lower()}")
+    return "todo", (f"no recent Product sync run of {core} reached {name}: install the sync App on it and "
+                    "dispatch a dry run")
+
+
+def actions_policy_fact(load, name: str, local: dict) -> tuple[str, str | None]:
+    listed = load("api", "-H", POLICY_API, f"repos/{name}/actions/policies?has_parents=true")
+    active = [policy for policy in listed.get("policies") or [] if policy.get("enforcement") == "active"]
+    allowing, blocking = [], []
+    for policy in active:
+        href = ((policy.get("_links") or {}).get("self") or {}).get("href") or ""
+        path = href.split("api.github.com/", 1)[1] if "api.github.com/" in href else f"repos/{name}/actions/policies/{policy['id']}"
+        detail = load("api", "-H", POLICY_API, path)
+        for rule in detail.get("rules") or []:
+            if rule.get("type") != "restrict_action_events":
+                continue
+            events = (rule.get("parameters") or {}).get("allowed_events") or []
+            (allowing if "pull_request_target" in events else blocking).append(policy.get("name") or str(policy.get("id")))
+    if blocking:
+        return "todo", f"the Actions policy {', '.join(blocking)} does not allow pull_request_target"
+    if allowing:
+        return "done", None
+    return "todo", "no active Actions policy allows pull_request_target, so Core sync never starts"
+
+
+def rulesets_fact(load, name: str, local: dict) -> tuple[str, str | None]:
+    try:
+        listed = load("api", f"repos/{name}/rulesets?includes_parents=true")
+    except SetupUnread as error:
+        if "HTTP 403" in str(error) or "HTTP 404" in str(error):
+            return "n/a", "the plan offers no rulesets: the convention applies (core ADR-0089)"
+        raise
+    covered: set[str] = set()
+    branches = (process_rules.PRODUCTION, process_rules.INTEGRATION)
+    for ruleset in listed or []:
+        if ruleset.get("enforcement") != "active" or ruleset.get("target", "branch") != "branch":
+            continue
+        detail = load("api", f"repos/{name}/rulesets/{ruleset['id']}")
+        refs = ((detail.get("conditions") or {}).get("ref_name") or {})
+        include, exclude = refs.get("include") or [], refs.get("exclude") or []
+        for branch in branches:
+            if f"refs/heads/{branch}" in exclude:
+                continue
+            if "~ALL" in include or f"refs/heads/{branch}" in include or ("~DEFAULT_BRANCH" in include and branch == local["default"]):
+                covered.add(branch)
+    missing = [branch for branch in branches if branch not in covered]
+    if missing:
+        return "todo", f"no active ruleset covers {' and '.join(missing)}"
+    return "done", None
+
+
+def jira_fact(load, name: str, local: dict) -> tuple[str, str | None]:
+    try:
+        policies = load("api", f"repos/{name}/environments/jira/deployment-branch-policies")
+    except SetupUnread as error:
+        if "HTTP 404" in str(error):
+            return "todo", "no Environment jira"
+        raise
+    names = {policy.get("name") for policy in policies.get("branch_policies") or []}
+    missing = [f"branch policy {branch}" for branch in (process_rules.INTEGRATION, process_rules.PRODUCTION)
+               if branch not in names]
+    if "JIRA_TOKEN" not in {entry.get("name") for entry in load("secret", "list", "--env", "jira", "--json", "name")}:
+        missing.append("secret JIRA_TOKEN")
+    return ("todo", f"the Environment jira lacks {' and '.join(missing)}") if missing else ("done", None)
+
+
+def compute_setup(state: dict) -> list[dict]:
+    """The setup list (core ADR-0101): each step's state by precedence – the marking, a step that does not apply,
+    GitHub's answer (a `todo` of a pending item reads `n/a`), else unknown with the reason."""
+    local = setup_local()
+    github = state["github"]
+    facts = getattr(github, "setup", None)
+    steps = []
+    for step_id, actor, check, runbook in SETUP_STEPS:
+        if local["kind"] == "core" and step_id in CORE_SETUP:
+            check, runbook = CORE_SETUP[step_id]
+        decided = local_decision(step_id, local)
+        if decided is None:
+            if facts is None:
+                decided = None, f"GitHub was not read: {github.get('reason') or 'unknown'}"
+            else:
+                decided = facts.get(step_id) or (None, "GitHub was not read for this step")
+        found, reason = decided
+        if found == "todo" and step_id in PENDING:
+            found, reason = "n/a", f"{reason}; checked once {PENDING[step_id]} lands"
+        steps.append({"actor": actor, "check": check, "id": step_id, "reason": None if found == "done" else reason,
+                      "runbook": runbook, "state": found})
+    return steps
+
+
+def setup_todo(state: dict) -> list[dict]:
+    return [entry for entry in state["setup"] if entry["state"] == "todo"]
+
+
+def setup_installed() -> bool:
+    return any(path.is_file() for path in SETUP_SKILLS)
+
+
+def setup_step(state: dict) -> list[dict]:
+    """On `develop` or `main` with a `todo` step: resume the setup at the first one – the wizard when it is
+    installed, else that step's runbook section (core ADR-0101)."""
+    todo = setup_todo(state)
+    if not todo or state["step"] != "no-feature" or state["branch"]["name"] not in PROTECTED:
+        return []
+    first = todo[0]
+    facts = f"{len(todo)} setup step(s) todo; first: {first['id']} ({first['actor']}): {first['reason']}"
+    if setup_installed():
+        return [step("af-setup", f"{facts}; resume the setup there (core ADR-0101)")]
+    where = " in core's repository" if state["profile"]["kind"] == "product" else ""
+    return [step(first["runbook"], f"{facts}; follow this runbook section{where}, then check the state again "
+                                   "(core ADR-0101)")]
+
+
+def setup_lines(state: dict) -> list[str]:
+    """The brief's setup facts: the `todo` steps, else an unknown setup when GitHub answered, and marked ids
+    that are no step."""
+    lines = []
+    todo = setup_todo(state)
+    unknown = [entry for entry in state["setup"] if entry["state"] is None]
+    if todo:
+        first = todo[0]
+        lines.append(f"Setup: {len(todo)} step(s) todo – first: {first['id']} ({first['actor']}): {first['reason']} "
+                     f"({first['runbook']})")
+    elif unknown and state["github"]["available"]:
+        lines.append(f"Setup: unknown ({unknown[0]['id']}: {unknown[0]['reason']})")
+    known = {step_id for step_id, *_ in SETUP_STEPS}
+    strange = sorted(set(state["profile"].get("setup_not_applicable") or {}) - known)
+    if strange:
+        lines.append(f"Setup: {SETUP_MARKING} names unknown step(s) {', '.join(strange)} "
+                     f"(known: {', '.join(sorted(known))})")
+    return lines
 
 
 # --- sync and work in progress (core FR-60, ADR-0099) -------------------------
@@ -769,6 +1120,12 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
                   "merge its pull request, a change of mind is a new intake (core ADR-0082)")
         gates.append(gate("withdrawn", "pr", reason))
         gates.append(gate("withdrawn-merge", "merge", reason))
+    todo = setup_todo(state)
+    if todo:  # products and core (core ADR-0101): unknown never closes it
+        first = todo[0]
+        gates.append(gate("setup-incomplete", "new-work", f"{len(todo)} setup step(s) todo; first: {first['id']} "
+                          f"({first['actor']}): {first['reason']}; see {first['runbook']} (af-setup resumes there, "
+                          "core ADR-0101)"))
     pull = state["github"]["pull_request"]
     if pull and pull["state"] == "open" and pull["checks"] == "failure":
         gates.append(gate("checks-failing", "merge", f"checks of pull request #{pull['number']} fail"))
@@ -1065,10 +1422,11 @@ def collect(offline: bool, github: Callable[[dict, bool], dict] | None = None, s
         "sync": {**(synced or not_synced(offline)), "develop": develop_counts()},
         "work": read_work(github_facts),
     }
+    state["setup"] = compute_setup(state)
     state["gates"] = compute_gates(state, items, context)
     state["step"], state["next"] = compute_step(state, context)
-    # before any step, on every branch (core FR-57, ADR-0099)
-    state["next"] = leading_alarms(state) + state["next"]
+    # before any step, on every branch (core FR-57, ADR-0099); then the setup on develop or main (core ADR-0101)
+    state["next"] = leading_alarms(state) + setup_step(state) + state["next"]
     return state
 
 
@@ -1080,6 +1438,7 @@ def text(state: dict) -> str:
              sync_line(state["sync"]),
              f"Step: {state['step']}"]
     lines += [f"Next: {entry['run']} – {entry['why']}" for entry in state["next"]]
+    lines += setup_lines(state)
     lines += [f"Gate {entry['id']} (blocks {entry['blocks']}): {entry['reason']}" for entry in state["gates"]]
     github = state["github"]
     lines.append("GitHub: " + ("available" if github["available"] else f"unavailable ({github['reason']})"))
@@ -1155,6 +1514,7 @@ def brief(state: dict) -> str:
     pending = state["decisions"]["adrs"] + state["decisions"]["requirements"]
     if pending:
         lines.append(f"Decisions: {', '.join(pending)} proposed")
+    lines += setup_lines(state)
     lines += [f"Gate {entry['id']} (blocks {entry['blocks']}): {entry['reason']}" for entry in state["gates"]]
     closed = {entry["id"]: entry["blocks"] for entry in state["gates"]}
     if STAGE_BLOCK in closed.values():
@@ -1173,7 +1533,7 @@ def brief(state: dict) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     output = parser.add_mutually_exclusive_group()
-    output.add_argument("--json", action="store_true", help="print the state document (schema 2)")
+    output.add_argument("--json", action="store_true", help="print the state document (schema 3)")
     output.add_argument("--brief", action="store_true", help="print the analysis facts for the greeting (core ADR-0099)")
     parser.add_argument("--offline", action="store_true", help="do not fetch, fast-forward or call gh")
     parser.add_argument("--root", type=Path, default=Path("."), help="repository root (default: .)")

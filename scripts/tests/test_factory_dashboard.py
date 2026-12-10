@@ -222,7 +222,8 @@ class Base(unittest.TestCase):
             f"#!{sys.executable}\n"
             "import json, sys\n"
             f"data = json.load(open({str(self.bin / 'data.json')!r}))\n"
-            f"open({str(self.bin / 'calls.log')!r}, 'a').write(' '.join(sys.argv[1:3]) + '\\n')\n"
+            f"open({str(self.bin / 'calls.log')!r}, 'a').write(' '.join(sys.argv[1:3])"
+            " + (' (setup issue types)' if any('issueTypes' in a for a in sys.argv) else '') + '\\n')\n"
             "if data['fail']:\n"
             "    print('gh: authentication required', file=sys.stderr); sys.exit(4)\n"
             "args = sys.argv[1:]\n"
@@ -244,7 +245,8 @@ class Base(unittest.TestCase):
             "    if data.get('runs_fail'): print('HTTP 403: Resource not accessible by integration', file=sys.stderr); sys.exit(1)\n"
             "    print(json.dumps(data.get('runs', {}).get(args[args.index('--status') + 1], [])))\n"
             "elif args[:2] == ['issue', 'view']: print(json.dumps({'number': 1, 'issueType': None, 'parent': None}))\n"
-            "elif args[:1] == ['api']:  # the consistency check (core ADR-0076): unknown, so the scenario has no gate\n"
+            "elif args[:1] in (['api'], ['variable'], ['secret']):  # the consistency check (core ADR-0076) and the\n"
+            "    # setup list's settings (spec 513): unknown, so the scenario has no gate and the baselines stay\n"
             "    print('HTTP 404: Not Found', file=sys.stderr); sys.exit(1)\n"
             "else: print('[]')\n", encoding="utf-8")
         stub.chmod(0o755)
@@ -776,7 +778,8 @@ class Delivery(LeanSeed):
         path = self.gh_stub([], delivery=GITHUB_DELIVERY)
         clock = [0.0]
         cache = factory_dashboard.GitHubCache(ttl=60, clock=lambda: clock[0])
-        graphql = lambda: (self.bin / "calls.log").read_text().count("api graphql")  # noqa: E731
+        # the delivery's pages only: the state's setup list reads the issue types through graphql too (spec 513)
+        graphql = lambda: (self.bin / "calls.log").read_text().splitlines().count("api graphql")  # noqa: E731
         with inside(self.root, path):
             factory_dashboard.build(cache=cache)
             self.assertEqual(graphql(), 2)  # two pages

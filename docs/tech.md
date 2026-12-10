@@ -1378,10 +1378,10 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
 - **Overrides** are quoted verbatim in the maintainer's language (language exception of
   ADR-0037).
 
-## Repository state and the router (FR-04, FR-22, FR-59, FR-60, ADR-0033, ADR-0099)
+## Repository state and the router (FR-04, FR-22, FR-59, FR-60, ADR-0033, ADR-0099, ADR-0101)
 `python3 scripts/factory_status.py [--json | --brief] [--offline] [--root <dir>]` (standard
 library, managed into products) prints the repository state; the document,
-schema 2, is defined in `skills/af-factory/references/status.md`. Its command line first
+schema 3, is defined in `skills/af-factory/references/status.md`. Its command line first
 syncs the checkout (ADR-0099): unless offline it runs `git fetch --prune --quiet origin`
 (20 s, no prompt) on any branch and, when `develop` is checked out, clean and only behind
 `origin/develop`, `git merge --ff-only`; on a dirty tree, another branch, a detached HEAD or a
@@ -1421,6 +1421,18 @@ parser of the register's rows, which CI `Document IDs` and, through `check_roadm
 (`af-requirements`) instead of product grilling again, and on a product's `docs/` branch
 without a roadmap it names that P0 step before `af-pr` (#203 C-6); a product with a roadmap
 and no `docs/product.md` gets its backfill named (ADR-0022, #321).
+Its `setup` is the setup list (FR-60, ADR-0101, spec 513): `issue-types`, `sync-list`, `sync-app`,
+`actions-policy`, `rulesets`, `jira`, `vscode`, each `done`, `todo`, `n/a` or unknown, with its actor, what is
+read and the runbook section in core. A step that does not apply is `n/a` from the profile or the tree (core has
+no sync-list entry; no workflow on `pull_request_target`; the Jira overlay off; no `copilot` agent), and the
+profile key `setup-not-applicable:` (`<step id>: <reason>`, written by the maintainer or the wizard `af-setup`)
+marks one `n/a` by hand; the rest are read with `gh` inside `read_github` (the issue types, core's sync list on
+`develop` and its `Product sync` runs, the App's variable and secret names in core, the Actions policies, the
+rulesets, the Environment `jira`), at most 13 calls plus one per active Actions policy and branch ruleset, cached with the other GitHub facts by the
+dashboard. While T-67 and T-66 are open, a missing ruleset and the VS Code step read `n/a` with the item's
+name (`PENDING`); those items fill in their checks. A `todo` step closes the gate `setup-incomplete` (blocks
+`new-work`) and, on `develop` or `main`, the first `next` entry after the alarms resumes the setup (`af-setup`
+when installed, else the step's runbook); unknown never closes it.
 In products it needs `process_rules.py`, those three checks, `check_consistency.py`, `withdrawal_rules.py` and
 `check_doc_ids.py` (imported by `check_roadmap.py`) beside it in `scripts/ci/` (all managed). Online it reads the
 branch issue's withdrawal (`github.withdrawn`: the issue closed as not planned, its row `dropped` on

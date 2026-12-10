@@ -5,6 +5,7 @@ Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
@@ -196,7 +197,8 @@ class Base(unittest.TestCase):
                 unreadable: tuple[int, ...] = (), tracker_runs: list[dict] | None = None,
                 tracker_report: dict | None = None, open_prs: list[dict] | None = None,
                 all_prs: list[dict] | None = None, all_error: str | None = None,
-                develop_runs: list[dict] | None = None, develop_error: str | None = None) -> str:
+                develop_runs: list[dict] | None = None, develop_error: str | None = None,
+                setup: dict | None = None) -> str:
         """A `gh` on PATH that answers the calls of the script; returns PATH.
 
         Of `issues`, the first `bugs` are Bugs and the next `deferred` are Tasks titled
@@ -209,7 +211,11 @@ class Base(unittest.TestCase):
         artifact `run download` writes (without it: none, spec 449). `open_prs` replaces the `prs` open pull
         requests with full entries; `all_prs` answers `pr list --state all` (without it: the open ones) and
         `all_error` fails that call; `develop_runs` answers `run list --branch develop` without a workflow (without
-        it: no run) and `develop_error` fails it."""
+        it: no run) and `develop_error` fails it. `setup` answers the setup list's calls (spec 513) by key – `repo`,
+        `issue-types`, `sync-list`, `variables`, `secrets`, `sync-runs`, `jobs-<run id>`, `policies`,
+        `policy-<id>`, `rulesets`, `ruleset-<id>`, `jira-env`, `jira-secrets` – each a JSON value, or
+        `{"error": "<message>"}` for a failed call; a key it lacks fails like an unknown call (exit 2). Every
+        setup call is logged to `setup-calls.log` beside the stub."""
         listed = [{"number": n, "issueType": {"name": "Bug" if n <= bugs else "Task"},
                    "title": (f"Deferred review findings of #{100 + n}" if bugs < n <= bugs + deferred
                              else f"Deferred work on issue {n}")}
@@ -222,7 +228,8 @@ class Base(unittest.TestCase):
                 "open_develop": open_develop or [], "base_error": base_error, "consistency": consistency,
                 "views": {str(k): v for k, v in (views or {}).items()}, "commented": commented or [],
                 "unreadable": [str(n) for n in unreadable], "tracker_runs": tracker_runs,
-                "tracker_report": tracker_report}
+                "tracker_report": tracker_report, "setup": setup,
+                "log": str(self.bin / "setup-calls.log")}
         (self.bin / "data.json").write_text(json.dumps(data), encoding="utf-8")
         stub = self.bin / "gh"
         stub.write_text(
@@ -232,6 +239,29 @@ class Base(unittest.TestCase):
             "args = sys.argv[1:]\n"
             "if data['fail']:\n"
             "    print(data['fail'], file=sys.stderr); sys.exit(1)\n"
+            "def setup_key(args):\n"
+            "    path = next((a for a in args if a.startswith('repos/')), '')\n"
+            "    if args[:2] == ['repo', 'view']: return 'repo'\n"
+            "    if args[:2] == ['api', 'graphql'] and any('issueTypes' in a for a in args): return 'issue-types'\n"
+            "    if '/contents/.github/sync-products.json' in path: return 'sync-list'\n"
+            "    if args[:2] == ['variable', 'list']: return 'variables'\n"
+            "    if args[:2] == ['secret', 'list']: return 'jira-secrets' if '--env' in args else 'secrets'\n"
+            "    if args[:2] == ['run', 'list'] and 'product-sync.yml' in args: return 'sync-runs'\n"
+            "    if args[:2] == ['run', 'view']: return 'jobs-' + args[2]\n"
+            "    if '/actions/policies/' in path: return 'policy-' + path.rsplit('/', 1)[1]\n"
+            "    if '/actions/policies' in path: return 'policies'\n"
+            "    if '/rulesets/' in path: return 'ruleset-' + path.rsplit('/', 1)[1]\n"
+            "    if '/rulesets' in path: return 'rulesets'\n"
+            "    if path.endswith('/environments/jira/deployment-branch-policies'): return 'jira-env'\n"
+            "    return None\n"
+            "key = setup_key(args)\n"
+            "if key:\n"
+            "    open(data['log'], 'a').write(key + '\\n')\n"
+            "    answer = (data.get('setup') or {}).get(key)\n"
+            "    if answer is None: sys.exit(2)\n"
+            "    if isinstance(answer, dict) and set(answer) == {'error'}:\n"
+            "        print(answer['error'], file=sys.stderr); sys.exit(1)\n"
+            "    print(json.dumps(answer)); sys.exit(0)\n"
             "if args[:2] == ['pr', 'list'] and '--head' in args:\n"
             "    if data.get('head_error'):\n"
             "        print(data['head_error'], file=sys.stderr); sys.exit(1)\n"
@@ -298,9 +328,9 @@ class ProductWithoutFeature(Base):
         self.product()
         self.commit("seed")
         state = self.state()
-        self.assertEqual(state["schema"], 2)
+        self.assertEqual(state["schema"], 3)
         self.assertEqual(state["profile"], {"kind": "product", "product": "demo", "stacks": ["react"], "provides": ["ui"],
-                                            "core_commit": None})
+                                            "core_commit": None, "setup_not_applicable": {}})
         self.assertIsNone(state["stage"]["current"])
         self.assertIn("no docs/roadmap.md", state["stage"]["reason"])
         self.assertEqual(state["step"], "no-feature")
@@ -1846,6 +1876,408 @@ class Brief(Base):
     def test_brief_and_json_exclude_each_other(self) -> None:
         self.p1()
         self.assertEqual(self.run_status("--brief").returncode, 2)
+
+
+
+TYPES = ("Task", "Bug", "User Story", "Epic")
+PRODUCT_REPO = "o/ai-factory-demo"
+CORE_REPO = "o/ai-factory-core"
+POLICY_HREF = f"https://api.github.com/repos/{PRODUCT_REPO}/actions/policies/5"
+
+
+def issue_types(*names: str) -> dict:
+    return {"data": {"repository": {"issueTypes": {"nodes": [{"name": n, "isEnabled": True} for n in names]}}}}
+
+
+def sync_list(*repositories: str) -> dict:
+    body = json.dumps({"schema": 1, "products": [{"repository": r} for r in repositories]}).encode()
+    return {"content": base64.b64encode(body).decode(), "encoding": "base64"}
+
+
+def product_answers(**override) -> dict:
+    """GitHub's setup answers for a product that is set up (spec 513 US1 scenario 1)."""
+    answers = {
+        "repo": {"nameWithOwner": PRODUCT_REPO, "defaultBranchRef": {"name": "develop"}},
+        "issue-types": issue_types(*TYPES),
+        "sync-list": sync_list("o/ai-factory-other", PRODUCT_REPO),
+        "sync-runs": [{"databaseId": 8, "status": "in_progress", "conclusion": ""},
+                      {"databaseId": 9, "status": "completed", "conclusion": "success"}],
+        "jobs-9": {"jobs": [{"name": "Preflight", "conclusion": "success"},
+                            {"name": f"Sync {PRODUCT_REPO}", "conclusion": "success"}]},
+        "policies": {"policies": [{"id": 5, "name": "allowed-events", "enforcement": "active",
+                                   "_links": {"self": {"href": POLICY_HREF}}}]},
+        "policy-5": {"rules": [{"type": "restrict_action_events",
+                                "parameters": {"allowed_events": ["push", "pull_request", "pull_request_target"]}}]},
+        "rulesets": [],
+    }
+    answers.update(override)
+    return {k: v for k, v in answers.items() if v is not None}
+
+
+def core_answers(**override) -> dict:
+    answers = {
+        "repo": {"nameWithOwner": CORE_REPO, "defaultBranchRef": {"name": "develop"}},
+        "issue-types": issue_types(*TYPES),
+        "variables": [{"name": "SYNC_APP_CLIENT_ID"}],
+        "secrets": [{"name": "SYNC_APP_PRIVATE_KEY"}, {"name": "OTHER"}],
+        "rulesets": [],
+        "jira-env": {"total_count": 2, "branch_policies": [{"name": "develop"}, {"name": "main"}]},
+        "jira-secrets": [{"name": "JIRA_TOKEN"}],
+    }
+    answers.update(override)
+    return {k: v for k, v in answers.items() if v is not None}
+
+
+class SetupList(Base):
+    """The setup list and its gate (spec 513, core FR-60, ADR-0101)."""
+
+    CORE_SYNC = "on:\n  pull_request_target:\n    types: [opened]\n  workflow_dispatch:\n"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.log = self.bin / "setup-calls.log"
+
+    def set_up_product(self, extra_profile: str = "") -> None:
+        self.p1()
+        self.write(".factory/factory.yaml", PROFILE.format(kind="product", stacks="[react]") + extra_profile)
+        self.write(".factory/factory.lock", json.dumps({"schema": 1, "core": {"repository": CORE_REPO, "tag": "v0.4.0",
+                                                                             "commit": "a" * 40}}))
+        self.write(".github/workflows/core-sync.yml", "# Core sync\n" + self.CORE_SYNC)
+        self.commit("product setup")
+
+    def set_up_core(self, extra_profile: str = "") -> None:
+        self.core()
+        self.write(".factory/factory.yaml", PROFILE.format(kind="core", stacks="[]") + extra_profile)
+        self.write(".github/workflows/ci.yml", "# no pull_request_target here\non:\n  push:\n")
+        self.commit("core")
+
+    def setup(self, state: dict) -> dict[str, tuple]:
+        return {entry["id"]: (entry["state"], entry["reason"]) for entry in state["setup"]}
+
+    def online(self, answers: dict, **stub) -> dict:
+        return self.state(offline=False, path=self.gh_stub(setup=answers, **stub))
+
+    def calls(self) -> list[str]:
+        return self.log.read_text().split() if self.log.is_file() else []
+
+    # US1: the list
+
+    def test_a_set_up_product_has_every_step_done_or_not_applicable(self) -> None:
+        self.set_up_product()
+        state = self.online(product_answers())
+        self.assertEqual(state["schema"], 3)
+        self.assertEqual([entry["id"] for entry in state["setup"]],
+                         ["issue-types", "sync-list", "sync-app", "actions-policy", "rulesets", "jira", "vscode"])
+        found = self.setup(state)
+        for step_id in ("issue-types", "sync-list", "sync-app", "actions-policy"):
+            self.assertEqual(found[step_id], ("done", None), step_id)
+        self.assertEqual(found["rulesets"], ("n/a", "no active ruleset covers main and develop; checked once T-67 "
+                                                    "(#467) lands"))
+        self.assertEqual(found["jira"], ("n/a", "the Jira overlay is off (external-tracker: none)"))
+        self.assertEqual(found["vscode"][0], "n/a")
+        self.assertIn("T-66 (#466)", found["vscode"][1])
+        entry = state["setup"][1]
+        self.assertEqual(set(entry), {"actor", "check", "id", "reason", "runbook", "state"})
+        self.assertEqual((entry["actor"], entry["runbook"]), ("agent", "docs/runbooks/sync-app.md#4-add-a-product"))
+        self.assertEqual({e["actor"] for e in state["setup"] if e["id"] != "sync-list"}, {"human"})
+        self.assertNotIn("setup-incomplete", self.gates(state))
+        self.assertEqual(state["profile"]["setup_not_applicable"], {})
+
+    def test_core_reads_the_app_settings_and_skips_the_sync_list(self) -> None:
+        self.set_up_core("external-tracker: jira\n")
+        state = self.online(core_answers())
+        found = self.setup(state)
+        self.assertEqual(found["sync-list"], ("n/a", "core is not in its own sync list"))
+        self.assertEqual(found["sync-app"], ("done", None))
+        self.assertEqual(found["actions-policy"], ("n/a", "no workflow runs on pull_request_target"))
+        self.assertEqual(found["jira"], ("done", None))
+        app = next(entry for entry in state["setup"] if entry["id"] == "sync-app")
+        self.assertEqual(app["runbook"], "docs/runbooks/sync-app.md#3-core-settings")
+        self.assertNotIn("setup-incomplete", self.gates(state))
+
+    def test_core_without_the_app_key_is_todo(self) -> None:
+        self.set_up_core()
+        found = self.setup(self.online(core_answers(secrets=[], variables=[{"name": "SYNC_APP_CLIENT_ID"}])))
+        self.assertEqual(found["sync-app"], ("todo", "missing secret SYNC_APP_PRIVATE_KEY"))
+        found = self.setup(self.online(core_answers(secrets={"error": "HTTP 403: Resource not accessible"})))
+        self.assertEqual(found["sync-app"], (None, "gh secret list: HTTP 403: Resource not accessible"))
+
+    def test_issue_types_missing_one_is_todo_and_an_error_unknown(self) -> None:
+        self.set_up_product()
+        found = self.setup(self.online(product_answers(**{"issue-types": issue_types("Task", "Bug", "User Story")})))
+        self.assertEqual(found["issue-types"], ("todo", "the owner lacks the issue type(s) Epic (core ADR-0043)"))
+        found = self.setup(self.online(product_answers(**{"issue-types": {"error": "HTTP 502"}})))
+        self.assertEqual(found["issue-types"], (None, "gh api graphql: HTTP 502"))
+        found = self.setup(self.online(product_answers(**{"issue-types": {"data": {"repository": {"issueTypes": None}}}})))
+        self.assertEqual(found["issue-types"][0], "todo")
+        found = self.setup(self.online(product_answers(**{"issue-types": {"data": {"search": {"nodes": []}}}})))
+        self.assertEqual(found["issue-types"], (None, "gh api graphql: the answer holds no issue types of the "
+                                                         "repository"))
+
+    def test_sync_list_not_listed_is_todo(self) -> None:
+        self.set_up_product()
+        found = self.setup(self.online(product_answers(**{"sync-list": sync_list("o/ai-factory-other")})))
+        self.assertEqual(found["sync-list"], ("todo", f"{CORE_REPO}'s .github/sync-products.json on develop does "
+                                                      f"not list {PRODUCT_REPO}"))
+        found = self.setup(self.online(product_answers(**{"sync-list": {"error": "HTTP 404: Not Found"}})))
+        self.assertIsNone(found["sync-list"][0])
+
+    def test_without_a_core_lock_the_sync_steps_are_unknown(self) -> None:
+        self.set_up_product()
+        (self.root / ".factory/factory.lock").unlink()
+        found = self.setup(self.online(product_answers()))
+        for step_id in ("sync-list", "sync-app"):
+            self.assertEqual(found[step_id][0], None)
+            self.assertIn("no core.repository in .factory/factory.lock", found[step_id][1])
+
+    def test_sync_app_reads_the_newest_run_with_the_product_job(self) -> None:
+        self.set_up_product()
+        failed = {"jobs": [{"name": f"Sync {PRODUCT_REPO}", "conclusion": "failure"}]}
+        found = self.setup(self.online(product_answers(**{"jobs-9": failed})))
+        self.assertEqual(found["sync-app"], ("todo", f"the job Sync {PRODUCT_REPO} of {CORE_REPO}'s Product sync "
+                                                     "run 9 ended failure"))
+        other = {"jobs": [{"name": "Sync o/ai-factory-other", "conclusion": "success"}]}
+        found = self.setup(self.online(product_answers(**{"jobs-9": other})))
+        self.assertEqual(found["sync-app"][0], "todo")
+        self.assertIn("dispatch a dry run", found["sync-app"][1])
+        found = self.setup(self.online(product_answers(**{"sync-runs": {"error": "HTTP 502"}})))
+        self.assertIsNone(found["sync-app"][0])
+
+    def test_actions_policy(self) -> None:
+        self.set_up_product()
+        blocked = {"rules": [{"type": "restrict_action_events", "parameters": {"allowed_events": ["push"]}}]}
+        found = self.setup(self.online(product_answers(**{"policy-5": blocked})))
+        self.assertEqual(found["actions-policy"], ("todo", "the Actions policy allowed-events does not allow "
+                                                           "pull_request_target"))
+        found = self.setup(self.online(product_answers(policies={"total_count": 0, "policies": []})))
+        self.assertEqual(found["actions-policy"][0], "todo")
+        found = self.setup(self.online(product_answers(policies={"error": "HTTP 500"})))
+        self.assertIsNone(found["actions-policy"][0])
+        (self.root / ".github/workflows/core-sync.yml").write_text("on:\n  push:\n# pull_request_target:\n")
+        found = self.setup(self.online(product_answers(policies={"total_count": 0, "policies": []})))
+        self.assertEqual(found["actions-policy"], ("n/a", "no workflow runs on pull_request_target"))
+
+    def test_every_form_of_the_trigger_makes_the_policy_step_apply(self) -> None:
+        self.set_up_product()
+        empty = product_answers(policies={"total_count": 0, "policies": []})
+        for text in ("on: pull_request_target\n", "on: [push, pull_request_target]\n",
+                     "on:\n  - push\n  - pull_request_target\n", "'on':\n  pull_request_target:\n"):
+            (self.root / ".github/workflows/core-sync.yml").write_text(text)
+            self.assertEqual(self.setup(self.online(empty))["actions-policy"][0], "todo", text)
+        for text in ("on: pull_request\n", "on: [push]  # not pull_request_target\n",
+                     "jobs:\n  x:\n    name: pull_request_target_check\n"):
+            (self.root / ".github/workflows/core-sync.yml").write_text(text)
+            self.assertEqual(self.setup(self.online(empty))["actions-policy"][0], "n/a", text)
+
+    def test_rulesets(self) -> None:
+        self.set_up_product()
+        covering = [{"id": 1, "enforcement": "active", "target": "branch"}]
+        detail = {"conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH", "refs/heads/main"], "exclude": []}}}
+        found = self.setup(self.online(product_answers(rulesets=covering, **{"ruleset-1": detail})))
+        self.assertEqual(found["rulesets"], ("done", None))
+        partial = {"conditions": {"ref_name": {"include": ["~ALL"], "exclude": ["refs/heads/develop"]}}}
+        found = self.setup(self.online(product_answers(rulesets=covering, **{"ruleset-1": partial})))
+        self.assertEqual(found["rulesets"], ("n/a", "no active ruleset covers develop; checked once T-67 (#467) lands"))
+        found = self.setup(self.online(product_answers(rulesets={"error": "HTTP 403: Upgrade to GitHub Pro"})))
+        self.assertEqual(found["rulesets"], ("n/a", "the plan offers no rulesets: the convention applies (core ADR-0089)"))
+        found = self.setup(self.online(product_answers(rulesets={"error": "HTTP 502"})))
+        self.assertIsNone(found["rulesets"][0])
+
+    def test_rulesets_none_found_is_todo_once_t67_lands(self) -> None:
+        from unittest import mock
+        self.set_up_product()
+        module = load_module()
+        cwd = os.getcwd()
+        self.addCleanup(os.chdir, cwd)
+        os.chdir(self.root)
+        github = module.GitHubFacts({"available": True, "reason": None})
+        github.setup = {"rulesets": ("todo", "no active ruleset covers main and develop")}
+        state = {"github": github}
+        with mock.patch.dict(module.PENDING, {}, clear=True):
+            found = {entry["id"]: entry["state"] for entry in module.compute_setup(state)}
+        self.assertEqual(found["rulesets"], "todo")
+        self.assertEqual({entry["id"]: entry["state"] for entry in module.compute_setup(state)}["rulesets"], "n/a")
+
+    def test_jira(self) -> None:
+        self.set_up_core("external-tracker: jira\n")
+        found = self.setup(self.online(core_answers(**{"jira-env": {"error": "HTTP 404: Not Found"}})))
+        self.assertEqual(found["jira"], ("todo", "no Environment jira"))
+        found = self.setup(self.online(core_answers(**{"jira-secrets": []})))
+        self.assertEqual(found["jira"], ("todo", "the Environment jira lacks secret JIRA_TOKEN"))
+        one = {"branch_policies": [{"name": "develop"}]}
+        found = self.setup(self.online(core_answers(**{"jira-env": one})))
+        self.assertEqual(found["jira"], ("todo", "the Environment jira lacks branch policy main"))
+        found = self.setup(self.online(core_answers(**{"jira-env": {"error": "HTTP 502"}})))
+        self.assertIsNone(found["jira"][0])
+
+    def test_vscode_follows_the_agents(self) -> None:
+        self.set_up_product("agents: [claude]\n")
+        found = self.setup(self.state())
+        self.assertEqual(found["vscode"], ("n/a", "the profile's agents do not include copilot"))
+        self.write(".factory/factory.yaml", PROFILE.format(kind="product", stacks="[react]") + "agents: [claude, copilot]\n")
+        self.assertIn("T-66 (#466)", self.setup(self.state())["vscode"][1])
+
+    def test_offline_github_steps_are_unknown_and_the_gate_open(self) -> None:
+        self.set_up_product()
+        state = self.state()
+        found = self.setup(state)
+        for step_id in ("issue-types", "sync-list", "sync-app", "actions-policy", "rulesets"):
+            self.assertEqual(found[step_id], (None, "GitHub was not read: offline"), step_id)
+        self.assertEqual(found["jira"][0], "n/a")
+        self.assertNotIn("setup-incomplete", self.gates(state))
+
+    def test_a_failed_repository_read_makes_every_github_step_unknown(self) -> None:
+        self.set_up_product()
+        found = self.setup(self.online(product_answers(repo={"error": "HTTP 502"})))
+        self.assertEqual(found["issue-types"], (None, "this repository could not be read: gh repo view: HTTP 502"))
+
+    def test_the_number_of_calls_is_bounded(self) -> None:
+        # spec 513 SC-003: at most 13, plus one per active Actions policy and active branch ruleset
+        self.set_up_product()
+        self.online(product_answers())  # one active policy, no ruleset
+        self.assertLessEqual(len(self.calls()), 13 + 1, self.calls())
+        self.log.unlink()
+        self.set_up_core()
+        self.online(core_answers())  # no workflow on pull_request_target: no policy is read
+        self.assertLessEqual(len(self.calls()), 13, self.calls())
+        self.assertNotIn("jira-env", self.calls())  # the overlay is off: nothing is read for it
+
+    def test_the_bound_counts_one_call_per_policy_and_ruleset(self) -> None:
+        self.set_up_product("external-tracker: jira\n")
+        rulesets = [{"id": 1, "enforcement": "active", "target": "branch"},
+                    {"id": 2, "enforcement": "active", "target": "branch"}]
+        main = {"conditions": {"ref_name": {"include": ["refs/heads/main"], "exclude": []}}}
+        develop = {"conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}}}
+        jira = {"jira-env": {"branch_policies": [{"name": "develop"}, {"name": "main"}]},
+                "jira-secrets": [{"name": "JIRA_TOKEN"}], "ruleset-1": main, "ruleset-2": develop}
+        found = self.setup(self.online(product_answers(rulesets=rulesets, **jira)))
+        self.assertEqual((found["rulesets"], found["jira"]), (("done", None), ("done", None)))
+        # exactly: repo view, issue types, sync list, the Product sync run list and the job list of its one
+        # completed run (of at most SYNC_VIEWS), the policy list and its one policy, the ruleset list and its two
+        # rulesets, the Environment's branch policies and its secrets – within SC-003's 13 + 1 + 2
+        expected = ["repo", "issue-types", "sync-list", "sync-runs", "jobs-9", "policies", "policy-5", "rulesets",
+                    "ruleset-1", "ruleset-2", "jira-env", "jira-secrets"]
+        self.assertEqual(sorted(self.calls()), sorted(expected))
+        self.assertLessEqual(len(self.calls()), 13 + 1 + 2)
+
+    def test_a_cached_github_reader_carries_the_setup(self) -> None:
+        self.set_up_product()
+        module = load_module()
+        cwd = os.getcwd()
+        self.addCleanup(os.chdir, cwd)
+        os.chdir(self.root)
+
+        def cached(branch: dict, offline: bool) -> dict:
+            github = module.GitHubFacts({key: None for key in ("consistency", "consistency_reason", "issue", "develop",
+                                                                "open_bugs", "open_deferred", "open_issues",
+                                                                "open_pull_requests", "pull_request", "reopened",
+                                                                "tracker", "withdrawn")})
+            github.update({"available": True, "reason": None})
+            github.setup = {"issue-types": ("todo", "the owner lacks the issue type(s) Epic (core ADR-0043)")}
+            return github
+
+        state = module.collect(True, github=cached)
+        found = {entry["id"]: entry["state"] for entry in state["setup"]}
+        self.assertEqual(found["issue-types"], "todo")
+        self.assertIn("setup-incomplete", self.gates(state))
+
+    # US2: the gate
+
+    def test_one_todo_step_closes_the_gate(self) -> None:
+        self.set_up_product()
+        state = self.online(product_answers(**{"issue-types": issue_types("Task", "Bug")}))
+        gate = next(g for g in state["gates"] if g["id"] == "setup-incomplete")
+        self.assertEqual(gate["blocks"], "new-work")
+        self.assertEqual(gate["reason"], "1 setup step(s) todo; first: issue-types (human): the owner lacks the issue "
+                                         "type(s) User Story, Epic (core ADR-0043); see docs/runbooks/issue-types.md"
+                                         "#1-check (af-setup resumes there, core ADR-0101)")
+
+    # US3: next
+
+    def test_next_names_the_runbook_without_the_wizard_and_af_setup_with_it(self) -> None:
+        self.set_up_product()
+        answers = product_answers(**{"sync-list": sync_list()})
+        first = self.online(answers)["next"][0]
+        self.assertEqual(first["run"], "docs/runbooks/sync-app.md#4-add-a-product")
+        self.assertIn("sync-list (agent)", first["why"])
+        self.assertIn("in core's repository", first["why"])
+        for skill in ("skills/af-setup/SKILL.md", ".claude/skills/af-setup/SKILL.md", ".github/skills/af-setup/SKILL.md"):
+            self.write(skill, "---\nname: af-setup\n---\n")
+            first = self.online(answers)["next"][0]
+            self.assertEqual(first["run"], "af-setup", skill)
+            self.assertIn("first: sync-list (agent)", first["why"])
+            (self.root / skill).unlink()
+
+    def test_the_setup_entry_follows_the_alarms_and_stays_off_work_branches(self) -> None:
+        self.set_up_product()
+        answers = product_answers(**{"sync-list": sync_list()})
+        red = [{"headSha": "f" * 40, "status": "completed", "conclusion": "failure", "workflowName": "CI"}]
+        runs = self.runs(self.online(answers, develop_runs=red))
+        self.assertEqual(runs[:2], ["af-factory", "docs/runbooks/sync-app.md#4-add-a-product"])
+        self.feature_branch()
+        state = self.online(answers)
+        self.assertIn("setup-incomplete", self.gates(state))
+        self.assertNotIn("docs/runbooks/sync-app.md#4-add-a-product", self.runs(state))
+
+    def test_bootstrap_keeps_its_runbook_and_reports_the_list(self) -> None:
+        self.product()  # no commit yet: step bootstrap
+        state = self.state()
+        self.assertEqual(state["step"], "bootstrap")
+        self.assertEqual(self.runs(state), ["docs/runbooks/bootstrap.md"])
+        self.assertEqual(len(state["setup"]), 7)
+
+    # US4: the marking
+
+    def test_a_marked_step_is_not_applicable_whatever_github_says(self) -> None:
+        marking = ("setup-not-applicable:   # steps that do not apply\n"
+                   "  issue-types: \"the owner is an organisation # without types\"\n"
+                   "  rulesets: private repository on GitHub Free   # plan\n"
+                   "  bogus: not a step\n"
+                   "other-key: x\n")
+        self.set_up_product(marking)
+        state = self.online(product_answers(**{"issue-types": issue_types("Task")}))
+        found = self.setup(state)
+        self.assertEqual(found["issue-types"], ("n/a", "marked n/a: the owner is an organisation # without types"))
+        self.assertEqual(found["rulesets"], ("n/a", "marked n/a: private repository on GitHub Free"))
+        self.assertNotIn("setup-incomplete", self.gates(state))
+        self.assertEqual(state["profile"]["setup_not_applicable"],
+                         {"issue-types": "the owner is an organisation # without types",
+                          "rulesets": "private repository on GitHub Free", "bogus": "not a step"})
+        self.assertEqual(self.setup(self.state())["rulesets"][0], "n/a")  # offline too
+        self.assertNotIn("issue-types", self.calls())
+
+    # US5: brief
+
+    def brief(self, *, offline: bool = True, path: str | None = None) -> str:
+        env = {**ENV, "PATH": path if path is not None else os.environ["PATH"]}
+        args = [sys.executable, str(SCRIPT), "--brief", "--root", str(self.root)] + (["--offline"] if offline else [])
+        result = subprocess.run(args, cwd=self.root, env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout
+
+    def test_the_brief_names_the_open_steps_after_the_decisions(self) -> None:
+        self.set_up_product()
+        self.write("docs/adr/ADR-0001-x.md", "---\nstatus: proposed\n---\n# ADR-0001 x\n")
+        self.commit("adr")
+        answers = product_answers(**{"issue-types": issue_types(), "sync-list": sync_list()})
+        lines = self.brief(offline=False, path=self.gh_stub(setup=answers)).splitlines()
+        setup = [line for line in lines if line.startswith("Setup:")]
+        self.assertEqual(setup, ["Setup: 2 step(s) todo – first: issue-types (human): the owner lacks the issue "
+                                 "type(s) Task, Bug, User Story, Epic (core ADR-0043) (docs/runbooks/issue-types.md#1-check)"])
+        at = lines.index(setup[0])
+        self.assertTrue(lines[at - 1].startswith("Decisions:"), lines)
+        self.assertTrue(lines[at + 1].startswith("Gate "), lines)
+
+    def test_the_brief_is_silent_when_set_up_or_offline_and_says_unknown_online(self) -> None:
+        self.set_up_product()
+        self.assertNotIn("Setup:", self.brief(offline=False, path=self.gh_stub(setup=product_answers())))
+        self.assertNotIn("Setup:", self.brief())
+        out = self.brief(offline=False, path=self.gh_stub(setup=product_answers(rulesets={"error": "HTTP 502"})))
+        self.assertIn("Setup: unknown (rulesets: gh api repos/o/ai-factory-demo/rulesets?includes_parents=true: HTTP 502)", out)
+
+    def test_the_brief_names_marked_ids_that_are_no_step(self) -> None:
+        self.set_up_product("setup-not-applicable:\n  bogus: x\n")
+        self.assertIn("Setup: setup-not-applicable names unknown step(s) bogus (known: ", self.brief())
 
 
 if __name__ == "__main__":
