@@ -45,7 +45,8 @@ as 1.5.0 renders them; product sync stays a clean pull request; no new dependenc
 - VI. Guardrails are checks: the drift check covers the Copilot files; the init smoke asserts
   them; generator tests cover the install order and the managed paths – pass.
 - VII. Decisions recorded: ADR-0087 (accepted); the feature decisions are the spec's
-  Clarifications; no new ADR – pass.
+  Clarifications; Q1 and Q3 refine ADR-0087 and ADR-0008, recorded in ADR-0092 (`proposed`,
+  review round 1 R1-1, R1-4) – pass.
 - VIII. English, attributed, reviewable: repository text in English – pass.
 
 Re-check after design: unchanged – pass.

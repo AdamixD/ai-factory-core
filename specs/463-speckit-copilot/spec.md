@@ -216,6 +216,7 @@ Copilot skill: it fails and names the file.
 | FR-58 | `docs/requirements/requirements.md` | Copilot parity |
 | FR-35 | `docs/requirements/requirements.md` | `factory init` installs Spec Kit at the pin |
 | ADR-0087 | accepted 2026-12-10 | both integrations, managed paths, the VS Code variable |
+| ADR-0092 | proposed 2026-12-10 (review round 1, R1-1 and R1-4) | refines ADR-0087 and ADR-0008: Spec Kit renders the extension skills through `integration use`; `.github/hooks/speckit.json` is not managed (Clarifications Q1, Q3) |
 | ADR-0008 | accepted 2026-11-28 | extension commands delivered to both tools |
 | ADR-0005 | accepted | Spec Kit integrations |
 | ADR-0014 | accepted | core installs its own process from HEAD |

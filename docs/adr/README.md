@@ -55,7 +55,7 @@ move to product repositories.
 | [ADR-0005](ADR-0005-spec-kit-foundation-preset-extension-bundle.md) | Spec Kit as the foundation – core as preset, extension and bundle | accepted | ADR-0021, ADR-0027, ADR-0087 |
 | [ADR-0006](ADR-0006-branching-and-feature-numbering.md) | Branching strategy and feature numbering | accepted | ADR-0019, ADR-0034, ADR-0065 |
 | [ADR-0007](ADR-0007-control-plane-documentation-format.md) | Documentation format – ADRs and requirements as in control-plane | accepted | – |
-| [ADR-0008](ADR-0008-one-skill-set-for-claude-code-and-copilot.md) | One set of skills and instructions for Claude Code and GitHub Copilot | accepted | ADR-0029, ADR-0086, ADR-0087 |
+| [ADR-0008](ADR-0008-one-skill-set-for-claude-code-and-copilot.md) | One set of skills and instructions for Claude Code and GitHub Copilot | accepted | ADR-0029, ADR-0086, ADR-0087, ADR-0092 |
 | [ADR-0009](ADR-0009-ai-attribution-in-commits-and-pull-requests.md) | AI attribution in commits and pull requests | superseded | – |
 | [ADR-0010](ADR-0010-layered-guardrail-enforcement.md) | Layered guardrail enforcement | accepted | ADR-0016, ADR-0030, ADR-0057 |
 | [ADR-0011](ADR-0011-product-profile-ui-and-contract-first.md) | Product profile – UI and contract-first for services | superseded | – |
@@ -134,8 +134,9 @@ move to product repositories.
 | [ADR-0083](ADR-0083-the-platforms-technical-labels-are-intake-wrong-product-and-outside-repo-without-a-prefix-and-the-same-in-jira-and-github.md) | The platform's technical labels are `intake`, `wrong-product` and `outside-repo`, without a prefix and the same in Jira and GitHub | accepted | – |
 | [ADR-0085](ADR-0085-a-patch-release-after-a-hotfix-tags-the-hotfix-commit-on-main-with-notes-prepared-in-develop.md) | A patch release after a hotfix tags the hotfix commit on main, with notes prepared in develop | accepted | – |
 | [ADR-0086](ADR-0086-vs-code-work-runs-in-the-copilot-harness-and-core-artefacts-use-no-local-only-features.md) | VS Code work runs in the Copilot harness, and core artefacts use no Local-only features | accepted | – |
-| [ADR-0087](ADR-0087-a-copilot-target-of-factory-sync-writes-github-skills-instructions-and-agents-and-spec-kit-installs-both-integrations.md) | A `copilot` target of `factory sync` writes `.github` skills, instructions and agents, and Spec Kit installs both integrations | accepted | – |
+| [ADR-0087](ADR-0087-a-copilot-target-of-factory-sync-writes-github-skills-instructions-and-agents-and-spec-kit-installs-both-integrations.md) | A `copilot` target of `factory sync` writes `.github` skills, instructions and agents, and Spec Kit installs both integrations | accepted | ADR-0092 |
 | [ADR-0088](ADR-0088-guards-rest-on-git-ci-and-the-merge-train-and-agent-hooks-from-one-deny-list-are-a-best-effort-layer.md) | Guards rest on git, CI and the merge train, and agent hooks from one deny list are a best-effort layer | accepted | – |
 | [ADR-0089](ADR-0089-github-rulesets-protect-main-and-develop-where-the-plan-allows-and-convention-stays-the-fallback.md) | GitHub rulesets protect `main` and `develop` where the plan allows, and convention stays the fallback | accepted | – |
 | [ADR-0090](ADR-0090-a-session-starts-from-an-always-on-rule-and-a-brief-state-with-a-start-hook-per-tool-only-as-an-enhancement.md) | A session starts from an always-on rule and a brief state, with a start hook per tool only as an enhancement | accepted | – |
 | [ADR-0091](ADR-0091-workers-are-portable-agents-that-may-delegate-and-still-work-without-nested-agents.md) | Workers are portable agents that may delegate, and still work without nested agents | accepted | – |
+| [ADR-0092](ADR-0092-spec-kit-renders-extension-skills-for-both-integrations-and-only-installed-paths-are-managed.md) | Spec Kit renders the extension skills for both integrations, and only the paths its install writes are managed | proposed | – |
