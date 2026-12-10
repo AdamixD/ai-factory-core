@@ -59,8 +59,11 @@ using delegation where it is available.
   through a new ADR after T-64 shows it is honoured under the organisation's policy.
 - **Neutral skills.** Skills describe delegation by intent, not by tool: "start the
   `af-reviewer` agent for each axis; when the tool cannot run agents in parallel, run them one
-  after another". No skill names `Agent`, `task` or `runSubagent`, or a path under `.claude/`
-  or `.github/`; paths are relative to the skill or the repository root.
+  after another". No skill names `Agent`, `task` or `runSubagent`, or a path inside the
+  directories a tool installs into (`.claude/skills`, `.claude/agents`, `.claude/rules`,
+  `.github/skills`, `.github/agents`, `.github/instructions`, `.github/hooks`); a skill's own
+  files are named relative to the skill, and other repository files (for example
+  `.github/pull_request_template.md`) relative to the repository root.
 - **Flat first.** A skill's result never depends on delegation deeper than one level: a worker
   that cannot start a helper does the helper's step itself or returns it to the lead. Nesting is
   an enhancement.
@@ -78,8 +81,8 @@ using delegation where it is available.
 ### Confirmation
 - Generator tests: `Agent` maps to `agent`, and `include-custom-instructions: true` is in every
   Copilot agent file; `model` is still refused.
-- Review of T-65 checks that no skill names a tool-specific delegation tool or a `.claude/` or
-  `.github/` path.
+- Review of T-65 checks that no skill names a tool-specific delegation tool or a path inside a
+  tool's install directories.
 - T-64 tests three levels of delegation and the instructions a subagent sees in VS Code; the
   pilot T-69 runs `af-code-review` in Copilot.
 

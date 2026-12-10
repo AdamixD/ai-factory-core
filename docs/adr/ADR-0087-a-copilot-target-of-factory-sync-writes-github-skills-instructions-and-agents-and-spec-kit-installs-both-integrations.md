@@ -62,7 +62,9 @@ source, at the cost of a second generated copy.
     same body as `.claude/rules/af-<domain>.md` and `applyTo` from the domain's `paths`
     (comma-separated globs); a domain with `applies-to: always` gets `applyTo: "**"`;
   - `.github/agents/af-<name>.agent.md`: one per agent of `agents/`, with the tool names and
-    the Copilot-only fields mapped by US-42 after the empirical test T-64 (ADR-0091).
+    the Copilot-only fields mapped by US-42 after the empirical test T-64 (ADR-0091);
+  - `.github/hooks/af-session.json` (`sessionStart`, ADR-0090) and `.github/hooks/af-guard.json`
+    (`preToolUse`, ADR-0088), calling the scripts US-44 writes.
   It writes no `.github/copilot-instructions.md` (the harness reads `AGENTS.md` itself; this
   replaces that row of ADR-0008), no prompt files and no Local-only field (ADR-0086).
   `AGENTS.md` stays the shared instructions file for both tools.
@@ -94,8 +96,8 @@ source, at the cost of a second generated copy.
 ### Confirmation
 - `uv run generator/factory_sync.py --check` fails on a changed or orphaned Copilot file;
   generator tests cover the profile key and both targets.
-- The CI init smoke asserts `.github/skills/af-*`, `.github/instructions/af-*` and
-  `.github/agents/af-*` for a product with `copilot`, and their absence with `agents: [claude]`.
+- The CI init smoke asserts `.github/skills/af-*`, `.github/instructions/af-*`,
+  `.github/agents/af-*` and the `.github/hooks/af-*` files for a product with `copilot`, and their absence with `agents: [claude]`.
 - `python3 scripts/ci/check_speckit_drift.py` passes with both integrations installed.
 - T-64 and the pilot T-69 load the skills, instructions and agents in the Copilot harness.
 
@@ -119,7 +121,8 @@ source, at the cost of a second generated copy.
 - Refines ADR-0008 (the Copilot outputs; no `.github/copilot-instructions.md`), ADR-0017 (the
   `applyTo` mapping of its domains), ADR-0029 (the Copilot agents target it left to F2.5) and
   ADR-0005 (both Spec Kit integrations).
-- Related: FR-44, FR-58; ADR-0026, ADR-0086, ADR-0091; roadmap US-42, US-43, T-64.
+- Related: FR-44, FR-58; ADR-0026, ADR-0086, ADR-0088, ADR-0090, ADR-0091; roadmap US-42, US-43,
+  US-44, T-64.
 - Sources (read 2026-12-10): VS Code agent skills reference
   https://code.visualstudio.com/docs/agents/reference/agent-skills-reference, custom
   instructions reference

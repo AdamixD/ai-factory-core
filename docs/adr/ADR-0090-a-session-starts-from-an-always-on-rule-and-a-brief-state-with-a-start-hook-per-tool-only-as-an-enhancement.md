@@ -12,8 +12,9 @@ refines: ADR-0033
 ## Context and Problem Statement
 The router `af-factory` reads the state with `python3 scripts/factory_status.py --json` and
 names the next step (FR-04, ADR-0033). Today a session reaches it only because `AGENTS.md`
-says "Start every session with the `af-factory` skill" (core and the product template
-`stacks/common/template/AGENTS.md`); no hook runs at the session start in either tool.
+tells the agent to start every session with the `af-factory` skill (core's "Start every
+session" section, and the product template `stacks/common/template/AGENTS.md`); no hook runs at
+the session start in either tool.
 
 Both tools have a start hook: Claude Code's `SessionStart` injects its stdout or
 `hookSpecificOutput.additionalContext`, Copilot's `sessionStart` (`.github/hooks/*.json`)
