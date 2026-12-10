@@ -29,9 +29,21 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P0 | spec | scripts/tracker_sync.py:1506 | FR-009, AC US2/4 | `_bot_text` takes any one-paragraph description starting with the bot's mark as the old sentence alone: text a person typed in the same paragraph (or after a line break), or inside the footer paragraph, is overwritten at the backfill without a comment. | open |
-| R2-2 | P1 | standards | scripts/tracker_sync.py:2443 | – | The run's warning for a body the converter cannot convert has no test: a broken wiring of `failed` or of the warning would pass. | open |
-| R2-3 | P3 | standards | scripts/tracker_sync.py:1509 | – | `_bot_text` repeats the start of `FOOTER` as a literal that can drift from it. | open |
-| R2-4 | P3 | spec | scripts/tracker_sync.py:2443 | – | The converter-failure warning is in `docs/tech.md` but in no FR, plan row or task. | open |
+| R2-1 | P0 | spec | scripts/tracker_sync.py:1506 | FR-009, AC US2/4 | `_bot_text` takes any one-paragraph description starting with the bot's mark as the old sentence alone: text a person typed in the same paragraph (or after a line break), or inside the footer paragraph, is overwritten at the backfill without a comment. | fixed in `f91ccba2` |
+| R2-2 | P1 | standards | scripts/tracker_sync.py:2443 | – | The run's warning for a body the converter cannot convert has no test: a broken wiring of `failed` or of the warning would pass. | fixed in `f91ccba2` |
+| R2-3 | P3 | standards | scripts/tracker_sync.py:1509 | – | `_bot_text` repeats the start of `FOOTER` as a literal that can drift from it. | fixed in `f91ccba2` |
+| R2-4 | P3 | spec | scripts/tracker_sync.py:2443 | – | The converter-failure warning is in `docs/tech.md` but in no FR, plan row or task. | fixed in `f91ccba2` |
+
+Verdict: blocked
+
+## Round 3 – 2026-12-10 – `f91ccba2`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P1 | spec | scripts/tracker_sync.py:1548 | FR-009, AC US2/4 | `OLD_SENTENCE` accepts any text inside the origin's parentheses (and any Ref): text a person typed there passes as the bot's sentence and is overwritten at the backfill without a comment. | open |
 
 Verdict: blocked
