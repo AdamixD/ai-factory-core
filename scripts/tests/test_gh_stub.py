@@ -58,6 +58,32 @@ class GhStubIssueLifecycle(StubCase):
         logged = [json.loads(line)["argv"][:2] for line in (self.dir / "calls.log").read_text().splitlines()]
         self.assertEqual(logged[1:3], [["issue", "comment"], ["issue", "close"]])
 
+    def test_claim_and_take_over_an_intake(self) -> None:  # core #449: af-intake claims before it fetches
+        self.assertEqual(self.gh("issue", "edit", "11", "--add-assignee", "@me").returncode, 0)
+        self.assertEqual(self.issue(11)["assignees"], [{"login": "eval"}])
+        self.assertEqual(self.gh("issue", "edit", "11", "--remove-assignee", "eval", "--add-assignee", "ola").returncode, 0)
+        view = json.loads(self.gh("issue", "view", "11", "--json", "assignees").stdout)
+        self.assertEqual(view, {"assignees": [{"login": "ola"}]})
+
+    def test_tracker_sync_runs_reports_and_dispatch(self) -> None:  # core #449
+        self.assertIn("not found", self.gh("run", "list", "--workflow", "tracker-sync.yml", "--json", "databaseId").stderr)
+        state = json.loads((self.dir / "state.json").read_text(encoding="utf-8"))
+        state["tracker_runs"] = [{"databaseId": 7, "event": "schedule", "conclusion": "failure"}]
+        state["tracker_reports"] = {"7": {"mode": "full", "alarms": ["FIN-3"], "warnings": []}}
+        state["tracker_dispatch_run"] = {"databaseId": 8, "event": "workflow_dispatch", "createdAt": "2099-01-01T00:00:00Z"}
+        (self.dir / "state.json").write_text(json.dumps(state), encoding="utf-8")
+        listed = json.loads(self.gh("run", "list", "--workflow", "tracker-sync.yml", "--status", "completed", "--limit", "1",
+                                    "--json", "databaseId,conclusion").stdout)
+        self.assertEqual(listed, [{"databaseId": 7, "conclusion": "failure"}])
+        self.assertEqual(self.gh("run", "download", "7", "--name", "tracker-sync-report", "--dir", str(self.dir / "r")).returncode, 0)
+        self.assertEqual(json.loads((self.dir / "r/tracker-sync-report.json").read_text())["alarms"], ["FIN-3"])
+        self.assertEqual(self.gh("run", "download", "8", "--name", "tracker-sync-report", "--dir", str(self.dir)).returncode, 1)
+        self.assertEqual(self.gh("api", "repos/{owner}/{repo}", "--jq", ".permissions.push").stdout.strip(), "true")
+        self.assertEqual(self.gh("workflow", "run", "tracker-sync.yml", "--ref", "develop", "-f", "mode=full").returncode, 0)
+        newest = json.loads(self.gh("run", "list", "--workflow", "tracker-sync.yml", "--event", "workflow_dispatch",
+                                    "--json", "databaseId").stdout)
+        self.assertEqual(newest, [{"databaseId": 8}])
+
     def test_close_with_a_comment_and_not_planned(self) -> None:
         self.assertEqual(self.gh("issue", "close", "11", "-r", "not planned", "-c", "withdrawn").returncode, 0)
         intake = self.issue(11)

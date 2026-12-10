@@ -129,6 +129,14 @@ yes and never merges: merging is a separate approval through `af-merge`.
      (the `done` row and the FR statuses, core ADR-0076).
    Fix what fails (a commit message is fixed only with the maintainer's consent,
    since that rewrites history) and run them again.
+   - **An intake from Jira** (the branch issue has the label `intake` and its body holds
+     `<!-- jira:start KEY -->`): `python3 scripts/tracker_read.py compare <issue>` compares the
+     ticket with the intake session's snapshot (core FR-57, core ADR-0080). Exit 1: stop, name the
+     parts that changed, run `python3 scripts/tracker_read.py fetch <issue>`, read the new
+     `ticket.md` and `comments.md`, and ask the person whether the work still fits; go on only on
+     their yes (and after any change the answer needs). Exit 2 (no `JIRA_READ_TOKEN`, no snapshot,
+     Jira unreachable): go on, and add the line `Jira snapshot: not compared (<reason>)` to
+     "How it was checked" – a Jira outage blocks no work (core ADR-0078).
 7. **Show and ask.** Show the title, the description, the path, the review
    verdict and the check results, then ask whether to push and open the pull
    request. Continue only on an explicit yes given in this conversation for this
