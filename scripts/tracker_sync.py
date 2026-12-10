@@ -16,7 +16,9 @@ Modes:
              stops with the list of gaps
   project    projection after a push to develop or main (spec 429): one registered ticket per E,
              US- and T- roadmap row and per Bug issue, created when missing; writes only to the
-             tickets whose computed state, summary or fixVersion differs from the register
+             tickets whose computed state, summary, description or fixVersion differs from the
+             register, and restores a description a person edited, keeping their text as a comment
+             (spec 523, ADR-0102)
   full       the same for every registered ticket, read from Jira: corrections of manual moves
              with the fuse, label ownership (ADR-0079, ADR-0081)
 
@@ -38,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import bisect
 import datetime
 import hashlib
 import json
@@ -819,6 +822,7 @@ class Row:
     issue: int | None
     section: str
     epic: str | None  # the nearest E row above an item in the same table
+    notes: str = ""  # the Notes cell: with the Item, the description of a row without an issue (spec 523)
 
 
 def roadmap_rows(text: str) -> tuple[list[Row], list[str]]:
@@ -843,7 +847,7 @@ def roadmap_rows(text: str) -> tuple[list[Row], list[str]]:
         value = dict(zip(header, cells))
         issue = re.fullmatch(r"#([1-9]\d*)", value.get("Issue", ""))
         row = Row(cells[0], value.get("Item", ""), value.get("State", ""), int(issue.group(1)) if issue else None,
-                  section, None if cells[0].startswith("E") else epic)
+                  section, None if cells[0].startswith("E") else epic, value.get("Notes", ""))
         if cells[0].startswith("E"):
             epic = cells[0]
         if row.id in seen:
@@ -1018,6 +1022,7 @@ class Desired:
     reason: str | None = None  # where a resolution comes from: GitHub's state_reason or the roadmap row
     version: str | None = None  # the release tag of a Done with code
     intake: int | None = None  # the intake issue the work comes from (`From #N`, FR-49's "relates to")
+    body: str | None = None  # the Markdown the description mirrors (spec 523); None for an intake ticket
 
 
 # --- the intake gate: the repository side (spec 435; FR-53, ADR-0079, ADR-0080, ADR-0083) ---------
@@ -1318,6 +1323,12 @@ def _title(text: str) -> str:
     return text if len(text) <= SUMMARY_MAX else text[: SUMMARY_MAX - 1] + "…"
 
 
+def _row_body(row: Row) -> str:
+    """The description's Markdown of a row without an issue: its Item and Notes (spec 523 FR-001)."""
+    notes = row.notes.strip()
+    return f"**Item:** {row.item}" + (f"\n\n**Notes:** {notes}" if notes not in ("", "–", "-", "—") else "")
+
+
 def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[dict], git: Git,
             server: str = "https://github.com") -> dict[str, Desired]:
     """Every Ref with its computed ticket: the state table of the Clarifications and the Done rule of ADR-0081 and
@@ -1384,6 +1395,7 @@ def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[di
         elif row.state == "done":
             item.state, item.resolution, item.reason = DONE, "Done", "roadmap row done"
         item.intake = _from_intake(issue, repository)
+        item.body = str(issue.get("body") or "") if issue is not None else _row_body(row)
         desired[ref] = item
     for row in rows:  # an Epic is Done when every item of it is Done (ADR-0081)
         if row.id.startswith("E"):
@@ -1401,6 +1413,7 @@ def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[di
                        issue.get("html_url") or f"{server}/{repository}/issues/{number}", f"issue #{number}", "To Do")
         item.state, item.resolution, item.reason, item.version = of_issue(number, "To Do")
         item.intake = _from_intake(issue, repository)
+        item.body = str(issue.get("body") or "")
         desired[ref] = item
     for number, intake in sorted(intakes_of(issues, server, repository).items()):
         if intake.wrong_product:  # released, not projected (spec 435 FR-008)
@@ -1421,7 +1434,7 @@ ALARM_MAX = 1000  # characters of an alarm's message kept in the register
 FUSE_DAYS = 7
 FUSE_CORRECTIONS = 2  # corrections within FUSE_DAYS after which the next one is not made (the third, ADR-0081)
 MAX_STEPS = 12  # transitions on the way to one state
-TICKET_FIELDS = ("summary", "status", "labels", "resolution", "fixVersions")
+TICKET_FIELDS = ("summary", "status", "labels", "resolution", "fixVersions", "description")
 TEXT_FIELDS = ("summary", "status", "labels", "description", "attachment")  # an intake ticket's text (spec 435)
 
 
@@ -1482,6 +1495,34 @@ def _fingerprint(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:8]
 
 
+def _bot_text(description: object, item: Desired) -> bool:
+    """Whether a description is exactly the sentence the bot wrote at a Ref's creation before spec 523: one paragraph
+    of text and links whose whole text is that sentence with this Ref and origin. Anything else may hold a person's
+    text and becomes a comment at the backfill (spec 523 FR-009)."""
+    blocks = description.get("content") if isinstance(description, dict) else None
+    if not isinstance(blocks, list) or len(blocks) != 1 or not isinstance(blocks[0], dict):
+        return False
+    nodes = blocks[0].get("content") or []
+    return (blocks[0].get("type") == "paragraph" and all(isinstance(n, dict) and n.get("type") == "text" for n in nodes)
+            and _plain(blocks[0]) == OLD_SENTENCE.format(ref=item.ref, origin=item.origin))
+
+
+def _doc_print(document: object) -> str:
+    """The fingerprint of a description: canonical JSON without the `localId` attributes Jira adds or regenerates
+    (spec 523 research R3)."""
+    def bare(node: object) -> object:
+        if isinstance(node, dict):
+            out = {key: bare(value) for key, value in node.items() if key != "localId"}
+            if out.get("attrs") == {}:
+                del out["attrs"]
+            return out
+        if isinstance(node, list):
+            return [bare(value) for value in node]
+        return node
+
+    return _fingerprint(json.dumps(bare(document), sort_keys=True))
+
+
 def _iso(moment: datetime.datetime) -> str:
     return moment.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -1498,6 +1539,616 @@ def _adf(*parts: str | tuple[str, str]) -> dict:
     content = [{"type": "text", "text": p} if isinstance(p, str)
                else {"type": "text", "text": p[0], "marks": [{"type": "link", "attrs": {"href": p[1]}}]} for p in parts]
     return {"type": "doc", "version": 1, "content": [{"type": "paragraph", "content": content}]}
+
+
+# --- the description: GitHub Markdown to the Atlassian document format (spec 523, ADR-0102) ---------
+
+BODY_MAX = 30000  # characters of an issue body the description mirrors; over it the ticket keeps its last one
+BOT_MARK = "Mirrored by tracker-sync from "  # the start of the bot's footer (and of its sentence before spec 523)
+OLD_SENTENCE = ("Mirrored by tracker-sync from {ref} ({origin}). The repository decides this ticket's state, summary "
+                "and label (ADR-0078, ADR-0081): change the work there; comments here are welcome.")  # before spec 523
+FOOTER = ("The repository owns this description, the summary, the state and the label (ADR-0078, ADR-0081, "
+          "ADR-0102): change the work there; an edit here becomes a comment. Comments here are welcome.")
+OVER_LIMIT = f"The issue body is over {BODY_MAX:,} characters; read it on GitHub."
+MD_DEPTH = 12  # nested quotes and lists deeper than this stay text
+MD_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+MD_FENCE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
+MD_HEADING = re.compile(r"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$")
+MD_RULE = re.compile(r"^ {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$")
+MD_SETEXT = re.compile(r"^ {0,3}(=+|-+)[ \t]*$")
+MD_QUOTE = re.compile(r"^ {0,3}> ?(.*)$")
+MD_ITEM = re.compile(r"^( {0,3})([-+*]|\d{1,9}[.)])(?:([ \t]+)(.*))?$")
+MD_TASK = re.compile(r"^\[([ xX])\](?:[ \t]+(.*))?$")
+MD_DELIMITER = re.compile(r"^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$")
+MD_CELL = re.compile(r"(?<!\\)\|")
+MD_PUNCT = set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
+MD_URL = re.compile(r"https?://[^\s<>]+", re.IGNORECASE)
+MD_AUTOLINK = re.compile(r"<((?:https?://|mailto:)[^\s<>]+)>", re.IGNORECASE)
+MD_BREAK = re.compile(r"<br\s*/?>", re.IGNORECASE)
+MD_SAFE = re.compile(r"(?:https?://|mailto:)", re.IGNORECASE)
+MD_DESTINATION = re.compile(r"(?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*")  # one level of parentheses
+MD_DESTINATION_MAX = 2048  # characters of a link's destination; a longer one stays text
+MD_REF = re.compile(r"(?<![\w/#&.-])(?:([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+))?#([1-9]\d*)\b")
+MD_NESTED = {"paragraph", "bulletList", "orderedList", "codeBlock"}  # what a quote and a list item may hold
+MD_EMPHASIS = {("*", 2): "strong", ("_", 2): "strong", ("*", 1): "em", ("_", 1): "em", ("~", 2): "strike",
+               ("~", 1): "strike"}
+BREAK = {"type": "hardBreak"}
+
+
+def markdown_adf(text: str, repository: str, server: str = "https://github.com",
+                 failed: Callable[[str], None] | None = None) -> list[dict]:
+    """The blocks of an Atlassian document for a GitHub issue body (spec 523 FR-002): headings, paragraphs (every
+    newline a line break, as GitHub shows an issue), emphasis, strikethrough, code, nested bullet, ordered and task
+    lists, quotes, tables, rules, links; `#N` and `owner/repo#N` link to the issue; HTML comments are dropped and other
+    HTML stays text. It never raises: on an error (nesting too deep for the stack, or a converter bug) the body
+    becomes one paragraph of plain text and `failed` is told why."""
+    try:
+        return _Markdown(repository, server).document(text)
+    except (RecursionError, ValueError, IndexError, KeyError, TypeError, AttributeError) as error:
+        if failed is not None:
+            failed(f"{type(error).__name__}: {error}"[:200])
+        lines = MD_CONTROL.sub("", text or "").replace("\r\n", "\n").split("\n")
+        content: list[dict] = []
+        for line in lines:
+            if content:
+                content.append(dict(BREAK))
+            if line:
+                content.append({"type": "text", "text": line})
+        return [{"type": "paragraph", "content": content}] if any(lines) else []
+
+
+def _paragraph(content: list[dict]) -> dict:
+    return {"type": "paragraph", "content": content}
+
+
+def _with(marks: tuple, mark: dict) -> tuple:
+    return marks if any(m["type"] == mark["type"] for m in marks) else (*marks, mark)
+
+
+def _run(text: str, i: int) -> int:
+    """The length of the run of text[i]'s character starting at i."""
+    j = i
+    while j < len(text) and text[j] == text[i]:
+        j += 1
+    return j - i
+
+
+def _merged(nodes: list[dict]) -> list[dict]:
+    out: list[dict] = []
+    for node in nodes:
+        if (out and node.get("type") == "text" and out[-1].get("type") == "text"
+                and out[-1].get("marks") == node.get("marks")):
+            out[-1] = {**out[-1], "text": out[-1]["text"] + node["text"]}
+        else:
+            out.append(node)
+    return out
+
+
+class _Markdown:
+    """One conversion: the repository for `#N`, and a counter for the task lists' localIds."""
+
+    def __init__(self, repository: str, server: str):
+        self.repository = repository
+        self.server = server.rstrip("/")
+        self.ids = 0
+
+    def document(self, text: str) -> list[dict]:
+        text = MD_CONTROL.sub("", (text or "").replace("\r\n", "\n").replace("\r", "\n")).expandtabs(4)
+        return self.blocks(self.uncommented(text.split("\n")), 0)
+
+    def local_id(self, kind: str) -> str:
+        self.ids += 1
+        return f"{kind}-{self.ids}"
+
+    # --- blocks ---
+
+    @staticmethod
+    def fence(line: str) -> re.Match | None:
+        found = MD_FENCE.match(line)
+        return None if found is None or found.group(2)[0] == "`" and "`" in found.group(3) else found
+
+    def uncommented(self, lines: list[str]) -> list[str]:
+        """The lines without HTML comments, except inside fenced code."""
+        out: list[str] = []
+        closing: re.Pattern | None = None
+        open_comment = False
+        for line in lines:
+            if closing is not None:
+                out.append(line)
+                if closing.match(line):
+                    closing = None
+                continue
+            if not open_comment and (found := self.fence(line)):
+                closing = re.compile(rf"^ {{0,3}}{re.escape(found.group(2)[0])}{{{len(found.group(2))},}}[ \t]*$")
+                out.append(line)
+                continue
+            kept, rest, removed = "", line, False
+            while rest:
+                if open_comment:
+                    end = rest.find("-->")
+                    if end < 0:
+                        rest = ""
+                        break
+                    rest, open_comment = rest[end + 3:], False
+                else:
+                    start = rest.find("<!--")
+                    if start < 0:
+                        kept += rest
+                        break
+                    kept, rest, open_comment, removed = kept + rest[:start], rest[start + 4:], True, True
+            if (removed or open_comment) and not kept.strip():
+                continue
+            out.append(kept)
+        return out
+
+    def starts(self, line: str) -> bool:
+        return bool(self.fence(line) or MD_HEADING.match(line) or MD_RULE.match(line) or MD_QUOTE.match(line)
+                    or MD_ITEM.match(line))
+
+    def blocks(self, lines: list[str], depth: int) -> list[dict]:
+        if depth > MD_DEPTH:
+            text = "\n".join(line.strip() for line in lines).strip()
+            return [_paragraph(self.inline(text))] if text else []
+        blocks: list[dict] = []
+        para: list[str] = []
+
+        def flush() -> None:
+            if para:
+                blocks.append(_paragraph(self.inline("\n".join(para))))
+                para.clear()
+
+        i = 0
+        while i < len(lines):
+            line = lines[i]
+            if not line.strip():
+                flush()
+                i += 1
+                continue
+            setext = MD_SETEXT.match(line)
+            if para and setext:
+                blocks.append({"type": "heading", "attrs": {"level": 1 if setext.group(1)[0] == "=" else 2},
+                               "content": self.inline("\n".join(para))})
+                para.clear()
+                i += 1
+                continue
+            if found := self.fence(line):
+                flush()
+                i = self.code(lines, i, found, blocks)
+                continue
+            if heading := MD_HEADING.match(line):
+                flush()
+                blocks.append({"type": "heading", "attrs": {"level": len(heading.group(1))},
+                               "content": self.inline((heading.group(2) or "").strip())})
+                i += 1
+                continue
+            if MD_RULE.match(line):
+                flush()
+                blocks.append({"type": "rule"})
+                i += 1
+                continue
+            if MD_QUOTE.match(line):
+                flush()
+                i = self.quote(lines, i, blocks, depth)
+                continue
+            if MD_ITEM.match(line):
+                flush()
+                i = self.items(lines, i, blocks, depth)
+                continue
+            if "|" in line and i + 1 < len(lines) and "|" in lines[i + 1] and MD_DELIMITER.match(lines[i + 1]) \
+                    and len(self.cells(line)) == len(self.cells(lines[i + 1])):
+                flush()
+                i = self.table(lines, i, blocks)
+                continue
+            para.append(line.strip())
+            i += 1
+        flush()
+        return blocks
+
+    def code(self, lines: list[str], i: int, found: re.Match, blocks: list[dict]) -> int:
+        indent, fence, info = len(found.group(1)), found.group(2), found.group(3).strip()
+        closing = re.compile(rf"^ {{0,3}}{re.escape(fence[0])}{{{len(fence)},}}[ \t]*$")
+        body: list[str] = []
+        i += 1
+        while i < len(lines) and not closing.match(lines[i]):
+            line = lines[i]
+            body.append(line[min(indent, len(line) - len(line.lstrip(" "))):])
+            i += 1
+        text = "\n".join(body)
+        node: dict = {"type": "codeBlock", "content": [{"type": "text", "text": text}] if text else []}
+        if info:
+            node["attrs"] = {"language": info.split()[0]}
+        blocks.append(node)
+        return i + 1
+
+    def quote(self, lines: list[str], i: int, blocks: list[dict], depth: int) -> int:
+        inner: list[str] = []
+        while i < len(lines):
+            found = MD_QUOTE.match(lines[i])
+            if found:
+                inner.append(found.group(1))
+            elif lines[i].strip() and inner and inner[-1].strip() and not self.starts(lines[i]):
+                inner.append(lines[i])  # a lazy continuation line
+            else:
+                break
+            i += 1
+        content = self.fit(self.blocks(inner, depth + 1), MD_NESTED)
+        blocks.append({"type": "blockquote", "content": content or [_paragraph([])]})
+        return i
+
+    def items(self, lines: list[str], i: int, blocks: list[dict], depth: int) -> int:
+        first = MD_ITEM.match(lines[i])
+        ordered = first.group(2)[-1] in ".)"
+        start = int(first.group(2)[:-1]) if ordered else 1
+        items: list[tuple[str | None, list[str]]] = []
+        while i < len(lines):
+            found = MD_ITEM.match(lines[i])
+            if not found or MD_RULE.match(lines[i]) or (found.group(2)[-1] in ".)") != ordered:
+                break
+            spaces = len(found.group(3) or "")
+            indent = len(found.group(1)) + len(found.group(2)) + (spaces if 1 <= spaces <= 4 else 1)
+            body = [found.group(4) or ""]
+            i += 1
+            blank = False
+            while i < len(lines):
+                line = lines[i]
+                if not line.strip():
+                    body.append("")
+                    blank = True
+                elif len(line) - len(line.lstrip(" ")) >= indent:
+                    body.append(line[indent:])
+                    blank = False
+                elif not blank and body[-1].strip() and not self.starts(line):
+                    body.append(line.strip())  # a lazy continuation line
+                else:
+                    break
+                i += 1
+            while len(body) > 1 and not body[-1].strip():
+                body.pop()
+            task = MD_TASK.match(body[0])
+            state = None
+            if task:
+                state = "DONE" if task.group(1) in "xX" else "TODO"
+                body[0] = task.group(2) or ""
+            items.append((state, body))
+        run: list[tuple[str | None, list[str]]] = []
+        numbered = False  # only the first ordered run keeps the list's start
+        for index, item in enumerate(items):
+            run.append(item)
+            if index + 1 == len(items) or (items[index + 1][0] is None) != (item[0] is None):
+                if item[0] is None:
+                    node: dict = {"type": "orderedList" if ordered else "bulletList",
+                                  "content": [self.list_item(self.blocks(b, depth + 1)) for _, b in run]}
+                    if ordered and start != 1 and not numbered:
+                        node["attrs"] = {"order": start}
+                    numbered = numbered or ordered
+                    blocks.append(node)
+                else:
+                    blocks.append(self.task_list(run, depth))
+                run = []
+        return i
+
+    def list_item(self, content: list[dict]) -> dict:
+        content = self.fit(content, MD_NESTED)
+        if not content or content[0]["type"] not in ("paragraph", "codeBlock"):
+            content.insert(0, _paragraph([]))
+        return {"type": "listItem", "content": content}
+
+    def task_list(self, run: list[tuple[str | None, list[str]]], depth: int) -> dict:
+        node = {"type": "taskList", "attrs": {"localId": self.local_id("list")}, "content": []}
+        for state, body in run:
+            parsed = self.blocks(body, depth + 1)
+            inline: list[dict] = []
+            if parsed and parsed[0]["type"] == "paragraph":
+                inline, parsed = list(parsed[0]["content"]), parsed[1:]
+            nested = [b for b in parsed if b["type"] == "taskList"]
+            for block in parsed:
+                if block["type"] != "taskList" and (more := self.inline_of(block)):
+                    inline += ([dict(BREAK)] if inline else []) + more
+            node["content"].append({"type": "taskItem", "attrs": {"localId": self.local_id("task"), "state": state},
+                                    "content": _merged(inline)})
+            node["content"] += nested
+        return node
+
+    @staticmethod
+    def cells(line: str) -> list[str]:
+        text = line.strip()
+        text = text[1:] if text.startswith("|") else text
+        text = text[:-1] if text.endswith("|") and not text.endswith("\\|") else text
+        return [cell.strip().replace("\\|", "|") for cell in MD_CELL.split(text)]
+
+    def table(self, lines: list[str], i: int, blocks: list[dict]) -> int:
+        header = self.cells(lines[i])
+        rows = [("tableHeader", header)]
+        i += 2
+        while i < len(lines) and lines[i].strip() and not self.starts(lines[i]):
+            cells = self.cells(lines[i])
+            rows.append(("tableCell", (cells + [""] * len(header))[:len(header)]))
+            i += 1
+        blocks.append({"type": "table", "attrs": {"isNumberColumnEnabled": False, "layout": "default"},
+                       "content": [{"type": "tableRow", "content": [
+                           {"type": kind, "attrs": {}, "content": [_paragraph(self.inline(cell))]} for cell in cells]}
+                           for kind, cells in rows]})
+        return i
+
+    def fit(self, blocks: list[dict], allowed: set[str]) -> list[dict]:
+        """The blocks a parent can hold: a heading becomes a bold paragraph, a quote its content, a table one
+        paragraph per row, a task list a bullet list, a rule nothing."""
+        out: list[dict] = []
+        for block in blocks:
+            kind = block["type"]
+            if kind in allowed:
+                out.append(block)
+            elif kind == "heading":
+                out.append(_paragraph([n if n["type"] != "text" or any(m["type"] == "code" for m in n.get("marks", []))
+                                       else {**n, "marks": list(_with(tuple(n.get("marks", [])), {"type": "strong"}))}
+                                       for n in block["content"]]))
+            elif kind == "blockquote":
+                out += self.fit(block["content"], allowed)
+            elif kind == "taskList":
+                out += self.fit([self.bullets(block)], allowed)
+            elif kind != "rule" and (inline := self.inline_of(block)):
+                out.append(_paragraph(inline))
+        return out
+
+    def bullets(self, task_list: dict) -> dict:
+        items: list[dict] = []
+        for node in task_list["content"]:
+            if node["type"] == "taskItem":
+                box = "☑ " if node["attrs"]["state"] == "DONE" else "☐ "
+                items.append({"type": "listItem", "content": [_paragraph(_merged([{"type": "text", "text": box}]
+                                                                                  + node["content"]))]})
+            elif items:
+                items[-1]["content"].append(self.bullets(node))
+            else:
+                items.append({"type": "listItem", "content": [_paragraph([]), self.bullets(node)]})
+        return {"type": "bulletList", "content": items}
+
+    def inline_of(self, block: dict) -> list[dict]:
+        """A block as inline content (for a task item, a table inside a list)."""
+        kind = block["type"]
+        if kind in ("paragraph", "heading", "taskItem"):
+            return list(block.get("content") or [])
+        if kind == "codeBlock":
+            text = "".join(n.get("text", "") for n in block.get("content") or [])
+            out: list[dict] = []
+            for index, line in enumerate(text.split("\n")):
+                out += ([dict(BREAK)] if index else []) + ([{"type": "text", "text": line, "marks": [{"type": "code"}]}]
+                                                           if line else [])
+            return out
+        out = []
+        for child in block.get("content") or []:
+            part = self.inline_of(child)
+            if child["type"] in ("listItem", "taskItem") and part:
+                part = [{"type": "text", "text": "• "}] + part
+            if part:
+                out += ([dict(BREAK)] if out else []) + part
+        if kind == "tableRow":
+            joined: list[dict] = []
+            for child in block.get("content") or []:
+                joined += ([{"type": "text", "text": " | "}] if joined else []) + self.inline_of(child)
+            return _merged(joined)
+        return _merged(out)
+
+    # --- inline ---
+
+    def node(self, text: str, marks: tuple) -> dict:
+        node: dict = {"type": "text", "text": text}
+        if marks:
+            node["marks"] = [dict(m) for m in marks]
+        return node
+
+    def text(self, text: str, marks: tuple, linked: bool) -> list[dict]:
+        """Plain text, with `#N` and `owner/repo#N` as links to the issue outside a link."""
+        out: list[dict] = []
+        position = 0
+        if not linked:
+            for found in MD_REF.finditer(text):
+                if found.start() > position:
+                    out.append(self.node(text[position:found.start()], marks))
+                href = f"{self.server}/{found.group(1) or self.repository}/issues/{found.group(2)}"
+                out.append(self.node(found.group(0), _with(marks, {"type": "link", "attrs": {"href": href}})))
+                position = found.end()
+        if position < len(text):
+            out.append(self.node(text[position:], marks))
+        return out
+
+    def inline(self, text: str, marks: tuple = (), linked: bool = False) -> list[dict]:
+        nodes: list[dict] = []
+        buffer: list[str] = []
+        brackets = self.brackets(text) if "[" in text else {}
+        closers: dict[tuple[str, int], list[int]] = {}  # (delimiter, size) -> valid closing positions, built once
+
+        def flush() -> None:
+            if buffer:
+                nodes.extend(self.text("".join(buffer), marks, linked))
+                buffer.clear()
+
+        i, size = 0, len(text)
+        while i < size:
+            char = text[i]
+            if char == "\\" and i + 1 < size and text[i + 1] in MD_PUNCT:
+                flush()
+                nodes.append(self.node(text[i + 1], marks))  # never a reference or a delimiter
+                i += 2
+                continue
+            if char == "\n":
+                flush()
+                nodes.append(dict(BREAK))
+                i += 1
+                continue
+            if char == "`":
+                run = _run(text, i)
+                end = self.closing_ticks(text, i + run, run)
+                if end < 0:
+                    buffer.append("`" * run)
+                    i += run
+                    continue
+                flush()
+                code = text[i + run:end].replace("\n", " ")
+                if len(code) > 2 and code[0] == code[-1] == " " and code.strip():
+                    code = code[1:-1]
+                if code:
+                    nodes.append(self.node(code, (*[m for m in marks if m["type"] == "link"], {"type": "code"})))
+                i = end + run
+                continue
+            if char in "![":
+                link = (self.link(text, i + 1 if char == "!" else i, brackets)
+                        if char == "[" or text.startswith("![", i) else None)
+                if link:
+                    flush()
+                    label, href, end = link
+                    nodes += self.linked(label, href, marks, linked, image=char == "!")
+                    i = end
+                    continue
+            if char == "<":
+                if found := MD_AUTOLINK.match(text, i):
+                    flush()
+                    nodes += self.linked(found.group(1), found.group(1), marks, linked, image=True)
+                    i = found.end()
+                    continue
+                if found := MD_BREAK.match(text, i):
+                    flush()
+                    nodes.append(dict(BREAK))
+                    i = found.end()
+                    continue
+            if char in "hH" and not linked and (i == 0 or not text[i - 1].isalnum()) and (found := MD_URL.match(text, i)):
+                url = self.trimmed(found.group(0))
+                if "://" in url and not url.endswith("://"):
+                    flush()
+                    nodes += self.linked(url, url, marks, linked, image=True)
+                    i += len(url)
+                    continue
+            if char in "*_~":
+                span = self.emphasis(text, i, marks, linked, closers)
+                run = _run(text, i)
+                if span:
+                    flush()
+                    nodes += span[0]
+                    i = span[1]
+                    continue
+                buffer.append(char * run)
+                i += run
+                continue
+            buffer.append(char)
+            i += 1
+        flush()
+        return _merged(nodes)
+
+    @staticmethod
+    def closing_ticks(text: str, start: int, run: int) -> int:
+        position = start
+        while (position := text.find("`" * run, position)) >= 0:
+            after = position + run
+            if (position == 0 or text[position - 1] != "`") and (after >= len(text) or text[after] != "`"):
+                return position
+            position = after + _run(text, after) if after < len(text) else after
+        return -1
+
+    @staticmethod
+    def brackets(text: str) -> dict[int, int]:
+        """The closing `]` of every `[` that has one (escapes skipped), in one pass."""
+        found: dict[int, int] = {}
+        open_at: list[int] = []
+        j = 0
+        while j < len(text):
+            if text[j] == "\\":
+                j += 2
+                continue
+            if text[j] == "[":
+                open_at.append(j)
+            elif text[j] == "]" and open_at:
+                found[open_at.pop()] = j
+            j += 1
+        return found
+
+    @staticmethod
+    def link(text: str, i: int, brackets: dict[int, int]) -> tuple[str, str, int] | None:
+        """`[label](destination "title")` at i: (label, destination, end) or None."""
+        j = brackets.get(i, -1)
+        if j < 0 or not text.startswith("(", j + 1):
+            return None
+        label, k = text[i + 1:j], j + 2
+        while k < len(text) and text[k] in " \t":
+            k += 1
+        if text.startswith("<", k):
+            close = text.find(">", k)
+            if close < 0:
+                return None
+            href, k = text[k + 1:close], close + 1
+        else:
+            found = MD_DESTINATION.match(text, k, min(len(text), k + MD_DESTINATION_MAX))
+            href, k = found.group(0), found.end()
+        while k < len(text) and text[k] in " \t":
+            k += 1
+        if k < len(text) and text[k] in "\"'":
+            close = text.find(text[k], k + 1)
+            if close < 0:
+                return None
+            k = close + 1
+            while k < len(text) and text[k] in " \t":
+                k += 1
+        if k >= len(text) or text[k] != ")":
+            return None
+        return label, href, k + 1
+
+    def linked(self, label: str, href: str, marks: tuple, linked: bool, image: bool = False) -> list[dict]:
+        """A link (an image becomes a link to its URL); a destination that is not http, https or mailto stays
+        text: `label (destination)`."""
+        if not MD_SAFE.match(href):
+            return self.inline(label, marks, linked) + self.text(f" ({href})", marks, True)
+        if linked:
+            return self.inline(label, marks, linked) if not image else [self.node(label or href, marks)]
+        mark = {"type": "link", "attrs": {"href": href}}
+        nodes = [self.node(label or href, _with(marks, mark))] if image else self.inline(label, _with(marks, mark), True)
+        return nodes or [self.node(href, _with(marks, mark))]
+
+    @staticmethod
+    def trimmed(url: str) -> str:
+        while url:
+            if url[-1] in ".,:;!?\"'*_~":
+                url = url[:-1]
+            elif url[-1] == ")" and url.count("(") < url.count(")"):
+                url = url[:-1]
+            else:
+                break
+        return url
+
+    @staticmethod
+    def closers(text: str, char: str, size: int) -> list[int]:
+        """Where a run of `size` delimiters can close emphasis: after a non-space, not followed by the same
+        delimiter (an underscore not followed by a letter or digit), in ascending order."""
+        delimiter, found = char * size, []
+        j = text.find(delimiter, 1)
+        while j >= 0:
+            after = j + size
+            if (not text[j - 1].isspace() and (after >= len(text) or text[after] != char)
+                    and not (char == "_" and after < len(text) and text[after].isalnum())):
+                found.append(j)
+            j = text.find(delimiter, j + 1)
+        return found
+
+    def emphasis(self, text: str, i: int, marks: tuple, linked: bool,
+                 closers: dict[tuple[str, int], list[int]]) -> tuple[list[dict], int] | None:
+        char = text[i]
+        run = _run(text, i)
+        if i + run >= len(text) or text[i + run].isspace():
+            return None
+        if char == "_" and i > 0 and text[i - 1].isalnum():
+            return None
+        for size in ((2, 1) if run >= 2 else (1,)):
+            if (char, size) not in closers:
+                closers[(char, size)] = self.closers(text, char, size)
+            valid = closers[(char, size)]
+            index = bisect.bisect_left(valid, i + size + 1)
+            if index == len(valid):
+                continue
+            j = valid[index]
+            inner = text[i + size:j]
+            if not inner.strip(char + " "):
+                continue
+            mark = {"type": MD_EMPHASIS[(char, size)]}
+            return self.inline(inner, _with(marks, mark), linked), j + size
+        return None
 
 
 class Register:
@@ -1577,6 +2228,8 @@ class Projection:
         self.github = github
         self.issues = issues if issues is not None else []
         self.intakes = intakes_of(self.issues, server, repository)
+        self.server = server
+        self._documents: dict[str, dict] = {}  # Ref -> its description, converted once per run (spec 523)
         self.unmarked = {f"{repository}#{i['number']}" for i in self.issues  # intake issues whose markers are gone
                          if "pull_request" not in i and INTAKE in _label_names(i) and i.get("state") != "closed"
                          and not MARKER.search(i.get("body") or "")}
@@ -1631,6 +2284,14 @@ class Projection:
         for ref in sorted(set(self.register.tickets) - set(desired) - self.releasing - self.unmarked):
             self.report.warnings.append(f"{ref} is no longer in the repository; its ticket "
                                         f"{self.register.tickets[ref].get('k')} is left as it is")
+        for ref in sorted(desired):
+            item = desired[ref]
+            if self._over(item):  # never cut (spec 523 FR-010)
+                key = self.register.tickets.get(ref, {}).get("k")
+                self.report.warnings.append(
+                    f"{ref}: the body of {item.url} has {len(item.body or ''):,} characters, over the {BODY_MAX:,} of a "
+                    f"Jira description; {key + ' keeps its last description' if key else 'its new ticket gets a note'}"
+                    " – shorten the body, paraphrasing and linking the source (ADR-0102)")
         rows = sum(1 for ref in desired if "#" not in ref)
         intakes = sum(1 for item in desired.values() if item.kind == INTAKE_KIND)
         self.report.facts.append(f"{len(desired)} Ref(s): {rows} roadmap row(s), {len(desired) - rows - intakes} Bug "
@@ -1646,18 +2307,21 @@ class Projection:
             try:
                 if entry is None:
                     self._create(item)
-                elif self.mode == "full" or self.relabel_from or self._differs(entry, item):
+                elif self.mode == "full" or self.relabel_from or self._differs(entry, item, found.get(entry.get("k"))):
                     self._examine(item, entry, found)
             except Refused as refused:
                 self._alarm(ref, self.register.tickets.get(ref, {}).get("k"), str(refused))
         # a relabel ends when no label edit was refused; otherwise the next run resumes it
         self.label_done = not self.relabel_refused
 
-    def _differs(self, entry: dict, item: Desired) -> bool:
+    def _differs(self, entry: dict, item: Desired, ticket: Ticket | None = None) -> bool:
         renamed = item.kind != INTAKE_KIND and entry.get("h") != _fingerprint(item.summary)
         unlinked = self._intake_key(item) not in (None, entry.get("i"))
+        document = self._document(item)
+        described = document is not None and (entry.get("j") is None or entry.get("d") != _doc_print(document)
+                                              or ticket is not None and _doc_print(ticket.description) != entry["j"])
         return (entry.get("s") != item.state or renamed or entry.get("v") != item.version or not entry.get("l")
-                or unlinked)
+                or unlinked or described)
 
     def _search(self) -> dict[str, Ticket]:
         return self._search_jql(f'project = "{self.target.project}" AND labels = "{self.target.label}" ORDER BY key ASC',
@@ -1708,9 +2372,8 @@ class Projection:
         if item.kind == INTAKE_KIND:  # a person's ticket: the intake gate registers it, the bot never creates it
             return
         prop = {"schema": 1, "repository": self.repository, "ref": item.ref, "corrections": [], "label_comment": False}
-        description = _adf("Mirrored by tracker-sync from ", (item.ref, item.url), f" ({item.origin}). The repository "
-                           "decides this ticket's state, summary and label (ADR-0078, ADR-0081): change the work "
-                           "there; comments here are welcome.")
+        description = self._document(item) or self._footed(item, [_paragraph([{"type": "text", "text": OVER_LIMIT}])]
+                                                           if self._over(item) else [])
         body = {"fields": {"project": {"key": self.target.project}, "issuetype": {"name": item.kind},
                            "summary": item.summary, "labels": [self.target.label], "description": description},
                 "properties": [{"key": PROPERTY, "value": prop}]}
@@ -1727,6 +2390,7 @@ class Projection:
         if ticket is None:
             raise Refused(f"{key}, just created for {item.ref}, cannot be read back")
         entry["s"] = ticket.status
+        entry["d"], entry["j"] = _doc_print(description), _doc_print(ticket.description)
         self._examine(item, entry, {key: ticket})
 
     def _examine(self, item: Desired, entry: dict, found: dict[str, Ticket]) -> None:
@@ -1749,6 +2413,7 @@ class Projection:
                 self._write("edit_issue", key, {"fields": {"summary": item.summary}})
                 self.report.actions.append(f"renamed {key}: {item.summary}")
             entry["h"] = _fingerprint(item.summary)
+            self._describe(item, entry, ticket, prop)
         if not entry.get("l"):
             self._write("remote_link", key, {"globalId": f"{PROPERTY}:{item.ref}", "relationship": "mirrors",
                                              "object": {"url": item.url, "title": item.ref, "summary": item.summary}})
@@ -1758,6 +2423,89 @@ class Projection:
             self._version(item, ticket)
         entry["v"] = item.version
         self._link_intake(item, entry, key)
+
+    # --- the description (spec 523, ADR-0102) ---
+
+    def _over(self, item: Desired) -> bool:
+        return item.kind != INTAKE_KIND and item.body is not None and len(item.body) > BODY_MAX
+
+    def _footed(self, item: Desired, content: list[dict]) -> dict:
+        footer = _paragraph([{"type": "text", "text": BOT_MARK},
+                             {"type": "text", "text": item.ref, "marks": [{"type": "link", "attrs": {"href": item.url}}]},
+                             {"type": "text", "text": f" ({item.origin}). {FOOTER}"}])
+        return {"type": "doc", "version": 1, "content": [*content, {"type": "rule"}, footer]}
+
+    def _document(self, item: Desired) -> dict | None:
+        """The description a Ref's ticket should have (spec 523 FR-001, FR-003); None for an intake ticket and for a
+        body over BODY_MAX, whose ticket keeps its description."""
+        if item.kind == INTAKE_KIND or item.body is None or self._over(item):
+            return None
+        if item.ref not in self._documents:
+            def failed(why: str) -> None:
+                self.report.warnings.append(f"{item.ref}: its body could not be converted ({why}); the description "
+                                            "shows it as plain text – report it with af-triage (spec 523)")
+
+            self._documents[item.ref] = self._footed(item, markdown_adf(item.body, self.repository, self.server, failed))
+        return self._documents[item.ref]
+
+    def _describe(self, item: Desired, entry: dict, ticket: Ticket, prop: dict) -> None:
+        """Write the description when its source changed, backfill it, or restore it after a person's edit, which
+        becomes a comment; the third restore within FUSE_DAYS of an unchanged source is an alarm (spec 523 FR-005
+        to FR-009)."""
+        document = self._document(item)
+        if document is None:
+            return
+        want, current, key = _doc_print(document), _doc_print(ticket.description), ticket.key
+        if entry.get("j") is None:  # the backfill: the ticket was described before spec 523, or the register lost it
+            if current == want:
+                entry["d"], entry["j"] = want, current
+                return
+            text = _plain(ticket.description).strip()
+            if text and not _bot_text(ticket.description, item):
+                self._replaced(item, key, ticket.description, "tracker-sync now mirrors ",
+                               " into this description (ADR-0102). The text it replaced:")
+            self._put(item, entry, key, document, "described")
+            return
+        edited = current != entry["j"]
+        if not edited and entry.get("d") == want:
+            return
+        if edited and entry.get("d") == want:  # a restore of an unchanged source: the fuse (ADR-0081's model)
+            window = datetime.timedelta(days=FUSE_DAYS)
+            recent = sorted(t for t in map(_parse_time, prop.get("restores") or []) if t and self.now - t < window)
+            if len(recent) >= FUSE_CORRECTIONS:
+                self._alarm(item.ref, key, f"fuse: the description of {key} ({item.ref}) was edited in Jira again after "
+                                           f"{len(recent)} restores within {FUSE_DAYS} days; it stays as edited and "
+                                           f"restores resume after {_iso(recent[0] + window)} – change the issue body "
+                                           "instead (ADR-0102)", until=recent[0] + window)
+                return
+            prop["restores"] = [_iso(t) for t in recent] + [_iso(self.now)]
+            self._write("set_issue_property", key, prop, property_key=PROPERTY)
+        if edited:
+            self._replaced(item, key, ticket.description, "tracker-sync restored this description from ",
+                           ": the repository owns it (ADR-0102). The text it replaced:")
+        self._put(item, entry, key, document, "restored" if edited and entry.get("d") == want else "described")
+
+    def _replaced(self, item: Desired, key: str, description: object, before: str, after: str) -> None:
+        """A comment that keeps the description a write replaces (spec 523 FR-007)."""
+        if isinstance(description, dict) and description.get("content"):
+            content = list(description["content"])
+        elif isinstance(description, str) and description.strip():
+            content = [_paragraph([{"type": "text", "text": description}])]
+        else:
+            content = [_paragraph([{"type": "text", "text": "The description was empty."}])]
+        intro = _paragraph([{"type": "text", "text": before},
+                            {"type": "text", "text": item.ref, "marks": [{"type": "link", "attrs": {"href": item.url}}]},
+                            {"type": "text", "text": after}])
+        self._write("add_comment", key, {"body": {"type": "doc", "version": 1, "content": [intro, *content]}})
+
+    def _put(self, item: Desired, entry: dict, key: str, document: dict, verb: str) -> None:
+        self._write("edit_issue", key, {"fields": {"description": document}})
+        if self.jira.dry_run:
+            self.report.actions.append(f"would write the description of {key} from {item.ref}")
+            return
+        back = self._get(key)
+        entry["d"], entry["j"] = _doc_print(document), _doc_print(back.description if back else document)
+        self.report.actions.append(f"{verb} the description of {key} from {item.ref}")
 
     def _label(self, item: Desired, ticket: Ticket, prop: dict) -> None:
         label, old = self.target.label, self.relabel_from

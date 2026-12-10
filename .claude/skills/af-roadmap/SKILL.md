@@ -149,7 +149,10 @@ applies as written.
    the title `<ID> <item>`, the type (Epic, User Story for `US-`, Task for `T-`)
    and a body in the reference's issue layout, written from the repository and the
    maintainer's answers; what neither holds goes under Open questions, and an item
-   with open questions stays `planned` until they are settled. An item that comes from
+   with open questions stays `planned` until they are settled. A body stays within
+   30,000 characters, the Jira description it becomes (core ADR-0102): paraphrase source
+   material and link it instead of pasting it; `check_consistency.py` lists a longer one
+   (drift `long-body`). An item that comes from
    an intake issue #N (an intake session on #N, or the maintainer names it) gets a body
    whose first line is `From #N` (`From <owner>/<repo>#N` across repositories), never a
    copy of the block between the `jira:` markers: `tracker-sync` then links its ticket

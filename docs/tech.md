@@ -832,7 +832,7 @@ Each guard sits where the drift starts:
 | Rule 12 of `check_roadmap.py` | CI `Roadmap` (core and products; the head branch and `PR_BODY`), and again in job `Review record` of `review.yml` (`--only-closing`), which also runs when the description is edited | a pull request whose description closes an issue that a roadmap row names (`Closes`, `Fixes`, `Resolves #N` anywhere in it: its branch's issue or another item's, as #381 closed #246 with "fix #246's type") while that row is not `done`; `Refs #N` is partial work |
 | Rule 13 of `check_roadmap.py` | CI `Roadmap`, the router | an `accepted` FR whose items are all `done` or `dropped`, one `done` (it is `implemented` now) |
 | `check_review_record.py` | CI `Review record` | an `open` finding in the last round, a P3 included (FR-48) |
-| `scripts/ci/check_consistency.py [--root DIR] [--json]` | the router's gate `consistency` (blocks `stage`), `release.py prepare`; never on pull requests | `row-behind` (a closed issue, a row not ended), `issue-open` (an ended row, an open issue; a prepared, untagged release's Task and, on a minor release, its epics excepted), `no-row` (an open Task or User Story without a row, deferred-findings issues excepted; skipped without issue types), `unparked` (a `proposed` ADR, FR, NFR or CR that no row that is not `done`/`dropped` cites), `setting` (merged head branches are not deleted); exit 0, 1 drift, 2 GitHub unavailable |
+| `scripts/ci/check_consistency.py [--root DIR] [--json]` | the router's gate `consistency` (blocks `stage`), `release.py prepare`; never on pull requests | `row-behind` (a closed issue, a row not ended), `issue-open` (an ended row, an open issue; a prepared, untagged release's Task and, on a minor release, its epics excepted), `no-row` (an open Task or User Story without a row, deferred-findings issues excepted; skipped without issue types), `unparked` (a `proposed` ADR, FR, NFR or CR that no row that is not `done`/`dropped` cites), `setting` (merged head branches are not deleted), `long-body` (the issue of a row, or a Bug issue that is not an intake issue, with a body over the 30,000 characters a Jira description mirrors; spec 523, ADR-0102); exit 0, 1 drift, 2 GitHub unavailable |
 | `release.py prepare` / `publish` | the release (above) | refuses on drift, a missing or closed release issue or row, an unfinished epic item on a minor release; writes the release and epic rows; closes their issues |
 | `scripts/hooks/pre-push` | the first push of a work branch | a branch type that does not take its issue's type |
 | `scripts/clean_merged.py [--remote R] [--yes]` | `af-merge` after a merge, on the maintainer's yes | lists, and with `--yes` deletes, remote branches of closed pull requests, local branches of ended pull requests at or behind their head, and their worktrees without changes; keeps and names `main`, `develop`, the current branch, local commits not in the pull request, a worktree with changes or a lock, an upstream gone without a pull request; exit 0, 1 a deletion failed, 2 GitHub or git unavailable |
@@ -846,7 +846,7 @@ check, the gate, the hook and the clean-up as managed files; the release part is
 `test_factory_status.py`, `test_release.py`, `test_check_issue_type.py`, `test_pre_push.sh`,
 `test_clean_merged.py`.
 
-## Bot `tracker-sync` (FR-49, FR-53, ADR-0078; specs 424, 429, 435)
+## Bot `tracker-sync` (FR-49, FR-53, FR-62, ADR-0078, ADR-0102; specs 424, 429, 435, 523)
 The one writer to the Jira project of the overlay: `scripts/tracker_sync.py`, standard library
 only, no LLM, never writes to the repository; managed into every product with its workflow
 (`stacks/common/managed/tracker-sync.yml` → `.github/workflows/tracker-sync.yml`). Setup:
@@ -925,22 +925,41 @@ skips that one file of core's workflows by its path.
 - **Projection: what it writes.** The register: user properties of the platform account,
   `ai-factory.<owner>.<repo>` (`label`, `parts`, `tickets`: per Ref the key, the last state set
   and the resolution of a Done with its origin, the summary's fingerprint, the tag of the fixVersion, the remote
-  link written; `alarms`) and `…<n>`: tickets and alarms fill the parts in order, each at most
+  link written, the description's fingerprints `d` and `j` (below); `alarms`) and `…<n>`: tickets and alarms fill the parts in order, each at most
   30000 bytes (an alarm's message cut at 1000 characters); written at the end of a run, also
   after an error. Every run first searches the tickets with the label (`POST /search/jql`, property
   `ai-factory`): one registered to another repository is an alarm and never written; one without
   the property is an intake candidate (counted; the intake gate below takes it in "Ready for AI
   Intake Review"); ours and missing from the register is added (the recovery after an interrupted
   run). A missing Ref's ticket is created with the label, the
-  summary, a description naming the Ref and the property `ai-factory` (repository, Ref,
+  summary, its description (below) and the property `ai-factory` (repository, Ref,
   corrections, `label_comment`) in the creating call; then the remote link (`globalId`
   `ai-factory:<Ref>`), then its state. `project` examines only the Refs whose computed state,
-  summary, tag or link differs from the register (all of them after a change of `jira.label`);
+  summary, tag, link or description differs from the register or whose description in Jira no longer matches it
+  (all of them after a change of `jira.label`);
   `full` examines every one. Examining: restore the label (one comment per ticket) or replace the
   old configured label (the register keeps the old label until a run in which no label edit was
-  refused, so an interrupted relabel resumes), update the summary (never the description), move
+  refused, so an interrupted relabel resumes), update the summary and the description, move
   the state, add the fixVersion (an existing version named like the tag or without its `v`; none
   → no change).
+- **Projection: the description** (spec 523, FR-62, ADR-0102). The issue body of a row's issue or of a Bug issue,
+  or `**Item:** …` and `**Notes:** …` of a row without one, converted by `markdown_adf` (standard library: ATX and
+  setext headings, paragraphs with every newline a `hardBreak` as GitHub shows an issue, `**`/`__`, `*`/`_`, `~~`,
+  code spans and fenced code with its language, nested bullet, ordered and task lists, quotes, GFM tables, rules,
+  links, images and autolinks as links (only `http`, `https`, `mailto`; another destination stays text), `#N` and
+  `owner/repo#N` as links to the GitHub issue; HTML comments dropped outside code, other HTML kept as text; a block
+  an ADF parent cannot hold is flattened; it never raises), then a `rule` and the footer "Mirrored by tracker-sync
+  from <Ref> (<origin>). The repository owns this description, …". The search reads `description`; `d` is the
+  fingerprint of the computed document, `j` of the description `get_issue` returns after the bot's write (canonical
+  JSON without `localId`, which Jira adds). No `j` yet: the backfill – a description Jira already holds is recorded,
+  any other is written, and one that is neither empty nor exactly the bot's old sentence for this Ref (`OLD_SENTENCE`, one
+  paragraph) becomes a comment first. A description that no longer matches `j` is a person's edit: a comment ("restored this
+  description … The text it replaced:" and their document) and the restore, its time in the property's `restores`;
+  the third restore of an unchanged source within 7 days is not made, an alarm instead; a changed `d` is always
+  written. A body over `BODY_MAX` (30,000 characters) is never cut: the ticket keeps its description (a new one
+  gets "The issue body is over 30,000 characters; read it on GitHub."), and every run warns. A body the converter
+  cannot convert (nesting too deep for the stack, or a converter bug) becomes plain text with a warning. Intake
+  tickets' descriptions are never written.
 - **Projection: moves and corrections.** The bot walks `GET …/transitions?expand=
   transitions.fields`: a transition to the target, otherwise to the unvisited status nearest to
   it among the 10 states, at most 12 steps; none → alarm "no path". The resolution is set when

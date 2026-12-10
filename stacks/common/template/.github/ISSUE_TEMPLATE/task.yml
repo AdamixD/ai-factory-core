@@ -1,5 +1,5 @@
 name: Task
-description: Work that is neither new user-visible behaviour nor a defect – a chore, refactor, documentation, a decision, a change request, a spike, a roadmap task T-<nn>.
+description: Work that is neither new user-visible behaviour nor a defect – a chore, refactor, documentation, a decision, a change request, a spike, a roadmap task T-<nn>. The title has at most 80 characters and the body at most 30,000, since the body becomes the Jira ticket's description (core ADR-0102) – paraphrase long material and link it.
 type: Task
 body:
   - type: input

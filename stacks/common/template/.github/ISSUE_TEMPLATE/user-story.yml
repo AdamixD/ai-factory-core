@@ -1,5 +1,5 @@
 name: User Story
-description: New behaviour a user sees, from a requirement – one roadmap item US-<nn> (in core, a new capability of the factory).
+description: New behaviour a user sees, from a requirement – one roadmap item US-<nn> (in core, a new capability of the factory). The title has at most 80 characters and the body at most 30,000, since the body becomes the Jira ticket's description (core ADR-0102) – paraphrase long material and link it.
 type: User Story
 body:
   - type: input

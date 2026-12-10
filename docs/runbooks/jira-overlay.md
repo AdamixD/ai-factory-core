@@ -291,6 +291,33 @@ JIRA_TOKEN=… GH_TOKEN="$(gh auth token)" python3 scripts/tracker_sync.py --mod
 A run interrupted at any point (a timeout, a Jira outage) is finished by the next one; it never
 creates a second ticket for a roadmap row or an issue.
 
+### The description
+
+A ticket's description is its issue's body, formatted as on GitHub, then a rule and a footer naming
+the issue (spec 523, FR-62, ADR-0102); a roadmap row without an issue shows its Item and Notes. The
+repository owns it: edit the issue, and the next run (`project` after a push, or the hourly
+`full`) rewrites the description; nothing is written while the body is unchanged.
+
+A person who edits the description in Jira gets their text back as a comment on the ticket, and
+the description is restored. After two restores within 7 days a third edit stays and raises the
+fuse alarm below, so a Jira automation that rewrites descriptions cannot loop; a change of the
+issue body is still written, the edit again kept as a comment. Intake tickets (below) keep the
+person's description.
+
+An issue body has at most 30,000 characters (the issue forms say so; `af-roadmap` and `af-triage`
+paraphrase long material and link it). A longer body is never cut: the ticket keeps its last
+description (a new ticket says "The issue body is over 30,000 characters; read it on GitHub."),
+every run warns, and `python3 scripts/ci/check_consistency.py` lists the issue (`long-body`, a
+drift that blocks the stage and the release until the body is shortened).
+
+The first run of any mode after a repository gets this bot version (core v0.4.0) – usually the
+`project` run after the merge of the sync pull request into `develop` – writes every registered
+ticket's description once; a description that is neither empty nor exactly the bot's old sentence
+becomes a comment first (so does one a lost register leaves: whether a person edited it cannot be
+told). The workflow runs that
+bot only after the merge, so to see the writes before it, run the local dry-run above in a checkout
+of the sync branch.
+
 ### When a ticket is Done
 
 A ticket is Done when its work is on `main`, whatever its type (ADR-0081, ADR-0094): a Story, a Bug
@@ -323,6 +350,7 @@ which the router reads. Every run lists every open alarm.
 | Alarm | What to do |
 |---|---|
 | fuse: a ticket moved by hand again after two corrections within 7 days | find who or which Jira rule moves it; the bot corrects it again after the date in the alarm |
+| fuse: the description of a ticket edited in Jira again after two restores within 7 days | find who or which Jira rule edits it; change the issue body instead – the bot restores the description after the date in the alarm, or at once when the body changes |
 | no path of transitions from X to Y | move the ticket by hand, or let the project administrator add the transition |
 | left Done but keeps the resolution | clear the resolution in Jira; the workflow does not clear it when leaving Done |
 | Done without a resolution | the transition to Done takes no resolution and the workflow sets none: step 2's fix, then section "Resolving tickets in Done" for the tickets it left; the bot already wrote the resolution into a comment |
