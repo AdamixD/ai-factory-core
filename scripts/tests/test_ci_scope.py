@@ -172,7 +172,9 @@ class PathLists(unittest.TestCase):
                 self.assertEqual(core([source]), ("run", "run"), f"{source} feeds products; Template smoke must run")
 
 
-REVIEWS = (ROOT / ".github/workflows/review.yml", ROOT / "stacks/common/managed/review.yml")
+# Core's .github/workflows/review.yml is a managed copy of this file (managed-copies:, ADR-0098, spec 554);
+# factory sync --check keeps the two equal, so the managed source stands for both.
+REVIEWS = (ROOT / "stacks/common/managed/review.yml",)
 WORKFLOWS = {
     "core ci": (ROOT / ".github/workflows/ci.yml", {"init-smoke": "init", "template-smoke": "template",
                                                                "template-smoke-api": "template"}),
