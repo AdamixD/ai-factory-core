@@ -101,7 +101,7 @@ and keeps the lead free for decisions.
   with overlapping files is refused; a fourth worker waits.
 - Review of the gated skills cites the coordination rule that the session running a gated step
   takes its approval.
-- The pilot item (roadmap) runs one product item from the lead on `develop` with a worker in a
+- The pilot T-77 runs one product item from the lead on `develop` with a worker in a
   worktree and counts the human's switches between sessions (target 0) and the permission stops.
 
 ## Pros and Cons of the Options
@@ -123,6 +123,6 @@ and keeps the lead free for decisions.
   where the gates run.
 - Requirements: FR-59 (CR-022).
 - Related: FR-58; ADR-0024, ADR-0056, ADR-0069, ADR-0075, ADR-0099; roadmap E6 (T-66,
-  T-69 and the items of this decision).
+  T-69, and US-46, T-76 and T-77 for this decision).
 - Source: the maintainer's grilling of 2026-12-10 (decisions L1–L5), quoted in the pull request
   that records this ADR.

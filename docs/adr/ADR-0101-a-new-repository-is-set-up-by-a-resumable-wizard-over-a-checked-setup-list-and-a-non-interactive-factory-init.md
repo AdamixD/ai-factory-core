@@ -103,6 +103,6 @@ stops only where a human must act.
 - Refines ADR-0033: the state document holds the setup list and the gate `setup-incomplete`.
 - Requirements: FR-60 and FR-61 (CR-022).
 - Related: FR-35, FR-58; ADR-0021, ADR-0022, ADR-0042, ADR-0043, ADR-0078, ADR-0089, ADR-0099,
-  ADR-0100; roadmap E6 (US-42, T-66, T-67 and the items of this decision).
+  ADR-0100; roadmap E6 (US-42, T-66, T-67, and US-47, US-48 and US-49 for this decision).
 - Source: the maintainer's grilling of 2026-12-10 (decisions S1–S4), quoted in the pull request
   that records this ADR.

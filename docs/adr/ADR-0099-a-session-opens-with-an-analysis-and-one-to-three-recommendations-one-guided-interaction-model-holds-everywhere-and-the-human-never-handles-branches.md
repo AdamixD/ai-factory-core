@@ -74,9 +74,11 @@ session (I1), and it keeps the process out of the human's way.
   itself; it hands the human a command only for a step that only the human may do (a secret, a
   setting without an API). Review checks it (ADR-0058); there is no eval for it.
 - **No branches for the human (I4).**
-  - The lead's checkout stays on a fresh `develop`: `factory_status.py` runs `git fetch` and, on
-    a clean `develop`, `git pull --ff-only`; offline (`--offline` or no network) it skips both
-    and says so; on a dirty tree or another branch it changes nothing and reports it. This
+  - The lead's checkout stays on a fresh `develop`: `factory_status.py` runs `git fetch` on any
+    branch (it moves only the remote-tracking refs, which the work-in-progress section needs)
+    and, on a clean `develop`, `git pull --ff-only`; offline (`--offline` or no network) it skips
+    both and says so; on a dirty tree or another branch it changes no local branch and no file
+    and reports why. This
     refines ADR-0033, whose script never wrote.
   - Every item runs in its own worktree and branch, which its worker creates (ADR-0100).
   - The conversation names items, pull requests and decisions, not branches.
@@ -108,7 +110,7 @@ session (I1), and it keeps the process out of the human's way.
 - Evals of `af-factory`: a session start (analysis, one to three recommendations with reasons,
   "add your own") and a concrete first request (one line of state, then the work).
 - Review of every changed `af-*` skill cites the turn-contract rule of `policies/interaction`.
-- The pilot item (roadmap, after ADR-0100) counts the human's switches between sessions and
+- The pilot T-77 (after ADR-0100) counts the human's switches between sessions and
   branches (target 0).
 
 ## Pros and Cons of the Options
@@ -131,6 +133,6 @@ session (I1), and it keeps the process out of the human's way.
   progress) and ADR-0090 (what the first reply and `--brief` show).
 - Requirements: CR-022 replaces FR-04 with FR-59 and FR-22 with FR-60.
 - Related: FR-57, FR-58; ADR-0017, ADR-0058, ADR-0069, ADR-0100, ADR-0101;
-  roadmap E6 (US-44 and the greeting item).
+  roadmap E6 (US-44, US-45, US-48, T-77).
 - Source: the maintainer's grilling of 2026-12-10 (decisions I1–I4), quoted in the pull request
   that records this ADR.
