@@ -2011,6 +2011,11 @@ class SetupList(Base):
         self.assertEqual(found["issue-types"], ("todo", "the owner lacks the issue type(s) Epic (core ADR-0043)"))
         found = self.setup(self.online(product_answers(**{"issue-types": {"error": "HTTP 502"}})))
         self.assertEqual(found["issue-types"], (None, "gh api graphql: HTTP 502"))
+        found = self.setup(self.online(product_answers(**{"issue-types": {"data": {"repository": {"issueTypes": None}}}})))
+        self.assertEqual(found["issue-types"][0], "todo")
+        found = self.setup(self.online(product_answers(**{"issue-types": {"data": {"search": {"nodes": []}}}})))
+        self.assertEqual(found["issue-types"], (None, "gh api graphql: the answer holds no issue types of the "
+                                                         "repository"))
 
     def test_sync_list_not_listed_is_todo(self) -> None:
         self.set_up_product()

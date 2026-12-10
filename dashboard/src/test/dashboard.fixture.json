@@ -1902,7 +1902,7 @@
       {
         "blocks": "new-work",
         "id": "setup-incomplete",
-        "reason": "2 setup step(s) todo; first: issue-types (human): the owner lacks the issue type(s) Task, Bug, User Story, Epic (core ADR-0043); see docs/runbooks/issue-types.md#1-check (af-setup resumes there, core ADR-0101)"
+        "reason": "1 setup step(s) todo; first: sync-app (human): missing variable SYNC_APP_CLIENT_ID and secret SYNC_APP_PRIVATE_KEY; see docs/runbooks/sync-app.md#3-core-settings (af-setup resumes there, core ADR-0101)"
       }
     ],
     "github": {
@@ -1974,9 +1974,9 @@
         "actor": "human",
         "check": "gh api graphql: the owner's issue types hold Task, Bug, User Story and Epic",
         "id": "issue-types",
-        "reason": "the owner lacks the issue type(s) Task, Bug, User Story, Epic (core ADR-0043)",
+        "reason": "gh api graphql: the answer holds no issue types of the repository",
         "runbook": "docs/runbooks/issue-types.md#1-check",
-        "state": "todo"
+        "state": null
       },
       {
         "actor": "agent",

@@ -701,7 +701,10 @@ def issue_types_fact(load, call, name: str, default, local: dict) -> tuple[str, 
     query = ("query($owner:String!,$name:String!){repository(owner:$owner,name:$name)"
              "{issueTypes(first:25){nodes{name isEnabled}}}}")
     data = load("api", "graphql", "-f", f"query={query}", "-F", f"owner={owner}", "-F", f"name={repo}")
-    nodes = (((data.get("data") or {}).get("repository") or {}).get("issueTypes") or {}).get("nodes") or []
+    repository = (data.get("data") or {}).get("repository") if isinstance(data, dict) else None
+    if not isinstance(repository, dict) or "issueTypes" not in repository:  # another answer: unknown, never "no types"
+        raise SetupUnread("gh api graphql: the answer holds no issue types of the repository")
+    nodes = (repository.get("issueTypes") or {}).get("nodes") or []
     enabled = {node.get("name") for node in nodes if node.get("isEnabled", True)}
     missing = [kind for kind in ISSUE_TYPES if kind not in enabled]
     if missing:
