@@ -100,7 +100,8 @@ export function costColumn<TData extends object>(key: Extract<keyof TData, strin
     cell: ({ row }: { row: { original: TData } }) => {
       const cell = row.original[key] as CostCell;
       return (
-        <span className={cell.sort === undefined ? "text-muted-foreground" : "tabular-nums"}>
+        // an unknown cost with its reason wraps, so the table keeps its width
+        <span className={cell.sort === undefined ? "whitespace-normal text-muted-foreground" : "tabular-nums"}>
           <Inline text={cell.text} />
         </span>
       );

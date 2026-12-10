@@ -276,8 +276,8 @@ function CostTiles({ dashboard, period }: { dashboard: Dashboard; period: Window
     if (found.n === 0 || found.n === null) return t.delivery.noSample;
     const text = cost(range);
     if (text === null) return t.delivery.unknown;
-    // a range keeps to one line, a step smaller than a single amount
-    return range && range.low !== range.high ? <span className="text-xl whitespace-nowrap">{text}</span> : text;
+    // a range is a step smaller than a single amount, and wraps after its dash when it is wide
+    return range && range.low !== range.high ? <span className="text-xl">{text}</span> : text;
   };
   const sample = found.n !== null && found.without !== null ? <span>{t.delivery.costSample(found.n, found.without)}</span> : null;
   const missing = prices.available ? null : <span>{t.delivery.noPrices(prices.reason ?? "–")}</span>;
@@ -329,7 +329,8 @@ function Merged({ dashboard, period }: { dashboard: Dashboard; period: Window })
           review: fact.review.last ? t.delivery.rounds(fact.review.last.round, fact.review.last.verdict ?? "–") : t.delivery.noReview,
           failedRuns: fact.failed_runs,
           usage: tokens(fact),
-          cost: fact.usage.source === null ? { sort: undefined, text: t.delivery.noData } : costCell(fact.usage.cost, { reason: true }),
+          // the reason of an unknown cost is on the card the row links to: here it would widen the table (review round 3)
+          cost: fact.usage.source === null ? { sort: undefined, text: t.delivery.noData } : costCell(fact.usage.cost),
         }),
       ),
     [dashboard, period, t, duration, tokens, costCell],

@@ -67,7 +67,7 @@ describe("Delivery", () => {
     expect(within(table).getByRole("columnheader", { name: "Cost" })).toBeInTheDocument();
     expect(within(table).getByText("$23.28–$23.45")).toBeInTheDocument();
     expect(within(table).getAllByText("no data").length).toBeGreaterThan(0); // no record and no line
-    expect(within(table).getAllByText(/unknown – the/).length).toBeGreaterThan(0); // a Usage: line has no per-model tokens, and says so
+    expect(within(table).getAllByText("unknown").length).toBeGreaterThan(0); // a Usage: line has no per-model tokens: the card says why
   });
 
   it("sorts the merged pull requests by their cost, unknown last either way", async () => {
@@ -95,7 +95,6 @@ describe("Delivery", () => {
     await userEvent.click(sort);
     expect(order().slice(0, 2)).toEqual(["#10", "#11"]); // descending: the unknown costs stay below the known ones
     expect(order().slice(2)).not.toContain("#11");
-    expect(within(table).getByText("unknown – no price for model gpt-5")).toBeInTheDocument();
   });
 
   it("says No sample for a window without a cost, never $0", async () => {
