@@ -86,7 +86,8 @@ def personas(manifest: object, issuer_id: str, roles_claim: str, name_claim: str
 
 
 def persona(settings: OidcSettings, path: Path = MANIFEST) -> Persona:
-    """The smoke test's persona: a user before an application, never the service's own client."""
+    """The smoke test's persona, in the manifest's order: a user before an application (a stable
+    sort), never the service's own client."""
     profile = check(settings)
     issuer_id = settings.issuer.rstrip("/").rsplit("/", 1)[-1]
     manifest = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
@@ -97,7 +98,7 @@ def persona(settings: OidcSettings, path: Path = MANIFEST) -> Persona:
     ]
     if not found:
         pytest.fail(
-            f"{path.name}: no persona of issuer {issuer_id!r} carries a role <Object>.<Role> in "
+            f"{path}: no persona of issuer {issuer_id!r} carries a role <Object>.<Role> in the claim "
             f"{profile.roles!r}; the smoke test takes its persona from the product's idp/local.json"
         )
     return sorted(found, key=lambda each: each.name is None)[0]
@@ -236,6 +237,7 @@ def own_manifest(issuer_id: str) -> dict[str, object]:
                     mapping("batch", roles=["Plan.Reader"]),
                     mapping("nobody", roles=["not a role"], name="Nobody"),
                     mapping("auditor", roles=["Plan.Reader", "Plan.Auditor"], name="Auditor"),
+                    mapping("approver", roles=["Plan.Approver"], name="Approver"),  # later in the list
                 ],
             },
         ]
@@ -264,7 +266,8 @@ def test_the_persona_is_the_products_own_user_with_a_role(tmp_path: Path) -> Non
 def test_an_application_persona_serves_when_no_user_has_a_role(tmp_path: Path) -> None:
     manifest = own_manifest("local-ping")
     path = tmp_path / "local.json"
-    path.write_text(json.dumps(manifest).replace('"Auditor"', "null"), encoding="utf-8")
+    unnamed = json.dumps(manifest).replace('"Auditor"', "null").replace('"Approver"', "null")
+    path.write_text(unnamed, encoding="utf-8")
     settings = local_settings(profile="local-ping", issuer="http://localhost:8080/local-ping")
     assert persona(settings, path).client == "batch"
 
@@ -273,6 +276,9 @@ def test_a_manifest_without_a_persona_with_a_role_fails_naming_it(tmp_path: Path
     path = tmp_path / "local.json"
     path.write_text(json.dumps(own_manifest("local-ping")), encoding="utf-8")
     with pytest.raises(
-        pytest.fail.Exception, match=re.escape("local.json: no persona of issuer 'local-entra'")
+        pytest.fail.Exception,
+        match=re.escape(
+            f"{path}: no persona of issuer 'local-entra' carries a role <Object>.<Role> in the claim 'roles'"
+        ),
     ):
         persona(local_settings(), path)

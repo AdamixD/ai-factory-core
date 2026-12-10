@@ -310,13 +310,14 @@ Gate 3 needs a fake of the upstream: override the integration's dependency in th
 
 **A request limit and gate 3** (core T-56): gate 3 sends every case with one token, so a product's
 own limit per consumer answers most of them 429 and leaves the operations unexercised. Raise the
-limit for gate 3 in `tests/contract/overrides.py`, and prove the limit and its 429 in a test of its
-own; never turn the limit off in `Settings` or the code for the gates.
+limit in `tests/contract/overrides.py`: that lifts it only for gate 3's client (the application the
+gate builds), so a test of the product's own must still prove the limit and its 429, or the limit
+has no test at all. Never turn the limit off in `Settings` or the code for the gates.
 
 ```python
 # Correct – tests/contract/overrides.py
 def apply(app: FastAPI) -> None:
-    app.state.rate_limiter = RateLimiter(1_000_000)   # tests/test_rate_limit.py proves the limit
+    app.state.rate_limiter = RateLimiter(1_000_000)   # gate 3 only; tests/test_rate_limit.py proves the 429
 ```
 
 **Authentication and roles** (GR-AUTH-004, GR-AUTH-005, GR-AUTH-006; core ADR-0045). `app/core/auth.py`
