@@ -253,7 +253,8 @@ smoke.
 - **SC-003**: Every wrong answers file in the tests is refused with all its errors in one run and
   nothing written.
 - **SC-004**: The existing init tests and CI init steps pass unchanged apart from the smoke step
-  this feature moves to an answers file.
+  this feature moves to an answers file and the one assertion of the old missing-product message,
+  which the new message replaces.
 
 ## Assumptions
 

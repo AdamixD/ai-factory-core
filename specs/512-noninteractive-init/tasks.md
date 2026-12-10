@@ -35,8 +35,8 @@ tasks are independent files.
 
 **Purpose**: the gathering function every story uses (research.md R1, R2, R4).
 
-- [ ] T002 In `generator/factory_init.py`, give `--stack` and `--agents` the `argparse` default `None`, add `--answers <file>` (type `Path`), and add test helpers in `generator/tests/test_init.py` that run `factory_init.main` in-process with a patched `sys.stdin` (`isatty` true or false) and patched `builtins.input`, capturing stdout and the exit code
-- [ ] T003 In `generator/factory_init.py`, add a pure function that merges, per parameter of data-model.md `Parameter` (product, target, stacks, agents, skip-speckit), flag over the answers mapping over the default, applies data-model.md `Parameter.agents` default `claude, copilot` and `Parameter.stacks` default `[]` only after the merge, treats `--skip-speckit` as "flag or file", and returns the values with the list of missing required parameters (`Parameter.product`, `Parameter.target`); rewire `main` to build `Request` from it with exit codes unchanged (FR-005, FR-014)
+- [X] T002 In `generator/factory_init.py`, give `--stack` and `--agents` the `argparse` default `None`, add `--answers <file>` (type `Path`), and add test helpers in `generator/tests/test_init.py` that run `factory_init.main` in-process with a patched `sys.stdin` (`isatty` true or false) and patched `builtins.input`, capturing stdout and the exit code
+- [X] T003 In `generator/factory_init.py`, add a pure function that merges, per parameter of data-model.md `Parameter` (product, target, stacks, agents, skip-speckit), flag over the answers mapping over the default, applies data-model.md `Parameter.agents` default `claude, copilot` and `Parameter.stacks` default `[]` only after the merge, treats `--skip-speckit` as "flag or file", and returns the values with the list of missing required parameters (`Parameter.product`, `Parameter.target`); rewire `main` to build `Request` from it with exit codes unchanged (FR-005, FR-014)
 
 **Checkpoint**: existing tests still green; behaviour unchanged for flag-only callers.
 
@@ -50,11 +50,11 @@ tasks are independent files.
 
 ### Tests for User Story 1
 
-- [ ] T004 [US1] In `generator/tests/test_init.py`, add tests: a full answers file without a terminal creates the product with its stacks, agents (`agents: [claude]` in the profile) and skip-speckit, exit 0; a file with only `product` and `target` gives no stacks and both agents; `--stack` on the command line replaces the file's `stacks`; `--product` and `--agents` beat the file; a relative `target` resolves against the current directory, not the file's (FR-001, FR-003, FR-004, FR-005)
+- [X] T004 [US1] In `generator/tests/test_init.py`, add tests: a full answers file without a terminal creates the product with its stacks, agents (`agents: [claude]` in the profile) and skip-speckit, exit 0; a file with only `product` and `target` gives no stacks and both agents; `--stack` on the command line replaces the file's `stacks`; `--product` and `--agents` beat the file; a relative `target` resolves against the current directory, not the file's (FR-001, FR-003, FR-004, FR-005)
 
 ### Implementation for User Story 1
 
-- [ ] T005 [US1] In `generator/factory_init.py`, read the answers file with `yaml.safe_load` and feed its mapping to the merge of T003, resolving a relative `target` against the current directory (data-model.md `Answers file`, `Parameter.target`)
+- [X] T005 [US1] In `generator/factory_init.py`, read the answers file with `yaml.safe_load` and feed its mapping to the merge of T003, resolving a relative `target` against the current directory (data-model.md `Answers file`, `Parameter.target`)
 
 **Checkpoint**: US1 tests green.
 
@@ -68,11 +68,11 @@ tasks are independent files.
 
 ### Tests for User Story 2
 
-- [ ] T006 [US2] In `generator/tests/test_init.py`, add tests: no terminal and neither required value prints the exact header of contracts/cli.md and the lines `  - --product (answers: product)` and `  - <target> (answers: target)`, exit 64, target absent, `input` never called; only the product missing lists only it and leaves the given target absent; a missing product plus `--agents claude,cursor` reports both in one run; one subprocess test runs `generator/factory_init.py` with stdin from `/dev/null` and a target only, and checks exit 64, the product line and the absent target (FR-006, FR-007, FR-009)
+- [X] T006 [US2] In `generator/tests/test_init.py`, add tests: no terminal and neither required value prints the exact header of contracts/cli.md and the lines `  - --product (answers: product)` and `  - <target> (answers: target)`, exit 64, target absent, `input` never called; only the product missing lists only it and leaves the given target absent; a missing product plus `--agents claude,cursor` reports both in one run; one subprocess test runs `generator/factory_init.py` with stdin from `/dev/null` and a target only, and checks exit 64, the product line and the absent target (FR-006, FR-007, FR-009)
 
 ### Implementation for User Story 2
 
-- [ ] T007 [US2] In `generator/factory_init.py`, collect the answers errors, the `--agents` errors and the missing parameters before any prompt or write; print one `[FAIL]` block per kind with the messages of contracts/cli.md and exit 64; prompt only when `sys.stdin.isatty()` and no such error (research.md R4)
+- [X] T007 [US2] In `generator/factory_init.py`, collect the answers errors, the `--agents` errors and the missing parameters before any prompt or write; print one `[FAIL]` block per kind with the messages of contracts/cli.md and exit 64; prompt only when `sys.stdin.isatty()` and no such error (research.md R4)
 
 **Checkpoint**: US2 tests green.
 
@@ -86,11 +86,11 @@ tasks are independent files.
 
 ### Tests for User Story 3
 
-- [ ] T008 [US3] In `generator/tests/test_init.py`, add tests: an unknown key (`stack`) is named with the known keys; `stacks` as a string, `skip-speckit: "yes"` and `product: 12` are each named with the expected type in one run; a missing file, invalid YAML, an empty file and a top-level list are each refused; `agents: [cursor]` gives the `parse_agents` error; every case exits 64 and leaves the target absent (FR-002, FR-010)
+- [X] T008 [US3] In `generator/tests/test_init.py`, add tests: an unknown key (`stack`) is named with the known keys; `stacks` as a string, `skip-speckit: "yes"` and `product: 12` are each named with the expected type in one run; a missing file, invalid YAML, an empty file and a top-level list are each refused; `agents: [cursor]` gives the `parse_agents` error; every case exits 64 and leaves the target absent (FR-002, FR-010)
 
 ### Implementation for User Story 3
 
-- [ ] T009 [US3] In `generator/factory_init.py`, validate the answers mapping per data-model.md `Answers file` rules and the types of data-model.md `Parameter.product`, `Parameter.target`, `Parameter.stacks`, `Parameter.agents` (through `factory.profile.parse_agents` with the file as `where`) and `Parameter.skip-speckit` (a real boolean), collecting every error with the file and key named
+- [X] T009 [US3] In `generator/factory_init.py`, validate the answers mapping per data-model.md `Answers file` rules and the types of data-model.md `Parameter.product`, `Parameter.target`, `Parameter.stacks`, `Parameter.agents` (through `factory.profile.parse_agents` with the file as `where`) and `Parameter.skip-speckit` (a real boolean), collecting every error with the file and key named
 
 **Checkpoint**: US3 tests green.
 
@@ -104,11 +104,11 @@ tasks are independent files.
 
 ### Tests for User Story 4
 
-- [ ] T010 [US4] In `generator/tests/test_init.py`, add tests with a simulated terminal: a target only asks the product, the stacks and the agent tools (scripted answers end up in the profile); an empty agent tools answer gives both; an answers file with product and target asks nothing; stacks or agents given by flag or file are not asked, `stacks: []` included (FR-008)
+- [X] T010 [US4] In `generator/tests/test_init.py`, add tests with a simulated terminal: a target only asks the product, the stacks and the agent tools (scripted answers end up in the profile); an empty agent tools answer gives both; an answers file with product and target asks nothing; stacks or agents given by flag or file are not asked, `stacks: []` included (FR-008)
 
 ### Implementation for User Story 4
 
-- [ ] T011 [US4] In `generator/factory_init.py`, in the interactive pass ask the product name, the stacks, the agent tools (`ask("Agent tools, comma-separated", "claude,copilot")`, validated by `parse_agents`, exit 64 on an invalid answer) and the target, each only when not given (data-model.md `Parameter` prompts)
+- [X] T011 [US4] In `generator/factory_init.py`, in the interactive pass ask the product name, the stacks, the agent tools (`ask("Agent tools, comma-separated", "claude,copilot")`, validated by `parse_agents`, exit 64 on an invalid answer) and the target, each only when not given (data-model.md `Parameter` prompts)
 
 **Checkpoint**: US4 tests green.
 
