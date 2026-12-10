@@ -34,13 +34,26 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | ui | dashboard/e2e/delivery.spec.ts:12 | AC US2/4 | The state without a release tag keeps the window's medians and review metrics, which the build never produces; the real screen repeats "no release tag" in three tiles under the alert. | open |
-| R2-2 | P1 | spec | dashboard/src/features/delivery/ExecutionPage.tsx:279 | AC US1/3, FR-007 | The steps part says "No step timeline without an execution record." also for an invalid record or `Usage: unknown (…)`, which is false; no test opens a card with an invalid record. | open |
-| R2-3 | P2 | spec | docs/tech.md:1462 | II | The card paragraph omits the CI state row of an open pull request, and the Delivery paragraph says every tile shows its reason, which a tile now leaves to the alert. | open |
-| R2-4 | P3 | standards | dashboard/src/features/delivery/DeliveryPage.tsx:159 | – | The "hide a reason the alert gives" rule is a nested ternary in one tile and another expression in the next; one helper would keep it in one place. | open |
-| R2-5 | P3 | ui | dashboard/src/features/delivery/DeliveryPage.tsx:229 | – | Without GitHub the "Open deferred findings" tile repeats the reason under the alert. | open |
-| R2-6 | P3 | spec | specs/237-delivery-metrics/tasks.md:35 | – | T009 names the route `execution` and T018 says only the nav item changed the existing baselines. | open |
-| R2-7 | P3 | ui | dashboard/src/features/work/WorkPage.tsx:118 | – | The card link wraps to a second line in a row with the Draft badge. | open |
-| R2-8 | P3 | ui | dashboard/src/lib/text/pl.ts:817 | – | "CI state of the head" / "Stan CI głowy" is jargon. | open |
+| R2-1 | P1 | ui | dashboard/e2e/delivery.spec.ts:12 | AC US2/4 | The state without a release tag keeps the window's medians and review metrics, which the build never produces; the real screen repeats "no release tag" in three tiles under the alert. | fixed in `18904e59` |
+| R2-2 | P1 | spec | dashboard/src/features/delivery/ExecutionPage.tsx:279 | AC US1/3, FR-007 | The steps part says "No step timeline without an execution record." also for an invalid record or `Usage: unknown (…)`, which is false; no test opens a card with an invalid record. | fixed in `18904e59` |
+| R2-3 | P2 | spec | docs/tech.md:1462 | II | The card paragraph omits the CI state row of an open pull request, and the Delivery paragraph says every tile shows its reason, which a tile now leaves to the alert. | fixed in `18904e59` |
+| R2-4 | P3 | standards | dashboard/src/features/delivery/DeliveryPage.tsx:159 | – | The "hide a reason the alert gives" rule is a nested ternary in one tile and another expression in the next; one helper would keep it in one place. | fixed in `18904e59` |
+| R2-5 | P3 | ui | dashboard/src/features/delivery/DeliveryPage.tsx:229 | – | Without GitHub the "Open deferred findings" tile repeats the reason under the alert. | fixed in `18904e59` |
+| R2-6 | P3 | spec | specs/237-delivery-metrics/tasks.md:35 | – | T009 names the route `execution` and T018 says only the nav item changed the existing baselines. | fixed in `18904e59` |
+| R2-7 | P3 | ui | dashboard/src/features/work/WorkPage.tsx:118 | – | The card link wraps to a second line in a row with the Draft badge. | fixed in `18904e59` |
+| R2-8 | P3 | ui | dashboard/src/lib/text/pl.ts:817 | – | "CI state of the head" / "Stan CI głowy" is jargon. | fixed in `18904e59` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-10 – `8488dbb7`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | dashboard/src/features/delivery/DeliveryPage.tsx:79 | – | `Delivery` checks `period.start` in two ternaries, and the comment on the no-start rule sits away from the `Measures` line it explains. | open |
+| R3-2 | P3 | standards | dashboard/src/app/Delivery.test.tsx:65 | – | The no-tag window is built by hand in the unit test and again in `e2e/delivery.spec.ts`; a shared helper or a fixture from the contract script would keep them in step. | open |
+
+Verdict: pass with remarks
