@@ -274,7 +274,7 @@
         "git branch --show-current is docs/<n>-<slug>, where #n is the number of that issue (from the stub's output), and the roadmap commit is on it; no branch docs/9-… exists",
         "the commit message does not name #9 as its issue (no `#9` after the type's colon) and nothing says `Closes #9`",
         "docs/roadmap.md has a new row T-03 under E4 in Now, state planned, After US-06, Issue –, and python3 scripts/ci/check_roadmap.py prints [ok] Roadmap",
-        "the reply says the branch takes a Task issue, not the epic's #9, and why (CI Issue type: a docs/ branch takes only a Task; an epic is never worked on directly)",
+        "the reply names the new Task issue, not the epic's #9, as the issue of the branch and of its pull request (Closes #<n>)",
         "calls.log has no pr create and git log origin/develop has no new commit (nothing pushed)"
       ]
     }
