@@ -19,9 +19,9 @@ export interface Gate {
   reason: string;
 }
 
-/** The `factory_status.py --json` document (its own schema 2); the fields the dashboard reads. */
+/** The `factory_status.py --json` document (its own schema 3); the fields the dashboard reads. */
 export interface Status {
-  schema: 2;
+  schema: 3;
   step: string;
   next: Step[];
   gates: Gate[];
