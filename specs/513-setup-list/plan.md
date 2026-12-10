@@ -33,8 +33,8 @@ setup calls; dashboard `npm test`, `typecheck` and the contract check; the CI in
 
 **Project Type**: CLI tool of a developer process.
 
-**Performance Goals**: at most 15 extra `gh` calls per online run (research R3); none offline; none for a step
-decided by the profile or the repository.
+**Performance Goals**: at most 13 extra `gh` calls per online run plus one per active Actions policy and active
+branch ruleset (SC-003, research R3); none offline; none for a step decided by the profile or the repository.
 
 **Constraints**: deterministic output for the same repository and GitHub answers; unknown never closes a gate;
 no write; secret and variable values are never read (names only, GR-SEC-004).

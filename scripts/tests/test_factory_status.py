@@ -2132,13 +2132,14 @@ class SetupList(Base):
         self.assertEqual(found["issue-types"], (None, "this repository could not be read: gh repo view: HTTP 502"))
 
     def test_the_number_of_calls_is_bounded(self) -> None:
+        # spec 513 SC-003: at most 13, plus one per active Actions policy and active branch ruleset
         self.set_up_product()
-        self.online(product_answers())
-        self.assertLessEqual(len(self.calls()), 15, self.calls())
+        self.online(product_answers())  # one active policy, no ruleset
+        self.assertLessEqual(len(self.calls()), 13 + 1, self.calls())
         self.log.unlink()
         self.set_up_core()
-        self.online(core_answers())
-        self.assertLessEqual(len(self.calls()), 15, self.calls())
+        self.online(core_answers())  # no workflow on pull_request_target: no policy is read
+        self.assertLessEqual(len(self.calls()), 13, self.calls())
         self.assertNotIn("jira-env", self.calls())  # the overlay is off: nothing is read for it
 
     def test_the_bound_counts_one_call_per_policy_and_ruleset(self) -> None:
@@ -2151,8 +2152,13 @@ class SetupList(Base):
                 "jira-secrets": [{"name": "JIRA_TOKEN"}], "ruleset-1": main, "ruleset-2": develop}
         found = self.setup(self.online(product_answers(rulesets=rulesets, **jira)))
         self.assertEqual((found["rulesets"], found["jira"]), (("done", None), ("done", None)))
-        # 13 at most, plus one per active Actions policy (1) and active branch ruleset (2): spec 513 SC-003
-        self.assertEqual(len(self.calls()), 13 - 4 + 1 + 2, self.calls())
+        # exactly: repo view, issue types, sync list, the Product sync run list and the job list of its one
+        # completed run (of at most SYNC_VIEWS), the policy list and its one policy, the ruleset list and its two
+        # rulesets, the Environment's branch policies and its secrets – within SC-003's 13 + 1 + 2
+        expected = ["repo", "issue-types", "sync-list", "sync-runs", "jobs-9", "policies", "policy-5", "rulesets",
+                    "ruleset-1", "ruleset-2", "jira-env", "jira-secrets"]
+        self.assertEqual(sorted(self.calls()), sorted(expected))
+        self.assertLessEqual(len(self.calls()), 13 + 1 + 2)
 
     def test_a_cached_github_reader_carries_the_setup(self) -> None:
         self.set_up_product()
