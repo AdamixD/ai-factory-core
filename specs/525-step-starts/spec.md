@@ -52,6 +52,12 @@ metrics can be collected: a step done by hand must block the pull request unless
 - Q: Is it breaking for products (ADR-0074)? → A: yes: the gate changes what a product must do before its
   pull request merges. The pull request is `feat!` and says what a product does about it.
 
+### Session 2026-12-10 (clarify; the coordinator as the maintainer's proxy)
+
+- Q: Does a step count as invoked when its skill call happened in the session before the branch existed (the
+  session's unattributed part)? → A: yes: any invocation in a session that has events on the branch counts,
+  attributed or not; a session that never touches the branch contributes nothing.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A Spec Kit step done by hand blocks the pull request (Priority: P1)
@@ -151,6 +157,8 @@ the round's commit time; the card shows implement ending where review starts.
 
 ### Edge Cases
 
+- `speckit-specify` is invoked before its hook creates the branch: the invocation lies in the session's
+  unattributed part and counts (FR-001).
 - A step invoked twice, or invoked after its artefact was committed: the earliest invocation is its start;
   it counts as invoked.
 - A record written by an older `execution_record.py` (version 1) in a pull request opened after this change:
@@ -176,7 +184,9 @@ the round's commit time; the card shows implement ending where review starts.
 
 - **FR-001**: The execution record MUST mark which Spec Kit steps were invoked only from the step names the
   tools' session records show (the record's tool objects); a step started from commits, from the feature
-  hook or unknown is not invoked.
+  hook or unknown is not invoked. An invocation counts in any session that has events on the branch, in its
+  attributed or its unattributed part (before the branch existed); a session without events on the branch
+  contributes nothing.
 - **FR-002**: CI `Review record` MUST, on the full path, require `specs/<feature>/usage.json` that passes the
   record's own validation (versions 1 and 2), and fail when it is missing or invalid.
 - **FR-003**: CI `Review record` MUST fail, on the full path, for every Spec Kit step (specify, clarify,
