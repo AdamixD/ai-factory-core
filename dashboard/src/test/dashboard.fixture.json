@@ -1935,6 +1935,7 @@
       "kind": "core",
       "product": "demo-core",
       "provides": null,
+      "setup_not_applicable": {},
       "stacks": []
     },
     "requirements": {
@@ -1962,7 +1963,65 @@
         }
       ]
     },
-    "schema": 2,
+    "schema": 3,
+    "setup": [
+      {
+        "actor": "human",
+        "check": "gh api graphql: the owner's issue types hold Task, Bug, User Story and Epic",
+        "id": "issue-types",
+        "reason": "gh api graphql: the answer holds no issue types of the repository",
+        "runbook": "docs/runbooks/issue-types.md#1-check",
+        "state": null
+      },
+      {
+        "actor": "agent",
+        "check": "core's .github/sync-products.json on develop lists this repository",
+        "id": "sync-list",
+        "reason": "core is not in its own sync list",
+        "runbook": "docs/runbooks/sync-app.md#4-add-a-product",
+        "state": "n/a"
+      },
+      {
+        "actor": "human",
+        "check": "variable SYNC_APP_CLIENT_ID and secret SYNC_APP_PRIVATE_KEY exist (names only)",
+        "id": "sync-app",
+        "reason": "gh variable list: HTTP 404: Not Found",
+        "runbook": "docs/runbooks/sync-app.md#3-core-settings",
+        "state": null
+      },
+      {
+        "actor": "human",
+        "check": "a workflow runs on pull_request_target: an active Actions policy allows that event",
+        "id": "actions-policy",
+        "reason": "no workflow runs on pull_request_target",
+        "runbook": "docs/runbooks/product-sync.md#core-sync-on-a-public-repository",
+        "state": "n/a"
+      },
+      {
+        "actor": "human",
+        "check": "an active ruleset covers main and develop",
+        "id": "rulesets",
+        "reason": "the plan offers no rulesets: the convention applies (core ADR-0089)",
+        "runbook": "docs/adr/ADR-0089-github-rulesets-protect-main-and-develop-where-the-plan-allows-and-convention-stays-the-fallback.md",
+        "state": "n/a"
+      },
+      {
+        "actor": "human",
+        "check": "with external-tracker: jira, the Environment jira with branch policies develop and main and its secret JIRA_TOKEN",
+        "id": "jira",
+        "reason": "the Jira overlay is off (external-tracker: none)",
+        "runbook": "docs/runbooks/jira-overlay.md#3-the-profile-and-the-environment",
+        "state": "n/a"
+      },
+      {
+        "actor": "human",
+        "check": "with the copilot agent, the VS Code approvals mode and allowlist in user settings",
+        "id": "vscode",
+        "reason": "checked once T-66 (#466) lands: VS Code user settings are in neither the repository nor GitHub",
+        "runbook": "docs/adr/ADR-0091-workers-are-portable-agents-that-may-delegate-and-still-work-without-nested-agents.md",
+        "state": "n/a"
+      }
+    ],
     "sources": null,
     "stage": {
       "current": "KM3",
