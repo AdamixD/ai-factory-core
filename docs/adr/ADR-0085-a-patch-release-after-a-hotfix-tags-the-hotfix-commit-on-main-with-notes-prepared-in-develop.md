@@ -81,9 +81,13 @@ reviews the notes in the usual lean pull request, at the one cost that the tagge
 - **`main`'s `CHANGELOG.md`.** `main` never changes `CHANGELOG.md` itself; the section reaches
   it with the next release merge, which still gives `develop`'s tree (ADR-0066).
 - **The next release's notes.** A hotfix lands as two squash commits with the same issue
-  (ADR-0065). The usual `prepare` leaves out each commit of `<last tag>..develop` titled
-  `fix: #<N>` whose issue N is that of a `fix:` commit reachable from the last tag and not
-  from `develop` (a hotfix already released), and logs each one it leaves out.
+  (ADR-0065). The usual `prepare` leaves out of `<last tag>..develop` only the twin of each
+  hotfix released in a patch since the last release merge (the squash commits on `main`'s
+  first-parent line from the last tag back to that merge): the last `develop` commit titled
+  `fix: #<N>` (never `fix!:`) with the hotfix's issue N, committed no later than the hotfix,
+  since ADR-0065 merges the pull request into `develop` first. It names each one in its log
+  and in the release-prep commit, whose pull request quotes them (refined in the review of
+  #448, 2026-12-10, on the maintainer's choice).
 
 ### Consequences
 - Good: a hotfix reaches products as a patch tag without waiting for `develop`'s next release
@@ -93,8 +97,9 @@ reviews the notes in the usual lean pull request, at the one cost that the tagge
 - Good: the next release's notes do not list a fix its users already have.
 - Bad: the tree tagged `vX.Y.Z` has no section `[X.Y.Z]` in `CHANGELOG.md`; it arrives on
   `main` with the next release merge. Products read the tag and the Release, not the file.
-- Bad: a later `fix: #N` on `develop` for the same issue as a released hotfix is left out of
-  the next notes too; the log names it, and the review of the notes can add it back.
+- Bad: the twin is found by issue number and commit time, not by content; a twin committed
+  after its hotfix stays in the notes, and the review of the notes, which sees the left-out
+  commits, corrects either case by hand.
 - Bad: `release.py` has a second path to test, and the runbook a second section.
 
 ### Confirmation

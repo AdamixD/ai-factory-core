@@ -68,7 +68,10 @@ Re-check after design: unchanged – pass.
   each hotfix commit's `#<PR>` appears in the section; the entry format
   `Description (#<issue>, #<pull request>)` (`cliff.toml`) carries it, and a hand edit of the
   wording keeps it.
-- **R5 Leaving released hotfixes out.** Decision: the issue numbers of `fix` commits in
+- **R5 Leaving released hotfixes out.** Superseded in review round 1 (spec Clarifications,
+  2026-12-10): only the twin of each hotfix on `main`'s first-parent line from the last tag back
+  to the last release merge, the last `develop` commit `fix: #<N>` (no `!`) committed no later
+  than the hotfix, is left out and named in the commit message. First decision: the issue numbers of `fix` commits in
   `git log --no-merges <remote>/develop..<last tag>` (on `main`, not on `develop`: the hotfix
   squashes; release squashes are `chore(release)` and do not match) are released; each commit
   of `<last tag>..<remote>/develop` whose subject starts `fix(<scope>)?!?: #<N> ` with such an N

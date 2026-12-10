@@ -49,6 +49,15 @@ and the published GitHub Release, never `CHANGELOG.md` (`generator/factory/produ
   hotfix; the tag is always the tip of `main`, so the section is completed through a new pull
   request into `develop` before the tag.
 
+### Session 2026-12-10 (maintainer, review round 1 findings R1-1 and R1-2)
+
+- Q: Which `develop` commits does the usual `prepare` leave out? → A: only the twin of each
+  hotfix released in a patch since the last release merge: the last `develop` commit
+  `fix: #<N>` (never `fix!:`) with the hotfix's issue, committed no later than the hotfix; a
+  later fix of the same issue stays; the left-out commits are named in the log and in the
+  release-prep commit, which the pull request quotes (option "A with additions", after an
+  independent analysis; FR-56 and ADR-0085 refined to match).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Release a hotfix as a patch (Priority: P1)
@@ -124,9 +133,11 @@ minor release fixes something they already have.
 
 1. **Given** `v0.3.5` tags a hotfix of issue N on `main` and `develop` holds the squash
    `fix: #N …` of the same hotfix, **When** the usual `prepare` runs, **Then** `[0.4.0]` does not
-   list it and the log names the commit and `v0.3.5`'s hotfix.
+   list it, and the log and the release-prep commit name the commit, `v0.3.5` and its hotfix.
 2. **Given** a `fix:` commit on `develop` of an issue no hotfix touched, **When** the usual
    `prepare` runs, **Then** it is listed as before.
+3. **Given** a later `fix: #N` on `develop` after the patch, a `fix!: #N`, or a usual release
+   since the patch, **When** the usual `prepare` runs, **Then** that commit is listed.
 
 ---
 
@@ -171,9 +182,10 @@ minor release fixes something they already have.
   a usual publish (ADR-0060).
 - **FR-006**: `publish --hotfix` MUST close the release Task's issue named by the commit
   `chore(release): #<R> vX.Y.Z` on `<remote>/develop`, and no epic issue.
-- **FR-007**: The usual `prepare` MUST leave out of the notes each commit of
-  `<last tag>..<remote>/develop` titled `fix: #<N>` whose N is the issue of a `fix:` commit
-  reachable from the last tag and not from `<remote>/develop`, and MUST log each one it leaves out.
+- **FR-007**: The usual `prepare` MUST leave out of the notes, of
+  `<last tag>..<remote>/develop`, only the twin of each hotfix released in a patch since the
+  last release merge (the last commit `fix: #<N>`, never `fix!:`, with the hotfix's issue and
+  committed no later than it), and MUST name each one in its log and in the release-prep commit.
 - **FR-008**: The release runbook, `docs/tech.md` ("Release versioning") and the `af-merge` skill
   MUST describe the patch release after a hotfix, including that it runs from a `develop`
   checkout.

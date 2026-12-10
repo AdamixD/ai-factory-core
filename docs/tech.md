@@ -712,9 +712,10 @@ and an edit is checked again whenever that is missing, different or the last run
 not pass. Pull request runs of `ci.yml` cancel the older run of the same pull
 request; `paths:` under `on:` is never used for a check the train waits for.
 
-## Release versioning (FR-32, ADR-0060)
-A release of core takes two pull requests and one yes; the steps are in
-`docs/runbooks/release.md`. Every release has a Task issue in the roadmap, and both pull
+## Release versioning (FR-32, FR-56, ADR-0060, ADR-0085)
+A release of core takes two pull requests and one yes; a patch from `main` after a hotfix
+takes the release-prep pull request and one yes. The steps are in
+`docs/runbooks/release.md`. Every release has a Task issue in the roadmap, and its pull
 requests are titled `chore(release): #<issue> vX.Y.Z`.
 
 | Step | Tool | What it does |
@@ -732,9 +733,11 @@ Sections follow Keep a Changelog 1.1.0 (`cliff.toml`, maintainer 2026-12-06): a 
 change → Changed, marked **Breaking:**; `feat` → Added; `perf`, `refactor` → Changed;
 `fix` → Fixed; `docs`, `chore`, `ci`, `test`, `style`, `build`, `revert` and the release
 commits are left out. An entry reads `Description (#<issue>, #<pull request>)`. The usual
-`prepare` also leaves out each `develop` commit `fix: #<N>` whose issue a hotfix already
-released in a patch carries (a `fix:` commit reachable from the last tag and not from
-`develop`; git-cliff `--skip-commit`), and logs it (ADR-0085).
+`prepare` also leaves out the `develop` twin of each hotfix released in a patch since the
+last release merge (the hotfixes on `main`'s first-parent line from the last tag back to
+that merge; the twin is the last `develop` commit `fix: #<N>`, never `fix!:`, with the
+hotfix's issue and committed no later than it; git-cliff `--skip-commit`), and names each in
+its output and in the release-prep commit message (ADR-0085).
 
 Refusals and clean-up: an existing tag (local or on the remote) or Release, a missing
 asset file, a `main` that is not the release merge commit, no terminal without `--yes`:

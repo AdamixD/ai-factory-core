@@ -1,11 +1,11 @@
 # Runbook – release of core
 
 A release of ai-factory-core takes two pull requests and one yes of the maintainer
-(FR-32, ADR-0060); a patch from `main` after a hotfix takes one pull request and one yes
-(below, FR-56, ADR-0085): a release-prep pull request writes the version's section of the root
+(FR-32, ADR-0060): a release-prep pull request writes the version's section of the root
 `CHANGELOG.md` into `develop`, the release pull request merges `develop` into `main`, and
 on the yes `scripts/release.py publish` creates the annotated tag and the GitHub Release
-with the same notes. Nothing is tagged by hand; products sync only from annotated tags
+with the same notes. A patch from `main` after a hotfix takes only the release-prep pull
+request and the yes ("Patch release after a hotfix" below, FR-56, ADR-0085). Nothing is tagged by hand; products sync only from annotated tags
 (ADR-0021). The tool details and limits are in `docs/tech.md` ("Release versioning").
 
 ## Before
@@ -33,10 +33,12 @@ changes `CHANGELOG.md` and sets the release Task's row `done` in `docs/roadmap.m
 minor release the current epic's row too. The maintainer confirms the version or raises it
 (`--version X.Y.Z`, never lower, below `1.0.0`); a raise is rerun from `develop`
 (`git switch develop && git branch -D chore/<issue>-release-vX.Y.Z`).
-A fix a patch already released (below) is not listed again: `prepare` leaves out each
-`develop` commit `fix: #<N>` whose issue N a hotfix commit on `main` since the last
-release carries, and prints `left out <sha> '<subject>': #<N> was released in a hotfix`
-for each (ADR-0085); check those lines when you read the section.
+A fix a patch already released (below) is not listed again: for each hotfix released in a
+patch since the last release merge, `prepare` leaves out its twin on `develop` (the last
+commit `fix: #<N>` with its issue, never `fix!:`, committed no later than the hotfix) and
+names it in its output and in the commit message (`left out <sha> '<subject>': #<N> was
+released in vX.Y.Z as <sha>`, ADR-0085). Quote those lines in the pull request description
+and check them when you read the section; a later fix of the same issue stays listed.
 
 Read the section and edit it by hand where the generated lines need it (wording, a
 missing decision worth naming, a warning about an empty section); keep the headings and
@@ -128,6 +130,11 @@ usual release cannot ship the hotfix alone; this path releases it as the next pa
 ## When it stops
 - Exit 1 (refused): nothing was created. The message names the cause: an existing tag or
   Release, a missing asset file, `main` not at the release merge commit (the merge train's subject, or GitHub's default merge subject of the merged release pull request `develop` → `main`, #290), no `--yes`.
+  With `--hotfix` also: no commit on `main` since the last tag, a commit there that is not
+  the squash of a merged `hotfix/<N>-<slug> → main` pull request (a merge, another subject
+  or head, an unreadable pull request), a `fix!:` hotfix, `--version` on `prepare`, a
+  version that is not the next patch, no section on `develop`, or a hotfix the section
+  does not name.
 - Exit 2 (failed and cleaned up): a failed create, a digest mismatch (the message names
   the asset) or a failed push. The draft and the local tag were deleted; fix the cause
   and rerun the same command from the beginning. If the message says a draft could not

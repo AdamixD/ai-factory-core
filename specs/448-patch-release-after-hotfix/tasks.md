@@ -47,6 +47,7 @@
 - [X] T014 [P] After a `--hotfix` merge, name the patch release (runbook) in `skills/af-merge/SKILL.md`; regenerate with `uv run generator/factory_sync.py`
 - [X] T015 FR-56 `implemented` (spec 448) in `docs/requirements/requirements.md`; T-61 `done` in `docs/roadmap.md`
 - [X] T016 Run the checks of AGENTS.md that the change touches: `test_release.py`, all `scripts/tests`, `factory_sync.py --check`, `check_doc_ids.py`, `check_sources.py`, `check_roadmap.py`, `check_spec_artifacts.py`, `check_commits.py`
+- [X] T017 [US3] Review round 1 (R1-1 to R1-8): only the twin of each hotfix released since the last release merge, no `fix!:`, the left-out commits in the commit message, the shared helpers, the docs, in `scripts/release.py`, `scripts/tests/test_release.py`, `docs/`
 
 ## Dependencies
 

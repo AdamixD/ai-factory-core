@@ -898,25 +898,74 @@ class HotfixPublish(HotfixCase):
 
 @unittest.skipUnless(HAVE_UV or IN_CI, "uv is missing: git-cliff runs through uv (CI `Sources` has it)")
 class LeavesOutReleasedFixes(HotfixCase):
-    """US3: the next release from develop does not list a fix a patch already released."""
+    """US3: the next release from develop does not list a fix a patch already released, and only that fix."""
 
-    def test_next_release_leaves_out_the_released_hotfix(self) -> None:
+    def released_patch(self) -> str:
+        """v0.1.1 tags the hotfix of #30 on main; its twin `fix: #30 … (#32)` is on develop (HotfixCase)."""
         sha_main = self.hotfix(30, 31)
         self.prep_merged()
         self.repo.git("tag", "-a", "v0.1.1", "-m", "v0.1.1", sha_main)
         self.repo.git("push", "-q", "origin", "v0.1.1")
+        return sha_main
+
+    def later(self, subject: str) -> None:
+        """A develop commit made a day after everything else."""
+        env = {**ENV, "GIT_COMMITTER_DATE": "2099-01-01T00:00:00Z", "GIT_AUTHOR_DATE": "2099-01-01T00:00:00Z"}
+        subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", subject], cwd=self.repo.work, env=env, check=True)
+        self.repo.push()
+
+    def prepare_usual(self) -> subprocess.CompletedProcess:
+        return self.run_release("prepare", "--issue", "204", "--repo-url", "https://github.com/example/repo")
+
+    def notes(self, version: str = "0.2.0") -> str:
+        return release.section((self.repo.work / "CHANGELOG.md").read_text(), version)
+
+    def test_next_release_leaves_out_the_released_hotfix(self) -> None:
+        sha_main = self.released_patch()
         self.repo.commit("fix: #40 another bug (#41)")
         self.repo.push()
-        develop_copy = self.repo.git("log", "--format=%H", "--grep=^fix: #30 ", "origin/develop")
-        result = self.run_release("prepare", "--issue", "204", "--repo-url", "https://github.com/example/repo")
+        twin = self.repo.git("log", "--format=%H", "--grep=^fix: #30 ", "origin/develop")
+        result = self.prepare_usual()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(f"left out {develop_copy[:7]} 'fix: #30 a production bug (#32)': #30 was released in a hotfix",
-                      result.stdout)
-        notes = release.section((self.repo.work / "CHANGELOG.md").read_text(), "0.2.0")
+        line = f"{twin[:7]} 'fix: #30 a production bug (#32)': #30 was released in v0.1.1 as {sha_main[:7]}"
+        self.assertIn(f"left out {line}", result.stdout)
+        self.assertIn(f"Left out of the notes, released in a patch (ADR-0085):\n- {line}",
+                      self.repo.git("log", "-1", "--format=%B"))
+        notes = self.notes()
         self.assertNotIn("#30", notes)
         self.assertIn("- Another bug (#40, #41)", notes)
         self.assertIn("**Breaking:** Drop the old flag (#20, #21)", notes)
         self.assertIn("compare/v0.1.1...v0.2.0", (self.repo.work / "CHANGELOG.md").read_text())
+
+    def test_a_later_fix_of_the_same_issue_stays(self) -> None:
+        self.released_patch()
+        self.later("fix: #30 a follow-up of the bug (#42)")
+        result = self.prepare_usual()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("left out ", result.stdout)  # the twin (#32) only
+        notes = self.notes()
+        self.assertIn("A follow-up of the bug (#30, #42)", notes)
+        self.assertNotIn("#32", notes)
+
+    def test_a_breaking_fix_is_never_left_out(self) -> None:
+        self.repo.commit("fix!: #30 drop the field (#43)")
+        self.repo.push()
+        self.released_patch()
+        result = self.prepare_usual()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("**Breaking:** Drop the field (#30, #43)", self.notes())
+
+    def test_nothing_is_left_out_after_a_usual_release(self) -> None:
+        self.released_patch()
+        self.repo.release_merge("chore(release): #205 v0.2.0 (#50)")
+        self.repo.git("tag", "-a", "v0.2.0", "-m", "v0.2.0")
+        self.repo.git("push", "-q", "origin", "main", "v0.2.0")
+        self.repo.git("switch", "-q", "develop")
+        self.later("fix: #30 a regression of the bug (#44)")
+        result = self.prepare_usual()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("left out", result.stdout)
+        self.assertIn("A regression of the bug (#30, #44)", self.notes("0.2.1"))
 
 
 @unittest.skipUnless(IN_CI or (HAVE_UV and subprocess.run(["git", "rev-parse", "-q", "--verify", "refs/tags/v0.1.0"],
