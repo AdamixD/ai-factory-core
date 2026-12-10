@@ -150,7 +150,7 @@ export function WithDashboard({ shape, children }: { shape: Shape; children: (da
   );
 }
 
-/** Why the GitHub part is missing or incomplete (FR-22: unavailable is data, not an error), and why a live read failed (US-41). */
+/** Why the GitHub part is missing or incomplete (FR-60: unavailable is data, not an error), and why a live read failed (US-41). */
 export function GitHubNotice({ dashboard }: { dashboard: Dashboard }) {
   const t = useText();
   const { github } = dashboard;

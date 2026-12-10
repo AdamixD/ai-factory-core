@@ -94,7 +94,7 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 ## Done
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E1 | Core MVP: the process bootstrapped and building itself (Spec Kit pin, constitution, merge train, skills, generator, base preset, stack `react`, review, router) | FR-02, FR-44, FR-04, FR-05, FR-06, FR-45, FR-12, FR-15, FR-17, FR-18, FR-20, FR-22, FR-23, FR-24, FR-55, FR-28, FR-29, FR-48, FR-31, FR-35, FR-36 | – | done | – | vault: F1.1–F1.12, F1.14–F1.19, F1.22–F1.24 |
+| E1 | Core MVP: the process bootstrapped and building itself (Spec Kit pin, constitution, merge train, skills, generator, base preset, stack `react`, review, router) | FR-02, FR-44, FR-59, FR-05, FR-06, FR-45, FR-12, FR-15, FR-17, FR-18, FR-20, FR-60, FR-23, FR-24, FR-55, FR-28, FR-29, FR-48, FR-31, FR-35, FR-36 | – | done | – | vault: F1.1–F1.12, F1.14–F1.19, F1.22–F1.24 |
 | E2 | Core v0.1.0: core runs its own process | FR-31 | E1 | done | #182 | vault: KM2 |
 | US-01 | Core roadmap in the repository with core's stages (ADR-0044) | FR-31 | – | done | #184 | vault: F1.21 |
 | T-02 | Decide the deferred-findings gate at core's stage moves (ADR amending ADR-0054) | – | US-01 | done | #190 | ADR-0059 |
