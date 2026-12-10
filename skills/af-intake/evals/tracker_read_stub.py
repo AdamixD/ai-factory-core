@@ -56,7 +56,7 @@ def main(argv: list[str]) -> int:
     if command == "compare":
         code = int(os.environ.get("TRACKER_READ_STUB_COMPARE") or 0)
         print({0: f"{KEY} is unchanged since the snapshot.", 1: f"{KEY} changed since the snapshot: comments.",
-               2: "tracker_read: Jira: GET /rest/api/3/issue failed 4 times"}[code])
+               2: "tracker_read: Jira: GET /rest/api/3/issue/{issueIdOrKey} answered 503 6 times; giving up"}[code])
         return code
     return 0
 

@@ -234,7 +234,7 @@ class Fetch(Base):
         stale.write_bytes(b"x")
         self.assertEqual(self.run_read("fetch", "11")[0], 0)
         self.assertFalse(stale.exists())
-        self.fake.fail_next = [(503, {})] * 4  # Jira down for the issue read
+        self.fake.fail_next = [(503, {})] * tracker_read.ts.ATTEMPTS  # Jira down for the issue read
         self.assertEqual(self.run_read("fetch", "11")[0], 2)
         self.assertTrue((self.keydir / self.key / "snapshot.json").is_file())
         self.assertEqual([p.name for p in self.keydir.iterdir()], [self.key])  # no temporary directory left
@@ -298,7 +298,7 @@ class Compare(Base):
 
     def test_jira_down_is_not_compared(self) -> None:
         self.run_read("fetch", "11")
-        self.fake.fail_next = [(503, {})] * 4
+        self.fake.fail_next = [(503, {})] * tracker_read.ts.ATTEMPTS
         code, answer = self.run_read("compare", "11")
         self.assertEqual(code, 2)
         self.assertIn("Jira", answer["error"])
