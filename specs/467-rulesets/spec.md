@@ -236,8 +236,9 @@ with the runbook section; with the plan refusal still `n/a`.
 - The rulesets are named `ai-factory: develop` and `ai-factory: main`; other rulesets are left alone.
 - The merge train (`scripts/merge-pr.sh`), product sync, the bootstrap push and the release need no change
   (ADR-0089); applying the rulesets to core is the maintainer's step after the merge.
-- af-setup (`skills/af-setup/`) is not changed here (Bug #568 works there next); calling the ruleset step from it
-  is a follow-up.
+- af-setup (`skills/af-setup/`) changes only in its two `rulesets` lines (the administrator's command, the
+  agent's `--dry-run`, the runbook link; review R1-2, coordinator as the maintainer's proxy, 2026-12-10); its
+  step 5 stays with Bug #568.
 
 ## Sources *(mandatory)*
 
