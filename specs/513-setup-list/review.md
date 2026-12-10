@@ -45,3 +45,17 @@ Reviewers: subagent, claude-opus-5-5
 | R3-1 | P3 | standards | scripts/tests/test_factory_status.py:2161 | maintainability | `assertLessEqual(len(self.calls()), 13 + 1 + 2)` cannot fail after the exact list of calls is asserted; make the bound a comment or assert it on the expected list. | deferred: #546 |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-10 – `f2c386a8`
+
+Kind: technical – base merge: origin/develop `c2e8af04` (#544, #542) conflicted in `scripts/factory_status.py` and `skills/af-factory/references/status.md` (FR-22 deprecated → FR-60, kept with this branch's ADR-0101) and in `docs/GLOSSARY.md` (this branch's "setup list" row kept with develop's "brief", "stop point" and "board" rows); the generated copies regenerated
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
