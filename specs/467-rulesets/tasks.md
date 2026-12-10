@@ -44,7 +44,7 @@ setup list.
   calls only; another active ruleset covering a branch is named and left alone; no derived check for a branch → no `required_status_checks` rule in its body; `--repo` default from
   `gh repo view`
 - [X] T005 [US1] Implement in `scripts/setup_rulesets.py`: list the repository's rulesets
-  (`includes_parents=false`), read the found one by id, compare the written fields (research R1), plan
+  (`includes_parents=true`, ours by name and `source_type: Repository`), read the found one by id, compare the written fields (research R1), plan
   create/update/unchanged, print the plan (contracts/cli.md Output), and send POST/PUT through `gh api --input -`
   unless `--dry-run`
 

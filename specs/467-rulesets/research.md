@@ -2,7 +2,7 @@
 
 ## R1 The rulesets API (read 2026-12-10, https://docs.github.com/en/rest/repos/rules)
 
-- **Decision**: `GET repos/<r>/rulesets?includes_parents=false` lists the repository's own rulesets (with
+- **Decision**: `GET repos/<r>/rulesets?includes_parents=true` lists the rulesets that apply (with
   `id`, `name`, `enforcement`, `target`, `conditions`, `rules`); a ruleset is found by its name. `POST
   repos/<r>/rulesets` creates; `PUT repos/<r>/rulesets/<id>` replaces. The body: `name`, `target: branch`,
   `enforcement: active|disabled`, `bypass_actors: []`, `conditions.ref_name {include: ["refs/heads/<branch>"],
@@ -15,8 +15,8 @@
   - `{"type": "required_status_checks", "parameters": {"strict_required_status_checks_policy": <bool>,
     "do_not_enforce_on_create": true, "required_status_checks": [{"context": <name>, "integration_id": 15368}]}}`.
   No `creation` rule (ADR-0042).
-- **Rationale**: the documented shapes; `includes_parents=false` because an organisation ruleset is not ours to
-  update (it still applies, and the setup list reads with parents).
+- **Rationale**: the documented shapes; with parents, so an organisation ruleset that also covers a branch is
+  named; only a ruleset of our name with `source_type: Repository` is ours to update.
 - **Alternatives**: classic branch protection (rejected in ADR-0089).
 - **Comparison**: the script compares the fields it writes – `enforcement`, `bypass_actors`, `conditions.ref_name`
   and each rule by `type` with the parameters it sets – so fields GitHub adds (`id`, `_links`, `source`, dates,
@@ -30,7 +30,8 @@
   - `branches:` absent, or one of its patterns matches the branch; `branches-ignore:` absent or none matches;
   - `types:` absent, or it holds `opened` and `synchronize` (otherwise a new head may get no run; the workflow is
     named and its jobs are not required);
-  - `paths:` or `paths-ignore:` present → refusal (ADR-0061; spec FR-005).
+  - `paths:` or `paths-ignore:` under any trigger of `on:` → refusal of the workflow (ADR-0061, ADR-0089 "refuses a
+    workflow with `paths:` under `on:`"; spec FR-005).
   The check name is the job's `name:`, else its id. A job with `strategy.matrix` of fixed lists gets one check
   per combination, named `<name> (<v1>, <v2>…)` in the order of the matrix keys (seen on core: `Template smoke
   (fastapi) (react fastapi)` for name `Template smoke (fastapi)` and matrix `stacks: [fastapi, react fastapi]`);
@@ -56,8 +57,8 @@
   from there.
 - **Rationale**: ADR-0002 recorded the 403 on GitHub Free; spec 513 reads 403/404 as `n/a` in the setup list.
   A 404 on a public repository means the repository is not there or not visible: an error.
-- **Alternatives**: `gh repo view --json visibility,isPrivate` first – used only to tell a 404 of a private
-  repository (plan) from a missing repository; one extra call when the list fails.
+- **Repository**: one `gh repo view [<repo>] --json nameWithOwner,isPrivate` call starts every run (it also names
+  the default repository), so a 404 of a private repository (plan) is told from a missing repository.
 
 ## R4 Running without PyYAML
 

@@ -81,8 +81,8 @@ jobs GitHub would report, and a workflow with a path filter under its trigger is
    such workflow whose branch filter admits the branch is required by its displayed name (its `name:`, else its
    id; a job with a fixed matrix once per combination, as GitHub names it). A job skipped by its `if:` still
    reports (skipped counts as passing), so it may be required.
-2. **Given** a workflow with `paths:` or `paths-ignore:` under its `pull_request` trigger, **When** the command
-   runs, **Then** it refuses with the workflow's name and changes nothing (ADR-0061).
+2. **Given** a workflow with `paths:` or `paths-ignore:` under any trigger of its `on:`, **When** the command
+   runs, **Then** it refuses with the workflow's name and changes nothing (ADR-0061, ADR-0089).
 3. **Given** a workflow whose `pull_request` branch filter names only `develop`, **Then** its jobs are required on
    `develop` only.
 4. **Given** a job whose displayed name GitHub computes at run time (an expression in `name:`, a matrix read from
@@ -183,8 +183,8 @@ with the runbook section; with the plan refusal still `n/a`.
 - **FR-004**: The required checks of a branch MUST be every job, by its displayed name, of every workflow
   triggered by `pull_request` whose branch filter admits the branch; a job with a fixed matrix once per
   combination.
-- **FR-005**: The command MUST refuse, changing nothing, when a workflow has `paths:` or `paths-ignore:` under its
-  `pull_request` trigger, or when a candidate job's displayed name cannot be known before it runs.
+- **FR-005**: The command MUST refuse, changing nothing, when a workflow has `paths:` or `paths-ignore:` under
+  `on:` (ADR-0089), or when a candidate job's displayed name cannot be known before it runs.
 - **FR-006**: When GitHub refuses the rulesets API because of the plan, the command MUST say that the convention
   of ADR-0002 applies and exit 0; any other refusal MUST exit non-zero with GitHub's answer.
 - **FR-007**: A run whose result equals the current rulesets MUST ask GitHub for no change and report both
