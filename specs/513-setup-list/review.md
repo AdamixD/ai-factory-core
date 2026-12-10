@@ -42,6 +42,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | standards | scripts/tests/test_factory_status.py:2161 | maintainability | `assertLessEqual(len(self.calls()), 13 + 1 + 2)` cannot fail after the exact list of calls is asserted; make the bound a comment or assert it on the expected list. | open |
+| R3-1 | P3 | standards | scripts/tests/test_factory_status.py:2161 | maintainability | `assertLessEqual(len(self.calls()), 13 + 1 + 2)` cannot fail after the exact list of calls is asserted; make the bound a comment or assert it on the expected list. | deferred: #546 |
 
 Verdict: pass with remarks
