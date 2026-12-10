@@ -23,13 +23,16 @@ def _add(a: int | None, b: int | None) -> int | None:
 
 @dataclass(frozen=True)
 class Usage:
-    """Tokens and requests of API calls; `None` is unknown, never zero."""
+    """Tokens and requests of API calls; `None` is unknown, never zero. The cache writes' split into the 5-minute
+    and the 1-hour cache (spec 524) is additive: unknown unless an adapter reads it."""
 
     input_tokens: int | None = 0
     output_tokens: int | None = 0
     cache_read_tokens: int | None = 0
     cache_write_tokens: int | None = 0
     requests: int | None = 0
+    cache_write_5m_tokens: int | None = None
+    cache_write_1h_tokens: int | None = None
 
     def __add__(self, other: Usage) -> Usage:
         return Usage(*(_add(getattr(self, f.name), getattr(other, f.name)) for f in fields(Usage)))
@@ -43,6 +46,7 @@ class Usage:
 
 
 TOKEN_FIELDS = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")
+SPLIT_FIELDS = ("cache_write_5m_tokens", "cache_write_1h_tokens")  # spec 524: additive, summary version 1
 
 
 @dataclass(frozen=True)

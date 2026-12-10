@@ -14,12 +14,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
-from .model import TOKEN_FIELDS, Event, Gap, Repo, Session, SessionSource, Usage
+from .model import SPLIT_FIELDS, TOKEN_FIELDS, Event, Gap, Repo, Session, SessionSource, Usage
 
 VERSION = 1
 AWAY = timedelta(minutes=15)
 PARTS = ("attributed", "unattributed")
-ZERO = Usage()
+ZERO = Usage(0, 0, 0, 0, 0, 0, 0)  # the start of a sum: every count known, the split included
 
 
 @dataclass
@@ -59,7 +59,7 @@ class _Part:
 def _unknown_names(unknown: dict[str, list[str]]) -> tuple[str, ...]:
     names: tuple[str, ...] = ()
     if "tokens" in unknown:
-        names += TOKEN_FIELDS
+        names += TOKEN_FIELDS + SPLIT_FIELDS
     if "requests" in unknown:
         names += ("requests",)
     if "subagents" in unknown:
@@ -69,7 +69,7 @@ def _unknown_names(unknown: dict[str, list[str]]) -> tuple[str, ...]:
 
 def _mask(usage: Usage, names: tuple[str, ...], key: str) -> Usage:
     if key == "subagent" and "subagents" in names:
-        return Usage(None, None, None, None, None)
+        return Usage(None, None, None, None, None, None, None)
     return usage.without(tuple(n for n in names if n != "subagents"))
 
 

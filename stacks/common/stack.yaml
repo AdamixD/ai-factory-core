@@ -49,6 +49,7 @@ managed:
   - {from: scripts/ci/review_summary.py, to: scripts/ci/review_summary.py}
   - {from: scripts/squash_body.py, to: scripts/squash_body.py}
   - {from: scripts/factory_dashboard.py, to: scripts/factory_dashboard.py}
+  - {from: scripts/model_prices.json, to: scripts/model_prices.json}
   - {from: scripts/factory_status.py, to: scripts/factory_status.py}
   - {from: scripts/tracker_sync.py, to: scripts/tracker_sync.py}
   - {from: scripts/tracker_read.py, to: scripts/tracker_read.py}
