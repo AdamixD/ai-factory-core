@@ -27,9 +27,19 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | standards | scripts/tests/test_release.py:958 | – | `test_nothing_is_left_out_after_a_usual_release` makes the regression fix after the hotfix in time, so the time rule alone keeps it; no test pins the stop at the last release merge. | open |
-| R2-2 | P3 | standards | scripts/release.py:354 | – | `released_fixes` searches `develop` twice for the twin's subject, rebuilds the left-out SHA set per candidate, and names the parsed log `develop` and the header fields `head`. | open |
-| R2-3 | P3 | standards | docs/requirements/requirements.md:80 | ADR-0007 | The FR-56 acceptance criterion ends with provenance ("refined in the review of #448 …"), which belongs in the Source column. | open |
-| R2-4 | P3 | standards | docs/runbooks/release.md:8 | – | The rewrapped intro leaves one line at 144 characters. | open |
+| R2-1 | P3 | standards | scripts/tests/test_release.py:958 | – | `test_nothing_is_left_out_after_a_usual_release` makes the regression fix after the hotfix in time, so the time rule alone keeps it; no test pins the stop at the last release merge. | fixed in `abbfc187` |
+| R2-2 | P3 | standards | scripts/release.py:354 | – | `released_fixes` searches `develop` twice for the twin's subject, rebuilds the left-out SHA set per candidate, and names the parsed log `develop` and the header fields `head`. | fixed in `abbfc187` |
+| R2-3 | P3 | standards | docs/requirements/requirements.md:80 | ADR-0007 | The FR-56 acceptance criterion ends with provenance ("refined in the review of #448 …"), which belongs in the Source column. | fixed in `abbfc187` |
+| R2-4 | P3 | standards | docs/runbooks/release.md:8 | – | The rewrapped intro leaves one line at 144 characters. | fixed in `abbfc187` |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-10 – `abbfc187`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
