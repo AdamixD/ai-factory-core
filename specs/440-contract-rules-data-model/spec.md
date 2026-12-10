@@ -109,7 +109,7 @@ generated output carries both.
 
 **Independent Test**: `scripts/tests/test_data_model.py`: a model with `personal, confidential`
 passes and generates `Class: personal, confidential.` and `"data_class": ["personal",
-"confidential"]`; invalid lists fail with GR-DATA-015 named.
+"confidential"]`; invalid lists fail as format errors of the Class cell.
 
 **Acceptance Scenarios**:
 
@@ -122,7 +122,7 @@ passes and generates `Class: personal, confidential.` and `"data_class": ["perso
    class and `model.json` has `[]`.
 4. **Given** a Class cell with an unknown class, a class twice, `–` beside a class, `personal`
    beside `special`, or classes out of the catalogue's order, **When** the lint runs, **Then** it
-   reports an ERROR naming the cell.
+   reports a format ERROR naming the column and the cell.
 5. **Given** the generated `model.json`, **When** it is validated against
    `data-model.schema.json`, **Then** it passes.
 
