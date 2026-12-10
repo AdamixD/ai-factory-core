@@ -12,7 +12,7 @@ import { type Dashboard, type Fact, type Timed, type Window, WINDOW_IDS } from "
 import { mergedIn, perWeek, share, windowOf } from "@/domain/delivery";
 import { useText } from "@/lib/text";
 import { PanelSource, WithDashboard } from "@/lib/view";
-import { deliverySearch, mergedSearch } from "./search";
+import { deliverySearch, mergedSearch, WINDOW_PARAMS, windowId } from "./search";
 import { useDuration, useTokens } from "./values";
 
 // Delivery (FR-37, ADR-0097; spec 237): the DORA-like aggregates and the AI review metrics of a
@@ -22,7 +22,8 @@ import { useDuration, useTokens } from "./values";
 
 export function DeliveryPage() {
   const t = useText();
-  const [{ window }, setSearch] = useUrlState(deliverySearch);
+  const [search, setSearch] = useUrlState(deliverySearch);
+  const window = windowId(search.window);
   return (
     <PageContainer>
       <PageHeader
@@ -36,7 +37,7 @@ export function DeliveryPage() {
             value={[window]}
             onValueChange={(value: unknown[]) => {
               const next = WINDOW_IDS.find((id) => value.includes(id));
-              if (next) setSearch({ window: next, page: 1 });
+              if (next) setSearch({ window: WINDOW_PARAMS[next], page: 1 });
             }}
           >
             {WINDOW_IDS.map((id) => (
@@ -174,7 +175,7 @@ function Flow({ window }: { window: Window }) {
         value={window.id === "release" ? (window.release?.tag ?? t.delivery.unknown) : window.releases === null ? t.delivery.unknown : format.number(window.releases)}
       >
         {window.id === "release" && window.release && window.seconds !== null ? (
-          <span>{t.delivery.latestRelease(window.release.tag, duration(window.seconds))}</span>
+          <span>{t.delivery.latestRelease(duration(window.seconds))}</span>
         ) : rate(window.releases) ? (
           <span>{rate(window.releases)}</span>
         ) : null}

@@ -281,7 +281,7 @@ export const en = {
     merges: "Merges",
     releases: "Releases",
     perWeek: (value: string) => `${value} per week`,
-    latestRelease: (tag: string, days: string) => `Latest: ${tag}, ${days} ago`,
+    latestRelease: (days: string) => `Released ${days} ago`,
     leadTime: "Lead time, median",
     leadTimeHint: "From opening a pull request to its merge.",
     changeFailure: "Change failure rate",
@@ -361,7 +361,7 @@ export const en = {
     unattributedHint: "Unattributed: work before the branch existed, never added to the totals.",
   },
   duration: (days: number, hours: number, minutes: number) =>
-    days > 0 ? `${days} d ${hours} h` : hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`,
+    days > 0 ? (hours > 0 ? `${days} d ${hours} h` : `${days} d`) : hours > 0 ? (minutes > 0 ? `${hours} h ${minutes} min` : `${hours} h`) : `${minutes} min`,
   locale: { en: "English", pl: "Polski" },
 };
 

@@ -76,7 +76,7 @@ function FactCard({ dashboard, fact, heading }: { dashboard: Dashboard; fact: Fa
       <CardHeader>
         <CardTitle>
           <Heading id={titleId} className="flex flex-wrap items-center gap-2">
-            <span className="font-mono">{t.execution.pullRequest(fact.number)}</span>
+            <span>{t.execution.pullRequest(fact.number)}</span>
             <StatusBadge label={t.execution.states[fact.state]} tone={fact.state === "merged" ? "success" : "info"} />
             {fact.item ? <Badge variant="outline" className="font-mono">{fact.item}</Badge> : null}
           </Heading>

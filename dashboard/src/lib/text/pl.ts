@@ -284,7 +284,7 @@ export const pl: Text = {
     merges: "Scalenia",
     releases: "Wydania",
     perWeek: (value: string) => `${value} na tydzień`,
-    latestRelease: (tag: string, days: string) => `Ostatnie: ${tag}, ${days} temu`,
+    latestRelease: (days: string) => `Wydane ${days} temu`,
     leadTime: "Czas realizacji, mediana",
     leadTimeHint: "Od otwarcia pull requesta do jego scalenia.",
     changeFailure: "Wskaźnik nieudanych zmian",
@@ -365,6 +365,14 @@ export const pl: Text = {
     unattributedHint: "Nieprzypisane: praca sprzed powstania gałęzi, nigdy niedodawana do sum.",
   },
   duration: (days: number, hours: number, minutes: number) =>
-    days > 0 ? `${days} d ${hours} godz.` : hours > 0 ? `${hours} godz. ${minutes} min` : `${minutes} min`,
+    days > 0
+      ? hours > 0
+        ? `${days} d ${hours} godz.`
+        : `${days} d`
+      : hours > 0
+        ? minutes > 0
+          ? `${hours} godz. ${minutes} min`
+          : `${hours} godz.`
+        : `${minutes} min`,
   locale: { en: "English", pl: "Polski" },
 };

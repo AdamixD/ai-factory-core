@@ -3,9 +3,18 @@ import { tableSearch, type TableUrlState } from "@/components/blocks/data-table"
 import type { UrlSearch } from "@/components/blocks/navigation";
 import { WINDOW_IDS, type WindowId } from "@/domain/dashboard";
 
+/** The window in the URL: `release`, `30d` or `90d` (a bare number would be written as a JSON string). */
+export const WINDOW_PARAMS = { release: "release", "30": "30d", "90": "90d" } as const satisfies Record<WindowId, string>;
+export type WindowParam = (typeof WINDOW_PARAMS)[WindowId];
+
+/** The window of a URL value. */
+export function windowId(param: WindowParam): WindowId {
+  return WINDOW_IDS.find((id) => WINDOW_PARAMS[id] === param) ?? "release";
+}
+
 /** The window of the Delivery page; since the latest release by default (spec 237). */
-export const windowSearch: UrlSearch<{ window: WindowId }> = {
-  schema: z.object({ window: z.enum(WINDOW_IDS).catch("release") }),
+export const windowSearch: UrlSearch<{ window: WindowParam }> = {
+  schema: z.object({ window: z.enum(["release", "30d", "90d"]).catch("release") }),
   defaults: { window: "release" },
 };
 
@@ -13,7 +22,7 @@ export const windowSearch: UrlSearch<{ window: WindowId }> = {
 export const mergedSearch = tableSearch();
 
 /** The whole URL state of the Delivery page (src/app/routes.tsx validates it): the window and the table. */
-export const deliverySearch: UrlSearch<TableUrlState<never> & { window: WindowId }> = {
+export const deliverySearch: UrlSearch<TableUrlState<never> & { window: WindowParam }> = {
   schema: z.record(z.string(), z.unknown()).transform((raw) => ({ ...mergedSearch.schema.parse(raw), ...windowSearch.schema.parse(raw) })),
   defaults: { ...mergedSearch.defaults, ...windowSearch.defaults },
 };

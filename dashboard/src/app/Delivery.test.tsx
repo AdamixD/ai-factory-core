@@ -15,7 +15,7 @@ describe("Delivery", () => {
   it("shows the window's aggregates, each with its sample size", async () => {
     show("/delivery");
     expect(await screen.findByRole("heading", { level: 1, name: "Delivery" })).toBeInTheDocument();
-    expect(await screen.findByText("Latest: v0.1.0, 55 d 22 h ago")).toBeInTheDocument();
+    expect(await screen.findByText("Released 55 d 22 h ago")).toBeInTheDocument();
     expect(screen.getByText("10 h 30 min")).toBeInTheDocument();
     expect(screen.getByText("n = 4")).toBeInTheDocument();
     expect(screen.getByText("200%")).toBeInTheDocument();
@@ -32,7 +32,7 @@ describe("Delivery", () => {
 
   it("switches the window", async () => {
     show("/delivery");
-    await screen.findByText("Latest: v0.1.0, 55 d 22 h ago");
+    await screen.findByText("Released 55 d 22 h ago");
     await userEvent.click(screen.getByRole("button", { name: "90 days" }));
     expect(await screen.findByText("0.1 per week")).toBeInTheDocument(); // releases: 1 in 90 days
     expect(within(screen.getByRole("table", { name: "Merged pull requests" })).getAllByRole("row")).toHaveLength(6);
@@ -75,7 +75,7 @@ describe("Execution card", () => {
     show("/execution?pr=10");
     const card = await screen.findByRole("region", { name: /Pull request #10/ });
     expect(within(card).getByText("Issue → first commit")).toBeInTheDocument();
-    expect(within(card).getByText("13 d 0 h")).toBeInTheDocument(); // 20 Dec 09:00 → 2 Jan 09:00
+    expect(within(card).getByText("13 d")).toBeInTheDocument(); // 20 Dec 09:00 → 2 Jan 09:00
     expect(within(card).getByText("7 files, +38 −1")).toBeInTheDocument();
     expect(within(card).getByText("1 of 2 tasks done")).toBeInTheDocument();
     expect(within(card).getByRole("table", { name: "Review" })).toHaveTextContent("blocked");
