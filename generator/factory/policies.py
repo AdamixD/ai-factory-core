@@ -17,6 +17,8 @@ KEYS = ("domain", "scope", "applies-to", "version")
 DOMAIN = re.compile(r"^[a-z][a-z0-9-]*$")
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 RULE_ID = re.compile(r"^GR-([A-Z]{2,5})-\d{3}$")
+SKILL_PREFIX = "skill:"  # `applies-to: [skill:<name>]`: the rules travel with that skill (core ADR-0100)
+SKILL_NAME = re.compile(r"^af-[a-z0-9]+(?:-[a-z0-9]+)*$")
 SEVERITY = re.compile(r"^\*\*(MUST|SHOULD)\*\*(?: \((scope: [^)]+)\))? – (\S.*)$")
 
 
@@ -39,11 +41,12 @@ class Rule:
 class Policy:
     domain: str
     scope: tuple[str, ...]  # selectors (scope.py); any match selects
-    applies_to: tuple[str, ...] | None  # None means `always`
+    applies_to: tuple[str, ...] | None  # None means `always`; () for a skill-loaded policy
     version: str
     intro: str
     rules: tuple[Rule, ...]
     path: Path
+    skill: str | None = None  # the skill that loads the policy (`applies-to: [skill:<name>]`), else None
 
     @property
     def always(self) -> bool:
@@ -138,15 +141,25 @@ def parse_policy(root: Path, path: Path) -> tuple[Policy | None, list[str]]:
         errors.append(f"{where}: version {meta.get('version')!r} is not MAJOR.MINOR.PATCH")
     applies = meta.get("applies-to")
     applies_to: tuple[str, ...] | None = None
+    skill: str | None = None
+    shape = "applies-to must be 'always', a non-empty list of file classes, or [skill:<name>] alone"
     if applies == "always":
         applies_to = None
     elif isinstance(applies, list) and applies and all(isinstance(c, str) for c in applies):
-        applies_to = tuple(applies)
-        for cls in applies_to:
-            if cls not in FILE_CLASSES:
-                errors.append(f"{where}: unknown file class {cls!r} (known: {', '.join(FILE_CLASSES)})")
+        skills = [c for c in applies if c.startswith(SKILL_PREFIX)]
+        if skills and len(applies) > 1:
+            errors.append(f"{where}: {shape}")
+        elif skills:
+            applies_to, skill = (), skills[0][len(SKILL_PREFIX) :]
+            if not SKILL_NAME.match(skill):
+                errors.append(f"{where}: applies-to: {skill!r} is not a skill name (af-<name>)")
+        else:
+            applies_to = tuple(applies)
+            for cls in applies_to:
+                if cls not in FILE_CLASSES:
+                    errors.append(f"{where}: unknown file class {cls!r} (known: {', '.join(FILE_CLASSES)})")
     else:
-        errors.append(f"{where}: applies-to must be 'always' or a non-empty list of file classes")
+        errors.append(f"{where}: {shape}")
 
     lines = body.splitlines()
     title = next((line for line in lines if line.strip()), "")
@@ -190,6 +203,7 @@ def parse_policy(root: Path, path: Path) -> tuple[Policy | None, list[str]]:
             intro=intro_text,
             rules=tuple(rules),
             path=path,
+            skill=skill,
         ),
         [],
     )

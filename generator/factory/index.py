@@ -97,7 +97,12 @@ def artefacts(policy: Policy) -> dict[str, Path]:
 
 
 def render_policy(policy: Policy, files: list[str], checks: list[Check]) -> list[str]:
-    where = "always" if policy.always else "file classes " + ", ".join(f"`{c}`" for c in policy.applies_to or ())
+    if policy.skill is not None:
+        where = f"loaded by skill `{policy.skill}`"
+    elif policy.always:
+        where = "always"
+    else:
+        where = "file classes " + ", ".join(f"`{c}`" for c in policy.applies_to or ())
     lines = [
         f"## {policy.domain}",
         "",
@@ -126,7 +131,7 @@ def render(core: Path, policies: list[Policy], profile: Profile) -> tuple[dict[s
     lines = [HEADER.rstrip("\n")]
     for policy in sorted(policies, key=lambda p: p.domain):
         paths = profile.paths(policy)
-        if paths is not None and not paths:
+        if paths is not None and not paths and policy.skill is None:
             continue  # no selected layer has files of these classes (as in the agent targets)
         files = artefacts(policy)
         for rel, path in files.items():
