@@ -401,7 +401,7 @@ class PullRequestRules(RoadmapCase):
     def test_only_closing_checks_rule_12_alone(self) -> None:
         """The review workflow re-runs rule 12 on an edited description (FR-47, ADR-0076)."""
         self.now[2] = "| US-02 | Edit formula phases | FR-02 | US-01 | in-progress | #12 | – |"
-        self.later.clear()  # FR-04 in no item: an error of the whole check, not of rule 12
+        self.later.clear()  # the fixture's allergens row in no item: an error of the whole check, not of rule 12
         self.roadmap()
         args = [sys.executable, str(CHECK), str(self.root), "--only-closing", "--head-branch", "feat/12-edit-phases"]
         closing = subprocess.run(args, capture_output=True, text=True, env={**os.environ, "PR_BODY": "Closes #12"})
@@ -432,7 +432,8 @@ class PullRequestRules(RoadmapCase):
         self.assertEqual(self.run_check().returncode, 0, self.run_check().stdout)
 
     def test_proposed_requirement_waits_for_the_maintainer(self) -> None:
-        self.later[0] = "| E5 | Backend: allergens | FR-04 | E2 | done | – | – |"  # FR-04 is proposed
+        # the fixture register keeps that row proposed
+        self.later[0] = "| E5 | Backend: allergens | FR-04 | E2 | done | – | – |"
         self.roadmap()
         self.assertNotIn("FR-04 is", self.run_check().stdout)
 

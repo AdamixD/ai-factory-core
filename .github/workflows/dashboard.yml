@@ -127,7 +127,7 @@ jobs:
           ref: ${{ github.event_name != 'pull_request' && 'develop' || '' }}
           fetch-depth: 0   # the history and the tags: merged changes, the release, spec pull requests
           persist-credentials: false
-      - name: Build dashboard.json (GitHub unavailable is data, not a failure; FR-22)
+      - name: Build dashboard.json (GitHub unavailable is data, not a failure; FR-60)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
