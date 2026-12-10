@@ -19,10 +19,10 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import index
+from . import copies, index
 from .agents import Agent, load_agents
 from .policies import FILE_CLASSES, load_policies
-from .profile import COMMON, PROFILE, STACKS, Profile, load_profile
+from .profile import COMMON, MANAGED_COPIES, PROFILE, STACKS, Profile, load_profile
 from .skills import IGNORED, PYTHON_TOOL_OUTPUT, Skill, load_skills
 from .targets import targets
 
@@ -39,6 +39,7 @@ class Result:
     differs: list[str] = field(default_factory=list)
     missing: list[str] = field(default_factory=list)
     orphaned: list[str] = field(default_factory=list)
+    sources: dict[str, str] = field(default_factory=dict)  # managed copy -> its managed source (ADR-0098)
 
     @property
     def changes(self) -> list[str]:
@@ -112,6 +113,12 @@ def build(root: Path, target: Path | None = None) -> tuple[dict[str, bytes], set
     Sources (policies, skills, stacks) come from `root`; the profile and the output
     belong to `target`, which defaults to `root` (a product created by init, F1.6).
     """
+    expected, existing, errors, _ = build_with_sources(root, target)
+    return expected, existing, errors
+
+
+def build_with_sources(root: Path, target: Path | None = None) -> tuple[dict[str, bytes], set[str], list[str], dict[str, str]]:
+    """`build` and the managed source of each of core's managed copies (ADR-0098)."""
     target = root if target is None else target
     policies, errors = load_policies(root)
     profile, found = load_profile(root, target)
@@ -140,13 +147,20 @@ def build(root: Path, target: Path | None = None) -> tuple[dict[str, bytes], set
         if tool.name in profile.agents:
             expected.update(tool.render(applicable, profile, skills, agents))
         existing |= tool.existing(target)  # a target not selected leaves only orphans
-    return expected, existing, errors
+    # Core's copies of managed files (ADR-0098): expected like any output, never in `existing`, so a
+    # path removed from `managed-copies:` leaves its file.
+    copied, sources, found = copies.render(root, profile)
+    errors += found
+    for rel in sorted(set(copied) & set(expected)):
+        errors.append(f"{PROFILE}: {MANAGED_COPIES}: {rel} is already a generated file of factory sync")
+    expected.update(copied)
+    return expected, existing, errors, sources
 
 
 def compare(root: Path, target: Path | None = None) -> tuple[Result, dict[str, bytes]]:
     target = root if target is None else target
-    expected, existing, errors = build(root, target)
-    result = Result(errors=errors)
+    expected, existing, errors, sources = build_with_sources(root, target)
+    result = Result(errors=errors, sources=sources)
     if errors:
         return result, expected
     for rel, content in sorted(expected.items()):

@@ -4,9 +4,16 @@ Core installs its own process from the current HEAD (ADR-0014). If a change on H
 generator – the broken process may be needed to fix itself. This runbook restores
 a working process from the last release tag.
 
+The same holds for the managed files core runs itself: `factory sync` writes each path listed under
+`managed-copies:` of `.factory/factory.yaml` byte for byte from its managed source (today the Jira bot's
+`.github/workflows/tracker-sync.yml`; ADR-0098, spec 507). A broken managed source therefore breaks core's
+copy at the next sync; restoring the source from the last tag and running `factory sync` restores the copy.
+
 ## When to use it
 - A Spec Kit command or factory skill fails in core after a merge to `develop`.
 - `factory sync` on core produces a broken managed layer.
+- A managed copy of core (`managed-copies:`) breaks core's own run of that file, such as the Jira bot's
+  workflow.
 
 ## Procedure
 1. Create a fix branch from `develop`: `fix/<issue>-restore-process`.

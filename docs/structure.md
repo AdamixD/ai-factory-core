@@ -42,9 +42,9 @@ ai-factory-core/
 │   ├── workflows/product-sync.yml  Product sync (ADR-0021, spec 266): on a published core Release
 │   │                        (or on demand, a dry run by default) `factory sync --pr` in every listed
 │   │                        product with the sync App (`docs/runbooks/sync-app.md`)
-│   ├── workflows/tracker-sync.yml  the Jira bot of core's trial T-50: a byte copy of
-│   │                        stacks/common/managed/tracker-sync.yml, kept equal by a test (spec 480);
-│   │                        edit the managed file, never the copy
+│   ├── workflows/tracker-sync.yml  the Jira bot of core's trial T-50 (spec 480): a managed copy that
+│   │                        `factory sync` generates from stacks/common/managed/tracker-sync.yml
+│   │                        (`managed-copies:`, ADR-0098, spec 507); edit the managed file, never the copy
 │   ├── workflows/oidc-interop.yml  OIDC interop (spec 304): the fastapi matrix test of a fresh product
 │   │                        against Keycloak by digest, a realm written at run time
 │   ├── sync-products.json   the products a core release is synced into (`scripts/ci/sync_products.py`)
@@ -238,7 +238,8 @@ ai-factory-core/
 │                            mode `--product` from a release tag (`factory/product.py`, `factory/speckit.py`;
 │                            FR-07, ADR-0021); `factory init` v0 (`factory_init.py`, F1.6); adding a stack
 │                            to a product (`factory_stack.py`, `factory/stack.py`; FR-41); `stack_smoke.py`
-│                            (template smoke); tests in generator/tests/
+│                            (template smoke); core's managed copies (`factory/copies.py`, ADR-0098);
+│                            tests in generator/tests/
 └── dashboard/               dashboard v0 (ADR-0062): `dashboard.schema.json` describes the contract written by
     │                        `scripts/factory_dashboard.py` (schema 1); a Vite React application shaped like a
     │                        product's `web/` (spec 235)
@@ -262,7 +263,7 @@ ai-factory-core/
 | `agents/af-<name>.md` | core maintainers | yes – the source of the agent; then run `factory sync` |
 | `policies/<domain>/` | core maintainers | yes – the source of rules; then run `factory sync` |
 | `policies/README.md` | core maintainers | yes – keep it in step with ADR-0016, ADR-0058 and constitution VI |
-| `.claude/skills/af-*`, `.claude/rules/af-*`, `.claude/agents/af-*`, `CLAUDE.md` (target `claude`); `.github/skills/af-*`, `.github/instructions/af-*`, `.github/agents/af-*` (target `copilot`; the profile's `agents:` selects the targets, ADR-0087); `.factory/file-classes.json`, `.factory/capabilities.json`; in products also `.factory/policies.md` and `.factory/policies/` | `factory sync` (`uv run generator/factory_sync.py`) | no – CI `Generated files` fails |
+| `.claude/skills/af-*`, `.claude/rules/af-*`, `.claude/agents/af-*`, `CLAUDE.md` (target `claude`); `.github/skills/af-*`, `.github/instructions/af-*`, `.github/agents/af-*` (target `copilot`; the profile's `agents:` selects the targets, ADR-0087); `.factory/file-classes.json`, `.factory/capabilities.json`; in products also `.factory/policies.md` and `.factory/policies/`; in core the managed copies its profile lists under `managed-copies:` (`.github/workflows/tracker-sync.yml`; ADR-0098) | `factory sync` (`uv run generator/factory_sync.py`) | no – CI `Generated files` fails |
 | `.specify/memory/constitution.md` | core maintainers | yes, through a pull request |
 | `AGENTS.md` | core maintainers; in products the block between the `AI-FACTORY` markers comes from product sync | yes – in products only outside the block |
 | In products: the files of `.factory/manifest.json`, the Spec Kit paths, the manifest and `.factory/factory.lock` | product sync (`docs/runbooks/product-sync.md`) | no – CI `Core sync` fails; the next sync keeps a hand-edited manifest file as a conflict and replaces a Spec Kit file; request the change in core (ADR-0013, ADR-0064) |

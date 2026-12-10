@@ -1,10 +1,10 @@
 """Core's own profile turns the Jira overlay on for the trial T-50 (spec 430, FR-49, ADR-0078).
 
 The profile names the Jira project AF. Stage 1 of the trial (the local bootstrap --dry-run) is
-pinned here; stages 2 and 3 run through core's byte copy of the managed workflow tracker-sync
-(spec 480). That the copy equals its source, and that core's CI and merge train never call Jira,
-is asserted by test_tracker_sync_workflow.py (specs 424, 480). The generator's reader of the same
-profile is pinned in generator/tests/test_core_jira_profile.py.
+pinned here; stages 2 and 3 run through core's copy of the managed workflow tracker-sync
+(spec 480), which `factory sync` generates from `managed-copies:` (spec 507, ADR-0098). That core's
+CI and merge train never call Jira is asserted by test_tracker_sync_workflow.py (specs 424, 480).
+The generator's reader of the same profile is pinned in generator/tests/test_core_jira_profile.py.
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 """

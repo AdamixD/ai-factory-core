@@ -28,11 +28,11 @@ cp "$repo_root/$REQ" "$REQ"
 cp "$repo_root/docs/requirements/changes.md" docs/requirements/changes.md  # change requests the register cites
 cp "$repo_root"/docs/adr/*.md docs/adr/
 cp "$repo_root/$MAP" "$MAP"
-python3 - "$MAP" <<'PY'  # the test's own roadmap rows, so it does not depend on the real items
+python3 - "$MAP" <<'PY'  # the test's own roadmap rows (T-98x, T-99x), so they never collide with real items
 import sys
 lines = open(sys.argv[1], encoding="utf-8").read().split("\n")
 end = next(i for i in range(lines.index("## Now") + 3, len(lines)) if not lines[i].startswith("|"))
-lines[end:end] = [f"| T-8{n} | test item {n} | – | – | planned | – | – |" for n in range(3)]
+lines[end:end] = [f"| T-98{n} | test item {n} | – | – | planned | – | – |" for n in range(3)]
 open(sys.argv[1], "w", encoding="utf-8").write("\n".join(lines))
 PY
 mkdir -p scripts && cp "$repo_root/scripts/merge_registers.py" scripts/  # for the hand merge (case 7)
@@ -152,8 +152,8 @@ if [ "$(remote_sha feat/5-notes-b)" = "$before" ]; then ok "remote head unchange
 git fetch -q origin develop
 seed="$(git rev-parse FETCH_HEAD)"  # the next branches start from the current develop
 first_adr="$(grep -oE '^\| \[ADR-[0-9]{4}\]' "$IDX" | head -1 | tr -d '|[] ')"
-mk_status() { cell "$IDX" "$first_adr" 3 superseded; cell "$MAP" T-80 7 "status changed on the base"; item T-90 "base item"; }
-mk_append() { adr 9005 epsilon; cell "$MAP" T-81 7 "notes changed on the head"; item T-91 "head item"; }
+mk_status() { cell "$IDX" "$first_adr" 3 superseded; cell "$MAP" T-980 7 "status changed on the base"; item T-990 "base item"; }
+mk_append() { adr 9005 epsilon; cell "$MAP" T-981 7 "notes changed on the head"; item T-991 "head item"; }
 branch feat/6-status mk_status
 branch feat/7-append mk_append
 land feat/6-status
@@ -162,22 +162,22 @@ index="$(in_remote feat/7-append "$IDX")"
 if [ "$(grep -c "^| \[$first_adr\]" <<< "$index")" = 1 ] && grep -q "^| \[$first_adr\].*| superseded |" <<< "$index"; then
   ok "one $first_adr index row, with the base's status"; else fail "stale or doubled $first_adr row: $(grep "$first_adr\]" <<< "$index")"; fi
 roadmap="$(in_remote feat/7-append "$MAP")"
-order="$(grep -oE '^\| T-9[01] ' <<< "$roadmap" | tr -d '| ' | tr '\n' ' ')"
-if [ "$order" = "T-90 T-91 " ]; then ok "roadmap rows of both sides, base first: $order"; else fail "roadmap order: $order"; fi
+order="$(grep -oE '^\| T-99[01] ' <<< "$roadmap" | tr -d '| ' | tr '\n' ' ')"
+if [ "$order" = "T-990 T-991 " ]; then ok "roadmap rows of both sides, base first: $order"; else fail "roadmap order: $order"; fi
 if grep -q "status changed on the base" <<< "$roadmap" && grep -q "notes changed on the head" <<< "$roadmap"; then
   ok "roadmap changes of both sides kept"; else fail "a roadmap change is missing"; fi
 
 # 6. the same cell changed differently on both sides: exit 3 naming the ID, nothing pushed
 git fetch -q origin develop
 seed="$(git rev-parse FETCH_HEAD)"
-mk_state_a() { cell "$MAP" T-82 5 dropped; }
-mk_state_b() { cell "$MAP" T-82 5 ready; }
+mk_state_a() { cell "$MAP" T-982 5 dropped; }
+mk_state_b() { cell "$MAP" T-982 5 ready; }
 branch feat/8-state-a mk_state_a
 branch feat/9-state-b mk_state_b
 land feat/8-state-a
 before="$(remote_sha feat/9-state-b)"
 run 3 "same cell changed on both sides stops the update" origin develop feat/9-state-b
-if grep -q "conflict on T-82" "$work/err" && grep -q "$MAP" "$work/err"; then ok "conflict names the file and T-82"; else fail "T-82 not named: $(cat "$work/err")"; fi
+if grep -q "conflict on T-982" "$work/err" && grep -q "$MAP" "$work/err"; then ok "conflict names the file and T-982"; else fail "T-982 not named: $(cat "$work/err")"; fi
 if [ "$(remote_sha feat/9-state-b)" = "$before" ]; then ok "remote head unchanged after the row conflict"; else fail "remote head moved"; fi
 
 # 7. a merge by hand in a clone with the setup line of AGENTS.md (from a subdirectory)

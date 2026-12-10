@@ -16,8 +16,9 @@ Sources: policies/<domain>/POLICY.md, skills/af-*/, agents/af-*.md, .factory/fac
 and stacks/<stack>/stack.yaml. Output, for the targets the profile's `agents:` selects:
 claude – .claude/rules/af-*.md, .claude/skills/af-*/, .claude/agents/af-*.md, CLAUDE.md
 (ADR-0017, ADR-0020, ADR-0029); copilot – .github/instructions/af-*.instructions.md,
-.github/skills/af-*/, .github/agents/af-*.agent.md (ADR-0087, ADR-0091). Exit code 0 = ok,
-1 = errors or differences.
+.github/skills/af-*/, .github/agents/af-*.agent.md (ADR-0087, ADR-0091); in core also the
+managed copies its profile lists under `managed-copies:`, byte copies of their managed sources
+(ADR-0098). Exit code 0 = ok, 1 = errors or differences.
 
 Product mode (`--product`, `generator/factory/product.py`) re-applies, from a core checkout at
 a published release tag, the managed files, the UI catalogue, the Spec Kit pin and layers, the
@@ -72,10 +73,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         if result.changes:
             print(f"[FAIL] generated files differ from their sources – run: {COMMAND}")
-            for rel in result.differs:
-                print(f"  - {rel}: differs")
-            for rel in result.missing:
-                print(f"  - {rel}: missing")
+            for state, paths in (("differs", result.differs), ("missing", result.missing)):
+                for rel in paths:
+                    source = result.sources.get(rel)
+                    hint = f" (managed copy of {source}; edit the source, then run factory sync)" if source else ""
+                    print(f"  - {rel}: {state}{hint}")
             for rel in result.orphaned:
                 print(f"  - {rel}: no source (orphaned)")
             return 1

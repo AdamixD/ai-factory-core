@@ -61,7 +61,7 @@ move to product repositories.
 | [ADR-0011](ADR-0011-product-profile-ui-and-contract-first.md) | Product profile – UI and contract-first for services | superseded | – |
 | [ADR-0012](ADR-0012-two-level-grilling-before-specify.md) | Grilling on two levels before specify | accepted | ADR-0019 |
 | [ADR-0013](ADR-0013-managed-and-local-customisation-layers.md) | Product customisation layers – managed and local | accepted | ADR-0021 |
-| [ADR-0014](ADR-0014-core-installs-its-own-process-from-head.md) | Core installs its own process from the current HEAD | accepted | – |
+| [ADR-0014](ADR-0014-core-installs-its-own-process-from-head.md) | Core installs its own process from the current HEAD | accepted | ADR-0098 |
 | [ADR-0015](ADR-0015-ui-skill-set-impeccable-core.md) | UI skill set – Impeccable as the core, ui-ux-pro-max as an option | superseded | ADR-0030 |
 | [ADR-0016](ADR-0016-implementation-standards-know-how-and-small-policies.md) | Implementation standards – know-how, small policies and their verification | accepted | ADR-0017, ADR-0020, ADR-0039, ADR-0058 |
 | [ADR-0017](ADR-0017-claude-generator-target-domain-rules-and-narrow-always-on.md) | Claude target of the generator – one rules file per domain with `paths` and a narrow always-on set | accepted | ADR-0020, ADR-0029, ADR-0030, ADR-0087 |
@@ -147,3 +147,4 @@ move to product repositories.
 | [ADR-0099](ADR-0099-a-session-opens-with-an-analysis-and-one-to-three-recommendations-one-guided-interaction-model-holds-everywhere-and-the-human-never-handles-branches.md) | A session opens with an analysis and one to three recommendations, one guided interaction model holds everywhere, and the human never handles branches | proposed | – |
 | [ADR-0100](ADR-0100-only-the-lead-talks-to-the-human-every-item-runs-in-a-background-workers-worktree-and-gated-steps-stay-in-the-leads-session.md) | Only the lead talks to the human, every item runs in a background worker's worktree, and gated steps stay in the lead's session | proposed | – |
 | [ADR-0101](ADR-0101-a-new-repository-is-set-up-by-a-resumable-wizard-over-a-checked-setup-list-and-a-non-interactive-factory-init.md) | A new repository is set up by a resumable wizard over a checked setup list and a non-interactive `factory init` | proposed | – |
+| [ADR-0098](ADR-0098-core-generates-its-own-copies-of-managed-files-listed-in-its-profile.md) | Core generates its own copies of managed files listed in its profile | proposed | – |

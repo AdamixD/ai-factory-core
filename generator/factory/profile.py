@@ -35,6 +35,7 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 API = "api"  # a backend: directory `api`, one per product (ADR-0047 rule 5)
 
 AGENT_TOOLS = ("claude", "copilot")  # values of `agents:`, in install order; absent = all (ADR-0087)
+MANAGED_COPIES = "managed-copies"  # core only: managed files core installs into itself (ADR-0098)
 TRACKERS = ("none", "jira")  # external-tracker values; absent = none (ADR-0078)
 JIRA_KEYS = ("site", "project", "label")
 LABEL_MAX = 255  # Jira's limit for a label
@@ -62,6 +63,7 @@ class Profile:
     tracker: str = "none"  # external-tracker: none | jira (ADR-0078)
     jira: Jira | None = None  # set only for a valid jira: block with tracker jira
     agents: tuple[str, ...] = AGENT_TOOLS  # agent tools the repository is worked with (ADR-0087)
+    managed_copies: tuple[str, ...] = ()  # core only: product paths of common managed files core installs into itself (ADR-0098)
 
     @property
     def capabilities(self) -> tuple[str, ...]:
@@ -337,6 +339,34 @@ def parse_agents(value: object, where: str = f"{PROFILE}: ") -> tuple[tuple[str,
     return tuple(tool for tool in AGENT_TOOLS if tool in value), []
 
 
+def managed_copies(data: dict, kind: object, errors: list[str]) -> tuple[str, ...]:
+    """The shape of `managed-copies:` (ADR-0098, spec 507): core only, a list of unique relative paths.
+
+    Whether each path is the `to` of a common managed entry is checked by `copies.render`, which has
+    core's sources.
+    """
+    if MANAGED_COPIES not in data:
+        return ()
+    if kind != "core":
+        errors.append(f"{PROFILE}: {MANAGED_COPIES} is allowed only for kind: core (products get managed files through product sync)")
+        return ()
+    value = data[MANAGED_COPIES]
+    if value is None:
+        return ()
+    if not isinstance(value, list) or not all(isinstance(path, str) and path for path in value):
+        errors.append(f"{PROFILE}: {MANAGED_COPIES} must be a list of product paths of managed: entries of {STACKS.as_posix()}/{COMMON} (ADR-0098)")
+        return ()
+    paths: list[str] = []
+    for path in value:
+        if not relative_inside(path):
+            errors.append(f"{PROFILE}: {MANAGED_COPIES}: {path} must be a relative path inside the repository")
+        elif path in paths:
+            errors.append(f"{PROFILE}: {MANAGED_COPIES} lists {path} twice")
+        else:
+            paths.append(path)
+    return tuple(paths)
+
+
 def load_profile(source: Path, target: Path | None = None) -> tuple[Profile, list[str]]:
     """Profile of `target` (default: `source`); stack packages come from `source`.
 
@@ -384,6 +414,7 @@ def load_profile(source: Path, target: Path | None = None) -> tuple[Profile, lis
         else:
             errors.append(f"{PROFILE}: file-classes is allowed only for kind: core (products get them from their stacks)")
     tracker, jira = external_tracker(data, errors)
+    copies = managed_copies(data, kind, errors)
     agents = AGENT_TOOLS
     if "agents" in data:
         agents, found = parse_agents(data["agents"])
@@ -397,5 +428,6 @@ def load_profile(source: Path, target: Path | None = None) -> tuple[Profile, lis
         tracker=tracker,
         jira=jira,
         agents=agents,
+        managed_copies=copies,
     )
     return profile, errors
