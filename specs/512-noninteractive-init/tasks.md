@@ -27,7 +27,7 @@ tasks are independent files.
 **Purpose**: nothing to install: PyYAML 6.0.4 is already in the script header of
 `generator/factory_init.py` (plan, Technical Context).
 
-- [ ] T001 Confirm the baseline: run the generator tests (`generator/tests/`) and note they are green before any change
+- [X] T001 Confirm the baseline: run the generator tests (`generator/tests/`) and note they are green before any change
 
 ---
 

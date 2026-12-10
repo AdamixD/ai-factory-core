@@ -124,8 +124,9 @@ and that nothing was created.
 3. **Given** a path to a missing file, a file that is not valid YAML, or a file whose top level is
    not a mapping, **When** init runs, **Then** it names the file and the problem, exits 64 and
    writes nothing.
-4. **Given** an answers file whose `agents` names an unknown tool, **When** init runs, **Then** the
-   error is the same as for the flag `--agents`, with exit 64.
+4. **Given** an answers file whose `agents` names an unknown tool, **When** init runs, **Then** it
+   is refused by the same rules as the flag `--agents`, the message naming the file and the key,
+   with exit 64.
 
 ---
 
@@ -185,6 +186,8 @@ smoke.
 - An invalid product name or an unknown stack from the file is refused by init's existing
   validation with the same message and exit code as from the flags (exit 1, nothing written).
 - `--answers` given twice: the last one is used, like any other single-valued flag.
+- At a terminal, an invalid answer to the agent tools prompt is refused like an invalid `--agents`
+  (exit 64, nothing written).
 - Standard input is a terminal but a required value is missing and the human gives an empty
   product name: init's existing validation refuses the name, as today.
 
@@ -218,8 +221,8 @@ smoke.
   ask nothing when both required values are given.
 - **FR-009**: Errors of the answers file, missing parameters and invalid flag values (such as
   `--agents`) MUST be reported together in one run, before anything is written.
-- **FR-010**: The agent tools from the answers file MUST be validated by the same rules and with the
-  same messages as the flag `--agents` and the profile key `agents:` (ADR-0087).
+- **FR-010**: The agent tools from the answers file MUST be validated by the same rules as the flag
+  `--agents` and the profile key `agents:` (ADR-0087); the message names the file and the key.
 - **FR-011**: The generator tests MUST cover init by flags, by the answers file, flags over the
   file, the answers file errors, the error without a terminal (nothing written) and the prompts at a
   terminal, all without a real terminal.
