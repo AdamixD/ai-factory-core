@@ -20,7 +20,7 @@ commit-measured step starts as "end of step, approximate".
 ## Technical Context
 
 **Language/Version**: Python 3.12 (standard library) for `scripts/factory_dashboard.py`,
-`scripts/session_sources/` and `scripts/execution_record.py`; TypeScript 5 / React 19 for `dashboard/`
+`scripts/session_sources/` and `scripts/execution_record.py`; TypeScript 6 / React 19 for `dashboard/`
 (Node 26).
 
 **Primary Dependencies**: none new. The application uses the catalogue blocks (`data-table`, `i18n`,
