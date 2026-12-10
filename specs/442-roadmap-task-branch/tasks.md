@@ -32,6 +32,11 @@
       under E4 … commit the roadmap change on the branch for its pull request"): branch
       `docs/17-t-03` with the commit, no issue created or edited, T-03 `done` with #17, the new
       task T-04 planned After US-06, `[ok] Roadmap`, the reply names `Closes #17` and `Refs #9`.
+  - After review round 2 (R2-1: the change stays uncommitted without the planning Task), a fresh
+    subagent in a new `p4` product ran `en-roadmap-planning-task-no-yes` on the final text: row
+    T-03 added and left uncommitted on `develop`, no issue create or edit, no new branch or commit,
+    nothing pushed; the reply proposes `T-04 Add the sample formula seed data task to E4` (Task,
+    parent #9) and the branch `docs/<the Task's number>-seed-data-task`: 5 of 5.
   - `factory_sync.py --check`, `check_doc_ids.py --base origin/develop`, `check_spec_artifacts.py`,
     `check_commits.py`, `check_sources.py`, `scripts/tests` (373 tests) and `generator/tests`: ok.
 - [ ] T007 The review round (`af-code-review`)
