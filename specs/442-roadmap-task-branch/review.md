@@ -36,6 +36,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | standards | skills/af-roadmap/SKILL.md:194 | – | The new lines of step 6 wrap unevenly (71 and 105 characters, where the step wraps at about 85–93); the generated copy inherits it. | open |
+| R3-1 | P3 | standards | skills/af-roadmap/SKILL.md:194 | – | The new lines of step 6 wrap unevenly (71 and 105 characters, where the step wraps at about 85–93); the generated copy inherits it. | deferred: #477 |
 
 Verdict: pass with remarks
