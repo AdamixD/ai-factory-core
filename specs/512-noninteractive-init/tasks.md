@@ -120,15 +120,15 @@ tasks are independent files.
 
 **Independent Test**: the two steps' commands run locally as in quickstart.md.
 
-- [ ] T012 [P] [US5] In `.github/workflows/ci.yml`, job `init-smoke`: make the first init step write `$RUNNER_TEMP/smoke-answers.yaml` (`product: smoke`, absolute `target`) and run `uv run generator/factory_init.py --answers "$RUNNER_TEMP/smoke-answers.yaml" </dev/null`; add a step after it that runs init with a target but no product, stdin from `/dev/null`, and asserts exit 64, the line `  - --product (answers: product)` and the absent target (FR-012, research.md R6)
+- [X] T012 [P] [US5] In `.github/workflows/ci.yml`, job `init-smoke`: make the first init step write `$RUNNER_TEMP/smoke-answers.yaml` (`product: smoke`, absolute `target`) and run `uv run generator/factory_init.py --answers "$RUNNER_TEMP/smoke-answers.yaml" </dev/null`; add a step after it that runs init with a target but no product, stdin from `/dev/null`, and asserts exit 64, the line `  - --product (answers: product)` and the absent target (FR-012, research.md R6)
 
 ---
 
 ## Phase 8: Polish & cross-cutting
 
-- [ ] T013 [P] Update the docstring and `--help` of `generator/factory_init.py`: `--answers`, its keys and types, flags over the file, the error without a terminal (FR-013)
-- [ ] T014 [P] Update only the `factory init v0` section of `docs/tech.md` (its usage line and the paragraph under it): `--answers`, its keys, flags over the file, prompts only at a terminal, the missing-parameters error with exit 64; no reflow of neighbouring lines (FR-013)
-- [ ] T015 [P] Set the roadmap row US-47 in `docs/roadmap.md` to `done` (only that row)
+- [X] T013 [P] Update the docstring and `--help` of `generator/factory_init.py`: `--answers`, its keys and types, flags over the file, the error without a terminal (FR-013)
+- [X] T014 [P] Update only the `factory init v0` section of `docs/tech.md` (its usage line and the paragraph under it): `--answers`, its keys, flags over the file, prompts only at a terminal, the missing-parameters error with exit 64; no reflow of neighbouring lines (FR-013)
+- [X] T015 [P] Set the roadmap row US-47 in `docs/roadmap.md` to `done` (only that row)
 - [ ] T016 Run quickstart.md steps 1–4 and the checks of `AGENTS.md` that the change touches (generator tests, `check_doc_ids.py --base origin/develop`, `factory_sync.py --check`, `check_spec_artifacts.py`, `check_commits.py`)
 
 ---

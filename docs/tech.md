@@ -305,9 +305,15 @@ run needs network.
   directories).
 
 ## `factory init` v0 (FR-35, ADR-0022, ADR-0047)
-`uv run generator/factory_init.py --product <name> [--stack <s>]... <target>`
-creates a product repository. Missing values are asked for only on a terminal; an
-agent asks the product owner in the chat and passes arguments (exit 64 otherwise).
+`uv run generator/factory_init.py [--answers <file>.yaml] --product <name> [--stack <s>]... <target>`
+creates a product repository. Every parameter is a flag or a key of the answers file
+(FR-61, ADR-0101, spec 512): a YAML mapping with only `product` (string), `target` (string,
+relative to the current directory), `stacks` (list), `agents` (list) and `skip-speckit`
+(boolean); an unknown key or a wrong type is refused (exit 64). A flag beats the file;
+`--stack` replaces the file's `stacks`. Only `product` and `target` are required; missing
+values are asked for only on a terminal (stdin a TTY). Without one init prints
+`missing parameters`, one line per parameter with its flag and answers key, writes nothing
+and exits 64; an agent asks the product owner in the chat and passes flags or a file.
 
 1. Validate, write nothing on error: name, a new or empty target, known stacks
    with valid `provides:`, at most one providing `api`, unique directories, no path
