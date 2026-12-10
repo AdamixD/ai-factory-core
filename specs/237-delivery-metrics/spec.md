@@ -57,7 +57,8 @@ latest release, 30 or 90 days) each with its sample size, and the AI review metr
   measurement while the pull request is open – with its source: a session, or the commits as an
   approximation) and per tool the tokens (the four token fields of the attributed `all` totals), the
   requests apart, the active and the waiting time and the unattributed work apart, never added; `null` is
-  "unknown"; "measured at <short head>" when the record's head is older than the merged one. On the lean
+  "unknown"; the card always says "measured at <short head>", because the record's own commit comes after
+  the head it measured and later commits may follow. On the lean
   path or without a file the `Usage:` line (the squash body, or an open pull request's description) gives
   the usage and the steps are "no data"; `Usage: unknown (…)`, a missing line or an invalid record is "no
   data". An open pull request gets the same card with what exists so far.
@@ -102,8 +103,8 @@ squash body; the document's fact records and the card page show the expected val
 3. **Given** a record of another schema or version, or `Usage: unknown (…)`, **When** the card opens,
    **Then** the usage and the steps say "no data".
 4. **Given** a roadmap item with two pull requests, **When** its card opens, **Then** both cards are shown.
-5. **Given** a record whose head is older than the merged head, **When** the card opens, **Then** it says
-   "measured at <short head>".
+5. **Given** a record, **When** the card opens, **Then** it says "measured at <short head>" with the
+   measurement time.
 6. **Given** an open pull request, **When** its card opens, **Then** it shows the times so far, its CI state
    and its review comment, and no merge.
 
@@ -188,7 +189,7 @@ mean number of rounds, the P0 and P1 findings per pull request and the open defe
   details.
 - **FR-007**: The application MUST show "unknown", "no data" or "unavailable" and never 0 for a missing value,
   label the change failure rate as an approximation, show every sample size and show "measured at <short
-  head>" when the record is older than the merged head.
+  head>" for a record.
 - **FR-008**: The local mode MUST read the delivery's GitHub data at most every 10 minutes; the snapshot job
   MUST have `actions: read`.
 - **FR-009**: Every new text MUST exist in English and Polish.
