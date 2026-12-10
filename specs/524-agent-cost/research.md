@@ -18,7 +18,7 @@
 - **Not applied**: batch (50 %), data residency (1.1×), Priority Tier – agent tools do not use them.
 - **Check**: US-19's record – 92.3M cache reads × $0.20 + the rest at Opus 5.5 rates ≈ $30, as the issue says.
 - **Alternatives**: fetching prices at build time (rejected: network, no history, the dashboard must work
-  offline – FR-22); a hard-coded table in the script (rejected: a price change would be a code change, and
+  offline – FR-33); a hard-coded table in the script (rejected: a price change would be a code change, and
   the issue asks for a versioned table with its date and source).
 
 ## R2 – Where the cache-write split comes from

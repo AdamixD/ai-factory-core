@@ -20,6 +20,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "factory_dashboard.py"
+# Fixed rates for the cost rules (spec 524): a routine update of scripts/model_prices.json changes no test.
+TEST_PRICES = REPO / "scripts" / "tests" / "fixtures" / "model_prices.json"
 STATUS = REPO / "scripts" / "factory_status.py"
 SCHEMA = json.loads((REPO / "dashboard" / "dashboard.schema.json").read_text(encoding="utf-8"))
 sys.path.insert(0, str(REPO / "scripts"))
@@ -255,7 +257,7 @@ class Base(unittest.TestCase):
 
     def run_dashboard(self, *extra: str, path: str | None = None) -> subprocess.CompletedProcess[str]:
         env = {**self.env, "PATH": path if path is not None else os.environ["PATH"]}
-        return subprocess.run([sys.executable, str(SCRIPT), "--json", "--root", str(self.root), *extra],
+        return subprocess.run([sys.executable, str(SCRIPT), "--json", "--root", str(self.root), "--prices", str(TEST_PRICES), *extra],
                               cwd=self.root, env=env, capture_output=True, text=True)
 
     def doc(self, *extra: str, path: str | None = None) -> dict:
@@ -658,7 +660,7 @@ class Delivery(LeanSeed):
         self.assertEqual([(s["step"], s["seconds"], s["source"]) for s in usage["steps"]],
                          [("specify", 3600, "claude-code"), ("clarify", None, None), ("plan", 3600, "commits"),
                           ("tasks", 3600, "commits"), ("analyze", None, None), ("implement", 165600, "commits")])
-        exact = {"as_of": "2026-12-10", "high": 0.000766, "low": 0.000766, "reason": None}
+        exact = {"as_of": "2026-12-01", "high": 0.000766, "low": 0.000766, "reason": None}
         self.assertEqual(usage["tools"][0], {"active_seconds": 600, "cache_read_tokens": 30, "cache_write_tokens": 40,
                                              "cost": exact, "input_tokens": 10, "models": ["claude-opus-5-5"],
                                              "output_tokens": 20, "requests": 5, "status": "measured",
@@ -746,7 +748,7 @@ class Delivery(LeanSeed):
         self.assertEqual(quarter["cost"], {"median": {"high": 0.000766, "low": 0.000766}, "n": 1, "reason": None,
                                            "total": {"high": 0.000766, "low": 0.000766}, "without": 3})
         self.assertEqual(release["cost"], {"median": None, "n": 0, "reason": None, "total": None, "without": 1})
-        self.assertEqual(found["prices"], {"as_of": "2026-12-10", "available": True, "reason": None})
+        self.assertEqual(found["prices"], {"as_of": "2026-12-01", "available": True, "reason": None})
 
     def test_offline_keeps_git_and_files(self) -> None:
         self.scenario()
@@ -1129,7 +1131,7 @@ class Core(unittest.TestCase):
 class Cost(unittest.TestCase):
     """The price table and the cost rules (spec 524 FR-001–FR-012, data-model.md)."""
 
-    PRICES = factory_dashboard.read_prices()
+    PRICES = factory_dashboard.read_prices(TEST_PRICES)
 
     def write_table(self, table: object) -> Path:
         folder = Path(tempfile.mkdtemp())
@@ -1141,16 +1143,18 @@ class Cost(unittest.TestCase):
     def cost(self, models: object, **kw: str) -> dict:
         return factory_dashboard.tool_cost(measured(models, **kw), self.PRICES)
 
-    def test_the_committed_table_is_complete(self) -> None:
+    def test_the_committed_table_is_complete(self) -> None:  # the only test that reads the committed rates (FR-003)
         table = json.loads(factory_dashboard.PRICES.read_text(encoding="utf-8"))
         self.assertEqual(factory_dashboard.price_problems(table), [])
-        self.assertTrue(self.PRICES["available"])
+        committed = factory_dashboard.read_prices()
+        self.assertTrue(committed["available"])
         for model in ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5:fast"):
-            self.assertIn(model, self.PRICES["models"])
+            self.assertIn(model, committed["models"])
+        self.assertEqual(factory_dashboard.price_problems(json.loads(TEST_PRICES.read_text(encoding="utf-8"))), [])
 
     def test_problems_of_a_table(self) -> None:
         good = {"input": 1, "output": 2, "cache_read": 0.1, "cache_write_5m": 1.25, "cache_write_1h": 2,
-                "as_of": "2026-12-10", "source": "https://example.com/pricing"}
+                "as_of": "2026-12-01", "source": "https://example.com/pricing"}
         table = {"schema": "af-model-prices", "version": 1, "currency": "USD", "unit": "per million tokens", "models": {"m": good}}
         self.assertEqual(factory_dashboard.price_problems(table), [])
         cases = [({**table, "version": 2}, "schema 'af-model-prices' version 2"),
@@ -1184,7 +1188,7 @@ class Cost(unittest.TestCase):
         # US-19 at Opus 5.5: 1M input, 0.1M output, 92.3M cache reads, 1M 1-hour writes
         usage = tokens(1_000_000, 100_000, 92_300_000, 1_000_000, 0, 1_000_000)
         found = self.cost({"claude-opus-5-5": {"main": usage, "subagent": blank(usage)}})
-        self.assertEqual(found, {"as_of": "2026-12-10", "high": 32.46, "low": 32.46, "reason": None})
+        self.assertEqual(found, {"as_of": "2026-12-01", "high": 32.46, "low": 32.46, "reason": None})
 
     def test_a_record_without_the_split_is_a_range(self) -> None:
         usage = tokens(1_000_000, 100_000, 92_300_000, 1_000_000)  # written before spec 524
@@ -1219,11 +1223,11 @@ class Cost(unittest.TestCase):
         self.assertEqual(self.cost({}, status="none")["reason"], "not measured")
         zero = tokens(0, 0, 0, 0, 0, 0)
         self.assertEqual(self.cost({"claude-opus-5-5": {"main": zero, "subagent": blank(zero)}}),
-                         {"as_of": "2026-12-10", "high": 0.0, "low": 0.0, "reason": None})  # a measured zero is a value
+                         {"as_of": "2026-12-01", "high": 0.0, "low": 0.0, "reason": None})  # a measured zero is a value
 
     def test_the_total_is_unknown_when_a_measured_tool_is(self) -> None:
         known = {"tool": "claude-code", "status": "measured", "cost": {"as_of": "2026-12-01", "high": 2.0, "low": 1.0, "reason": None}}
-        other = {"tool": "claude-code-2", "status": "measured", "cost": {"as_of": "2026-12-10", "high": 0.5, "low": 0.5, "reason": None}}
+        other = {"tool": "claude-code-2", "status": "measured", "cost": {"as_of": "2026-12-01", "high": 0.5, "low": 0.5, "reason": None}}
         lost = {"tool": "copilot", "status": "measured", "cost": factory_dashboard.unknown_cost("tokens unknown for gpt-5")}
         idle = {"tool": "copilot", "status": "unavailable", "cost": factory_dashboard.unknown_cost("not measured")}
         self.assertEqual(factory_dashboard.total_cost([known, other, idle]),
@@ -1233,7 +1237,7 @@ class Cost(unittest.TestCase):
 
     def test_window_cost(self) -> None:
         def fact(low: float | None, high: float | None) -> dict:
-            cost = {"as_of": "2026-12-10", "high": high, "low": low, "reason": None if low is not None else "no record"}
+            cost = {"as_of": "2026-12-01", "high": high, "low": low, "reason": None if low is not None else "no record"}
             return {"usage": {"cost": cost}}
         merges = [fact(10.0, 10.0), fact(20.0, 24.0), fact(None, None)]  # the spec's example (US2 scenario 1)
         self.assertEqual(factory_dashboard.window_cost(merges), {"median": {"high": 17.0, "low": 15.0}, "n": 2, "reason": None,
@@ -1250,7 +1254,7 @@ class Cost(unittest.TestCase):
         record = folder / "usage.json"
         record.write_text(usage_record(), encoding="utf-8")
         before = record.read_bytes()
-        table = json.loads(factory_dashboard.PRICES.read_text(encoding="utf-8"))
+        table = json.loads(TEST_PRICES.read_text(encoding="utf-8"))
         first = factory_dashboard.usage_from_record(record, None, self.PRICES)["cost"]
         table["models"]["claude-opus-5-5"]["output"] = 40
         second = factory_dashboard.usage_from_record(record, None, factory_dashboard.read_prices(self.write_table(table)))["cost"]

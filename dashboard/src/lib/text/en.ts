@@ -292,7 +292,6 @@ export const en = {
     sample: (n: number) => `n = ${n.toLocaleString("en")}`,
     noSample: "No sample",
     costTitle: "Agent cost",
-    costDescription: (date: string) => `An estimate at list prices as of ${date}. A subscription plan does not pay per token.`,
     costTotal: "Total cost",
     costTotalHint: "Over the window's merged pull requests with a cost.",
     costMedian: "Cost per pull request, median",
@@ -381,13 +380,18 @@ export const en = {
       waiting: "Waiting",
       unattributed: "Unattributed",
     },
+    tokensTitle: "Tokens and cost",
     totalCost: (value: string) => `Total cost: ${value}`,
-    costEstimate: (date: string) => `An estimate at list prices as of ${date}. A subscription plan does not pay per token.`,
-    costUnknown: (reason: string) => `unknown: ${reason}`,
+    totalUnknown: (reason: string) => `Total cost unknown – ${reason}.`,
     unattributedHint: "Unattributed: work before the branch existed, never added to the totals.",
   },
   duration: (days: number, hours: number, minutes: number) =>
     days > 0 ? (hours > 0 ? `${days} d ${hours} h` : `${days} d`) : hours > 0 ? (minutes > 0 ? `${hours} h ${minutes} min` : `${hours} h`) : minutes > 0 ? `${minutes} min` : "< 1 min",
+  /** The agents' cost (spec 524): its label, and an unknown cost with its reason. */
+  cost: {
+    estimate: (date: string) => `An estimate at list prices as of ${date}. A subscription plan does not pay per token.`,
+    unknownBecause: (reason: string) => `unknown – ${reason}`,
+  },
   /** An amount below one cent, and a cost range ("$1.20–$1.45"). */
   money: { below: (cent: string) => `< ${cent}`, range: (low: string, high: string) => `${low}–${high}` },
   locale: { en: "English", pl: "Polski" },

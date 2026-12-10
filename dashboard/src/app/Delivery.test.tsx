@@ -60,7 +60,7 @@ describe("Delivery", () => {
   it("shows the window's agent cost with n and the pull requests without a cost", async () => {
     show("/delivery");
     const section = await screen.findByRole("region", { name: "Agent cost" });
-    expect(within(section).getByText("An estimate at list prices as of Dec 10, 2026. A subscription plan does not pay per token.")).toBeInTheDocument();
+    expect(within(section).getByText("An estimate at list prices as of Dec 1, 2026. A subscription plan does not pay per token.")).toBeInTheDocument();
     expect(within(section).getAllByText("$23.28–$23.45")).toHaveLength(2); // total and median of one pull request
     expect(within(section).getAllByText("n = 1 · 3 merged pull requests without a cost")).toHaveLength(2);
     const table = screen.getByRole("table", { name: "Merged pull requests" });
@@ -75,11 +75,23 @@ describe("Delivery", () => {
       "/delivery",
       fixture((d) => {
         for (const period of d.delivery.windows) period.cost = { total: null, median: null, n: 0, without: 2, reason: null };
-        d.delivery.prices = { available: false, reason: "no price table", as_of: null };
       }),
     );
     const section = await screen.findByRole("region", { name: "Agent cost" });
     expect(within(section).getAllByText("No sample")).toHaveLength(2);
+    expect(within(section).queryByText(/\$0/)).toBeNull();
+  });
+
+  it("says Unavailable without a price table, never $0", async () => {
+    show(
+      "/delivery",
+      fixture((d) => {
+        for (const period of d.delivery.windows) period.cost = { total: null, median: null, n: 0, without: 2, reason: null };
+        d.delivery.prices = { available: false, reason: "no price table", as_of: null };
+      }),
+    );
+    const section = await screen.findByRole("region", { name: "Agent cost" });
+    expect(within(section).getAllByText("Unavailable")).toHaveLength(2); // the source is missing, not the sample
     expect(within(section).getAllByText("n = 0 · 2 merged pull requests without a cost")).toHaveLength(2);
     expect(within(section).getAllByText("No cost: no price table.")).toHaveLength(2);
     expect(within(section).queryByText(/\$0/)).toBeNull();
@@ -125,15 +137,18 @@ describe("Execution card", () => {
     expect(within(steps).getAllByText("commits (end of step, approximate)")).toHaveLength(3);
     expect(within(card).getByText("aaaaaaa")).toBeInTheDocument();
     const usage = within(card).getByRole("table", { name: "Agent usage" });
-    for (const header of ["Input", "Cache read", "Cache write", "Output", "Tokens", "Cost"]) {
-      expect(within(usage).getByRole("columnheader", { name: header })).toBeInTheDocument();
-    }
-    expect(within(usage).getByText("42,100,000")).toBeInTheDocument(); // cache read
-    expect(within(usage).getByText("43,737,000")).toBeInTheDocument(); // all tokens
-    expect(within(usage).getByText("$23.28–$23.45")).toBeInTheDocument(); // Haiku 5.5 subagents: no split, a long-prompt tier
     expect(within(usage).getByText("unavailable")).toBeInTheDocument();
+    const tokens = within(card).getByRole("table", { name: "Tokens and cost" });
+    for (const header of ["Cost", "Input", "Cache read", "Cache write", "Output", "Tokens"]) {
+      expect(within(tokens).getByRole("columnheader", { name: header })).toBeInTheDocument();
+    }
+    expect(within(tokens).getByRole("columnheader", { name: "Cost" })).toHaveClass("text-right"); // an amount aligns to the end
+    expect(within(tokens).getByText("42,100,000")).toBeInTheDocument(); // cache read
+    expect(within(tokens).getByText("43,737,000")).toBeInTheDocument(); // all tokens
+    expect(within(tokens).getByText("$23.28–$23.45")).toBeInTheDocument(); // Haiku 5.5 subagents: no split, a long-prompt tier
+    expect(within(tokens).getByText("unknown – not measured")).toBeInTheDocument(); // Copilot: every unknown cost says why
     expect(within(card).getByText("Total cost: $23.28–$23.45")).toBeInTheDocument();
-    expect(within(card).getByText("An estimate at list prices as of Dec 10, 2026. A subscription plan does not pay per token.")).toBeInTheDocument();
+    expect(within(card).getByText("An estimate at list prices as of Dec 1, 2026. A subscription plan does not pay per token.")).toBeInTheDocument();
   });
 
   it("shows an exact cost, a cost below a cent and an unknown cost with its reason", async () => {
@@ -154,8 +169,27 @@ describe("Execution card", () => {
     expect(await screen.findByText("Total cost: < $0.01")).toBeInTheDocument();
     cleanup();
     view(cost(null, null, "no price for model gpt-5"));
-    expect(await screen.findByText("Total cost: unknown: no price for model gpt-5")).toBeInTheDocument();
-    expect(screen.queryByText(/An estimate at list prices/)).toBeNull();
+    expect(await screen.findByText("Total cost unknown – no price for model gpt-5.")).toBeInTheDocument();
+    expect(within(screen.getByRole("table", { name: "Tokens and cost" })).getByText("unknown – no price for model gpt-5")).toBeInTheDocument();
+    expect(screen.queryByText(/An estimate at list prices/)).toBeNull(); // no cost is known, so nothing is estimated
+  });
+
+  it("labels a known tool cost as an estimate when the total is unknown", async () => {
+    show(
+      "/delivery/execution?pr=10",
+      fixture((d) => {
+        const fact = d.delivery.pull_requests.find((candidate) => candidate.number === 10);
+        const copilot = fact?.usage.tools[1];
+        if (!fact || !copilot) return;
+        Object.assign(copilot, { status: "measured", models: ["gpt-5"] });
+        copilot.cost = { low: null, high: null, as_of: null, reason: "no price for model gpt-5" };
+        fact.usage.cost = { low: null, high: null, as_of: null, reason: "copilot: no price for model gpt-5" };
+      }),
+    );
+    const card = await screen.findByRole("region", { name: /Pull request #10/ });
+    expect(within(card).getByText("Total cost unknown – copilot: no price for model gpt-5.")).toBeInTheDocument();
+    expect(within(card).getByText("$23.28–$23.45")).toBeInTheDocument();
+    expect(within(card).getByText("An estimate at list prices as of Dec 1, 2026. A subscription plan does not pay per token.")).toBeInTheDocument();
   });
 
   it("formats the cost and short durations for the Polish locale", async () => {

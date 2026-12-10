@@ -1565,7 +1565,8 @@ products beside the script, `stacks/common/stack.yaml`) holds per exact model id
 cache-read, 5-minute and 1-hour cache-write rates with `as_of` and `source`, and optionally a long-prompt
 tier (Claude Haiku 5.5); fast-mode calls have their own entry `<id>:fast`. `read_prices()` reads it next to
 the script and `price_problems()` checks it; a missing or invalid table makes every cost unknown with the
-reason and `delivery.prices.available` false. When the script reads a record it prices each measured tool's
+reason and `delivery.prices.available` false; `--prices FILE` reads another table (the tests use
+`scripts/tests/fixtures/model_prices.json`, so a rate update changes no test). When the script reads a record it prices each measured tool's
 attributed per-model usage (`main` plus `subagent` where the tool tells subagents apart) as `{low, high,
 as_of, reason}` in USD, summed in micro-dollars: cache writes without a consistent 5 m / 1 h split range from
 all at the 5-minute to all at the 1-hour rate, a long-prompt tier from the base to the long tier; a model
@@ -1619,14 +1620,21 @@ Delivery (FR-37, ADR-0097; spec 237) shows the contract's `delivery`: a window s
 median lead time, the change failure rate labelled an approximation, the median time to restore)
 and the AI review tiles (first-round pass, mean rounds, P0 and P1 per pull request, the open
 deferred findings), each with its sample size or the reason it is unavailable (a reason the alert
-on the missing GitHub sources already gives is not repeated in the tile), and the window's merged
-pull requests; the release window without a tag shows only an alert. The execution card (`/delivery/execution?pr=<n>` or `?item=<id>`, linked from
+on the missing GitHub sources already gives is not repeated in the tile), the agent cost tiles (the
+window's total and median cost per merged pull request, each with n and the number of merged pull
+requests without a cost; "Unavailable" without a price table; spec 524), and the window's merged
+pull requests with their tokens and cost; the release window without a tag shows only an alert. The execution card (`/delivery/execution?pr=<n>` or `?item=<id>`, linked from
 Delivery, Work in progress, the Plan board and the graph's details) shows a pull request's
 timeline with the durations between, its change (path, size, tasks, failed CI runs, and for an
 open pull request the CI state of its latest commit), its review
-rounds, its Spec Kit steps with their source (a session, or the commits as an approximation) and
-its agent usage per tool with the record's measured head; a missing value says "unknown" or "no
-data" with the reason, never 0. The shared rules are `src/domain/delivery.ts`.
+rounds, its Spec Kit steps with their source (a session, or "commits (end of step, approximate)")
+and its agent usage per tool with the record's measured head, then a second table of each tool's
+cost and tokens by kind (input, cache read, cache write, output, all) and the pull request's total
+cost, labelled "an estimate at list prices as of <date>" (the earliest rate date used) with the note
+that a subscription plan does not pay per token (spec 524). Amounts are end-aligned tabular figures
+in USD for the locale ("< $0.01" below a cent, "low–high" for a range) and sort with unknown last; a
+duration below a minute reads "< 1 min"; a missing value says "unknown" or "no data" with the
+reason, never 0. The shared rules are `src/domain/delivery.ts`.
 
 `python3 scripts/factory_dashboard.py` without `--json` or `--output` is `factory dashboard`: a
 standard-library server on 127.0.0.1 (`--port`, default 8765) serves the built application

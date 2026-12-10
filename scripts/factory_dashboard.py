@@ -2,7 +2,7 @@
 """factory dashboard – the dashboard contract `dashboard.json` (FR-33, FR-34, ADR-0062).
 
 Usage: python3 scripts/factory_dashboard.py [--json | --output FILE] [--offline] [--root DIR]
-                                            [--mode local|snapshot] [--port N] [--app DIR]
+                                            [--mode local|snapshot] [--port N] [--app DIR] [--prices FILE]
 
 Without --json or --output it is `factory dashboard`, the local mode (US-21): a standard-library
 server on 127.0.0.1 serves the built application (dashboard/dist, `npm run build` in dashboard/)
@@ -828,7 +828,7 @@ def window_cost(merges: list[dict]) -> dict:
     highs = [round(c["high"] * MICRO) for c in known]
     if not known:
         return {"median": None, "n": 0, "reason": None, "total": None, "without": len(merges)}
-    return {"median": {"high": dollars(median(highs) or 0), "low": dollars(median(lows) or 0)}, "n": len(known),
+    return {"median": {"high": dollars(median(highs)), "low": dollars(median(lows))}, "n": len(known),
             "reason": None, "total": {"high": dollars(sum(highs)), "low": dollars(sum(lows))},
             "without": len(merges) - len(known)}
 
@@ -1205,7 +1205,7 @@ def build_graph(doc: dict, unions: list[str]) -> dict:
 # --- document --------------------------------------------------------------
 
 
-def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None = None) -> dict:
+def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None = None, prices: Path = PRICES) -> dict:
     """The dashboard document of the repository in the current directory (schema 2)."""
     def cached(key: Any, read_fn: Callable[[], Any], ttl: float | None = None) -> Any:
         return cache.get(key, read_fn, ttl) if cache else read_fn()
@@ -1255,7 +1255,7 @@ def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None 
     seen = raw if github["available"] else {"available": False, "reason": github["reason"]}
     gh_part = cached(("delivery", offline), lambda: read_delivery_github(offline, seen), DELIVERY_TTL)
     bodies = {pr["number"]: pr["body"] for pr in raw.get("prs") or [] if github["available"] and isinstance(pr.get("body"), str)}
-    doc["delivery"] = build_delivery(doc, gh_part, read_squashes(integration_ref()), bodies, read_tags())
+    doc["delivery"] = build_delivery(doc, gh_part, read_squashes(integration_ref()), bodies, read_tags(), read_prices(prices))
     return doc
 
 
@@ -1371,11 +1371,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--offline", action="store_true", help="do not call gh")
     parser.add_argument("--root", type=Path, default=Path("."), help="repository root (default: .)")
     parser.add_argument("--mode", choices=MODES, default="local", help="local (default) or snapshot (CI)")
+    parser.add_argument("--prices", type=Path, default=PRICES,
+                        help="the price table of the agent cost (default: model_prices.json beside this script; spec 524)")
     parser.add_argument("--port", type=int, default=PORT, help=f"local mode: the port on {HOST} (default: {PORT})")
     parser.add_argument("--app", type=Path, default=APP, help="local mode: the built application (default: dashboard/dist, else .factory/dashboard)")
     args = parser.parse_args(argv)
     output = args.output.resolve() if args.output else None
     app = args.app.resolve()
+    prices = args.prices.resolve()
     try:
         os.chdir(args.root)
     except OSError as error:
@@ -1384,7 +1387,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if not args.json and not output:
             return serve(app, args.port, args.offline)
-        doc = build(args.offline, args.mode)
+        doc = build(args.offline, args.mode, prices=prices)
     except (status_rules.NotARepository, process_rules.QuotedPath) as error:
         print(f"factory dashboard: {error}", file=sys.stderr)
         return 2

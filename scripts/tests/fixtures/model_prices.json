@@ -1,0 +1,52 @@
+{
+  "schema": "af-model-prices",
+  "version": 1,
+  "currency": "USD",
+  "unit": "per million tokens",
+  "models": {
+    "claude-opus-5-5": {
+      "input": 4,
+      "output": 20,
+      "cache_read": 0.2,
+      "cache_write_5m": 5,
+      "cache_write_1h": 8,
+      "as_of": "2026-12-01",
+      "source": "https://example.com/pricing"
+    },
+    "claude-opus-5-5:fast": {
+      "input": 8,
+      "output": 40,
+      "cache_read": 0.4,
+      "cache_write_5m": 10,
+      "cache_write_1h": 16,
+      "as_of": "2026-12-01",
+      "source": "https://example.com/pricing"
+    },
+    "claude-haiku-5-5": {
+      "input": 0.1,
+      "output": 0.5,
+      "cache_read": 0.01,
+      "cache_write_5m": 0.125,
+      "cache_write_1h": 0.2,
+      "as_of": "2026-12-01",
+      "source": "https://example.com/pricing",
+      "long_context": {
+        "above_prompt_tokens": 100000,
+        "input": 0.5,
+        "output": 2.5,
+        "cache_read": 0.05,
+        "cache_write_5m": 0.625,
+        "cache_write_1h": 1
+      }
+    },
+    "claude-sonnet-5-5": {
+      "input": 2,
+      "output": 10,
+      "cache_read": 0.1,
+      "cache_write_5m": 2.5,
+      "cache_write_1h": 4,
+      "as_of": "2026-12-01",
+      "source": "https://example.com/pricing"
+    }
+  }
+}

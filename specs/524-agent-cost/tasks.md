@@ -48,8 +48,8 @@ description: "Task list for spec 524: agent cost in USD on the execution card an
   required, `additionalProperties: false`
 - [X] T006 [P] Mirror the schema in `dashboard/src/domain/dashboard.ts` (types `Cost`, `CostRange`,
   `WindowCost`, `Prices`; new fields of `UsageTool`, `Usage`, `Window`, `Delivery`) and update
-  `dashboard/src/test/dashboard.fixture.json` so it validates (exact, range and unknown costs; one window
-  with n 0)
+  `dashboard/src/test/dashboard.fixture.json` so it validates (its one record prices as a range; the
+  exact, unknown and n 0 states mutate it in the tests, as the other states do)
 
 **Checkpoint**: the table loads and validates; the contract describes the fields.
 

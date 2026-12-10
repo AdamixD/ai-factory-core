@@ -9,8 +9,15 @@ test("delivery since the latest release", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Delivery" })).toBeVisible();
   await expect(page.getByText("Released 55 d 22 h ago")).toBeVisible();
   await expect(page.getByRole("region", { name: "Agent cost" })).toBeVisible();
-  await expect(page.getByText("n = 1 · 3 merged pull requests without a cost").first()).toBeVisible();
   await checkState(page, "delivery since the release");
+  const cost = page.getByRole("region", { name: "Agent cost" });
+  await cost.scrollIntoViewIfNeeded();
+  await expect(cost.getByText("n = 1 · 3 merged pull requests without a cost").first()).toBeVisible();
+  await checkState(page, "delivery agent cost");
+  const merged = page.getByRole("table", { name: "Merged pull requests" });
+  await merged.scrollIntoViewIfNeeded();
+  await expect(merged.getByRole("columnheader", { name: "Cost" })).toBeVisible();
+  await checkState(page, "delivery merged pull requests with their cost");
   await page.getByRole("button", { name: "90 days" }).click();
   await expect(page).toHaveURL(/window=90d/);
   await expect(page.getByText("0.1 per week")).toBeVisible();
@@ -67,14 +74,36 @@ test("delivery without a release tag, and a window without a sample", async ({ p
   await page.getByRole("button", { name: "30 days" }).click();
   await expect(page.getByText("No sample").first()).toBeVisible();
   await checkState(page, "delivery without a sample");
+  const cost = page.getByRole("region", { name: "Agent cost" });
+  await cost.scrollIntoViewIfNeeded();
+  await expect(cost.getByText("No sample").first()).toBeVisible();
+  await checkState(page, "delivery agent cost without a sample");
 });
 
 test("the execution card of a pull request with its record", async ({ page }) => {
   await openDashboard(page, "/delivery/execution?pr=10");
   await expect(page.getByRole("region", { name: /Pull request #10/ })).toBeVisible();
   await expect(page.getByRole("table", { name: "Spec Kit steps" })).toBeVisible();
-  await expect(page.getByText("Total cost: $23.28–$23.45")).toBeVisible();
   await checkState(page, "execution card with a record");
+  const tokens = page.getByRole("table", { name: "Tokens and cost" });
+  await tokens.scrollIntoViewIfNeeded();
+  await expect(page.getByText("Total cost: $23.28–$23.45")).toBeVisible();
+  await checkState(page, "execution card tokens and a cost range");
+});
+
+test("the execution card with an exact cost", async ({ page }) => {
+  await openDashboard(page, "/delivery/execution?pr=10", (dashboard) => {
+    const fact = dashboard.delivery.pull_requests.find((candidate) => candidate.number === 10);
+    const [claude] = fact?.usage.tools ?? [];
+    if (!fact || !claude) return;
+    // a record with the 5-minute / 1-hour split and no long-prompt tier prices exactly (spec 524)
+    claude.cost = { low: 31.5, high: 31.5, as_of: "2026-12-01", reason: null };
+    fact.usage.cost = { ...claude.cost };
+  });
+  const tokens = page.getByRole("table", { name: "Tokens and cost" });
+  await tokens.scrollIntoViewIfNeeded();
+  await expect(page.getByText("Total cost: $31.50")).toBeVisible();
+  await checkState(page, "execution card with an exact cost");
 });
 
 test("the execution card with an unknown cost and a step under a minute", async ({ page }) => {
@@ -83,7 +112,7 @@ test("the execution card with an unknown cost and a step under a minute", async 
     if (!fact) return;
     const reason = "no price for model gpt-5";
     const [claude, copilot] = fact.usage.tools;
-    if (claude) claude.cost = { low: 23.275, high: 23.4455, as_of: "2026-12-10", reason: null };
+    if (claude) claude.cost = { low: 23.275, high: 23.4455, as_of: "2026-12-01", reason: null };
     if (copilot) {
       // a measured Copilot tool whose model has no price: the total names it (spec 524 FR-009)
       Object.assign(copilot, { status: "measured", models: ["gpt-5"], input_tokens: 1200, output_tokens: 300, cache_read_tokens: 0, cache_write_tokens: 0, tokens: 1500, requests: 4 });
@@ -93,8 +122,13 @@ test("the execution card with an unknown cost and a step under a minute", async 
     const plan = fact.usage.steps?.find((step) => step.step === "plan");
     if (plan) plan.seconds = 30;
   });
-  await expect(page.getByText("Total cost: unknown: copilot: no price for model gpt-5")).toBeVisible();
   await expect(page.getByRole("table", { name: "Spec Kit steps" }).getByText("< 1 min")).toBeVisible();
+  await page.getByRole("table", { name: "Spec Kit steps" }).scrollIntoViewIfNeeded();
+  await checkState(page, "execution card with a step under a minute");
+  const tokens = page.getByRole("table", { name: "Tokens and cost" });
+  await tokens.scrollIntoViewIfNeeded();
+  await expect(tokens.getByText("unknown – no price for model gpt-5")).toBeVisible();
+  await expect(page.getByText("Total cost unknown – copilot: no price for model gpt-5.")).toBeVisible();
   await checkState(page, "execution card with an unknown cost");
 });
 

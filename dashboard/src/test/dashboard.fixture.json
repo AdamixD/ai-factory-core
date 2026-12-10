@@ -75,7 +75,7 @@
   ],
   "delivery": {
     "prices": {
-      "as_of": "2026-12-10",
+      "as_of": "2026-12-01",
       "available": true,
       "reason": null
     },
@@ -201,7 +201,7 @@
         "type": "feat",
         "usage": {
           "cost": {
-            "as_of": "2026-12-10",
+            "as_of": "2026-12-01",
             "high": 23.4455,
             "low": 23.275,
             "reason": null
@@ -254,7 +254,7 @@
               "cache_read_tokens": 42100000,
               "cache_write_tokens": 1210000,
               "cost": {
-                "as_of": "2026-12-10",
+                "as_of": "2026-12-01",
                 "high": 23.4455,
                 "low": 23.275,
                 "reason": null

@@ -296,7 +296,6 @@ export const pl: Text = {
     sample: (n: number) => `n = ${n.toLocaleString("pl")}`,
     noSample: "Brak próby",
     costTitle: "Koszt agentów",
-    costDescription: (date: string) => `Szacunek według cen katalogowych z ${date}. Plan abonamentowy nie płaci za tokeny.`,
     costTotal: "Koszt łącznie",
     costTotalHint: "Z pull requestów scalonych w oknie, które mają koszt.",
     costMedian: "Koszt na pull request, mediana",
@@ -385,9 +384,9 @@ export const pl: Text = {
       waiting: "Oczekiwanie",
       unattributed: "Nieprzypisane",
     },
+    tokensTitle: "Tokeny i koszt",
     totalCost: (value: string) => `Koszt łączny: ${value}`,
-    costEstimate: (date: string) => `Szacunek według cen katalogowych z ${date}. Plan abonamentowy nie płaci za tokeny.`,
-    costUnknown: (reason: string) => `nieznany: ${reason}`,
+    totalUnknown: (reason: string) => `Koszt łączny nieznany – ${reason}.`,
     unattributedHint: "Nieprzypisane: praca sprzed powstania gałęzi, nigdy niedodawana do sum.",
   },
   duration: (days: number, hours: number, minutes: number) =>
@@ -402,6 +401,10 @@ export const pl: Text = {
         : minutes > 0
           ? `${minutes} min`
           : "< 1 min",
+  cost: {
+    estimate: (date: string) => `Szacunek według cen katalogowych z ${date}. Plan abonamentowy nie płaci za tokeny.`,
+    unknownBecause: (reason: string) => `nieznany – ${reason}`,
+  },
   money: { below: (cent: string) => `< ${cent}`, range: (low: string, high: string) => `${low}–${high}` },
   locale: { en: "English", pl: "Polski" },
 };

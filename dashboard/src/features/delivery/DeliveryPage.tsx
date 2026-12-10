@@ -13,7 +13,7 @@ import { mergedIn, perWeek, share, windowOf } from "@/domain/delivery";
 import { useText } from "@/lib/text";
 import { LINK_LOOK, PanelSource, WithDashboard } from "@/lib/view";
 import { deliverySearch, mergedSearch, WINDOW_PARAMS, windowId } from "./search";
-import { countColumn, useCost, useCountWords, useDuration, useTokens } from "./values";
+import { type CostCell, costColumn, countColumn, useCost, useCostCell, useCountWords, useDuration, useTokens } from "./values";
 
 // Delivery (FR-37, ADR-0097; spec 237): the DORA-like aggregates and the AI review metrics of a
 // window – since the latest release, 30 or 90 days – every median and rate with its sample size,
@@ -108,7 +108,7 @@ function Measures({ dashboard, period, shown }: { dashboard: Dashboard; period: 
         <PageSection
           id="cost"
           title={t.delivery.costTitle}
-          description={dashboard.delivery.prices.as_of ? t.delivery.costDescription(format.date(dashboard.delivery.prices.as_of)) : undefined}
+          description={dashboard.delivery.prices.as_of ? t.cost.estimate(format.date(dashboard.delivery.prices.as_of)) : undefined}
         >
           <PanelSource parts={["document"]} />
           <CostTiles dashboard={dashboard} period={period} />
@@ -270,7 +270,9 @@ function CostTiles({ dashboard, period }: { dashboard: Dashboard; period: Window
   const cost = useCost();
   const { prices } = dashboard.delivery;
   const found = period.cost;
-  const value = (range: Window["cost"]["total"]) => (found.n === 0 || found.n === null ? t.delivery.noSample : (cost(range) ?? t.delivery.unknown));
+  // without a price table no cost is known: the source is unavailable, not the sample empty (ADR-0097)
+  const value = (range: Window["cost"]["total"]) =>
+    !prices.available ? t.delivery.unavailable : found.n === 0 || found.n === null ? t.delivery.noSample : (cost(range) ?? t.delivery.unknown);
   const sample = found.n !== null && found.without !== null ? <span>{t.delivery.costSample(found.n, found.without)}</span> : null;
   const missing = prices.available ? null : <span>{t.delivery.noPrices(prices.reason ?? "–")}</span>;
   return (
@@ -297,7 +299,7 @@ interface Row {
   review: string;
   failedRuns: number | null;
   usage: string;
-  cost: string;
+  cost: CostCell;
 }
 
 const getRowId = (row: Row) => row.id;
@@ -308,7 +310,7 @@ function Merged({ dashboard, period }: { dashboard: Dashboard; period: Window })
   const t = useText();
   const duration = useDuration();
   const tokens = useTokens();
-  const cost = useCost();
+  const costCell = useCostCell();
   const data = useMemo(
     () =>
       mergedIn(dashboard, period).map(
@@ -321,10 +323,10 @@ function Merged({ dashboard, period }: { dashboard: Dashboard; period: Window })
           review: fact.review.last ? t.delivery.rounds(fact.review.last.round, fact.review.last.verdict ?? "–") : t.delivery.noReview,
           failedRuns: fact.failed_runs,
           usage: tokens(fact),
-          cost: cost(fact.usage.cost) ?? (fact.usage.source === null ? t.delivery.noData : t.delivery.unknown),
+          cost: fact.usage.source === null ? { sort: undefined, text: t.delivery.noData, known: false } : costCell(fact.usage.cost),
         }),
       ),
-    [dashboard, period, t, duration, tokens, cost],
+    [dashboard, period, t, duration, tokens, costCell],
   );
   const words = useCountWords();
   const columns = useMemo<DataColumn<Row>[]>(
@@ -339,14 +341,14 @@ function Merged({ dashboard, period }: { dashboard: Dashboard; period: Window })
       } as DataColumn<Row>,
       {
         ...textColumn<Row>("title", t.delivery.columns.title, { variant: "strong", hideable: false }),
-        cell: ({ row }: { row: { original: Row } }) => <span className="block min-w-64 font-medium whitespace-normal">{row.original.title}</span>,
+        cell: ({ row }: { row: { original: Row } }) => <span className="block min-w-48 font-medium whitespace-normal">{row.original.title}</span>,
       } as DataColumn<Row>,
       dateColumn<Row>("merged", t.delivery.columns.merged),
       textColumn<Row>("leadTime", t.delivery.columns.leadTime, { variant: "muted" }),
       textColumn<Row>("review", t.delivery.columns.review),
       countColumn<Row>("failedRuns", t.delivery.columns.failedRuns, words),
       textColumn<Row>("usage", t.delivery.columns.usage, { variant: "muted" }),
-      textColumn<Row>("cost", t.delivery.columns.cost),
+      costColumn<Row>("cost", t.delivery.columns.cost),
     ],
     [t, words],
   );

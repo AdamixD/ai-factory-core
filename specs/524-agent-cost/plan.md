@@ -40,7 +40,7 @@ commit-measured step starts as "end of step, approximate".
 
 **Performance Goals**: no measurable change; the cost is a few arithmetic operations per model per pull request.
 
-**Constraints**: standard library only in `scripts/`; offline-capable (FR-22): no price fetch at build time;
+**Constraints**: standard library only in `scripts/`; offline-capable (FR-33): no price fetch at build time;
 a missing value is never 0 (ADR-0097); `dashboard/playwright.config.*`, `docs/runbooks/visual-baselines.md`
 and `dashboard/scripts/baselines.mjs` belong to T-83 and are not edited.
 

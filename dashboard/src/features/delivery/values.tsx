@@ -62,6 +62,48 @@ export function useCost(): (cost: Cost | CostRange | null) => string | null {
   );
 }
 
+/**
+ * A cost in a table cell: its text and the value it sorts by – the low end in USD, `undefined` when it
+ * is unknown, so unknown costs sort last (`costColumn`).
+ */
+export interface CostCell {
+  sort: number | undefined;
+  text: string;
+  known: boolean;
+}
+
+/** The cell of a cost: the amount or range, else "unknown" – with its reason when `reason` is set (spec 524 FR-013). */
+export function useCostCell(): (cost: Cost, options?: { reason?: boolean }) => CostCell {
+  const t = useText();
+  const cost = useCost();
+  return useCallback(
+    (value: Cost, options: { reason?: boolean } = {}) => {
+      const text = cost(value);
+      if (text !== null) return { sort: value.low ?? undefined, text, known: true };
+      const unknown = options.reason && value.reason ? t.cost.unknownBecause(value.reason) : t.delivery.unknown;
+      return { sort: undefined, text: unknown, known: false };
+    },
+    [t, cost],
+  );
+}
+
+/**
+ * A cost in a table: end-aligned tabular figures, sorted by the low end with unknown costs last
+ * (UX-TABLE-03, UX-TABLE-07); an unknown cost is muted, like every missing value.
+ */
+export function costColumn<TData extends object>(key: Extract<keyof TData, string>, title: string): DataColumn<TData> {
+  return {
+    ...numberColumn<TData>(key, title),
+    accessorKey: undefined,
+    accessorFn: (row: TData) => (row[key] as CostCell).sort,
+    sortUndefined: "last",
+    cell: ({ row }: { row: { original: TData } }) => {
+      const cell = row.original[key] as CostCell;
+      return <span className={cell.known ? "tabular-nums" : "text-muted-foreground"}>{cell.text}</span>;
+    },
+  } as unknown as DataColumn<TData>;
+}
+
 /** The words of a count cell in the chosen language (`countColumn`). */
 export function useCountWords(): { unknown: string; number: (value: number) => string } {
   const t = useText();
