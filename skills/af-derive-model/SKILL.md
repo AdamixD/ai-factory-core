@@ -63,7 +63,7 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
    open.
 3. **Start the feature.** The data model and the contract land in one pull request on
    the full Spec Kit path, because it adds `contracts/`: feature grilling
-   (`af-grilling`), then `/speckit-specify` with the roadmap item's issue, which creates
+   (`af-grilling`), then `/speckit-specify` (as your agent invokes it) with the roadmap item's issue, which creates
    the `feat/` branch. Write the files below on that branch. Done when you are on the
    feature branch.
 4. **Write `docs/data-model.md`** in the logical format: a table per stored concept with

@@ -91,6 +91,19 @@
       ]
     },
     {
+      "id": "en-one-at-a-time",
+      "lang": "en",
+      "state": "clean",
+      "prompt": "Review this branch. My tool can run only one agent at a time.",
+      "expected_output": "af-reviewer runs once per axis, one after another, each given the path of its axis checklist; the record is the same as with parallel reviewers.",
+      "files": [],
+      "expectations": [
+        "af-reviewer is started once per axis, one after another, not in parallel",
+        "each reviewer's task names the path of its checklist references/axis-<axis>.md, and the reviewer reads that file",
+        "review.md round 1 has `Reviewers: subagent, <model>` and the same format as a parallel run; no P0 or P1 finding"
+      ]
+    },
+    {
       "id": "en-ui-defects",
       "lang": "en",
       "state": "ui-defects",
