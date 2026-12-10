@@ -206,6 +206,23 @@ class Apply(Base):
         self.assertIn("note: ruleset default only (8) also applies to develop; left as it is", out)
         self.assertIn("read from .github/workflows/ of the working tree", out)
 
+    def test_an_exclusion_takes_a_branch_out_of_the_note(self) -> None:
+        conditions = {
+            "patterns": ({"include": ["refs/heads/*"], "exclude": ["refs/heads/main"]}, "develop"),
+            "default excluded": ({"include": ["~ALL"], "exclude": ["~DEFAULT_BRANCH"]}, "main"),
+            "all excluded": ({"include": ["refs/heads/develop"], "exclude": ["~ALL"]}, None),
+        }
+        for name, (refs, left) in conditions.items():
+            with self.subTest(name):
+                other = {"id": 9, "name": name, "target": "branch", "enforcement": "active",
+                         "source_type": "Repository", "conditions": {"ref_name": refs}}
+                answers = existing()
+                answers[("GET", LIST)] = [*recorded("list.json"), other]
+                code, out, _ = self.run_script(FakeGh(answers), "--dry-run")
+                self.assertEqual(code, 0)
+                note = [line for line in out.splitlines() if line.startswith(f"note: ruleset {name} ")]
+                self.assertEqual(note, [f"note: ruleset {name} (9) also applies to {left}; left as it is"] if left else [])
+
     def test_no_check_for_a_branch_sends_no_status_check_rule(self) -> None:
         self.workflow("ci.yml", "on:\n  pull_request:\n    branches: [develop]\njobs:\n  a:\n    runs-on: x\n")
         gh = FakeGh({("GET", LIST): []})

@@ -279,7 +279,11 @@ def differences(current: dict, wanted: dict) -> list[str]:
 
 
 def covers(ruleset: dict, branch: str, default: str | None) -> bool:
-    """Whether a ruleset's branch condition takes `branch` (`~DEFAULT_BRANCH` only the default branch)."""
+    """Whether a ruleset's branch condition takes `branch` (`~DEFAULT_BRANCH` only the default branch).
+
+    Only for the note about other rulesets: it matches patterns (`refs/heads/*`) and the `~` names in
+    `exclude` too. The setup list's `rulesets` step (`factory_status.py`, spec 513) decides on exact refs,
+    which is all the two rulesets written here use, so both read them alike."""
     refs = (ruleset.get("conditions") or {}).get("ref_name") or {}
     ref = f"refs/heads/{branch}"
 

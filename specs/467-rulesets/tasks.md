@@ -115,6 +115,11 @@ setup list.
   sources, MUST coverage list, template smoke for `stacks/`, commits, spec artefacts) and the quickstart dry run
   against core (read only)
 
+- [X] T021 Review round 1 follow-ups: `skills/af-factory/references/status.md` and the `rulesets` lines of
+  `skills/af-setup/SKILL.md` and `skills/af-setup/references/steps.md` (then `uv run generator/factory_sync.py`),
+  `docs/architecture.md` Risks row, the `AGENTS.md` line of the new tests, and the regenerated
+  `dashboard/src/test/dashboard.fixture.json`
+
 ## Dependencies & Execution Order
 
 - T001–T003 before every story; US1 (T004–T005), US2 (T006–T007) and US3 (T008–T009) share the script and
