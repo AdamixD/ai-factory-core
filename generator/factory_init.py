@@ -54,7 +54,9 @@ def main(argv: list[str] | None = None) -> int:
 
     agents, errors = parse_agents([part.strip() for part in args.agents.split(",")], "factory init --")
     if errors:
-        print(f"[FAIL] {errors[0]}")
+        print("[FAIL] factory init: invalid --agents")
+        for error in errors:
+            print(f"  - {error}")
         return USAGE
 
     missing = [name for name in ("target", "product") if getattr(args, name) is None]

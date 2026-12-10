@@ -4,7 +4,7 @@
 |---|---|---|
 | Process foundation | [github/spec-kit](https://github.com/github/spec-kit) v1.5.0, commit `5e68835` | pinned in `.factory/speckit.lock.json`; no fork |
 | Spec Kit runner | `uv` / `uvx` | `uvx --from git+https://github.com/github/spec-kit.git@<commit> specify …` |
-| Agents | Claude Code, GitHub Copilot (the VS Code Copilot harness, ADR-0086) | one source of skills, agents and policies; `factory sync` generates the Claude files (F1.5, agents F1.12); the `copilot` target is planned in E6 (ADR-0087, US-42) |
+| Agents | Claude Code, GitHub Copilot (the VS Code Copilot harness, ADR-0086) | one source of skills, agents and policies; `factory sync` generates the Claude files (F1.5, agents F1.12) and the Copilot files (`.github/instructions`, `.github/skills`, `.github/agents`; ADR-0087, spec 462) for the tools the profile's `agents:` lists |
 | Spec Kit integrations | `claude` (the default) and `copilot` (ADR-0087, ADR-0092, spec 463) | `specify init` installs `claude`, `specify integration install copilot --force` adds `copilot`: `.claude/skills/speckit-*` and `.github/skills/speckit-*` (`/speckit-<name>` in both tools) and `.specify/integrations/<key>.manifest.json`; extension commands register for the active integration only, so the install ends with `specify integration use copilot` and `use claude` (`install_speckit` in `generator/factory/init.py`, the same order in `scripts/ci/check_speckit_drift.py`); a repository gets the integrations of its profile's `agents:` (both by default; core lists both, which the drift check assumes; spec 462) |
 | Spec Kit extensions | `ai-factory` (core, `speckit/extensions/ai-factory/`); upstream `git` not installed | ADR-0004; listed in the lock |
 | Spec Kit presets and bundles | presets `ai-factory-base` (product constitution, Sources section in specs) and `ai-factory-<stack>` (now `react`: plan and tasks sections); local bundles `ai-factory` and `ai-factory-<stack>` | ADR-0027; core installs `ai-factory-base` and bundle `ai-factory`; listed in the lock |
@@ -289,8 +289,8 @@ run needs network.
   `common` is never listed in `stacks:`. A skill's `evals/` directory is not copied.
 - **Product mode** (`--product`, FR-07, ADR-0021): "Product sync" below; it brought the
   manifest and the generated `AGENTS.md` block that v0 deferred (ADR-0020).
-- **Not in v0** (ADR-0020): the Copilot target (E6, ADR-0087). The `MUST` coverage
-  script came with #167 ("Guardrail checks and MUST coverage" below).
+- **Since v0**: the Copilot target (E6, ADR-0087, spec 462; "Agent tools" above) and the `MUST`
+  coverage script (#167, "Guardrail checks and MUST coverage" below).
 - Tests: `generator/tests/` (`unittest`, fixture repositories in temporary
   directories).
 
@@ -303,8 +303,8 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
    with valid `provides:`, at most one providing `api`, unique directories, no path
    produced by two layers. `--ui` is gone (exit 64): the shape follows from the stacks.
 2. Install Spec Kit at the pin in `.factory/speckit.lock.json` with the integrations of
-   `--agents` (default both, spec 462): `specify init --here` with the first (`claude`), then
-   `specify integration install copilot --force`, the `ai-factory` extension from
+   `--agents` (default both, spec 462), in the lock's order: `specify init --here` with the first
+   of them (`claude` when both), then `specify integration install copilot --force` for the other, the `ai-factory` extension from
    `speckit/extensions/`, the presets (`ai-factory-base`, then
    `ai-factory-<stack>` for each stack that has one) and the bundles
    (`ai-factory`, then `ai-factory-<stack>`), and with both integrations `specify integration

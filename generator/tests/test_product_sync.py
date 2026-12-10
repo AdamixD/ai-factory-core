@@ -977,6 +977,19 @@ class SpecKit(ProductCase):
         self.assertNotIn("  conflict ", out)
         self.assertEqual(self.pout(".specify/templates/spec-template.md"), "spec template v1\n")
 
+    def test_copilot_files_are_recorded_and_checked(self) -> None:
+        """Spec 462 AC US2/3: the Copilot files are in the manifest, and product-mode `--check`
+        reports a hand-edited one like a Claude file."""
+        self.assertEqual(self.sync()[0], 0)
+        files = json.loads(self.pout(".factory/manifest.json"))["files"]
+        for rel in (".github/skills/af-demo/SKILL.md", ".claude/skills/af-demo/SKILL.md"):
+            self.assertIn(rel, files)
+        self.assertTrue(any(rel.startswith(".github/instructions/af-") for rel in files), sorted(files))
+        self.pwrite(".github/skills/af-demo/SKILL.md", "hand edit\n")
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("  .github/skills/af-demo/SKILL.md: conflict", out)
+
     def test_agents_select_the_integrations_and_the_targets(self) -> None:
         """Spec 462 FR-007: a product with `agents: [claude]` reinstalls Spec Kit without the copilot
         integration and drops the Copilot files of the generator and of Spec Kit."""

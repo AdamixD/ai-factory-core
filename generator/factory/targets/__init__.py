@@ -28,6 +28,19 @@ class Target(Protocol):
         ...
 
 
+def rules_body(policy: Policy) -> str:
+    """The title, the rule sentences and their examples: the body every target writes (ADR-0087)."""
+    lines: list[str] = []
+    title = policy.domain.replace("-", " ").capitalize()
+    source = policy.path.parent.name
+    lines += [f"# {title} (generated from policies/{source}/POLICY.md – do not edit)", ""]
+    for rule in policy.rules:
+        lines += [f"- {rule.id} {rule.severity}: {rule.sentence}", ""]
+        lines += [f"  {line}" if line else "" for line in rule.example]
+        lines.append("")
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
 def targets() -> list[Target]:
     """Every target, in the order of `profile.AGENT_TOOLS`."""
     from .claude import ClaudeTarget

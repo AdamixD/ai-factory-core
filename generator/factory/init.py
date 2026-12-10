@@ -390,14 +390,14 @@ def integrations(lock: dict, agents: tuple[str, ...] = AGENT_TOOLS) -> list[str]
 
 def install_speckit(core: Path, target: Path, run: Runner, presets: list[dict], bundles: list[dict],
                     agents: tuple[str, ...] = AGENT_TOOLS) -> None:
-    """Spec Kit at core's pin with every integration of the lock and the core extensions,
+    """Spec Kit at core's pin with the lock's integrations that `agents` lists and the core extensions,
     presets and bundles (verified with 1.5.0: writes only `.specify/`, `.claude/skills/speckit-*`
     and `.github/skills/speckit-*`, works in an empty directory). The first integration is the
     default; a further one needs `--force` beside it. A local bundle carries no payloads, so its
     components are added first (ADR-0027). Spec Kit registers extension commands for the active
     integration only, so `integration use` selects each further integration and then the first
     again: Spec Kit itself renders the extension skills for every integration (ADR-0087, spec 463).
-    Only the integrations the profile's `agents` lists are installed (`integrations`, spec 462)."""
+    `integrations` picks them from the lock (spec 462)."""
     lock = json.loads((core / LOCK).read_text(encoding="utf-8"))
     source = f"git+{lock['source']}.git@{lock['commit']}"
     first, *others = integrations(lock, agents)

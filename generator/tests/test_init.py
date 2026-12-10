@@ -218,7 +218,7 @@ class CoreRevision(InitCase):
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 self.assertEqual(factory_init.main(["--product", "demo", "--agents", "claude,cursor", "--skip-speckit", str(self.target)]), 64)
-            self.assertIn("factory init --agents: unknown agent tool 'cursor'", out.getvalue())
+            self.assertIn("  - factory init --agents: unknown agent tool 'cursor'", out.getvalue())
             self.assertFalse(self.target.exists())
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(factory_init.main(["--product", "demo", "--agents", "claude", "--skip-speckit", str(self.target)]), 0)

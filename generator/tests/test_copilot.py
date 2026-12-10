@@ -47,13 +47,15 @@ class ProfileKey(CopilotCase):
     def test_invalid_values_name_the_key(self) -> None:
         for value, fragment in (([], "non-empty list"), ("claude", "non-empty list"), ([1], "non-empty list"),
                                 (None, "non-empty list"), (["cursor"], "unknown agent tool 'cursor'"),
-                                (["claude", "claude"], "'claude' is listed twice")):
+                                (["claude", "claude"], "'claude' is listed twice"),
+                                (["cursor", "cursor"], "unknown agent tool 'cursor'")):
             with self.subTest(value=value):
                 agents, errors = parse_agents(value)
                 self.assertEqual(agents, AGENT_TOOLS)
-                self.assertEqual(len(errors), 1, errors)
                 self.assertIn("agents", errors[0])
                 self.assertIn(fragment, errors[0])
+                self.assertEqual(len(errors), 2 if value == ["cursor", "cursor"] else 1, errors)
+        self.assertIn("'cursor' is listed twice", parse_agents(["cursor", "cursor"])[1][1])
 
     def test_invalid_profile_writes_nothing(self) -> None:
         self.profile("[claude, cursor]")

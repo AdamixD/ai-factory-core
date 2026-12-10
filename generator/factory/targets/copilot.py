@@ -23,7 +23,7 @@ from ..agents import Agent
 from ..policies import Policy
 from ..profile import Profile
 from ..skills import IGNORED, PREFIX, Skill
-from .claude import rules_body
+from . import rules_body
 
 INSTRUCTIONS = ".github/instructions"
 INSTRUCTIONS_SUFFIX = ".instructions.md"

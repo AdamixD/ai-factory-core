@@ -326,8 +326,12 @@ def parse_agents(value: object, where: str = f"{PROFILE}: ") -> tuple[tuple[str,
     usage = f"{where}agents must be a non-empty list of {', '.join(AGENT_TOOLS)} (ADR-0087)"
     if not isinstance(value, list) or not value or not all(isinstance(tool, str) for tool in value):
         return AGENT_TOOLS, [f"{usage}, not {value!r}"]
-    errors = [f"{where}agents: unknown agent tool {tool!r} (known: {', '.join(AGENT_TOOLS)})" for tool in value if tool not in AGENT_TOOLS]
-    errors += [f"{where}agents: {tool!r} is listed twice" for i, tool in enumerate(value) if tool in value[:i] and tool in AGENT_TOOLS]
+    errors: list[str] = []
+    for i, tool in enumerate(value):
+        if tool in value[:i]:
+            errors.append(f"{where}agents: {tool!r} is listed twice")
+        elif tool not in AGENT_TOOLS:
+            errors.append(f"{where}agents: unknown agent tool {tool!r} (known: {', '.join(AGENT_TOOLS)})")
     if errors:
         return AGENT_TOOLS, errors
     return tuple(tool for tool in AGENT_TOOLS if tool in value), []

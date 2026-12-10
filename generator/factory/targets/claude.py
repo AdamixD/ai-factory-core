@@ -22,6 +22,7 @@ from ..agents import Agent
 from ..policies import Policy
 from ..profile import Profile
 from ..skills import IGNORED, PREFIX, Skill
+from . import rules_body
 
 RULES = ".claude/rules"
 SKILLS = ".claude/skills"
@@ -34,19 +35,6 @@ def render_rules(policy: Policy, paths: tuple[str, ...] | None) -> str:
     if paths is not None:
         lines += ["---", "paths:", *(f"  - {json.dumps(glob)}" for glob in paths), "---"]
     return "\n".join(lines) + ("\n" if lines else "") + rules_body(policy)
-
-
-def rules_body(policy: Policy) -> str:
-    """The title, the rule sentences and their examples: the body both targets write (ADR-0087)."""
-    lines: list[str] = []
-    title = policy.domain.replace("-", " ").capitalize()
-    source = policy.path.parent.name
-    lines += [f"# {title} (generated from policies/{source}/POLICY.md – do not edit)", ""]
-    for rule in policy.rules:
-        lines += [f"- {rule.id} {rule.severity}: {rule.sentence}", ""]
-        lines += [f"  {line}" if line else "" for line in rule.example]
-        lines.append("")
-    return "\n".join(lines).rstrip("\n") + "\n"
 
 
 class ClaudeTarget:

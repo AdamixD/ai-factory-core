@@ -53,7 +53,10 @@ ai-factory-core/
 │   │                        `scripts/release.py pr-body` (ADR-0060)
 │   ├── ISSUE_TEMPLATE/      issue forms User Story, Bug, Task; no blank issues
 │   │                        (ADR-0040, ADR-0043)
-│   └── skills/              Copilot skills (planned F2.5)
+│   ├── skills/af-*          generated from skills/ for the `copilot` target (ADR-0087)
+│   ├── instructions/af-<domain>.instructions.md  generated from policies/ with `applyTo`
+│   │                        (ADR-0087); core: only `always` domains
+│   └── agents/af-*.agent.md generated from agents/ for Copilot (ADR-0087, ADR-0091)
 ├── .factory/
 │   ├── factory.yaml         profile of this repository
 │   ├── speckit.lock.json    Spec Kit pin
