@@ -37,7 +37,7 @@ compose service and the workflow step, and the golden slice's Blob step.
 ## Phase 7: Polish & cross-cutting
 
 - [x] T012 `uv run generator/factory_sync.py --check` and the generated-file checks; the checks of `AGENTS.md` the change touches (unit tests, doc IDs, sources, spec artefacts, commits, breaking): on 2026-12-10 1332 script tests OK (27 skipped), 386 generator tests OK, the template smoke of `fastapi` and the golden slice ("golden blob emulator: ok") passed locally
-- [ ] T013 Roadmap row T-74 `done` in `docs/roadmap.md` (the pull request closes #489)
+- [x] T013 Roadmap row T-74 `done` in `docs/roadmap.md` (the pull request closes #489)
 
 ## Dependencies
 
