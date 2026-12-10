@@ -75,9 +75,9 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P2 | spec | dashboard/src/features/delivery/DeliveryPage.tsx:333 | SC-002, AC US2/3 | The delta drops `{ reason: true }` from the merged table's cost cell (undoing the R2-2 fix): an unknown cost on Delivery is a bare "unknown", its reason only on the linked execution card, and neither spec nor plan records this narrowing of SC-002 for the table. | open |
-| R4-2 | P3 | spec | scripts/factory_dashboard.py:685 | data-model.md | The contract's reason is now "the `Usage:` line has no per-model tokens"; data-model.md:74 and spec.md FR-010 (lines 173, 207) still quote it without the code marks. | open |
-| R4-3 | P3 | standards | dashboard/src/app/Delivery.test.tsx:97 | – | `expect(order().slice(2)).not.toContain("#11")` cannot fail once the line before passes; the order of the unknown cost #14 after the known rows is checked only indirectly. | open |
-| R4-4 | P3 | standards | dashboard/src/features/delivery/DeliveryPage.tsx:332 | – | The new comment ends with "(review round 3)": review history belongs in review.md, and the reason before it is enough. | open |
+| R4-1 | P2 | spec | dashboard/src/features/delivery/DeliveryPage.tsx:333 | SC-002, AC US2/3 | The delta drops `{ reason: true }` from the merged table's cost cell (undoing the R2-2 fix): an unknown cost on Delivery is a bare "unknown", its reason only on the linked execution card, and neither spec nor plan records this narrowing of SC-002 for the table. | deferred: #569 |
+| R4-2 | P3 | spec | scripts/factory_dashboard.py:685 | data-model.md | The contract's reason is now "the `Usage:` line has no per-model tokens"; data-model.md:74 and spec.md FR-010 (lines 173, 207) still quote it without the code marks. | deferred: #569 |
+| R4-3 | P3 | standards | dashboard/src/app/Delivery.test.tsx:97 | – | `expect(order().slice(2)).not.toContain("#11")` cannot fail once the line before passes; the order of the unknown cost #14 after the known rows is checked only indirectly. | deferred: #569 |
+| R4-4 | P3 | standards | dashboard/src/features/delivery/DeliveryPage.tsx:332 | – | The new comment ends with "(review round 3)": review history belongs in review.md, and the reason before it is enough. | deferred: #569 |
 
 Verdict: pass with remarks
