@@ -28,3 +28,15 @@ Reviewers: subagent, claude-opus-5-5
 No findings.
 
 Verdict: pass
+
+## Round 3 – 2026-12-10 – `fdaf6e8a`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | spec | docs/roadmap.md:54 | plan.md | Roadmap row US-43 is set `done` in the branch, in a commit of its own (`af-pr` step 4), but plan.md:82 still says the row becomes `done` "after the merge, by the coordinator" and no task covers the step. | deferred: #476 |
+
+Verdict: pass with remarks
