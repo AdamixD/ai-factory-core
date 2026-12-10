@@ -11,7 +11,7 @@ A worker stops, and returns its report, at the first of these:
 |---|---|---|
 | 1 | its pull request is open and CI is green on its head | `pr-ready` |
 | 2 | a question it cannot decide within the brief | `question` |
-| 3 | the next step has a gate: a merge; a status change of an ADR, FR or CR; a review round escalation (core ADR-0056); a licence exception (core ADR-0024, ADR-0075); a release or its tag; a repository setting | `gate` |
+| 3 | the next step has a gate: a merge; a status change of an ADR, FR or CR; a review round escalation (core ADR-0056); a licence exception (core ADR-0024, core ADR-0075); a release or its tag; a repository setting | `gate` |
 | 3 | it needs a command outside the allowlist, or the tool refuses one | `blocked` |
 | 4 | two review rounds in a row whose verdict blocks (open P0 or P1) | `review-failed` |
 
