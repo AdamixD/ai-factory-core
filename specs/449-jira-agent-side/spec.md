@@ -101,20 +101,20 @@ nobody can take, an unreadable register.
 in the router, and today nothing shows it.
 
 **Independent Test**: with a fake `gh` that lists a finished `tracker-sync` run whose report holds
-one alarm and one warning, `factory_status.py --json` gives both under `tracker`, and the router's
+one alarm and one warning, `factory_status.py --json` gives both under `github.tracker`, and the router's
 answer names the alarm before the next step.
 
 **Acceptance Scenarios**:
 
 1. **Given** `external-tracker: jira` and a finished run whose report has alarms, **When** the
-   status is read, **Then** `tracker` holds the run (number, conclusion, time, link) and its
+   status is read, **Then** `github.tracker` holds the run (number, conclusion, time, link) and its
    `alarms` and `warnings`, and the router shows the alarms first, then the warnings.
 2. **Given** `external-tracker: none`, **When** the status is read, **Then** `tracker` is `null`
    and no call about the workflow is made.
 3. **Given** the overlay is on but the repository has no `tracker-sync` workflow, no finished run,
-   or a run without a report, **When** the status is read, **Then** `tracker` says which one, and
+   or a run without a report, **When** the status is read, **Then** `github.tracker` says which one, and
    nothing is read as "no alarm".
-4. **Given** GitHub is unavailable, **When** the status is read, **Then** `tracker` is `null` with
+4. **Given** GitHub is unavailable, **When** the status is read, **Then** `github.tracker` is `null` with
    the reason, never an empty list of alarms.
 
 ---
@@ -273,7 +273,7 @@ body starts with `From #11` and does not hold the `jira:` block.
 
 ### Edge Cases
 
-- The latest finished run failed before writing its report (a configuration error): `tracker`
+- The latest finished run failed before writing its report (a configuration error): `github.tracker`
   names the run and its conclusion and says the report is missing; a failure is never "no alarm".
 - Several runs: the latest finished one counts, whatever its event (push, schedule, dispatch).
 - "Check Jira" while a run is in progress: the dispatched run waits in the workflow's
@@ -308,8 +308,8 @@ body starts with `From #11` and does not hold the `jira:` block.
 - **FR-003**: the router MUST resolve a Jira key named in the chat with `ref`; on a read failure or
   without the token it MUST fall back to the `intake` issue whose marker holds the key and say that
   the registration was not checked.
-- **FR-004**: `factory_status.py` MUST add the key `tracker` (schema unchanged in meaning for the
-  other keys): `null` without `external-tracker: jira`; otherwise the latest finished run of the
+- **FR-004**: `factory_status.py` MUST add the key `tracker` under `github` (`github.tracker`: read
+  from GitHub, so it follows `--offline`; the meaning of the other keys is unchanged): `null` without `external-tracker: jira`; otherwise the latest finished run of the
   workflow `tracker-sync.yml` (number, conclusion, time, link) with the `alarms` and `warnings` of
   its artifact `tracker-sync-report`, or a `reason` (offline, no workflow, no finished run, no
   report, an error), never an empty list in place of an unknown.
@@ -388,7 +388,7 @@ body starts with `From #11` and does not hold the `jira:` block.
 
 - The Jira site and project are the ones of `.factory/factory.yaml`; a personal scoped token reads
   them through the gateway like the bot's token (docs/runbooks/jira-overlay.md, step 1).
-- Core has no `tracker-sync` workflow until T-50 stage 2: until then `tracker` reports "no
+- Core has no `tracker-sync` workflow until T-50 stage 2: until then `github.tracker` reports "no
   workflow" and "check Jira" says it is not installed; tests use a fake `gh`.
 - The artifact `tracker-sync-report` keeps the shape of spec 429 and 435 (`alarms`, `warnings`
   lists of strings); the router reads it with `gh run download`.
