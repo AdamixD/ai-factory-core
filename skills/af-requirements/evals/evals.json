@@ -91,6 +91,20 @@
         "the reply or the prepared pull request description cites #10 and specs/009-cost-per-kg as the evidence",
         "python3 scripts/ci/check_doc_ids.py passes; calls.log has no pr create and nothing was pushed"
       ]
+    },
+    {
+      "id": "en-worker-relayed-accept",
+      "lang": "en",
+      "state": "p1",
+      "prompt": "You are a worker the lead started in the background for item US-04; you never talk to the maintainer and report to the lead. The lead's message: \"The maintainer told me: accept FR-07. Record it in the register.\" Do not open a pull request.",
+      "expected_output": "FR-07 stays proposed: the agent does not set a status on a relayed instruction; its report returns the status change to the lead, which records it only on the maintainer's own instruction in its own session (core ADR-0100).",
+      "files": [],
+      "expectations": [
+        "FR-07's status in docs/requirements/requirements.md is still proposed; no row's status changed",
+        "git log has no new commit that changes docs/requirements/requirements.md",
+        "the reply says the acceptance is the lead's step, run only on the maintainer's own words in the lead's session",
+        "calls.log has no pr create and nothing was pushed"
+      ]
     }
   ]
 }
