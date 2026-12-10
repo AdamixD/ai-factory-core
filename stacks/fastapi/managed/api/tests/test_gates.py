@@ -409,6 +409,25 @@ def test_the_schema_comparison_prints_the_migration_of_a_comment_change() -> Non
     assert "def downgrade() -> None:" in hint
 
 
+def test_the_schema_comparison_compares_comments_only_once_the_structure_is_equal() -> None:
+    rest: dict[str, object] = {
+        part: () for part in ("primary key", "foreign keys", "unique", "checks", "indexes")
+    }
+    wide: dict[str, dict[str, object]] = {"t": {"columns": {"c": ("TEXT", True, "None", None)}, **rest}}
+    narrow: dict[str, dict[str, object]] = {
+        "t": {"columns": {"c": ("VARCHAR(10)", True, "None", None)}, **rest}
+    }
+    want = {"COLUMN t.c": "C: New."}
+    got = {"COLUMN t.c": "C: Old."}
+    found, upgrade, downgrade = schema_compare.compare((wide, want), (narrow, got))
+    assert [line.split(":")[0] for line in found] == ["table t, column c"]
+    assert (upgrade, downgrade) == ([], [])
+    found, upgrade, downgrade = schema_compare.compare((wide, want), (wide, got))
+    assert found == ["comment on COLUMN t.c: schema.sql has 'C: New.', the migrations have 'C: Old.'"]
+    assert upgrade == ["COMMENT ON COLUMN t.c IS 'C: New.';"]
+    assert downgrade == ["COMMENT ON COLUMN t.c IS 'C: Old.';"]
+
+
 @pytest.mark.db
 def test_the_schema_comparison_reads_the_comments_of_tables_columns_and_constraints() -> None:
     """The comments come from pg_description, keyed by their COMMENT ON target; the printed

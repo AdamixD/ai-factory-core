@@ -99,8 +99,7 @@ AUDIT_COLUMNS = {  # suffix after the prefix -> (definition, user column)
 AUDIT_LEVELS = {"full": ("create_ts", "create_by", "update_ts", "update_by"), "create": ("create_ts", "create_by"),
                 "none": ()}
 AUDIT_PHRASES = {"create_by": ("creates", "is created by"), "update_by": ("last updates", "is last updated by")}
-CLASSES = ("–", "personal", "special", "confidential")
-DATA_CLASSES = CLASSES[1:]  # a column holds none, one or several, in this order (GR-DATA-015, ADR-0093)
+DATA_CLASSES = ("personal", "special", "confidential")  # a column holds none, one or several, in this order (GR-DATA-015, ADR-0093)
 NULLS = {"yes": True, "no": False}
 ON_DELETE = {"restrict": "RESTRICT", "cascade": "CASCADE", "set null": "SET NULL"}
 REL_TYPES = {"identifying": "Identifying", "non-identifying": "Non-Identifying", "subtype": "Subtype"}
@@ -361,14 +360,14 @@ class Model:
         return sorted({c.physical for t in self.tables for c in t.columns if self.is_core(c, SURROGATE_KEY)})
 
     def to_json(self) -> str:
-        """`model.json` (format 1, `.factory/schemas/data-model.schema.json`)."""
+        """`model.json` (format 2, `.factory/schemas/data-model.schema.json`)."""
         cfg = self.config
 
         def datatype(value: tuple) -> dict:
             return {"type": value[0], "length": value[1], "scale": value[2]}
 
         data = {
-            "format": 1,
+            "format": 2,
             "model": {
                 "name": cfg.name, "schema": cfg.schema, "audit_prefix": cfg.audit_prefix, "user_table": cfg.user_table,
                 "subject_areas": self.subject_areas(),

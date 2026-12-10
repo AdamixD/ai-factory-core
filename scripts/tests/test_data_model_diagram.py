@@ -66,7 +66,7 @@ def model(tables: list[dict], relationships: list[dict], groups: list[dict] | No
         for a in t["subject_areas"]:
             if a not in areas:
                 areas.append(a)
-    return {"format": 1, "model": {"name": "Tiny", "schema": "tiny", "user_table": user, "subject_areas": areas},
+    return {"format": 2, "model": {"name": "Tiny", "schema": "tiny", "user_table": user, "subject_areas": areas},
             "domains": [], "tables": tables, "relationships": relationships, "subtype_groups": groups or []}
 
 
@@ -343,11 +343,11 @@ class Command(InDirectory):
 
     def test_wrong_model_format(self) -> None:
         bad = tiny()
-        bad["format"] = 2
+        bad["format"] = 1
         self.model.write_text(json.dumps(bad), encoding="utf-8")
         code, out = run(*self.args())
         self.assertEqual(code, 1)
-        self.assertIn("format must be 1", out)
+        self.assertIn("format must be 2", out)
 
 
 class Placement(InDirectory):

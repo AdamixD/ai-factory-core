@@ -54,13 +54,22 @@ records the two data decisions.
 
 ## Validation
 
-| Scenario | Check | Result |
+| Scenario | Check | Result (2026-12-10) |
 |---|---|---|
-| AC US1/1–4 | read `contract-rules.md` "Errors", Derive step 6; golden canon lists 422 on `{itemId}` operations | to record |
-| AC US2/1–5 | `test_gates.py` comment tests; template smoke and golden run (Docker) | to record |
-| AC US3/1–5 | `scripts/tests/test_data_model.py`; `data_model_package.py --check` on fixtures | to record |
-| AC US4/1–2 | read "Invariants" row and Derive step 7 | to record |
-| AC US5/1–4 | read "Version" row, Change step 4, `axis-contract.md` item 2 | to record |
+| AC US1/1–3 | read `contract-rules.md` "Errors" and `af-derive-model` Derive step 6: a 422 with `Problem` on every operation with a path or query parameter, none without | stated in both; the golden canon lists 422 on `GET`, `PATCH` and `DELETE /v1/items/{itemId}`, none on `GET /v1/items`, and gate 1 passes in the golden run |
+| AC US1/4 | read "Errors": pointer `/<parameter name>`; `app/core/problems.py` builds it from the validator's location (alias `itemId`) | stated; matches the stack |
+| AC US1/1–2 (agent) | evals `en-derive-ui` and `en-service-from-postman` of `af-derive-model`, the new expectation on the 422 | cases present; not run here (`kind:product` evals run in a fresh product) |
+| AC US2/1–3 | `test_gates.py` `test_the_schema_comparison_prints_the_migration_of_a_comment_change` (table, column and constraint, quotes doubled, `IS NULL`, upgrade and downgrade) | passes |
+| AC US2/4 | `test_gates.py` `test_the_schema_comparison_compares_comments_only_once_the_structure_is_equal` | passes |
+| AC US2/5 | `test_gates.py` `test_the_schema_comparison_reads_the_comments_of_tables_columns_and_constraints` (marked `db`: the printed statements make two PostgreSQL databases equal) | passes against the smoke product's PostgreSQL |
+| AC US2 end to end (SC-001) | golden mutation "a column comment of `schema.sql` that no migration sets" | caught: the comparison fails and prints the `op.execute` line |
+| AC US3/1–4 (SC-002) | `scripts/tests/test_data_model.py` `test_a_column_holds_a_list_of_data_classes`; `test_data_model_package.py` `test_data_classes_reach_the_comment_and_model_json` | pass |
+| AC US3/5 | `test_data_model_package.py` `test_model_json_follows_the_managed_schema`; `data_model_package.py --check` and `data_model_diagram.py --check` on the golden slice and both `af-fastapi` eval fixtures | pass (`model.json` format 2) |
+| AC US3 (agent) | eval `en-change-class-p4` of `af-derive-model` | case present; not run here (as above) |
+| AC US4/1–2 | read "Invariants" and Derive step 7: the operation for a rule over stored state, with its 409 and the vector's `errorCode`; the schema or property otherwise | stated in both; agrees with gate 3's `conflict_failure` (#447) |
+| AC US5/1–4 (SC-003) | read the version table of `contract-rules.md`, Change step 4 and `axis-contract.md` items 1–2 for the four changes | one answer each: `y` / patch, `y` / patch, breaking (`x` / major), `y` / minor |
+| SC-004 | `factory_init.py` + `stack_smoke.py --stack fastapi` + `golden.py run` | template smoke passed (425 passed, 9 skipped; database checks ok); golden: every check ok, 28 mutations caught |
+| local checks | `scripts/tests` and `generator/tests` unit tests; `check_doc_ids`, `factory_sync --check`, `check_must_coverage --list`, `check_sources`, `check_env_files`, `check_spec_artifacts`, `check_commits`, `check_breaking` | pass (`check_breaking`: W1 and W2 notices, marked `!`) |
 
 ## Project Structure
 

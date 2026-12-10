@@ -47,8 +47,8 @@ follows over the P4 stories, each pull request green (core T-29):
    `uv run alembic revision --autogenerate -m "<change>"`, corrected by hand. Done when
    `uv run python -m scripts.db_checks` passes (one head, models equal the migrations, Squawk, the
    migrations equal `schema.sql`, identity and comments included: a change of only a comment in
-   `schema.sql` gets a migration with the `COMMENT ON` statements the comparison prints, core
-   ADR-0093).
+   `schema.sql` gets a migration with the `COMMENT ON` statements the comparison prints,
+   core ADR-0093).
 3. **Repository** (`repository.py`): the only module with queries; models in, models out. A
    relationship a query must not load is `raiseload(Model.relation)`; never `noload()`, which
    SQLAlchemy 2.1 deprecates (the warning is an error in the tests) and which answers `None`

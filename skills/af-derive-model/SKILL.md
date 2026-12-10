@@ -213,8 +213,8 @@ The router sends a "model change" here after grilling settled it (`af-factory`'s
    expand/contract steps (add the new column, write both and backfill, switch reads, drop
    the old column in a later release; GR-DATA-017). A change of only a table's or column's
    comment (its logical name, definition, class or rule) changes `COMMENT ON` in `schema.sql`
-   and needs a migration that sets it, because the database's comments are compared too (core
-   ADR-0093; the backend stack's schema comparison prints the statements). The backend stack
+   and needs a migration that sets it, because the database's comments are compared too
+   (core ADR-0093; the backend stack's schema comparison prints the statements). The backend stack
    implements them. Done when the plan or the reply names each.
 7. **Report**: the kind, the files changed, the vectors changed, the contract version, the migration and data
    check the plan needs, and the next step of the full path (`af-code-review`).

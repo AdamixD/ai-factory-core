@@ -600,7 +600,7 @@ in the pull request). `scripts/data_model_ddl.py` writes `docs/generated/schema.
 (PostgreSQL 16: identity surrogate keys, `gen_random_uuid()` public identifiers, rule checks,
 comments with each column's data classes, a list since ADR-0093); `scripts/data_model_package.py` writes `docs/generated/data-model/`: the 11 CSV
 files of the erwin Web Portal export in its headers and byte format and `model.json`
-(`.factory/schemas/data-model.schema.json`, format 1, read by the diagrams of US-30 and by CI
+(`.factory/schemas/data-model.schema.json`, format 2 since ADR-0093, read by the diagrams of US-30 and by CI
 `Contract` for GR-DATA-013). The logical model stays the source of truth at every stage;
 migrations of the backend stack apply the DDL, its comments included (F2.1 compares them; a
 comment-only change of the model needs a migration, ADR-0093). `scripts/data_model_diagram.py`

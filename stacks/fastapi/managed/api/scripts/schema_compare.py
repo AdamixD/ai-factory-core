@@ -197,6 +197,18 @@ def comment_differences(
     return found, upgrade, downgrade
 
 
+def compare(
+    expected: tuple[dict[str, dict[str, object]], dict[str, str]],
+    actual: tuple[dict[str, dict[str, object]], dict[str, str]],
+) -> tuple[list[str], list[str], list[str]]:
+    """The structural differences; only when there are none, the comment differences with their
+    upgrade and downgrade statements (a comment of a missing object cannot be set yet)."""
+    found = differences(expected[0], actual[0])
+    if found:
+        return found, [], []
+    return comment_differences(expected[1], actual[1])
+
+
 def migration_hint(upgrade: list[str], downgrade: list[str]) -> str:
     """The lines of a migration that sets the comments, ready to copy (core ADR-0093)."""
     lines = [
@@ -254,11 +266,9 @@ def main() -> int:
             config = Config(str(API / "alembic.ini"))
             config.attributes["url"] = migrated.url
             command.upgrade(config, "head")
-            found = differences(describe(from_schema), describe(migrated))
-            upgrade: list[str] = []
-            downgrade: list[str] = []
-            if not found:  # comments are compared once the structure is equal
-                found, upgrade, downgrade = comment_differences(comments(from_schema), comments(migrated))
+            found, upgrade, downgrade = compare(
+                (describe(from_schema), comments(from_schema)), (describe(migrated), comments(migrated))
+            )
     finally:
         admin.dispose()
     for line in found:

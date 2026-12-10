@@ -166,7 +166,7 @@ class Golden(InRoot):
         self.assertEqual(details, "Service Order Desk,Models/Example/Service Order Desk,Portal/Example/Service Order Desk,"
                                   "12/08/2026 09:00 AM,modeller.example,,3")
         model = json.loads((folder / "model.json").read_text(encoding="utf-8"))
-        self.assertEqual(model["format"], 1)
+        self.assertEqual(model["format"], 2)
         self.assertIn("service_order_key", model["surrogate_key_columns"])
         self.assertEqual([t["kind"] for t in model["tables"]].count("subtype"), 2)
 
