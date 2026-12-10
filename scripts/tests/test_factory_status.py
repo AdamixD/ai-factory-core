@@ -5,6 +5,7 @@ Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
@@ -1877,9 +1878,6 @@ class Brief(Base):
         self.assertEqual(self.run_status("--brief").returncode, 2)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 TYPES = ("Task", "Bug", "User Story", "Epic")
 PRODUCT_REPO = "o/ai-factory-demo"
@@ -1892,7 +1890,6 @@ def issue_types(*names: str) -> dict:
 
 
 def sync_list(*repositories: str) -> dict:
-    import base64
     body = json.dumps({"schema": 1, "products": [{"repository": r} for r in repositories]}).encode()
     return {"content": base64.b64encode(body).decode(), "encoding": "base64"}
 
@@ -2060,6 +2057,18 @@ class SetupList(Base):
         found = self.setup(self.online(product_answers(policies={"total_count": 0, "policies": []})))
         self.assertEqual(found["actions-policy"], ("n/a", "no workflow runs on pull_request_target"))
 
+    def test_every_form_of_the_trigger_makes_the_policy_step_apply(self) -> None:
+        self.set_up_product()
+        empty = product_answers(policies={"total_count": 0, "policies": []})
+        for text in ("on: pull_request_target\n", "on: [push, pull_request_target]\n",
+                     "on:\n  - push\n  - pull_request_target\n", "'on':\n  pull_request_target:\n"):
+            (self.root / ".github/workflows/core-sync.yml").write_text(text)
+            self.assertEqual(self.setup(self.online(empty))["actions-policy"][0], "todo", text)
+        for text in ("on: pull_request\n", "on: [push]  # not pull_request_target\n",
+                     "jobs:\n  x:\n    name: pull_request_target_check\n"):
+            (self.root / ".github/workflows/core-sync.yml").write_text(text)
+            self.assertEqual(self.setup(self.online(empty))["actions-policy"][0], "n/a", text)
+
     def test_rulesets(self) -> None:
         self.set_up_product()
         covering = [{"id": 1, "enforcement": "active", "target": "branch"}]
@@ -2132,6 +2141,19 @@ class SetupList(Base):
         self.assertLessEqual(len(self.calls()), 15, self.calls())
         self.assertNotIn("jira-env", self.calls())  # the overlay is off: nothing is read for it
 
+    def test_the_bound_counts_one_call_per_policy_and_ruleset(self) -> None:
+        self.set_up_product("external-tracker: jira\n")
+        rulesets = [{"id": 1, "enforcement": "active", "target": "branch"},
+                    {"id": 2, "enforcement": "active", "target": "branch"}]
+        main = {"conditions": {"ref_name": {"include": ["refs/heads/main"], "exclude": []}}}
+        develop = {"conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}}}
+        jira = {"jira-env": {"branch_policies": [{"name": "develop"}, {"name": "main"}]},
+                "jira-secrets": [{"name": "JIRA_TOKEN"}], "ruleset-1": main, "ruleset-2": develop}
+        found = self.setup(self.online(product_answers(rulesets=rulesets, **jira)))
+        self.assertEqual((found["rulesets"], found["jira"]), (("done", None), ("done", None)))
+        # 13 at most, plus one per active Actions policy (1) and active branch ruleset (2): spec 513 SC-003
+        self.assertEqual(len(self.calls()), 13 - 4 + 1 + 2, self.calls())
+
     def test_a_cached_github_reader_carries_the_setup(self) -> None:
         self.set_up_product()
         module = load_module()
@@ -2173,10 +2195,12 @@ class SetupList(Base):
         self.assertEqual(first["run"], "docs/runbooks/sync-app.md#4-add-a-product")
         self.assertIn("sync-list (agent)", first["why"])
         self.assertIn("in core's repository", first["why"])
-        self.write(".claude/skills/af-setup/SKILL.md", "---\nname: af-setup\n---\n")
-        first = self.online(answers)["next"][0]
-        self.assertEqual(first["run"], "af-setup")
-        self.assertIn("first: sync-list (agent)", first["why"])
+        for skill in ("skills/af-setup/SKILL.md", ".claude/skills/af-setup/SKILL.md", ".github/skills/af-setup/SKILL.md"):
+            self.write(skill, "---\nname: af-setup\n---\n")
+            first = self.online(answers)["next"][0]
+            self.assertEqual(first["run"], "af-setup", skill)
+            self.assertIn("first: sync-list (agent)", first["why"])
+            (self.root / skill).unlink()
 
     def test_the_setup_entry_follows_the_alarms_and_stays_off_work_branches(self) -> None:
         self.set_up_product()
@@ -2248,3 +2272,7 @@ class SetupList(Base):
     def test_the_brief_names_marked_ids_that_are_no_step(self) -> None:
         self.set_up_product("setup-not-applicable:\n  bogus: x\n")
         self.assertIn("Setup: setup-not-applicable names unknown step(s) bogus (known: ", self.brief())
+
+
+if __name__ == "__main__":
+    unittest.main()

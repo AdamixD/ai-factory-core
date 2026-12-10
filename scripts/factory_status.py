@@ -34,6 +34,7 @@ withdrawal_rules.py from scripts/ci/ next to it
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import re
@@ -684,11 +685,12 @@ def read_setup_facts(gh: Callable[..., subprocess.CompletedProcess[str]], local:
     except (SetupUnread, KeyError, TypeError) as error:
         reason = str(error) if isinstance(error, SetupUnread) else f"unexpected gh output: {error}"
         return {step_id: (None, f"this repository could not be read: {reason}") for step_id in wanted}
+    local = {**local, "default": default}  # the rulesets reader needs the default branch (~DEFAULT_BRANCH)
     readers = {"issue-types": issue_types_fact, "sync-list": sync_list_fact, "sync-app": sync_app_fact,
                "actions-policy": actions_policy_fact, "rulesets": rulesets_fact, "jira": jira_fact}
     for step_id in [step_id for step_id in wanted if step_id in readers]:
         try:
-            facts[step_id] = readers[step_id](load, call, name, default, local)
+            facts[step_id] = readers[step_id](load, name, local)
         except SetupUnread as error:
             facts[step_id] = (None, str(error))
         except (KeyError, TypeError, AttributeError, ValueError) as error:
@@ -696,7 +698,7 @@ def read_setup_facts(gh: Callable[..., subprocess.CompletedProcess[str]], local:
     return facts
 
 
-def issue_types_fact(load, call, name: str, default, local: dict) -> tuple[str, str | None]:
+def issue_types_fact(load, name: str, local: dict) -> tuple[str, str | None]:
     owner, repo = name.split("/", 1)
     query = ("query($owner:String!,$name:String!){repository(owner:$owner,name:$name)"
              "{issueTypes(first:25){nodes{name isEnabled}}}}")
@@ -712,8 +714,7 @@ def issue_types_fact(load, call, name: str, default, local: dict) -> tuple[str, 
     return "done", None
 
 
-def sync_list_fact(load, call, name: str, default, local: dict) -> tuple[str, str | None]:
-    import base64
+def sync_list_fact(load, name: str, local: dict) -> tuple[str, str | None]:
     data = load("api", f"repos/{local['core']}/contents/{SYNC_LIST}?ref={process_rules.INTEGRATION}")
     listed = json.loads(base64.b64decode(data["content"]).decode("utf-8"))
     names = {str(entry.get("repository", "")).lower() for entry in listed.get("products") or []}
@@ -722,7 +723,7 @@ def sync_list_fact(load, call, name: str, default, local: dict) -> tuple[str, st
     return "todo", f"{local['core']}'s {SYNC_LIST} on {process_rules.INTEGRATION} does not list {name}"
 
 
-def sync_app_fact(load, call, name: str, default, local: dict) -> tuple[str, str | None]:
+def sync_app_fact(load, name: str, local: dict) -> tuple[str, str | None]:
     if local["kind"] == "core":  # core holds the App's key; its installation is on the products (sync-app.md)
         missing = []
         if "SYNC_APP_CLIENT_ID" not in {entry.get("name") for entry in load("variable", "list", "--json", "name")}:
@@ -746,7 +747,7 @@ def sync_app_fact(load, call, name: str, default, local: dict) -> tuple[str, str
                     "dispatch a dry run")
 
 
-def actions_policy_fact(load, call, name: str, default, local: dict) -> tuple[str, str | None]:
+def actions_policy_fact(load, name: str, local: dict) -> tuple[str, str | None]:
     listed = load("api", "-H", POLICY_API, f"repos/{name}/actions/policies?has_parents=true")
     active = [policy for policy in listed.get("policies") or [] if policy.get("enforcement") == "active"]
     allowing, blocking = [], []
@@ -766,7 +767,7 @@ def actions_policy_fact(load, call, name: str, default, local: dict) -> tuple[st
     return "todo", "no active Actions policy allows pull_request_target, so Core sync never starts"
 
 
-def rulesets_fact(load, call, name: str, default, local: dict) -> tuple[str, str | None]:
+def rulesets_fact(load, name: str, local: dict) -> tuple[str, str | None]:
     try:
         listed = load("api", f"repos/{name}/rulesets?includes_parents=true")
     except SetupUnread as error:
@@ -784,7 +785,7 @@ def rulesets_fact(load, call, name: str, default, local: dict) -> tuple[str, str
         for branch in branches:
             if f"refs/heads/{branch}" in exclude:
                 continue
-            if "~ALL" in include or f"refs/heads/{branch}" in include or ("~DEFAULT_BRANCH" in include and branch == default):
+            if "~ALL" in include or f"refs/heads/{branch}" in include or ("~DEFAULT_BRANCH" in include and branch == local["default"]):
                 covered.add(branch)
     missing = [branch for branch in branches if branch not in covered]
     if missing:
@@ -792,7 +793,7 @@ def rulesets_fact(load, call, name: str, default, local: dict) -> tuple[str, str
     return "done", None
 
 
-def jira_fact(load, call, name: str, default, local: dict) -> tuple[str, str | None]:
+def jira_fact(load, name: str, local: dict) -> tuple[str, str | None]:
     try:
         policies = load("api", f"repos/{name}/environments/jira/deployment-branch-policies")
     except SetupUnread as error:
