@@ -109,6 +109,16 @@ class Projected(unittest.TestCase):
         self.now = self.now + datetime.timedelta(days=days)
 
 
+class Refusals(Projected):
+    """Spec 485 FR-003: a refusal that ends a projection quotes Jira's error text."""
+
+    def test_a_refused_account_names_the_cause(self) -> None:
+        self.jira.refuse = {"getCurrentUser"}
+        code, _, err = self.run_bot()
+        self.assertEqual(code, 2)
+        self.assertIn("GET /myself answered 401 (error: Unauthorized; scope does not match)", err)
+
+
 class Mirrors(unittest.TestCase):
     """The bot is self-contained; its copies of core's rules stay equal to them."""
 
