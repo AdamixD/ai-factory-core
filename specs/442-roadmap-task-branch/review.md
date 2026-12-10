@@ -39,3 +39,19 @@ Reviewers: subagent, claude-opus-5-5
 | R3-1 | P3 | standards | skills/af-roadmap/SKILL.md:194 | – | The new lines of step 6 wrap unevenly (71 and 105 characters, where the step wraps at about 85–93); the generated copy inherits it. | deferred: #477 |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-10 – `1eafdc7`
+
+Kind: technical – ci: `scripts/tests/test_core_citations.py` failed because a line break in step 6 of `skills/af-roadmap/SKILL.md` separated `core` from `ADR-0040`
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P3 | standards | skills/af-roadmap/SKILL.md:190 | – | The rewrap that keeps `core ADR-0040` on one line leaves lines 190–191 at 79 and 95 characters, a second uneven pair next to R3-1; the generated copy has the same wrap. | open |
+
+Verdict: pass with remarks
