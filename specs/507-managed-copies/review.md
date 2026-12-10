@@ -28,3 +28,20 @@ Reviewers: subagent, claude-opus-5-5
 No findings.
 
 Verdict: pass
+
+## Round 3 – 2026-12-10 – `fdc91a9b`
+
+Kind: technical – ci: CI Shell scripts failed in test_update_branch.sh, whose own roadmap rows T-80 to T-82 collided with this branch's real T-80
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | spec | scripts/tests/test_update_branch.sh:31 | – | plan.md and tasks.md do not name the changed test; T014's `git diff --stat origin/develop -- stacks/ scripts/` now shows three test files, not two (FR-009 still holds). | deferred: #519 |
+| R3-2 | P3 | standards | scripts/tests/test_update_branch.sh:31 | – | The comment says the test's rows "never collide with real items", but the fixed IDs T-980 to T-982, T-990 and T-991 only make a collision unlikely. | deferred: #519 |
+
+Verdict: pass with remarks
