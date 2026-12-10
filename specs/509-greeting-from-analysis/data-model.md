@@ -21,7 +21,7 @@ State transitions of `develop`: behind → (fast-forward `done`) → equal. Ahea
 | `branches` | local branches except `develop` and `main`, sorted: `name`, `base` (the ref counted against), `ahead`, `behind` (`null` without a base), `gone` (upstream gone), `worktree` (path or `null`), `pull_request` (the open pull request's number or `null`) |
 | `pull_requests` | open pull requests, newest first: `number`, `title`, `head`, `base`, `draft`, `checks` (`success` \| `failure` \| `pending` \| `none`), `behind` (the head's `behind` when it is a local branch, else `null`); `null` when GitHub was not read |
 | `cleanup` | worktrees and local branches whose pull request ended, by `clean_merged.py`'s rules: `branch`, `worktree` (path or `null`), `pull_request`, `state` (`merged` \| `closed`); `null` when GitHub was not read |
-| `reason` | why `pull_requests` and `cleanup` are `null` (`offline`, the `gh` error), else `null` |
+| `reason` | why `branches`, `pull_requests` or `cleanup` is `null` (the local branches unreadable, GitHub not read – offline or the `gh` error), the causes joined by `; `, else `null`; `branches` is `null` when the local branches could not be read, and the open pull requests stay |
 
 ## `github.develop`
 

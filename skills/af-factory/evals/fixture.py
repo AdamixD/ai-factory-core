@@ -37,8 +37,7 @@ fixture, core ADR-0022), so its evals are not about the backfill step.
 The printed JSON names the target, the state, the branch and the `gh` stub
 directory (`<target>.bin`, put it first on PATH). The stub answers issue and pull
 request lists (`gh pr list --head <branch>` finds no pull request for the work
-branches here) and `gh run list` with no run (an eval's state_setup may set
-`tracker_runs`), so GitHub shows as available and `develop`'s checks as `none`.
+branches here), so GitHub shows as available.
 Standard library only (plus `uv` for factory init).
 """
 
@@ -198,19 +197,8 @@ def build(argv: list[str] | None = None) -> int:
             write(target, "web/src/features/raw-materials/data.ts", CODE)
             commit(target, f"feat: #{issue} add the raw material catalogue")
 
-    no_runs(bin_dir)
     print(json.dumps({"ok": True, "target": str(target), "state": args.state, "branch": branch, "gh": str(bin_dir)}))
     return 0
-
-
-def no_runs(bin_dir: Path) -> None:
-    """The stub answers `gh run list` with no run unless an eval's state_setup sets `tracker_runs`: the state reads
-    `develop`'s checks as `none`, not unknown (core ADR-0099)."""
-    path = bin_dir / "state.json"
-    stub = json.loads(path.read_text(encoding="utf-8"))
-    if stub.get("tracker_runs") is None:
-        stub["tracker_runs"] = []
-        path.write_text(json.dumps(stub, indent=2), encoding="utf-8")
 
 
 def build_core(target: Path, state: str = "core") -> int:
@@ -219,9 +207,7 @@ def build_core(target: Path, state: str = "core") -> int:
         raise FixtureError(f"{target} exists")
     made = subprocess.run([sys.executable, ROADMAP_FIXTURE, "--state", state, target], cwd=CORE, check=True,
                           capture_output=True, text=True, env=ENV)
-    printed = made.stdout.strip().splitlines()[-1]
-    no_runs(Path(json.loads(printed)["gh"]))
-    print(printed)
+    print(made.stdout.strip().splitlines()[-1])
     return 0
 
 

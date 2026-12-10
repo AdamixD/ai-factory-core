@@ -1704,7 +1704,31 @@ class WorkInProgress(Base):
         work = self.state()["work"]
         self.assertIsNone(work["pull_requests"])
         self.assertIsNone(work["cleanup"])
-        self.assertEqual(work["reason"], "offline")
+        self.assertEqual(work["reason"], "GitHub was not read: offline")
+
+    def test_unreadable_local_branches_are_unknown_and_keep_the_pull_requests(self) -> None:
+        from unittest import mock
+        module = load_module()
+        cwd = os.getcwd()
+        self.addCleanup(os.chdir, cwd)
+        os.chdir(self.root)
+        open_prs = [{"number": 7, "title": "feat: #6 x", "headRefName": "feat/6-x", "baseRefName": "develop",
+                     "isDraft": False, "statusCheckRollup": [{"status": "COMPLETED", "conclusion": "FAILURE"}]}]
+        github = module.GitHubFacts({"available": True, "reason": None})
+        github.pulls = {"open": open_prs, "reason": None, "recent": []}
+        broken = module.cleanup_rules.Unavailable("git for-each-ref failed: exit 128")
+        with mock.patch.object(module.cleanup_rules, "local_branches", side_effect=broken):
+            work = module.read_work(github)
+        self.assertIsNone(work["branches"])
+        self.assertIsNone(work["cleanup"])
+        self.assertEqual([(pull["number"], pull["checks"], pull["behind"]) for pull in work["pull_requests"]],
+                         [(7, "failure", None)])
+        self.assertEqual(work["reason"], "the local branches could not be read: git for-each-ref failed: exit 128")
+        with mock.patch.object(module.cleanup_rules, "local_branches", side_effect=broken):
+            out = module.brief(module.collect(True))
+        self.assertIn("Work not read: the local branches could not be read: git for-each-ref failed: exit 128; "
+                      "GitHub was not read: offline", out)
+        self.assertNotIn("Work: ", out)
 
     def test_an_unreadable_recent_list_is_unknown(self) -> None:
         work = self.state(offline=False, path=self.gh_stub(all_error="HTTP 502"))["work"]
@@ -1730,7 +1754,7 @@ class Brief(Base):
         self.assertNotIn("Stage:", out)
         self.assertNotIn("Epic:", out)
         self.assertIn("Next: af-grilling", out)
-        self.assertIn("Work on GitHub: not read (offline)", out)
+        self.assertIn("Work not read: GitHub was not read: offline", out)
 
     def test_the_stage_with_a_gate_that_blocks_it(self) -> None:
         self.core()

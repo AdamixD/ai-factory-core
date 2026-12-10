@@ -19,7 +19,7 @@ after US-19 merges). `docs/` follows in the same change.
 skills and policies; TypeScript and JSON Schema for the dashboard contract.
 
 **Primary Dependencies**: `git` (fetch, merge `--ff-only`, worktree, rev-list), `gh` (one more `pr list`
-call); `scripts/clean_merged.py` (its planner, imported read-only); the generator's policy parser.
+call, and `run list --branch develop` for `develop`'s checks, FR-012); `scripts/clean_merged.py` (its planner, imported read-only); the generator's policy parser.
 
 **Storage**: N/A (the document is printed).
 
@@ -31,7 +31,7 @@ remote for the sync, the existing `gh` stub extended); `generator/tests` for the
 
 **Project Type**: CLI tool, skills and policies of a developer process.
 
-**Performance Goals**: the fetch waits at most 20 s; one extra `gh` call per run.
+**Performance Goals**: the fetch waits at most 20 s; two extra `gh` calls per run (`pr list --state all`, `run list`).
 
 **Constraints**: the dashboard's reader never writes; no local branch or file changes off a clean `develop`;
 deterministic output for the same repository and GitHub answers (no timestamps).

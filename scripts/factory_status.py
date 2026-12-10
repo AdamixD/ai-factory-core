@@ -645,13 +645,14 @@ def read_work(github: dict) -> dict:
     open_by_head: dict[str, int] = {}
     for pull in open_pulls:
         open_by_head.setdefault(pull.get("headRefName") or "", int(pull.get("number") or 0))
+    reasons: list[str] = []
     try:
-        local = cleanup_rules.local_branches()
+        local: dict | None = cleanup_rules.local_branches()
     except cleanup_rules.Unavailable as error:  # unknown is never read as no work branches
-        return {"branches": None, "cleanup": None, "pull_requests": None,
-                "reason": f"the local branches could not be read: {error}", "worktrees": trees}
+        local = None
+        reasons.append(f"the local branches could not be read: {error}")
     branches: list[dict] = []
-    for name, (_, gone) in sorted(local.items()):
+    for name, (_, gone) in sorted((local or {}).items()):
         if name in PROTECTED:
             continue
         parsed = process_rules.parse_branch(name)
@@ -659,9 +660,10 @@ def read_work(github: dict) -> dict:
         behind, ahead = ahead_behind(base, name) if base else (None, None)
         branches.append({"ahead": ahead, "base": base, "behind": behind, "gone": gone, "name": name,
                          "pull_request": open_by_head.get(name), "worktree": tree_of.get(name)})
-    work = {"branches": branches, "cleanup": None, "pull_requests": None, "reason": None, "worktrees": trees}
+    work = {"branches": branches if local is not None else None, "cleanup": None, "pull_requests": None,
+            "reason": None, "worktrees": trees}
     if pulls is None:
-        work["reason"] = github.get("reason") or "GitHub was not read"
+        work["reason"] = "; ".join(reasons + [f"GitHub was not read: {github.get('reason') or 'unknown'}"])
         return work
     behind_of = {entry["name"]: entry["behind"] for entry in branches}
     work["pull_requests"] = [{"base": pull.get("baseRefName"), "behind": behind_of.get(pull.get("headRefName")),
@@ -669,9 +671,11 @@ def read_work(github: dict) -> dict:
                               "head": pull.get("headRefName"), "number": pull.get("number"), "title": pull.get("title")}
                              for pull in open_pulls]
     if pulls.get("recent") is None:
-        work["reason"] = pulls.get("reason")
-        return work
-    work["cleanup"], work["reason"] = read_cleanup(pulls["recent"], local, main)
+        reasons.append(pulls.get("reason") or "the recent pull requests were not read")
+    elif local is not None:
+        work["cleanup"], unread = read_cleanup(pulls["recent"], local, main)
+        reasons += [unread] if unread else []
+    work["reason"] = "; ".join(reasons) or None
     return work
 
 
@@ -951,9 +955,15 @@ def develop_alarm_step(state: dict) -> list[dict]:
                  f"({', '.join(develop['failed'])}); fix {process_rules.INTEGRATION} before new work (core ADR-0099)")]
 
 
+def leading_alarms(state: dict) -> list[dict]:
+    """The alarms that lead `next` on every step (core ADR-0081, FR-57, ADR-0099)."""
+    return tracker_alarm_step(state) + develop_alarm_step(state)
+
+
 def alarm_steps(state: dict) -> list[dict]:
-    """The alarms a person must act on first (core ADR-0081, ADR-0082, ADR-0099), as `next` holds them."""
-    return tracker_alarm_step(state) + develop_alarm_step(state) + reopened_step(state)
+    """The alarms a person must act on first: those leading `next` and a reopened withdrawn issue (core ADR-0082),
+    which `next` names beside the next work on `develop`."""
+    return leading_alarms(state) + reopened_step(state)
 
 
 def tracker_warning_step(state: dict) -> list[dict]:
@@ -1058,7 +1068,7 @@ def collect(offline: bool, github: Callable[[dict, bool], dict] | None = None, s
     state["gates"] = compute_gates(state, items, context)
     state["step"], state["next"] = compute_step(state, context)
     # before any step, on every branch (core FR-57, ADR-0099)
-    state["next"] = tracker_alarm_step(state) + develop_alarm_step(state) + state["next"]
+    state["next"] = leading_alarms(state) + state["next"]
     return state
 
 
@@ -1137,7 +1147,7 @@ def brief(state: dict) -> str:
         lines.append(f"Clean up: {entry['branch']} (#{entry['pull_request']} {entry['state']}{where}; "
                      "python3 scripts/clean_merged.py)")
     if work["reason"]:
-        lines.append(f"Work on GitHub: not read ({work['reason']})")
+        lines.append(f"Work not read: {work['reason']}")
     if github["open_bugs"]:
         lines.append(f"Bugs: {github['open_bugs']} open")
     if github["open_deferred"]:
