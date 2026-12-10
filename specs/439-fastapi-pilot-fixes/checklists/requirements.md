@@ -35,4 +35,4 @@
   developers and agents: the spec names the managed files, the skill sections and the types they
   read (`Principal.name`, `JsonDate`), as core's specs of stack fixes do (T-29, T-30, #447).
   That is the product's interface, not an implementation detail.
-- FR-005 depends on the grilling's answer for finding 3 (Clarifications).
+- FR-005 follows the grilling's answer for finding 3 (Clarifications Q1).

@@ -31,8 +31,9 @@ and an invariant rule bound to a field as a function.
   claim; a persona without such a role is left out. `Persona(client, roles, name)`.
 - `persona(settings, path=MANIFEST)`: the issuer id is the last path segment of `OIDC_ISSUER`
   (the local issuer serves `http://localhost:8080/<issuerId>`); the service's own `OIDC_CLIENT_ID`
-  is left out; a persona with a name (a user) comes before one without (an application); none
-  left → `pytest.fail` naming `local.json` and the issuer.
+  is left out; the personas keep the manifest's order, and a persona with a name (a user) comes
+  before one without (an application; a stable sort); none left → `pytest.fail` naming the
+  manifest's path, the issuer and the roles claim.
 - The authorised call requires the persona's first role (200) and `absent_role(roles)`, a
   `Smoke.Absent<n>` it does not hold (403), and checks that the principal's roles hold the
   persona's and its `name` is the persona's. The delegated call uses the same persona.
@@ -66,10 +67,11 @@ and an invariant rule bound to a field as a function.
 
 ### Gate 3 and a request limit (finding 3)
 
-As decided at the grilling (spec Clarifications): no change to gate 3's client. `af-fastapi`
+As decided at the grilling (spec Clarifications Q1): no change to gate 3's client. `af-fastapi`
 ("A request limit and gate 3", beside the upstream fakes) and the managed conftest's docstring say
-that a product's own limit is raised for gate 3 in `tests/contract/overrides.py` and proved by a
-test of its own; the stack's `sections/tech.md` and `structure.md` name it.
+that a product's own limit is raised for gate 3 in `tests/contract/overrides.py`, that this lifts
+it only for gate 3's client, and that the product's own test proves the limit and its 429; the
+stack's `sections/tech.md` and `structure.md` name it.
 
 ### `af-fastapi` patterns (findings 4–7)
 

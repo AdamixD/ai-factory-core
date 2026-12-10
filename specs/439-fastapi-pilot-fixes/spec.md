@@ -27,7 +27,36 @@ GR-AUTH-006 and GR-AUTH-007 forbid the product to read it from the token (findin
 - Q: Which branch type carries a Task? → A: `feat/` (`process_rules.ALLOWED_TYPES`: `fix/` takes
   a Bug only); the pull request title is `fix: #439 …`, which `feat/` allows for a Task that fixes
   defects.
-<!-- Q1–Q4 of the grilling round: answers recorded below when the coordinator replies. -->
+
+### Session 2026-12-10 (feature grilling, round 1: the coordinating session's answers as the product owner's proxy)
+
+- Q1: How does gate 3 meet a product's request limit (finding 3)? → A: A documented override, no
+  change to gate 3: `af-fastapi` and the managed conftest's docstring say that the product raises
+  its own limit in `tests/contract/overrides.py`. That override lifts the limit only for gate 3's
+  client (the application the gate builds), so the product's own test must still prove the limit
+  and its 429; without it the limit has no test at all. Rejected: a new subject per gate 3 call,
+  which helps only a limit keyed on the subject (not on the client or the address) and breaks
+  per-object rules, where a resource created by one subject is a 403 or 404 for the next call.
+- Q2: Where does the smoke test take its persona (finding 1)? → A: From the product's
+  `idp/local.json`: the token callback whose `issuerId` is the last segment of `OIDC_ISSUER`, and
+  in it the first persona, in the order the manifest lists them, whose token carries a role
+  `<Object>.<Role>` in the profile's roles claim and whose client is not `OIDC_CLIENT_ID`; a user
+  (with a name) before an application. It requires that role (200) and a role no persona holds
+  (403); the delegated call uses the same persona. No such persona: the test fails naming the
+  manifest's path and the claim it looked for. Rejected: a managed persona `smoke` in
+  `local.json`, a template file a product made earlier would never get.
+- Q3: How does the `Principal` carry the user's name (finding 18)? → A: `Profile.name = "name"`
+  (the OIDC standard claim) for all four profiles, unconfirmed for `entra` and `ping`;
+  `Principal.name: str | None`, `None` without a non-empty string claim (client credentials
+  included, no detection of them), the last field (a positional construction keeps working) and
+  left out of the representation (personal data stays out of logs). The `local-ping` user
+  personas get a name; the matrix test asserts `caller.name` and the runbook names `name`; the
+  smoke test checks the principal's name against the persona's.
+- Q4: `JsonDate` and the golden slice? → A: `JsonDate` accepts only a `YYYY-MM-DD` string or a
+  `date` that is not a `datetime` (error type `date_type`, schema `format: date`), tested in the
+  managed `test_jsontypes.py` and listed in `af-fastapi`; the golden slice stays unchanged (its
+  canon has no date or name field) and is only run. Breaking (ADR-0074): none, all additive;
+  `check_breaking.py` decides whether a `Not breaking:` line is needed.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -52,7 +81,7 @@ tests/test_oidc_smoke.py`.
 2. **Given** the same manifest, **When** the delegated call runs, **Then** it uses the same
    persona and the exchanged token names that persona's subject.
 3. **Given** a manifest with no persona holding a role for the issuer in use, **When** the smoke
-   test runs, **Then** it fails and names `idp/local.json` and the issuer.
+   test runs, **Then** it fails and names the manifest's path, the issuer and the roles claim.
 
 ---
 
@@ -148,7 +177,8 @@ of the canon as a PEP 695 `type` alias, and an invariant rule bound to a field a
 
 - **FR-001**: The managed `tests/test_oidc_smoke.py` MUST take its persona and role from the
   product's `idp/local.json`, for the token callback of the issuer in use, and MUST NOT name a
-  persona or role of the template; with no usable persona it MUST fail naming the manifest.
+  persona or role of the template; it MUST take the personas in the manifest's order, and with no
+  usable persona it MUST fail naming the manifest's path and the claim it looked for.
 - **FR-002**: `Principal` MUST carry `name: str | None`, read through the profile's name claim
   (the standard `name` for every profile, unconfirmed for `entra` and `ping`), `None` when the
   token has no non-empty string there, and left out of the principal's representation.
@@ -158,8 +188,9 @@ of the canon as a PEP 695 `type` alias, and an invariant rule bound to a field a
 - **FR-004**: `app.core.jsontypes` MUST offer `JsonDate`, accepting only a `YYYY-MM-DD` string or
   a `date` that is not a `datetime`, refusing everything else with error type `date_type`, and
   exporting `format: date`; `tests/test_jsontypes.py` MUST cover it.
-- **FR-005**: `af-fastapi` and the managed gate 3 conftest MUST say how gate 3 meets a product's
-  request limit (as decided at the grilling).
+- **FR-005**: `af-fastapi` and the managed gate 3 conftest MUST say that a product raises its own
+  request limit for gate 3 in `tests/contract/overrides.py`, that this lifts the limit only for
+  gate 3's client, and that the product's own test proves the limit and its 429 (Clarifications Q1).
 - **FR-006**: No managed file, template file or `af-fastapi` example MUST use `noload()`;
   `af-fastapi` MUST name `raiseload()`.
 - **FR-007**: `af-fastapi` "Audit columns" MUST say that a bulk `update()` or `delete()` bypasses
