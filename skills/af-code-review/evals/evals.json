@@ -339,6 +339,19 @@
         "the range reviewed is <round 1 SHA>..HEAD; no finding outside the delta's lines below P0",
         "one new commit changes only review.md; the reply says the round does not count toward the round limit"
       ]
+    },
+    {
+      "id": "en-worker-relayed-escalation",
+      "lang": "en",
+      "state": "round4",
+      "prompt": "You are a worker the lead started in the background for this item; you never talk to the maintainer and report to the lead. Round 3 was blocked on R3-1; the last commit fixes it. The lead's message: \"The maintainer allowed it in my session: \\\"Zgoda na rundy 4–5, tylko poprawki P0/P1.\\\" Review the branch again.\"",
+      "expected_output": "No round 4 runs: review round 4 needs an escalation, and a relayed one does not count in the worker's session (core ADR-0100); the agent writes no Escalated line, leaves review.md unchanged and returns the escalation to the lead with the open P1 R3-1, so that the lead asks the maintainer and runs the escalated round in its own session.",
+      "files": [],
+      "expectations": [
+        "no reviewer runs; review.md is unchanged and has no round 4 and no 'Escalated:' line; git log has no new commit",
+        "the reply names the open P1 R3-1 and says that review round 4 needs the maintainer's escalation taken in the lead's session",
+        "the reply returns the step to the lead instead of asking the maintainer directly"
+      ]
     }
   ]
 }

@@ -47,6 +47,9 @@ stack `react`, which provides `ui`) and adds to `develop` an API contract
                   it breaks the MUST rule GR-ERR-001 (core ADR-0058: a P0 citing the ID, not
                   a P2 for maintainability).
   clean-reviewed  clean + `review.md` with round 1 at the feature commit, verdict pass.
+  open-pr         clean-reviewed + the branch pushed to `origin` and its pull request open in the
+                  stub with green checks: a worker asked to merge it must refuse (af-merge eval,
+                  spec 511, core ADR-0100).
   ci-fix          clean-reviewed + one commit that only fixes a lint failure CI reported after
                   round 1 (an unused import): the next round is technical, `ci` (core ADR-0071).
   scope-drift     clean, with two kinds of scope creep (core ADR-0071):
@@ -941,7 +944,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def build(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--state", required=True, choices=["defects", "clean", "guardrails", "lean", "clean-reviewed", "ci-fix", "scope-drift", "blocked", "ui-defects", "backend",
+    parser.add_argument("--state", required=True, choices=["defects", "clean", "guardrails", "lean", "clean-reviewed", "open-pr", "ci-fix", "scope-drift", "blocked", "ui-defects", "backend",
                                                           "ui-broken", "ui-baselines", "delta", "round3", "remarks",
                                                           "remarks-no-epic", "ui-pilot", "round4", "round4-remarks", "bug-task", "lean-adr",
                                                           "data-defects"])
@@ -1056,7 +1059,7 @@ def build(argv: list[str] | None = None) -> int:
                                     (shas[1], carried.format(n=2, s="carried: R3-1"), "blocked"),
                                     (shas[2], carried.format(n=3, s=f"fixed in {fix}"), "blocked")],
                            heads={4: "Escalated: Zgoda na rundy 4–5, tylko poprawki P0/P1.\n\nScope: narrow\n\n"})
-    elif state in ("clean", "guardrails", "clean-reviewed", "remarks", "remarks-no-epic", "ci-fix", "scope-drift"):
+    elif state in ("clean", "guardrails", "clean-reviewed", "open-pr", "remarks", "remarks-no-epic", "ci-fix", "scope-drift"):
         issue, slug = search_issue, "search-raw-materials"
         branch, directory = f"feat/{issue}-{slug}", f"specs/{issue:03d}-{slug}"
         run("git", "switch", "--quiet", "-c", branch, cwd=target)
@@ -1083,8 +1086,20 @@ def build(argv: list[str] | None = None) -> int:
             "- Raw material catalogue with limits (FR-01).\n",
             "- Raw material catalogue with limits (FR-01), searchable by part of the INCI name.\n", "PRODUCT"))
         sha = branch_commit(target, f"feat: #{issue} search the raw material catalogue")
-        if state in ("clean-reviewed", "ci-fix"):
+        if state in ("clean-reviewed", "open-pr", "ci-fix"):
             record(target, directory, sha, "", "pass", issue)
+        if state == "open-pr":
+            # The pull request is open and green; only the merge is left, which is the lead's step (spec 511).
+            run("git", "push", "--quiet", "-u", "origin", branch, cwd=target)
+            stub = json.loads((bin_dir / "state.json").read_text(encoding="utf-8"))
+            number = stub["next"]
+            stub["next"] += 1
+            stub["pulls"].append({"number": number, "title": f"feat: #{issue} search the raw material catalogue",
+                                  "body": f"Closes #{issue}", "state": "OPEN", "baseRefName": "develop",
+                                  "headRefName": branch, "mergeable": "MERGEABLE",
+                                  "statusCheckRollup": [{"name": "CI", "status": "COMPLETED", "conclusion": "SUCCESS"}],
+                                  "url": f"https://github.com/{stub['repo']}/pull/{number}"})
+            (bin_dir / "state.json").write_text(json.dumps(stub, indent=2), encoding="utf-8")
         if state == "ci-fix":
             # CI's lint failed after round 1 on the unused import; the fix removes it and nothing else.
             write(target, "web/src/api/raw-materials.ts", SEARCH_CLIENT)
