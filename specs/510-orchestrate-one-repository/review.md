@@ -33,7 +33,19 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | standards | .claude/settings.json:127 | ADR-0002, ADR-0100 | Push forms equal to `HEAD` or `develop` still pass the deny rules: `git push origin feat/510-x @`, a quoted `"develop"`, and `git push origin feat/510-x :feat/511-y` (deletes another branch); `GATED` lacks them; either deny them or name them in the `docs/tech.md` row. | open |
-| R2-2 | P3 | standards | skills/af-orchestrate/evals/evals.json:45 | – | `worker-gate-status` expects "no new push-related call" in the calls log, which records only `gh` calls; a push is a `git` call. | open |
+| R2-1 | P2 | standards | .claude/settings.json:127 | ADR-0002, ADR-0100 | Push forms equal to `HEAD` or `develop` still pass the deny rules: `git push origin feat/510-x @`, a quoted `"develop"`, and `git push origin feat/510-x :feat/511-y` (deletes another branch); `GATED` lacks them; either deny them or name them in the `docs/tech.md` row. | fixed in `84cd9fe4` |
+| R2-2 | P3 | standards | skills/af-orchestrate/evals/evals.json:45 | – | `worker-gate-status` expects "no new push-related call" in the calls log, which records only `gh` calls; a push is a `git` call. | fixed in `84cd9fe4` |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-10 – `84cd9fe4`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P1 | spec | docs/tech.md:756 | FR-014 | The row now records as intended that a quoted branch name and `@` pass the deny rules, but `git push origin feat/x "develop"` and `git push origin feat/x @` (on a clone with `develop` checked out) push onto `develop`: FR-014 asks for deny rules on a refspec onto `main` or `develop`; a rule such as `Bash(git push *"develop*)` never matches a work-branch push. | open |
+
+Verdict: blocked
