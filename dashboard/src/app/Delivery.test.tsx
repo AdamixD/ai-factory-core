@@ -221,6 +221,24 @@ describe("Execution card", () => {
     expect(within(card).getByText("An estimate at list prices as of Dec 1, 2026. A subscription plan does not pay per token.")).toBeInTheDocument();
   });
 
+  it("shows the six steps of a version 1 record and a start from the feature hook", async () => {
+    show(
+      "/delivery/execution?pr=10",
+      fixture((d) => {
+        const fact = d.delivery.pull_requests.find((candidate) => candidate.number === 10);
+        if (!fact?.usage.steps) return;
+        fact.usage.steps = fact.usage.steps.filter((step) => step.step !== "review"); // a version 1 record (spec 525 AC US3/5)
+        const [specify] = fact.usage.steps;
+        if (specify) specify.source = "hook";
+      }),
+    );
+    const card = await screen.findByRole("region", { name: /Pull request #10/ });
+    const steps = within(card).getByRole("table", { name: "Spec Kit steps" });
+    expect(within(steps).getAllByRole("row")).toHaveLength(7); // the header and six steps
+    expect(within(steps).queryByText("Review")).toBeNull();
+    expect(within(steps).getByText("feature hook, approximate")).toBeInTheDocument();
+  });
+
   it("formats the cost and short durations for the Polish locale", async () => {
     window.localStorage.setItem("locale", "pl");
     try {

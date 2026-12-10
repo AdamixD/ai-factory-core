@@ -137,13 +137,17 @@ class StepGate(RecordRepo):
         self.gate(usage_record())
         self.assertPasses()
 
-    def test_missing_and_invalid_record_fail(self) -> None:  # US1/5
+    def test_missing_record_fails(self) -> None:  # US1/5
         self.gate(None)
         self.assertFails("specs/002-x/usage.json: missing; write the execution record (af-pr step 6, FR-64)")
 
     def test_invalid_record_fails(self) -> None:
         self.gate("{}\n")
         self.assertFails("specs/002-x/usage.json: missing schema; write the execution record again")
+
+    def test_a_record_that_is_not_json_fails(self) -> None:
+        self.gate("{not json\n")
+        self.assertFails("specs/002-x/usage.json: not JSON; write the execution record again (af-pr step 6, FR-64)")
 
     def test_a_step_from_commits_fails_with_its_remedy(self) -> None:  # US1/2
         record = json.loads(usage_record(invoked=("specify", "clarify", "tasks", "analyze", "implement")))

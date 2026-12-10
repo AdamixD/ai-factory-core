@@ -1684,7 +1684,9 @@ pull requests with their tokens and cost; the release window without a tag shows
 Delivery, Work in progress, the Plan board and the graph's details) shows a pull request's
 timeline with the durations between, its change (path, size, tasks, failed CI runs, and for an
 open pull request the CI state of its latest commit), its review
-rounds, its Spec Kit steps with their source (a session, or "commits (end of step, approximate)")
+rounds, its Spec Kit steps – seven with the review step of a version 2 record, six for version 1
+(spec 525) – with their source (a session, or "from commits, approximate", "feature hook,
+approximate" or "review record, approximate")
 and its agent usage per tool with the record's measured head, then a second table of each tool's
 cost and tokens by kind (input, cache read, cache write, output, all) and the pull request's total
 cost, labelled "an estimate at list prices as of <date>" (the earliest rate date used) with the note

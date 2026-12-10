@@ -8,7 +8,8 @@ at the commit before the one that ends it) or review's round 1 (spec 525 data-mo
 
 - `write`: writes the record `specs/<feature>/usage.json` of the one spec directory the branch adds
   (spec 238 data-model.md, spec 525 contracts/execution-record-v2.md), prints its `Usage:` line, and names on
-  stderr every Spec Kit step the record does not show as invoked (CI `Review record` fails them, FR-64);
+  stderr every Spec Kit step the record does not show as invoked and `review.md` does not override (CI
+  `Review record` fails them, FR-64), then the unverified and the overridden steps;
 - `line`: prints the `Usage:` line only (the lean path, spec 238 contracts/usage-line.md);
 - `check FILE`: says whether FILE is a record of this schema and of a known version (1 or 2).
 
@@ -37,7 +38,6 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "ci"))
 import process_rules  # noqa: E402
 import record_rules  # noqa: E402  (the record's own rules, shared with CI Review record; ADR-0107)
-import check_review_record as review_rules  # noqa: E402  (read-only: the round heading)
 from session_sources import AWAY, adapters, measure  # noqa: E402
 from session_sources.model import parse_time  # noqa: E402
 from session_sources.repo import RepoError, from_git  # noqa: E402
@@ -218,18 +218,11 @@ def timeline(tools: list[dict], windows: dict[str, tuple[datetime, datetime]],
 def review_start(root: Path, feature: str) -> datetime | None:
     """The author time of the commit that round 1 of the feature's review.md names, when it is on the branch."""
     path = root / feature / RECORD_REVIEW
-    if not path.is_file():
+    sha = record_rules.first_round_sha(path.read_text(encoding="utf-8")) if path.is_file() else None
+    if sha is None or subprocess.run(["git", "merge-base", "--is-ancestor", sha, "HEAD"], cwd=root,
+                                     capture_output=True).returncode != 0:
         return None
-    for line in path.read_text(encoding="utf-8").splitlines():
-        found = review_rules.ROUND.match(line)
-        if found and found.group(1) == "1":
-            sha = found.group(3)
-            on_branch = subprocess.run(["git", "merge-base", "--is-ancestor", sha, "HEAD"], cwd=root,
-                                       capture_output=True).returncode == 0
-            if not on_branch:
-                return None
-            return parse_time(process_rules.git_text("log", "-1", "--format=%aI", sha, cwd=root).strip())
-    return None
+    return parse_time(process_rules.git_text("log", "-1", "--format=%aI", sha, cwd=root).strip())
 
 
 def summary_of(root: Path, branch: str, base: str, homes: dict[str, Path | None], now: datetime | None,
@@ -311,18 +304,13 @@ def usage_line(tools: list[dict]) -> str:
 problems = record_rules.problems  # versions 1 and 2 (ADR-0107)
 
 
-def step_notes(record: dict) -> list[str]:
-    """One line per Spec Kit step the record does not show as invoked, with its remedy (FR-64, ADR-0107)."""
-    notes = []
-    blind = ", ".join(record_rules.blind_tools(record))
-    for step, state in record_rules.step_states(record).items():
-        if state == record_rules.NOT_INVOKED:
-            notes.append(f"step {step} was not invoked ({record_rules.step_source(record, step)}); invoke "
-                         f"/speckit-{step} and write the record again, or record the maintainer's override in "
-                         f"review.md under '## Spec Kit steps' (FR-64); CI Review record fails until then")
-        elif state == record_rules.UNVERIFIED:
-            notes.append(f"step {step} is unverified: the records of {blind} show no Spec Kit invocations")
-    return notes
+def step_notes(record: dict, review: str = RECORD_REVIEW, text: str = "") -> list[str]:
+    """The Spec Kit steps of the record as CI `Review record` judges them (FR-64, ADR-0107): one line per step not
+    invoked and not overridden in the review record's `## Spec Kit steps` (`text`), then the unverified steps,
+    the overrides and the problems of the section's lines. `af-pr` stops on the first kind (`was not invoked`)."""
+    overrides, problems = record_rules.step_overrides(review, text)
+    failures, warnings, notes = record_rules.step_report(record, overrides, review)
+    return failures + warnings + notes + problems
 
 
 # --- command ----------------------------------------------------------------------
@@ -387,7 +375,9 @@ def main(argv: list[str] | None = None) -> int:
             target.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             print(f"{PREFIX} wrote {feature}/{RECORD}; commit it alone: chore: #<issue> record the execution record",
                   file=sys.stderr)
-            for note in step_notes(record):
+            review = root / feature / RECORD_REVIEW
+            text = review.read_text(encoding="utf-8") if review.is_file() else ""
+            for note in step_notes(record, f"{feature}/{RECORD_REVIEW}", text):
                 print(f"{PREFIX} {note}", file=sys.stderr)
     except (Refused, RepoError, process_rules.QuotedPath) as error:
         print(f"{PREFIX} {error}", file=sys.stderr)

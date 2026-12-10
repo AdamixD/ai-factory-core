@@ -143,11 +143,14 @@ is unchanged.
    `python3 scripts/execution_record.py line --base origin/<base>` prints the line only. Put the printed line
    into "How it was checked", before the `Review:` line. A tool that is `none` or `unavailable`, or a measure
    that is `unknown`, is the record's answer, not an error. When the command exits 2 (a refusal or a git
-   error), write `Usage: unknown (not recorded: <its message>)` instead and go on: the record never holds
-   the pull request back. Preparing the pull request again (after a new round) runs this step again.
+   error): on the lean path write `Usage: unknown (not recorded: <its message>)` instead and go on; on the
+   full path **stop** – without a valid `usage.json` CI `Review record` fails (core FR-64) – name the
+   message, fix its cause and run `write` again. Preparing the pull request again (after a new round) runs
+   this step again.
    - **Spec Kit steps** (full path; core FR-64, core ADR-0107). `write` names on stderr every Spec Kit step
-     the record does not show as invoked (`step <step> was not invoked`): its skill or command never ran in a
-     session of this machine, so the step was written by hand or elsewhere. **Stop**: list the steps and say
+     the record does not show as invoked and `review.md` does not override (`step <step> was not invoked`):
+     its skill or command never ran in a session of this machine, so the step was written by hand or
+     elsewhere. An overridden step (`step <step> overridden: …`) is no stop. **Stop**: list the steps and say
      that CI `Review record` fails them. Either redo each step through its skill (`/speckit-<step>`), then run
      `write` again; or record the maintainer's override – only when the maintainer gives it in this
      conversation, for named steps, with a reason ("Approval and workers") – in `review.md` as a section

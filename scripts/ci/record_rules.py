@@ -9,7 +9,12 @@ One definition for the writer (`scripts/execution_record.py`), the gate of CI `R
 - `problems(record)`: why a file is not a record of a known version (a reader shows "no data");
 - `step_states(record)`: for each Spec Kit step, `invoked` when a measured tool's sessions show its own skill
   or command (the tool object's `steps` holds it), `unverified` when not and a measured tool cannot show
-  steps (its `steps` is null), else `not invoked` (spec 525 data-model.md "Invocation evidence").
+  steps (its `steps` is null), else `not invoked` (spec 525 data-model.md "Invocation evidence");
+- the two parts of the review record `review.md` the execution record reads: the round heading (`ROUND`, also
+  the review check's) and the maintainer's overrides of steps not invoked (`## Spec Kit steps`,
+  `step_overrides`);
+- `step_report(record, overrides, review)`: the one wording of the step gate's failures, warnings and notes,
+  for CI `Review record` and for `execution_record.py write` (spec 525 contracts/step-gate.md).
 
 Standard library only.
 """
@@ -28,6 +33,9 @@ INVOKED, UNVERIFIED, NOT_INVOKED = "invoked", "unverified", "not invoked"
 MEASURED = "measured"
 SHA = re.compile(r"^[0-9a-f]{40}$")
 UTC = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")  # a timestamp of the record (spec 238 data-model.md)
+ROUND = re.compile(r"^## Round (\d+) [–-] (\d{4}-\d{2}-\d{2}) [–-] `([0-9a-f]{7,40})`\s*$")  # number, date, sha
+STEPS_HEADING = "## Spec Kit steps"  # the maintainer's overrides of steps not invoked (FR-64, ADR-0107)
+STEP_OVERRIDE = re.compile(r"^- ([a-z][a-z0-9-]*): overridden:(.*)$")
 KEYS = ("schema", "version", "feature", "branch", "base", "head", "measured_at", "away_minutes",
         "summary_version", "tools", "steps", "gaps")
 
@@ -94,3 +102,63 @@ def step_source(record: dict, step: str) -> str:
     entry = next((s for s in record.get("steps") or [] if isinstance(s, dict) and s.get("step") == step), None)
     source = entry.get("source") if entry else None
     return f"timed from {source}" if source else "not timed"
+
+
+def step_overrides(path: str, text: str) -> tuple[dict[str, str], list[str]]:
+    """The `## Spec Kit steps` section of the review record at `path`: {step: reason} and the problems of its lines."""
+    lines = text.splitlines()
+    starts = [i for i, line in enumerate(lines) if line.rstrip() == STEPS_HEADING]
+    if not starts:
+        return {}, []
+    where = f"{path} {STEPS_HEADING}"
+    problems = [f"{path}: '{STEPS_HEADING}' appears {len(starts)} times"] if len(starts) > 1 else []
+    end = next((i for i in range(starts[0] + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    overrides: dict[str, str] = {}
+    for line in (line.strip() for line in lines[starts[0] + 1 : end]):
+        if not line:
+            continue
+        found = STEP_OVERRIDE.match(line)
+        if not found:
+            problems.append(f"{where}: line {line!r} is not '- <step>: overridden: <reason>'")
+            continue
+        step, reason = found.group(1), found.group(2).strip()
+        if step not in SPEC_KIT_STEPS:
+            problems.append(f"{where}: {step} is not a Spec Kit step ({', '.join(SPEC_KIT_STEPS)})")
+        elif not reason:
+            problems.append(f"{where}: {step}: override without a reason")
+        elif step in overrides:
+            problems.append(f"{where}: {step} is overridden twice")
+        else:
+            overrides[step] = reason
+    return overrides, problems
+
+
+def step_report(record: dict, overrides: dict[str, str], review: str) -> tuple[list[str], list[str], list[str]]:
+    """(failures, warnings, notes) of the Spec Kit steps of a valid record given the review record's overrides:
+    a step not invoked and not overridden fails; an unverified step warns; an override is noted."""
+    failures: list[str] = []
+    warnings: list[str] = []
+    notes: list[str] = []
+    blind = ", ".join(blind_tools(record))
+    for step, state in step_states(record).items():
+        if state == NOT_INVOKED and step in overrides:
+            notes.append(f"step {step} overridden: {overrides[step]}")
+        elif state == NOT_INVOKED:
+            failures.append(f"step {step} was not invoked ({step_source(record, step)}); invoke /speckit-{step} and write "
+                            f"the record again, or record the maintainer's override in {review}: '{STEPS_HEADING}' "
+                            f"with '- {step}: overridden: <reason>' (FR-64, ADR-0107)")
+        else:
+            if state == UNVERIFIED:
+                warnings.append(f"step {step} is unverified: the records of {blind} show no Spec Kit invocations")
+            if step in overrides:
+                notes.append(f"step {step} is overridden but {state}; the line is not needed")
+    return failures, warnings, notes
+
+
+def first_round_sha(text: str) -> str | None:
+    """The commit that round 1 of a review record names, or None."""
+    for line in text.splitlines():
+        found = ROUND.match(line)
+        if found and found.group(1) == "1":
+            return found.group(3)
+    return None

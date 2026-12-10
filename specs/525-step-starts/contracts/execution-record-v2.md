@@ -40,10 +40,13 @@ Refines spec 238 `data-model.md` and ADR-0096 points 1–2 (ADR-0107).
 
 - Writes version 2 by the rules of `data-model.md`.
 - Prints its `Usage:` line to stdout as before.
-- Prints to stderr, after `wrote …`, one line per Spec Kit step not invoked:
-  `execution_record: step <step> was not invoked (<source or "not timed">); invoke /speckit-<step> and write the record again, or record the maintainer's override in review.md under '## Spec Kit steps' (FR-64)`
-  and one per unverified step:
-  `execution_record: step <step> is unverified: <tool> records show no Spec Kit invocations`.
+- Reads the `## Spec Kit steps` section of the feature's `review.md` and prints to stderr, after `wrote …`, the
+  lines of `record_rules.step_report` (the gate's own wording, `contracts/step-gate.md`) each prefixed
+  `execution_record: `: one per Spec Kit step not invoked and not overridden,
+  `step <step> was not invoked (timed from <source> | not timed); invoke /speckit-<step> and write the record again, or record the maintainer's override in specs/<f>/review.md: '## Spec Kit steps' with '- <step>: overridden: <reason>' (FR-64, ADR-0107)`,
+  then one per unverified step (`step <step> is unverified: the records of <tools> show no Spec Kit invocations`),
+  one per override (`step <step> overridden: <reason>`) and the problems of the section's lines. `af-pr` stops on
+  the first kind only.
 - Exit codes unchanged (0 written; 2 refused).
 
 ## Readers

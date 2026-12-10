@@ -148,8 +148,9 @@ class Write(Branch):
         notes = [line for line in result.stderr.splitlines() if "was not invoked" in line]  # spec 525 US1/10
         self.assertEqual([line.split()[2] for line in notes], ["clarify", "tasks", "analyze", "implement"])
         self.assertIn("execution_record: step tasks was not invoked (timed from commits); invoke /speckit-tasks and "
-                      "write the record again, or record the maintainer's override in review.md under "
-                      "'## Spec Kit steps' (FR-64)", result.stderr)
+                      "write the record again, or record the maintainer's override in specs/007-demo/review.md: "
+                      "'## Spec Kit steps' with '- tasks: overridden: <reason>' (FR-64, ADR-0107)", result.stderr)
+
         summary = subprocess.run([sys.executable, str(SCRIPTS / "session_sources"), "--branch", BRANCH, "--base", "develop",
                                   "--now", NOW, "--claude-home", str(self.claude), "--copilot-home", str(self.none)],
                                  cwd=self.root, env=ENV, capture_output=True, text=True, check=True)
@@ -166,6 +167,15 @@ class Write(Branch):
         for secret in ("SENTINEL", SESSION, str(self.tmp)):  # SC-004, FR-010
             self.assertNotIn(secret, text + result.stdout)
         self.assertTrue(text.endswith("}\n") and text.startswith('{\n  "schema"'))
+
+    def test_an_overridden_step_is_no_stop(self) -> None:  # spec 525 FR-006, review R1-2
+        self.write("specs/007-demo/review.md", "## Spec Kit steps\n\n- clarify: overridden: done by hand\n- tasks overridden\n")
+        result = self.run_script("write")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("step clarify was not invoked", result.stderr)
+        self.assertIn("execution_record: step clarify overridden: done by hand", result.stderr)
+        self.assertIn("line '- tasks overridden' is not '- <step>: overridden: <reason>'", result.stderr)
+        self.assertEqual(result.stderr.count("was not invoked"), 5)
 
     def test_no_store_gives_unavailable_tools_and_commit_steps(self) -> None:
         result = self.run_script("write")
