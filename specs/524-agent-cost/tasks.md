@@ -22,11 +22,11 @@ description: "Task list for spec 524: agent cost in USD on the execution card an
 
 **Purpose**: the price table every cost rule reads.
 
-- [ ] T001 Write the price table `scripts/model_prices.json` with the entries of research R1 (base, fast and
+- [X] T001 Write the price table `scripts/model_prices.json` with the entries of research R1 (base, fast and
   the Haiku 5.5 long-prompt tier), `as_of` 2026-12-10 and the pricing page as `source`, in the shape of
   data-model.md "Price table" (fields `schema`, `version`, `currency`, `unit`, `models.<id>.input`,
   `.output`, `.cache_read`, `.cache_write_5m`, `.cache_write_1h`, `.as_of`, `.source`, `.long_context`)
-- [ ] T002 [P] Add `scripts/model_prices.json` to the `managed:` list of `stacks/common/stack.yaml` beside
+- [X] T002 [P] Add `scripts/model_prices.json` to the `managed:` list of `stacks/common/stack.yaml` beside
   `scripts/factory_dashboard.py` (FR-002)
 
 ---
@@ -35,18 +35,18 @@ description: "Task list for spec 524: agent cost in USD on the execution card an
 
 **Purpose**: the reader of the table and the contract fields both stories need.
 
-- [ ] T003 Add `read_prices()` and `price_problems()` to `scripts/factory_dashboard.py`: read
+- [X] T003 Add `read_prices()` and `price_problems()` to `scripts/factory_dashboard.py`: read
   `HERE / "model_prices.json"`; problems per data-model.md "Price table" (Problems row); return the table or
   the reason (`no price table`, `the price table is invalid: <first problem>`)
-- [ ] T004 [P] Test the committed table and the problems (missing rate, negative rate, bad `as_of`, non-https
+- [X] T004 [P] Test the committed table and the problems (missing rate, negative rate, bad `as_of`, non-https
   `source`, wrong schema or version, incomplete `long_context`, unknown key) in
   `scripts/tests/test_factory_dashboard.py` (FR-003)
-- [ ] T005 Extend `dashboard/dashboard.schema.json`: `$defs/cost` (data-model.md `cost.low`, `cost.high`,
+- [X] T005 Extend `dashboard/dashboard.schema.json`: `$defs/cost` (data-model.md `cost.low`, `cost.high`,
   `cost.as_of`, `cost.reason`), `usageTool.input_tokens`, `.output_tokens`, `.cache_read_tokens`,
   `.cache_write_tokens`, `.cost`, `usage.cost`, `window.cost` (`total`, `median`, `n`, `without`, `reason`)
   and data-model.md `delivery.prices.available`, `delivery.prices.reason`, `delivery.prices.as_of`, all
   required, `additionalProperties: false`
-- [ ] T006 [P] Mirror the schema in `dashboard/src/domain/dashboard.ts` (types `Cost`, `CostRange`,
+- [X] T006 [P] Mirror the schema in `dashboard/src/domain/dashboard.ts` (types `Cost`, `CostRange`,
   `WindowCost`, `Prices`; new fields of `UsageTool`, `Usage`, `Window`, `Delivery`) and update
   `dashboard/src/test/dashboard.fixture.json` so it validates (exact, range and unknown costs; one window
   with n 0)
@@ -64,34 +64,34 @@ card.
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] Tests in `scripts/tests/test_factory_dashboard.py`: an exact Opus 5.5 cost; a record
+- [X] T007 [P] [US1] Tests in `scripts/tests/test_factory_dashboard.py`: an exact Opus 5.5 cost; a record
   without the split (range 5 m / 1 h); a Haiku 5.5 tier range; a `<id>:fast` model; a model without a price;
   a tool with `models: null`; a measured Copilot tool with unknown tokens (total unknown naming it); a tool
   with status `none` (not counted); no table and an invalid table (every cost unknown, `prices.available`
   false); a `Usage:` line (no split, cost unknown); a zero-token tool costs 0; two builds with two tables
   change the cost and leave the record file unchanged (SC-003); every built document validates against the
   schema
-- [ ] T008 [P] [US1] Vitest for the money and cost text helpers in
-  `dashboard/src/features/delivery/values.test.tsx` (exact, range, "< $0.01", unknown, Polish formatting)
+- [X] T008 [P] [US1] Vitest for the money and cost text helpers (exact, range, "< $0.01", unknown, Polish
+  formatting) – written in `dashboard/src/app/Delivery.test.tsx`, where the card renders them
 
 ### Implementation for User Story 1
 
-- [ ] T009 [US1] Implement the tool cost of data-model.md "Tool cost computation" in
+- [X] T009 [US1] Implement the tool cost of data-model.md "Tool cost computation" in
   `scripts/factory_dashboard.py` (`model_cost()`, `tool_cost()` in integer micro-dollars; `cost.as_of` the
   earliest entry used) and add the token split and `cost` to `record_tool()` (data-model.md
   `usage.tools[].input_tokens` … `.cost`)
-- [ ] T010 [US1] Add `usage.cost` (data-model.md `usage.cost` cases) to `usage_from_record()`,
+- [X] T010 [US1] Add `usage.cost` (data-model.md `usage.cost` cases) to `usage_from_record()`,
   `usage_from_line()` and `no_usage()` in `scripts/factory_dashboard.py`, and data-model.md
   `delivery.prices.available`, `delivery.prices.reason`, `delivery.prices.as_of` to `build_delivery()`; pass the table through `build()` once per build
-- [ ] T011 [P] [US1] Money helpers in `dashboard/src/features/delivery/values.tsx`: `useMoney()` (USD via
+- [X] T011 [P] [US1] Money helpers in `dashboard/src/features/delivery/values.tsx`: `useMoney()` (USD via
   `useFormat().number` with `style: "currency"`, "< $0.01" below a cent) and `useCost()` (range "a–b",
   unknown)
-- [ ] T012 [P] [US1] Texts in `dashboard/src/lib/text/en.ts` and `pl.ts`: the four token columns, Cost, the
+- [X] T012 [P] [US1] Texts in `dashboard/src/lib/text/en.ts` and `pl.ts`: the four token columns, Cost, the
   total line, the estimate label with its date, the subscription note, the unknown cost with its reason
-- [ ] T013 [US1] The card's usage part in `dashboard/src/features/delivery/ExecutionPage.tsx`: replace the
+- [X] T013 [US1] The card's usage part in `dashboard/src/features/delivery/ExecutionPage.tsx`: replace the
   Tokens column with Input, Cache read, Cache write, Output; add Cost; under the table the total cost with the
   label (`usage.cost.as_of`) and the note
-- [ ] T014 [US1] End-to-end: card states with an exact, a range and an unknown cost in
+- [X] T014 [US1] End-to-end: card states with an exact, a range and an unknown cost in
   `dashboard/e2e/delivery.spec.ts` (and its scenario data in `dashboard/e2e/scenario.ts` or `state.ts`), axe
   passing
 
@@ -108,20 +108,20 @@ n 2, without 1.
 
 ### Tests for User Story 2
 
-- [ ] T015 [P] [US2] Window tests in `scripts/tests/test_factory_dashboard.py`: the spec's example, n 0, a
+- [X] T015 [P] [US2] Window tests in `scripts/tests/test_factory_dashboard.py`: the spec's example, n 0, a
   window without a start (`reason: no release tag`), open pull requests not counted, the even-sample median
   rule on micro-dollars
-- [ ] T016 [P] [US2] Vitest in `dashboard/src/app/Delivery.test.tsx`: the cost tiles with n and without, "No
+- [X] T016 [P] [US2] Vitest in `dashboard/src/app/Delivery.test.tsx`: the cost tiles with n and without, "No
   sample" for n 0, the merged table's Cost column
 
 ### Implementation for User Story 2
 
-- [ ] T017 [US2] `window.cost` (data-model.md `window.cost.total`, `.median`, `.n`, `.without`, `.reason`) in
+- [X] T017 [US2] `window.cost` (data-model.md `window.cost.total`, `.median`, `.n`, `.without`, `.reason`) in
   `delivery_window()` of `scripts/factory_dashboard.py`
-- [ ] T018 [US2] The cost section (two tiles, label dated `delivery.prices.as_of`, the note, the table's
+- [X] T018 [US2] The cost section (two tiles, label dated `delivery.prices.as_of`, the note, the table's
   reason when unavailable) and the Cost column of the merged table in
   `dashboard/src/features/delivery/DeliveryPage.tsx`, texts in `en.ts` and `pl.ts`
-- [ ] T019 [US2] End-to-end: the cost section of Delivery in `dashboard/e2e/delivery.spec.ts`
+- [X] T019 [US2] End-to-end: the cost section of Delivery in `dashboard/e2e/delivery.spec.ts`
 
 **Checkpoint**: Delivery shows the window's cost.
 
@@ -136,21 +136,22 @@ n 2, without 1.
 
 ### Tests for User Story 3
 
-- [ ] T020 [P] [US3] Tests in `scripts/tests/test_session_sources.py`: the split summed per model and part;
+- [X] T020 [P] [US3] Tests in `scripts/tests/test_session_sources.py`: the split summed per model and part;
   a call without `cache_creation` makes the split null; a call with no cache write gives 0/0; a fast call
   under `<id>:fast`; tokens unknown masks the split; Copilot's split null
-- [ ] T021 [P] [US3] Tests in `scripts/tests/test_execution_record.py`: a record written with the new fields
+- [X] T021 [P] [US3] Tests in `scripts/tests/test_execution_record.py`: a record written with the new fields
   and an old record without them both pass `problems()`; the `Usage:` line shows `<id>:fast` in its models
 
 ### Implementation for User Story 3
 
-- [ ] T022 [US3] `Usage` gains `cache_write_5m_tokens`, `cache_write_1h_tokens` (data-model.md "Usage block")
+- [X] T022 [US3] `Usage` gains `cache_write_5m_tokens`, `cache_write_1h_tokens` (data-model.md "Usage block")
   and `SPLIT_FIELDS` in `scripts/session_sources/model.py`
-- [ ] T023 [US3] Mask the split with the tokens in `_unknown_names()` of
+- [X] T023 [US3] Mask the split with the tokens in `_unknown_names()` of
   `scripts/session_sources/aggregate.py`
-- [ ] T024 [US3] Read `cache_creation` and key fast calls `<id>:fast` in
+- [X] T024 [US3] Read `cache_creation` and key fast calls `<id>:fast` in
   `scripts/session_sources/claude_code.py`
-- [ ] T025 [P] [US3] Set the split to null in every `Usage` of `scripts/session_sources/copilot.py`
+- [X] T025 [P] [US3] Set the split to null in every `Usage` of `scripts/session_sources/copilot.py` (the
+  split fields default to null, so Copilot's usage needs no change beyond a comment)
 
 **Checkpoint**: new records carry the split; old ones stay valid.
 
@@ -162,10 +163,10 @@ n 2, without 1.
 
 **Independent Test**: a card whose steps are one second apart from commits.
 
-- [ ] T026 [P] [US4] Text test in `dashboard/src/lib/text/text.test.ts`: `duration(0, 0, 0)` reads "< 1 min" in
+- [X] T026 [P] [US4] Text test in `dashboard/src/lib/text/text.test.ts`: `duration(0, 0, 0)` reads "< 1 min" in
   both languages
-- [ ] T027 [US4] `duration` and `execution.commits` in `dashboard/src/lib/text/en.ts` and `pl.ts`
-- [ ] T028 [US4] End-to-end: a step under a minute from commits in `dashboard/e2e/delivery.spec.ts`
+- [X] T027 [US4] `duration` and `execution.commits` in `dashboard/src/lib/text/en.ts` and `pl.ts`
+- [X] T028 [US4] End-to-end: a step under a minute from commits in `dashboard/e2e/delivery.spec.ts`
 
 **Checkpoint**: no "0 min" anywhere.
 
@@ -175,12 +176,12 @@ n 2, without 1.
 
 - [ ] T029 Visual baselines of the changed screens from the pinned container
   (`npm --prefix dashboard run e2e:update`), only `dashboard/e2e/__screenshots__/`
-- [ ] T030 ADR-0106 (proposed) with the `af-adr` skill and its row in `docs/adr/README.md`
-- [ ] T031 CR-025 (proposed) with the `af-requirements` skill in `docs/requirements/changes.md` (FR-37, FR-38
+- [X] T030 ADR-0106 (proposed) with the `af-adr` skill and its row in `docs/adr/README.md`
+- [X] T031 CR-025 (proposed) with the `af-requirements` skill in `docs/requirements/changes.md` (FR-37, FR-38
   amended as it says; their status unchanged)
-- [ ] T032 [P] `docs/tech.md` (dashboard contract, execution record, session sources, the price table and its
+- [X] T032 [P] `docs/tech.md` (dashboard contract, execution record, session sources, the price table and its
   update procedure) and `docs/structure.md` (the managed file)
-- [ ] T033 [P] Roadmap row US-51 to `done` with #524 in `docs/roadmap.md`
+- [X] T033 [P] Roadmap row US-51 to `done` with #524 in `docs/roadmap.md`
 - [ ] T034 Run the checks of `AGENTS.md` ("Checks") that apply: unit tests, generator tests, `factory_sync
   --check`, `check_doc_ids`, `check_sources`, `check_must_coverage --list`, the dashboard lint, typecheck,
   tests, build and e2e, the react init smoke (the managed file reaches a product)
