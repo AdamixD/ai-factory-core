@@ -117,6 +117,13 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
           <span className="flex min-w-64 flex-wrap items-center gap-2 font-medium whitespace-normal">
             {row.original.title}
             {row.original.draft ? <Badge variant="outline">{t.work.draft}</Badge> : null}
+            {row.original.card ? (
+              <span className="text-sm font-normal">
+                <ExecutionLink pr={row.original.number} label={t.delivery.openCard(row.original.number)}>
+                  {t.delivery.card}
+                </ExecutionLink>
+              </span>
+            ) : null}
           </span>
         ),
       } as DataColumn<Row>,
@@ -134,18 +141,6 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
       textColumn<Row>("artefacts", t.work.columns.artefacts, { variant: "muted" }),
       textColumn<Row>("item", t.work.columns.item, { variant: "mono" }),
       dateColumn<Row>("updated", t.work.columns.updated),
-      {
-        ...textColumn<Row>("card", t.delivery.columns.card),
-        enableSorting: false,
-        cell: ({ row }: { row: { original: Row } }) =>
-          row.original.card ? (
-            <ExecutionLink pr={row.original.number} label={t.delivery.openCard(row.original.number)}>
-              {t.delivery.card}
-            </ExecutionLink>
-          ) : (
-            <span className="text-muted-foreground">–</span>
-          ),
-      } as DataColumn<Row>,
     ],
     [t, checks],
   );

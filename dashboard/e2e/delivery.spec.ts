@@ -34,18 +34,36 @@ test("delivery without GitHub", async ({ page }) => {
   await checkState(page, "delivery without github");
 });
 
+test("delivery without a release tag, and a window without a sample", async ({ page }) => {
+  await openDashboard(page, "/delivery", (dashboard) => {
+    const [release, month] = dashboard.delivery.windows;
+    if (release) Object.assign(release, { start: null, release: null, seconds: null, merges: null, releases: null });
+    if (month) {
+      month.lead_time = { median: null, n: 0, reason: null };
+      month.restore = { median: null, n: 0, reason: null };
+      month.change_failure = { bugs: 0, features: 0, reason: null };
+      month.review = { first_pass: { passed: 0, n: 0 }, rounds: { total: 0, n: 0 }, findings: { P0: 0, P1: 0, n: 0 } };
+    }
+  });
+  await expect(page.getByText(/There is no release tag yet/)).toBeVisible();
+  await checkState(page, "delivery without a release tag");
+  await page.getByRole("button", { name: "30 days" }).click();
+  await expect(page.getByText("No sample").first()).toBeVisible();
+  await checkState(page, "delivery without a sample");
+});
+
 test("the execution card of a pull request with its record", async ({ page }) => {
-  await openDashboard(page, "/execution?pr=10");
+  await openDashboard(page, "/delivery/execution?pr=10");
   await expect(page.getByRole("region", { name: /Pull request #10/ })).toBeVisible();
   await expect(page.getByRole("table", { name: "Spec Kit steps" })).toBeVisible();
   await checkState(page, "execution card with a record");
 });
 
 test("the execution card of a lean pull request and of one without data", async ({ page }) => {
-  await openDashboard(page, "/execution?pr=11");
+  await openDashboard(page, "/delivery/execution?pr=11");
   await expect(page.getByText("Round 2, verdict pass – from the lean path's review line.")).toBeVisible();
   await checkState(page, "execution card of a lean pull request");
-  await page.goto("/#/execution?pr=13");
+  await page.goto("/#/delivery/execution?pr=13");
   await expect(page.getByText("No data: no execution record and no Usage: line.").first()).toBeVisible();
   await checkState(page, "execution card without data");
 });
@@ -53,13 +71,13 @@ test("the execution card of a lean pull request and of one without data", async 
 test("the execution cards of an item, opened from the plan", async ({ page }) => {
   await openDashboard(page, "/plan");
   await page.getByRole("link", { name: "Execution card of US-04" }).click();
-  await expect(page).toHaveURL(/execution\?item=US-04/);
+  await expect(page).toHaveURL(/delivery\/execution\?item=US-04/);
   await expect(page.getByRole("region", { name: /Pull request #/ })).toHaveCount(3);
   await checkState(page, "execution cards of an item");
 });
 
 test("an unknown pull request", async ({ page }) => {
-  await openDashboard(page, "/execution?pr=99");
+  await openDashboard(page, "/delivery/execution?pr=99");
   await expect(page.getByText("No pull request #99 in the dashboard")).toBeVisible();
   await checkState(page, "execution card not found");
 });

@@ -239,3 +239,21 @@ describe("Graph", () => {
     expect(screen.getByRole("switch", { name: "Pokaż wycofane i zastąpione" })).toBeInTheDocument();
   });
 });
+
+describe("Graph details: the execution card (spec 237)", () => {
+  it("links an item with pull requests to its cards", async () => {
+    show("/graph?node=US-04");
+    expect(await screen.findByRole("link", { name: "Execution card of US-04" })).toHaveAttribute("href", "/delivery/execution?item=US-04");
+  });
+
+  it("links a pull request the dashboard knows to its card", async () => {
+    show("/graph?node=pr:10");
+    expect(await screen.findByRole("link", { name: "Execution card of #10" })).toHaveAttribute("href", "/delivery/execution?pr=10");
+  });
+
+  it("has no card link for another node", async () => {
+    show("/graph?node=FR-90");
+    expect(await screen.findByRole("heading", { level: 2, name: /FR-90/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Execution card/ })).toBeNull();
+  });
+});

@@ -36,13 +36,14 @@ export function ExternalLink({ href, children, mono = false }: { href: string | 
   );
 }
 
-const LOOK =
+/** The look of a link inside the dashboard (a route, not GitHub). */
+export const LINK_LOOK =
   "inline-flex w-fit items-center gap-1 text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
 
 /** A link to the execution card of a pull request or a roadmap item (spec 237), named for screen readers by `label`. */
 export function ExecutionLink({ pr, item, label, children }: { pr?: number; item?: string; label: string; children: ReactNode }) {
   return (
-    <Link to="/execution" search={pr !== undefined ? { pr } : { item }} aria-label={label} className={LOOK}>
+    <Link to="/delivery/execution" search={pr !== undefined ? { pr } : { item }} aria-label={label} className={LINK_LOOK}>
       <GaugeIcon aria-hidden className="size-3 shrink-0" />
       {children}
     </Link>

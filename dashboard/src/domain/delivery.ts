@@ -1,5 +1,6 @@
-// Rules the delivery pages share (FR-37, ADR-0097; spec 237): the numbers come computed in
-// `dashboard.json` (`delivery`); these helpers only pick, divide and split them for display.
+// Rules the delivery pages share (FR-37, ADR-0097; spec 237): the aggregates come computed in
+// `dashboard.json` (`delivery`); these helpers only pick, divide and split them for display, and a
+// page may subtract two times of one record (the gaps of a card's timeline).
 // A missing value stays `null` all the way to the text, which says "unknown", "no data" or
 // "unavailable" – never 0.
 

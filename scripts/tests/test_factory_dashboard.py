@@ -760,6 +760,15 @@ class Delivery(LeanSeed):
                                                            "unattributed 0h00m\n")["reason"], "the Usage: line does not follow its contract")
         self.assertIsNone(factory_dashboard.usage_from_line("no line"))
 
+    def test_the_history_is_read_once_per_tip(self) -> None:
+        self.scenario()
+        with inside(self.root, os.environ["PATH"]):
+            first = factory_dashboard.read_squashes("HEAD")
+            self.assertIs(factory_dashboard.read_squashes("HEAD"), first)
+            self.write("x.txt", "x\n")
+            self.commit("chore: #4 another (#15)")
+            self.assertIsNot(factory_dashboard.read_squashes("HEAD"), first)
+
     def test_cache_reads_the_delivery_every_ten_minutes(self) -> None:
         self.scenario()
         path = self.gh_stub([], delivery=GITHUB_DELIVERY)

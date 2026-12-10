@@ -24,7 +24,7 @@ describe("Delivery", () => {
     expect(screen.getByText("1 d 2 h")).toBeInTheDocument();
     expect(screen.getByText("1 of 3 pull requests")).toBeInTheDocument();
     expect(screen.getByText("33%")).toBeInTheDocument();
-    expect(screen.getByText("P0 0 · P1 1")).toBeInTheDocument();
+    expect(screen.getByText("0 P0 · 1 P1")).toBeInTheDocument();
     const table = screen.getByRole("table", { name: "Merged pull requests" });
     expect(within(table).getAllByRole("row")).toHaveLength(5);
     expect(within(table).getByRole("link", { name: "Execution card of #10" })).toBeInTheDocument();
@@ -72,7 +72,7 @@ describe("Delivery", () => {
 
 describe("Execution card", () => {
   it("shows a full-path pull request with its record", async () => {
-    show("/execution?pr=10");
+    show("/delivery/execution?pr=10");
     const card = await screen.findByRole("region", { name: /Pull request #10/ });
     expect(within(card).getByText("Issue → first commit")).toBeInTheDocument();
     expect(within(card).getByText("13 d")).toBeInTheDocument(); // 20 Dec 09:00 → 2 Jan 09:00
@@ -89,7 +89,7 @@ describe("Execution card", () => {
   });
 
   it("shows the lean line and no data", async () => {
-    show("/execution?pr=11");
+    show("/delivery/execution?pr=11");
     const card = await screen.findByRole("region", { name: /Pull request #11/ });
     expect(within(card).getByText("Round 2, verdict pass – from the lean path's review line.")).toBeInTheDocument();
     expect(within(card).getByText("No step timeline: the usage comes from the description's line.")).toBeInTheDocument();
@@ -97,32 +97,46 @@ describe("Execution card", () => {
   });
 
   it("says no data with the reason", async () => {
-    show("/execution?pr=13");
+    show("/delivery/execution?pr=13");
     const card = await screen.findByRole("region", { name: /Pull request #13/ });
-    expect(within(card).getAllByText("No data: no execution record and no Usage: line.")).toHaveLength(2);
+    expect(within(card).getByText("No data: no execution record and no Usage: line.")).toBeInTheDocument();
+    expect(within(card).getByText("No step timeline without an execution record.")).toBeInTheDocument();
     expect(within(card).getByText("No review record.")).toBeInTheDocument();
   });
 
+  it("shows an open pull request's CI state and review comment, and no merge", async () => {
+    show("/delivery/execution?pr=30");
+    const card = await screen.findByRole("region", { name: /Pull request #30/ });
+    expect(within(card).getByText("open")).toBeInTheDocument();
+    expect(within(card).getByText("CI state of the head")).toBeInTheDocument();
+    expect(within(card).getByText("Failing")).toBeInTheDocument();
+    expect(within(card).getByText("Round 2, verdict pass with remarks – from the review comment.")).toBeInTheDocument();
+    expect(within(card).getByText("Failed CI runs so far")).toBeInTheDocument();
+    expect(within(card).getAllByText("not merged yet")).toHaveLength(2);
+    expect(within(card).getByText("2,400,000")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Delivery" })).toHaveAttribute("href", "/delivery");
+  });
+
   it("shows every pull request of an item", async () => {
-    show("/execution?item=US-04");
+    show("/delivery/execution?item=US-04");
     expect(await screen.findByRole("heading", { level: 2, name: "US-04 Edit formulas (ADR-0001)" })).toBeInTheDocument();
     expect(screen.getAllByRole("region", { name: /Pull request #/ }).map((card) => card.getAttribute("aria-labelledby"))).toEqual(["card-10", "card-30", "card-33"]);
     expect(screen.getAllByText("not merged yet").length).toBeGreaterThan(0);
   });
 
   it("says what is missing", async () => {
-    const view = show("/execution?pr=99");
+    const view = show("/delivery/execution?pr=99");
     expect(await screen.findByText("No pull request #99 in the dashboard")).toBeInTheDocument();
     view.unmount();
-    show("/execution?item=US-99");
+    show("/delivery/execution?item=US-99");
     expect(await screen.findByText("No item US-99 in the roadmap")).toBeInTheDocument();
   });
 
   it("opens from Work in progress, the plan and Delivery", async () => {
     const view = show("/work");
-    expect(await screen.findByRole("link", { name: "Execution card of #30" })).toHaveAttribute("href", "/execution?pr=30");
+    expect(await screen.findByRole("link", { name: "Execution card of #30" })).toHaveAttribute("href", "/delivery/execution?pr=30");
     view.unmount();
     show("/plan");
-    expect(await screen.findByRole("link", { name: "Execution card of US-04" })).toHaveAttribute("href", "/execution?item=US-04");
+    expect(await screen.findByRole("link", { name: "Execution card of US-04" })).toHaveAttribute("href", "/delivery/execution?item=US-04");
   });
 });

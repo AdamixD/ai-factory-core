@@ -633,10 +633,16 @@ def read_delivery_github(offline: bool, raw: dict) -> dict:
         return {"issues": issues.result(), "pull_requests": prs.result(), "runs": runs.result()}
 
 
+SQUASHES: dict[str, dict[str, dict]] = {}  # the history read once per tip (the local mode rebuilds every 5 s)
+
+
 def read_squashes(ref: str) -> dict[str, dict]:
-    """Body and size (numstat) of every commit of `ref`, by short SHA (as `merged[].sha`)."""
+    """Body and size (numstat) of every commit of `ref`, by short SHA (as `merged[].sha`); kept for its tip."""
     if not status_rules.git_ok("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"):
         return {}
+    tip = f"{os.getcwd()}@{git('rev-parse', ref)}"
+    if tip in SQUASHES:
+        return SQUASHES[tip]
     log = process_rules.git_text("log", "--no-renames", "--numstat", "--format=%x1e%H%x1f%B%x1d", ref)
     out = {}
     for record in log.split("\x1e")[1:]:
@@ -650,6 +656,8 @@ def read_squashes(ref: str) -> dict[str, dict]:
                 added += int(parts[0]) if parts[0].isdigit() else 0  # `-` for a binary file
                 deleted += int(parts[1]) if parts[1].isdigit() else 0
         out[sha[:7]] = {"body": body, "size": {"additions": added, "deletions": deleted, "files": files}}
+    SQUASHES.clear()
+    SQUASHES[tip] = out
     return out
 
 

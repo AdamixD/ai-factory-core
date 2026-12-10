@@ -98,7 +98,8 @@ function routeTree(titles: Text["pages"]) {
     createRoute({ ...page("work", titles.work), ...routeSearch(workSearch), component: WorkPage }),
     createRoute({ ...page("branch", titles.branch), component: BranchPage }),
     createRoute({ ...page("delivery", titles.delivery), ...routeSearch(deliverySearch), component: DeliveryPage }),
-    createRoute({ ...page("execution", titles.execution), ...routeSearch(executionSearch), component: ExecutionPage }),
+    // Under /delivery, so the sidebar keeps Delivery marked while a card is open.
+    createRoute({ ...page("delivery/execution", titles.execution), ...routeSearch(executionSearch), component: ExecutionPage }),
     // Cytoscape.js loads with the graph tab only (spec 236).
     createRoute({
       ...page("graph", titles.graph),

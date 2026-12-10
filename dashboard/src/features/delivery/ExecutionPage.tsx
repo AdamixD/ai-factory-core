@@ -12,7 +12,7 @@ import { cardsOf } from "@/domain/delivery";
 import { useText } from "@/lib/text";
 import { ExternalLink, Inline, PanelSource, WithDashboard } from "@/lib/view";
 import { executionSearch } from "./search";
-import { useDuration } from "./values";
+import { countColumn, useCountWords, useDuration } from "./values";
 
 // The execution card (FR-37, ADR-0097; spec 237): how a pull request went from its issue to its
 // merge – the times between, the review rounds with P0–P3, the failed CI runs, the size and the
@@ -25,7 +25,15 @@ export function ExecutionPage() {
   const [search] = useUrlState(executionSearch);
   return (
     <PageContainer>
-      <PageHeader title={t.pages.execution} description={t.execution.description} />
+      <PageHeader
+        title={t.pages.execution}
+        description={t.execution.description}
+        actions={
+          <ButtonLink to="/delivery" variant="outline">
+            {t.execution.toDelivery}
+          </ButtonLink>
+        }
+      />
       <WithDashboard shape="sections">{(dashboard) => <Execution dashboard={dashboard} search={search} />}</WithDashboard>
     </PageContainer>
   );
@@ -34,19 +42,14 @@ export function ExecutionPage() {
 function Execution({ dashboard, search }: { dashboard: Dashboard; search: { pr?: number; item?: string } }) {
   const t = useText();
   const cards = cardsOf(dashboard, search);
-  const toDelivery = (
-    <ButtonLink to="/delivery" variant="outline">
-      {t.execution.toDelivery}
-    </ButtonLink>
-  );
   if (cards.kind === "none") {
-    return <EmptyState icon={<GitPullRequestIcon />} title={t.execution.noneTitle} description={t.execution.noneDescription} action={toDelivery} />;
+    return <EmptyState icon={<GitPullRequestIcon />} title={t.execution.noneTitle} description={t.execution.noneDescription} />;
   }
   if (cards.kind === "unknown-item") {
-    return <EmptyState icon={<SearchXIcon />} title={t.execution.unknownItemTitle(cards.id)} description={t.execution.unknownItemDescription} action={toDelivery} />;
+    return <EmptyState icon={<SearchXIcon />} title={t.execution.unknownItemTitle(cards.id)} description={t.execution.unknownItemDescription} />;
   }
   if (cards.kind === "pull-request" && cards.facts.length === 0) {
-    return <EmptyState icon={<SearchXIcon />} title={t.execution.notFoundTitle(cards.number)} description={t.execution.notFoundDescription} action={toDelivery} />;
+    return <EmptyState icon={<SearchXIcon />} title={t.execution.notFoundTitle(cards.number)} description={t.execution.notFoundDescription} />;
   }
   return (
     <div className="flex flex-col gap-6">
@@ -88,7 +91,7 @@ function FactCard({ dashboard, fact, heading }: { dashboard: Dashboard; fact: Fa
       </CardHeader>
       <CardContent className="flex flex-col gap-8">
         <Timeline fact={fact} level={level} />
-        <Change fact={fact} level={level} />
+        <Change dashboard={dashboard} fact={fact} level={level} />
         <Review fact={fact} level={level} />
         <Steps fact={fact} level={level} />
         <UsagePart fact={fact} level={level} />
@@ -147,14 +150,16 @@ function Timeline({ fact, level }: { fact: Fact; level: 3 | 4 }) {
   );
 }
 
-function Change({ fact, level }: { fact: Fact; level: 3 | 4 }) {
+function Change({ dashboard, fact, level }: { dashboard: Dashboard; fact: Fact; level: 3 | 4 }) {
   const t = useText();
   const format = useFormat();
+  const open = fact.state === "open" ? dashboard.github.pull_requests.find((pr) => pr.number === fact.number) : undefined;
   const rows: [string, string][] = [
     [t.execution.path, fact.path ? t.execution.paths[fact.path] : t.execution.paths.none],
     [t.execution.size, fact.size ? t.execution.sizeValue(format.number(fact.size.files), format.number(fact.size.additions), format.number(fact.size.deletions)) : t.delivery.unknown],
     [t.execution.tasks, fact.tasks ? t.execution.tasksValue(fact.tasks.done, fact.tasks.total) : t.delivery.unknown],
     [fact.state === "open" ? t.execution.failedRunsOpen : t.execution.failedRuns, fact.failed_runs === null ? t.delivery.unknown : format.number(fact.failed_runs)],
+    ...(open ? [[t.execution.checks, t.work.checks[open.checks]] as [string, string]] : []),
   ];
   return (
     <Part level={level} title={t.execution.changeTitle}>
@@ -172,39 +177,44 @@ function Change({ fact, level }: { fact: Fact; level: 3 | 4 }) {
 
 interface RoundRow {
   id: string;
-  number: string;
+  number: number;
   date: string;
   verdict: string;
-  findings: string;
+  P0: number;
+  P1: number;
+  P2: number;
+  P3: number;
 }
 
 function Review({ fact, level }: { fact: Fact; level: 3 | 4 }) {
   const t = useText();
+  const format = useFormat();
   const { review } = fact;
   const data = useMemo(
     () =>
       review.rounds.map(
         (round: ReviewRound): RoundRow => ({
           id: String(round.number),
-          number: String(round.number),
-          date: round.date,
+          number: round.number,
+          date: format.date(round.date),
           verdict: round.verdict ?? "–",
-          findings: `${round.findings.P0} / ${round.findings.P1} / ${round.findings.P2} / ${round.findings.P3}`,
+          ...round.findings,
         }),
       ),
-    [review],
+    [review, format],
   );
+  const words = useCountWords();
   const columns = useMemo<DataColumn<RoundRow>[]>(
     () => [
-      textColumn<RoundRow>("number", t.execution.roundColumns.number, { variant: "mono", hideable: false }),
-      textColumn<RoundRow>("date", t.execution.roundColumns.date, { variant: "muted" }),
+      countColumn<RoundRow>("number", t.execution.roundColumns.number, words, { sortable: false }),
+      textColumn<RoundRow>("date", t.execution.roundColumns.date, { variant: "muted", sortable: false }),
       {
-        ...textColumn<RoundRow>("verdict", t.execution.roundColumns.verdict),
+        ...textColumn<RoundRow>("verdict", t.execution.roundColumns.verdict, { sortable: false }),
         cell: ({ row }: { row: { original: RoundRow } }) => <StatusBadge label={row.original.verdict} tone={statusTone(row.original.verdict)} />,
       } as DataColumn<RoundRow>,
-      textColumn<RoundRow>("findings", t.execution.roundColumns.findings, { variant: "mono" }),
+      ...(["P0", "P1", "P2", "P3"] as const).map((severity) => countColumn<RoundRow>(severity, severity, words, { sortable: false })),
     ],
-    [t],
+    [t, words],
   );
   let summary: string | null = null;
   if (review.source === "line" && review.last) summary = t.execution.reviewLine(review.last.round, review.last.verdict ?? "–");
@@ -220,7 +230,7 @@ function Review({ fact, level }: { fact: Fact; level: 3 | 4 }) {
           data={data}
           columns={columns}
           getRowId={(row) => row.id}
-          rowLabel={(row) => row.number}
+          rowLabel={(row) => String(row.number)}
           empty={<p className="text-muted-foreground">{t.execution.noReview}</p>}
         />
       ) : null}
@@ -256,17 +266,17 @@ function Steps({ fact, level }: { fact: Fact; level: 3 | 4 }) {
   );
   const columns = useMemo<DataColumn<StepRow>[]>(
     () => [
-      textColumn<StepRow>("step", t.execution.stepColumns.step, { variant: "strong", hideable: false }),
-      textColumn<StepRow>("start", t.execution.stepColumns.start, { variant: "muted" }),
-      textColumn<StepRow>("duration", t.execution.stepColumns.duration),
-      textColumn<StepRow>("source", t.execution.stepColumns.source, { variant: "muted" }),
+      textColumn<StepRow>("step", t.execution.stepColumns.step, { variant: "strong", hideable: false, sortable: false }),
+      textColumn<StepRow>("start", t.execution.stepColumns.start, { variant: "muted", sortable: false }),
+      textColumn<StepRow>("duration", t.execution.stepColumns.duration, { sortable: false }),
+      textColumn<StepRow>("source", t.execution.stepColumns.source, { variant: "muted", sortable: false }),
     ],
     [t],
   );
   return (
     <Part level={level} title={t.execution.stepsTitle}>
       {usage.source === null ? (
-        <p className="text-muted-foreground">{t.execution.noData(usage.reason ?? t.delivery.noData)}</p>
+        <p className="text-muted-foreground">{t.execution.noStepsData}</p>
       ) : usage.steps === null ? (
         <p className="text-muted-foreground">{t.execution.noSteps}</p>
       ) : (
@@ -289,8 +299,8 @@ interface ToolRow {
   tool: string;
   status: string;
   models: string;
-  tokens: string;
-  requests: string;
+  tokens: number | null;
+  requests: number | null;
   active: string;
   waiting: string;
   unattributed: string;
@@ -302,7 +312,6 @@ function UsagePart({ fact, level }: { fact: Fact; level: 3 | 4 }) {
   const duration = useDuration();
   const { usage } = fact;
   const data = useMemo(() => {
-    const count = (value: number | null) => (value === null ? t.delivery.unknown : format.number(value));
     const time = (value: number | null) => (value === null ? t.delivery.unknown : duration(value));
     return usage.tools.map(
       (tool: UsageTool): ToolRow => ({
@@ -310,26 +319,27 @@ function UsagePart({ fact, level }: { fact: Fact; level: 3 | 4 }) {
         tool: tool.tool,
         status: tool.status,
         models: tool.models.length ? tool.models.join(", ") : t.delivery.unknown,
-        tokens: count(tool.tokens),
-        requests: count(tool.requests),
+        tokens: tool.tokens,
+        requests: tool.requests,
         active: time(tool.active_seconds),
         waiting: time(tool.waiting_seconds),
         unattributed: time(tool.unattributed_seconds),
       }),
     );
-  }, [usage, t, format, duration]);
+  }, [usage, t, duration]);
+  const words = useCountWords();
   const columns = useMemo<DataColumn<ToolRow>[]>(
     () => [
       textColumn<ToolRow>("tool", t.execution.usageColumns.tool, { variant: "strong", hideable: false }),
       textColumn<ToolRow>("status", t.execution.usageColumns.status, { variant: "muted" }),
       textColumn<ToolRow>("models", t.execution.usageColumns.models, { variant: "mono" }),
-      textColumn<ToolRow>("tokens", t.execution.usageColumns.tokens),
-      textColumn<ToolRow>("requests", t.execution.usageColumns.requests),
+      countColumn<ToolRow>("tokens", t.execution.usageColumns.tokens, words),
+      countColumn<ToolRow>("requests", t.execution.usageColumns.requests, words),
       textColumn<ToolRow>("active", t.execution.usageColumns.active),
       textColumn<ToolRow>("waiting", t.execution.usageColumns.waiting),
       textColumn<ToolRow>("unattributed", t.execution.usageColumns.unattributed, { variant: "muted" }),
     ],
-    [t],
+    [t, words],
   );
   return (
     <Part level={level} title={t.execution.usageTitle}>
