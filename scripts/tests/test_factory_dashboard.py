@@ -245,7 +245,8 @@ class Base(unittest.TestCase):
             "    if data.get('runs_fail'): print('HTTP 403: Resource not accessible by integration', file=sys.stderr); sys.exit(1)\n"
             "    print(json.dumps(data.get('runs', {}).get(args[args.index('--status') + 1], [])))\n"
             "elif args[:2] == ['issue', 'view']: print(json.dumps({'number': 1, 'issueType': None, 'parent': None}))\n"
-            "elif args[:1] == ['api']:  # the consistency check (core ADR-0076): unknown, so the scenario has no gate\n"
+            "elif args[:1] in (['api'], ['variable'], ['secret']):  # the consistency check (core ADR-0076) and the\n"
+            "    # setup list's settings (spec 513): unknown, so the scenario has no gate and the baselines stay\n"
             "    print('HTTP 404: Not Found', file=sys.stderr); sys.exit(1)\n"
             "else: print('[]')\n", encoding="utf-8")
         stub.chmod(0o755)
