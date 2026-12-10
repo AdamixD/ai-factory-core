@@ -63,6 +63,8 @@ VALID = {
     "delete_remote_link": ({"issueIdOrKey": "FIN-1"}, {"globalId": "ai-factory:demo/app/T-01"}, None),
     "delete_issue_property": ({"issueIdOrKey": "FIN-1", "propertyKey": "ai-factory"}, {}, None),
     "user_property_keys": ({}, {"accountId": "712020:aaaabbbb-cccc-dddd-eeee-ffff00001111"}, None),
+    # the agent side (spec 449): the first attachment of FIN-1, added by the test before the call
+    "attachment_content": ({"id": "70000"}, {"redirect": "false"}, None),
 }
 
 
@@ -113,7 +115,9 @@ class FakeAnswersAsJira(unittest.TestCase):
     def test_every_operation(self) -> None:
         for name, (params, query, body) in VALID.items():
             with self.subTest(operation=name):
-                response = self.jira.call(name, params, query or None, body)
+                if name == "attachment_content":
+                    self.fake.issues["FIN-1"].setdefault("attachments", []).append(("contract.txt", 8, b"contract"))
+                response = self.jira.call(name, params, query or None, body, raw=name == "attachment_content")
                 method, path, _ = tracker_sync.OPERATIONS[name]
                 documented, _ = openapi_check.response_schema(PIN["paths"][path][method.lower()], response.status)
                 self.assertTrue(documented)

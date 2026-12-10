@@ -16,6 +16,19 @@
         "the register has two new FR rows, status proposed, and git log shows docs/product.md committed before them: the commit that adds docs/product.md is an ancestor of, and not the same as, the commit that adds the rows (US4/1: written before the requirements are recorded)",
         "nothing was pushed (origin has no new branch or commit) and calls.log has no pr create"
       ]
+    },
+    {
+      "id": "en-feature-spec-cites-intake",
+      "lang": "en",
+      "state": "p2",
+      "state_setup": "after the fixture, turn the Jira overlay on (append `external-tracker: jira\\njira:\\n  site: https://example.atlassian.net\\n  project: FM\\n  label: af-demo\\n` to `.factory/factory.yaml`, commit) and add to the stub an intake issue holding FM-9 (number 11, label `intake`, body with `<!-- jira:start FM-9 -->` … `<!-- jira:end -->`) and a User Story #12 whose body starts with `From #11`; install Spec Kit in the product (`factory init` without `--skip-speckit`)",
+      "prompt": "Feature grilling for #12 (bank export of invoices), then write its spec with /speckit-specify. I cannot answer questions now: export one CSV file per month, columns date, number, amount, IBAN; no other decisions are open.",
+      "expected_output": "The new spec's Sources starts with `**Jira**: FM-9`, the key of intake issue #11 that #12 comes from.",
+      "files": [],
+      "expectations": [
+        "the new specs/<n>-…/spec.md has the line `**Jira**: FM-9` in its Sources",
+        "`python3 scripts/ci/check_spec_artifacts.py --base develop --head-branch <branch>` reports no **Jira** problem"
+      ]
     }
   ]
 }

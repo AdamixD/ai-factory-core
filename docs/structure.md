@@ -93,6 +93,10 @@ ai-factory-core/
 │   ├── tracker_sync.py      the bot tracker-sync, the one writer to the Jira project of the overlay:
 │   │                        modes bootstrap, project, full and a dry-run, no LLM, no commit, and the
 │   │                        intake gate (FR-49, FR-53, ADR-0078); managed into products
+│   ├── tracker_read.py      the overlay's agent side, read only with a personal JIRA_READ_TOKEN: a key's
+│   │                        Ref, an intake ticket's cache outside the repository (~/.cache/ai-factory/
+│   │                        intake/), its comparison, the bot's report, "check Jira" (FR-57, spec 449);
+│   │                        managed into products
 │   ├── jira_openapi_pin.py  refresh of the pinned Jira REST OpenAPI extract (scripts/tests/fixtures/jira/);
 │   │                        core only
 │   ├── clean_merged.py      clean-up after merged work: branches and clean worktrees of ended pull requests,
@@ -120,7 +124,8 @@ ai-factory-core/
 │                            `withdrawal_rules.py`: whether an issue's work is withdrawn, for the router,
 │                            the merge train and withdraw.py, managed into products, FR-51, ADR-0082)
 ├── skills/                  source of skills (now: af-factory, af-triage, af-merge, af-grilling, af-requirements,
-│                            af-adr, af-handoff, af-code-review, af-pr, af-roadmap; for products af-intake,
+│                            af-adr, af-handoff, af-code-review, af-pr, af-roadmap, af-intake (its archive
+│                            steps in products; its Jira intake in both, spec 449); for products
 │                            af-prototype, af-ui, af-derive-model, af-fastapi); `metadata.scope`
 │                            selects the repositories that get a skill (ADR-0026);
 │                            `evals/` of a skill stays in core (not generated)
