@@ -57,3 +57,17 @@ Reviewers: subagent, claude-opus-5-5
 | R3-2 | P3 | standards | dashboard/src/app/Delivery.test.tsx:65 | – | The no-tag window is built by hand in the unit test and again in `e2e/delivery.spec.ts`; a shared helper or a fixture from the contract script would keep them in step. | deferred: #520 |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-10 – `e419324f`
+
+Kind: technical – ci: the dark baseline of `work.spec.ts` failing-pull-requests, rendered under amd64 emulation, had the page 2 px to the right; it is taken from CI run 48575762770
+
+Scope: narrow
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
