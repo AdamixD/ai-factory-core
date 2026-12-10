@@ -1,24 +1,7 @@
 # The interview
 
-Read before the new-product entry asks anything (core ADR-0101, core FR-61). The rule below loads with
-`af-setup`; it is not always on.
-
-### GR-CHAT-005
-**SHOULD** – An interview for parameters offers every value the agent can read, asks only for the rest, takes list options from core, validates each answer, and shows the full set as a table with the question "save?" before writing anything.
-
-```text
-# Incorrect
-What is the product name? (next message) Which owner? (next message) Which stacks? (next message) …
-then init runs without showing what it will write.
-# Correct
-Round 1 – please confirm or change:
-  owner example (core's owner) · stacks: none (react, fastapi available) · agent tools: claude, copilot ·
-  directory ~/Projects/ai-factory-<name> · Jira: no
-and answer: product name? visibility (private, or public for a pilot with fictitious data only)?
-(after the answers) | product | invoices | … – Save and run factory init? [Yes / Change a value]
-```
-Rationale: the human confirms what the repository already knows and answers only what it cannot know; the
-table and "save?" make the one write a decision, never a surprise.
+Read before the new-product entry asks anything (core ADR-0101, core FR-61). The rule is GR-SET-001 in
+[policy-setup.md](policy-setup.md) (generated from core's `policies/setup`).
 
 ## Read first (from the core checkout)
 

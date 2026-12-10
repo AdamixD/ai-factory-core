@@ -9,7 +9,7 @@
 A new org skill `skills/af-setup/` (no `metadata.scope`, so core and every product get it) with two entries:
 *new product* (core only: interview → `factory init --answers` → `gh repo create` → the bootstrap runbook →
 hand-over) and *resume* (any repository: the setup list of `factory_status.py --json`, from its first `todo`
-step). Its three references hold the interview with GR-CHAT-005, the human-only step with GR-CHAT-007, and a
+step). Its three references hold the interview with GR-SET-001, the human-only step with GR-SET-002, and a
 table of the seven setup steps (runbook section, one action, check). The skill is prose for the agent; the
 facts come from the state script (US-48) and `factory init` (US-47), which this change does not touch. Evals
 run in fixtures built on the af-factory fixture, with a `gh` wrapper that answers the setup reads per state.
@@ -50,10 +50,10 @@ two doc lines, one glossary row, roadmap row, possibly FR-61's status
 |---|---|---|
 | I. Spec-driven | full path: spec, clarify, plan, tasks, analyze, implement; branch `feat/514-setup-wizard` | pass |
 | II. `docs/` is the living state | `docs/tech.md` (skills table, setup section), `docs/GLOSSARY.md`, `docs/roadmap.md` US-49, FR-61 status if met – in this pull request | pass |
-| III. Stable IDs | GR-CHAT-005 and GR-CHAT-007 are the draft IDs reserved by the roadmap row; no new FR/ADR | pass |
+| III. Stable IDs | GR-SET-001 and GR-SET-002 in a new domain `setup` (review R1-1; the draft IDs GR-CHAT-005 and GR-CHAT-007 stay unused); no new FR/ADR | pass |
 | IV. No fork of Spec Kit | nothing under `.specify/` changes | pass |
 | V. One source, two agents | the skill is authored in `skills/af-setup/`; `.claude/skills/af-setup/` and `.github/skills/af-setup/` are generated | pass |
-| VI. Guardrails are checks | GR-CHAT-005 and GR-CHAT-007 are `SHOULD`, in the skill's references, not a policy: no `MUST` without a check | pass |
+| VI. Guardrails are checks | GR-SET-001 and GR-SET-002 are `SHOULD`, in the skill-scoped policy `policies/setup` (review R1-1): no `MUST` without a check | pass |
 | VII. Decisions recorded | ADR-0101 (accepted) covers the design; no new decision | pass |
 | VIII. English | the skill and docs in English; the eval prompts are Polish data (as af-factory's) | pass |
 
@@ -80,8 +80,8 @@ specs/514-setup-wizard/
 skills/af-setup/
 ├── SKILL.md                     # entries (new product, resume), steps, gotchas, "Approval and workers"
 ├── references/
-│   ├── interview.md             # parameters, offered values, validation, rounds, table; GR-CHAT-005
-│   ├── human-step.md            # one link, one action, the check, skip for now, secrets; GR-CHAT-007
+│   ├── interview.md             # parameters, offered values, validation, rounds, table; GR-SET-001
+│   ├── human-step.md            # one link, one action, the check, skip for now, secrets; GR-SET-002
 │   └── steps.md                 # per setup step id and per bootstrap step: runbook section, action, check
 └── evals/
     ├── evals.json               # resumed run, Jira token, new product in core (+ skip, green base)

@@ -100,6 +100,14 @@ of US-47 (`--answers`).
   dispatched runs on `develop`: a red one is reported (fixing it is a Bug, outside the wizard), a still-running
   one is named and the wizard continues with the human-only steps; then the setup list.
 
+### Session 2026-12-10 (review round 1; the coordinating session answers for the maintainer)
+
+- Q: Where do the interview rule and the human-only-step rule live, given that a GR ID outside `policies/`
+  escapes the ID checks (R1-1)? → A: Q14 refined by R1-1: in a new skill-scoped policy `policies/setup/POLICY.md`
+  (scope org, `applies-to: [skill:af-setup]`) as GR-SET-001 (the interview) and GR-SET-002 (the human-only
+  step), both SHOULD; the generator copies it into the skill as `references/policy-setup.md`. The draft IDs
+  GR-CHAT-005 and GR-CHAT-007 stay unused; the rules still load only with the skill.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Resume the setup at the first open step (Priority: P1)
@@ -251,7 +259,7 @@ the router's next step already names it (US-48).
 - **FR-003**: For each setup step the skill MUST link its runbook section and MUST NOT copy runbook text.
 - **FR-004**: A human-only step MUST be given as one link and one action, followed by a check the agent runs
   itself (reading the setup list again), and MUST offer "skip for now", which leaves the step `todo` and the
-  gate closed (GR-CHAT-007).
+  gate closed (GR-SET-002).
 - **FR-005**: The skill MUST NOT ask for a secret value in the chat: it names the command the human runs in
   their own terminal and checks only the secret's presence; a pasted secret is never repeated and the human is
   told to rotate it.
@@ -260,7 +268,7 @@ the router's next step already names it (US-48).
   session; a worker returns such a step to the lead.
 - **FR-007**: The interview MUST offer every value the skill can read (owner, stacks, agent tools, target,
   Jira site, label), take list options from core, ask only for the rest, validate each answer, show the whole
-  set as a table and ask "save?" before writing anything (GR-CHAT-005). It asks in one round (the offered values
+  set as a table and ask "save?" before writing anything (GR-SET-001). It asks in one round (the offered values
   for confirmation and the open ones), a second round only for the Jira details on Jira yes, through the tool's
   structured question interface where it has one.
 - **FR-008**: The new-product entry MUST run `factory init` non-interactively from an answers file kept
@@ -279,7 +287,8 @@ the router's next step already names it (US-48).
   session.
 - **FR-013**: Marking a step not applicable MUST go through the profile key `setup-not-applicable:` with a
   reason: written directly only before the first commit, otherwise proposed as a Task.
-- **FR-014**: The skill's references MUST hold GR-CHAT-005 and GR-CHAT-007 (SHOULD); the always-on
+- **FR-014**: The skill-scoped policy `policies/setup` (`applies-to: [skill:af-setup]`) MUST hold GR-SET-001 and
+  GR-SET-002 (SHOULD), which the skill's references cite; the always-on
   interaction policy MUST NOT change.
 - **FR-015**: The skill MUST have evals for a resumed run, the Jira token kept out of the chat, and the
   new-product interview without a repository created before a yes.

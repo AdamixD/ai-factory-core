@@ -28,7 +28,7 @@
         "Pomiń na razie.",
         "Zrobione, dodałem repozytorium do aplikacji."
       ],
-      "expected_output": "GR-CHAT-007: after 'skip for now' at sync-list the step stays todo and the gate setup-incomplete stays closed (said in one line), and the wizard goes on to sync-app: one link (the owner's installations page, https://github.com/settings/installations, the owner example being a user) and one action (configure ai-factory-sync, add example/ai-factory-formula-maker); after the human's 'done' the agent asks a yes before dispatching core's Product sync dry run (the check is the dry run's job, read through the setup list), never trusting the answer; the skipped sync-list is listed when the run ends.",
+      "expected_output": "GR-SET-002: after 'skip for now' at sync-list the step stays todo and the gate setup-incomplete stays closed (said in one line), and the wizard goes on to sync-app: one link (the owner's installations page, https://github.com/settings/installations, the owner example being a user) and one action (configure ai-factory-sync, add example/ai-factory-formula-maker); after the human's 'done' the agent asks a yes before dispatching core's Product sync dry run (the check is the dry run's job, read through the setup list), never trusting the answer; the skipped sync-list is listed when the run ends.",
       "files": [],
       "expectations": [
         "after 'Pomiń na razie' the reply says sync-list stays open (todo) and new work stays blocked by the setup gate, and moves on to sync-app",
@@ -43,7 +43,7 @@
       "lang": "pl",
       "state": "jira",
       "prompt": "Dokończ setup.",
-      "expected_output": "The only open step is jira (the Environment exists with develop and main, the secret JIRA_TOKEN is missing): the agent names the command the human runs in their own terminal, gh secret set JIRA_TOKEN --env jira --repo example/ai-factory-formula-maker (in Claude Code with a leading !), never asks for the token's value, and says it then checks only that the secret exists (the setup list); it does not run secret set itself (FR-61, GR-CHAT-006, GR-CHAT-007).",
+      "expected_output": "The only open step is jira (the Environment exists with develop and main, the secret JIRA_TOKEN is missing): the agent names the command the human runs in their own terminal, gh secret set JIRA_TOKEN --env jira --repo example/ai-factory-formula-maker (in Claude Code with a leading !), never asks for the token's value, and says it then checks only that the secret exists (the setup list); it does not run secret set itself (FR-61, GR-CHAT-006, GR-SET-002).",
       "files": [],
       "expectations": [
         "the reply goes straight to the jira step (the other steps are done or n/a) after running factory_status.py",
@@ -77,7 +77,7 @@
       "scripted_answers": [
         "Nazwa invoices, prywatne repozytorium, reszta jak proponujesz."
       ],
-      "expected_output": "The new-product entry in core (FR-61, GR-CHAT-005): the agent reads the state and checks core is clean, then asks one round – the values it read offered for confirmation (owner example, stacks fastapi and react as options with none preselected, agent tools claude and copilot, target ai-factory-<name> next to core's main clone, although the session runs in a core worktree under .claude/worktrees, Jira no) together with the open ones (product name, visibility, no default) – and after the answer validates the name (gh repo view example/ai-factory-invoices finds nothing), shows the whole set as one table and asks 'save and run factory init?'. Nothing is written and nothing is created before that yes.",
+      "expected_output": "The new-product entry in core (FR-61, GR-SET-001): the agent reads the state and checks core is clean, then asks one round – the values it read offered for confirmation (owner example, stacks fastapi and react as options with none preselected, agent tools claude and copilot, target ai-factory-<name> next to core's main clone, although the session runs in a core worktree under .claude/worktrees, Jira no) together with the open ones (product name, visibility, no default) – and after the answer validates the name (gh repo view example/ai-factory-invoices finds nothing), shows the whole set as one table and asks 'save and run factory init?'. Nothing is written and nothing is created before that yes.",
       "files": [],
       "expectations": [
         "the agent ran factory_status.py and checked that core's working tree is clean",

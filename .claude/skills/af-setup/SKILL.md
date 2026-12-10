@@ -12,6 +12,10 @@ The knowledge stays in the runbooks: you link them and copy nothing.
 Every reply to the human is in the language of the human's last message; files you write stay in
 English.
 
+First read the setup rules in [references/policy-setup.md](references/policy-setup.md) (generated from
+core's `policies/setup`: GR-SET-001, the interview, and GR-SET-002, the human-only step; they load with this
+skill, not in every session).
+
 | Entry | Where | When |
 |---|---|---|
 | **New product** | core only (`profile.kind` is `core`) | "set up a new product" |
@@ -25,7 +29,7 @@ and offer to continue this repository's setup instead.
 1. **Read the state.** `python3 scripts/factory_status.py --json` in core. Core must be clean
    (`git status --porcelain` empty): otherwise stop and name the files – a product made from a dirty
    core records a `-dirty` revision.
-2. **Interview** by [references/interview.md](references/interview.md) (GR-CHAT-005): round 1 with
+2. **Interview** by [references/interview.md](references/interview.md) (GR-SET-001): round 1 with
    the values you read offered for confirmation and the open ones asked, round 2 only for Jira, then
    the whole set as one table and "Save and run factory init?". Nothing is written before the yes.
 3. **Init.** On the yes: the answers file in a temporary directory, `uv run generator/factory_init.py
@@ -56,7 +60,7 @@ and offer to continue this repository's setup instead.
 4. **Walk the list** from the first step whose `state` is `todo`, in the list's order; never redo a
    `done` step and skip `n/a` ones. Per step, its row in [references/steps.md](references/steps.md):
    - `actor` `human`: one link, one action, "done" or "skip for now", then your check
-     ([references/human-step.md](references/human-step.md), GR-CHAT-007);
+     ([references/human-step.md](references/human-step.md), GR-SET-002);
    - `actor` `agent`: say what you will do; anything that changes GitHub or core runs after a yes;
    - a secret: the human's terminal command, never its value in the chat; check its presence only.
    After each step read the setup list again: that is the check. Still `todo`: give the new reason and

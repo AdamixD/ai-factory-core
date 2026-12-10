@@ -1,22 +1,8 @@
 # A step only the human can do
 
 Read before any setup step whose `actor` is `human`, and before any step that needs a secret
-(core ADR-0101, core FR-61). The rule below loads with `af-setup`; it is not always on.
-
-### GR-CHAT-007
-**SHOULD** – A setup step only the human can do is one link and one action, then a check the agent runs itself; the agent offers "skip for now", which leaves the step open and its gate closed.
-
-```text
-# Incorrect
-Install the sync App: see docs/runbooks/sync-app.md, sections 1–4, then tell me if it worked.
-# Correct
-Step sync-app (you): open https://github.com/settings/installations → Configure ai-factory-sync →
-Repository access → add example/ai-factory-invoices → Save.
-Tell me when it is done – then, on your yes, I dispatch a dry run and read the setup list again.
-[Done / Skip for now]
-```
-Rationale: one link and one action cost the human a minute and no runbook; the agent's own check means "done"
-is a fact read from GitHub, never a word in the chat.
+(core ADR-0101, core FR-61). The rule is GR-SET-002 in [policy-setup.md](policy-setup.md) (generated from
+core's `policies/setup`).
 
 ## The shape
 

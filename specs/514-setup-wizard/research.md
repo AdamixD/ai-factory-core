@@ -5,7 +5,7 @@
 - Decision: run `python3 scripts/factory_status.py --json` from the repository root and read `setup` (a list in
   walking order; `id`, `state` `done|todo|n/a|null`, `actor`, `check`, `runbook`, `reason`), `step` (a product
   without its first commit is in step `bootstrap`) and `gates`. After each step: run it again and read the
-  step's new `state` and `reason` – that is the check (GR-CHAT-007: "a check you run yourself").
+  step's new `state` and `reason` – that is the check (GR-SET-002: "a check you run yourself").
 - Rationale: US-48 made the state document the single place the checks live; the wizard never re-implements
   them, so a check added later (T-66, T-67) reaches the wizard without a change to it.
 - Alternatives: own `gh` calls per step – rejected (two copies of each check, drift).

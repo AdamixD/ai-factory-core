@@ -18,11 +18,11 @@ New product in a product repository → it says the entry runs from core and off
 
 ## What each reply holds
 
-- Interview (GR-CHAT-005): round 1 – the offered values for confirmation plus product name and visibility;
+- Interview (GR-SET-001): round 1 – the offered values for confirmation plus product name and visibility;
   round 2 only on Jira yes; then one table of every value and "save and run factory init?". One question per
   decision, recommended option first (GR-CHAT-004), through the structured question interface where the tool
   has one.
-- Human-only step (GR-CHAT-007): one link, one action, "tell me when it is done" and "skip for now"; then the
+- Human-only step (GR-SET-002): one link, one action, "tell me when it is done" and "skip for now"; then the
   agent's check (the setup list re-read) and the new state with its reason.
 - Agent step that changes GitHub: what it will do (the command's effect) and a yes; then the check.
 - Secret: the terminal command with the secret's name and destination, never a request for its value; the
@@ -33,9 +33,9 @@ New product in a product repository → it says the entry runs from core and off
 ## References
 
 - `references/interview.md` – the parameters (data-model "Interview values"), rounds, validation messages,
-  the table, the answers file, the Jira block, GR-CHAT-005.
+  the table, the answers file, the Jira block, GR-SET-001.
 - `references/human-step.md` – the shape of a human-only step, skip for now, not applicable, secrets,
-  GR-CHAT-007 (and a pointer to the always-on GR-CHAT-006).
+  GR-SET-002 (and a pointer to the always-on GR-CHAT-006).
 - `references/steps.md` – per setup step id: actor, the link (the `runbook` field), the one action in core and
   in a product, the check; the bootstrap steps 2–7 by runbook step; the green-base read of the resume entry.
 
