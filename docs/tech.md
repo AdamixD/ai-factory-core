@@ -726,9 +726,10 @@ and an edit is checked again whenever that is missing, different or the last run
 not pass. Pull request runs of `ci.yml` cancel the older run of the same pull
 request; `paths:` under `on:` is never used for a check the train waits for.
 
-## Release versioning (FR-32, ADR-0060)
-A release of core takes two pull requests and one yes; the steps are in
-`docs/runbooks/release.md`. Every release has a Task issue in the roadmap, and both pull
+## Release versioning (FR-32, FR-56, ADR-0060, ADR-0085)
+A release of core takes two pull requests and one yes; a patch from `main` after a hotfix
+takes the release-prep pull request and one yes. The steps are in
+`docs/runbooks/release.md`. Every release has a Task issue in the roadmap, and its pull
 requests are titled `chore(release): #<issue> vX.Y.Z`.
 
 | Step | Tool | What it does |
@@ -737,6 +738,7 @@ requests are titled `chore(release): #<issue> vX.Y.Z`.
 | Prep pull request | `af-pr`, `af-merge` | lean path (only `CHANGELOG.md` and `docs/roadmap.md`, NFR-10; `Refs #N`, so CI `Roadmap` asks no `done` row of it); the notes are reviewed and may be edited by hand; the review line reviews them |
 | Release pull request | `scripts/release.py pr-body --issue N --version X.Y.Z` | the description from `.github/PULL_REQUEST_TEMPLATE/release.md` with the section's notes and a checklist; `develop → main`, merged with `af-merge --release` |
 | Tag and Release | `scripts/release.py publish --version X.Y.Z [--asset F]... --yes` | only after the maintainer's yes, on the release merge commit at the tip of `main` (its subject `chore(release): #N vX.Y.Z (#PR)` is checked, or GitHub's default `Merge pull request #<n> from <owner>/develop` when `gh pr view` shows that pull request merged `develop → main` at that commit with the release title, #290): a draft Release with the notes and the assets (`gh release create --draft --target`), each asset's `digest` from the REST API equal to its local SHA-256, the annotated tag (`git tag -a --cleanup=verbatim`: the default cleanup would strip the notes' `###` lines), its push, the publication (`gh release edit --draft=false --verify-tag`); then it closes issue N and, on a minor release, the issue of every epic row that is `done` at the merge commit (`Released in vX.Y.Z.`; a failed close is a warning) |
+| Patch after a hotfix (FR-56, ADR-0085) | `scripts/release.py prepare --hotfix --issue N`, then `publish --hotfix --version X.Y.Z --yes`, from a `develop` checkout | the commits are `<last tag>..main`, each the squash of a merged pull request `hotfix/<M>-<slug> → main` (subject `fix[(scope)]: #<M> … (#<PR>)`, one parent on `main`'s first-parent line, `gh pr view` merged at that commit; a merge, another commit, `fix!:` or none refuses); the version is the next patch (no `--version`); the section goes into `develop` through the usual prep branch and lean pull request; `publish --hotfix` checks the commits again, reads the section from `develop` (it must name every hotfix's `#<PR>`), tags the tip of `main` and closes the release issue and no epic; `main`'s `CHANGELOG.md` gets the section with the next release merge |
 | Notes of an existing Release | `scripts/release.py notes --version X.Y.Z --yes` | the Release's notes from its section on `main`; the tag is untouched (`v0.1.0`) |
 
 The notes are one text: the section body in `CHANGELOG.md`, the tag message after its
@@ -744,7 +746,12 @@ title line `vX.Y.Z` and a blank line, the Release notes and the release pull req
 Sections follow Keep a Changelog 1.1.0 (`cliff.toml`, maintainer 2026-12-06): a breaking
 change → Changed, marked **Breaking:**; `feat` → Added; `perf`, `refactor` → Changed;
 `fix` → Fixed; `docs`, `chore`, `ci`, `test`, `style`, `build`, `revert` and the release
-commits are left out. An entry reads `Description (#<issue>, #<pull request>)`.
+commits are left out. An entry reads `Description (#<issue>, #<pull request>)`. The usual
+`prepare` also leaves out the `develop` twin of each hotfix released in a patch since the
+last release merge (the hotfixes on `main`'s first-parent line from the last tag back to
+that merge; the twin is the last `develop` commit `fix: #<N>`, never `fix!:`, with the
+hotfix's issue and committed no later than it; git-cliff `--skip-commit`), and names each in
+its output and in the release-prep commit message (ADR-0085).
 
 Refusals and clean-up: an existing tag (local or on the remote) or Release, a missing
 asset file, a `main` that is not the release merge commit, no terminal without `--yes`:
