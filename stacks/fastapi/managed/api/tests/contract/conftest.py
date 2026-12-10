@@ -5,6 +5,11 @@ overrides for gate 3 (a fake of each upstream, never a real URL or secret) live 
 `tests/contract/overrides.py`, a function `apply(app: FastAPI) -> None` this fixture calls when the
 module exists.
 
+A request limit of the product's own (core T-56): gate 3 sends every case with one token, so the
+product raises its limit in `overrides.py`. That lifts it only for gate 3's client, the application
+this fixture builds; a test of the product's own must still prove the limit and its 429, or the
+limit has no test at all.
+
 An invariant refusal (core #403): a cross-field business rule (`x-invariants` of the canon, FR-29)
 is not in the request's JSON Schema, so Schemathesis sends schema-valid bodies that break it, and
 the application refuses them with 422 as the canon says. `invariant_refusal` tells that 422 apart
