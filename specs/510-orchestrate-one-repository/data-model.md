@@ -59,7 +59,9 @@ the worker); `pr-ready → running` (follow-up work, takes a slot again, clarify
 `pr-ready → (removed)` after the merge, when `scripts/clean_merged.py` removes the worktree.
 
 A **slot** is held by every item in a state other than `waiting`, `pr-ready` and `parked`; at most
-three, more only on the human's request in the lead's session.
+three, more only on the human's request in the lead's session. **Owned files** are held by every
+item with a brief, `parked` and `pr-ready` included, until its worktree is removed; the overlap
+check runs before the slot check.
 
 ## Queue – `<common-git>/af-queue.md`
 
