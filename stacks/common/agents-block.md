@@ -9,7 +9,7 @@
   CI `Core sync` stays red until it is resolved – take core's version, or request the change
   in core. `.factory/local/` belongs to the product and sync never touches it.
 - Local Spec Kit template changes go into `.specify/templates/overrides/`; sync reinstalls
-  the rest of `.specify/` and `.claude/skills/speckit-*` and keeps
+  the rest of `.specify/`, `.claude/skills/speckit-*` and `.github/skills/speckit-*` and keeps
   `.specify/memory/constitution.md`.
 - The registers (`docs/requirements/requirements.md`, `docs/requirements/changes.md`,
   `docs/adr/README.md`) and `docs/roadmap.md` merge row by row by ID (`merge=register`, core

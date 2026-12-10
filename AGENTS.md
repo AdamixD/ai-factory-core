@@ -25,7 +25,7 @@ through `af-triage` (ADR-0034).
 - Everything this repository writes is in English (constitution VIII); data in
   another language keeps its language (see below).
 - Never edit files installed by Spec Kit (`.specify/` except `memory/constitution.md`,
-  `.claude/skills/speckit-*`). Upgrades go through the pin in `.factory/speckit.lock.json`.
+  `.claude/skills/speckit-*`, `.github/skills/speckit-*`). Upgrades go through the pin in `.factory/speckit.lock.json`.
 - Never edit generated files (`CLAUDE.md`, `.claude/rules/af-*`, `.claude/skills/af-*`,
   `.claude/agents/af-*`, `.factory/file-classes.json`, `.factory/capabilities.json`): edit
   `policies/<domain>/POLICY.md`, `skills/<name>/`, `agents/af-<name>.md` or the

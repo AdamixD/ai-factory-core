@@ -24,9 +24,12 @@ from .init import LOCK, Runner, install_speckit
 # equal constant (a generator test keeps them equal). A pattern ending in `/**` matches
 # everything below it; patterns are matched with `fnmatch` like the helper does.
 SPECKIT_PATHS = {
-    "include": (".specify/**", ".claude/skills/speckit-*/**"),
+    "include": (".specify/**", ".claude/skills/speckit-*/**", ".github/skills/speckit-*/**"),
     "exclude": (".specify/memory/constitution.md", ".specify/templates/overrides/**"),
 }
+# The skills directories of Spec Kit's integrations (`claude`, `copilot`), below which
+# `speckit-*` belongs to the install.
+SKILLS_DIRS = (".claude/skills", ".github/skills")
 IGNORED_PARTS = {".cache"}  # catalog downloads of `specify extension search/add <name>`
 MACHINE_LOCAL = {".specify/feature.json"}  # Spec Kit's active-feature pointer, git-ignored in products
 VOLATILE_JSON_KEYS = {"installed_at", "updated_at"}
@@ -49,7 +52,7 @@ def ignored(root: Path) -> set[str]:
     sync neither replaces, removes nor compares them."""
     if not (root / ".git").exists():
         return set()
-    done = subprocess.run(["git", "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", ".specify", ".claude/skills"],
+    done = subprocess.run(["git", "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", ".specify", *SKILLS_DIRS],
                           cwd=root, capture_output=True, text=True)
     return set(done.stdout.split("\0")) - {""} if done.returncode == 0 else set()
 
@@ -57,13 +60,16 @@ def ignored(root: Path) -> set[str]:
 def owned(root: Path) -> dict[str, Path]:
     """Spec Kit files present under `root`, by POSIX path, without git-ignored and machine-local ones.
     Symbolic links are never followed (#268 R5-2): a linked base (`.specify`,
-    `.claude/skills/speckit-*`) is recorded as the link itself, so it never equals an install of
-    directories, and a linked `.claude` or `.claude/skills` hides the skills (reported missing)."""
+    `.claude/skills/speckit-*`, `.github/skills/speckit-*`) is recorded as the link itself, so it
+    never equals an install of directories, and a linked `.claude`, `.github` or skills directory
+    hides its skills (reported missing)."""
     found: dict[str, Path] = {}
     skip = ignored(root) | MACHINE_LOCAL
-    skills = root / ".claude/skills"
-    linked_skills = (root / ".claude").is_symlink() or skills.is_symlink()
-    bases = [root / ".specify", *([] if linked_skills else sorted(skills.glob("speckit-*")))]
+    bases = [root / ".specify"]
+    for rel in SKILLS_DIRS:
+        skills = root / rel
+        if not (skills.parent.is_symlink() or skills.is_symlink()):
+            bases += sorted(skills.glob("speckit-*"))
     for base in bases:
         if base.is_symlink():
             found[base.relative_to(root).as_posix()] = base

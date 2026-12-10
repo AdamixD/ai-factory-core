@@ -1,4 +1,5 @@
-"""Offline steps of scripts/ci/check_speckit_drift.py for presets and bundles (spec 045, ADR-0027).
+"""Offline steps of scripts/ci/check_speckit_drift.py for presets and bundles (spec 045, ADR-0027)
+and for the skills of both integrations (spec 463, ADR-0087).
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 """
@@ -127,6 +128,63 @@ class Files(DriftCase):
         before = drift.content_hash(path)
         self.records([{"bundle_id": "ai-factory", "version": "0.2.0", "installed_at": "2026-11-30T00:00:00Z"}])
         self.assertEqual(drift.content_hash(path), before)
+
+
+class Integrations(DriftCase):
+    """Spec 463: the extension skills of every integration are checked; they are in no manifest."""
+
+    TWO = {**LOCK, "integrations": ["claude", "copilot"], "extensions": [{"id": "ai-factory", "source": "x"}]}
+    SKILLS = (".claude/skills/speckit-ai-factory-feature/SKILL.md", ".github/skills/speckit-ai-factory-feature/SKILL.md")
+
+    def setUp(self) -> None:
+        super().setUp()
+        for rel in self.SKILLS:
+            self.write(rel, "feature\n")
+        self.write(".github/skills/af-pr/SKILL.md", "generated\n")
+
+    def test_extension_files_of_both_integrations(self) -> None:
+        found = drift.extension_files(self.root, self.TWO)
+        for rel in self.SKILLS:
+            self.assertIn(rel, found)
+        self.assertNotIn(".github/skills/af-pr/SKILL.md", found)
+
+    def test_extension_files_of_one_integration(self) -> None:
+        found = drift.extension_files(self.root, {**self.TWO, "integrations": ["claude"]})
+        self.assertIn(self.SKILLS[0], found)
+        self.assertNotIn(self.SKILLS[1], found)
+
+    def test_unknown_integration_stops(self) -> None:
+        with self.assertRaisesRegex(SystemExit, "no skills directory known for integration 'gemini'"):
+            drift.extension_files(self.root, {**self.TWO, "integrations": ["claude", "gemini"]})
+
+    def test_hand_edited_copilot_skills_fail(self) -> None:
+        """A one-byte edit of a Copilot core skill fails integrity (manifest) and upstream; one of the
+        Copilot extension skill fails upstream (SC-002, AC US3/2)."""
+        task = ".github/skills/speckit-tasks/SKILL.md"
+        self.write(task, "tasks\n")
+        manifest = {"version": "1.5.0", "files": {task: drift.sha256(self.root / task)}}
+        self.write(".specify/integrations/copilot.manifest.json", json.dumps(manifest))
+        fresh_files = {task: "tasks\n", ".specify/integrations/copilot.manifest.json": json.dumps(manifest),
+                       **{rel: "feature\n" for rel in self.SKILLS}}
+
+        def fresh_install(lock: dict, target: Path, root: Path) -> None:
+            for rel in drift.preset_files(root):  # the fixture's preset and bundle, as installed
+                fresh_files.setdefault(rel, (root / rel).read_text(encoding="utf-8"))
+            for rel, text in fresh_files.items():
+                path = target / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+
+        original, drift.fresh_install = drift.fresh_install, fresh_install
+        self.addCleanup(setattr, drift, "fresh_install", original)
+        self.assertEqual(drift.check_integrity(self.root), [])
+        self.assertEqual(drift.check_upstream(self.root, self.TWO), [])
+        self.write(task, "tasks\nx")
+        self.write(self.SKILLS[1], "feature\nx")
+        self.assertEqual(drift.check_integrity(self.root), [f"hand-edited managed file {task} (hash differs from manifest)"])
+        errors = drift.check_upstream(self.root, self.TWO)
+        self.assertIn(f"differs from pinned upstream: {task}", errors)
+        self.assertIn(f"differs from pinned upstream: {self.SKILLS[1]}", errors)
 
 
 if __name__ == "__main__":

@@ -2,13 +2,13 @@
 
 | Area | Choice | Notes |
 |---|---|---|
-| Process foundation | [github/spec-kit](https://github.com/github/spec-kit) v1.4.5, commit `6ba8bee` | pinned in `.factory/speckit.lock.json`; no fork |
+| Process foundation | [github/spec-kit](https://github.com/github/spec-kit) v1.5.0, commit `5e68835` | pinned in `.factory/speckit.lock.json`; no fork |
 | Spec Kit runner | `uv` / `uvx` | `uvx --from git+https://github.com/github/spec-kit.git@<commit> specify …` |
 | Agents | Claude Code, GitHub Copilot (the VS Code Copilot harness, ADR-0086) | one source of skills, agents and policies; `factory sync` generates the Claude files (F1.5, agents F1.12); the `copilot` target is planned in E6 (ADR-0087, US-42) |
-| Spec Kit integrations | `claude` (installed); `copilot` planned (ADR-0087, US-43) | |
+| Spec Kit integrations | `claude` (the default) and `copilot` (ADR-0087, ADR-0092, spec 463) | `specify init` installs `claude`, `specify integration install copilot --force` adds `copilot`: `.claude/skills/speckit-*` and `.github/skills/speckit-*` (`/speckit-<name>` in both tools) and `.specify/integrations/<key>.manifest.json`; extension commands register for the active integration only, so the install ends with `specify integration use copilot` and `use claude` (`install_speckit` in `generator/factory/init.py`, the same order in `scripts/ci/check_speckit_drift.py`); every repository gets both |
 | Spec Kit extensions | `ai-factory` (core, `speckit/extensions/ai-factory/`); upstream `git` not installed | ADR-0004; listed in the lock |
 | Spec Kit presets and bundles | presets `ai-factory-base` (product constitution, Sources section in specs) and `ai-factory-<stack>` (now `react`: plan and tasks sections); local bundles `ai-factory` and `ai-factory-<stack>` | ADR-0027; core installs `ai-factory-base` and bundle `ai-factory`; listed in the lock |
-| Python for template resolution | `scripts/speckit-python` (`uv run --no-project --with pyyaml==6.0.4 python3`), set as `SPECKIT_PYTHON_EXECUTABLE` in `.claude/settings.json` | ADR-0027; with a preset installed Spec Kit parses `preset.yml` with PyYAML; outside Claude Code: `export SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python` |
+| Python for template resolution | `scripts/speckit-python` (`uv run --no-project --with pyyaml==6.0.4 python3`), set as `SPECKIT_PYTHON_EXECUTABLE` in `.claude/settings.json` and, for the VS Code terminal, in `.vscode/settings.json` (`terminal.integrated.env.linux`, `.osx`, `.windows`; a template file `factory init` writes once and product sync never touches, git-tracked through `!.vscode/settings.json`) | ADR-0027, ADR-0087; with a preset installed Spec Kit parses `preset.yml` with PyYAML; whether the Copilot agent's terminal receives the VS Code variable is checked by T-64; on Windows the value, a POSIX shell script, runs where Spec Kit's `sh` scripts run (Git Bash or WSL), not in cmd or PowerShell; elsewhere, and in products made before spec 463: `export SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python` |
 | Scripts and CI checks | Python 3.11+ standard library | `scripts/ci/` |
 | Generator `factory sync` | Python 3.11+, PyYAML 6.0.4, skills-ref 0.1.1, declared inline (PEP 723), run with `uv run` | `generator/`; ADR-0020 |
 | CI | GitHub Actions | actions pinned by commit SHA |
@@ -282,10 +282,11 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
    with valid `provides:`, at most one providing `api`, unique directories, no path
    produced by two layers. `--ui` is gone (exit 64): the shape follows from the stacks.
 2. Install Spec Kit at the pin in `.factory/speckit.lock.json` (`specify init
-   --here`, integration `claude`), the `ai-factory` extension from
+   --here`, integration `claude`, then `specify integration install copilot --force`), the `ai-factory` extension from
    `speckit/extensions/`, the presets (`ai-factory-base`, then
    `ai-factory-<stack>` for each stack that has one) and the bundles
-   (`ai-factory`, then `ai-factory-<stack>`), and write the product constitution
+   (`ai-factory`, then `ai-factory-<stack>`), `specify integration use copilot` and `use claude`
+   (the extension command for both integrations, spec 463), and write the product constitution
    (skip all of it with `--skip-speckit`; ADR-0027).
 3. Copy `stacks/common/template/` to the root, each stack's `template/` to its
    directory, the `managed:` files of `stacks/common/stack.yaml` (with their
@@ -368,7 +369,7 @@ Run from a core checkout at a release tag against a product clone (steps:
   `.specify/templates/overrides/` or `.factory/local/` (ADR-0013). Spec Kit is installed at
   core's pin with init's extensions, presets and bundles into a temporary directory and
   replaces the product's Spec Kit paths (`.specify/**` except the constitution and the
-  overrides, `.claude/skills/speckit-*/**`); hand edits there are replaced, not reported;
+  overrides, `.claude/skills/speckit-*/**`, `.github/skills/speckit-*/**`); hand edits there are replaced, not reported;
   `--skip-speckit` skips it.
 - **Formats**: `.factory/factory.lock` = `{"schema": 1, "core": {"repository": "<owner>/<name>",
   "tag": "vX.Y.Z" | null, "commit": "<sha>"}}` (repository from core's `origin`);
@@ -408,8 +409,8 @@ Run from a core checkout at a release tag against a product clone (steps:
   conflicts (with `--pr` the pull request is still opened or edited); `2` refused: the Release
   guard, a dirty core or product tree, a missing `origin/develop`, a failed Spec Kit install, a
   Spec Kit directory of the product that is a symbolic link (checked before anything is written;
-  `--check` follows no link and reports a linked `.specify` or `.claude/skills/speckit-*` as not
-  installed by Spec Kit, #268 R4-6, R5-2), a
+  `--check` follows no link and reports a linked `.specify`, `.claude/skills/speckit-*` or
+  `.github/skills/speckit-*` as not installed by Spec Kit, #268 R4-6, R5-2), a
   failed `git add`, commit or push, or a failed `gh` step; after any refusal the product is
   switched back to its original branch with nothing staged, and a pushed sync branch stays for
   the rerun; `64` usage.
@@ -635,7 +636,7 @@ template changes still arrive on a Spec Kit upgrade. A stack `<s>` links to
   `constitution-template` to `.specify/memory/constitution.md` (`[PROJECT_NAME]`,
   `[RATIFICATION_DATE]`, `[LAST_AMENDED_DATE]`). The product owns the file and
   amends it with `/speckit-constitution`; installing a preset never rewrites it.
-- **Bundles carry no payloads** (Spec Kit 1.4.5): install the components with
+- **Bundles carry no payloads** (Spec Kit 1.5.0): install the components with
   `--dev` first, then the bundle, which records the pinned set in
   `.specify/bundle-records.json`. Keep the bundle's component versions equal to
   the sources (`generator/tests/test_init.py`); a change bumps both.
@@ -674,14 +675,19 @@ token and numbers sequentially (`specs/012-branch-template/research.md`).
 
 After changing the source, reinstall at the pinned commit and commit the result:
 ```bash
-uvx --from git+https://github.com/github/spec-kit.git@<commit> specify extension add --dev speckit/extensions/ai-factory --force
+s=git+https://github.com/github/spec-kit.git@<commit>
+uvx --from "$s" specify extension add --dev speckit/extensions/ai-factory --force
+uvx --from "$s" specify integration use copilot
+uvx --from "$s" specify integration use claude
 ```
-The `--dev` install copies the source to `.specify/extensions/ai-factory/` and links
-the generated skill `.claude/skills/speckit-ai-factory-feature/SKILL.md` (a relative
-symlink into `.specify/extensions/ai-factory/.specify-dev/`). The drift test checks
+The `--dev` install copies the source to `.specify/extensions/ai-factory/` and registers
+the command for the active integration only (`--force` removes the other integration's
+skill); `integration use` renders it for each integration as a regular file:
+`.claude/skills/speckit-ai-factory-feature/SKILL.md` and
+`.github/skills/speckit-ai-factory-feature/SKILL.md` (spec 463). The drift test checks
 that the installed copy equals the source (offline) and that a fresh install of the
 pin plus the extensions listed in `.factory/speckit.lock.json` reproduces every
-extension file (online).
+extension file, the skills of both integrations included (online).
 
 ## Branch protection and the merge train (ADR-0002)
 Core was private on GitHub Free when this was decided, so rulesets, branch

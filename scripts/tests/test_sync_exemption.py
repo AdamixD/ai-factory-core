@@ -192,7 +192,11 @@ class SyncExemption(Repo):
         cases = {".specify/scripts/bash/x.sh": True, ".claude/skills/speckit-plan/SKILL.md": True,
                  ".claude/skills/speckit-plan/references/a.md": True, ".claude/skills/af-pr/SKILL.md": False,
                  ".specify/memory/constitution.md": False, ".specify/templates/overrides/a.md": False,
-                 "x/.specify/a": False, ".specifyx/a": False}
+                 "x/.specify/a": False, ".specifyx/a": False,
+                 # the copilot integration (spec 463)
+                 ".github/skills/speckit-plan/SKILL.md": True, ".github/skills/speckit-ai-factory-feature/SKILL.md": True,
+                 ".specify/integrations/copilot.manifest.json": True, ".github/skills/af-pr/SKILL.md": False,
+                 ".github/workflows/ci.yml": False, ".github/hooks/speckit.json": False, ".vscode/settings.json": False}
         for path, expected in cases.items():
             with self.subTest(path=path):
                 self.assertEqual(sync_exemption.speckit_path(path), expected)

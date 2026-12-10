@@ -380,6 +380,14 @@ jobs:
           git commit --quiet -am "docs: #2 add the first requirement"
           test -f .specify/extensions/ai-factory/extension.yml
           test -f .claude/skills/speckit-specify/SKILL.md
+          # both Spec Kit integrations, claude the default; the extension command for each (ADR-0087, spec 463)
+          for c in analyze checklist clarify constitution converge implement plan specify tasks ai-factory-feature; do
+            test -f ".claude/skills/speckit-$c/SKILL.md" && test -f ".github/skills/speckit-$c/SKILL.md"
+          done
+          test -f .specify/integrations/copilot.manifest.json
+          python3 -c 'import json; o = json.load(open(".specify/init-options.json")); s = json.load(open(".specify/integration.json")); assert o["ai"] == "claude" and s["installed_integrations"] == ["claude", "copilot"], (o, s)'
+          git ls-files --error-unmatch .vscode/settings.json > /dev/null   # SPECKIT_PYTHON_EXECUTABLE for the VS Code terminal, tracked
+          test ! -e .github/hooks/speckit.json
           test -f .claude/skills/af-intake/SKILL.md
           test -f .claude/agents/af-reviewer.md
           test -f .claude/skills/af-code-review/references/axis-data.md

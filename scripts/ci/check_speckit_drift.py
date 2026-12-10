@@ -12,10 +12,15 @@ Checks, in order:
 4. Bundles: .specify/bundle-records.json records every bundle listed in the lock
    at the version of its source bundle.yml (ADR-0027).
 5. Upstream (skipped with --offline): a fresh install of the pinned commit
-   into a temporary directory, followed by `specify extension add --dev`,
-   `specify preset add --dev` and `specify bundle install --offline` of the core
-   extensions, presets and bundles, produces the same managed files, byte for
-   byte (install timestamps ignored).
+   into a temporary directory with every integration of the lock (the first by
+   `specify init`, the others by `specify integration install --force`), followed
+   by `specify extension add --dev`, `specify preset add --dev` and
+   `specify bundle install --offline` of the core extensions, presets and bundles
+   and, with more than one integration, `specify integration use` of each other
+   integration and then the first (extension commands register for the active
+   integration only), produces the same managed files, byte for byte (install
+   timestamps ignored). The install order is the one of `install_speckit` in
+   generator/factory/init.py.
 
 Exit code 0 = no drift, 1 = drift found, 2 = usage / environment error.
 Standard library only.
@@ -45,6 +50,8 @@ PRESET_GLOBS = (".specify/presets/**/*", ".specify/presets/.registry", ".specify
 BUNDLE_RECORDS = Path(".specify/bundle-records.json")
 # `version:` of the `bundle:` mapping in bundle.yml (standard library only, no YAML parser).
 BUNDLE_VERSION = re.compile(r'^bundle:\s*\n(?:[ \t]+.*\n)*?[ \t]+version:\s*["\']?([^"\'\s]+)', re.MULTILINE)
+# The skills directory of each integration; extension skills are listed in no manifest.
+SKILLS_DIRS = {"claude": ".claude/skills", "copilot": ".github/skills"}
 # Spec Kit's own bookkeeping inside a --dev install; not part of the source.
 DEV_INSTALL_DIR = ".specify-dev"
 # Catalog downloads cached by `specify extension search/add <name>`; git-ignored.
@@ -115,14 +122,16 @@ def check_integrity(root: Path) -> list[str]:
 
 
 def extension_files(root: Path, lock: dict) -> set[str]:
-    """Files written by extension installs: EXTENSION_GLOBS plus generated skills."""
+    """Files written by extension installs: EXTENSION_GLOBS plus the generated skills of every
+    integration of the lock."""
     found: set[str] = set()
     for pattern in EXTENSION_GLOBS:
         found |= {str(p.relative_to(root)) for p in root.glob(pattern)
                   if p.is_file() and CATALOG_CACHE_DIR not in p.relative_to(root).parts}
     for ext in lock.get("extensions", []):
-        for skill in root.glob(f".claude/skills/speckit-{ext['id']}-*"):
-            found |= {str(p.relative_to(root)) for p in skill.rglob("*") if p.is_file()}
+        for integration in lock["integrations"]:
+            for skill in root.glob(f"{skills_dir(integration)}/speckit-{ext['id']}-*"):
+                found |= {str(p.relative_to(root)) for p in skill.rglob("*") if p.is_file()}
     return found
 
 
@@ -195,17 +204,20 @@ def check_bundles(root: Path, lock: dict) -> list[str]:
     return errors
 
 
+def skills_dir(integration: str) -> str:
+    if integration not in SKILLS_DIRS:
+        raise SystemExit(f"ERROR: no skills directory known for integration {integration!r}")
+    return SKILLS_DIRS[integration]
+
+
 def fresh_install(lock: dict, target: Path, root: Path) -> None:
     source = f"git+{lock['source']}.git@{lock['commit']}"
-    for index, integration in enumerate(lock["integrations"]):
-        if index == 0:
-            cmd = ["uvx", "--from", source, "specify", "init", str(target),
-                   "--integration", integration, "--script", lock["script"],
-                   "--non-interactive", "--ignore-agent-tools"]
-        else:
-            # Additional integrations are verified in PoC F1.2; fail loudly until then.
-            raise SystemExit(f"ERROR: multi-integration drift check not implemented ({integration})")
-        run(cmd, "fresh Spec Kit install")
+    first, *others = lock["integrations"]
+    run(["uvx", "--from", source, "specify", "init", str(target), "--integration", first,
+         "--script", lock["script"], "--non-interactive", "--ignore-agent-tools"], "fresh Spec Kit install")
+    for integration in others:
+        run(["uvx", "--from", source, "specify", "integration", "install", integration,
+             "--script", lock["script"], "--force"], f"install of integration {integration}", cwd=target)
     for ext in lock.get("extensions", []):
         run(["uvx", "--from", source, "specify", "extension", "add", "--dev",
              str(root / ext["source"])], f"install of extension {ext['id']}", cwd=target)
@@ -215,6 +227,10 @@ def fresh_install(lock: dict, target: Path, root: Path) -> None:
     for bundle in lock.get("bundles", []):
         run(["uvx", "--from", source, "specify", "bundle", "install", str(root / bundle["source"]),
              "--offline"], f"install of bundle {bundle['id']}", cwd=target)
+    if others:
+        for integration in [*others, first]:
+            run(["uvx", "--from", source, "specify", "integration", "use", integration],
+                f"selection of integration {integration}", cwd=target)
 
 
 def run(cmd: list[str], what: str, cwd: Path | None = None) -> None:

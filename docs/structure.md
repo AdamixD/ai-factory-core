@@ -17,7 +17,10 @@ ai-factory-core/
 │   ├── extensions/, extensions.yml  installed core extensions (`ai-factory`, ADR-0004)
 │   ├── presets/, bundle-records.json  installed preset `ai-factory-base` and bundle
 │   │                        `ai-factory` (ADR-0027)
+│   ├── integrations/        manifests of the `claude` and `copilot` integrations (ADR-0087)
 │   └── feature.json         active-feature pointer, machine-local (git-ignored)
+├── .vscode/settings.json    `SPECKIT_PYTHON_EXECUTABLE` for the VS Code terminal (ADR-0087; template
+│                            file in products, written once by `factory init`)
 ├── .claude/
 │   ├── settings.json        agent deny rules (pushes to main/develop, force push);
 │   │                        `SPECKIT_PYTHON_EXECUTABLE` for template resolution
@@ -26,6 +29,8 @@ ai-factory-core/
 │   │                        + af-* generated from skills/
 │   └── agents/af-*.md       generated from agents/ (ADR-0029)
 ├── .github/
+│   ├── skills/speckit-*     Spec Kit skills of the `copilot` integration (installed, incl.
+│   │                        speckit-ai-factory-*; ADR-0087)
 │   ├── workflows/ci.yml     CI: CI scope, document IDs, roadmap, secrets, Spec Kit drift,
 │   │                        base is current, commit messages, spec artefacts, generated
 │   │                        files, sources, data model, init smoke, template smoke,
@@ -236,7 +241,7 @@ ai-factory-core/
 ## Ownership of files
 | Path | Written by | Edit by hand? |
 |---|---|---|
-| `.specify/` except `memory/constitution.md`, `.claude/skills/speckit-*` | Spec Kit install (and `specify extension add` for core extensions) | no – the drift test fails |
+| `.specify/` except `memory/constitution.md`, `.claude/skills/speckit-*`, `.github/skills/speckit-*` | Spec Kit install (and `specify extension add` with `specify integration use` for core extensions) | no – the drift test fails |
 | `speckit/extensions/<id>/`, `speckit/presets/<id>/`, `speckit/bundles/<id>/` | core maintainers | yes – then reinstall (`docs/tech.md`) |
 | `.specify/presets/`, `.specify/bundle-records.json` | `specify preset add` / `specify bundle install` | no – the drift test fails |
 | `skills/<name>/` | core maintainers | yes – the source of the skill |
