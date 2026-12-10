@@ -29,9 +29,21 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | docs/tech.md:1809 | II, FR-64 | The execution record's section still says that `af-pr` writes `Usage: unknown (not recorded: …)` whenever the command exits 2 (now only the lean path; the full path stops), and that `write` names every step not invoked, without the overrides it now reads from `review.md` and leaves out. | open |
-| R2-2 | P2 | ui | dashboard/e2e/delivery.spec.ts:87 | FR-012, AC US3/5 | The hook label and the six-step card of a version 1 record are covered by a unit test only; no end-to-end state shows them. | open |
-| R2-3 | P2 | standards | scripts/execution_record.py:313 | contracts/step-gate.md | `step_notes` prints the problems of the `## Spec Kit steps` lines last, as advice, and `af-pr` stops only on `was not invoked`, although CI fails them (an unknown step, a duplicate, a second section). | open |
-| R2-4 | P3 | standards | specs/525-step-starts/contracts/step-gate.md:27 | – | The bullet on the shared wording sits between the two override bullets; it describes the whole section. | open |
+| R2-1 | P1 | spec | docs/tech.md:1809 | II, FR-64 | The execution record's section still says that `af-pr` writes `Usage: unknown (not recorded: …)` whenever the command exits 2 (now only the lean path; the full path stops), and that `write` names every step not invoked, without the overrides it now reads from `review.md` and leaves out. | fixed in `0de2860d` |
+| R2-2 | P2 | ui | dashboard/e2e/delivery.spec.ts:87 | FR-012, AC US3/5 | The hook label and the six-step card of a version 1 record are covered by a unit test only; no end-to-end state shows them. | fixed in `0de2860d` |
+| R2-3 | P2 | standards | scripts/execution_record.py:313 | contracts/step-gate.md | `step_notes` prints the problems of the `## Spec Kit steps` lines last, as advice, and `af-pr` stops only on `was not invoked`, although CI fails them (an unknown step, a duplicate, a second section). | fixed in `0de2860d` |
+| R2-4 | P3 | standards | specs/525-step-starts/contracts/step-gate.md:27 | – | The bullet on the shared wording sits between the two override bullets; it describes the whole section. | fixed in `0de2860d` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-10 – `0de2860d`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | skills/af-pr/SKILL.md:153 | – | The new stop names the section's problems by the pattern `… ## Spec Kit steps: …` as "malformed, unknown or repeated" lines; a second section is reported as `<path>: '## Spec Kit steps' appears <n> times`, which fits neither, so an agent reading the text literally could pass over it. | open |
+
+Verdict: pass with remarks
