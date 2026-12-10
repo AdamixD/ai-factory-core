@@ -174,7 +174,7 @@ n 2, without 1.
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T029 Visual baselines of the changed screens from the pinned container
+- [X] T029 Visual baselines of the changed screens from the pinned container
   (`npm --prefix dashboard run e2e:update`), only `dashboard/e2e/__screenshots__/`
 - [X] T030 ADR-0106 (proposed) with the `af-adr` skill and its row in `docs/adr/README.md`
 - [X] T031 CR-025 (proposed) with the `af-requirements` skill in `docs/requirements/changes.md` (FR-37, FR-38
@@ -182,10 +182,10 @@ n 2, without 1.
 - [X] T032 [P] `docs/tech.md` (dashboard contract, execution record, session sources, the price table and its
   update procedure) and `docs/structure.md` (the managed file)
 - [X] T033 [P] Roadmap row US-51 to `done` with #524 in `docs/roadmap.md`
-- [ ] T034 Run the checks of `AGENTS.md` ("Checks") that apply: unit tests, generator tests, `factory_sync
+- [X] T034 Run the checks of `AGENTS.md` ("Checks") that apply: unit tests, generator tests, `factory_sync
   --check`, `check_doc_ids`, `check_sources`, `check_must_coverage --list`, the dashboard lint, typecheck,
   tests, build and e2e, the react init smoke (the managed file reaches a product)
-- [ ] T035 Validate quickstart.md steps 1–5
+- [X] T035 Validate quickstart.md steps 1–5
 
 ---
 
