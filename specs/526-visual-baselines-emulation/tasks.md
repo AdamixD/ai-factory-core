@@ -49,7 +49,7 @@ without `AF_E2E_EMULATED=1` (quickstart.md scenario 1).
 - [X] T004 [P] [US1] In `stacks/react/template/playwright.config.ts` set `webServer.timeout` to `process.env.AF_E2E_EMULATED === "1" ? 900_000 : 60_000` with a comment citing #526 and `scripts/baselines.mjs` (contracts/e2e-update.md)
 - [X] T005 [P] [US1] In `stacks/react/template/scripts/baselines.mjs` export `emulated(arch, env)`; in `update` print the emulation note before `docker run`, add `-e AF_E2E_EMULATED=1` after `-e AF_BASELINES=1` when emulated, and on failure add the rerun and CI hint under emulation (contracts/e2e-update.md; usage comment in the header names `--last-failed --workers=1`)
 - [X] T006 [US1] Copy T004 into `dashboard/playwright.config.ts` and T005 into `dashboard/scripts/baselines.mjs`, keeping only the stated differences (the web server command and the container mount)
-- [X] T007 [US1] In `scripts/tests/test_dashboard_tooling.py` assert that both `playwright.config.ts` copies carry the same `timeout:` line in `webServer` (the comparison strips that block)
+- [X] T007 [US1] In `scripts/tests/test_dashboard_tooling.py` assert that both `playwright.config.ts` copies carry the same `timeout:` line in `webServer` (the comparison strips that block), and that no workflow (`.github/workflows/*.yml`, `stacks/react/managed/ci.yml`) sets `AF_E2E_EMULATED`, so CI fails fast (SC-002; analyze C2)
 - [X] T008 [US1] Run the rule tests (`npx vitest run playwright.rules.test.ts baselines.rules.test.ts` in the template) and `python3 -m unittest discover -s scripts/tests -p 'test_dashboard_tooling.py'`
 
 **Checkpoint**: US1 works and is tested.
@@ -84,7 +84,7 @@ the rerun path.
 - [X] T013 Set the T-83 row of `docs/roadmap.md` to `done` with #526 and the spec reference
 - [X] T014 Dashboard checks: `npm --prefix dashboard ci && npm --prefix dashboard run lint && npm --prefix dashboard run typecheck && npm --prefix dashboard test && npm --prefix dashboard run build`
 - [X] T015 Manual check under emulation on this Apple silicon Mac with the pinned image already present (no pull; no images written): in `dashboard/`, `docker run` as `baselines.mjs` does with `-e AF_E2E_EMULATED=1` and `npx playwright test --project light <one spec> --update-snapshots=none`, recording the server start time; record the result in the runbook's Verification status (quickstart.md scenario 3); restore any file the run changes outside `test-results/`
-- [ ] T016 Core checks from AGENTS.md: `check_doc_ids.py --base origin/develop`, `check_sources.py`, `check_spec_artifacts.py`, the `scripts/tests` suite, `factory_sync.py --check`, `check_env_files.py`
+- [X] T016 Core checks from AGENTS.md: `check_doc_ids.py --base origin/develop`, `check_sources.py`, `check_spec_artifacts.py`, the `scripts/tests` suite, `factory_sync.py --check`, `check_env_files.py`
 
 ---
 

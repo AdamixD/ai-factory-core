@@ -6,7 +6,9 @@ screenshots – baselines – live in `web/e2e/__screenshots__/<spec>.spec.ts/<s
 (in core: `stacks/react/template/e2e/__screenshots__/`, and for core's own dashboard
 `dashboard/e2e/__screenshots__/`, job `Dashboard app` of `.github/workflows/dashboard.yml`; run the
 commands below in `dashboard/`). They are rendered only on Linux in the
-Playwright container pinned by digest, so CI and every machine produce the same pixels.
+Playwright container pinned by digest, amd64 like CI: a native amd64 host produces CI's pixels,
+and a host that emulates amd64 (Apple silicon) may differ by a few, so CI's images are preferred
+there ("Render them locally (Docker)", #526).
 
 ## When
 - CI fails in `End-to-end tests with axe and the visual baselines` (product job `Web`) or in
