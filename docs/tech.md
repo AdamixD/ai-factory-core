@@ -254,7 +254,8 @@ run needs network.
   (= the file name, `af-` and kebab-case), `description` (non-empty), `tools` (a
   comma-separated string of `Read`, `Edit`, `Write`, `Grep`, `Glob`, `Bash`,
   `WebFetch`, `WebSearch`, `TodoWrite` – Claude names that Copilot accepts as
-  aliases; omitted = every tool), `skills` (1–32 `af-*` skills that the same
+  aliases – and `Agent` for an agent that may delegate, which the Copilot target
+  maps to `agent` (ADR-0091); omitted = every tool), `skills` (1–32 `af-*` skills that the same
   profile selects) and `metadata` (strings; `metadata.scope` selects as for
   skills). No `model`: an agent inherits the session's model. The body is the
   prompt, non-empty and at most 30,000 characters (Copilot's limit). Any other
@@ -1148,10 +1149,12 @@ layer declares `data`: `docs/data-model.md`, `docs/domain-model.md`,
 `docs/generated/schema.sql`, `docs/generated/data-model/**`, `docs/data-model-layout.json`), and `ui` when one
 matches class `ui` (FR-24, ADR-0037; a change without one gets no `ui` axis and no line
 about it). Each axis runs in a fresh context in the agent
-`af-reviewer` (`agents/af-reviewer.md`: `Read, Grep, Glob, Bash`, preloaded
-`af-code-review`, read-only by its prompt), which receives only the range, the
-feature's `spec.md`, `plan.md` and `tasks.md` (or the description) and the axis
-checklist; a tool without subagents runs the axes in sequence. Severity: P0 MUST
+`af-reviewer` (`agents/af-reviewer.md`: `Read, Grep, Glob, Bash`, read-only by its
+prompt, no preloaded skills: it reads the axis checklist file the task names,
+ADR-0091), which receives only the range, the feature's `spec.md`, `plan.md` and
+`tasks.md` (or the description) and the axis checklist; a tool that cannot run agents
+in parallel starts them one after another, and one without agents runs the axes in
+sequence itself. Severity: P0 MUST
 rule, constitution, accepted ADR, acceptance criterion or contract broken; P1
 spec deviation, missing test or `docs/` update; P2 SHOULD rule or
 maintainability; P3 nit. A user-visible defect (delivered behaviour that breaks an

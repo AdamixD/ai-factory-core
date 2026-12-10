@@ -31,8 +31,10 @@ or the ADR index is expected to update cleanly.
 3. **Confirm**: show the maintainer the preview (base, head, behind-by, merge
    method) and ask whether to merge. Continue only on an explicit yes given in
    this session for this pull request.
-4. **Merge**: run `scripts/merge-pr.sh <pr> --yes` in the background (waiting for
-   CI can take minutes). Done when it exits 0 and prints `merged #<pr>`.
+4. **Merge**: run `scripts/merge-pr.sh <pr> --yes` and wait for it to exit:
+   waiting for CI can take minutes, so run it as a long-running command where your
+   tool offers one, with no short timeout. Done when it exits 0 and prints
+   `merged #<pr>`.
 5. **Report**: the merge result, or the exit code and the step that stopped the
    train (1 refused, 2 checks failed, 3 update or merge failed, 4 base kept moving
    or timeout). After a merge, sync locally: `git switch <base> && git pull --ff-only`.

@@ -46,7 +46,7 @@ test that is **red** before the fix; core NFR-10 applies as to any change.
    `hotfix/<N>-<slug>` into `main` through `af-merge --hotfix` (core ADR-0006,
    core ADR-0065). Ask when the report does not say.
 5. **Hand over** in the user's language:
-   - defect: the grounded input for `/speckit-specify` from
+   - defect: the grounded input for `/speckit-specify` (as your agent invokes it) from
      [references/defect-spec.md](references/defect-spec.md), filled in; the first
      task writes the regression test and sees it fail;
    - requirements change: the hand-over in the same reference, routed to
