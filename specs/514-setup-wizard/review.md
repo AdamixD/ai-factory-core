@@ -33,10 +33,22 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | skills/af-setup/evals/evals.json:172 | AC US3/4, AC US3/6 | What remains of R1-5: no eval answers Jira yes (the overlay block written into the new profile) or chooses a public repository (the Actions events policy as a human-only step before the first push). | open |
-| R2-2 | P3 | standards | skills/af-setup/evals/fixture.py:143 | – | `repo create` makes the bare remote with `os.system` through a shell and ignores its exit status; the rest of the file uses `subprocess.run([...], check=True)`. | open |
-| R2-3 | P3 | spec | specs/514-setup-wizard/tasks.md:35 | tasks.md, plan.md | T003 and T012 still say the references hold the rules with their examples; no task or plan entry names `policies/setup/POLICY.md`. | open |
-| R2-4 | P3 | spec | specs/514-setup-wizard/contracts/fixture.md:47 | data-model.md | "data-model.md's table lists the first three states" is false: it lists all four added states. | open |
-| R2-5 | P3 | spec | stacks/common/template/AGENTS.md:15 | II | Products still read that the maintainer bootstraps by the runbook; the wizard now runs or resumes it. | open |
+| R2-1 | P1 | spec | skills/af-setup/evals/evals.json:172 | AC US3/4, AC US3/6 | What remains of R1-5: no eval answers Jira yes (the overlay block written into the new profile) or chooses a public repository (the Actions events policy as a human-only step before the first push). | fixed in `8ca7fb52` |
+| R2-2 | P3 | standards | skills/af-setup/evals/fixture.py:143 | – | `repo create` makes the bare remote with `os.system` through a shell and ignores its exit status; the rest of the file uses `subprocess.run([...], check=True)`. | fixed in `8ca7fb52` |
+| R2-3 | P3 | spec | specs/514-setup-wizard/tasks.md:35 | tasks.md, plan.md | T003 and T012 still say the references hold the rules with their examples; no task or plan entry names `policies/setup/POLICY.md`. | fixed in `8ca7fb52` |
+| R2-4 | P3 | spec | specs/514-setup-wizard/contracts/fixture.md:47 | data-model.md | "data-model.md's table lists the first three states" is false: it lists all four added states. | fixed in `8ca7fb52` |
+| R2-5 | P3 | spec | stacks/common/template/AGENTS.md:15 | II | Products still read that the maintainer bootstraps by the runbook; the wizard now runs or resumes it. | carried: R3-1 |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-10 – `8ca7fb52`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | spec | stacks/common/template/AGENTS.md:15 | II | Products still read that the maintainer bootstraps by the runbook; the wizard now runs or resumes it. | open |
+
+Verdict: pass with remarks
