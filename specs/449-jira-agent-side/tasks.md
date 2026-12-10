@@ -70,7 +70,7 @@ Tests are part of the plan (spec SC-001 to SC-006): each story's tests come with
 ## Phase 10: Polish
 
 - [x] T025 Read-only guard test: every `tracker_read.py` command against the fake Jira leaves `fake.writes() == []`, and the module names no write operation (`scripts/tests/test_tracker_read.py`)
-- [ ] T026 Docs: `docs/tech.md`, `docs/architecture.md`, `docs/structure.md`, `docs/runbooks/jira-overlay.md` (own read token), FR-56 and CR-019 rows checked
+- [x] T026 Docs: `docs/tech.md`, `docs/architecture.md`, `docs/structure.md`, `docs/runbooks/jira-overlay.md` (own read token), FR-56 and CR-019 rows checked
 - [x] T027 `uv run generator/factory_sync.py` (af-intake now generated in core) and a generator test that core gets `af-intake`
 - [ ] T028 Run the checks of `AGENTS.md` (unit, generator, sync `--check`, must coverage, doc IDs, sources, roadmap, speckit drift, spec artefacts, init smoke of the React template)
 

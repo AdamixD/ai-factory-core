@@ -106,12 +106,16 @@ flowchart TB
   computes one ticket per roadmap row and Bug issue with its state (ADR-0081), and writes Jira
   only: tickets registered in the creating call, the register in the platform account's
   properties, corrections with a fuse; its alarms live in the run's report, which the router reads
-  (US-38). The intake gate (spec 435, FR-53) runs in the same modes: a person's ticket in "Ready
+  (`github.tracker`, spec 449). The intake gate (spec 435, FR-53) runs in the same modes: a person's ticket in "Ready
   for AI Intake Review" with exactly this repository's label becomes one GitHub issue with the
   label `intake` and the ticket's text between markers, written with the workflow's `issues:
   write` token; the issue follows the ticket until an intake session claims it; "not this
   product" (the label `wrong-product`, set in the chat) sends the ticket back to Refining; tickets
-  no repository can take are warnings (ADR-0079, ADR-0080, ADR-0083).
+  no repository can take are warnings (ADR-0079, ADR-0080, ADR-0083). The agent side (spec 449,
+  FR-56) only reads: `scripts/tracker_read.py` with a person's `JIRA_READ_TOKEN` resolves a key to
+  its Ref, fetches an intake ticket's comments and attachments into a cache outside the repository
+  and compares its snapshot before the pull request; the router shows the latest run's alarms first
+  and dispatches the bot on "check Jira"; a spec names its intake ticket in a `**Jira**` line.
 - **Managed and local layers (ADR-0013):** sync writes only the files of the manifest and
   the Spec Kit paths; a managed file changed locally (hash differs from the manifest) is
   not overwritten but listed as a conflict in the sync pull request, and `Core sync` stays

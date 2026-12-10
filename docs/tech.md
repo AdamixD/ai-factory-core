@@ -19,6 +19,7 @@
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-45; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
 | Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`; axis `ui` on screenshots), `af-pr` (draft, gate, open on a yes) | FR-48, FR-24; ADR-0030, ADR-0029, ADR-0037 |
 | Router and triage | `af-factory` (state from `scripts/factory_status.py`, paths, gates), `af-triage` (defect or requirements change, defect grounded input; an intake issue yields a new Bug or Task) | FR-04, FR-22, FR-55, FR-53; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
+| Agent side of the Jira overlay | `scripts/tracker_read.py` (read only, a personal `JIRA_READ_TOKEN`: `ref`, `fetch`, `compare`, `clean`, `report`, `check`), `github.tracker` of `scripts/factory_status.py`, `af-factory` (alarms first, "check Jira", a Jira key), `af-intake` (claim, cache; core and products), `af-pr` (snapshot comparison), `af-roadmap` (`From #N`), the `**Jira**` line of the base preset's Sources checked by `scripts/ci/check_spec_artifacts.py` | FR-56, FR-53; ADR-0078, ADR-0079, ADR-0080; spec 449; tests `test_tracker_read.py`, `test_spec_jira_line.py`, `test_factory_status.py` |
 | Withdrawal | the router's intent (`skills/af-factory/references/withdrawal.md`), `scripts/withdraw.py` (preview, then `--yes`: pull requests first, then issues as not planned, with the record, then the Task `Record the withdrawal of …` whose `docs/` branch carries the `dropped` rows), the rule `scripts/ci/withdrawal_rules.py` shared by the router's gates `withdrawn`/`withdrawn-merge` and `scripts/merge-pr.sh`; `af-intake`, `af-triage`, `af-roadmap`, `af-pr`, `af-merge` | FR-51; ADR-0082; tests `scripts/tests/test_withdrawal_rules.py`, `test_withdraw.py`, `test_merge_pr_withdrawn.sh` |
 | Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`) and is `factory dashboard`, the local mode; `dashboard/` is a React application on the catalogue with the template's gates; `.github/workflows/dashboard.yml` tests it and publishes the snapshot to Pages; the graph tab follows in US-22; on Pages the open pull requests are read live in the browser (US-41) | FR-33, FR-34, FR-54; ADR-0062, ADR-0084 |
 | Product skills | `af-intake` (source materials, ADR-0023), `af-roadmap` (plan and stage; also core's roadmap with core's stages, FR-31, ADR-0044), `af-prototype` (P1 build, P2 acceptance; scope `provides:ui`, ADR-0047), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; scope `provides:ui`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5), `af-fastapi` (the backend's domain slices, migrations, upstream clients and gate failures; scope `stack:fastapi`, evals in two arms, ADR-0052) | FR-12, FR-15, FR-20, FR-23, FR-31, FR-28, FR-29; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
@@ -926,6 +927,38 @@ locally until stage 2, which copies the workflow into core after US-36.
   `test_tracker_sync_contract.py`, `test_jira_openapi_pin.py` (the refresh),
   `test_tracker_sync_workflow.py` (also: no file of CI, the
   merge train or another managed workflow calls Jira, ADR-0078), and the init smoke.
+
+## Agent side of the overlay: `tracker_read.py` (FR-56, FR-53, ADR-0078, ADR-0080; spec 449)
+Agents in the chat read Jira only; every change reaches Jira through GitHub and the bot (a claim is
+an assignee, "not this product" a label, a withdrawal a closed issue, a link a `From #N` line).
+`scripts/tracker_read.py`, standard library, managed into products next to `tracker_sync.py`, reuses
+the bot's gateway client, built as a dry-run, and calls only `read` operations of `OPERATIONS`
+(`get_issue`, and `attachment_content` with `redirect=false`, which the bot never calls); a test
+fails on any write and on the name of a write operation in the module. It authenticates with the
+person's `JIRA_READ_TOKEN` (a scoped API token with `read:jira-work` and `read:jira-user`; Basic with
+`JIRA_READ_USER`, Bearer without it) and never reads `JIRA_TOKEN`. Without `external-tracker: jira`
+no command calls Jira or GitHub.
+- `ref KEY`: the Ref from the ticket's property `ai-factory` (exit 0; 3 not registered; 2 not read).
+  The router falls back to the `intake` issue whose marker holds the key.
+- `fetch N` (intake issue N with the label `intake` and a marker): `ticket.md`, `comments.md`,
+  `attachments/` (a file over 25 MB listed, not fetched; names reduced to a safe base name) and
+  `snapshot.json` (`s`, `d`, `a` of the bot's `_text_prints`, `c` of the comments and their total)
+  into `~/.cache/ai-factory/intake/<owner>/<repo>/<KEY>/` (`$XDG_CACHE_HOME` when absolute), written
+  in a temporary directory and swapped in; never inside the repository. `fetch` and `compare` first
+  delete the caches of keys whose intake issues are all closed; `clean` deletes the repository's cache.
+- `compare N`: exit 0 unchanged, 1 changed (the parts named), 2 not compared; `af-pr` stops on 1 and
+  writes `Jira snapshot: not compared (<reason>)` on 2.
+- `report`: the latest finished `tracker-sync.yml` run (`gh run list --status completed`) and the
+  `alarms` and `warnings` of its artifact `tracker-sync-report` (a `bootstrap` report's gaps count as
+  alarms); unknown (no workflow, no finished run, no report) is never none. `factory_status.py`
+  reads the same as `github.tracker` and names the alarms first in `next`.
+- `check`: with write access (`.permissions.push`) and the workflow file present, `gh workflow run
+  tracker-sync.yml --ref develop -f mode=full -f dry-run=false`, the dispatched run found by its
+  time, `gh run watch`, then its report.
+- The `**Jira**` line: the base preset (0.1.3) starts `## Sources` with
+  `**Jira**: [KEY …, or –]`; with `external-tracker: jira`, `check_spec_artifacts.py` (CI `Spec
+  artefacts`, the router's gate `spec-artefacts`) fails a new spec whose Sources lacks the line or
+  names a key outside `jira.project`; offline, the profile read with `tracker_sync.profile_errors`.
 
 ## Commit messages (NFR-13)
 CI `Commit messages` (pull requests only) runs `scripts/ci/check_commits.py` on the
