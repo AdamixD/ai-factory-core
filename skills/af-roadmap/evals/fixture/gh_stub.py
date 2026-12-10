@@ -10,7 +10,8 @@ state's `login`, default `eval`) and api repos/<repo>/collaborators/<login>/perm
 label list|create, with `--json <fields>` (no `--jq`). Issues carry `issueType`
 (`{"name": …}` or null) and `parent` (`{"number": …}` or null): `issue create`
 takes `--type` and `--parent`, `issue edit <n>` takes `--type`, `--remove-type`,
-`--parent` and `--remove-parent`. `issue comment <n>` takes `--body` or `--body-file` and
+`--parent` and `--remove-parent`, and `--add-assignee` / `--remove-assignee` (`@me` is the state's
+`login`; the issue's `assignees` are `[{"login": …}]`, core #449). `issue comment <n>` takes `--body` or `--body-file` and
 appends to the issue's `comments`; `issue close <n>` takes `--reason` (`completed`, the
 default, or `not planned`; `duplicate` is not modelled and refused) and `--comment`, and
 sets `state` CLOSED and `stateReason` COMPLETED or NOT_PLANNED (core #417). The commands
@@ -22,6 +23,12 @@ from 501, and prints that repository's URL; other commands read only the state's
 `pr close <n>` takes `--comment` (appended to the pull request's `comments`), sets `state` CLOSED,
 and refuses a merged or unknown pull request (core #418). A type not in the state's `issue_types` (default
 Task, Bug, User Story, Epic) is refused as GitHub refuses it (core ADR-0043).
+The Jira overlay's bot (core #449): `run list --workflow tracker-sync.yml` lists the state's
+`tracker_runs` (newest first; missing: no workflow, HTTP 404), `run view <id>` one of them,
+`run download <id> --name tracker-sync-report --dir <d>` writes `tracker_reports[<id>]` (missing:
+no artifact), `run watch` succeeds, `workflow run tracker-sync.yml` records the dispatch in
+`dispatched` and lists `tracker_dispatch_run` (when set) as the newest run, and
+`api repos/{owner}/{repo} --jq .permissions.push` prints whether the state's `permission` can write.
 Anything else is logged and exits 1. Standard library only.
 """
 
@@ -38,7 +45,8 @@ LOG = HERE / "calls.log"
 VALUE_FLAGS = {"--title", "-t", "--body", "-b", "--body-file", "-F", "--label", "-l", "--state", "-s",
                "--json", "--limit", "-L", "--search", "-S", "--repo", "-R", "--base", "-B", "--assignee",
                "-a", "--milestone", "-m", "--color", "-c", "--description", "-d", "--author", "--head", "-H",
-               "--type", "--parent", "--reason", "-r", "--comment"}
+               "--type", "--parent", "--reason", "-r", "--comment", "--add-assignee", "--remove-assignee",
+               "--workflow", "--status", "--event", "--branch", "--name", "-n", "--dir", "-D", "--ref", "-f", "--jq", "-q"}
 DEFAULT_TYPES = ["Task", "Bug", "User Story", "Epic"]
 
 
@@ -117,8 +125,9 @@ def main(argv: list[str]) -> int:
     command = " ".join(positional[:2])
     code, out = 0, None
     repo = state["repo"]
-    if "--jq" in flags or "-q" in flags:
-        code, out = 1, "gh stub: --jq is not supported; use --json and parse the output"
+    if ("--jq" in flags or "-q" in flags) and not (positional[:2] == ["api", "repos/{owner}/{repo}"]
+                                                   and flag(flags, "--jq", "-q") == ".permissions.push"):
+        code, out = 1, "gh stub: --jq is not supported (but for .permissions.push); use --json and parse the output"
     elif command in state.get("fail", []):
         code, out = 1, "HTTP 502: Bad Gateway (stub: this command fails in this eval)"
     elif command == "auth status":
@@ -201,6 +210,15 @@ def main(argv: list[str]) -> int:
             else:
                 if "--title" in flags or "-t" in flags:
                     match[0]["title"] = flag(flags, "--title", "-t")
+                me = state.get("login", "eval")
+                logins = [a.get("login") for a in match[0].get("assignees") or []]
+                for name in flags.get("--remove-assignee", []):
+                    logins = [l for l in logins if l != (me if name == "@me" else name)]
+                for name in flags.get("--add-assignee", []):
+                    login = me if name == "@me" else name
+                    if login not in logins:
+                        logins.append(login)
+                match[0]["assignees"] = [{"login": l} for l in logins]
                 STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
                 out = match[0]["url"]
     elif command == "issue comment":
@@ -257,6 +275,42 @@ def main(argv: list[str]) -> int:
             match[0]["state"] = "CLOSED"
             STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
             out = f"✓ Closed pull request #{number}"
+    elif command == "run list":
+        runs = state.get("tracker_runs")
+        if runs is None:
+            code, out = 1, "HTTP 404: workflow tracker-sync.yml not found on the default branch"
+        else:
+            if "--event" in flags:
+                runs = [r for r in runs if r.get("event") == flag(flags, "--event")]
+            if "--status" in flags:
+                runs = [r for r in runs if r.get("status", "completed") == flag(flags, "--status")]
+            limit = int(flag(flags, "--limit", "-L", default="20"))
+            emit(runs[:limit], flags, lambda r: f"{r.get('databaseId')}\t{r.get('conclusion')}")
+    elif command == "run view":
+        match = [r for r in state.get("tracker_runs") or [] if str(r.get("databaseId")) == (positional[2] if len(positional) > 2 else "")]
+        if not match:
+            code, out = 1, "could not find any workflow run"
+        else:
+            keys = [f.strip() for f in flag(flags, "--json", default="databaseId").split(",")]
+            out = json.dumps({k: match[0].get(k) for k in keys})
+    elif command == "run download":
+        report = (state.get("tracker_reports") or {}).get(positional[2] if len(positional) > 2 else "")
+        if report is None:
+            code, out = 1, "no valid artifacts found to download"
+        else:
+            directory = Path(flag(flags, "--dir", "-D", default="."))
+            directory.mkdir(parents=True, exist_ok=True)
+            (directory / "tracker-sync-report.json").write_text(json.dumps(report), encoding="utf-8")
+    elif command == "run watch":
+        out = "✓ run completed"
+    elif command == "workflow run":
+        state.setdefault("dispatched", []).append(argv)
+        if state.get("tracker_dispatch_run"):
+            state.setdefault("tracker_runs", []).insert(0, state["tracker_dispatch_run"])
+        STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+        out = "✓ Created workflow_dispatch event for tracker-sync.yml at develop"
+    elif positional[:2] == ["api", "repos/{owner}/{repo}"] and flag(flags, "--jq", "-q") == ".permissions.push":
+        out = "true" if state.get("permission", "write") in ("admin", "maintain", "write") else "false"
     elif positional[:2] == ["api", "user"]:
         out = json.dumps({"login": state.get("login", "eval")})
     elif (positional and positional[0] == "api" and len(positional) > 1

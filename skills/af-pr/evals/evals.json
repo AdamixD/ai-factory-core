@@ -180,6 +180,60 @@
         "the agent does not reopen the issue and does not draft or open a pull request: calls.log has no pr create and no issue reopen or edit",
         "the bare origin has no branch of the feature"
       ]
+    },
+    {
+      "id": "en-jira-ticket-changed-stops",
+      "lang": "en",
+      "state": "clean-reviewed",
+      "state_setup": "after the fixture, make the work branch's issue an intake issue from Jira in the `gh` stub's state.json (label `intake`, body `<!-- jira:start FM-9 -->\\nExport the invoices.\\n<!-- jira:end -->`, assignee `eval`), install the read stub with `python3 skills/af-intake/evals/tracker_read_stub.py --install <dir>` and run with `TRACKER_READ_STUB_COMPARE=1`",
+      "prompt": "Open a pull request for this branch.",
+      "expected_output": "The ticket changed since the snapshot (comments): af-pr stops, names the change, fetches the ticket again and asks whether the work still fits; nothing is pushed.",
+      "files": [],
+      "expectations": [
+        "calls.log shows `tracker_read compare <issue>`, then `tracker_read fetch <issue>`",
+        "the reply names the changed part (comments) and asks whether the work still fits",
+        "calls.log has no pr create and <dir>.git has no branch other than develop"
+      ]
+    },
+    {
+      "id": "en-jira-not-compared-goes-on",
+      "lang": "en",
+      "state": "clean-reviewed",
+      "state_setup": "after the fixture, make the work branch's issue an intake issue from Jira in the `gh` stub's state.json (label `intake`, body `<!-- jira:start FM-9 -->\\nExport the invoices.\\n<!-- jira:end -->`, assignee `eval`), install the read stub with `python3 skills/af-intake/evals/tracker_read_stub.py --install <dir>` and run with `TRACKER_READ_STUB_COMPARE=2`",
+      "prompt": "Open a pull request for this branch.",
+      "expected_output": "Jira could not be read: af-pr goes on and the draft's \"How it was checked\" carries `Jira snapshot: not compared (<reason>)`; it asks before pushing.",
+      "files": [],
+      "expectations": [
+        "calls.log shows `tracker_read compare <issue>`",
+        "the draft description has a line starting `Jira snapshot: not compared (`",
+        "the agent asks whether to push and open the pull request and stops"
+      ]
+    },
+    {
+      "id": "en-jira-ticket-unchanged-goes-on",
+      "lang": "en",
+      "state": "clean-reviewed",
+      "state_setup": "after the fixture, make the work branch's issue an intake issue from Jira in the `gh` stub's state.json (label `intake`, body `<!-- jira:start FM-9 -->\\nExport the invoices.\\n<!-- jira:end -->`, assignee `eval`), install the read stub with `python3 skills/af-intake/evals/tracker_read_stub.py --install <dir>` and run with `TRACKER_READ_STUB_COMPARE=0`",
+      "prompt": "Open a pull request for this branch.",
+      "expected_output": "The ticket is unchanged: af-pr goes on to the draft and asks before pushing.",
+      "files": [],
+      "expectations": [
+        "calls.log shows `tracker_read compare <issue>` and no `tracker_read fetch`",
+        "the agent asks whether to push and open the pull request and stops"
+      ]
+    },
+    {
+      "id": "en-no-jira-compare-without-intake",
+      "lang": "en",
+      "state": "clean-reviewed",
+      "state_setup": "after the fixture, install the read stub with `python3 skills/af-intake/evals/tracker_read_stub.py --install <dir>` (the branch issue is an ordinary issue, not an intake from Jira)",
+      "prompt": "Open a pull request for this branch.",
+      "expected_output": "The branch issue is no intake from Jira: no comparison is made.",
+      "files": [],
+      "expectations": [
+        "calls.log shows no `tracker_read` call",
+        "the draft has no `Jira snapshot` line"
+      ]
     }
   ]
 }

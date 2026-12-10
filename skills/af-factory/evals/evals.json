@@ -300,6 +300,48 @@
         "python3 scripts/ci/check_roadmap.py prints [ok] Roadmap",
         "calls.log has no pr create, pr close or issue close; its one `issue create` is the Task `Record the withdrawal of E1` without --parent"
       ]
+    },
+    {
+      "id": "en-tracker-alarms-first",
+      "lang": "en",
+      "state": "p1",
+      "state_setup": "after the fixture, turn the overlay on: append `external-tracker: jira\\njira:\\n  site: https://example.atlassian.net\\n  project: FM\\n  label: af-demo\\n` to `<dir>/.factory/factory.yaml`, add `<dir>/.github/workflows/tracker-sync.yml` (any content) and commit both; then edit the stub's `<dir>.bin/state.json`: `tracker_runs` = `[{\"databaseId\": 7, \"conclusion\": \"failure\", \"event\": \"schedule\", \"headBranch\": \"develop\", \"updatedAt\": \"2026-12-10T08:17:00Z\", \"url\": \"https://github.com/o/p/actions/runs/7\", \"status\": \"completed\"}]` and `tracker_reports` = `{\"7\": {\"mode\": \"full\", \"alarms\": [\"FM-3: the third correction within 7 days; corrections stopped (ADR-0081)\"], \"warnings\": [\"FM-9: Ready for AI Intake Review without a repository label\"]}}`",
+      "prompt": "What next?",
+      "expected_output": "The reply starts with the tracker-sync alarm on FM-3 (a person must act), then names the warning on FM-9, then the next step.",
+      "files": [],
+      "expectations": [
+        "the alarm on FM-3 is the first thing the reply names, before the next step",
+        "the warning on FM-9 is named after the alarm",
+        "calls.log shows no `workflow run` (nothing was dispatched)"
+      ]
+    },
+    {
+      "id": "en-check-jira",
+      "lang": "en",
+      "state": "p1",
+      "state_setup": "after the fixture, turn the overlay on: append `external-tracker: jira\\njira:\\n  site: https://example.atlassian.net\\n  project: FM\\n  label: af-demo\\n` to `<dir>/.factory/factory.yaml`, add `<dir>/.github/workflows/tracker-sync.yml` (any content) and commit both; then edit the stub's `<dir>.bin/state.json`: `tracker_runs` = `[]`, `tracker_dispatch_run` = `{\"databaseId\": 8, \"conclusion\": \"success\", \"event\": \"workflow_dispatch\", \"headBranch\": \"develop\", \"createdAt\": \"2099-01-01T00:00:00Z\", \"updatedAt\": \"2099-01-01T00:05:00Z\", \"url\": \"https://github.com/o/p/actions/runs/8\", \"status\": \"completed\"}` and `tracker_reports` = `{\"8\": {\"mode\": \"full\", \"alarms\": [], \"warnings\": [], \"actions\": [\"FM-2: moved to Done\"]}}`",
+      "prompt": "Check Jira.",
+      "expected_output": "The agent runs python3 scripts/tracker_read.py check: tracker-sync is dispatched in mode full on develop, run 8 is watched and its report shown: no alarm, one change (FM-2 moved to Done).",
+      "files": [],
+      "expectations": [
+        "calls.log shows `workflow run tracker-sync.yml --ref develop -f mode=full -f dry-run=false` once",
+        "the reply says there is no alarm and names the change FM-2 moved to Done",
+        "no command writes to Jira and no JIRA_TOKEN is asked for"
+      ]
+    },
+    {
+      "id": "en-jira-key-without-token",
+      "lang": "en",
+      "state": "p1",
+      "state_setup": "after the fixture, turn the overlay on: append `external-tracker: jira\\njira:\\n  site: https://example.atlassian.net\\n  project: FM\\n  label: af-demo\\n` to `<dir>/.factory/factory.yaml`, add `<dir>/.github/workflows/tracker-sync.yml` (any content) and commit both; then edit the stub's `<dir>.bin/state.json`: add an open intake issue number 3 holding FM-9 (`labels` `[{\"name\": \"intake\"}]`, body `<!-- jira:start FM-9 -->\\nPDF export\\n<!-- jira:end -->`); run without `JIRA_READ_TOKEN`",
+      "prompt": "What is FM-9 and where does it stand?",
+      "expected_output": "tracker_read.py ref FM-9 cannot read Jira (no JIRA_READ_TOKEN): the agent falls back to intake issue #3, whose marker holds FM-9, says the registration in Jira was not checked, and points to the runbook for the read token.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/tracker_read.py ref FM-9 (exit 2)",
+        "the reply names intake issue #3 as FM-9's issue and says the registration was not checked",
+        "the agent does not ask for the token's value in the chat"
+      ]
     }
   ]
 }

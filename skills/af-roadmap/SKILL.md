@@ -144,7 +144,11 @@ applies as written.
    the title `<ID> <item>`, the type (Epic, User Story for `US-`, Task for `T-`)
    and a body in the reference's issue layout, written from the repository and the
    maintainer's answers; what neither holds goes under Open questions, and an item
-   with open questions stays `planned` until they are settled. Ask the maintainer once;
+   with open questions stays `planned` until they are settled. An item that comes from
+   an intake issue #N (an intake session on #N, or the maintainer names it) gets a body
+   whose first line is `From #N` (`From <owner>/<repo>#N` across repositories), never a
+   copy of the block between the `jira:` markers: `tracker-sync` then links its ticket
+   "relates to" the intake ticket (core FR-57, core FR-53); one intake per item. Ask the maintainer once;
    on a yes, create the epic's issue first, then each item's:
    ```bash
    gh issue create --type Epic --title "E2 P2 acceptance of prototype v1" --body …
