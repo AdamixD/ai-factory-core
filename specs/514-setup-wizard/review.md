@@ -68,3 +68,17 @@ Reviewers: subagent, claude-opus-5-5
 | R4-1 | P3 | spec | stacks/common/template/AGENTS.md:15 | II | Products still read that the maintainer bootstraps by the runbook; the wizard now runs or resumes it. | open |
 
 Verdict: pass with remarks
+
+## Round 5 – 2026-12-10 – `ca222537`
+
+Kind: technical – base merge: merging develop (#556, #553) conflicted in docs/GLOSSARY.md, where both sides appended a row; both rows are kept
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
