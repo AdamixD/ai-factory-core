@@ -2,6 +2,7 @@
 """factory status – the repository state for the router and the dashboard (FR-60, ADR-0033, ADR-0099, ADR-0101).
 
 Usage: python3 scripts/factory_status.py [--json | --brief] [--offline] [--root DIR]
+       python3 scripts/factory_status.py [--brief] --format claude|copilot [--offline] [--root DIR]
 
 Reads the profile (.factory/factory.yaml), the stage and items of a product or of core
 (docs/roadmap.md), the source register and incoming/ drop folder, the
@@ -24,6 +25,13 @@ the dashboard calls, never syncs and otherwise never writes. Deterministic: the
 same repository and the same GitHub answers give the same output. Exit code 0
 when the state was read (closed gates and a failed sync are data, not errors), 2
 when DIR is not a git repository with a profile.
+
+`--format claude|copilot` (core ADR-0090, spec 464) is the start hooks' call: it implies `--brief`
+and prints it, under one header line, as the tool's start-hook output (Claude Code: the
+`SessionStart` additional context; Copilot: `{"additionalContext": ...}`; `{}` for a resumed Copilot
+session, read from the hook input on stdin). With `--format` it never fails: on any error it prints
+valid hook output with one line saying the state could not be read, and exits 0. The hooks pass
+`--offline`; the router's first run syncs `develop` and reads GitHub.
 Standard library only; products receive this file as a managed copy and import
 process_rules.py, check_roadmap.py (which imports check_doc_ids.py, the register's row
 parser), check_review_record.py, check_spec_artifacts.py, check_consistency.py and
@@ -40,6 +48,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from typing import Callable
 
@@ -1530,14 +1539,100 @@ def brief(state: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+HOOK_FORMATS = ("claude", "copilot")
+HOOK_HEADER = ("AI Factory state at the session start (read offline by the start hook; the first run of the "
+               "af-factory router brings develop up to date and reads GitHub):")
+STDIN_WAIT = 1.0  # seconds a start hook waits for its input on stdin
+
+
+class HookArgumentError(Exception):
+    """A command-line error while serving a start hook."""
+
+
+class HookParser(argparse.ArgumentParser):
+    def error(self, message: str) -> None:  # type: ignore[override]
+        raise HookArgumentError(message)
+
+
+def build_parser(parser_class: type[argparse.ArgumentParser] = argparse.ArgumentParser) -> argparse.ArgumentParser:
+    parser = parser_class(description=__doc__.splitlines()[0])
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="print the state document (schema 3)")
     output.add_argument("--brief", action="store_true", help="print the analysis facts for the greeting (core ADR-0099)")
+    parser.add_argument("--format", choices=HOOK_FORMATS,
+                        help="print --brief as the start-hook output of this tool; never fails (core ADR-0090)")
     parser.add_argument("--offline", action="store_true", help="do not fetch, fast-forward or call gh")
     parser.add_argument("--root", type=Path, default=Path("."), help="repository root (default: .)")
-    args = parser.parse_args(argv)
+    return parser
+
+
+def hook_format(argv: list[str]) -> str | None:
+    """The tool named by `--format`, "" for an unknown or missing value, None without `--format`."""
+    for index, word in enumerate(argv):
+        if word == "--format":
+            value = argv[index + 1] if index + 1 < len(argv) else ""
+        elif word.startswith("--format="):
+            value = word.split("=", 1)[1]
+        else:
+            continue
+        return value if value in HOOK_FORMATS else ""
+    return None
+
+
+def hook_input() -> dict:
+    """The start hook's input object from stdin, or {} (a terminal, nothing within STDIN_WAIT, not JSON)."""
+    try:
+        if sys.stdin is None or sys.stdin.isatty():
+            return {}
+    except (OSError, ValueError):
+        return {}
+    box: list[str] = []
+    reader = threading.Thread(target=lambda: box.append(sys.stdin.read()), daemon=True)
+    reader.start()
+    reader.join(STDIN_WAIT)
+    try:
+        data = json.loads(box[0]) if box and box[0].strip() else {}
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def hook_output(form: str, text: str) -> dict:
+    if form == "claude":
+        return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}
+    return {"additionalContext": text}
+
+
+def hook_main(argv: list[str], form: str) -> int:
+    """Serve a start hook (`--format`): valid output and exit 0 whatever happens (spec 464 FR-004, FR-005)."""
+    if not form:
+        print("{}")  # an unknown tool: the empty object is a valid no-op for both start hooks
+        return 0
+    if form == "copilot" and hook_input().get("source") == "resume":
+        print("{}")  # a resumed session keeps its context (spec 464 research R3)
+        return 0
+    try:
+        args = build_parser(HookParser).parse_args(argv)
+        if args.json:
+            raise HookArgumentError("--format cannot be combined with --json")
+        os.chdir(args.root)
+        synced = None
+        if git_ok("rev-parse", "--is-inside-work-tree") and PROFILE.is_file():
+            synced = sync(args.offline)
+        text = f"{HOOK_HEADER}\n{brief(collect(args.offline, synced=synced))}"
+    except Exception as error:  # noqa: BLE001 – a start hook never fails a session (core ADR-0090)
+        message = getattr(error, "strerror", None) or str(error) or type(error).__name__
+        text = f"{HOOK_HEADER}\nState not read: {message}\n"
+    print(json.dumps(hook_output(form, text), ensure_ascii=False))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else list(argv)
+    form = hook_format(argv)
+    if form is not None:
+        return hook_main(argv, form)
+    args = build_parser().parse_args(argv)
     try:
         os.chdir(args.root)
     except OSError as error:

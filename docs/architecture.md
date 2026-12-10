@@ -66,7 +66,12 @@ flowchart TB
   `develop`), opens the session with an analysis of what needs attention and one to three
   recommendations (the always-on policy `policies/interaction`), names the next skill, and
   refuses steps whose gate is closed; bugs go through `af-triage` first (ADR-0033,
-  ADR-0034, ADR-0099).
+  ADR-0034, ADR-0099). The start rests on an always-on rule in `AGENTS.md` (core's own and
+  the products' managed block), which holds in both tools without hooks; where hooks run, a
+  start hook adds the brief state read offline (`factory_status.py --format claude|copilot`,
+  ADR-0090), and the agent guard `scripts/hooks/agent_guard.py` refuses commands that bypass
+  the merge train from one deny list – a best-effort layer above `pre-push`, CI and the merge
+  train (ADR-0088, ADR-0105).
 - **Withdrawal (FR-51, ADR-0082):** work is withdrawn in the chat: the router
   recognises the intent for a Jira key, an issue or a roadmap row and runs
   `scripts/withdraw.py`, whose preview the person confirms before `--yes` closes the

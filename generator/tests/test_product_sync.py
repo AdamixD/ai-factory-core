@@ -984,7 +984,9 @@ class SpecKit(ProductCase):
         files = json.loads(self.pout(".factory/manifest.json"))["files"]
         for rel in (".github/skills/af-demo/SKILL.md", ".claude/skills/af-demo/SKILL.md"):
             self.assertIn(rel, files)
-        self.assertTrue(any(rel.startswith(".github/instructions/af-") for rel in files), sorted(files))
+        self.assertIn(".github/hooks/af-session.json", files)  # spec 464 FR-007
+        # beside the Claude target no Copilot instructions (spec 464 FR-013, ADR-0103)
+        self.assertFalse(any(rel.startswith(".github/instructions/af-") for rel in files), sorted(files))
         self.pwrite(".github/skills/af-demo/SKILL.md", "hand edit\n")
         code, out = self.sync(check=True)
         self.assertEqual(code, 1, out)

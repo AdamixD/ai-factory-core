@@ -1,9 +1,10 @@
-"""The `copilot` target and the profile key `agents` (spec 462; FR-58, ADR-0087, ADR-0091)."""
+"""The `copilot` target and the profile key `agents` (spec 462; FR-58, ADR-0087, ADR-0091; spec 464, ADR-0103)."""
 
 from __future__ import annotations
 
 import contextlib
 import io
+import json
 from pathlib import Path
 
 import factory_sync
@@ -14,7 +15,8 @@ from factory.targets.copilot import TOOL_NAMES
 
 from .helpers import RepoCase, agent, policy
 
-COPILOT = (".github/instructions", ".github/skills/af-demo", ".github/agents")
+COPILOT = (".github/instructions", ".github/skills/af-demo", ".github/agents", ".github/hooks")
+HOOKS = [".github/hooks/af-guard.json", ".github/hooks/af-session.json"]
 REVIEWER = agent("af-reviewer", "tools: Read, Grep, Glob, Bash, Agent, Write, Edit\nmetadata:\n  author: core\n")
 
 
@@ -66,17 +68,28 @@ class ProfileKey(CopilotCase):
 
 
 class Output(CopilotCase):
-    """FR-002 to FR-004: instructions, skills and agents for Copilot from the same sources."""
+    """FR-002 to FR-004: instructions, skills and agents for Copilot from the same sources (a Copilot-only
+    profile: beside a Claude target the instructions are not written, spec 464 FR-013)."""
 
     def setUp(self) -> None:
         super().setUp()
         self.write("policies/ui/POLICY.md", policy("ui", "[ui]", [("GR-UI-001", "MUST", "No stack has ui files.")]))
+        self.profile("[copilot]")
         self.assertEqual(sync(self.root).errors, [])
+
+    def claude_rule(self, domain: str) -> str:
+        """The Claude rule of a domain, from a sync with the Claude target."""
+        self.profile("[claude, copilot]")
+        sync(self.root)
+        text = self.read(f".claude/rules/af-{domain}.md")
+        self.profile("[copilot]")
+        sync(self.root)
+        return text
 
     def test_instructions_apply_to_the_domain_globs(self) -> None:
         text = self.read(".github/instructions/af-logging.instructions.md")
         self.assertTrue(text.startswith('---\napplyTo: "py/src/**/*.py"\n---\n# Logging (generated from policies/logging/POLICY.md – do not edit)\n'), text)
-        claude = self.read(".claude/rules/af-logging.md")
+        claude = self.claude_rule("logging")
         self.assertEqual(text.split("---\n", 2)[2], claude.split("---\n", 2)[2])  # the same body
 
     def test_several_globs_are_comma_separated(self) -> None:
@@ -87,10 +100,13 @@ class Output(CopilotCase):
     def test_always_policy_applies_everywhere(self) -> None:
         text = self.read(".github/instructions/af-secrets.instructions.md")
         self.assertTrue(text.startswith('---\napplyTo: "**"\n---\n# Secrets'), text)
-        self.assertEqual(text.split("---\n", 2)[2], self.read(".claude/rules/af-secrets.md"))
+        self.assertEqual(text.split("---\n", 2)[2], self.claude_rule("secrets"))
 
     def test_domain_without_globs_gets_no_file(self) -> None:
         self.assertFalse((self.root / ".github/instructions/af-ui.instructions.md").exists())
+        self.claude_rule("logging")
+        self.profile("[claude, copilot]")
+        sync(self.root)
         self.assertFalse((self.root / ".claude/rules/af-ui.md").exists())
 
     def test_skills_are_the_same_byte_copies(self) -> None:
@@ -155,7 +171,8 @@ class Selection(CopilotCase):
         self.write(".github/skills/speckit-plan/SKILL.md", "installed by Spec Kit\n")
         self.profile("[claude]")
         self.assertEqual(sorted(compare(self.root)[0].orphaned), sorted(
-            [*self.files(".github/instructions"), *self.files(".github/skills/af-demo"), *self.files(".github/agents")]))
+            [*self.files(".github/instructions"), *self.files(".github/skills/af-demo"), *self.files(".github/agents"),
+             *self.files(".github/hooks")]))
         self.assertEqual(sync(self.root).errors, [])
         for rel in COPILOT:
             self.assertEqual(self.files(rel), [], rel)
@@ -180,3 +197,69 @@ class Selection(CopilotCase):
         profile, errors = load_profile(core)
         self.assertEqual(errors, [])
         self.assertEqual(profile.agents, ("claude", "copilot"))
+
+
+class Instructions(CopilotCase):
+    """Spec 464 FR-013, SC-004 (ADR-0103): `.github/instructions/af-*` only without the Claude target."""
+
+    def test_beside_claude_no_instructions_are_written(self) -> None:
+        for agents in (None, "[claude, copilot]"):
+            with self.subTest(agents=agents):
+                self.profile(agents)
+                self.assertEqual(sync(self.root).errors, [])
+                self.assertEqual(self.files(".github/instructions"), [])
+                self.assertTrue((self.root / ".claude/rules/af-secrets.md").is_file())
+                self.assertTrue((self.root / ".github/agents/af-reviewer.agent.md").is_file())
+
+    def test_existing_instructions_become_orphans_beside_claude(self) -> None:
+        self.profile("[copilot]")
+        self.assertEqual(sync(self.root).errors, [])
+        written = self.files(".github/instructions")
+        self.assertIn(".github/instructions/af-secrets.instructions.md", written)
+        self.write(".github/instructions/team.instructions.md", "ours\n")
+        self.profile("[claude, copilot]")
+        self.assertEqual(sorted(compare(self.root)[0].orphaned), written)
+        self.assertEqual(sync(self.root).errors, [])
+        self.assertEqual(self.files(".github/instructions"), [".github/instructions/team.instructions.md"])
+        self.assertEqual(compare(self.root)[0].changes, [])
+
+    def test_copilot_alone_gets_the_instructions(self) -> None:
+        self.profile("[copilot]")
+        self.assertEqual(sync(self.root).errors, [])
+        self.assertTrue(self.read(".github/instructions/af-secrets.instructions.md").startswith('---\napplyTo: "**"\n'))
+
+
+class Hooks(CopilotCase):
+    """Spec 464 FR-007 (contracts/hook-files.md): the start hook and the guard hook for Copilot."""
+
+    def test_hook_files_follow_the_contract(self) -> None:
+        for agents in ("[claude, copilot]", "[copilot]"):
+            with self.subTest(agents=agents):
+                self.profile(agents)
+                self.assertEqual(sync(self.root).errors, [])
+                self.assertEqual(self.files(".github/hooks"), HOOKS)
+                session = json.loads(self.read(".github/hooks/af-session.json"))
+                self.assertEqual(session, {"version": 1, "hooks": {"sessionStart": [{
+                    "type": "command",
+                    "bash": "python3 scripts/factory_status.py --brief --format copilot --offline",
+                    "powershell": "python scripts/factory_status.py --brief --format copilot --offline",
+                    "cwd": ".", "timeoutSec": 30}]}})
+                guard = json.loads(self.read(".github/hooks/af-guard.json"))
+                self.assertEqual(guard, {"version": 1, "hooks": {"preToolUse": [{
+                    "type": "command",
+                    "bash": "python3 scripts/hooks/agent_guard.py --format copilot",
+                    "powershell": "python scripts/hooks/agent_guard.py --format copilot",
+                    "cwd": ".", "timeoutSec": 10}]}})
+                self.assertTrue(self.read(".github/hooks/af-session.json").endswith("}\n"))
+
+    def test_spec_kit_hooks_are_not_the_targets(self) -> None:
+        self.write(".github/hooks/speckit.json", "{}\n")
+        self.write(".github/hooks/team.json", "{}\n")
+        self.assertEqual(sync(self.root).errors, [])
+        self.assertEqual(compare(self.root)[0].orphaned, [])
+        self.assertEqual(self.files(".github/hooks"), sorted([*HOOKS, ".github/hooks/speckit.json", ".github/hooks/team.json"]))
+
+    def test_an_edited_hook_file_is_reported(self) -> None:
+        self.assertEqual(sync(self.root).errors, [])
+        self.write(".github/hooks/af-guard.json", "{}\n")
+        self.assertEqual(compare(self.root)[0].differs, [".github/hooks/af-guard.json"])

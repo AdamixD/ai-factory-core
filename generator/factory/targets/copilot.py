@@ -1,6 +1,8 @@
-"""GitHub Copilot target for the VS Code Copilot harness (ADR-0086, ADR-0087, ADR-0091).
+"""GitHub Copilot target for the VS Code Copilot harness (ADR-0086, ADR-0087, ADR-0091, ADR-0103).
 
-- `.github/instructions/af-<domain>.instructions.md`: `applyTo` with the domain's resolved
+- `.github/instructions/af-<domain>.instructions.md`, only when the profile's `agents` does not list
+  `claude` (ADR-0103: the Copilot harness reads `.claude/rules`, so beside a Claude target every rule
+  would reach a Copilot session twice; the files are orphans then): `applyTo` with the domain's resolved
   globs as one comma-separated string, `"**"` for an `always` policy; the body is the one of
   `.claude/rules/af-<domain>.md`. A path-scoped domain without globs gets no file, as in Claude.
 - `.github/skills/af-<name>/`: byte copies of `skills/<name>/` for skills the profile selects
@@ -10,9 +12,12 @@
   rendered for Copilot (`name`, `description`, `tools` mapped to Copilot's tool names,
   `skills`, `include-custom-instructions: true`; no `metadata`, no `model`), the body is the
   source's, byte for byte. `Agent` maps to `agent`, the delegation tool (ADR-0091).
-No Local-only field (`handoffs`, `agents`, `argument-hint`), no prompt files and no
+- `.github/hooks/af-session.json` (`sessionStart`: the brief state, offline, ADR-0090) and
+  `.github/hooks/af-guard.json` (`preToolUse`: the agent guard, ADR-0088); a POSIX-shell and a
+  PowerShell command each. They run only where the organisation allows repository hooks (ADR-0105).
+No Local-only field (`handoffs`, `agents`, `argument-hint`), no prompt files, no prompt hooks and no
 `.github/copilot-instructions.md` (ADR-0086, ADR-0087). Nothing else is written or removed
-(Spec Kit's `.github/skills/speckit-*` stay untouched; the hook files are US-44's).
+(Spec Kit's `.github/skills/speckit-*` and `.github/hooks/speckit.json` stay untouched).
 """
 
 from __future__ import annotations
@@ -31,6 +36,21 @@ INSTRUCTIONS_SUFFIX = ".instructions.md"
 SKILLS = ".github/skills"
 AGENTS = ".github/agents"
 AGENT_SUFFIX = ".agent.md"
+HOOKS = ".github/hooks"
+CLAUDE = "claude"  # the agent tool whose `.claude/rules` the Copilot harness also reads (ADR-0103)
+
+
+def hook_file(event: str, script: str, timeout: int) -> bytes:
+    """A Copilot hook file running one script of the repository (spec 464 contracts/hook-files.md)."""
+    entry = {"type": "command", "bash": f"python3 {script}", "powershell": f"python {script}", "cwd": ".",
+             "timeoutSec": timeout}
+    return (json.dumps({"version": 1, "hooks": {event: [entry]}}, indent=2) + "\n").encode()
+
+
+HOOK_FILES = {
+    f"{HOOKS}/af-session.json": hook_file("sessionStart", "scripts/factory_status.py --brief --format copilot --offline", 30),
+    f"{HOOKS}/af-guard.json": hook_file("preToolUse", "scripts/hooks/agent_guard.py --format copilot", 10),
+}
 EVERYWHERE = "**"  # applyTo of an `always` policy
 # Each tool name of an agent source (agents.TOOLS, Claude's names) -> Copilot's tool name
 # (the tool aliases of Copilot custom agents); several names may map to one.
@@ -77,8 +97,8 @@ class CopilotTarget:
     name = "copilot"
 
     def render(self, policies: list[Policy], profile: Profile, skills: list[Skill], agents: list[Agent]) -> dict[str, bytes]:
-        out: dict[str, bytes] = {}
-        for policy in policies:
+        out: dict[str, bytes] = dict(HOOK_FILES)
+        for policy in policies if CLAUDE not in profile.agents else ():
             paths = profile.paths(policy)
             if paths is not None and not paths:
                 continue  # no selected stack has files of these classes
@@ -96,7 +116,7 @@ class CopilotTarget:
 
     def existing(self, root: Path) -> set[str]:
         found: set[str] = set()
-        for directory in (INSTRUCTIONS, AGENTS):
+        for directory in (INSTRUCTIONS, AGENTS, HOOKS):
             base = root / directory
             if base.is_dir():
                 found |= {f"{directory}/{p.name}" for p in base.glob(f"{PREFIX}*") if p.is_file() and p.name not in IGNORED}
