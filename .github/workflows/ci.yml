@@ -454,14 +454,17 @@ jobs:
           python3 - "$RUNNER_TEMP/status.json" <<'PY'
           import json, sys
           state = json.load(open(sys.argv[1]))
-          assert state["schema"] == 1, state["schema"]
+          assert state["schema"] == 2, state["schema"]
           assert state["profile"]["kind"] == "product", state["profile"]
           assert state["stage"]["current"] is None and state["stage"]["reason"] == "no docs/roadmap.md", state["stage"]
           assert state["branch"]["path"] == "lean", state["branch"]
           # a P0 docs/ branch names its P0 step first, then af-pr (#203 C-6): no source is archived yet
           assert state["step"] == "lean" and [n["run"] for n in state["next"]] == ["af-intake", "af-pr"], (state["step"], state["next"])
           assert set(state["decisions"]) == {"adrs", "requirements"}, state["decisions"]
-          assert state["github"] == {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline", "reopened": None, "tracker": None, "withdrawn": None}
+          assert state["github"] == {"available": False, "consistency": None, "consistency_reason": None, "develop": None, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline", "reopened": None, "tracker": None, "withdrawn": None}
+          # offline the command line neither fetches nor fast-forwards (core ADR-0099), and GitHub's part of the work is unknown
+          assert {k: state["sync"][k] for k in ("fetch", "fast_forward")} == {"fetch": {"reason": "offline", "result": "skipped"}, "fast_forward": {"reason": "offline", "result": "skipped"}}, state["sync"]
+          assert state["work"]["pull_requests"] is None and state["work"]["cleanup"] is None and state["work"]["reason"] == "GitHub was not read: offline", state["work"]
           PY
           test -z "$(git status --porcelain)"
       - name: The product has its constitution, the Sources section and bundle ai-factory (ADR-0027)

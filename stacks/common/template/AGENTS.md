@@ -15,8 +15,9 @@ ai-factory-core; the product owns its code, `docs/` and `specs/`.
 A repository fresh from `factory init` (no commit, or no GitHub remote) is
 bootstrapped first by the maintainer: `docs/runbooks/bootstrap.md`.
 Then start every session with the `af-factory` skill: it reads the state of the repository
-(`python3 scripts/factory_status.py --json`) and names the stage, the next step
-and the gates that block it. Do not rely on chat history; the state is in the
+(`python3 scripts/factory_status.py --json`, which first brings a clean `develop`
+up to date) and opens with what needs attention and one to three recommendations,
+naming the gates that block them. Do not rely on chat history; the state is in the
 repository (`docs/`, `specs/`, issues, pull requests). Report bugs through
 `af-triage`: it decides between a defect (a `fix/` branch, regression test
 first) and a requirements change.
