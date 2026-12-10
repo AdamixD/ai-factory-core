@@ -10,6 +10,30 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 before 1.0.0 a feature or a breaking change raises the minor version and anything else
 the patch version.
 
+## [0.3.5] - 2026-12-10
+
+A patch from `main` after a hotfix (ADR-0085): it carries only the fix below, not the
+features and breaking changes already on `develop` since `v0.3.4`.
+
+For products:
+
+- Gate 3 of a `fastapi` product no longer generates strings with NUL characters (`\x00`):
+  core refuses them with 422 `text_invalid`, so gate 3 failed in about one run in four.
+- On an operation that declares `x-invariants` on the operation object (a rule over stored
+  state), a 409 to positive data must carry an `errorCode` of those invariants' vector files
+  as the problem's `code`, as `v0.3.4` did for the 422; every other 409 is accepted as
+  before. No product uses that placement on a built operation yet, so the sync needs no
+  change in the product (#447, #441).
+- The `react` vector runner skips a vector whose invariant only `x-planned` operations reach,
+  as the backend runner has done since `v0.3.3`. Its files are template files: a product made
+  earlier copies them from this release's template. `tests/vectors/README.md` has a neutral
+  example and names both refusals (422 for a rule on the request, 409 for a rule over stored
+  state).
+
+### Fixed
+
+- Bind state-rule 409s to vectors and send no NUL in gate 3 (#447, #451)
+
 ## [0.3.4] - 2026-12-09
 
 For products:
@@ -201,6 +225,7 @@ request (`product-sync.md`, the same section):
 - Render summary without screenshots, Polish block, whole footer (#76, #123)
 - Run the react template's end-to-end tests on their own server and port (#142, #143)
 
+[0.3.5]: https://github.com/AdamixD/ai-factory-core/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/AdamixD/ai-factory-core/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/AdamixD/ai-factory-core/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/AdamixD/ai-factory-core/compare/v0.3.1...v0.3.2
