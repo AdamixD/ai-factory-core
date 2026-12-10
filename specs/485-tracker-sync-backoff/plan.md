@@ -26,6 +26,7 @@ Python standard library only (a managed file, `stacks/common/stack.yaml`: produc
 | `scripts/tests/test_tracker_sync.py` | outage of 30 s at the shortest waits; the final message; a refusal that ends the run; no credential in any output |
 | `scripts/tests/test_tracker_sync_projection.py`, `test_tracker_read.py` | a refused account names the cause; the injected outages use `ATTEMPTS`, not the number 4 |
 | `docs/tech.md` | "Bot `tracker-sync`", the retry sentence |
+| `skills/af-intake/evals/tracker_read_stub.py` | its "not compared" message imitates the new give-up |
 
 Not touched: `.github/workflows/tracker-sync.yml`, `scripts/tests/test_tracker_sync_workflow.py` and the rest of
 `docs/tech.md` (open PR #483 owns them). A Bug needs no roadmap row.
