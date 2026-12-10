@@ -22,8 +22,10 @@ For products:
 - On an operation that declares `x-invariants` on the operation object (a rule over stored
   state), a 409 to positive data must carry an `errorCode` of those invariants' vector files
   as the problem's `code`, as `v0.3.4` did for the 422; every other 409 is accepted as
-  before. No product uses that placement on a built operation yet, so the sync needs no
-  change in the product (#447, #441).
+  before. Gate 3 is stricter only there: a product with a built operation that declares
+  operation-level `x-invariants` and answers a 409 with another `code` fails gate 3 until it
+  uses the vector's `errorCode`. No product uses that placement on a built operation yet, so
+  the sync needs no change in the product (#447, #441).
 - The `react` vector runner skips a vector whose invariant only `x-planned` operations reach,
   as the backend runner has done since `v0.3.3`. Its files are template files: a product made
   earlier copies them from this release's template. `tests/vectors/README.md` has a neutral
