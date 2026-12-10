@@ -160,6 +160,10 @@ class Matching(Base):
             "git config set core.hooksPath scripts/hooks": None,
             "git config get core.hooksPath": None,
             "git config --get core.hooksPath": None,
+            "git config --get core.hooksPath scripts": None,
+            "git config --get-all core.hooksPath x": None,
+            "git config --get-regexp core.hooksPath x": None,
+            "git config --unset-all core.hooksPath": "hooks-path",
             "git config --file .git/config core.hooksPath scripts/hooks": None,
             "git push --force-w origin feat/1-a": "force-push",
             "git push --forc origin feat/1-a": None,  # ambiguous: git itself refuses it

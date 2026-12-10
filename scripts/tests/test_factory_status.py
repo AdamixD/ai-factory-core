@@ -1873,6 +1873,17 @@ class Brief(Base):
                                 env=ENV, capture_output=True, text=True)
         self.assertIn("Sync: skipped (offline)", result.stdout)
 
+    def test_a_root_that_cannot_be_entered(self) -> None:
+        """Spec 464 R2-1: a missing --root is a message and exit 2, not a traceback."""
+        missing = Path(self._tmp.name) / "missing"
+        for extra in (("--json",), ("--brief",), ()):
+            with self.subTest(extra=extra):
+                result = subprocess.run([sys.executable, str(SCRIPT), *extra, "--offline", "--root", str(missing)],
+                                        env=ENV, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertTrue(result.stderr.startswith(f"factory status: cannot enter {missing}: "), result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
     def test_brief_and_json_exclude_each_other(self) -> None:
         self.p1()
         self.assertEqual(self.run_status("--brief").returncode, 2)

@@ -1623,10 +1623,17 @@ def hook_main(argv: list[str], form: str) -> int:
     return 0
 
 
+class CannotEnter(Exception):
+    """The repository root given by --root cannot be entered."""
+
+
 def read_state(root: Path, offline: bool) -> dict:
     """Enter the repository, sync it (core ADR-0099) and read its state: the command line's one path,
-    shared by the plain run and the start hooks (raises OSError when `root` cannot be entered)."""
-    os.chdir(root)
+    shared by the plain run and the start hooks (raises CannotEnter when `root` cannot be entered)."""
+    try:
+        os.chdir(root)
+    except OSError as error:
+        raise CannotEnter(f"cannot enter {root}: {error.strerror}") from error
     synced = None
     if git_ok("rev-parse", "--is-inside-work-tree") and PROFILE.is_file():  # else collect() says why it stops
         synced = sync(offline)
@@ -1641,16 +1648,13 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         state = read_state(args.root, args.offline)
-    except (NotARepository, process_rules.QuotedPath) as error:
+    except (CannotEnter, NotARepository, process_rules.QuotedPath) as error:
         print(f"factory status: {error}", file=sys.stderr)
         return 2
     except FileNotFoundError as error:
         if error.filename != "git":
             raise
         print("factory status: git is not installed", file=sys.stderr)
-        return 2
-    except OSError as error:
-        print(f"factory status: cannot enter {args.root}: {error.strerror}", file=sys.stderr)
         return 2
     if args.json:
         print(json.dumps(state, indent=2, sort_keys=True, ensure_ascii=False))

@@ -47,6 +47,9 @@ PUSH_LONG_OPTIONS = (
 # `git config` options whose value is the next word, and its subcommands that write or remove a value
 CONFIG_VALUE_OPTIONS = {"--file", "-f", "--blob", "--type", "--default", "--comment", "--value", "--url"}
 CONFIG_UNSET = {"--unset", "--unset-all", "unset"}
+# the old option forms of `git config` that only read (their extra word is a value pattern, not a value)
+CONFIG_READ = {"--get", "--get-all", "--get-regexp", "--get-urlmatch", "--list", "-l", "--edit", "-e",
+               "--get-color", "--get-colorbool", "--show-origin", "--show-scope", "--name-only"}
 CONFIG_SUBCOMMANDS = {"set", "unset", "get", "list", "edit", "rename-section", "remove-section", "get-color",
                       "get-colorbool"}
 
@@ -298,6 +301,8 @@ class Guard:
         words = iter(args)
         for word in words:
             name = word.split("=", 1)[0]
+            if name in CONFIG_READ - {"--show-origin", "--show-scope", "--name-only"}:
+                return False  # a read never changes core.hooksPath
             if name in CONFIG_UNSET:
                 unset = True
             elif name in CONFIG_VALUE_OPTIONS and "=" not in word:
