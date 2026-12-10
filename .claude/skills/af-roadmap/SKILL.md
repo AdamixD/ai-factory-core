@@ -187,8 +187,8 @@ applies as written.
    work is this change (the withdrawal's Task in step 3, a task row's own issue), or the
    planning Task of step 4; the description says `Closes #<task>` and `Refs #<epic issue>`.
    Never the epic's issue: CI `Issue type` refuses it, since a `docs/` branch takes only a
-   Task (`process_rules.ALLOWED_TYPES`) and an epic is never worked on directly (core
-   ADR-0040, core ADR-0043). Never the issue of an item the change only plans: a `Closes`
+   Task (`process_rules.ALLOWED_TYPES`) and an epic is never worked on directly
+   (core ADR-0040, core ADR-0043). Never the issue of an item the change only plans: a `Closes`
    would end that item, and CI `Roadmap` would demand its row `done`. Until the planning Task
    exists (no yes, or no `gh`), propose it, say that the branch will be
    `docs/<the Task's number>-<slug>`, and leave the change uncommitted in the working tree. Done when the
