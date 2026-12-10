@@ -17,7 +17,7 @@ State transitions of `develop`: behind → (fast-forward `done`) → equal. Ahea
 
 | Field | Value |
 |---|---|
-| `worktrees` | list, `git worktree list` order: `path`, `branch` (`null` detached), `head` (short SHA), `uncommitted` (lines of `git status --porcelain`, `null` when the directory is missing), `current` (this checkout), `locked`, `prunable` |
+| `worktrees` | list, `git worktree list` order: `path` (relative to the main worktree, `.` for it: the same in every clone and on a CI runner), `branch` (`null` detached), `head` (short SHA), `uncommitted` (lines of `git status --porcelain`, `null` when the directory is missing), `current` (this checkout), `locked`, `prunable` |
 | `branches` | local branches except `develop` and `main`, sorted: `name`, `base` (the ref counted against), `ahead`, `behind` (`null` without a base), `gone` (upstream gone), `worktree` (path or `null`), `pull_request` (the open pull request's number or `null`) |
 | `pull_requests` | open pull requests, newest first: `number`, `title`, `head`, `base`, `draft`, `checks` (`success` \| `failure` \| `pending` \| `none`), `behind` (the head's `behind` when it is a local branch, else `null`); `null` when GitHub was not read |
 | `cleanup` | worktrees and local branches whose pull request ended, by `clean_merged.py`'s rules: `branch`, `worktree` (path or `null`), `pull_request`, `state` (`merged` \| `closed`); `null` when GitHub was not read |

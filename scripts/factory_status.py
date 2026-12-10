@@ -556,10 +556,17 @@ def develop_counts() -> dict | None:
     return {"ahead": ahead, "behind": behind}
 
 
-def read_worktrees() -> list[dict]:
-    """`git worktree list --porcelain`, in its order; `uncommitted` is `None` when the directory is missing."""
+def relative(path: str, main: Path | None) -> str:
+    """A worktree's path relative to the main worktree (`.` for it): the same in every clone and on a CI runner."""
+    return os.path.relpath(Path(path).resolve(), main) if main else path
+
+
+def read_worktrees() -> tuple[list[dict], Path | None]:
+    """`git worktree list --porcelain`, in its order, and the main worktree (the first entry); paths are relative
+    to it; `uncommitted` is `None` when the directory is missing."""
     top = Path(git("rev-parse", "--show-toplevel")).resolve()
     found: list[dict] = []
+    main: Path | None = None
     entry: dict | None = None
     for line in git("worktree", "list", "--porcelain").splitlines() + [""]:
         if line.startswith("worktree "):
@@ -577,20 +584,22 @@ def read_worktrees() -> list[dict]:
             entry["prunable"] = True
         elif not line:
             path = Path(entry["path"])
+            main = main or path.resolve()
             entry["current"] = path.resolve() == top
+            entry["path"] = relative(entry["path"], main)
             if path.is_dir():
                 status = subprocess.run(["git", "-C", str(path), "status", "--porcelain"], capture_output=True, text=True)
                 if status.returncode == 0:
                     entry["uncommitted"] = len([row for row in status.stdout.splitlines() if row])
             found.append(entry)
             entry = None
-    return found
+    return found, main
 
 
 def read_work(github: dict) -> dict:
     """The work in progress (core ADR-0099, FR-60): worktrees, local work branches, open pull requests and the
     clean-up list of clean_merged.py's rules. Reads only; GitHub's parts are `None` with `reason` when unread."""
-    trees = read_worktrees()
+    trees, main = read_worktrees()
     tree_of = {tree["branch"]: tree["path"] for tree in trees if tree["branch"]}
     pulls = getattr(github, "pulls", None)
     open_pulls = (pulls or {}).get("open") or []
@@ -622,11 +631,11 @@ def read_work(github: dict) -> dict:
     if pulls.get("recent") is None:
         work["reason"] = pulls.get("reason")
         return work
-    work["cleanup"], work["reason"] = read_cleanup(pulls["recent"], local)
+    work["cleanup"], work["reason"] = read_cleanup(pulls["recent"], local, main)
     return work
 
 
-def read_cleanup(recent: list, local: dict) -> tuple[list[dict] | None, str | None]:
+def read_cleanup(recent: list, local: dict, main: Path | None) -> tuple[list[dict] | None, str | None]:
     """Worktrees and local branches whose pull request ended, by `clean_merged.plan` (remote branches are not
     this checkout's work); nothing is deleted."""
     heads: dict[str, list] = {}
@@ -639,7 +648,7 @@ def read_cleanup(recent: list, local: dict) -> tuple[list[dict] | None, str | No
                                   git("branch", "--show-current") or None, "origin")
     except cleanup_rules.Unavailable as error:  # unknown is never read as nothing to clean up
         return None, f"the clean-up list could not be read: {error}"
-    removed = {branch: path for path, branch in plan.remove_worktree}
+    removed = {branch: relative(path, main) for path, branch in plan.remove_worktree}
     return [{"branch": branch, "pull_request": heads[branch][0].number, "state": heads[branch][0].state.lower(),
              "worktree": removed.get(branch)} for branch, _ in plan.delete_local], None
 

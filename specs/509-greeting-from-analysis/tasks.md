@@ -41,8 +41,8 @@
 
 ## Phase 8: Dashboard contract (after US-19 merges)
 
-- [ ] T015 Rebase on `develop` after US-19 (#237) merges, then accept status schema 2 in `dashboard/dashboard.schema.json`, `dashboard/src/domain/dashboard.ts` and the fixtures
-- [ ] T016 Run the dashboard checks (`lint`, `typecheck`, `test`, `build`) and the contract check
+- [x] T015 Rebase on `develop` after US-19 (#237) merges, then accept status schema 2 in `dashboard/dashboard.schema.json`, `dashboard/src/domain/dashboard.ts` and the fixtures
+- [x] T016 Run the dashboard checks (`lint`, `typecheck`, `test`, `build`) and the contract check
 
 ## Phase 9: Polish and docs
 

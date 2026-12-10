@@ -1617,12 +1617,12 @@ class WorkInProgress(Base):
         self.assertEqual(len(work["worktrees"]), 2)
         here = next(tree for tree in work["worktrees"] if tree["current"])
         other = next(tree for tree in work["worktrees"] if not tree["current"])
-        self.assertEqual(Path(here["path"]).resolve(), self.root.resolve())
+        self.assertEqual(here["path"], ".")
         self.assertEqual((other["branch"], other["uncommitted"], other["locked"], other["prunable"]),
                          ("feat/5-other", 1, False, False))
-        self.assertEqual(Path(other["path"]).resolve(), path.resolve())
+        self.assertEqual(other["path"], "../feat-5-other")
         branch = self.entry(work["branches"], "name", "feat/5-other")
-        self.assertEqual(Path(branch["worktree"]).resolve(), path.resolve())
+        self.assertEqual(branch["worktree"], "../feat-5-other")
         self.assertNotIn("develop", [entry["name"] for entry in work["branches"]])
 
     def test_a_missing_worktree_directory_is_prunable(self) -> None:
@@ -1680,7 +1680,7 @@ class WorkInProgress(Base):
         self.assertEqual(len(work["cleanup"]), 1)
         entry = work["cleanup"][0]
         self.assertEqual((entry["branch"], entry["pull_request"], entry["state"]), ("feat/8-done", 11, "merged"))
-        self.assertEqual(Path(entry["worktree"]).resolve(), path.resolve())
+        self.assertEqual(entry["worktree"], "../feat-8-done")
         self.assertTrue(path.is_dir())
         self.assertIn("feat/8-done", self.git("branch", "--list", "feat/8-done"))
 
