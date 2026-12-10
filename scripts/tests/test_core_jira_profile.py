@@ -15,6 +15,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -70,6 +71,37 @@ class CoreProfile(unittest.TestCase):
         self.assertTrue(report["dry_run"])
         self.assertEqual(report["planned"], [])
         self.assertEqual(report["not_checked"], ["write:jira-work (the write probe is skipped in a dry-run)"])
+
+
+class CoreTrialRunbook(unittest.TestCase):
+    """The runbook's steps around the merge of T-70 (spec 480 FR-005, AC US4/1)."""
+
+    section = (ROOT / "docs/runbooks/jira-overlay.md").read_text(encoding="utf-8") \
+        .split("## Core's own trial (T-50)\n", 1)[1].split("\n## ", 1)[0]
+    workflow = (ROOT / ".github/workflows/tracker-sync.yml").read_text(encoding="utf-8")
+
+    def test_each_step_around_the_merge_names_who_takes_it(self) -> None:
+        merge = self.section.split("**Stages 2 and 3: the merge of T-70.**", 1)[1]
+        steps = re.findall(r"(?ms)^(\d)\. (.*?)(?=^\d\. |^Then )", merge)
+        self.assertEqual([number for number, _ in steps], ["1", "2", "3", "4"])
+        for number, text in steps:
+            self.assertIn("the maintainer", text, f"step {number} names no one")
+        self.assertIn("Required reviewers", steps[1][1])
+
+    def test_the_dispatches_use_the_workflows_inputs(self) -> None:
+        dispatches = re.findall(r"gh workflow run tracker-sync\.yml .*", self.section)
+        self.assertEqual(len(dispatches), 2, dispatches)
+        options = re.search(r"options: \[(.*)\]", self.workflow).group(1).split(", ")
+        for line in dispatches:
+            self.assertIn("--ref develop", line)
+            self.assertIn(re.search(r"-f mode=(\w+)", line).group(1), options)
+            self.assertRegex(line, r"-f dry-run=(true|false)\b")
+        self.assertIn("dry-run:", self.workflow)
+
+    def test_no_token_is_printed_or_written(self) -> None:
+        self.assertNotRegex(self.section, r"JIRA_TOKEN=\S|echo \S*\$\{?JIRA_TOKEN|ATATT|Bearer \S")
+        self.assertEqual(self.section.count("read -rs JIRA_TOKEN && export JIRA_TOKEN"),
+                         self.section.count("unset JIRA_TOKEN"))
 
 
 if __name__ == "__main__":

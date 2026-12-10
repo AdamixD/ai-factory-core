@@ -6,7 +6,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm roadmap IDs T-70 and T-71 with the coordinator (`python3 scripts/next_id.py --kind T`)
+- [x] T001 Confirm roadmap IDs T-70 and T-71 with the coordinator (`python3 scripts/next_id.py --kind T`; confirmed 2026-12-10)
 
 ## Phase 2: User Story 1 – Core projects its work into AF (P1)
 
@@ -38,7 +38,7 @@
 
 **Independent Test**: read the section; its commands match the workflow's inputs and print no token.
 
-- [x] T005 [US4] Rewrite "Core's own trial (T-50)" in `docs/runbooks/jira-overlay.md`: stages 2 and 3 arrive with T-70; before the merge the local `--mode full --dry-run` from the branch and the temporary required reviewer on the Environment `jira`; after it the approval of the first run, the removal of the rule, then T-50's `bootstrap` and scenarios
+- [x] T005 [US4] Rewrite "Core's own trial (T-50)" in `docs/runbooks/jira-overlay.md`: stages 2 and 3 arrive with T-70; before the merge the local `--mode full --dry-run` from the branch and the temporary required reviewer on the Environment `jira`; after it the approval of the first run, the removal of the rule, then T-50's `bootstrap` and scenarios; each step names who takes it, checked by `CoreTrialRunbook` in `scripts/tests/test_core_jira_profile.py` (the steps, the dispatch inputs against the workflow, no token printed)
 
 ## Phase 6: Polish & cross-cutting
 
@@ -47,7 +47,7 @@
 - [x] T008 [P] Update "Bot `tracker-sync`" in `docs/tech.md`: core runs the same workflow, kept equal by the test (spec 480)
 - [x] T009 [P] Add `.github/workflows/tracker-sync.yml` with its source to `docs/structure.md`
 - [x] T010 Roadmap in `docs/roadmap.md`: T-70 (#480, done), T-50 (#481, After + T-70, the maintainer's decisions of 2026-12-10 in Notes), T-71 in Later (planned, no issue)
-- [ ] T011 Run the checks of `AGENTS.md` that the change touches (unit tests, generator tests, `factory_sync.py --check`, must coverage `--list`, doc IDs, roadmap, sources, env files, spec artefacts, commits, breaking)
+- [x] T011 Run the checks of `AGENTS.md` that the change touches (unit tests, generator tests, `factory_sync.py --check`, must coverage `--list`, doc IDs, roadmap, sources, env files, spec artefacts, commits, breaking)
 
 ## Dependencies
 

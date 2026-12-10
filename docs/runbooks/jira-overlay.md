@@ -136,8 +136,8 @@ token out of chat, issues and commits (GR-SEC-001; GR-SEC-003 if it leaks).
 and with an empty register `project` creates a ticket for every roadmap row (Done too) and every
 Bug issue at once. The maintainer looks at those writes before they happen:
 
-1. Before the merge, from the branch of T-70 (a clone with `main`, `develop` and the tags), the
-   first projection as a dry-run:
+1. Before the merge, the maintainer runs the first projection as a dry-run from the branch of T-70
+   (a clone with `main`, `develop` and the tags):
    ```bash
    git fetch origin --tags
    read -rs JIRA_TOKEN && export JIRA_TOKEN
@@ -145,18 +145,24 @@ Bug issue at once. The maintainer looks at those writes before they happen:
    unset JIRA_TOKEN
    ```
    It lists the planned writes and sends none; `--json` gives them to a script.
-2. Before the merge, in the repository's settings → Environments → `jira`: tick "Required
-   reviewers" and name the maintainer. Every run of the job `Jira` then waits for approval.
-3. After the merge, the run of the push waits: open it in Actions, compare with step 1, and
-   approve it ("Review deployments"), or reject it and dispatch a dry-run first
+2. Before the merge, the maintainer, as the repository's administrator, opens Settings →
+   Environments → `jira`, ticks "Required reviewers" and names themself. Every run of the job
+   `Jira` then waits for approval.
+3. After the merge, the run of the push waits: the maintainer opens it in Actions, compares it
+   with step 1 and approves it ("Review deployments"), or rejects it and dispatches a dry-run first
    (`gh workflow run tracker-sync.yml --repo AdamixD/ai-factory-core --ref develop -f mode=full -f dry-run=true`).
-4. After the first projection succeeds, remove the required reviewer, so the schedule and
-   later pushes run unattended.
+4. After the first projection succeeds, the maintainer removes the required reviewer, so the
+   schedule and later pushes run unattended.
 
-Then T-50 itself: `bootstrap` without `--dry-run` in Actions (step 4 above), the intake, triage
-and withdrawal scenarios, and a few transitions of tickets that ordinary work makes, observed
-without a manual fix or a duplicate ticket (the maintainer, 2026-12-10); its result is recorded
-here.
+Then T-50 itself: the maintainer dispatches `bootstrap` in Actions (section "4. bootstrap"):
+
+```bash
+gh workflow run tracker-sync.yml --repo AdamixD/ai-factory-core --ref develop -f mode=bootstrap -f dry-run=false
+```
+
+then runs the intake, triage and withdrawal scenarios and observes a few transitions of tickets
+that ordinary work makes, without a manual fix or a duplicate ticket (the maintainer, 2026-12-10);
+the result is recorded here.
 
 ## Your own read token
 
