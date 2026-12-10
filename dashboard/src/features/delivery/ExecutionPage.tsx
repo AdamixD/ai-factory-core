@@ -369,15 +369,18 @@ function UsagePart({ fact, level }: { fact: Fact; level: 3 | 4 }) {
               text={usage.source === "record" && usage.head && usage.measured_at ? t.execution.measuredAt(usage.head, format.dateTime(usage.measured_at)) : t.execution.fromLine}
             />
           </p>
-          <DataTable
-            mode="short"
-            label={t.execution.usageTitle}
-            data={data}
-            columns={columns}
-            getRowId={(row) => row.id}
-            rowLabel={(row) => row.tool}
-            empty={<p className="text-muted-foreground">{t.delivery.noData}</p>}
-          />
+          {/* many columns: the table scrolls inside the card instead of widening the page */}
+          <div className="contain-inline-size">
+            <DataTable
+              mode="short"
+              label={t.execution.usageTitle}
+              data={data}
+              columns={columns}
+              getRowId={(row) => row.id}
+              rowLabel={(row) => row.tool}
+              empty={<p className="text-muted-foreground">{t.delivery.noData}</p>}
+            />
+          </div>
           <TotalCost usage={usage} />
           <p className="text-sm text-muted-foreground">{t.execution.unattributedHint}</p>
         </>

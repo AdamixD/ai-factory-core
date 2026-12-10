@@ -114,7 +114,8 @@ function Measures({ dashboard, period, shown }: { dashboard: Dashboard; period: 
           <CostTiles dashboard={dashboard} period={period} />
         </PageSection>
       </PageSections>
-      <section aria-labelledby="merged-title" className="flex flex-col gap-3">
+      {/* the table scrolls inside its section instead of widening the page */}
+      <section aria-labelledby="merged-title" className="flex flex-col gap-3 contain-inline-size">
         <div className="flex flex-col gap-1">
           <h2 id="merged-title" className="font-medium">
             {t.delivery.mergedTitle}
