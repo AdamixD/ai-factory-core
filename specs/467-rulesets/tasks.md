@@ -111,7 +111,7 @@ setup list.
   sentence, the setup list line about T-67; `docs/structure.md`: the script
 - [X] T019 [P] `docs/roadmap.md`: T-67 `done` with #467 (the merge plus the maintainer's documented apply step
   meet the acceptance)
-- [ ] T020 Run the checks of `AGENTS.md` that the change touches (unit tests, `factory_sync --check`, doc IDs,
+- [X] T020 Run the checks of `AGENTS.md` that the change touches (unit tests, `factory_sync --check`, doc IDs,
   sources, MUST coverage list, template smoke for `stacks/`, commits, spec artefacts) and the quickstart dry run
   against core (read only)
 
