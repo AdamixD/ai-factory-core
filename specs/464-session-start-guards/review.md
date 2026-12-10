@@ -46,3 +46,20 @@ Reviewers: subagent, claude-opus-5-5
 | R3-1 | P3 | standards | scripts/hooks/agent_guard.py:51 | – | `CONFIG_READ` is described as the read-only option forms of `git config`, but also holds `--show-origin`, `--show-scope` and `--name-only`, display modifiers that its only use subtracts again: dead members that make the name and comment misleading. | deferred: #560 |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-10 – `e651877b`
+
+Kind: technical – base merge: merging develop `5704789b` (#558 US-49, #559 T-83) conflicted in `docs/GLOSSARY.md`, where both sides appended rows; both kept.
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P1 | spec | skills/af-setup/references/steps.md:22 | FR-61, GR-GIT-004, ADR-0042, ADR-0088 | The merged `af-setup` (US-49) has the agent run the bootstrap's first push, `git push -u origin develop main`, which `pre-push` allows only as the creation of both branches (GR-GIT-004); the guard's `push-protected` rule has no creation exception, so it denies the push in both formats with a reason ("only through a pull request and the merge train") that contradicts that exception, and `.github/hooks/af-guard.json` extends the block to Copilot. | open |
+
+Verdict: blocked
+
