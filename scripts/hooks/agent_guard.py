@@ -49,7 +49,7 @@ CONFIG_VALUE_OPTIONS = {"--file", "-f", "--blob", "--type", "--default", "--comm
 CONFIG_UNSET = {"--unset", "--unset-all", "unset"}
 # the old option forms of `git config` that only read (their extra word is a value pattern, not a value)
 CONFIG_READ = {"--get", "--get-all", "--get-regexp", "--get-urlmatch", "--list", "-l", "--edit", "-e",
-               "--get-color", "--get-colorbool", "--show-origin", "--show-scope", "--name-only"}
+               "--get-color", "--get-colorbool"}
 CONFIG_SUBCOMMANDS = {"set", "unset", "get", "list", "edit", "rename-section", "remove-section", "get-color",
                       "get-colorbool"}
 
@@ -140,6 +140,17 @@ class Context:
     def local_branches(self, cwd: str) -> set[str]:
         out = self.git(cwd, "for-each-ref", "--format=%(refname:short)", "refs/heads")
         return set(out.split()) if out else set()
+
+    def upstream_remote(self, cwd: str) -> str | None:
+        branch = self.current_branch(cwd)
+        return self.git(cwd, "config", "--get", f"branch.{branch}.remote") if branch else None
+
+    def creates(self, cwd: str, remote: str, branch: str) -> bool:
+        """Whether a push of `branch` to `remote` creates it: a configured remote without its remote-tracking
+        branch (the bootstrap's first push, which `pre-push` allows too, ADR-0042). Unknown → False."""
+        if self.git(cwd, "remote", "get-url", remote) is None:
+            return False  # not a configured remote (a URL), or no repository
+        return self.git(cwd, "rev-parse", "--verify", "-q", f"refs/remotes/{remote}/{branch}") is None
 
 
 class Push:
@@ -290,7 +301,9 @@ class Guard:
                 return any(strip_heads(ref) in self.protected for ref in push.refspecs)
             return any(ref.startswith(":") and strip_heads(ref[1:]) in self.protected for ref in push.refspecs)
         if kind == "push-protected":
-            return bool(self.destinations(push, cwd) & self.protected)
+            targets = self.destinations(push, cwd) & self.protected
+            remote = push.positional[0] if push.positional else (self.context.upstream_remote(cwd) or "origin")
+            return any(not self.context.creates(cwd, remote, branch) for branch in targets)
         return False
 
     def config_hooks_path(self, args: list[str], allowed: str) -> bool:
@@ -301,7 +314,7 @@ class Guard:
         words = iter(args)
         for word in words:
             name = word.split("=", 1)[0]
-            if name in CONFIG_READ - {"--show-origin", "--show-scope", "--name-only"}:
+            if name in CONFIG_READ:
                 return False  # a read never changes core.hooksPath
             if name in CONFIG_UNSET:
                 unset = True

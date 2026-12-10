@@ -17,6 +17,7 @@ python3 scripts/hooks/agent_guard.py --format claude|copilot [--list FILE] < hoo
 | `git push origin develop`, `git push origin HEAD:main`, `git push origin x:refs/heads/develop` | deny `push-protected` |
 | `git push` / `git push origin` / `git push origin HEAD` on `develop` (or upstream `origin/develop`) | deny `push-protected` |
 | `git push --all origin` with a local `main` or `develop` | deny `push-protected` |
+| `git push -u origin develop main` on a configured `origin` that has neither yet (no `refs/remotes/origin/develop`, `…/main`: the bootstrap's first push, ADR-0042) | none; once they exist there, deny `push-protected` |
 | `git push origin :develop`, `git push origin --delete main`, `git push -d origin develop` | deny `delete-protected` |
 | `git push --force …`, `-f`, `-uf`, `--force-with-lease`, `--force-with-lease=x` | deny `force-push` |
 | `git push origin +feat/1-a` | deny `plus-refspec` |

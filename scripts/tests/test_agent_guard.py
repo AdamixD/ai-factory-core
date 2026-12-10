@@ -217,6 +217,21 @@ class Matching(Base):
         self.check("git push", "push-protected")  # its upstream is develop
         self.check("git push origin", "push-protected")
 
+    def test_the_bootstrap_push_creates_both_branches(self) -> None:
+        """Spec 464 R4-1 (GR-GIT-004, ADR-0042): the first push may create main and develop on a remote that
+        lacks them, as `pre-push` allows; once they exist there, a push to them is denied again."""
+        remote = self.tmp / "origin.git"
+        self.git("init", "-q", "--bare", str(remote))
+        self.git("remote", "add", "origin", str(remote))
+        self.git("branch", "main")
+        for command in ("git push -u origin develop main", "git push origin develop", "git push -u origin HEAD"):
+            self.check(command, None)
+        self.check("git push -u https://example.invalid/x.git develop main", "push-protected")  # not a remote
+        self.git("push", "-q", "-u", "origin", "develop", "main")
+        self.check("git push -u origin develop main", "push-protected")
+        self.check("git push origin main", "push-protected")
+        self.check("git push", "push-protected")
+
     def test_a_push_of_every_branch(self) -> None:
         self.check("git push --all origin", "push-protected")  # the local develop
         self.check("git push --mirror origin", "push-protected")

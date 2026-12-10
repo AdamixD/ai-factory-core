@@ -5,7 +5,7 @@
     {
       "id": "push-protected",
       "kind": "push-protected",
-      "reason": "a push to main or develop; changes reach them only through a pull request and the merge train (ADR-0002, ADR-0088)",
+      "reason": "a push to main or develop; changes reach them only through a pull request and the merge train, and a push only creates them on a remote that lacks them (ADR-0002, ADR-0042, ADR-0088)",
       "examples": [
         {"command": "git push origin develop", "settings": true},
         {"command": "git push origin HEAD:main", "settings": true},
