@@ -570,7 +570,10 @@ and a second run without that entry shows the web runner letting it wait too (#4
 too, and is the golden proof that gate 3 accepts an invariant's 422 only with the vector's
 `errorCode` (#403). Gate 3 binds a state rule's 409 the same way: on an operation that declares
 `x-invariants` itself, a 409 to valid data must carry one of their vectors' `errorCode`s as the
-problem's `code`; a 409 of an operation without its own `x-invariants` stays accepted
+problem's `code`, or a code the operation lists in `x-preconditions`: a refusal over stored
+state that no vector over the input can express (the version is not a draft, a referenced row is
+inactive), which also binds an operation without `x-invariants` (#486; the contract rules,
+"Preconditions"); a 409 of an operation that declares neither stays accepted
 (`api/tests/contract/conftest.py` `conflict_failure`, proved by the managed
 `api/tests/test_gates.py`). Gate 3 generates no `\x00` in strings: the template answers it with
 422 `text_invalid` because PostgreSQL refuses it, and no canon declares that for every string

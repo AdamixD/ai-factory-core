@@ -390,7 +390,10 @@ the older runner, a template file that sync never writes: take `api/tests/vector
 - A rule of the request alone (`x-invariants` on a schema or property) is refused with 422 and
   the vector's `errorCode` in `errors[].code`; a rule over stored state (`x-invariants` on the
   operation) with `DomainError(<errorCode>, detail)`, a 409 whose problem `code` is the vector's
-  `errorCode`. Gate 3 checks both (core #403, #447).
+  `errorCode`. Gate 3 checks both (core #403, #447). A precondition over stored state that no
+  vector describes (the version is not a draft) is `DomainError(<code>, detail)` too, with a code
+  the operation lists in `x-preconditions`; on an operation that declares `x-invariants` or
+  `x-preconditions`, gate 3 fails a 409 with any code neither names (core #486).
 
 ```python
 # Incorrect – a subclass puts lines and total_value before configuration_id
@@ -462,7 +465,7 @@ docker compose -f compose.yaml --profile app up --build   # db, migrate, then ap
 | gate 2 (breaking) | the canon breaks its 1.0.0+ version | an additive change, or a new major served beside the old one (a decision) |
 | gate 3 (behaviour) | Schemathesis found a response the canon does not allow | the code path that returned it |
 | gate 3: `ST202 Schema-valid request rejected` with a 422 | a valid body was refused; gate 3 accepts a 422 only for an invariant the request body names in `x-invariants`, with every `errors[].code` an `errorCode` of its vector (core #403) | the code path: raise the rule as a Pydantic error whose type is the vector's `errorCode` (for a rule across fields, a field validator of the checked field, "Invariant vectors"); never weaken the gate or the canon |
-| gate 3: `… declares x-invariants […], so a 409 must carry one of their vectors' errorCodes` | an operation that names a rule over stored state in its own `x-invariants` refused with another code, or with no problem `code` (core #447) | the code path: `raise DomainError(<the vector's errorCode>, detail)` (409) for that rule; a 409 that is no such rule belongs on an operation without its own `x-invariants`, or the rule's vector and the canon change through the feature's spec |
+| gate 3: `… declares x-invariants […] (and/or x-preconditions […]), so a 409 must carry …` | an operation that names a rule over stored state in its own `x-invariants`, or lists preconditions in `x-preconditions`, refused with a code neither names, or with no problem `code` (core #447, #486) | the code path: `raise DomainError(<the vector's errorCode or the listed code>, detail)` (409); a precondition the canon does not list yet (a refusal over stored state no vector can express) is added to the operation's `x-preconditions` through the feature's spec, as is a change of the rule's vector |
 | canon check (CI `Contract`) | `contracts/` changed and no spec of the pull request names it | name it in the spec, or revert the canon change |
 | schema comparison | the migrations do not produce `schema.sql`, its comments included | the migration (for comments: the printed statements in `op.execute`), or the model through `af-derive-model` |
 | `tests/rules` | a `MUST` rule is broken | the code; never weaken the test or the configuration |
