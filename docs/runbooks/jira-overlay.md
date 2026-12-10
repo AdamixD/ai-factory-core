@@ -209,11 +209,12 @@ Findings:
 - Every ticket the bot moved to Done has no resolution: `AF`'s transitions take no fields, and for
   the resolution Done the bot writes no comment; `bootstrap` does not detect it (Bug #493; a Bug
   has no parent issue, ADR-0040). Until it is fixed, Jira counts those tickets as unresolved.
-- `AF` has no versions, so Done tickets with code have no fixVersion. This is the documented setup,
-  not a defect, so it has no issue: the project administrator creates `v0.1.0`…`v0.3.5` if they are
-  wanted (section "Release versions"); only a `full` run adds them afterwards.
 - A personal scoped read token needs Basic: without `JIRA_READ_USER` Jira answers 401 to every
   call (section "Your own read token").
+
+Not a finding: `AF` has no versions yet, so Done tickets with code have no fixVersion. That is the
+documented setup (section "Release versions"): the project administrator creates a version for each
+release that should carry one, and a later `full` run adds it.
 
 ## Your own read token
 
