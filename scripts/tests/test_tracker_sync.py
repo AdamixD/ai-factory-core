@@ -220,13 +220,16 @@ class ProjectionNeeds(WithFake):
 
 class Bootstrap(WithFake):
     def test_trial_project_is_ready(self) -> None:
+        for name in tracker_sync.BOT_TYPES:
+            self.fake.person_ticket(f"a {name}", [], kind=name, status="To Do")
         code, report = self.bootstrap()
         self.assertEqual(code, 0)
         self.assertEqual(report["status"], "ok")
         self.assertEqual(self.gaps(report), [])
         self.assertEqual(self.warnings(report), [])
         self.assertEqual([c["id"] for c in report["checks"]],
-                         ["token", "project", "states", "hierarchy", "permissions", "resolutions", "link", "label", "scope"])
+                         ["token", "project", "states", "hierarchy", "permissions", "resolutions", "done", "link", "label",
+                          "scope"])
         self.assertEqual(report["target"]["cloud_id"], fake_jira.CLOUD_ID)
         facts = " ".join(f for c in report["checks"] for f in c["facts"])
         self.assertIn("Initiative: level 0", facts)
@@ -234,7 +237,7 @@ class Bootstrap(WithFake):
         self.assertEqual(report["not_checked"], [])
         # the write probe reached Jira, was refused, and created nothing
         self.assertEqual([w["operation"] for w in self.fake.writes()], ["createIssue"])
-        self.assertEqual(self.fake.created, 0)
+        self.assertEqual(self.fake.created, len(tracker_sync.BOT_TYPES), "only the tickets of the test")
 
     def test_paging_reads_every_page(self) -> None:
         self.fake.project["page_size"] = 1
@@ -407,6 +410,90 @@ class Bootstrap(WithFake):
         self.assertNotIn(fake_jira.TOKEN, repr(tracker_sync.Jira("https://x", "https://y", fake_jira.TOKEN, None, False)))
 
 
+class DoneResolution(WithFake):
+    """Bug #493 (spec 493 FR-001, FR-002): a move to Done can be resolved, checked before the first write."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        # the shape of AF before the fix: no field on the transition to Done and no post-function
+        self.fake.project["resolution_field"] = False
+        self.fake.project["done_sets_resolution"] = False
+        self.open = {name: self.fake.person_ticket(f"a {name}", [], kind=name, status="To Do")
+                     for name in tracker_sync.BOT_TYPES}
+
+    def done_check(self, report: dict) -> dict:
+        return next(c for c in report["checks"] if c["id"] == "done")
+
+    def test_no_field_and_no_post_function_is_a_gap_per_type(self) -> None:
+        for name in tracker_sync.BOT_TYPES:
+            key = self.fake.person_ticket(f"a done {name}", [], kind=name, status="Done")
+            self.assertIsNone(self.fake.issues[key]["resolution"])
+        code, report = self.bootstrap()
+        self.assertEqual(code, 1)
+        gaps = self.done_check(report)["gaps"]
+        self.assertEqual(len(gaps), len(tracker_sync.BOT_TYPES), gaps)
+        for name, gap in zip(tracker_sync.BOT_TYPES, gaps):
+            self.assertIn(f"{name}: the transition to Done ({self.open[name]}) takes no resolution", gap)
+            self.assertIn("the field Resolution to the transition's screen", gap)
+            self.assertIn("a post-function that sets it", gap)
+        self.assertEqual(self.gaps(report), gaps)
+        self.assertEqual([w["operation"] for w in self.fake.writes()], ["createIssue"], "only the invalid probe")
+
+    def test_no_ticket_in_done_is_a_gap(self) -> None:
+        code, report = self.bootstrap()
+        self.assertEqual(code, 1)
+        self.assertEqual(len(self.done_check(report)["gaps"]), len(tracker_sync.BOT_TYPES))
+
+    def test_the_field_on_the_transition_passes(self) -> None:
+        self.fake.project["resolution_field"] = True
+        code, report = self.bootstrap()
+        self.assertEqual(code, 0, self.gaps(report))
+        facts = self.done_check(report)["facts"]
+        self.assertIn(f"Story: the transition to Done sets the resolution ({self.open['Story']})", facts)
+
+    def test_a_resolved_ticket_in_done_is_the_evidence_of_a_post_function(self) -> None:
+        for name in tracker_sync.BOT_TYPES:
+            key = self.fake.person_ticket(f"a done {name}", [], kind=name, status="Done")
+            self.fake.issues[key]["resolution"] = "Done"
+        code, report = self.bootstrap()
+        self.assertEqual(code, 0, self.gaps(report))
+        facts = " ".join(self.done_check(report)["facts"])
+        self.assertIn("Task: the transition to Done takes no resolution; the workflow sets one", facts)
+
+    def test_the_repository_s_unresolved_done_tickets_are_a_gap(self) -> None:
+        self.fake.project["resolution_field"] = True
+        keys = [self.fake.person_ticket(f"done {n}", ["af-demo"], kind="Story", status="Done") for n in range(4)]
+        self.fake.person_ticket("someone else's", ["af-other"], kind="Story", status="Done")
+        resolved = self.fake.person_ticket("resolved", ["af-demo"], kind="Story", status="Done")
+        self.fake.issues[resolved]["resolution"] = "Done"
+        code, report = self.bootstrap()
+        self.assertEqual(code, 1)
+        gaps = self.done_check(report)["gaps"]
+        self.assertEqual(len(gaps), 1, gaps)
+        self.assertIn(f"4 ticket(s) with af-demo are in Done without a resolution (for example {keys[0]})", gaps[0])
+        self.assertIn("Resolving tickets in Done", gaps[0])
+
+    def test_no_ticket_to_read_is_not_checked(self) -> None:
+        self.fake.issues.clear()
+        code, report = self.bootstrap()
+        self.assertEqual(code, 0, self.gaps(report))
+        self.assertEqual(len([n for n in report["not_checked"] if "the transition to Done" in n]),
+                         len(tracker_sync.BOT_TYPES), report["not_checked"])
+        self.assertIn("Epic: no Epic outside Done to read the transition to Done from", " ".join(report["not_checked"]))
+
+    def test_no_direct_transition_to_done_is_not_checked(self) -> None:
+        self.fake.project["workflow"] = {"To Do": ["In Progress"], "In Progress": ["Done"]}
+        code, report = self.bootstrap()
+        self.assertEqual(code, 0, self.gaps(report))
+        self.assertIn(f"Bug: {self.open['Bug']} has no transition to Done", " ".join(report["not_checked"]))
+
+    def test_a_refused_read_names_the_scope(self) -> None:
+        self.fake.refuse.add("getTransitions")
+        code, report = self.bootstrap()
+        self.assertEqual(code, 1)
+        self.assertIn("read:jira-work", " ".join(self.done_check(report)["gaps"]))
+
+
 def jitter(pick):
     """The jitter factor at one end of its range: `min` for the shortest waits, `max` for the longest."""
     return mock.patch.object(tracker_sync.random, "uniform", lambda low, high: pick(low, high))
@@ -553,6 +640,8 @@ class CauseInEveryRunEndingMessage(unittest.TestCase):
 
 class DryRun(WithFake):
     def test_bootstrap_sends_no_write(self) -> None:
+        for name in tracker_sync.BOT_TYPES:
+            self.fake.person_ticket(f"a {name}", [], kind=name, status="To Do")
         code, report = self.bootstrap("--dry-run")
         self.assertEqual(code, 0)
         self.assertTrue(report["dry_run"])

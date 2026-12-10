@@ -322,11 +322,21 @@ class FakeJira:
     def _op_searchAndReconsileIssuesUsingJqlPost(self, params, query, body):
         if not isinstance(body, dict) or not body.get("jql"):
             return 400, None
-        labels = re.findall(r'labels\s*=\s*"([^"]+)"', body["jql"])
-        status = re.search(r'status\s*=\s*"([^"]+)"', body["jql"])
+        jql = body["jql"]
+        labels = re.findall(r'labels\s*=\s*"([^"]+)"', jql)
+        status = re.search(r'status\s*=\s*"([^"]+)"', jql)
+        not_status = re.search(r'status\s*!=\s*"([^"]+)"', jql)
+        kind = re.search(r'issuetype\s*=\s*"([^"]+)"', jql)
+        resolved = re.search(r"resolution\s+IS\s+(NOT\s+)?EMPTY", jql, re.IGNORECASE)
         stored = [t for t in self.issues.values() if all(label in t["labels"] for label in labels)
-                  and (status is None or t["status"] == status.group(1))]
-        if self.project["labelled"]:  # bootstrap's synthetic tickets (keys only)
+                  and (status is None or t["status"] == status.group(1))
+                  and (not_status is None or t["status"] != not_status.group(1))
+                  and (kind is None or t["type"] == kind.group(1))
+                  and (resolved is None or bool(t["resolution"]) == bool(resolved.group(1)))]
+        if re.search(r"ORDER\s+BY\s+created\s+DESC", jql, re.IGNORECASE):
+            stored.reverse()
+        if self.project["labelled"] and not (status or not_status or kind or resolved):
+            # bootstrap's synthetic tickets (keys only) for its label search
             issues = [{"id": str(30000 + index), "key": key, "self": self._self(f"issue/{30000 + index}"),
                        "fields": {}} for index, key in enumerate(self.project["labelled"][: body.get("maxResults", 50)])]
             return 200, {"issues": issues, "isLast": True}

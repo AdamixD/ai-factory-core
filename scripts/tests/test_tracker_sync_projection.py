@@ -380,6 +380,13 @@ class States(Projected):
         self.assertEqual(self.state("#7"), ("Done", "Done"))
         self.assertIn("Resolution: Won't Do (GitHub state_reason not_planned)", json.dumps(self.ticket("#7")["comments"]))
 
+    def test_no_field_and_a_post_function_set_the_computed_resolution_without_a_comment(self) -> None:
+        self.jira.project["resolution_field"] = False
+        self.github.close(7)
+        self.ok()
+        self.assertEqual(self.state("#7"), ("Done", "Done"))
+        self.assertEqual(self.ticket("#7")["comments"], [])
+
     def test_epic_done_when_its_items_are_done(self) -> None:
         self.repo.set_roadmap(["| E1 | Walking skeleton | – | – | in-progress | #1 | – |",
                                "| T-01 | Set up the repository | – | – | done | #3 | – |",
@@ -497,6 +504,56 @@ class States(Projected):
         self.assertEqual(code, 2)
         self.assertIn("is not in the history: check out with fetch-depth 0", err)
         self.assertEqual(self.jira.requests, [])
+
+
+class DoneWithoutResolution(Projected):
+    """Bug #493 (spec 493 FR-003): a ticket moved to Done that stays unresolved gets a comment and an alarm."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        # the shape of AF before the fix: no field on the transition to Done and no post-function
+        self.jira.project["resolution_field"] = False
+        self.jira.project["done_sets_resolution"] = False
+
+    def test_done_as_completed_comments_and_raises_an_alarm(self) -> None:
+        self.github.close(7)
+        code, report, _ = self.run_bot()
+        self.assertEqual(code, 1)
+        ticket = self.ticket("#7")
+        self.assertEqual((ticket["status"], ticket["resolution"]), ("Done", None))
+        self.assertIn("Resolution: Done (GitHub state_reason completed)", json.dumps(ticket["comments"]))
+        alarms = [a for a in report["alarms"] if ticket["key"] in a]
+        self.assertEqual(len(alarms), 1, report["alarms"])
+        self.assertIn(f"{ticket['key']} (#7) is Done without a resolution", alarms[0])
+        self.assertIn("the field Resolution to the transition's screen, or a post-function", alarms[0])
+
+    def test_every_resolution_is_commented(self) -> None:
+        self.repo.set_roadmap([r.replace("| planned |", "| dropped |") for r in ROWS])
+        self.github.issue(9, "Rounding", kind="Bug", state="closed", reason="duplicate")
+        self.github.close(7, "not_planned")
+        code, report, _ = self.run_bot()
+        self.assertEqual(code, 1)
+        for item, text in (("US-02", "Resolution: Won't Do (roadmap row dropped)"),
+                           ("#7", "Resolution: Won't Do (GitHub state_reason not_planned)"),
+                           ("#9", "Resolution: Duplicate (GitHub state_reason duplicate)"),
+                           ("T-01", "Resolution: Done (")):
+            with self.subTest(item=item):
+                ticket = self.ticket(item)
+                self.assertEqual([json.dumps(c).count(text) for c in ticket["comments"]].count(1), 1)
+                self.assertTrue(any(ticket["key"] in a for a in report["alarms"]))
+
+    def test_the_field_resolves_with_no_comment_and_no_alarm(self) -> None:
+        self.jira.project["resolution_field"] = True
+        self.github.close(7)
+        self.ok()
+        self.assertEqual(self.state("#7"), ("Done", "Done"))
+        self.assertEqual(self.ticket("#7")["comments"], [])
+
+    def test_a_dry_run_reads_nothing_back(self) -> None:
+        self.github.close(7)
+        code, report, _ = self.run_bot("project", "--dry-run")
+        self.assertEqual((code, report["alarms"]), (0, []))
+        self.assertFalse(any(r["operation"] == "getIssue" for r in self.jira.requests))
 
 
 class Corrections(Projected):
