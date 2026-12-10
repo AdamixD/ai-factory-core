@@ -837,7 +837,13 @@ roadmap T-71.
   warning for Initiative), the hierarchy levels (`GET /issue/createmeta/{key}/issuetypes`, every
   page; Epic 1, Story, Task, Bug 0, no subtask), the permissions (`GET /mypermissions`: the 7
   ordinary ones, a warning for `ADMINISTER` or `ADMINISTER_PROJECTS`), the resolutions Done,
-  Won't Do, Duplicate (`GET /resolution/search`, every page), a link type whose inward and
+  Won't Do, Duplicate (`GET /resolution/search`, every page), the resolution on Done (Bug #493;
+  without administrator rights the bot cannot read a workflow, so per type it creates it reads
+  the transition to Done of the newest ticket outside Done, `GET …/transitions?expand=
+  transitions.fields`: the field Resolution passes; without it, a resolved ticket of that type in
+  Done – the evidence of a post-function – passes and none is a gap naming the fix in Jira; no
+  such ticket, or no direct transition to Done, is "not checked"; a ticket with the repository
+  label in Done without a resolution is a gap with their number), a link type whose inward and
   outward are "relates to", a search by the label (`POST /search/jql`) and the token's scope: a
   401 on a read is a gap naming the scope; the write probe `POST /issue` with `{"fields": {}}`
   must be refused with 400 or 404 (401: no `write:jira-work`; skipped in a dry-run, "not
@@ -892,8 +898,10 @@ roadmap T-71.
 - **Projection: moves and corrections.** The bot walks `GET …/transitions?expand=
   transitions.fields`: a transition to the target, otherwise to the unvisited status nearest to
   it among the 10 states, at most 12 steps; none → alarm "no path". The resolution is set when
-  the transition to Done offers the field, otherwise a resolution other than Done goes into a
-  comment naming its origin (GitHub's `state_reason` or the roadmap row). Leaving Done with a resolution left → alarm. A status that differs from both the
+  the transition to Done offers the field; otherwise the bot reads the ticket back, and a
+  resolution other than the computed one (a post-function may set Done) or none gets a comment
+  with the computed one and its origin (GitHub's `state_reason` or the roadmap row), Done
+  included; none at all also raises an alarm for the ticket (Bug #493). Leaving Done with a resolution left → alarm. A status that differs from both the
   computed one and the register's is a person's move: a correction, with a comment on the first
   of a 7-day window and its time in the property; after two corrections within 7 days the ticket
   is left and the fuse alarm names when corrections resume. A registered ticket Jira does not
@@ -964,7 +972,9 @@ roadmap T-71.
   path, query parameters, body) and every answer against the extract with
   `scripts/tests/openapi_check.py`, so every bot test is also a contract test; deprecated
   operations are refused (`GET /resolution` is). The fake also keeps tickets, a workflow
-  (configurable transitions, the resolution field, clearing on leaving Done), versions, issue and
+  (configurable transitions, the resolution field, a post-function setting Done, clearing on
+  leaving Done), a JQL subset (project, labels, issue type, status equal or not, resolution
+  empty or not, `ORDER BY created DESC`), versions, issue and
   user properties, and can break from the n-th write on (an interrupted run); a fake GitHub
   (`fake_github.py`) and temporary git repositories (`repo_builder.py`) drive the projection.
   The fake GitHub also takes the intake gate's issue writes (and can break or drop labels).

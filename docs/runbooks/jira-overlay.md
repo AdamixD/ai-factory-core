@@ -35,7 +35,13 @@ The project administrator:
   too, the recommended intake type; ADR-0079, ADR-0081): New, Refining, Ready for AI Intake Review,
   AI Intake Review, Approved Backlog, To Do, In Progress, In Review, Ready for Deployment, Done;
 - keeps the default resolutions Done, Won't Do and Duplicate and the link type "Relates"
-  (relates to / relates to).
+  (relates to / relates to);
+- makes every transition into Done of those types resolve the ticket (ADR-0081, Bug #493): either
+  a transition screen that holds the field Resolution (recommended: the bot then sets Done, Won't
+  Do or Duplicate itself), or a post-function "Update issue field: Resolution = Done" (the bot then
+  writes Won't Do and Duplicate into a comment). In a company-managed project: Project settings →
+  Workflows → edit the workflow → the transition into Done → its screen or its post-functions,
+  then publish. A team-managed project resolves a ticket in Done on its own.
 
 ## 3. The profile and the Environment
 
@@ -74,8 +80,18 @@ sees the overlay is off and its `Jira` job never runs, so GitHub creates no Envi
 
 `bootstrap` checks the project before the bot writes to it: the states per issue type, the issue
 types' hierarchy levels (Epic 1; Story, Task and Bug 0), the account's permissions, the
-resolutions, the link type, the repository label's search and the token's scope (a deliberately
-invalid write that Jira refuses, and a Confluence call that must be refused). It writes nothing.
+resolutions, the resolution on Done, the link type, the repository label's search and the token's
+scope (a deliberately invalid write that Jira refuses, and a Confluence call that must be
+refused). It writes nothing.
+
+The resolution on Done needs a ticket: the bot cannot read a workflow, so for Epic, Story, Task and
+Bug it reads the transition to Done of the newest ticket of that type outside Done. The field
+Resolution there passes; without it, a resolved ticket of that type in Done (a post-function's
+work) passes, and otherwise it is a gap naming the fix of step 2. A type with no such ticket is
+"not checked", and the projection's alarm "Done without a resolution" catches it at the first
+move; create a ticket of each type by hand before `bootstrap` to check it up front. Tickets with
+the repository label in Done without a resolution are a gap too: section "Resolving tickets in
+Done".
 It stops with a list of gaps; fix them in Jira (step 2) and run it again. Warnings (Initiative
 without the states, an account with administration rights) do not stop it.
 
@@ -209,6 +225,9 @@ Findings:
 - Every ticket the bot moved to Done has no resolution: `AF`'s transitions take no fields, and for
   the resolution Done the bot writes no comment; `bootstrap` does not detect it (Bug #493; a Bug
   has no parent issue, ADR-0040). Until it is fixed, Jira counts those tickets as unresolved.
+  Fixed by #493: `bootstrap` reports the gap, and a move to Done that stays unresolved gets a
+  comment and an alarm. The 115 tickets are the maintainer's correction in Jira: step 2's fix,
+  then section "Resolving tickets in Done".
 - A personal scoped read token needs Basic: without `JIRA_READ_USER` Jira answers 401 to every
   call (section "Your own read token").
 
@@ -305,11 +324,32 @@ which the router reads. Every run lists every open alarm.
 | fuse: a ticket moved by hand again after two corrections within 7 days | find who or which Jira rule moves it; the bot corrects it again after the date in the alarm |
 | no path of transitions from X to Y | move the ticket by hand, or let the project administrator add the transition |
 | left Done but keeps the resolution | clear the resolution in Jira; the workflow does not clear it when leaving Done |
+| Done without a resolution | the transition to Done takes no resolution and the workflow sets none: step 2's fix, then section "Resolving tickets in Done" for the tickets it left; the bot already wrote the resolution into a comment |
 | a ticket carries the label but is registered to another repository | the label is not unique: give one of the repositories another `jira.label` (ADR-0079) |
 | a registered ticket that Jira does not return | it was deleted or moved; the bot does not re-create it – restore it in Jira, or remove its registration (the chat flows of US-37 and US-40) |
 | an intake issue's markers are gone | someone edited the body; put back `<!-- jira:start KEY -->` … `<!-- jira:end -->` (any text between them) and the next run refills the block |
 | GitHub dropped the label `intake` on a new issue | the workflow's token lacks `issues: write` or push access: fix the job's permissions and add the label by hand |
 | Jira refused to create or edit a ticket | read the message; usually a gap `bootstrap` reports (a type, a field, a permission) |
+
+### Resolving tickets in Done
+
+Tickets the bot moved to Done before the workflow resolved them (step 2) stay unresolved: the bot
+never leaves Done, so it cannot resolve them, and `bootstrap` reports them as a gap. The project
+administrator corrects them once in Jira, after step 2's fix:
+
+1. Find them (Filters → Advanced issue search):
+   `project = <KEY> AND labels = <label> AND status = Done AND resolution IS EMPTY`.
+2. The ones the bot computed as not Done carry its comment "Resolution: Won't Do (…)" or
+   "Resolution: Duplicate (…)": add `AND comment ~ "\"Resolution: Won't Do\""` (or `Duplicate`)
+   to find them, and correct them first, with that resolution.
+3. Bulk change (⋯ → Bulk change) the rest: Edit issues, the field Resolution set to Done, with
+   "Send mail for this update" unticked. The field must be on the project's edit screen; if Bulk change does
+   not offer it, add Resolution to the edit screen for the correction (Project settings → Screens)
+   and remove it afterwards, so people cannot set a resolution outside Done.
+4. Run `bootstrap` (section 4): the gap is gone when no ticket is left.
+
+Core's project `AF` after the trial (2026-12-10): 115 tickets with `af-core`; the bot's comments
+name the few that are Won't Do.
 
 ### Intake from Jira
 

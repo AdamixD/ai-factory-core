@@ -24,9 +24,9 @@ pinned OpenAPI extract.
 
 | File | Change |
 |---|---|
-| `scripts/tracker_sync.py` | `bootstrap`: check `done` "Resolution on Done" after `resolutions`; `_move`: after a Done move without the field, `_get` the ticket; no resolution → comment and alarm, another resolution → comment |
-| `scripts/tests/fake_jira.py` | JQL `issuetype = "…"`, `status != "…"`, `resolution IS [NOT] EMPTY`, `ORDER BY`; the synthetic `labelled` answer only for a label-only search; `seed()` puts a ticket of a type and state into the project |
-| `scripts/tests/test_tracker_sync.py` | `DoneResolution`: the gaps, the passes and "not checked"; the trial project seeded with a ticket per type |
+| `scripts/tracker_sync.py` | `bootstrap`: check `done` "Resolution on Done" after `resolutions`; `_move` → `_unresolved`: after a Done move without the field, `_get` the ticket; no resolution → comment and alarm, another resolution → comment; the module docstring |
+| `scripts/tests/fake_jira.py` | JQL `issuetype = "…"`, `status != "…"`, `resolution IS [NOT] EMPTY`, `ORDER BY created DESC`; the synthetic `labelled` answer only for a search without those clauses |
+| `scripts/tests/test_tracker_sync.py` | `DoneResolution`: the gaps, the passes and "not checked"; the ready trial project and the dry-run get a ticket per type (`person_ticket`) |
 | `scripts/tests/test_tracker_sync_projection.py` | `DoneWithoutResolution`: comment and alarm, post-function, the field |
 | `docs/tech.md` | "Bot `tracker-sync`": bootstrap's list, the resolution sentence, the fake |
 | `docs/runbooks/jira-overlay.md` | step 2 (Resolution on the transition to Done), section 4, the alarm row, "Resolving tickets in Done" (the 115 of `AF`), the trial's finding |

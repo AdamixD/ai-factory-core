@@ -522,9 +522,9 @@ class DoneWithoutResolution(Projected):
         ticket = self.ticket("#7")
         self.assertEqual((ticket["status"], ticket["resolution"]), ("Done", None))
         self.assertIn("Resolution: Done (GitHub state_reason completed)", json.dumps(ticket["comments"]))
-        alarms = [a for a in report["alarms"] if ticket["key"] in a]
+        alarms = [a for a in report["alarms"] if a.startswith(f"{ticket['key']} (")]
         self.assertEqual(len(alarms), 1, report["alarms"])
-        self.assertIn(f"{ticket['key']} (#7) is Done without a resolution", alarms[0])
+        self.assertIn(f"{ticket['key']} ({REPO}#7) is Done without a resolution", alarms[0])
         self.assertIn("the field Resolution to the transition's screen, or a post-function", alarms[0])
 
     def test_every_resolution_is_commented(self) -> None:
@@ -540,7 +540,7 @@ class DoneWithoutResolution(Projected):
             with self.subTest(item=item):
                 ticket = self.ticket(item)
                 self.assertEqual([json.dumps(c).count(text) for c in ticket["comments"]].count(1), 1)
-                self.assertTrue(any(ticket["key"] in a for a in report["alarms"]))
+                self.assertTrue(any(a.startswith(f"{ticket['key']} (") for a in report["alarms"]))
 
     def test_the_field_resolves_with_no_comment_and_no_alarm(self) -> None:
         self.jira.project["resolution_field"] = True
