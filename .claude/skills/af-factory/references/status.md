@@ -1,18 +1,21 @@
-# Repository state – `factory status` (schema 1)
+# Repository state – `factory status` (schema 2)
 
-`python3 scripts/factory_status.py --json [--offline] [--root <dir>]` prints one
-JSON document (core FR-22, core ADR-0033). Without `--json` it prints a short text summary.
-It never writes, exits 0 whenever it could read the state (closed gates are data)
-and 2 outside a git repository with `.factory/factory.yaml`. The same state gives
-the same bytes: keys sorted, lists sorted or in rule order, no timestamps. The
-router (`af-factory`) and the dashboard (F2.4) read this document; this file is
-its definition, and a change of meaning bumps `schema`.
+`python3 scripts/factory_status.py [--json | --brief] [--offline] [--root <dir>]` prints one
+JSON document with `--json` (core FR-22, core FR-60, core ADR-0033, core ADR-0099), the
+analysis facts for the greeting with `--brief` (see Brief), and a short text summary
+without either. Before it reads anything, the command line syncs the checkout (see Sync);
+apart from that it never writes. It exits 0 whenever it could read the state (closed gates
+and a failed sync are data) and 2 outside a git repository with `.factory/factory.yaml`. The
+same state gives the same bytes: keys sorted, lists sorted or in rule order, no timestamps.
+The router (`af-factory`) and the dashboard (F2.4) read this document; this file is its
+definition, and a change of meaning bumps `schema` (2 since core US-45: `sync`, `work` and
+the sync before the read).
 
 ## Keys
 
 | Key | Value |
 |---|---|
-| `schema` | `1` |
+| `schema` | `2` |
 | `profile` | `kind` (`core` \| `product`), `product`, `stacks` (list) from `.factory/factory.yaml`; `provides` (the capabilities the stacks provide, such as `ui` and `api`, from `.factory/capabilities.json` written by `factory sync`; `null` when the file is missing or invalid, and then the stage list is the full one with the prototype, as CI `Roadmap` reads it; core ADR-0047); in a product also `core_commit` (`core.commit` of `.factory/factory.lock`: a SHA, `<sha>-dirty` when the product was created or synced from a dirty core working tree, or `unknown`; `null` without a readable lock; core has no lock and no key; #203 E-4) |
 | `stage` | `current` (`P0a` … `P5` in a product, `KM2` … `KM5` in core, or `null`), `gate`, `done_when` from Stage of `docs/roadmap.md`; `reason` when `current` is `null` (`no docs/roadmap.md`, an invalid Current) |
 | `roadmap` | `present`; `errors` (the messages of `check_roadmap.py`); `ready` (Now's user stories and tasks in state `ready`, never the epic: `id`, `issue` number or `null`); `epic` (Now's epic row, the current epic: `id`, `issue` number or `null`, `state`; `null` when Now has none or several); `due` (`needs-clarification` items whose `decide-at` stage is at or before Current: `id`, `decide_at`) |
@@ -24,7 +27,9 @@ its definition, and a change of meaning bumps `schema`.
 | `step` | see Steps |
 | `next` | ordered list of `{"run", "why"}`: a skill (`af-*`), a Spec Kit command (`speckit-*`), a shell command, or for step `bootstrap` the runbook the maintainer follows, and one sentence |
 | `gates` | list of `{"id", "blocks", "reason"}`, sorted by `id`; see Gates |
-| `github` | `available`; `reason` when not (`offline`, `gh` missing, not authenticated, an error, a timeout), or, with `available` true, when `gh issue view` of the branch issue failed (`issue` is then `null` and the issue gates do not run); `pull_request` of the current branch (`number`, `base`, `state` `open` \| `closed` \| `merged`, `checks` `success` \| `failure` \| `pending` \| `none`) or `null`; `open_pull_requests`, `open_issues` (counts, `null` when unavailable); `open_bugs` (open issues of type Bug, `null` when unavailable or `gh` lists no types); `open_deferred` (open issues whose title starts with `Deferred review findings of`, whatever their type, core ADR-0054; `null` when unavailable, never read as zero); `consistency` (the report of `scripts/ci/check_consistency.py`, core ADR-0076: `drift`, a list of `{"kind", "subject", "problem", "fix"}` with kind `row-behind` \| `issue-open` \| `no-row` \| `unparked` \| `setting`, and `skipped`, the rules it could not run; `null` offline or when GitHub could not answer – `consistency_reason` gives the reason when the check itself could not read GitHub or git, otherwise `reason` does; unknown is never read as no drift); `issue` of the branch (`number`, `type` name or `null`, `parent` number or `null`; `null` without a branch issue, when unavailable, or when `gh` lists no issue types – then `open_bugs` is `null` too and the issue gates do not run); `withdrawn` (the branch issue's withdrawal, core FR-51, core ADR-0082: `issue`, `signal` – `not-planned`, `dropped` (its row on `origin/develop`, never the branch's copy), `record` (a comment with `<!-- af-withdrawn -->`), or `intake-…` for the intake issue named by `From #M` on the first line of its body –, `detail`, `more` (further signals); `null` without a signal, on a `sync/` branch, offline, or when the run failed: unknown never blocks, and an intake issue that cannot be read is named in `reason`; `scripts/ci/withdrawal_rules.py`, which the merge train shares); `reopened` (open issues carrying the withdrawal record, `number` and `title`: an alarm; `null` when the search failed); `tracker` (the Jira overlay's bot, core FR-57, core spec 449: `null` without `external-tracker: jira` or when GitHub is unavailable; otherwise `run` – the latest finished `tracker-sync.yml` run: `number`, `conclusion`, `event`, `branch`, `updated`, `url`, or `null` –, `mode`, `alarms` and `warnings` of its artifact `tracker-sync-report` (a `bootstrap` report's gaps count as alarms), each `null` when unknown, and `reason`: `no tracker-sync workflow`, `no finished tracker-sync run`, `no report (…)` or the `gh` error; read by `scripts/tracker_read.py`) |
+| `github` | `available`; `reason` when not (`offline`, `gh` missing, not authenticated, an error, a timeout), or, with `available` true, when `gh issue view` of the branch issue failed (`issue` is then `null` and the issue gates do not run); `pull_request` of the current branch (`number`, `base`, `state` `open` \| `closed` \| `merged`, `checks` `success` \| `failure` \| `pending` \| `none`) or `null`; `open_pull_requests`, `open_issues` (counts, `null` when unavailable); `develop` (the workflow runs of `develop`'s newest pushed commit, from `gh run list --branch develop --event push`: `sha` (short), `checks` `success` \| `failure` \| `pending` \| `none`, or `null` with `reason` when the list could not be read, `failed` (the workflows that failed); `null` when GitHub is unavailable; core ADR-0099); `open_bugs` (open issues of type Bug, `null` when unavailable or `gh` lists no types); `open_deferred` (open issues whose title starts with `Deferred review findings of`, whatever their type, core ADR-0054; `null` when unavailable, never read as zero); `consistency` (the report of `scripts/ci/check_consistency.py`, core ADR-0076: `drift`, a list of `{"kind", "subject", "problem", "fix"}` with kind `row-behind` \| `issue-open` \| `no-row` \| `unparked` \| `setting`, and `skipped`, the rules it could not run; `null` offline or when GitHub could not answer – `consistency_reason` gives the reason when the check itself could not read GitHub or git, otherwise `reason` does; unknown is never read as no drift); `issue` of the branch (`number`, `type` name or `null`, `parent` number or `null`; `null` without a branch issue, when unavailable, or when `gh` lists no issue types – then `open_bugs` is `null` too and the issue gates do not run); `withdrawn` (the branch issue's withdrawal, core FR-51, core ADR-0082: `issue`, `signal` – `not-planned`, `dropped` (its row on `origin/develop`, never the branch's copy), `record` (a comment with `<!-- af-withdrawn -->`), or `intake-…` for the intake issue named by `From #M` on the first line of its body –, `detail`, `more` (further signals); `null` without a signal, on a `sync/` branch, offline, or when the run failed: unknown never blocks, and an intake issue that cannot be read is named in `reason`; `scripts/ci/withdrawal_rules.py`, which the merge train shares); `reopened` (open issues carrying the withdrawal record, `number` and `title`: an alarm; `null` when the search failed); `tracker` (the Jira overlay's bot, core FR-57, core spec 449: `null` without `external-tracker: jira` or when GitHub is unavailable; otherwise `run` – the latest finished `tracker-sync.yml` run: `number`, `conclusion`, `event`, `branch`, `updated`, `url`, or `null` –, `mode`, `alarms` and `warnings` of its artifact `tracker-sync-report` (a `bootstrap` report's gaps count as alarms), each `null` when unknown, and `reason`: `no tracker-sync workflow`, `no finished tracker-sync run`, `no report (…)` or the `gh` error; read by `scripts/tracker_read.py`) |
+| `sync` | what the command line did to the checkout before the read (see Sync): `fetch` and `fast_forward`, each `{"result", "reason"}` – `fetch`: `done`, `skipped` (`offline`, `no remote origin`, `not run by this reader` – the dashboard's `collect()`) or `failed` (the error's first line, or the 20 s timeout); `fast_forward`: `done` (the reason counts the commits), `up-to-date` (with a reason when `develop` is ahead), `skipped` (`HEAD is detached`, the checkout is on another branch, uncommitted changes, no `origin/develop`, `the fetch did not run`, or the fetch's own reason) or `failed` (`develop` and `origin/develop` diverged, the merge failed); `develop` – `{"ahead", "behind"}` of the local `develop` against `origin/develop` after the sync, `null` when either is missing |
+| `work` | the work in progress (core FR-60, core ADR-0099), read only: `worktrees` (in `git worktree list` order: `path` – relative to the main worktree, the first entry, which is `.` –, `branch` – `null` when detached –, `head` (short SHA), `uncommitted` (lines of `git status --porcelain` there; `null` when the directory is missing), `current` (this checkout), `locked`, `prunable`); `branches` (`null` when the local branches could not be read; else the local branches except `develop` and `main`, sorted: `name`, `base` – `origin/<base>`, else `<base>`, of the branch type's base (`develop`; `main` for `hotfix`), `null` when neither exists –, `ahead`, `behind` (commits against `base`, `null` without one), `gone` (upstream gone), `worktree` (path or `null`), `pull_request` (the number of an open pull request from it, or `null`)); `pull_requests` (open pull requests, newest first: `number`, `title`, `head`, `base`, `draft`, `checks` as `pull_request.checks`, `behind` (the head's `behind` when it is a local branch, else `null`); `null` when GitHub was not read); `cleanup` (worktrees and local branches whose newest pull request is merged or closed and that `scripts/clean_merged.py` would remove – its rules, among the 200 most recent pull requests; nothing is deleted here: `branch`, `worktree` (path or `null`), `pull_request`, `state` `merged` \| `closed`; `null` when GitHub or that list was not read); `reason` (why `branches`, `pull_requests` or `cleanup` is `null`, the causes joined by `; `, else `null`) |
 
 A review round **covers HEAD** when its SHA is an ancestor of HEAD and every
 non-merge commit after it that is not on the base changes only `review.md` and the execution record
@@ -70,7 +75,7 @@ maintainer accepts or changes the named rows; grilling is done), with none
 `af-grilling` + `af-requirements`, else `af-roadmap`; roadmap errors: `af-roadmap`; due items: `af-grilling` (product
 level) + `af-roadmap`; a ready item: `af-grilling` for the first one (`af-prototype`
 for a task at P2, the acceptance); else `af-roadmap` (refresh, or pass the gate
-named in Stage). On every step, with `github.tracker.alarms` not empty, an entry `af-factory` is the first of `next`, before the step's own entries (the count and the first alarm; core ADR-0081, core FR-57), and with a run whose report cannot be read, an entry that its alarms are unknown. With `github.reopened` not empty, an entry `af-factory` comes first among the entries beside the next work:
+named in Stage). On every step, with `github.tracker.alarms` not empty, an entry `af-factory` is the first of `next`, before the step's own entries (the count and the first alarm; core ADR-0081, core FR-57), and with a run whose report cannot be read, an entry that its alarms are unknown; then, with `github.develop.checks` `failure`, an entry `af-factory` naming the failed workflows (a red `develop`, core ADR-0099). With `github.reopened` not empty, an entry `af-factory` comes first among the entries beside the next work:
 the alarm names the reopened withdrawn issues (their work stays withdrawn, core ADR-0082). With `github.tracker.warnings` not empty, an entry `af-factory` names their count and the first.
 With `github.open_bugs` above zero, an entry names them
 (`gh issue list --search "type:Bug" --state open`), and with `github.open_deferred`
@@ -86,6 +91,34 @@ product sync from a release tag records a clean revision; never a gate, #203 E-4
 
 Clarify and analyze leave no file: `next` names them, the state cannot prove they
 ran (core ADR-0019 leaves that to review).
+
+## Sync
+
+Only the command line syncs (`main()`); `collect()`, which the dashboard calls every minute,
+never does (core ADR-0062, core ADR-0099):
+
+1. `--offline`: nothing; both `skipped` with `offline`. No remote `origin`: both `skipped`.
+2. `git fetch --prune --quiet origin` with a 20 s timeout and `GIT_TERMINAL_PROMPT=0`, on any
+   branch (it moves only remote-tracking refs, which `work` reads). A failure is `failed`
+   with the reason, never an exit code; the fast-forward is then `skipped`.
+3. The fast-forward runs only when `develop` is checked out, `origin/develop` exists and
+   `git status --porcelain` prints nothing (untracked files count): behind only →
+   `git merge --ff-only --quiet origin/develop` (`done`); not behind → `up-to-date`; ahead
+   and behind → `failed` (diverged), nothing merged. Otherwise `skipped` with the reason;
+   no local branch and no file changes.
+
+## Brief
+
+`--brief` prints one fact per line, each only when it has content, in this order: `Sync:`;
+`Alarm:` (tracker-sync's alarms or their unknown state, a red `develop`, reopened withdrawn issues; they are left out of `Next:`); `Develop checks: unknown (…)` when GitHub answered but the runs of `develop` could not be read;
+`Here:` (the checkout's branch, step and uncommitted changes); `Work:` (each other local
+branch: ahead and behind its base, upstream gone, open pull request, worktree and its
+uncommitted changes; detached and prunable worktrees); `Pull request:` (each open one:
+head, checks, draft, behind); `Clean up:`; `Work not read: …` (`work.reason`); `Bugs:`;
+`Deferred findings:`; `Decisions:`; `Gate …`; `Stage:` only when a gate with `blocks: stage`
+is closed; `Epic:` only when `issue-parent-mismatch` or `not-in-roadmap` is closed; `Next:`
+(the other entries of `next`); `GitHub: unavailable (…)`. The router builds the greeting
+from these facts (core FR-59, `GR-CHAT-001`).
 
 ## Gates
 

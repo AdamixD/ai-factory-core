@@ -1904,6 +1904,12 @@
       "available": true,
       "consistency": null,
       "consistency_reason": "gh api --paginate failed: HTTP 404: Not Found",
+      "develop": {
+        "checks": null,
+        "failed": [],
+        "reason": "gh run list: Traceback (most recent call last):",
+        "sha": null
+      },
       "issue": {
         "number": 4,
         "parent": null,
@@ -1956,7 +1962,7 @@
         }
       ]
     },
-    "schema": 1,
+    "schema": 2,
     "sources": null,
     "stage": {
       "current": "KM3",
@@ -1964,6 +1970,81 @@
       "gate": "KM3b – tag v0.2.0",
       "reason": null
     },
-    "step": "implement"
+    "step": "implement",
+    "sync": {
+      "develop": null,
+      "fast_forward": {
+        "reason": "not run by this reader",
+        "result": "skipped"
+      },
+      "fetch": {
+        "reason": "not run by this reader",
+        "result": "skipped"
+      }
+    },
+    "work": {
+      "branches": [
+        {
+          "ahead": 1,
+          "base": "develop",
+          "behind": 0,
+          "gone": false,
+          "name": "feat/4-edit-formulas",
+          "pull_request": 30,
+          "worktree": "."
+        }
+      ],
+      "cleanup": [],
+      "pull_requests": [
+        {
+          "base": null,
+          "behind": null,
+          "checks": "failure",
+          "draft": false,
+          "head": "fix/4-formula-rounding",
+          "number": 33,
+          "title": "feat: #4 change"
+        },
+        {
+          "base": null,
+          "behind": null,
+          "checks": "pending",
+          "draft": true,
+          "head": "docs/5-accept-adr",
+          "number": 32,
+          "title": "feat: #5 change"
+        },
+        {
+          "base": null,
+          "behind": null,
+          "checks": "success",
+          "draft": false,
+          "head": "feat/7-export",
+          "number": 31,
+          "title": "feat: #7 change"
+        },
+        {
+          "base": null,
+          "behind": 0,
+          "checks": "failure",
+          "draft": false,
+          "head": "feat/4-edit-formulas",
+          "number": 30,
+          "title": "feat: #4 change"
+        }
+      ],
+      "reason": null,
+      "worktrees": [
+        {
+          "branch": "feat/4-edit-formulas",
+          "current": true,
+          "head": "f1285f08",
+          "locked": false,
+          "path": ".",
+          "prunable": false,
+          "uncommitted": 0
+        }
+      ]
+    }
   }
 }

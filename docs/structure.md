@@ -83,7 +83,8 @@ ai-factory-core/
 │   │                        closed in order with the record (FR-51, ADR-0082); managed into products
 │   ├── release.py           release versioning: prepare, pr-body, publish, notes (FR-32, ADR-0060)
 │   ├── squash_body.py       squash commit body from the pull request description (FR-48)
-│   ├── factory_status.py    repository state for the router and the dashboard (FR-22, ADR-0033);
+│   ├── factory_status.py    repository state for the router and the dashboard (FR-22, FR-60, ADR-0033,
+│   │                        ADR-0099): syncs a clean `develop`, work in progress, `--brief`;
 │   │                        managed into products
 │   ├── next_id.py           next free ADR / FR / NFR / CR / E / US / T ID across develop and open pull
 │   │                        requests (ADR-0069); managed into products
