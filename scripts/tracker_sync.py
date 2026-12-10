@@ -109,6 +109,8 @@ OPERATIONS: dict[str, tuple[str, str, str]] = {
     "delete_remote_link": ("DELETE", "/rest/api/3/issue/{issueIdOrKey}/remotelink", "write"),
     "delete_issue_property": ("DELETE", "/rest/api/3/issue/{issueIdOrKey}/properties/{propertyKey}", "write"),
     "user_property_keys": ("GET", "/rest/api/3/user/properties", "read"),
+    # the agent side, scripts/tracker_read.py (spec 449): never called by the bot
+    "attachment_content": ("GET", "/rest/api/3/attachment/content/{id}", "read"),
 }
 
 
@@ -276,9 +278,10 @@ class Jira:
         return self._cloud_id
 
     def call(self, name: str, params: dict | None = None, query: dict | None = None,
-             body: object = None, probe: bool = False) -> Response | None:
+             body: object = None, probe: bool = False, raw: bool = False) -> Response | None:
         """One operation of OPERATIONS. A write in a dry-run is not sent and returns None; it is listed
-        in `planned` unless it is a probe (bootstrap's deliberately invalid request)."""
+        in `planned` unless it is a probe (bootstrap's deliberately invalid request). With `raw` the
+        answer's body is its bytes (an attachment's content, spec 449), not parsed JSON."""
         method, template, kind = OPERATIONS[name]
         path = template
         for key, value in (params or {}).items():
@@ -290,23 +293,25 @@ class Jira:
         url = f"{self.gateway}/ex/jira/{self.cloud_id()}{path}"
         if query:
             url += "?" + urllib.parse.urlencode(query)
-        return self._send(method, url, body, authenticated=True, label=f"{method} {template}")
+        return self._send(method, url, body, authenticated=True, label=f"{method} {template}", raw=raw)
 
     def confluence_probe(self) -> Response:
         url = f"{self.gateway}/ex/confluence/{self.cloud_id()}/wiki/rest/api/space?limit=1"
         return self._send("GET", url, None, authenticated=True, label="GET /ex/confluence/…/space")
 
-    def _send(self, method: str, url: str, body: object, *, authenticated: bool, label: str) -> Response:
+    def _send(self, method: str, url: str, body: object, *, authenticated: bool, label: str,
+              raw: bool = False) -> Response:
         headers = {"Authorization": self._authorization} if authenticated else {}
-        return _request(method, url, body, headers, label, sleep=self.sleep, timeout=self.timeout)
+        return _request(method, url, body, headers, label, sleep=self.sleep, timeout=self.timeout, raw=raw)
 
 
 def _request(method: str, url: str, body: object, headers: Mapping[str, str], label: str, *,
-             sleep: Callable[[float], None], timeout: float) -> Response:
+             sleep: Callable[[float], None], timeout: float, raw: bool = False) -> Response:
     """One HTTP request with JSON in and out and the bounded retries on 429, 5xx and network errors
-    (Jira and GitHub alike). A 4xx other than 429 is returned; the headers never reach a message."""
+    (Jira and GitHub alike). A 4xx other than 429 is returned; the headers never reach a message.
+    With `raw` a successful answer's body is its bytes, unparsed (spec 449)."""
     data = json.dumps(body).encode() if body is not None else None
-    sent = {"Accept": "application/json", "User-Agent": "ai-factory-tracker-sync", **headers}
+    sent = {"Accept": "*/*" if raw else "application/json", "User-Agent": "ai-factory-tracker-sync", **headers}
     if data is not None:
         sent["Content-Type"] = "application/json"
     for attempt in range(1, ATTEMPTS + 1):
@@ -314,9 +319,11 @@ def _request(method: str, url: str, body: object, headers: Mapping[str, str], la
         retry_after = None
         try:
             with urllib.request.urlopen(request, timeout=timeout) as answer:  # noqa: S310 (https or the test fakes)
-                raw = answer.read()
+                content = answer.read()
+                if raw:
+                    return Response(answer.status, content, dict(answer.headers.items()))
                 try:
-                    return Response(answer.status, _json(raw), dict(answer.headers.items()))
+                    return Response(answer.status, _json(content), dict(answer.headers.items()))
                 except ValueError:
                     raise TrackerError(f"{label} answered {answer.status} with a body that is not JSON") from None
         except urllib.error.HTTPError as error:

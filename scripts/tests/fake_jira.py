@@ -188,6 +188,11 @@ class FakeJira:
         body = json.loads(raw) if raw else None
         record["body"] = body
         status, payload = getattr(self, "_op_" + operation["operationId"])(params, query, body)
+        if isinstance(payload, bytes):  # an attachment's content (spec 449): the bytes, not JSON
+            documented, _schema = openapi_check.response_schema(operation, status)
+            if not documented:
+                self.violations.append(f"{operation['operationId']}: status {status} is not documented")
+            return self._send_raw(handler, status, payload, {"Content-Type": "application/octet-stream"})
         return self._answer(handler, operation, status, payload)
 
     def _check_request(self, template: str, operation: dict, query: dict, raw: bytes, content_type: str) -> list[str]:
@@ -239,9 +244,10 @@ class FakeJira:
     @staticmethod
     def _send_raw(handler: BaseHTTPRequestHandler, status: int, data: bytes, headers: dict | None = None) -> None:
         handler.send_response(status)
-        handler.send_header("Content-Type", "application/json")
+        headers = dict(headers or {})
+        handler.send_header("Content-Type", headers.pop("Content-Type", "application/json"))
         handler.send_header("Content-Length", str(len(data)))
-        for key, value in (headers or {}).items():
+        for key, value in headers.items():
             handler.send_header(key, value)
         handler.end_headers()
         handler.wfile.write(data)
@@ -384,8 +390,7 @@ class FakeJira:
                             "self": self._self(f"attachment/{70000 + index}")}
                            for index, (name, size) in enumerate(ticket.get("attachments", []))],
             "issuelinks": [self._link_bean(ticket["key"], link) for link in ticket.get("links", [])],
-            "comment": {"comments": [{"id": str(50001 + index), "body": body, "created": "2026-12-09T10:00:00.000+0000"}
-                                     for index, body in enumerate(ticket["comments"])],
+            "comment": {"comments": [self._comment_bean(index, comment) for index, comment in enumerate(ticket["comments"])],
                         "maxResults": len(ticket["comments"]), "total": len(ticket["comments"]), "startAt": 0},
         }
         bean = {"id": ticket["id"], "key": ticket["key"], "self": self._self(f"issue/{ticket['id']}"),
@@ -394,6 +399,17 @@ class FakeJira:
         if properties:
             bean["properties"] = wanted
         return bean
+
+    @staticmethod
+    def _comment_bean(index: int, comment: object) -> dict:
+        """A comment: its body (the bot's comments), or a dict with `author`, `body` and optionally `updated`
+        (a person's comment, spec 449)."""
+        if isinstance(comment, dict) and "author" in comment and "body" in comment:
+            bean = {"id": str(50001 + index), "body": comment["body"], "created": "2026-12-09T10:00:00.000+0000",
+                    "updated": comment.get("updated", "2026-12-09T10:00:00.000+0000")}
+            bean["author"] = {"accountId": f"acc-{comment['author']}", "displayName": comment["author"]}
+            return bean
+        return {"id": str(50001 + index), "body": comment, "created": "2026-12-09T10:00:00.000+0000"}
 
     def _link_bean(self, key: str, link: dict) -> dict:
         """A link as GET /issue shows it on one side: the other issue as inwardIssue or outwardIssue."""
@@ -583,6 +599,17 @@ class FakeJira:
         return 200, {"keys": [{"key": key, "self": self._self(f"user/properties/{key}?accountId={account}")}
                               for key in keys]}
 
+    def _op_getAttachmentContent(self, params, query, body):
+        """The bytes of an attachment (spec 449): `content` of the ticket's attachment, or `size` bytes."""
+        if query.get("redirect") != ["false"]:
+            self.violations.append("getAttachmentContent: without redirect=false the answer is a redirect")
+        for ticket in self.issues.values():
+            for index, attachment in enumerate(ticket.get("attachments", [])):
+                if str(70000 + index) == params["id"]:
+                    name, size, *content = attachment
+                    return 200, content[0] if content else b"a" * size
+        return 404, {"errorMessages": ["The attachment does not exist."], "errors": {}}
+
     def _op_getProjectVersions(self, params, query, body):
         if not self._project_found(params["projectIdOrKey"]):
             return 404, None
@@ -595,7 +622,7 @@ class FakeJira:
         self._set_status(self.issues[key], status)
 
     def person_ticket(self, summary: str, labels: list[str], *, description: object = None, kind: str = "Initiative",
-                      status: str = "Ready for AI Intake Review", attachments: list[tuple[str, int]] | None = None) -> str:
+                      status: str = "Ready for AI Intake Review", attachments: list[tuple] | None = None) -> str:
         """A ticket a person created in the Jira UI (no property); its key."""
         self.created += 1
         key = f"{self.project['key']}-{self.created}"

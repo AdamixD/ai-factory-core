@@ -109,8 +109,8 @@ answer names the alarm before the next step.
 1. **Given** `external-tracker: jira` and a finished run whose report has alarms, **When** the
    status is read, **Then** `github.tracker` holds the run (number, conclusion, time, link) and its
    `alarms` and `warnings`, and the router shows the alarms first, then the warnings.
-2. **Given** `external-tracker: none`, **When** the status is read, **Then** `tracker` is `null`
-   and no call about the workflow is made.
+2. **Given** `external-tracker: none`, **When** the status is read, **Then** `github.tracker` is
+   `null` and no call about the workflow is made.
 3. **Given** the overlay is on but the repository has no `tracker-sync` workflow, no finished run,
    or a run without a report, **When** the status is read, **Then** `github.tracker` says which one, and
    nothing is read as "no alarm".

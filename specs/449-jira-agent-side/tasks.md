@@ -6,8 +6,8 @@ Tests are part of the plan (spec SC-001 to SC-006): each story's tests come with
 
 ## Phase 1: Setup
 
-- [ ] T001 Add the read operation `attachment_content` (`GET /rest/api/3/attachment/content/{id}`) to `OPERATIONS` and a `raw` answer to `_request`, `Jira._send` and `Jira.call` in `scripts/tracker_sync.py`
-- [ ] T002 Refresh the pinned extract `scripts/tests/fixtures/jira/swagger-v3.extract.json` with `scripts/jira_openapi_pin.py`, and let `scripts/tests/fake_jira.py` serve attachment content and the issue's `comment` field; extend `scripts/tests/test_tracker_sync_contract.py` for the new operation
+- [x] T001 Add the read operation `attachment_content` (`GET /rest/api/3/attachment/content/{id}`) to `OPERATIONS` and a `raw` answer to `_request`, `Jira._send` and `Jira.call` in `scripts/tracker_sync.py`
+- [x] T002 Refresh the pinned extract `scripts/tests/fixtures/jira/swagger-v3.extract.json` with `scripts/jira_openapi_pin.py`, and let `scripts/tests/fake_jira.py` serve attachment content and the issue's `comment` field; extend `scripts/tests/test_tracker_sync_contract.py` for the new operation
 
 ## Phase 2: Foundational
 
