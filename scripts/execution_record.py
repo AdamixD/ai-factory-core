@@ -62,10 +62,6 @@ class Refused(Exception):
 # --- git ---------------------------------------------------------------------
 
 
-def git(root: str | Path, *args: str) -> str:
-    return process_rules.git_text(*args, cwd=root)
-
-
 def resolves(root: str | Path, rev: str) -> bool:
     return subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}"], cwd=root,
                           capture_output=True).returncode == 0
@@ -73,13 +69,13 @@ def resolves(root: str | Path, rev: str) -> bool:
 
 def toplevel(directory: str) -> Path:
     try:
-        return Path(git(directory, "rev-parse", "--show-toplevel").strip())
+        return Path(process_rules.git_text("rev-parse", "--show-toplevel", cwd=directory).strip())
     except (subprocess.CalledProcessError, OSError) as error:
         raise Refused(f"{directory} is not in a git repository") from error
 
 
 def work_branch(root: Path) -> str:
-    branch = git(root, "branch", "--show-current").strip()
+    branch = process_rules.git_text("branch", "--show-current", cwd=root).strip()
     if not branch:
         raise Refused("HEAD is detached; check out the work branch")
     if branch in PROTECTED:
@@ -96,7 +92,7 @@ def pick_base(root: Path, base: str | None) -> str:
 
 def feature_dir(root: Path, base: str) -> str:
     """The one spec directory `specs/<name>` the branch adds (the rule of CI `Spec artefacts`)."""
-    merge_base = git(root, "merge-base", base, "HEAD").strip()
+    merge_base = process_rules.git_text("merge-base", base, "HEAD", cwd=root).strip()
     changed = process_rules.git_paths("diff", "--name-only", "--no-renames", merge_base, "HEAD", cwd=root)
     existing = set(process_rules.git_paths("ls-tree", "-d", "--name-only", merge_base, "specs/", cwd=root))
     found = sorted(process_rules.new_spec_dirs(changed, existing))
@@ -204,7 +200,7 @@ def build(root: Path, branch: str, base: str, feature: str, summary: dict) -> di
         "feature": name,
         "branch": branch,
         "base": base,
-        "head": git(root, "rev-parse", "HEAD").strip(),
+        "head": process_rules.git_text("rev-parse", "HEAD", cwd=root).strip(),
         "measured_at": summary["measured_at"],
         "away_minutes": summary["away_minutes"],
         "summary_version": summary["version"],

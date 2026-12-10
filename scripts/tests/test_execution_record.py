@@ -224,7 +224,6 @@ class Refusals(Branch):
         self.assertEqual(result.returncode, 2)
         self.assertIn("base origin/nope not found", result.stderr)
 
-
     def test_bad_options(self) -> None:
         for args, text in ((("--away-minutes", "0"), "--away-minutes must be positive"),
                            (("--now", "yesterday"), "--now is not an ISO 8601 time: yesterday")):
@@ -252,7 +251,7 @@ class Steps(unittest.TestCase):
         found = {s["step"]: (s["at"], s["source"]) for s in steps}
         self.assertEqual(found["plan"], ("2026-12-02T09:30:00Z", "copilot"))  # sessions before commits, earliest tool
         self.assertEqual(found["specify"], ("2026-12-02T09:00:00Z", "claude-code"))  # a tie: the first tool listed
-        self.assertNotIn("checklist", found)
+        self.assertEqual(list(found), list(er.STEPS))  # a step outside Spec Kit's six (checklist) is not listed
         self.assertEqual([g["field"] for g in gaps], ["steps.clarify", "steps.tasks", "steps.analyze", "steps.implement"])
 
 
