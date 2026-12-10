@@ -56,9 +56,28 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P1 | ui | dashboard/src/features/delivery/DeliveryPage.tsx:332 | AC US2/3, FR-014, ADR-0056 | With the reason in Delivery's cost cell and table cells not wrapping, "unknown – the `Usage:` line has no per-model tokens" widens the merged pull requests table past the 1280 px viewport: the Cost header and the known cost of #10 are off-screen and the reason is cut (baseline delivery-merged-pull-requests-with-their-cost). | open |
-| R3-2 | P1 | ui | dashboard/src/features/delivery/DeliveryPage.tsx:280 | FR-014, E3, ADR-0056 | A cost range on a tile is `text-xl whitespace-nowrap` in a card with `overflow-hidden`: a range of four-digit amounts ("$1,163.75–$1,172.25", about 199 px against about 168 px) is clipped, hiding the high end of the window's total or median. | open |
-| R3-3 | P3 | spec | scripts/factory_dashboard.py:685 | data-model.md | The contract's reason is now "the `Usage:` line has no per-model tokens"; data-model.md:74 and spec.md FR-010 (lines 173, 207) still quote it without the code marks. | open |
-| R3-4 | P3 | standards | dashboard/src/app/Delivery.test.tsx:97 | – | `expect(order().slice(2)).not.toContain("#11")` cannot fail once the line before passes; the order of the unknown cost #14 after the known rows is checked only indirectly. | open |
+| R3-1 | P1 | ui | dashboard/src/features/delivery/DeliveryPage.tsx:332 | AC US2/3, FR-014, ADR-0056 | With the reason in Delivery's cost cell and table cells not wrapping, "unknown – the `Usage:` line has no per-model tokens" widens the merged pull requests table past the 1280 px viewport: the Cost header and the known cost of #10 are off-screen and the reason is cut (baseline delivery-merged-pull-requests-with-their-cost). | fixed in `cc94c4b6` |
+| R3-2 | P1 | ui | dashboard/src/features/delivery/DeliveryPage.tsx:280 | FR-014, E3, ADR-0056 | A cost range on a tile is `text-xl whitespace-nowrap` in a card with `overflow-hidden`: a range of four-digit amounts ("$1,163.75–$1,172.25", about 199 px against about 168 px) is clipped, hiding the high end of the window's total or median. | fixed in `cc94c4b6` |
+| R3-3 | P3 | spec | scripts/factory_dashboard.py:685 | data-model.md | The contract's reason is now "the `Usage:` line has no per-model tokens"; data-model.md:74 and spec.md FR-010 (lines 173, 207) still quote it without the code marks. | carried: R4-2 |
+| R3-4 | P3 | standards | dashboard/src/app/Delivery.test.tsx:97 | – | `expect(order().slice(2)).not.toContain("#11")` cannot fail once the line before passes; the order of the unknown cost #14 after the known rows is checked only indirectly. | carried: R4-3 |
 
 Verdict: blocked
+
+## Round 4 – 2026-12-10 – `314de5c0`
+
+Escalated: Zgoda na rundy 4–5 (Recommended)
+
+Scope: narrow
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P2 | spec | dashboard/src/features/delivery/DeliveryPage.tsx:333 | SC-002, AC US2/3 | The delta drops `{ reason: true }` from the merged table's cost cell (undoing the R2-2 fix): an unknown cost on Delivery is a bare "unknown", its reason only on the linked execution card, and neither spec nor plan records this narrowing of SC-002 for the table. | open |
+| R4-2 | P3 | spec | scripts/factory_dashboard.py:685 | data-model.md | The contract's reason is now "the `Usage:` line has no per-model tokens"; data-model.md:74 and spec.md FR-010 (lines 173, 207) still quote it without the code marks. | open |
+| R4-3 | P3 | standards | dashboard/src/app/Delivery.test.tsx:97 | – | `expect(order().slice(2)).not.toContain("#11")` cannot fail once the line before passes; the order of the unknown cost #14 after the known rows is checked only indirectly. | open |
+| R4-4 | P3 | standards | dashboard/src/features/delivery/DeliveryPage.tsx:332 | – | The new comment ends with "(review round 3)": review history belongs in review.md, and the reason before it is enough. | open |
+
+Verdict: pass with remarks
