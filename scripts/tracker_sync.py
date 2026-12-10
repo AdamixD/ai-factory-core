@@ -1495,16 +1495,16 @@ def _fingerprint(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:8]
 
 
-def _bot_text(description: object) -> bool:
-    """Whether a description is exactly the sentence the bot wrote at creation before spec 523: one paragraph of
-    text and links whose whole text is that sentence. Anything else may hold a person's text and becomes a comment
-    at the backfill (spec 523 FR-009)."""
+def _bot_text(description: object, item: Desired) -> bool:
+    """Whether a description is exactly the sentence the bot wrote at a Ref's creation before spec 523: one paragraph
+    of text and links whose whole text is that sentence with this Ref and origin. Anything else may hold a person's
+    text and becomes a comment at the backfill (spec 523 FR-009)."""
     blocks = description.get("content") if isinstance(description, dict) else None
     if not isinstance(blocks, list) or len(blocks) != 1 or not isinstance(blocks[0], dict):
         return False
     nodes = blocks[0].get("content") or []
     return (blocks[0].get("type") == "paragraph" and all(isinstance(n, dict) and n.get("type") == "text" for n in nodes)
-            and bool(OLD_SENTENCE.fullmatch(_plain(blocks[0]))))
+            and _plain(blocks[0]) == OLD_SENTENCE.format(ref=item.ref, origin=item.origin))
 
 
 def _doc_print(document: object) -> str:
@@ -1540,13 +1540,13 @@ def _adf(*parts: str | tuple[str, str]) -> dict:
                else {"type": "text", "text": p[0], "marks": [{"type": "link", "attrs": {"href": p[1]}}]} for p in parts]
     return {"type": "doc", "version": 1, "content": [{"type": "paragraph", "content": content}]}
 
+
 # --- the description: GitHub Markdown to the Atlassian document format (spec 523, ADR-0102) ---------
 
 BODY_MAX = 30000  # characters of an issue body the description mirrors; over it the ticket keeps its last one
 BOT_MARK = "Mirrored by tracker-sync from "  # the start of the bot's footer (and of its sentence before spec 523)
-OLD_SENTENCE = re.compile(  # the whole description the bot wrote at creation before spec 523
-    r"Mirrored by tracker-sync from \S+ \([^()]*\)\. The repository decides this ticket's state, summary and label "
-    r"\(ADR-0078, ADR-0081\): change the work there; comments here are welcome\.")
+OLD_SENTENCE = ("Mirrored by tracker-sync from {ref} ({origin}). The repository decides this ticket's state, summary "
+                "and label (ADR-0078, ADR-0081): change the work there; comments here are welcome.")  # before spec 523
 FOOTER = ("The repository owns this description, the summary, the state and the label (ADR-0078, ADR-0081, "
           "ADR-0102): change the work there; an edit here becomes a comment. Comments here are welcome.")
 OVER_LIMIT = f"The issue body is over {BODY_MAX:,} characters; read it on GitHub."
@@ -2461,7 +2461,7 @@ class Projection:
                 entry["d"], entry["j"] = want, current
                 return
             text = _plain(ticket.description).strip()
-            if text and not _bot_text(ticket.description):
+            if text and not _bot_text(ticket.description, item):
                 self._replaced(item, key, ticket.description, "tracker-sync now mirrors ",
                                " into this description (ADR-0102). The text it replaced:")
             self._put(item, entry, key, document, "described")

@@ -375,7 +375,7 @@ class Described(projection.Projected):
         key = self.ticket(item)["key"]
         self.jira.issues[key]["description"] = tracker_sync._adf(
             "Mirrored by tracker-sync from ", (f"{REPO}/{item}", "https://example.com"),
-            " (roadmap row). The repository decides this ticket's state, summary and label (ADR-0078, ADR-0081): "
+            f" (roadmap row {item}). The repository decides this ticket's state, summary and label (ADR-0078, ADR-0081): "
             "change the work there; comments here are welcome.")
         for entry in self.entries().values():
             entry.pop("d", None)
@@ -575,6 +575,20 @@ class PersonEdit(Described):
                 comments = self.comments("US-01")
                 self.assertEqual(len(comments), 1)
                 self.assertIn("Typed after it.", plain(comments[0]))
+
+    def test_the_backfill_keeps_text_typed_into_the_parentheses_or_the_ref(self) -> None:
+        for before, after in ((" (roadmap row US-01)", " (roadmap row US-01, blocked on the vendor)"),
+                              (f"{REPO}/US-01", f"{REPO}/US-01-and-US-02")):
+            with self.subTest(after=after):
+                self.ok()
+                self.old_sentence("US-01")
+                key = self.ticket("US-01")["key"]
+                self.jira.issues[key]["comments"] = []
+                for node in self.jira.issues[key]["description"]["content"][0]["content"]:
+                    node["text"] = node["text"].replace(before, after)
+                self.ok("full")
+                self.assertEqual(len(self.comments("US-01")), 1)
+                self.assertIn(after.strip(" ()"), plain(self.comments("US-01")[0]))
 
     def test_a_description_left_by_a_lost_register_is_kept_as_a_comment(self) -> None:
         # whether a person edited it cannot be told without the fingerprints: kept, never lost (spec 523 FR-009)

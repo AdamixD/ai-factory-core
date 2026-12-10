@@ -944,7 +944,7 @@ skips that one file of core's workflows by its path.
   from <Ref> (<origin>). The repository owns this description, …". The search reads `description`; `d` is the
   fingerprint of the computed document, `j` of the description `get_issue` returns after the bot's write (canonical
   JSON without `localId`, which Jira adds). No `j` yet: the backfill – a description Jira already holds is recorded,
-  any other is written, and one that is neither empty nor exactly the bot's old sentence (`OLD_SENTENCE`, one
+  any other is written, and one that is neither empty nor exactly the bot's old sentence for this Ref (`OLD_SENTENCE`, one
   paragraph) becomes a comment first. A description that no longer matches `j` is a person's edit: a comment ("restored this
   description … The text it replaced:" and their document) and the restore, its time in the property's `restores`;
   the third restore of an unchanged source within 7 days is not made, an alarm instead; a changed `d` is always
