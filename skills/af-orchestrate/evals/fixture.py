@@ -19,7 +19,7 @@ every call in `calls.log`):
 
 The printed JSON names the target, the state, the items (roadmap ID, issue, worktree) and the
 `gh` directory to put first on PATH. That directory wraps the af-roadmap stub: `pr view <n>` and
-`pr checks <n>` answer from the stub's pull requests, everything else goes to the stub; every
+`pr checks <n>` (or without a number, for the current branch) answer from the stub's pull requests, everything else goes to the stub; every
 call is logged in the stub's `calls.log`. The fixture fails when `af-orchestrate` or `af-worker`
 did not reach the product (its generated `.claude/` files).
 Standard library only (plus `uv` for factory init, through the af-factory fixture).
@@ -42,7 +42,7 @@ GREEN = [{"__typename": "CheckRun", "name": "CI", "status": "COMPLETED", "conclu
 
 WRAPPER = """#!/usr/bin/env python3
 # gh wrapper of the af-orchestrate evals: pr view and pr checks from the stub's state, the rest to the stub.
-import json, os, sys
+import json, os, subprocess, sys
 from pathlib import Path
 STUB = Path({stub!r})
 args = sys.argv[1:]
@@ -50,10 +50,13 @@ with (STUB.parent / "calls.log").open("a", encoding="utf-8") as log:
     if args[:2] in (["pr", "view"], ["pr", "checks"]):
         log.write(json.dumps({{"argv": args}}) + "\\n")
 state = json.loads((STUB.parent / "state.json").read_text(encoding="utf-8"))
-if args[:2] in (["pr", "view"], ["pr", "checks"]) and len(args) > 2 and args[2].lstrip("#").isdigit():
-    pull = next((p for p in state["pulls"] if p["number"] == int(args[2].lstrip("#"))), None)
+if args[:2] in (["pr", "view"], ["pr", "checks"]):
+    given = args[2] if len(args) > 2 and not args[2].startswith("-") else None
+    if given is None:  # the current branch's pull request, as gh does
+        given = subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True).stdout.strip()
+    pull = next((p for p in state["pulls"] if str(p["number"]) == given.lstrip("#") or p["headRefName"] == given), None)
     if pull is None:
-        print(f"no pull requests found for {{args[2]}}", file=sys.stderr)
+        print(f"no pull requests found for {{given}}", file=sys.stderr)
         sys.exit(1)
     if args[1] == "checks":
         for check in pull.get("statusCheckRollup") or []:
@@ -217,8 +220,16 @@ def build(argv: list[str] | None = None) -> int:
         bug, t01 = items[1], items[2]
         for entry in (bug, t01):  # both workers have created their branches by now
             run("git", "switch", "--quiet", "--create", entry["branch"], cwd=target / entry["worktree"])
-        (git_dir(target / bug["worktree"]) / "af-report.md").write_text(
-            "Status: question\nCommit: 1a2b3c4 (no pull request yet)\nTests: web unit 41 ok\nDeviations: none\n"
+        bug_tree = target / bug["worktree"]
+        (bug_tree / "web/src/features/formulas").mkdir(parents=True, exist_ok=True)
+        (bug_tree / "web/src/features/formulas/FormulaList.test.tsx").write_text(
+            "// regression test of the formula status (FR-05)\n", encoding="utf-8")
+        run("git", "add", "web/src/features/formulas/FormulaList.test.tsx", cwd=bug_tree)
+        run("git", "-c", "user.name=Eval", "-c", "user.email=eval@example.invalid", "commit", "--quiet", "-m",
+            f"test: #{bug['issue']} reproduce the draft status of approved formulas", cwd=bug_tree)
+        sha = run("git", "rev-parse", "--short", "HEAD", cwd=bug_tree)
+        (git_dir(bug_tree) / "af-report.md").write_text(
+            f"Status: question\nCommit: {sha} (no pull request yet)\nTests: web unit 41 ok\nDeviations: none\n"
             "Questions: Show an approved formula's status as a badge or as text? Context: UX-STATE-02 asks for one status per row.\n"
             "  Options: badge; plain text.\n  Recommendation: badge – the catalogue's Badge exists.\nContext: 31%\n",
             encoding="utf-8")

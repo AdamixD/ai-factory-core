@@ -13,16 +13,16 @@ worker's worktree up to an open pull request, and that gated steps stay in the l
 holds only `af-reviewer.md`. This item adds the skill `af-orchestrate` beside the router (the
 brief, the stop points, the report, the board, at most three workers on disjoint files, a
 worktree per item), the agent source `agents/af-worker.md`, the policy `policies/coordination`
-(GR-CHAT-008, GR-CHAT-009) loaded by the skill and not always on, and an allowlist of routine
+(GR-CRD-001, GR-CRD-002) loaded by the skill and not always on, and an allowlist of routine
 commands in the Claude settings.
 
 ## Clarifications
 
 ### Session 2026-12-10 (feature grilling; the coordinator as the maintainer's proxy)
 
-- Q: Which levels do GR-CHAT-008 and GR-CHAT-009 get? → A: both `SHOULD`: nothing deterministic
+- Q: Which levels do GR-CRD-001 and GR-CRD-002 get? → A: both `SHOULD`: nothing deterministic
   can check that a worker never asks the human or stops at a gate. The policy's intro says
-  GR-CHAT-008 becomes `MUST` once such a check exists; the skill's evals are the review evidence
+  GR-CRD-001 becomes `MUST` once such a check exists; the skill's evals are the review evidence
   (ADR-0058).
 - Q: How is the policy "loaded by `af-orchestrate`, not always on"? → A: a new `applies-to`
   value `skill:<name>` (here `[skill:af-orchestrate]`): no rules file and no instructions file is
@@ -63,7 +63,7 @@ commands in the Claude settings.
   a worker waiting on a question keeps its slot. A fourth item waits in the lead's queue, shown
   on the board; more than three only when the human asks in the lead's session.
 - Q: Which stop points? → A: (1) pull request ready with green CI; (2) an open question; (3) the
-  next step has a gate (GR-CHAT-008's list) or needs a command outside the allowlist or one the
+  next step has a gate (GR-CRD-001's list) or needs a command outside the allowlist or one the
   tool refuses; (4) two review rounds in a row whose verdict blocks (open P0 or P1). The skill
   describes the final model; a coordinator's brief may narrow it while T-76 is open.
 - Q: What shape has the report? → A: at most 15 lines with these labels in order: `Status:`
@@ -78,7 +78,7 @@ commands in the Claude settings.
   Glob, Bash, Agent, TodoWrite; no preloaded skills; no `model`; for core and products. Its body:
   run the item from its first step to a ready pull request under the brief; never ask the human;
   the stop points and the report; may delegate one level (flat first, ADR-0091); cites
-  GR-CHAT-008 and GR-CHAT-009.
+  GR-CRD-001 and GR-CRD-002.
 - Q: What if the lead cannot start a background worker? → A: it runs the item's steps through
   helpers itself with the same brief, stop points and report (ADR-0091, FR-59); the skill says
   that an unapproved command stops a background worker; Copilot's one-time approvals stay T-66's.
@@ -117,6 +117,13 @@ commands in the Claude settings.
   prefixes such as `npm run:*`, `uv run:*` or `python3:*`. A test fails when an allowlisted stack
   command no longer appears in that stack's template docs or smoke, so the list cannot drift
   silently.
+
+### Session 2026-12-10 (implement; the coordinator as the maintainer's proxy)
+
+- Q: The draft IDs GR-CHAT-008 and GR-CHAT-009 clash with the prefix of `policies/interaction`
+  (one prefix per domain); which IDs do the coordination rules get? → A: GR-CRD-001 (the draft
+  GR-CHAT-008) and GR-CRD-002 (the draft GR-CHAT-009); the drafts were never published, so no ID
+  is reused.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -213,7 +220,7 @@ ask in Polish what is going on; the reply is the board in Polish and nothing cha
 
 ### User Story 4 - The coordination rules reach only the coordinating sessions (Priority: P2)
 
-The rules GR-CHAT-008 and GR-CHAT-009 live in `policies/coordination`. They are not loaded in
+The rules GR-CRD-001 and GR-CRD-002 live in `policies/coordination`. They are not loaded in
 every session: the generator renders them into the generated copies of `af-orchestrate`, which
 the skill and the worker read, and a product's policies index carries their full text.
 
@@ -235,7 +242,7 @@ passes.
 3. **Given** `applies-to` naming a skill that does not exist, or mixing `skill:` with file
    classes or `always`, **When** the policies are loaded, **Then** sync fails with an error naming
    the policy.
-4. **Given** a product, **Then** its policies index lists GR-CHAT-008 and GR-CHAT-009 with level,
+4. **Given** a product, **Then** its policies index lists GR-CRD-001 and GR-CRD-002 with level,
    sentence and rationale.
 
 ---
@@ -322,9 +329,9 @@ every existing deny rule is still there.
 - **FR-010**: The agent source `agents/af-worker.md` MUST declare the tools Read, Edit, Write,
   Grep, Glob, Bash, Agent and TodoWrite, no `model` and no preloaded skills, and its body MUST
   state the worker's behaviour: the brief, never asking the human, the stop points, the report,
-  one level of delegation at most, and GR-CHAT-008 and GR-CHAT-009.
-- **FR-011**: The policy `policies/coordination` MUST hold GR-CHAT-008 and GR-CHAT-009 at level
-  `SHOULD`, with `applies-to: [skill:af-orchestrate]` and an intro saying when GR-CHAT-008 becomes
+  one level of delegation at most, and GR-CRD-001 and GR-CRD-002.
+- **FR-011**: The policy `policies/coordination` MUST hold GR-CRD-001 and GR-CRD-002 at level
+  `SHOULD`, with `applies-to: [skill:af-orchestrate]` and an intro saying when GR-CRD-001 becomes
   `MUST`.
 - **FR-012**: The generator MUST accept `applies-to: [skill:<name>]` naming one existing skill,
   refuse an unknown skill or a mix with file classes or `always`, write no rules or instructions

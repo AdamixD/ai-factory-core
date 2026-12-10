@@ -3,7 +3,7 @@
 The interface between the lead (`af-orchestrate`) and a worker (`af-worker`). Fields and files:
 [data-model.md](../data-model.md).
 
-## Stop points (the worker stops and reports; GR-CHAT-008)
+## Stop points (the worker stops and reports; GR-CRD-001)
 
 | # | Stop point | `Status:` |
 |---|---|---|
@@ -17,7 +17,7 @@ A worker never asks the human, never relays or assumes an approval, and never ru
 starting the item covers pushing its branch and opening its pull request, nothing beyond. A brief may
 narrow the stop points (for example "stop at review passed, do not push"), never widen them.
 
-## Report (GR-CHAT-009)
+## Report (GR-CRD-002)
 
 At most 15 lines, these labels in this order, nothing before or after:
 

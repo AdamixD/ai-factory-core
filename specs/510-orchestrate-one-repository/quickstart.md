@@ -13,7 +13,7 @@ uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python scripts
 Expected: `--check` passes; `.claude/rules/af-coordination.md` and
 `.github/instructions/af-coordination.instructions.md` do not exist;
 `.claude/skills/af-orchestrate/references/policy-coordination.md` and its `.github` twin hold
-GR-CHAT-008 and GR-CHAT-009; the generator tests (including the new skill-policy cases and
+GR-CRD-001 and GR-CRD-002; the generator tests (including the new skill-policy cases and
 `coordination` in the domain lists) pass; MUST coverage passes and lists no coordination rule
 (both are `SHOULD`).
 
@@ -21,7 +21,7 @@ A fresh product:
 
 ```bash
 d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --stack react --skip-speckit "$d"
-grep -n "GR-CHAT-008" "$d/.factory/policies.md"; ls "$d/.claude/skills/af-orchestrate/references/"
+grep -n "GR-CRD-001" "$d/.factory/policies.md"; ls "$d/.claude/skills/af-orchestrate/references/"
 ```
 
 Expected: the index lists both rules with "loaded by skill `af-orchestrate`"; the skill copy holds

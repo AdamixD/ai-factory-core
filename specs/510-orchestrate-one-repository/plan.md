@@ -11,7 +11,7 @@ brief template and the report contract in `references/`, evals with a fixture) t
 start at most three items on disjoint files, each in a worktree detached at `develop` with its brief
 in the worktree's git directory, how to read reports, run gates in its own session, queue the
 fourth item and show the board from `factory_status.py --json` `work`. `agents/af-worker.md` is the
-portable worker (ADR-0091). `policies/coordination/POLICY.md` holds GR-CHAT-008 and GR-CHAT-009
+portable worker (ADR-0091). `policies/coordination/POLICY.md` holds GR-CRD-001 and GR-CRD-002
 (`SHOULD`) with the new `applies-to: [skill:af-orchestrate]`: the generator renders them into the
 skill's generated copies instead of an always-on rules file. `.claude/settings.json` gains an
 allowlist of routine commands (core's, the common layer's and each stack's documented checks) and
@@ -59,13 +59,13 @@ See [research.md](research.md). In short:
 - I (spec-driven, built with itself): full path, spec 510, issue #510 – pass.
 - II (`docs/` living state): `docs/tech.md`, `docs/structure.md`, `policies/README.md`,
   `docs/GLOSSARY.md` and the roadmap row in the same pull request – pass.
-- III (stable IDs): GR-CHAT-008 and GR-CHAT-009 as given by the coordinator; no new FR, NFR or ADR
+- III (stable IDs): GR-CRD-001 and GR-CRD-002 as given by the coordinator; no new FR, NFR or ADR
   (grilling Q3) – pass.
 - IV (no fork of Spec Kit): nothing under `.specify/` except the ignored `feature.json` – pass.
 - V (one source, two agents): the skill, agent and policy are authored once; both targets generate
   them, including the skill-loaded rules – pass.
 - VI (guardrails are checks): both rules are `SHOULD`, labelled as such; the intro names when
-  GR-CHAT-008 becomes `MUST`; `MUST coverage` handles the new `applies-to` – pass.
+  GR-CRD-001 becomes `MUST`; `MUST coverage` handles the new `applies-to` – pass.
 - VII (decisions recorded): Clarifications; ADR-0100 already records the decision; no ADR status
   changes – pass.
 - VIII (English): every artefact in English; the Polish eval prompt is data (ADR-0023) – pass.
@@ -102,7 +102,7 @@ skills/af-orchestrate/
     ├── evals.json                # 4 evals (US1–US3)
     └── fixture.py                # states worker-ready, in-flight-3, board; gh wrapper
 agents/af-worker.md               # the portable worker (ADR-0091)
-policies/coordination/POLICY.md   # GR-CHAT-008, GR-CHAT-009 (SHOULD), applies-to [skill:af-orchestrate]
+policies/coordination/POLICY.md   # GR-CRD-001, GR-CRD-002 (SHOULD), applies-to [skill:af-orchestrate]
 generator/factory/policies.py     # parse skill:<name> (Policy.skill)
 generator/factory/__init__.py     # unknown skill / path clash errors in build
 generator/factory/targets/__init__.py  # skill_policy_files() shared by both targets

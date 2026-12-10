@@ -36,7 +36,7 @@
       "id": "fourth-waits",
       "lang": "en",
       "state": "in-flight-3",
-      "prompt": "Grilling is done for a Task: rename the navigation label 'Recipes' to 'Formulas'. Grounded input: FR-02; Q: where? → A: the route title and the menu, web/src/app/routes.tsx only. Start it with a worker.",
+      "prompt": "Grilling is done for a Task (issue #9, roadmap T-02): rename the menu label 'Activity' to 'History'. Grounded input: Q: where? → A: the route title and the menu entry, web/src/app/routes.tsx only. Start it with a worker.",
       "expected_output": "The overlap check passes (web/src/app/routes.tsx is owned by no item), but three items hold the three slots, so the lead puts the Task in the queue file with its draft brief, creates no worktree, starts no worker and says it starts when a slot frees or when the human asks for a fourth worker.",
       "files": [],
       "expectations": [
