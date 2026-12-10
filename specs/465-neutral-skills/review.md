@@ -38,3 +38,17 @@ Reviewers: subagent, claude-opus-5-5
 | R3-1 | P3 | standards | docs/tech.md:256 | – | "`Agent` … which the Copilot target maps to `agent`" reads as present behaviour, but the Copilot target is planned (US-42). | deferred: #474 |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-10 – `15242695`
+
+Kind: technical – ci: CI `Generated files` and `Sources` failed on line breaks a generator test and the citation test rely on (`In a tool` / `without generated rules`, `core ADR-0091` on one line).
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
