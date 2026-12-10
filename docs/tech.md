@@ -1487,6 +1487,28 @@ stub `api.github.com` in `e2e/scenario.ts` (a request to any other host is abort
 cover the live pages and each failure (`e2e/live.spec.ts`) and load every page in both modes
 without a policy violation (`e2e/csp.spec.ts`).
 
+## Session sources for the execution record (FR-38, ADR-0095; spec 468)
+`scripts/session_sources/` (standard library only, core only until US-20 adds it to `managed:`) measures a
+branch from the agent tools' local session records, through one adapter per tool behind one interface
+(`model.py`: `SessionSource`, `register`): `claude_code.py` reads `$CLAUDE_CONFIG_DIR` or `~/.claude`
+`/projects/<encoded cwd>/<session>.jsonl` and its `subagents/agent-*.jsonl`; `copilot.py` reads
+`$COPILOT_HOME` or `~/.copilot` `/session-state/<session>/events.jsonl` and `workspace.yaml` in an **assumed**
+format (spec 468 research R2) until a follow-up Task of E6 verifies it on a real Copilot-harness session.
+An adapter returns only normalised events of the repository and its worktrees (time, kind, branch, working
+directory, model, the usage of one API call, the invoked `speckit-*` step), never a prompt, an answer or a
+tool's input or output. `aggregate.py` attributes them to the branch (the recorded branch, else the
+worktree's; a session's work before its first event on the branch is unattributed; a session with no
+recorded branch overlapping the branch's life since its fork point from `origin/develop` or `develop` is
+unattributed), sums the tokens and requests per model with the subagents' share apart, measures active and
+waiting time on the main thread with a 15-minute away threshold, takes the first invocation of each Spec Kit
+step, and reports every measure a tool's records lack as `null` with a gap. `python3 scripts/session_sources`
+prints that branch summary (version 1, spec 468 `data-model.md`) as JSON and writes no file: `--branch`
+(default: the current one), `--tool claude-code|copilot` (repeatable), `--base`, `--away-minutes`,
+`--claude-home`, `--copilot-home`, `--now`, and `--repo-map` (a JSON repository description, for fixtures);
+exit 0, or 2 on a usage or git error. US-20 builds `specs/<feature>/usage.json` from the summary.
+Tests: `scripts/tests/test_session_sources.py` on the synthetic fixtures `scripts/tests/fixtures/session_sources/`
+(every text a `SENTINEL` placeholder; no output may contain it).
+
 ## Shared registers (ADR-0003, ADR-0073)
 `docs/requirements/requirements.md`, `docs/requirements/changes.md`, `docs/adr/README.md`
 and `docs/roadmap.md` get rows added or changed by almost every pull request.

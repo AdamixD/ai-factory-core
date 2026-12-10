@@ -141,3 +141,4 @@ move to product repositories.
 | [ADR-0091](ADR-0091-workers-are-portable-agents-that-may-delegate-and-still-work-without-nested-agents.md) | Workers are portable agents that may delegate, and still work without nested agents | accepted | – |
 | [ADR-0092](ADR-0092-spec-kit-renders-extension-skills-for-both-integrations-and-only-installed-paths-are-managed.md) | Spec Kit renders the extension skills for both integrations, and only the paths its install writes are managed | accepted | – |
 | [ADR-0093](ADR-0093-database-comments-follow-the-model-through-migrations-and-a-column-holds-a-list-of-data-classes.md) | Database comments follow the model through migrations, and a column holds a list of data classes | proposed | – |
+| [ADR-0095](ADR-0095-the-execution-record-measures-agent-work-through-one-session-source-adapter-per-tool.md) | The execution record measures agent work through one session-source adapter per tool | proposed | – |
