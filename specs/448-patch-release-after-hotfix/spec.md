@@ -140,6 +140,7 @@ minor release fixes something they already have.
   exists: refused as in a usual release.
 - The release gate fails (issue closed, no roadmap row, drift): refused as in a usual release,
   without the epic rule (a patch closes no epic).
+- A hotfix titled `fix!:` (breaking): refused, a breaking change is never a patch.
 - A hotfix squash on `main` whose pull request cannot be read on GitHub: refused, the check
   cannot pass on guesswork.
 - `publish --hotfix` after a usual release-prep for a minor version merged: the version is not
@@ -154,7 +155,9 @@ minor release fixes something they already have.
 - **FR-002**: With `--hotfix`, the commits MUST be `<last tag on main>..<remote>/main`, and the
   command MUST refuse unless there is at least one and each is the squash commit of a merged pull
   request whose head is `hotfix/<N>-<slug>`, whose base is `main`, whose merge commit is that
-  commit and whose title is `fix: #<N> …` (FR-56, ADR-0085).
+  commit and whose title is `fix: #<N> …` or `fix(<scope>): #<N> …`, the hotfix title of the
+  merge train; a breaking `fix!:` hotfix refuses, since a breaking change is never a patch
+  (FR-56, ADR-0085, ADR-0060).
 - **FR-003**: With `--hotfix`, the version MUST be the next patch of the last tag; `prepare`
   MUST refuse `--version`, and `publish` MUST refuse any other `--version`.
 - **FR-004**: `prepare --hotfix` MUST render the section from those commits, run the release
@@ -178,7 +181,7 @@ minor release fixes something they already have.
 ### Key Entities
 
 - **Hotfix commit**: a single-parent commit on `main` after the last tag, the squash of a merged
-  pull request `hotfix/<N>-<slug> → main` titled `fix: #<N> …`.
+  pull request `hotfix/<N>-<slug> → main` titled `fix: #<N> …` (or with a scope).
 - **Patch release**: the version `X.Y.Z+1` of the last tag, its section on `develop`, its
   annotated tag on the tip of `main` and its GitHub Release.
 - **Released hotfix issue**: the issue N of a `fix:` commit reachable from the last tag and not

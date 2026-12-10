@@ -29,7 +29,7 @@
 **Goal**: every case of spec US2 exits 1 and leaves no branch, tag or Release.
 **Independent test**: each refusal below in the throwaway repository.
 
-- [ ] T008 [US2] Tests: no commit since the tag; a merge commit, another subject, a pull request from another head or not merged; `prepare --hotfix --version`; `publish --hotfix` with another version, without the section, with a hotfix missing from the section – each exit 1 with nothing created, in `scripts/tests/test_release.py`
+- [ ] T008 [US2] Tests: no commit since the tag; a merge commit, another subject, a pull request from another head, not merged or unreadable; a `fix!:` hotfix; `prepare --hotfix --version`; `publish --hotfix` with another version, without the section, with a hotfix missing from the section – each exit 1 with nothing created, in `scripts/tests/test_release.py`
 - [ ] T009 [US2] Implement the version check and the "every hotfix's `#<PR>` in the section" check of `publish --hotfix`, and the `--version` refusal of `prepare --hotfix`, in `scripts/release.py`
 
 ## Phase 5: User Story 3 – The next release does not repeat a released hotfix (P2)
