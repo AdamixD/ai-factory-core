@@ -10,8 +10,12 @@ segments = segment ("; " segment)*
 models   = model ("," model)*   |  unknown
 tokens, requests = integer | unknown
 dur      = <h>h<mm>m  (minutes zero-padded, rounded down from seconds)  |  unknown
-statuses = <tool> <status> (", " <tool> <status>)*
+statuses = <tool> <status> (", " <tool> <status>)*   |   not recorded: <message>
 ```
+
+`write` and `line` print the first form or the segments; `Usage: unknown (not recorded: <message>)` is what
+`af-pr` writes by hand when the command exits 2 (a refusal or a git error), so that the line is always there
+and always says "unknown" when nothing was measured.
 
 - One segment per tool with status `measured`, in the summary's order.
 - `models`: the attributed part's model names, sorted; `unknown` when it has none.

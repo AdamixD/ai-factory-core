@@ -31,7 +31,7 @@ records; `scripts/tests/test_check_review_record.py` for the record commit.
   `scripts/tests/test_check_review_record.py` and `scripts/tests/test_factory_status.py`
 - [X] T006 [US1] `usage.json` beside `review.md` in `commits_after` and `fix_problem` of
   `scripts/ci/check_review_record.py` (research R2), its docstring
-- [ ] T007 [US1] `af-pr`: the execution-record step after the review gate, the `Usage:` line in the
+- [X] T007 [US1] `af-pr`: the execution-record step after the review gate, the `Usage:` line in the
   description, the gotcha on the record commit, in `skills/af-pr/SKILL.md`; `.github/pull_request_template.md`
   and `stacks/common/template/.github/pull_request_template.md` name the line; regenerate with
   `uv run generator/factory_sync.py`
