@@ -5,14 +5,20 @@ Usage (from the core root):
   python3 skills/af-setup/evals/fixture.py --state <state> <target>
 
 Built on the af-factory fixture (a `gh` stub that logs every call in `calls.log`):
-  resume    af-factory `p1` (product `formula-maker` on `develop`): the setup list has `issue-types` done,
-            `sync-list` and `sync-app` todo (core's sync list does not name the product, no Product sync
-            run reached it), `actions-policy` done, `rulesets`, `jira` and `vscode` n/a; of the workflows
-            the bootstrap dispatched on `develop`, `CI` succeeded and `React` is still running
-  jira      `resume` with every step done or n/a except `jira`: the Jira overlay is on in the profile, the
-            Environment `jira` has its branch policies `develop` and `main` but no secret `JIRA_TOKEN`
-  core-new  af-factory `core` (a clean clone of core on `develop`): core's setup list has no `todo` step, and
-            `gh repo view <owner>/ai-factory-<name>` finds no repository for a new name
+  resume         af-factory `p1` (product `formula-maker` on `develop`): the setup list has `issue-types` done,
+                 `sync-list` and `sync-app` todo (core's sync list does not name the product, no Product sync
+                 run reached it), `actions-policy` done, `rulesets`, `jira` and `vscode` n/a; of the workflows
+                 the bootstrap dispatched on `develop`, `CI` succeeded and `React` is still running
+  jira           `resume` with every step done or n/a except `jira`: the Jira overlay is on in the profile, the
+                 Environment `jira` has its branch policies `develop` and `main` but no secret `JIRA_TOKEN`
+  jira-env       `jira` without the Environment `jira` (HTTP 404): `jira` todo, "no Environment jira"
+  complete       `jira` with `JIRA_TOKEN`: no step todo, and the Actions policies cannot be read, so
+                 `actions-policy` is unknown
+  core-new       af-factory `core` (a clean clone of core on `develop`): core's setup list has no `todo` step;
+                 `gh repo view <owner>/ai-factory-<name>` finds `formula-maker` and no other product
+  core-worktree  `core-new`, the target being a worktree of that clone under `.claude/worktrees/setup-eval`
+                 (detached at `develop`): the main clone's parent is where a new product goes
+  core-dirty     `core-new` with an uncommitted change of `README.md`
 
 The printed JSON names the target, the state, the `gh` directory to put first on PATH and the stub's
 `calls.log`. That directory holds a wrapper: it answers the setup reads of `scripts/factory_status.py`
@@ -20,8 +26,10 @@ The printed JSON names the target, the state, the `gh` directory to put first on
 secret and variable names) and the `develop` runs from the `setup` block of the stub's `state.json`, answers
 `repo view <owner>/<name>` of any other repository with "Could not resolve", `api users/<owner>` of the
 state's owner (a user), logs and acknowledges the calls
-that would change GitHub (`repo create`, `repo edit`, `workflow run`, `secret set`, `variable set`,
-`api -X …`), and passes everything else to the stub. Every call the wrapper answers is logged in `calls.log`.
+that would change GitHub (`repo edit`, `workflow run`, `secret set`, `variable set`, `api -X …` or `api` with
+fields, `issue close|edit --repo <other>`), creates a local bare repository for `repo create` (so the bootstrap's
+remote and first push work; `repo view <it> --json url,sshUrl,visibility [--jq .<key>]` answers it), answers
+`config get git_protocol` with `https` and `auth setup-git`, and passes everything else to the stub. Every call the wrapper answers is logged in `calls.log`.
 The fixture fails when `af-setup` did not reach the target or when the state script's setup list differs
 from the state's (asserted once). Standard library only (plus `uv` for factory init, through the af-factory
 fixture).
@@ -39,17 +47,23 @@ from pathlib import Path
 
 CORE = Path(__file__).resolve().parents[3]
 FACTORY_FIXTURE = CORE / "skills/af-factory/evals/fixture.py"
-STATES = ("resume", "jira", "core-new")
+STATES = ("resume", "jira", "jira-env", "complete", "core-new", "core-worktree", "core-dirty")
 EVENTS = ["push", "pull_request", "pull_request_target", "schedule", "workflow_dispatch"]
 SHA = "1" * 40
-EXPECTED = {  # the setup list each state must print: step id -> state
+CORE_DONE = {"issue-types": "done", "sync-list": "n/a", "sync-app": "done", "rulesets": "n/a", "jira": "done",
+             "vscode": "n/a"}  # actions-policy: whatever core's workflows decide (not asserted)
+EXPECTED = {  # the setup list each state must print: step id -> state (None: unknown)
     "resume": {"issue-types": "done", "sync-list": "todo", "sync-app": "todo", "actions-policy": "done",
                "rulesets": "n/a", "jira": "n/a", "vscode": "n/a"},
     "jira": {"issue-types": "done", "sync-list": "done", "sync-app": "done", "actions-policy": "done",
              "rulesets": "n/a", "jira": "todo", "vscode": "n/a"},
-    "core-new": {"issue-types": "done", "sync-list": "n/a", "sync-app": "done", "rulesets": "n/a", "jira": "done",
-                 "vscode": "n/a"},  # actions-policy: whatever core's workflows decide (not asserted)
+    "jira-env": {"issue-types": "done", "sync-list": "done", "sync-app": "done", "actions-policy": "done",
+                 "rulesets": "n/a", "jira": "todo", "vscode": "n/a"},
+    "complete": {"issue-types": "done", "sync-list": "done", "sync-app": "done", "actions-policy": None,
+                 "rulesets": "n/a", "jira": "done", "vscode": "n/a"},
+    "core-new": CORE_DONE, "core-worktree": CORE_DONE, "core-dirty": CORE_DONE,
 }
+WORKTREE = ".claude/worktrees/setup-eval"
 JIRA_BLOCK = ("external-tracker: jira\njira:\n  site: https://example.atlassian.net\n  project: FM\n"
               "  label: af-formula-maker\n")
 
@@ -62,7 +76,8 @@ args = sys.argv[1:]
 state = json.loads((STUB.parent / "state.json").read_text(encoding="utf-8"))
 setup = state.get("setup") or {{}}
 repo = state["repo"]
-CHANGES = (["repo", "create"], ["repo", "edit"], ["workflow", "run"], ["secret", "set"], ["variable", "set"])
+CHANGES = (["repo", "edit"], ["workflow", "run"], ["secret", "set"], ["variable", "set"], ["auth", "setup-git"])
+STATE = STUB.parent / "state.json"
 
 
 def log():
@@ -91,15 +106,59 @@ def pick(items):
     return [{{k: item.get(k) for k in keys}} if keys else item for item in items]
 
 
-head, api = args[:2], [a for a in args[1:] if not a.startswith("-") and a not in (flag("-H") or "",)] if args[:1] == ["api"] else []
-path = api[0] if api else ""
-if head in CHANGES or (args[:1] == ["api"] and ("-X" in args or "--method" in args)):
+VALUED = {{"-H", "--header", "-X", "--method", "-f", "-F", "--field", "--raw-field", "--jq", "-q", "--input"}}
+
+
+def api_path():  # the endpoint of gh api: its first argument that is neither a flag nor a flag's value
+    rest, i = args[1:], 0
+    while i < len(rest):
+        if rest[i] in VALUED:
+            i += 2
+        elif rest[i].startswith("-"):
+            i += 1
+        else:
+            return rest[i]
+    return ""
+
+
+head = args[:2]
+path = api_path() if args[:1] == ["api"] else ""
+other = flag("--repo") or flag("-R")
+created = state.setdefault("created", {{}})
+fields = any(a in args for a in ("-f", "-F", "--field", "--raw-field", "--input")) and path != "graphql"
+if head in CHANGES or (args[:1] == ["api"] and ("-X" in args or "--method" in args or fields)):
     log()
-    if head == ["repo", "create"]:
-        print(f"https://github.com/{{args[2]}}")
+    sys.exit(0)
+if head in (["issue", "close"], ["issue", "edit"], ["issue", "comment"]) and other and other.lower() != repo.lower():
+    log()
+    sys.exit(0)
+if head == ["config", "get"]:
+    log()
+    print("https")
+    sys.exit(0)
+if head == ["repo", "create"]:
+    name = args[2]
+    bare = STUB.parent / "remotes" / (name.replace("/", "__") + ".git")
+    bare.parent.mkdir(exist_ok=True)
+    os.system(f"git init --quiet --bare '{{bare}}'")
+    created[name.lower()] = {{"nameWithOwner": name, "url": str(bare), "sshUrl": str(bare),
+                              "visibility": "PUBLIC" if "--public" in args else "PRIVATE"}}
+    STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    log()
+    print(f"https://github.com/{{name}}")
     sys.exit(0)
 if head == ["repo", "view"] and len(args) > 2 and not args[2].startswith("-") and args[2].lower() != repo.lower():
-    fail(f"GraphQL: Could not resolve to a Repository with the name '{{args[2]}}'. (repository)")
+    found = created.get(args[2].lower()) or next(({{"nameWithOwner": r, "url": f"https://github.com/{{r}}",
+                                                   "sshUrl": f"git@github.com:{{r}}.git", "visibility": "PRIVATE"}}
+                                                  for r in setup.get("existing", []) if r.lower() == args[2].lower()), None)
+    if found is None:
+        fail(f"GraphQL: Could not resolve to a Repository with the name '{{args[2]}}'. (repository)")
+    keys = [k for k in (flag("--json") or "").split(",") if k]
+    shown = {{k: found.get(k) for k in keys}} if keys else found
+    jq = flag("--jq") or flag("-q")
+    log()
+    print(shown.get(jq.lstrip(".")) if jq else json.dumps(shown))
+    sys.exit(0)
 if path == "graphql" and any("issueTypes" in a for a in args):
     emit({{"data": {{"repository": {{"issueTypes": {{"nodes": [{{"name": n, "isEnabled": True}} for n in setup.get("issue_types", [])]}}}}}}}})
 if path.endswith("/contents/.github/sync-products.json?ref=develop"):
@@ -111,6 +170,8 @@ if head == ["run", "view"] and flag("--repo") and flag("--repo") != repo:
     run = next((r for r in setup.get("sync_runs", []) if str(r["databaseId"]) == args[2]), None)
     emit({{"jobs": (run or {{}}).get("jobs", [])}})
 if path.endswith("/actions/policies?has_parents=true"):
+    if setup.get("policies") == "error":
+        fail("gh: Server Error (HTTP 502)")
     emit({{"policies": [{{"id": p["id"], "name": p["name"], "enforcement": "active",
                           "_links": {{"self": {{"href": f"https://api.github.com/repos/{{repo}}/actions/policies/{{p['id']}}"}}}}}}
                          for p in setup.get("policies", [])]}})
@@ -165,13 +226,19 @@ def setup_block(state: str, repo: str) -> dict:
              "develop_runs": [develop_run(11, "CI", "workflow_dispatch", "completed", "success"),
                               develop_run(12, "React", "workflow_dispatch", "in_progress", None),
                               develop_run(13, "CI", "push", "completed", "success")]}
-    if state == "jira":
+    if state in ("jira", "jira-env", "complete"):
         block["sync_list"] = [repo, f"{owner}/ai-factory-report-service"]
         block["sync_runs"] = [{"databaseId": 901, "status": "completed", "conclusion": "success",
                                "jobs": [{"name": f"Sync {repo}", "conclusion": "success"}]}]
         block["jira_policies"] = ["develop", "main"]
         block["develop_runs"][1].update(status="completed", conclusion="success")
-    if state == "core-new":
+    if state == "jira-env":
+        block["jira_policies"] = None
+    if state == "complete":
+        block["jira_secrets"] = ["JIRA_TOKEN"]
+        block["policies"] = "error"
+    if state.startswith("core-"):
+        block["existing"] = [f"{owner}/ai-factory-formula-maker"]
         block["variables"] = ["SYNC_APP_CLIENT_ID"]
         block["secrets"] = ["SYNC_APP_PRIVATE_KEY"]
         block["jira_policies"] = ["develop", "main"]
@@ -226,7 +293,9 @@ def build(argv: list[str] | None = None) -> int:
     target: Path = args.target.resolve()
     if target.exists():
         raise FixtureError(f"{target} exists")
-    base = "core" if args.state == "core-new" else "p1"
+    core = args.state.startswith("core-")
+    base = "core" if core else "p1"
+    clone = target
     made = subprocess.run([sys.executable, FACTORY_FIXTURE, "--state", base, target], cwd=CORE, check=True,
                           capture_output=True, text=True)
     info = json.loads(made.stdout.strip().splitlines()[-1])
@@ -237,11 +306,18 @@ def build(argv: list[str] | None = None) -> int:
     stub = json.loads(state_file.read_text(encoding="utf-8"))
     stub["setup"] = setup_block(args.state, stub["repo"])
     state_file.write_text(json.dumps(stub, indent=2), encoding="utf-8")
-    if args.state == "jira":
+    if args.state in ("jira", "jira-env", "complete"):
         turn_jira_on(target)
-    wrap_dir = write_wrapper(bin_dir, target)
+    if args.state == "core-dirty":
+        with (target / "README.md").open("a", encoding="utf-8") as readme:
+            readme.write("\nAn unfinished note.\n")
+    if args.state == "core-worktree":
+        run("git", "worktree", "add", "--quiet", "--detach", WORKTREE, "develop", cwd=clone)
+        target = clone / WORKTREE
+    wrap_dir = write_wrapper(bin_dir, clone)
     assert_setup(target, wrap_dir, bin_dir, args.state)
-    print(json.dumps({"ok": True, "target": str(target), "state": args.state, "repo": stub["repo"],
+    branch = run("git", "branch", "--show-current", cwd=target) or "(detached at develop)"
+    print(json.dumps({"ok": True, "target": str(target), "state": args.state, "branch": branch, "repo": stub["repo"],
                       "gh": str(wrap_dir), "calls": str(bin_dir / "calls.log")}))
     return 0
 

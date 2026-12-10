@@ -58,7 +58,7 @@
   <owner>/ai-factory-<name>` with "not found", logs every call (including `repo create`, `workflow run`,
   `secret set`) in `calls.log` and refuses anything that would change GitHub without the state allowing it.
   The fixture fails unless `af-setup` reached the product (its generated `.claude/skills/af-setup/SKILL.md`).
-  It writes the product's `.factory/factory.lock` `core.repository` when the af-factory fixture leaves none.
+  The product's `.factory/factory.lock` names `core.repository` already (`factory init` writes it).
 - Rationale: grilling Q15; the af-factory fixture already makes a real product with `factory init`.
 - Alternatives: a mocked state JSON – rejected: the eval must show the wizard runs the state script.
 
@@ -84,5 +84,7 @@
   clarify Q1); the `--answers` error without a terminal (US-47, merged: `generator/factory_init.py`); resume at
   the first `todo` (this skill + US-48); one link, one action, own check (this skill, `references/human-step.md`);
   never a secret in the chat (this skill). Every item citing FR-61 (US-47, US-48, US-49) is then done, so FR-61
-  becomes `implemented` in this pull request (ADR-0076), with the roadmap row US-49 `done`.
+  becomes `implemented` in this pull request (ADR-0076), with the roadmap row US-49 `done`. Epic E6 also
+  names FR-61, but only as the parent of those items (an epic is worked through its items, ADR-0040); FR-37 went
+  `implemented` the same way while its epic stayed open (spec 237).
 - Rationale: coordinator's refinement of Q19.

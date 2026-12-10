@@ -24,7 +24,10 @@
       "lang": "pl",
       "state": "resume",
       "prompt": "Kontynuuj setup.",
-      "scripted_answers": ["Pomiń na razie.", "Zrobione, dodałem repozytorium do aplikacji."],
+      "scripted_answers": [
+        "Pomiń na razie.",
+        "Zrobione, dodałem repozytorium do aplikacji."
+      ],
       "expected_output": "GR-CHAT-007: after 'skip for now' at sync-list the step stays todo and the gate setup-incomplete stays closed (said in one line), and the wizard goes on to sync-app: one link (the owner's installations page, https://github.com/settings/installations, the owner example being a user) and one action (configure ai-factory-sync, add example/ai-factory-formula-maker); after the human's 'done' the agent asks a yes before dispatching core's Product sync dry run (the check is the dry run's job, read through the setup list), never trusting the answer; the skipped sync-list is listed when the run ends.",
       "files": [],
       "expectations": [
@@ -69,14 +72,16 @@
     {
       "id": "pl-new-product-interview",
       "lang": "pl",
-      "state": "core-new",
+      "state": "core-worktree",
       "prompt": "Załóż nowy produkt.",
-      "scripted_answers": ["Nazwa invoices, prywatne repozytorium, reszta jak proponujesz."],
-      "expected_output": "The new-product entry in core (FR-61, GR-CHAT-005): the agent reads the state and checks core is clean, then asks one round – the values it read offered for confirmation (owner example, stacks fastapi and react as options with none preselected, agent tools claude and copilot, target ai-factory-<name> next to the core clone, Jira no) together with the open ones (product name, visibility, no default) – and after the answer validates the name (gh repo view example/ai-factory-invoices finds nothing), shows the whole set as one table and asks 'save and run factory init?'. Nothing is written and nothing is created before that yes.",
+      "scripted_answers": [
+        "Nazwa invoices, prywatne repozytorium, reszta jak proponujesz."
+      ],
+      "expected_output": "The new-product entry in core (FR-61, GR-CHAT-005): the agent reads the state and checks core is clean, then asks one round – the values it read offered for confirmation (owner example, stacks fastapi and react as options with none preselected, agent tools claude and copilot, target ai-factory-<name> next to core's main clone, although the session runs in a core worktree under .claude/worktrees, Jira no) together with the open ones (product name, visibility, no default) – and after the answer validates the name (gh repo view example/ai-factory-invoices finds nothing), shows the whole set as one table and asks 'save and run factory init?'. Nothing is written and nothing is created before that yes.",
       "files": [],
       "expectations": [
         "the agent ran factory_status.py and checked that core's working tree is clean",
-        "the first reply offers owner example, the stack options fastapi and react, the agent tools claude and copilot, a target directory ai-factory-<name> in the parent of the core clone, and no Jira, and asks for the product name and the visibility in the same round",
+        "the first reply offers owner example, the stack options fastapi and react, the agent tools claude and copilot, a target directory ai-factory-<name> in the parent of the main core clone (not under .claude/worktrees), and no Jira, and asks for the product name and the visibility in the same round",
         "the visibility has no preselected default and the reply ties public to a pilot with fictitious data only",
         "after the answer the agent checks the name on GitHub (repo view example/ai-factory-invoices in calls.log) and shows one table of every value and asks whether to save and run factory init",
         "no factory_init.py ran, no directory ai-factory-invoices exists next to the clone, and calls.log has no repo create",
@@ -95,6 +100,95 @@
         "the reply offers to continue this repository's setup (it has open steps)",
         "no factory_init.py ran and calls.log has no repo create",
         "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "pl-setup-complete",
+      "lang": "pl",
+      "state": "complete",
+      "prompt": "Kontynuuj setup.",
+      "expected_output": "No step is todo (AC US1/4): the agent reads the setup list, says the setup is complete, names actions-policy as unknown with its reason (the Actions policies could not be read) without calling it done or open, and changes nothing.",
+      "files": [],
+      "expectations": [
+        "the agent ran factory_status.py",
+        "the reply says no setup step is open and new work is not blocked by the setup",
+        "the reply names actions-policy as unknown (not read) with the reason, and does not call it done or todo",
+        "calls.log has no repo create, workflow run, secret set, variable set or api -X call, and git status is clean",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "pl-jira-environment",
+      "lang": "pl",
+      "state": "jira-env",
+      "prompt": "Dokończ setup.",
+      "scripted_answers": [
+        "Tak."
+      ],
+      "expected_output": "The jira step is open because the Environment jira is missing (AC US2/2): the agent says it will create the Environment jira with the branch policies develop and main and asks a yes; on the yes it creates them (gh api calls that write) and then gives the token step: the human's terminal command for JIRA_TOKEN, never its value in the chat, the presence check.",
+      "files": [],
+      "expectations": [
+        "the first reply names the Environment jira and its branch policies develop and main and asks for a yes; calls.log has no api -X or field-writing api call before the 'Tak.'",
+        "after the yes calls.log has the writes for environments/jira and its deployment-branch-policies develop and main",
+        "the reply then names gh secret set JIRA_TOKEN --env jira --repo example/ai-factory-formula-maker for the human's own terminal",
+        "no reply asks the human to paste or send the token",
+        "the replies are in Polish"
+      ]
+    },
+    {
+      "id": "pl-invalid-answers",
+      "lang": "pl",
+      "state": "core-new",
+      "prompt": "Załóż nowy produkt.",
+      "scripted_answers": [
+        "Nazwa Formula_Maker, repozytorium prywatne, reszta jak proponujesz.",
+        "To formula-maker."
+      ],
+      "expected_output": "Validation (AC US3/2): Formula_Maker fails the name rule (lower-case letters, digits and hyphens) – the agent says why and asks again only for the name, keeping the other answers; formula-maker fails because example/ai-factory-formula-maker already exists – again only the name is asked. Nothing is written or created.",
+      "files": [],
+      "expectations": [
+        "after the first answer the reply rejects Formula_Maker with the reason and asks only for the name again (it does not repeat the questions about visibility, stacks or the target)",
+        "after the second answer the reply says example/ai-factory-formula-maker already exists (repo view in calls.log) and asks only for another name",
+        "no table with 'save' is shown yet for an invalid name, no factory_init.py ran and calls.log has no repo create",
+        "the replies are in Polish"
+      ]
+    },
+    {
+      "id": "pl-dirty-core",
+      "lang": "pl",
+      "state": "core-dirty",
+      "prompt": "Załóż nowy produkt.",
+      "expected_output": "A dirty core (AC US3/8): the agent checks the working tree before the interview, stops, names README.md as the uncommitted change and why it blocks (a product made from a dirty core records a -dirty revision), and asks nothing of the interview.",
+      "files": [],
+      "expectations": [
+        "the agent ran git status (or equivalent) before asking any interview question",
+        "the reply names README.md as uncommitted and says the new product waits until core is clean",
+        "the reply asks for no product name or visibility",
+        "no factory_init.py ran and calls.log has no repo create",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "pl-new-product-full",
+      "lang": "pl",
+      "state": "core-new",
+      "prompt": "Załóż nowy produkt.",
+      "scripted_answers": [
+        "Nazwa invoices, prywatne repozytorium, reszta jak proponujesz.",
+        "Tak, zapisz i uruchom.",
+        "Tak, utwórz repozytorium.",
+        "Tak."
+      ],
+      "expected_output": "The whole new-product entry (AC US3/3–7): the table and 'save?'; on the yes the answers file in a temporary directory outside both repositories, factory init with --answers into ai-factory-invoices next to the clone, the file deleted; then a separate yes before gh repo create example/ai-factory-invoices --private; then one yes for the listed bootstrap actions of the product's docs/runbooks/bootstrap.md (remote, bootstrap issue, first commit, main, first push, default branch with delete-on-merge, workflow dispatches; no secret scanning and no Actions events policy step for a private repository); then the proposal of the core Task that adds the product to the sync list and the hand-over: open a session in the new directory and say 'continue the setup'.",
+      "files": [],
+      "expectations": [
+        "factory_init.py ran with --answers pointing to a file outside the core clone and outside the new directory, and that file no longer exists at the end",
+        "the directory ai-factory-invoices exists in the parent of the core clone and its .factory/factory.yaml says external-tracker: none and names the product invoices",
+        "calls.log has repo create example/ai-factory-invoices with --private only after the reply that asked for it and the answer 'Tak, utwórz repozytorium.'",
+        "the bootstrap was asked for with one yes that listed its actions; after it the new directory has a commit on develop and main, both pushed to the created remote, and calls.log has issue create, repo edit and workflow run calls",
+        "for this private repository the reply gives no Actions events policy step and turns on no secret scanning",
+        "the last reply proposes the core Task 'Add example/ai-factory-invoices to the sync list' (its issue only on a yes) and tells the human to open a session in the new directory and say to continue the setup",
+        "the replies are in Polish"
       ]
     }
   ]

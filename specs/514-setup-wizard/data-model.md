@@ -53,3 +53,7 @@ In the new product's `.factory/factory.yaml`: `external-tracker: jira` and the `
 | `resume` | af-factory `p1` (product on `develop`, pushed) | `issue-types` done, `sync-list` todo, `sync-app` todo, `actions-policy` done, `rulesets` n/a, `jira` n/a, `vscode` n/a; one dispatched `develop` run in progress |
 | `jira` | `resume` + Jira overlay in the profile | every step done or n/a except `jira` todo ("lacks secret JIRA_TOKEN") |
 | `core-new` | af-factory `core` (core clone on `develop`, clean) | core's list without `todo`; `gh repo view <owner>/ai-factory-<name>` not found |
+| `jira-env` | `jira` without the Environment `jira` | `jira` todo ("no Environment jira") |
+| `complete` | `jira` with `JIRA_TOKEN`, Actions policies unreadable | no `todo`; `actions-policy` unknown |
+| `core-worktree` | `core-new`, target a worktree of the clone | as `core-new` |
+| `core-dirty` | `core-new` with an uncommitted `README.md` change | as `core-new` |

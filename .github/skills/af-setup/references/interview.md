@@ -12,7 +12,7 @@ What is the product name? (next message) Which owner? (next message) Which stack
 then init runs without showing what it will write.
 # Correct
 Round 1 – please confirm or change:
-  owner AdamixD (core's owner) · stacks: none (react, fastapi available) · agent tools: claude, copilot ·
+  owner example (core's owner) · stacks: none (react, fastapi available) · agent tools: claude, copilot ·
   directory ~/Projects/ai-factory-<name> · Jira: no
 and answer: product name? visibility (private, or public for a pilot with fictitious data only)?
 (after the answers) | product | invoices | … – Save and run factory init? [Yes / Change a value]

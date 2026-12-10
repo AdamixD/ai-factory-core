@@ -11,8 +11,8 @@ Read before any setup step whose `actor` is `human`, and before any step that ne
 Install the sync App: see docs/runbooks/sync-app.md, sections 1–4, then tell me if it worked.
 # Correct
 Step sync-app (you): open https://github.com/settings/installations → Configure ai-factory-sync →
-Repository access → add AdamixD/ai-factory-invoices → Save.
-Tell me when it is done – I then dispatch a dry run and read the setup list again.
+Repository access → add example/ai-factory-invoices → Save.
+Tell me when it is done – then, on your yes, I dispatch a dry run and read the setup list again.
 [Done / Skip for now]
 ```
 Rationale: one link and one action cost the human a minute and no runbook; the agent's own check means "done"

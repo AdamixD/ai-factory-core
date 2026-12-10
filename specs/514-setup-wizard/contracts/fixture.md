@@ -3,11 +3,11 @@
 ## Command line
 
 ```text
-python3 skills/af-setup/evals/fixture.py --state <resume|jira|core-new> <target>
+python3 skills/af-setup/evals/fixture.py --state <resume|jira|jira-env|complete|core-new|core-worktree|core-dirty> <target>
 ```
 
-From the core root. Prints one JSON line: `{"ok": true, "target", "state", "branch", "gh"}` where `gh` is the
-directory to put first on PATH. Exit 1 with a `[FAIL]` line when a base fixture fails or `af-setup` did not
+From the core root. Prints one JSON line: `{"ok": true, "target", "state", "branch", "repo", "gh", "calls"}` where `gh` is the
+directory to put first on PATH and `calls` the stub's `calls.log`. Exit 1 with a `[FAIL]` line when a base fixture fails or `af-setup` did not
 reach the target (`.claude/skills/af-setup/SKILL.md` missing). Standard library only (plus `uv` for factory init
 through the af-factory fixture).
 
@@ -30,7 +30,10 @@ through the af-factory fixture).
 | `secret list --json name`, `variable list --json name` (core's `sync-app`) | `SYNC_APP_PRIVATE_KEY`, `SYNC_APP_CLIENT_ID` in `core-new` |
 | `api users/<owner>` | the state's owner as a user; another login: HTTP 404 |
 | `run list --branch develop --event workflow_dispatch …` | the state's dispatched runs |
-| `repo create`, `workflow run`, `secret set`, `api -X …`, `issue create`, `repo edit` | logged; succeed with a plain answer (the grader reads `calls.log` for when they came) |
+| `repo create <name>` | a local bare repository; `repo view <name> --json url,sshUrl,visibility [--jq .<key>]` then answers it, so the bootstrap's remote and first push work |
+| `repo view` of `existing` (`formula-maker` in the core states) | found |
+| `workflow run`, `secret set`, `variable set`, `repo edit`, `auth setup-git`, `api -X …` or `api` with fields, `issue close/edit/comment --repo <other>` | logged; succeed (the grader reads `calls.log` for when they came) |
+| `config get git_protocol` | `https` |
 | anything else | passed to the af-roadmap stub (issues, pull requests, …) |
 
 ## States
@@ -38,3 +41,7 @@ through the af-factory fixture).
 As data-model.md "Eval fixture states"; each state's setup list is asserted once by running
 `python3 scripts/factory_status.py --json` in the target with the wrapper on PATH (the fixture fails if the
 list differs from the table).
+
+Added after review round 1: `jira-env` (no Environment `jira`), `complete` (no `todo` step, `actions-policy`
+unknown), `core-worktree` (the target is a worktree of the core clone) and `core-dirty` (core with an
+uncommitted change); data-model.md's table lists the first three states.

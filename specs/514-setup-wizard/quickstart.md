@@ -11,9 +11,9 @@ From the core root on `feat/514-setup-wizard`.
 
 2. Fixtures (each builds a product or a core clone and asserts its setup list):
    ```bash
-   for s in resume jira core-new; do d="$(mktemp -d)/$s"; python3 skills/af-setup/evals/fixture.py --state "$s" "$d" || break; done
+   for s in resume jira jira-env complete core-new core-worktree core-dirty; do d="$(mktemp -d)/$s"; python3 skills/af-setup/evals/fixture.py --state "$s" "$d" || break; done
    ```
-   Expected: three `{"ok": true, …}` lines.
+   Expected: seven `{"ok": true, …}` lines.
 
 3. The router knows the state's entry: in the `resume` fixture with the printed `gh` directory first on PATH,
    `python3 scripts/factory_status.py --brief` prints `Setup: 2 step(s) todo – first: sync-list (agent) …` and
