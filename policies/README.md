@@ -88,7 +88,11 @@ Two filters decide whether a rule reaches a repository and its agent:
 2. **File classes** – `applies-to:` lists the classes the rule is about (`source`, `contract`,
    `data`, `ui`, declared by the common layer and the stack packages); the agent loads the rule
    when it reads or writes a matching file. `always` loads it in every session and needs an intro
-   starting `Always on:` that says why.
+   starting `Always on:` that says why. `[skill:<name>]` alone loads it with that skill only:
+   no rules file is generated, the rules go into the skill's generated copies as
+   `references/policy-<domain>.md`, and the skill reads them – for rules that matter only while
+   the skill runs, such as `coordination` for `af-orchestrate` (core ADR-0100). For CI
+   `MUST coverage` such a policy applies like `always`.
 
 A rule reaches a repository only when the policy's `scope:` and the rule's scope note (if any)
 both select it; a policy left without rules is not generated. The generator filters once, before
@@ -100,6 +104,7 @@ product receives GR-ERR-001 and GR-ERR-002, not GR-ERR-003 and GR-ERR-004.
 | Who | Gets | From |
 |---|---|---|
 | Claude Code in core and products | `.claude/rules/af-<domain>.md`: sentence and example of each rule, `paths` from the file classes | `factory sync` (ADR-0017); never edit the generated file |
+| The session that runs a skill (both tools) | for a policy with `applies-to: [skill:<name>]`: `references/policy-<domain>.md` in the skill's generated copies, the same body | `factory sync` (core ADR-0100); never edit the generated file |
 | GitHub Copilot | the same content | planned (E6, ADR-0008) |
 | Products, the full text | `.factory/policies.md`: ID, level, sentence, rationale and the checks that cite the ID, for the rules that apply; the policies' artefacts in `.factory/policies/<domain>/` | `factory sync` (ADR-0058, US-09 #187); never edit the generated files |
 | People in core | this directory | – |
