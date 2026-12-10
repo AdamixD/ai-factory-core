@@ -23,7 +23,7 @@
 
 - [X] T006 [P] "Bot `tracker-sync`" in `docs/tech.md`
 - [X] T007 [P] `docs/runbooks/jira-overlay.md`: step 2, section 4, the alarm row, the correction of tickets in Done, the trial's finding
-- [ ] T008 Run the local checks and record the results in plan.md "Validation"
+- [X] T008 Run the local checks and record the results in plan.md "Validation"
 
 ## Dependencies
 

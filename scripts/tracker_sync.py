@@ -542,29 +542,41 @@ def _pages(jira: Jira, name: str, params: dict, items_key: str, query: dict | No
             return response, items
 
 
+UNRESOLVED_MAX = 1000  # unresolved Done tickets bootstrap counts
 RESOLUTION_FIX = ("add the field Resolution to the transition's screen, or a post-function that sets it "
                   "(docs/runbooks/jira-overlay.md, step 2; ADR-0081)")
+
+
+def _jql_pages(jira: Jira, body: dict, limit: int | None = None):
+    """Each answer of a paged `POST /search/jql` (nextPageToken), up to `limit` issues; a caller stops at an
+    answer that is not 200 with a JSON object, which is the last one."""
+    token, seen = None, 0
+    while limit is None or seen < limit:
+        page = {**body, "maxResults": min(100, limit - seen) if limit is not None else 100}
+        if token:
+            page["nextPageToken"] = token
+        response = jira.call("search", body=page)
+        yield response
+        if response.status != 200 or not isinstance(response.body, dict):
+            return
+        seen += len(response.body.get("issues") or [])
+        token = response.body.get("nextPageToken")
+        if response.body.get("isLast", True) or not token:
+            return
 
 
 def _keys(jira: Jira, check: Check, jql: str, limit: int) -> list[str] | None:
     """The keys of the tickets a JQL finds, at most `limit`; None after a gap."""
     keys: list[str] = []
-    token = None
-    while len(keys) < limit:
-        body: dict = {"jql": jql, "maxResults": min(limit - len(keys), 100), "fields": ["key"]}
-        if token:
-            body["nextPageToken"] = token
-        response = jira.call("search", body=body)
+    for response in _jql_pages(jira, {"jql": jql, "fields": ["key"]}, limit):
         if _scope_gap(check, response, "read:jira-work"):
             return None
         issues = (response.body or {}).get("issues") if isinstance(response.body, dict) else None
         if response.status != 200 or not isinstance(issues, list):
-            check.gaps.append(f"cannot search the tickets ({jql}): POST /search/jql answered {response.status}")
+            check.gaps.append(f"cannot search the tickets ({jql}): POST /search/jql answered {response.status}"
+                              f"{response.cause}")
             return None
         keys += [str(i["key"]) for i in issues if isinstance(i, dict) and i.get("key")]
-        token = response.body.get("nextPageToken")
-        if response.body.get("isLast", True) or not token:
-            break
     return keys[:limit]
 
 
@@ -610,9 +622,10 @@ def _done_resolution(jira: Jira, target: Target, report: Report, check: Check) -
             check.gaps.append(f"{name}: the transition to Done ({sample[0]}) takes no resolution and no {name} in "
                               f"Done has one: {RESOLUTION_FIX}")
     unresolved = _keys(jira, check, f'{project} AND labels = "{target.label}" AND status = "{DONE}" AND resolution '
-                                    "IS EMPTY ORDER BY key ASC", 1000)
+                                    "IS EMPTY ORDER BY key ASC", UNRESOLVED_MAX + 1)
     if unresolved:
-        check.gaps.append(f"{len(unresolved)}{'+' if len(unresolved) >= 1000 else ''} ticket(s) with {target.label} "
+        count = f"more than {UNRESOLVED_MAX}" if len(unresolved) > UNRESOLVED_MAX else str(len(unresolved))
+        check.gaps.append(f"{count} ticket(s) with {target.label} "
                           f"are in Done without a resolution (for example {unresolved[0]}): set it in Jira "
                           "(docs/runbooks/jira-overlay.md, \"Resolving tickets in Done\")")
 
@@ -1652,21 +1665,14 @@ class Projection:
 
     def _search_jql(self, jql: str, fields: tuple[str, ...]) -> dict[str, Ticket]:
         found: dict[str, Ticket] = {}
-        token = None
-        while True:
-            body = {"jql": jql, "maxResults": 100, "fields": list(fields), "properties": [PROPERTY]}
-            if token:
-                body["nextPageToken"] = token
-            response = self.jira.call("search", body=body)
+        for response in _jql_pages(self.jira, {"jql": jql, "fields": list(fields), "properties": [PROPERTY]}):
             if response.status != 200 or not isinstance(response.body, dict):
                 raise TrackerError(f"cannot search the tickets ({jql}): POST /search/jql answered {response.status}"
                                    f"{response.cause}")
             for bean in response.body.get("issues") or []:
                 if isinstance(bean, dict) and bean.get("key"):
                     found[str(bean["key"])] = _ticket(bean)
-            token = response.body.get("nextPageToken")
-            if response.body.get("isLast", True) or not token:
-                return found
+        return found
 
     def _reconcile(self, found: dict[str, Ticket]) -> None:
         """Uniqueness of the label and the recovery of tickets a run created but did not register."""

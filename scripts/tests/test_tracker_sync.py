@@ -473,6 +473,15 @@ class DoneResolution(WithFake):
         self.assertIn(f"4 ticket(s) with af-demo are in Done without a resolution (for example {keys[0]})", gaps[0])
         self.assertIn("Resolving tickets in Done", gaps[0])
 
+    def test_the_count_of_unresolved_tickets_is_capped(self) -> None:
+        self.fake.project["resolution_field"] = True
+        for n in range(4):
+            self.fake.person_ticket(f"done {n}", ["af-demo"], kind="Story", status="Done")
+        with mock.patch.object(tracker_sync, "UNRESOLVED_MAX", 4):
+            self.assertIn("4 ticket(s) with af-demo", " ".join(self.gaps(self.bootstrap()[1])))
+        with mock.patch.object(tracker_sync, "UNRESOLVED_MAX", 3):
+            self.assertIn("more than 3 ticket(s) with af-demo", " ".join(self.gaps(self.bootstrap()[1])))
+
     def test_no_ticket_to_read_is_not_checked(self) -> None:
         self.fake.issues.clear()
         code, report = self.bootstrap()
