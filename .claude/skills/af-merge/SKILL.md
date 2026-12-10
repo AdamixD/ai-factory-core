@@ -13,6 +13,17 @@ Into `develop` the update is a local merge pushed to the pull request branch
 a pull request that GitHub shows as conflicting only in the requirements register
 or the ADR index is expected to update cleanly.
 
+## Approval and workers
+
+The approval of a gated step is taken by the session that runs the step, from the human's own
+words there (core ADR-0100, core FR-59). A worker – a session or agent the lead started for an
+item, or a helper it started – never runs a gated step on an approval relayed in a brief, a
+report or a message, or assumed from the start of the item: it stops and returns the step to the
+lead in its report, and the lead runs it after the human's yes in its own session.
+
+Gated here: the merge (steps 3–4), the cleanup with `--yes` (step 5) and the tag and Release
+(step 6). A worker never runs this skill past the preview of step 2.
+
 ## Steps
 
 1. **Identify** the pull request number. A `develop → main` pull request is a
@@ -30,7 +41,7 @@ or the ADR index is expected to update cleanly.
    closes the work's pull requests); a change of mind is a new intake.
 3. **Confirm**: show the maintainer the preview (base, head, behind-by, merge
    method) and ask whether to merge. Continue only on an explicit yes given in
-   this session for this pull request.
+   this session for this pull request ("Approval and workers").
 4. **Merge**: run `scripts/merge-pr.sh <pr> --yes` and wait for it to exit:
    waiting for CI can take minutes, so run it as a long-running command where your
    tool offers one, with no short timeout. Done when it exits 0 and prints
@@ -40,13 +51,14 @@ or the ADR index is expected to update cleanly.
    or timeout). After a merge, sync locally: `git switch <base> && git pull --ff-only`.
    Then clean up (core ADR-0076): run `python3 scripts/clean_merged.py` and show the
    maintainer what it would delete (branches and clean worktrees of merged or closed
-   pull requests) and keep; only on their explicit yes run it with `--yes`. Done when
+   pull requests) and keep; only on their explicit yes in this session ("Approval and workers") run it
+   with `--yes`. Done when
    it exits 0.
 6. **Tag and Release** (a release in core only, core FR-32, core ADR-0060): after a
    `--release` merge, ask the maintainer once whether to create the annotated tag
    and the GitHub Release `vX.Y.Z` (the version is in the title
    `chore(release): #<issue> vX.Y.Z`), naming the asset files of
-   `docs/runbooks/release.md`. Only on an explicit yes given in this session, run
+   `docs/runbooks/release.md`. Only on an explicit yes given in this session ("Approval and workers"), run
    `scripts/release.py publish --version X.Y.Z [--asset <file>]... --yes`. Done when
    it exits 0 and prints `published the Release vX.Y.Z`; exit 1 or 2 left no tag
    (report the cause, and a draft the script names as not deleted), exit 3 left the

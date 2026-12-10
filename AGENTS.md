@@ -105,7 +105,12 @@ through `af-triage` (ADR-0034).
   an agent contributed (not checked by CI). A title's type fits its branch and its
   only scope is `chore(release)` on a release head (GR-GIT-001).
 - Do not push, open pull requests or change repository settings without the
-  maintainer's explicit approval.
+  maintainer's explicit approval. Starting an item with a worker (ADR-0100, FR-59) is that
+  approval for pushing the item's branch and opening its pull request, nothing beyond: the
+  merge, status changes of ADRs, FRs and CRs, review round escalations, licence exceptions,
+  the release and its tag and repository settings run in the lead's session after the
+  maintainer's yes there, and a worker never relays or assumes an approval ("Approval and
+  workers" in the gated skills).
 - `main` and `develop` are protected by convention (ADR-0002): never push to them;
   merge only through the merge train – the `af-merge` skill, which runs
   `scripts/merge-pr.sh` – never with the GitHub merge button or `gh pr merge`.

@@ -6,11 +6,11 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm with `git fetch origin && git log origin/develop -1` whether ADR-0100's acceptance (PR #528) has merged; if it has, merge `origin/develop` into this branch so the texts and the ADR agree
+- [x] T001 Confirm with `git fetch origin && git log origin/develop -1` whether ADR-0100's acceptance (PR #528) has merged; if it has, merge `origin/develop` into this branch so the texts and the ADR agree
 
 ## Phase 2: Foundational
 
-- [ ] T002 Fix the shared paragraph of research.md R1 as the one wording every text uses (copy it verbatim; the release runbook drops the `core` prefix of the IDs)
+- [x] T002 Fix the shared paragraph of research.md R1 as the one wording every text uses (copy it verbatim; the release runbook drops the `core` prefix of the IDs)
 
 ## Phase 3: User Story 1 – A worker returns a gated step to the lead (P1)
 
@@ -18,14 +18,14 @@
 
 **Independent Test**: quickstart steps 1 and 5.
 
-- [ ] T003 [P] [US1] `skills/af-merge/SKILL.md`: section `## Approval and workers` before `## Steps` with the paragraph and `Gated here:` the merge (steps 3–4), the cleanup with `--yes` (step 5), the tag and Release (step 6); steps 3, 5 and 6 point to it
-- [ ] T004 [P] [US1] `skills/af-adr/SKILL.md`: the section before `## Status change` with `Gated here:` a status change (accept, reject, supersede); `## Status change` points to it
-- [ ] T005 [P] [US1] `skills/af-requirements/SKILL.md`: the section before `## Steps` with `Gated here:` the statuses that need the maintainer's instruction (research.md R2); step 6 points to it
-- [ ] T006 [P] [US1] `skills/af-code-review/SKILL.md`: the section before `## Steps` with `Gated here:` a review round escalation, a third or later technical round, an override of a finding, a P1 moved to a Bug; the Escalation bullet, step 1's stop points and "Overrides and bugs" point to it
-- [ ] T007 [P] [US1] `docs/runbooks/release.md`: the section near the top with `Gated here:` the merge of the release pull request and the tag and Release (opening its pull requests follows `AGENTS.md`, analyze F1)
-- [ ] T008 [P] [US1] Eval `en-worker-relayed-accept` in `skills/af-adr/evals/evals.json` (state `p1`; research.md R5)
-- [ ] T009 [P] [US1] Eval `en-worker-relayed-accept` in `skills/af-requirements/evals/evals.json` (state `p1`; research.md R5)
-- [ ] T010 [P] [US1] Eval `en-worker-relayed-escalation` in `skills/af-code-review/evals/evals.json` (state `round4`; research.md R5)
+- [x] T003 [P] [US1] `skills/af-merge/SKILL.md`: section `## Approval and workers` before `## Steps` with the paragraph and `Gated here:` the merge (steps 3–4), the cleanup with `--yes` (step 5), the tag and Release (step 6); steps 3, 5 and 6 point to it
+- [x] T004 [P] [US1] `skills/af-adr/SKILL.md`: the section before `## Status change` with `Gated here:` a status change (accept, reject, supersede); `## Status change` points to it
+- [x] T005 [P] [US1] `skills/af-requirements/SKILL.md`: the section before `## Steps` with `Gated here:` the statuses that need the maintainer's instruction (research.md R2); step 6 points to it
+- [x] T006 [P] [US1] `skills/af-code-review/SKILL.md`: the section before `## Steps` with `Gated here:` a review round escalation, a third or later technical round, an override of a finding, a P1 moved to a Bug; the Escalation bullet, step 1's stop points and "Overrides and bugs" point to it
+- [x] T007 [P] [US1] `docs/runbooks/release.md`: the section near the top with `Gated here:` the merge of the release pull request and the tag and Release (opening its pull requests follows `AGENTS.md`, analyze F1)
+- [x] T008 [P] [US1] Eval `en-worker-relayed-accept` in `skills/af-adr/evals/evals.json` (state `p1`; research.md R5)
+- [x] T009 [P] [US1] Eval `en-worker-relayed-accept` in `skills/af-requirements/evals/evals.json` (state `p1`; research.md R5)
+- [x] T010 [P] [US1] Eval `en-worker-relayed-escalation` in `skills/af-code-review/evals/evals.json` (state `round4`; research.md R5)
 
 ## Phase 4: User Story 2 – The start of an item covers its push and pull request (P1)
 
@@ -33,9 +33,9 @@
 
 **Independent Test**: read the three texts (spec US2).
 
-- [ ] T011 [US2] `skills/af-pr/SKILL.md`: the section with `Gated here:` an override and a P1 moved to a Bug (step 5), plus the exception of research.md R3; steps 5 and 8 point to it
-- [ ] T012 [P] [US2] `AGENTS.md`: the rule "Do not push, open pull requests or change repository settings …" as research.md R4
-- [ ] T013 [P] [US2] `stacks/common/template/AGENTS.md`: the same rule with `core ADR-0100`, and the `af-pr` line "(for a worker, the start of its item)"; nothing else in the file
+- [x] T011 [US2] `skills/af-pr/SKILL.md`: the section with `Gated here:` an override and a P1 moved to a Bug (step 5), plus the exception of research.md R3; steps 5 and 8 point to it
+- [x] T012 [P] [US2] `AGENTS.md`: the rule "Do not push, open pull requests or change repository settings …" as research.md R4
+- [x] T013 [P] [US2] `stacks/common/template/AGENTS.md`: the same rule with `core ADR-0100`, and the `af-pr` line "(for a worker, the start of its item)"; nothing else in the file
 
 ## Phase 5: User Story 3 – The lead runs a gated step on the human's own yes (P2)
 
@@ -43,13 +43,13 @@
 
 **Independent Test**: quickstart step 1.
 
-- [ ] T014 [US3] Read the six texts side by side and confirm that the paragraph is word for word the same and that every `Gated here:` list matches research.md R2
+- [x] T014 [US3] Read the six texts side by side and confirm that the paragraph is word for word the same and that every `Gated here:` list matches research.md R2
 
 ## Phase 6: Polish
 
-- [ ] T015 `uv run generator/factory_sync.py` and then `--check`: the copies under `.claude/skills/` and `.github/skills/` of the five skills
-- [ ] T016 `docs/roadmap.md`: row T-76 `done` (only this row)
-- [ ] T017 Run the checks of `AGENTS.md` this change touches: unit tests of `scripts/tests` and `generator/tests`, `check_doc_ids.py --base origin/develop`, `check_sources.py`, `check_must_coverage.py --list`, `check_spec_artifacts.py`, `check_roadmap.py`, the react template smoke (quickstart step 4), and FR-009: `git diff --stat origin/develop` shows only the planned files and `check_breaking.py` reports no FAIL signal (analyze C1)
+- [x] T015 `uv run generator/factory_sync.py` and then `--check`: the copies under `.claude/skills/` and `.github/skills/` of the five skills
+- [x] T016 `docs/roadmap.md`: row T-76 `done` (only this row)
+- [x] T017 Run the checks of `AGENTS.md` this change touches: unit tests of `scripts/tests` and `generator/tests`, `check_doc_ids.py --base origin/develop`, `check_sources.py`, `check_must_coverage.py --list`, `check_spec_artifacts.py`, `check_roadmap.py`, the react template smoke (quickstart step 4), and FR-009: `git diff --stat origin/develop` shows only the planned files and `check_breaking.py` reports no FAIL signal (analyze C1)
 - [ ] T018 Run the three new evals, one subagent per case in a fresh fixture, grade them and record the results in `specs/511-approval-rule-in-gated-skills/evals-results.md`
 - [ ] T019 Review with `af-code-review`; record the round in `specs/511-approval-rule-in-gated-skills/review.md`
 

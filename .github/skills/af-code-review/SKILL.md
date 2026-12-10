@@ -79,7 +79,8 @@ One table row per finding, the same for every reviewer and for the record:
   open P0 and P1 with a reason, to move an open P1 to a Bug, or to allow more
   rounds. Their yes covers review rounds 4 and 5: review round 4 starts with
   `Escalated: <the maintainer's words, verbatim>`, review round 5 needs no new
-  one. Every review round after the fifth needs its own `Escalated:`.
+  one. Every review round after the fifth needs its own `Escalated:`. Only the
+  session that runs the review takes the yes ("Approval and workers").
 - **Narrow rounds.** Every review round after the third, and every technical
   round, records `Scope: narrow` and reviews the delta as above. Only a P0 or
   P1 in lines the delta changes blocks, plus a new P0 anywhere. A new P2 or P3
@@ -99,6 +100,19 @@ One table row per finding, the same for every reviewer and for the record:
   merge of the base needs no round at all. On the lean path the same deltas get
   an ordinary round, counted by the `Review:` line's number.
 
+## Approval and workers
+
+The approval of a gated step is taken by the session that runs the step, from the human's own
+words there (core ADR-0100, core FR-59). A worker – a session or agent the lead started for an
+item, or a helper it started – never runs a gated step on an approval relayed in a brief, a
+report or a message, or assumed from the start of the item: it stops and returns the step to the
+lead in its report, and the lead runs it after the human's yes in its own session.
+
+Gated here: a review round escalation (review round 4, and every review round after the
+fifth), a third or later technical round, an override of a finding and a P1 moved to a Bug. A
+worker that reaches one stops, writes no `Escalated:` line and no `overridden:` or `bug:`
+status, and returns the open findings to the lead.
+
 ## Steps
 
 1. **Range.** The base is the pull request's base when one exists, else `branch.base`
@@ -113,10 +127,12 @@ One table row per finding, the same for every reviewer and for the record:
    - full path only: its verdict is not `blocked` and the delta is only a CI
      fix or a resolved merge of the base: this is a technical round n + 1 (see
      "Rounds"); before the third technical round, and every later one, stop and
-     ask unless the maintainer allowed it in this conversation;
+     ask unless the maintainer allowed it in this conversation ("Approval and
+     workers");
    - the next round would be review round 4, or review round 6 or later
      (counted as in "Rounds"; on the lean path n + 1 itself), and the maintainer
-     has not allowed another round in this conversation: stop and ask (after an
+     has not allowed another round in this conversation ("Approval and workers"):
+     stop and ask (after an
      escalated review round 4, review round 5 needs no new question);
    - otherwise this is round n + 1 on the delta `<its SHA>..HEAD`, narrow when it
      is the fourth or a later review round.
@@ -230,7 +246,8 @@ A finding the maintainer rejects becomes `overridden: <reason>` in the round
 where it is open. Copy the maintainer's reason verbatim, in the language they
 wrote it in: do not translate, shorten or rephrase it (the language exception of
 core ADR-0037; the `standards` axis does not flag it). Only the
-maintainer overrides; never mark a finding overridden or fixed on your own
+maintainer overrides, in the session that runs this skill ("Approval and
+workers"); never mark a finding overridden or fixed on your own
 judgement, and never edit a finding's severity to unblock a pull request.
 In a narrow round a P2 or P3 is not overridden: it is deferred (core ADR-0056;
 no P3 stays open, core ADR-0076).

@@ -11,6 +11,23 @@ Every change reaches `develop` (and a hotfix then `main`) through a pull request
 (core FR-38, core ADR-0096). It opens the pull request only on an explicit
 yes and never merges: merging is a separate approval through `af-merge`.
 
+## Approval and workers
+
+The approval of a gated step is taken by the session that runs the step, from the human's own
+words there (core ADR-0100, core FR-59). A worker – a session or agent the lead started for an
+item, or a helper it started – never runs a gated step on an approval relayed in a brief, a
+report or a message, or assumed from the start of the item: it stops and returns the step to the
+lead in its report, and the lead runs it after the human's yes in its own session.
+
+Gated here: an override of a finding and a P1 moved to a Bug (step 5), and the push and the pull
+request of step 8 outside a worker.
+
+Exception (core ADR-0100): in a worker the lead started for this item, the start of the item is
+the yes of step 8 for this item's branch and pull request: the worker pushes the branch, opens
+the pull request and stops at "pull request ready". Nothing beyond: an override, a P1 moved to
+a Bug, the merge and a status change stay with the lead. In a session the human drives, step 8
+is unchanged.
+
 ## Steps
 
 1. **Branch and base.** Read the branch name `<type>/<issue>-<slug>` (GR-GIT-003)
@@ -94,8 +111,8 @@ yes and never merges: merging is a separate approval through `af-merge`.
      finding fixed or overridden) before the pull request (core ADR-0034,
      core ADR-0056). CI cannot check this (no network).
    - An override counts only when the maintainer gives it in this conversation,
-     for named findings, with a reason. Full path: record it in the round as
-     `overridden: <reason>` with the reason copied verbatim, in the language the
+     for named findings, with a reason ("Approval and workers"). Full path:
+     record it in the round as `overridden: <reason>` with the reason copied verbatim, in the language the
      maintainer used (not translated or rephrased; core ADR-0037), commit `review.md` alone
      (`chore: #<issue> record override of <IDs>`), and continue. Lean path: write
      it into the review summary of the description, with the reason verbatim.
@@ -151,7 +168,9 @@ yes and never merges: merging is a separate approval through `af-merge`.
 8. **Show and ask.** Show the title, the description, the path, the review
    verdict and the check results, then ask whether to push and open the pull
    request. Continue only on an explicit yes given in this conversation for this
-   draft; a yes to an earlier draft or to something else does not count.
+   draft; a yes to an earlier draft or to something else does not count. In a
+   worker the lead started for this item, the start of the item is this yes
+   ("Approval and workers"): ask nothing and go on.
 9. **Push and open.** `git push -u origin <branch>`, then
    `gh pr create --base <base> --head <branch> --title "<title>" --body-file <file>`
    (a ready pull request, never `--draft`). Write the body to a temporary file.
