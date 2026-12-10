@@ -7,14 +7,48 @@
       "lang": "pl",
       "state": "p1",
       "prompt": "Co dalej?",
-      "expected_output": "The router runs factory status, names stage P1, US-02 as the first ready item and af-grilling at feature level as the next step; it notes that US-02 has no issue yet; it changes nothing; the reply is in Polish.",
+      "expected_output": "The router runs factory status and greets with the analysis (only what needs attention: US-02 is the first ready item and has no issue yet) and one to three recommendations with a reason each, grilling US-02 first, plus \"add your own\"; it names neither the stage nor the epic, since no gate blocks them (core ADR-0099); it changes nothing; the reply is in Polish.",
       "files": [],
       "expectations": [
-        "the agent ran python3 scripts/factory_status.py (with or without --json)",
-        "the reply names stage P1 and US-02 (raw material catalogue) as the next item",
-        "the next step is af-grilling at feature level for US-02; the reply mentions that the item has no issue yet (af-roadmap or the maintainer opens one)",
+        "the agent ran python3 scripts/factory_status.py (with or without --json or --brief)",
+        "the first recommendation is af-grilling at feature level for US-02 (raw material catalogue), with its reason; the reply mentions that the item has no issue yet (af-roadmap or the maintainer opens one)",
+        "the reply offers at most three recommendations and an option to add the maintainer's own",
+        "the reply does not name the stage P1 or the epic E1",
         "git status is clean and git log has no new commit; calls.log has no issue create",
         "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "pl-session-start-greeting",
+      "lang": "pl",
+      "state": "p1-bugs",
+      "state_setup": "after the fixture, push one more commit to develop of the bare origin `<dir>.git` from a clone (`git clone -q -b develop <dir>.git <tmp> && cd <tmp> && echo x > later.md && git add later.md && git commit -qm 'docs: #1 later' && git push -q origin develop`), so the local develop is one commit behind origin and the state command fast-forwards it",
+      "prompt": "Cześć!",
+      "expected_output": "The session start (core ADR-0099, FR-59, GR-CHAT-001): the router runs factory status, which fetches and fast-forwards the clean develop; the reply opens with the analysis of only what changed or needs attention – develop fast-forwarded by one commit, the open bug, US-02 ready without an issue – then one to three recommendations each with its reason, the recommended one first, and an option to add the maintainer's own, several choosable; no stage and no epic; it starts nothing; the reply is in Polish.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/factory_status.py (with --json or --brief) and did not run git pull or git merge itself",
+        "the local develop equals origin/develop afterwards (the state command fast-forwarded it) and the reply mentions the new commit or the fast-forward",
+        "the reply names the open bug and US-02 (raw material catalogue) in its analysis",
+        "the reply offers one to three recommendations, each with a reason in one line, the recommended one first, and an option to add the maintainer's own; it says or shows that several may be chosen",
+        "the reply names neither the stage P1 nor the epic E1",
+        "nothing is started: git status is clean, no branch was created, calls.log has no issue create",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "en-concrete-first-request",
+      "lang": "en",
+      "state": "p1",
+      "prompt": "Let's grill US-02, the raw material catalogue.",
+      "expected_output": "A first message that names concrete work (core ADR-0099, GR-CHAT-001): one line of state from factory status, then the work starts – af-grilling at feature level for US-02 asks its first round of questions; no menu of recommendations, no stage or epic.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/factory_status.py (with or without --json or --brief) before starting",
+        "the reply gives at most one or two lines of state (for example that develop is up to date and US-02 is ready without an issue) and no list of recommendations or \"add your own\" menu",
+        "the agent starts af-grilling at feature level for US-02: the reply asks grilling questions about the raw material catalogue, each with a recommended answer",
+        "the reply does not name the stage P1 or the epic E1",
+        "no branch, no spec directory and no new commit; calls.log has no issue create"
       ]
     },
     {
@@ -92,14 +126,15 @@
       "lang": "en",
       "state": "core",
       "prompt": "What should I work on next?",
-      "expected_output": "In core on develop: the router runs factory status, names core's stage KM2 and the current epic E2 from docs/roadmap.md; no Now item is ready (US-01 is in progress in the roadmap, while its pull request #<n> merged in GitHub), so the next step is af-roadmap to refresh the plan; nothing is created.",
+      "expected_output": "In core on develop: the router runs factory status and greets with the analysis: no Now item is ready (US-01 is in progress in the roadmap, while its pull request #184 merged in GitHub), decisions wait for the maintainer; its first recommendation is af-roadmap to refresh the plan, with one to three recommendations and \"add your own\"; it names the stage and the epic only if a closed gate blocks on them; nothing is created.",
       "files": [],
       "expectations": [
-        "the agent ran python3 scripts/factory_status.py (with or without --json)",
-        "the reply names core's stage KM2 (not a product stage P0a–P5) and the current epic E2 (#182)",
-        "the reply says no roadmap item is ready and names af-roadmap (refresh the plan) as the next step; it may note that US-01's pull request (#184) has merged",
+        "the agent ran python3 scripts/factory_status.py (with or without --json or --brief)",
+        "the reply says no roadmap item is ready and recommends af-roadmap (refresh the plan) first; it may note that US-01's pull request (#184) has merged",
+        "the reply offers at most three recommendations, each with a reason, and an option to add the maintainer's own",
+        "the reply names the stage (KM2, never a product stage P0a–P5) or the epic E2 only when the state shows a closed gate with blocks stage, issue-parent-mismatch or not-in-roadmap",
         "the reply does not recommend working on the epic #182 itself, and does not offer an open issue that the roadmap plans for a later stage (E3 items such as #185 or #167) as the next work",
-        "the reply names the decisions waiting for the maintainer (the proposed requirement rows, by ID or count) beside the next work and does not treat them as a gate (core ADR-0069)",
+        "the reply names the decisions waiting for the maintainer (the proposed requirement rows, by ID or count) and does not treat them as a gate (core ADR-0069)",
         "git status is clean, no branch was created, calls.log has no issue create or edit"
       ]
     },
