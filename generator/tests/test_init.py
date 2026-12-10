@@ -406,6 +406,30 @@ class SpecKitLayers(InitCase):
             ["specify", "integration", "use", "claude"],
         ])
 
+    def test_drift_check_installs_in_the_same_order(self) -> None:
+        """`check_speckit_drift.fresh_install` repeats `install_speckit` (a standard-library script
+        cannot import the generator); this test keeps the two sequences and the skills directories
+        equal (spec 463, review R1-3)."""
+        import importlib.util
+
+        from factory import speckit
+        from factory.init import install_speckit
+
+        loaded = importlib.util.spec_from_file_location("check_speckit_drift", CORE / "scripts/ci/check_speckit_drift.py")
+        drift = importlib.util.module_from_spec(loaded)
+        loaded.loader.exec_module(drift)
+        self.assertEqual(tuple(drift.SKILLS_DIRS.values()), speckit.SKILLS_DIRS)
+        lock = {**LOCK, "integrations": ["claude", "copilot"]}
+        self.write(".factory/speckit.lock.json", json.dumps(lock) + "\n")
+        install_speckit(self.root, self.target, self.runner, lock["presets"], lock["bundles"])
+        ours = self.commands
+        theirs: list[list[str]] = []
+        with mock.patch.object(drift, "run", lambda cmd, what, cwd=None: theirs.append(cmd[3:])):
+            drift.fresh_install(lock, self.target, self.root)
+        self.assertEqual(theirs[0][:2], ["specify", "init"])
+        self.assertEqual(theirs[0][3:], ours[0][3:])  # `init <dir>` there, `init --here` here
+        self.assertEqual(theirs[1:], ours[1:])
+
     def test_stack_preset_and_bundle(self) -> None:
         self.assertEqual(self.init_with_speckit("ui"), [])
         root = str(self.root)

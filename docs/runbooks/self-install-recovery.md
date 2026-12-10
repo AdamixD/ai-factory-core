@@ -14,11 +14,18 @@ a working process from the last release tag.
    ```bash
    factory sync --from "$(git describe --tags --abbrev=0 origin/main)"
    ```
-   *Until `factory sync` exists (F1.5), the only installed process is Spec Kit
-   itself; reinstall it from the pin instead:*
+   *To restore Spec Kit alone, reinstall it from the pin with both integrations, the core
+   extension, preset and bundle, in the order of `install_speckit` (spec 463):*
    ```bash
-   uvx --from "git+https://github.com/github/spec-kit.git@$(python3 -c 'import json;print(json.load(open(".factory/speckit.lock.json"))["commit"])')" \
-     specify init --here --force --integration claude --script sh --non-interactive --ignore-agent-tools
+   s="git+https://github.com/github/spec-kit.git@$(python3 -c 'import json;print(json.load(open(".factory/speckit.lock.json"))["commit"])')"
+   uvx --from "$s" specify init --here --force --integration claude --script sh --non-interactive --ignore-agent-tools
+   uvx --from "$s" specify integration install copilot --script sh --force
+   uvx --from "$s" specify extension add --dev speckit/extensions/ai-factory --force
+   uvx --from "$s" specify preset remove ai-factory-base
+   uvx --from "$s" specify preset add --dev speckit/presets/ai-factory-base --priority 10
+   uvx --from "$s" specify bundle install speckit/bundles/ai-factory --offline --refresh
+   uvx --from "$s" specify integration use copilot
+   uvx --from "$s" specify integration use claude
    git checkout -- .specify/memory/constitution.md
    ```
 3. Run `python3 scripts/ci/check_speckit_drift.py` and confirm it passes.
@@ -26,9 +33,11 @@ a working process from the last release tag.
    pull request to `develop`.
 
 ## Verification status
-- Spec Kit reinstall from the pin: verified during the F1.1 bootstrap (2026-11-28).
-  The reinstall kept `constitution.md` and changed only the `installed_at`
-  timestamp in `.specify/integrations/claude.manifest.json`; discard that change
-  with `git checkout -- .specify/integrations/` if nothing else differs.
+- Spec Kit reinstall from the pin: verified during the F1.1 bootstrap (2026-11-28), and
+  with both integrations at Spec Kit 1.5.0 on a copy of core (2026-12-10, spec 463): it
+  changed only the install timestamps (`installed_at`, `updated_at`) of
+  `.specify/integrations/claude.manifest.json`, the two `.registry` files and
+  `.specify/bundle-records.json`, and the offline drift check passed; discard those changes
+  with `git checkout -- .specify/` if nothing else differs.
 - `factory sync --from <tag>`: not testable until the generator exists; verified
   in F1.5 with a fixture product test in CI.

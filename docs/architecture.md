@@ -132,5 +132,5 @@ See `docs/adr/README.md`.
 |---|---|
 | Spec Kit API changes between releases | exact pin, drift test, monthly upgrade PR |
 | A broken HEAD blocks core's own process | recovery from the last tag; fixture product test in CI (`Init smoke`: init, then product-mode `factory sync --check --unreleased`, ADR-0064) |
-| Claude and Copilot integrations conflict in one repository | PoC F1.2 before the generator is built |
+| Claude and Copilot integrations conflict in one repository | settled for Spec Kit 1.5.0 (spec 463): both are installed, `claude` the default, the extension command rendered for each through `specify integration use`; the drift check and the init smoke cover both |
 | No enforced branch protection (available since core became public, ADR-0046, but not enabled) | CI checks, the merge train and review discipline until branch protection is enabled or core moves to an organisation |

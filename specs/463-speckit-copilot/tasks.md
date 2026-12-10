@@ -28,7 +28,7 @@ and init smoke tests are tasks.
 - [x] T005 [P] Run the same install sequence in `fresh_install` and read the extension skills of every integration's skills directory (data-model.md `Skills directories by integration`) in `extension_files` of `scripts/ci/check_speckit_drift.py`; update the module docstring
 - [x] T006 Update the install-order tests for two integrations (and keep the one-integration order) in `generator/tests/test_init.py`
 
-**Checkpoint**: `install_speckit`, product sync and the drift check share one sequence.
+**Checkpoint**: `install_speckit`, product sync and the drift check follow one sequence; a generator test keeps the drift check's copy equal (review R1-3).
 
 ## Phase 3: User Story 1 – Spec Kit commands in a new product's Copilot harness (P1) 🎯 MVP
 
@@ -57,6 +57,7 @@ and init smoke tests are tasks.
 
 - [x] T015 [P] Update the Spec Kit lines of `docs/tech.md` (stack table rows, the extension reinstall with the `integration use` round trip, product sync's Spec Kit paths, bundles note) and `docs/structure.md` (tree: `.github/skills/speckit-*`, `.vscode/settings.json`; the ownership table)
 - [x] T016 [P] Set US-43 `in-progress` in `docs/roadmap.md`
+- [x] T018 [P] Name `.github/skills/speckit-*` in `AGENTS.md` and `stacks/common/agents-block.md`; update `docs/runbooks/self-install-recovery.md` and the risk row of `docs/architecture.md` (review round 1)
 - [x] T017 Run the checks of `AGENTS.md` (unit tests, generator tests, `factory_sync.py --check`, doc IDs, sources, spec artefacts, the init smoke steps locally)
 
 ## Dependencies

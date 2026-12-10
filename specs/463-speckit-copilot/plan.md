@@ -79,6 +79,8 @@ the reinstall procedures in `docs/tech.md`.
 | `generator/tests/test_init.py`, `test_product_sync.py`, `helpers.py`; `scripts/tests/test_sync_exemption.py` | the install order with two integrations; Copilot paths in sync and the exemption |
 | `docs/tech.md`, `docs/structure.md` | the Spec Kit lines (pin, integrations, paths, variable, reinstall procedures) |
 | `docs/roadmap.md` | US-43 `in-progress` (and `done` after the merge, by the coordinator) |
+| `AGENTS.md`, `stacks/common/agents-block.md` | the Spec Kit paths name `.github/skills/speckit-*` (core's rule and the product block of `AGENTS.md`) |
+| `docs/runbooks/self-install-recovery.md`, `docs/architecture.md` | the recovery reinstall with both integrations; the integrations risk settled (review round 1) |
 
 ## Project Structure
 
