@@ -181,7 +181,8 @@ ai-factory-core/
 │   │   ├── managed/         `fastapi.yml` (CI scope, API lint, types, test, database with the
 │   │   │                    contract gates, API image; nightly audit), `compose.yaml` (`api/compose.yaml`,
 │   │   │                    PostgreSQL 16 by digest, ADR-0055, the local OIDC issuer `idp`, and
-│   │   │                    the image's services `migrate` and `app` under the profile `app`)
+│   │   │                    the image's services `migrate` and `app` under the profile `app`,
+│   │   │                    the Azure Blob Storage emulator `azurite` under the profile `blob`, T-74)
 │   │   │                    and `api/` – the core-owned OIDC module (spec 303, ADR-0045):
 │   │   │                    app/core/{auth,oidc}.py, scripts/dev_token.py, its tests and rule tests,
 │   │   │                    the OIDC client app/core/oidc_client.py and the upstream factory
