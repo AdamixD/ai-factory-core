@@ -11,7 +11,7 @@ Jira the bot projects the result as Done (Won't Do) (core ADR-0081).
 |---|---|
 | an issue, `#12` | that issue; an `intake` issue is an intake (below) |
 | a row, `E8`, `US-40`, `T-52` | the row and its issue; an epic with its unfinished rows |
-| a Jira key, `ABC-12` | the `intake` issue whose body holds `<!-- jira:start ABC-12 -->`; for any other key, ask for the issue number or the row ID (the Jira lookup comes with core US-38) |
+| a Jira key, `ABC-12` | its Ref: `python3 scripts/tracker_read.py ref ABC-12` prints the issue or row (another repository's Ref: withdraw it there); exit 3, not registered: a draft (below); exit 2, not read (no `JIRA_READ_TOKEN`, Jira down): the `intake` issue whose body holds `<!-- jira:start ABC-12 -->`, else ask for the issue number or the row ID (core FR-56) |
 | a Jira draft the bot has not registered | outside the platform: its author moves it back to New or leaves it |
 
 ## Steps

@@ -21,7 +21,7 @@ Tests are part of the plan (spec SC-001 to SC-006): each story's tests come with
 - [x] T005 [US1] Implement `read_report` and the command `report` in `scripts/tracker_read.py` (`gh run list`, `gh run download`, the reasons)
 - [x] T006 [US1] Add `github.tracker` and `tracker_step` (alarms first, then warnings) to `scripts/factory_status.py`
 - [x] T007 [P] [US1] Tests of `report` in `scripts/tests/test_tracker_read.py` and of `github.tracker` and the order of `next` in `scripts/tests/test_factory_status.py`
-- [ ] T008 [US1] Router: `skills/af-factory/SKILL.md` step 4 and `skills/af-factory/references/status.md` (the key, the entries)
+- [x] T008 [US1] Router: `skills/af-factory/SKILL.md` step 4 and `skills/af-factory/references/status.md` (the key, the entries)
 
 ## Phase 4: User Story 2 – claim and cache (P1)
 
@@ -46,14 +46,14 @@ Tests are part of the plan (spec SC-001 to SC-006): each story's tests come with
 
 - [x] T016 [US4] Implement `ref` in `scripts/tracker_read.py`
 - [x] T017 [P] [US4] Tests of `ref` in `scripts/tests/test_tracker_read.py` (issue and row Refs, another repository, unregistered, 401, no token)
-- [ ] T018 [US4] Router: a key in `skills/af-factory/SKILL.md` and `references/paths.md`; `references/withdrawal.md` resolves keys with `ref` and the fallback; evals in `skills/af-factory/evals/evals.json`
+- [x] T018 [US4] Router: a key in `skills/af-factory/SKILL.md` and `references/paths.md`; `references/withdrawal.md` resolves keys with `ref` and the fallback; evals in `skills/af-factory/evals/evals.json`
 
 ## Phase 7: User Story 5 – "check Jira" (P2)
 
 **Independent test**: a fake `gh` sees the dispatch on `develop` with `mode=full` and the watch of that run.
 
-- [ ] T019 [US5] Implement `check` in `scripts/tracker_read.py` (overlay, workflow file, write access, dispatch, find, watch, report)
-- [ ] T020 [P] [US5] Tests of `check` in `scripts/tests/test_tracker_read.py`; the router's kind "check Jira" in `skills/af-factory/references/paths.md` and an eval
+- [x] T019 [US5] Implement `check` in `scripts/tracker_read.py` (overlay, workflow file, write access, dispatch, find, watch, report)
+- [x] T020 [P] [US5] Tests of `check` in `scripts/tests/test_tracker_read.py`; the router's kind "check Jira" in `skills/af-factory/references/paths.md` and an eval
 
 ## Phase 8: User Story 6 – the `**Jira**` line (P2)
 
