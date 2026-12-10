@@ -6,7 +6,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { copyChanged } from "./scripts/baselines.mjs";
+import { copyChanged, emulated } from "./scripts/baselines.mjs";
 
 const here = import.meta.dirname;
 const scratch: string[] = [];
@@ -25,12 +25,23 @@ function put(root: string, rel: string, text: string) {
 }
 
 /** Run a script with node and a PATH of only `bin` (no gh, docker or npx unless put there). */
-function run(script: string, args: string[], bin = temp()) {
+function run(script: string, args: string[], bin = temp(), env: Record<string, string> = {}) {
   return spawnSync(process.execPath, [join(here, "scripts", script), ...args], {
     cwd: here,
     encoding: "utf8",
-    env: { PATH: bin, HOME: tmpdir() },
+    env: { PATH: bin, HOME: tmpdir(), ...env },
   });
+}
+
+/** A fake docker: `info` answers, `run` writes its arguments to `log` and exits with `code`. */
+function fakeDocker(log: string, code: number): string {
+  const bin = temp();
+  writeFileSync(
+    join(bin, "docker"),
+    `#!/bin/sh\nif [ "$1" = info ]; then exit 0; fi\nfor a in "$@"; do printf '%s\\n' "$a"; done > '${log}'\nexit ${code}\n`,
+  );
+  chmodSync(join(bin, "docker"), 0o755);
+  return bin;
 }
 
 describe("copyChanged", () => {
@@ -82,6 +93,39 @@ describe("baselines.mjs", () => {
     const done = run("baselines.mjs", ["update"], bin);
     expect(done.status).toBe(1);
     expect(done.stderr).toContain("docker is installed but not running");
+  });
+});
+
+// amd64 emulation (ai-factory-core #526): the pinned container is amd64, so any other host emulates it.
+// The host says so, since inside the container the process reports x64 either way.
+describe("baselines.mjs under emulation", () => {
+  it("emulated() is true on a host that is not x64 or that sets AF_E2E_EMULATED=1", () => {
+    expect(emulated("arm64", {})).toBe(true);
+    expect(emulated("x64", {})).toBe(false);
+    expect(emulated("x64", { AF_E2E_EMULATED: "1" })).toBe(true);
+    expect(emulated("x64", { AF_E2E_EMULATED: "0" })).toBe(false);
+  });
+
+  it("update marks the container, warns before the run and names the next commands when it fails", () => {
+    const log = join(temp(), "docker-args");
+    const done = run("baselines.mjs", ["update", "--workers=1"], fakeDocker(log, 1), { AF_E2E_EMULATED: "1" });
+    const args = readFileSync(log, "utf8").split("\n");
+    expect(args[args.indexOf("AF_BASELINES=1") + 1]).toBe("-e");
+    expect(args[args.indexOf("AF_BASELINES=1") + 2]).toBe("AF_E2E_EMULATED=1");
+    expect(args.join(" ")).toContain("--update-snapshots=changed '--workers=1'");
+    expect(done.stdout).toContain("amd64 is emulated on this");
+    expect(done.stdout).toContain("may differ from CI's by a few pixels");
+    expect(done.status).toBe(1);
+    expect(done.stderr).toContain("npm run e2e:update -- --last-failed --workers=1");
+    expect(done.stderr).toContain("npm run e2e:accept -- <run-id>");
+  });
+
+  it.runIf(process.arch === "x64")("update on an x64 host without the marker leaves it out", () => {
+    const log = join(temp(), "docker-args");
+    const done = run("baselines.mjs", ["update"], fakeDocker(log, 1));
+    expect(readFileSync(log, "utf8")).not.toContain("AF_E2E_EMULATED");
+    expect(done.stdout).not.toContain("amd64 is emulated");
+    expect(done.stderr).not.toContain("--last-failed");
   });
 });
 
