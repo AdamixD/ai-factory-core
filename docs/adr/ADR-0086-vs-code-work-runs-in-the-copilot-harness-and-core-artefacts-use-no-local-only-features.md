@@ -30,7 +30,8 @@ On the maintainer's Copilot Business organisation (VS Code 1.149, "Developer: Po
 Diagnostics", 2026-12-10) the policy "Editor preview features" is off. The diagnostics show
 `Claude3PIntegration = false` and `ChatHooks = false`, both from the account: the Claude
 harness is disabled, and repository and custom-agent hooks are skipped (user hooks and hooks of
-plugins loaded from a folder still run). The default model is forced to `auto`.
+plugins loaded from a folder still run). The organisation sets the default model to `auto`; users
+can still pick a model, a subagent's model and the effort (corrected 2026-12-10, #473).
 
 Which VS Code harness does core build for, and which of its features may core's generated
 artefacts rely on?

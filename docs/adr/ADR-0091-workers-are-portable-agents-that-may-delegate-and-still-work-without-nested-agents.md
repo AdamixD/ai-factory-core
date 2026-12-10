@@ -25,7 +25,8 @@ own. The tools differ:
   VS Code; a subagent does not receive the repository's instructions (`AGENTS.md`) unless the
   agent sets `include-custom-instructions: true`; whether VS Code forwards that field is not
   documented.
-- The maintainer's organisation forces the model `auto`.
+- The maintainer's organisation sets the default model to `auto`; users can still pick a model,
+  a subagent's model and the effort (corrected 2026-12-10, #473).
 - Copilot's terminal allowlist lives in user settings, not in the repository; a prompt that no
   one can approve in a background session is cancelled (VS Code 1.148).
 
@@ -35,7 +36,8 @@ How are workers and the skills that start them written so that they run in both 
 - One agent source for both tools (ADR-0008, ADR-0029).
 - Correct results without nested delegation, which is unverified in VS Code.
 - A worker sees the repository's rules in both tools.
-- No model choice that the organisation's policy overrides.
+- No dependency on a `model` field whose handling in the Copilot harness is unverified (T-64)
+  (corrected 2026-12-10, #473).
 
 ## Considered Options
 1. Portable workers: the delegation tool allowed in `tools`, `include-custom-instructions`
@@ -74,7 +76,8 @@ using delegation where it is available.
 
 ### Consequences
 - Good: `af-code-review` and future workers run in both tools from one source.
-- Good: no dependency on an unverified nesting depth or on a model the policy overrides.
+- Good: no dependency on an unverified nesting depth or on a per-agent `model` field the Copilot
+  harness may not honour (T-64) (corrected 2026-12-10, #473).
 - Bad: flat runs are slower and use the lead's context more than nested workers would.
 - Bad: agent bodies grow where they cannot rely on preloaded skills or forwarded instructions.
 
