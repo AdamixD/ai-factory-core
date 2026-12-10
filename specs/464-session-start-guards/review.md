@@ -80,3 +80,17 @@ Reviewers: subagent, claude-opus-5-5
 
 Verdict: pass with remarks
 
+## Round 6 – 2026-12-10 – `ca5be865`
+
+Kind: technical – base merge: merging develop `8da21de7` (#563 US-51) conflicted in `docs/tech.md`, where the section "Session start and the agent guard" precedes develop's renamed heading "Dashboard contract (…, ADR-0106)"; both kept, develop's heading wins.
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
+
