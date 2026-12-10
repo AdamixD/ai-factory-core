@@ -1344,7 +1344,10 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   conflict or an edit needs a round, ADR-0071). Every `GR-<DOM>-NNN` in a
   `Cites` cell of any round, or of the description's findings table on the lean path,
   must be a rule at the head: a `### GR-…` heading of `policies/*/POLICY.md` in core,
-  of `.factory/policies.md` in a product (ADR-0058). A pull request without a
+  of `.factory/policies.md` in a product (ADR-0058). The full path also needs a valid
+  execution record `usage.json` whose Spec Kit steps were all invoked, or overridden by the
+  maintainer in `review.md`'s `## Spec Kit steps` (FR-64, ADR-0107; "Invoked Spec Kit steps"
+  under Execution record). A pull request without a
   new spec directory needs the description's `Review:` line (environment variable
   `PR_BODY`), its SHA followed only by clean merges and base commits, with the same
   `Scope: narrow` and `Escalated:` rules by round number. Like `Spec
@@ -1551,8 +1554,8 @@ first commit, the opening and the merge; the size (`git --numstat` of the squash
 open one); the review – the rounds of `review.md` with distinct P0–P3 (a `carried:` row is a repeat), the
 lean `Review:` line of the squash body (`check_review_record.LEAN_REVIEW`) or the `af-review` comment; the
 tasks; the failed CI runs before the merge; and the usage – the execution record `specs/<dir>/usage.json`
-when `execution_record.problems()` accepts it (step durations from each start to the next known one, the
-last to the merge; tokens per tool from the attributed `all` totals; unattributed apart), else the
+when `execution_record.problems()` accepts it (versions 1 and 2; step durations from each start to the next
+known one, so implement ends where review starts in version 2, the last to the merge; tokens per tool from the attributed `all` totals; unattributed apart), else the
 `Usage:` line of the squash body or the open pull request's description (spec 238
 `contracts/usage-line.md`), else "no data" with the reason. `delivery.windows` holds `release` (since the
 newest `v*` tag), `30` and `90` days before `generated.at`: merges, releases, the median lead time
@@ -1714,7 +1717,8 @@ format (spec 468 research R2) until T-73 (#495) verifies it on a real Copilot-ha
 that layout, the event types and their `data` field names in a VS Code session
 (`docs/runbooks/copilot-harness-test.md`, "The Copilot session record").
 An adapter returns only normalised events of the repository and its worktrees (time, kind, branch, working
-directory, model, the usage of one API call, the invoked `speckit-*` step), never a prompt, an answer or a
+directory, model, the usage of one API call, the invoked `speckit-*` step, or `review` for an invoked
+`af-code-review`, ADR-0107), never a prompt, an answer or a
 tool's input or output. A usage block carries the 5-minute / 1-hour split of the cache writes as the additive
 fields `cache_write_5m_tokens` and `cache_write_1h_tokens` (spec 524; Claude Code's `usage.cache_creation`,
 0/0 without cache writes, `null` when a call lacks it and always for Copilot), and Claude Code counts a
@@ -1733,30 +1737,49 @@ exit 0, or 2 on a usage or git error. US-20 builds `specs/<feature>/usage.json` 
 Tests: `scripts/tests/test_session_sources.py` on the synthetic fixtures `scripts/tests/fixtures/session_sources/`
 (every text a `SENTINEL` placeholder; no output may contain it).
 
-## Execution record (FR-38, ADR-0096; spec 238)
+## Execution record (FR-38, FR-64, ADR-0096, ADR-0107; spec 238, spec 525)
 `scripts/execution_record.py` (standard library only, managed into products) writes a branch's execution
 record from the summary of `scripts/session_sources/` (above) and the branch's commits; `af-pr` runs it after
 its review gate with `--base origin/<base>`. `write` writes `specs/<feature>/usage.json` of the one spec
 directory the branch adds (exit 2 on `develop`, `main`, a detached head or not exactly one new spec
 directory) and prints its `Usage:` line; `line` prints the line only (the lean path); `check FILE` validates a
 record (exit 1). Options: `--base` (default `origin/develop`, else `develop`), `--repo`, `--claude-home`,
-`--copilot-home`, `--now`, `--away-minutes`. The record (spec 238 `data-model.md`) is
-`{schema: "af-execution-record", version: 1, feature, branch, base, head, measured_at, away_minutes,
-summary_version, tools, steps, gaps}`: `tools` are the summary's tool objects unchanged; `steps` lists
-specify, clarify, plan, tasks, analyze and implement with `at` and `source` – the earliest `speckit-*`
-invocation any tool's sessions show, else the author date of the first branch commit adding the feature's
-`spec.md`, `plan.md` or `tasks.md`, or, for implement, of the first commit at or after the tasks commit that
-changes a path outside the spec directory (`source: "commits"`), else `null` with a gap; `gaps` are the
-summary's, then the record's. No totals across tools, no session content, session id or path. The `Usage:`
+`--copilot-home`, `--now`, `--away-minutes`. The record (spec 238 `data-model.md`, spec 525
+`contracts/execution-record-v2.md`) is `{schema: "af-execution-record", version: 2, feature, branch, base, head,
+measured_at, away_minutes, summary_version, tools, steps, gaps}`: `tools` are the summary's tool objects
+unchanged; `steps` lists specify, clarify, plan, tasks, analyze, implement and review with `at` and `source`
+(spec 525 `data-model.md`) – the earliest invocation a measured tool's sessions show (`source` the tool; review
+only when not before implement's start); else, for specify, the earliest feature-hook invocation
+(`source: "hook"`); else, for a step its commits show (the first branch commit adding the feature's `spec.md`,
+`plan.md` or `tasks.md`, or, for implement, the first commit at or after the tasks commit that changes a path
+outside the spec directory), the author date of the commit before it, raised to the latest earlier step's
+start and capped at that commit (`source: "commits"`); else, for review, the author date of the commit that
+round 1 of `review.md` names (`source: "review.md"`); else `null` with a gap; `gaps` are the summary's, then
+the record's. The record's rules – schema, versions 1 (six steps) and 2, validation and the evidence of
+invoked steps – are `scripts/ci/record_rules.py` (managed), which `execution_record.py`, CI `Review record`
+and the dashboard import. `write` also names on stderr every Spec Kit step the record does not show as
+invoked (below), still exit 0. No totals across tools, no session content, session id or path. The `Usage:`
 line (spec 238 `contracts/usage-line.md`): per measured tool `<tool> <models> <n> tokens, <n> requests,
 active <h>h<mm>m, waiting <h>h<mm>m, unattributed <h>h<mm>m`, `unknown` for a `null`; with no measured tool
 `Usage: unknown (<tool> <status>, …)`; `af-pr` writes `Usage: unknown (not recorded: <message>)` when the
 command exits 2. `af-pr` commits the record alone (`chore: #<issue> record the execution record`), and CI
-`Review record` and the state's `covers_head` let such a commit follow the last round. No CI check validates
-the record; US-19 (#237) reads it and shows "no data" for a missing record or an unknown `schema` or
-`version`. The usage blocks gained the cache-write split additively (spec 524): the record stays version 1,
-and a record without the split stays valid. Tests: `scripts/tests/test_execution_record.py` (a temporary
-repository with synthetic Claude Code records).
+`Review record` and the state's `covers_head` let such a commit follow the last round. US-19 (#237) reads it
+and shows "no data" for a missing record or an unknown `schema` or `version`. The usage blocks gained the
+cache-write split additively (spec 524), and a record without the split stays valid.
+
+**Invoked Spec Kit steps** (FR-64, ADR-0107). A Spec Kit step (specify, clarify, plan, tasks, analyze,
+implement) is *invoked* when a key of the `steps` of a `measured` tool object names it (its own skill or
+command, in any part of a session with events on the branch), *unverified* when not and a measured tool has
+`steps: null` (Copilot today), else *not invoked*; the feature hook and `review` never count. CI `Review
+record` requires, for every spec directory a pull request into `develop` adds, a valid `usage.json`, and
+fails every step not invoked unless `review.md` has a section `## Spec Kit steps` with
+`- <step>: overridden: <the maintainer's words>`; an unverified step is a `::warning` annotation; a
+malformed, unknown, empty or duplicate override line, or a second section, fails. `review.yml` copies
+`record_rules.py` beside the check. `af-pr` stops at its execution-record step on a step not invoked (redo it
+through its skill, or the maintainer's override, committed alone). Tests:
+`scripts/tests/test_execution_record.py` (a temporary repository with synthetic Claude Code records),
+`scripts/tests/test_record_rules.py` (US-19's record as the fixture) and the `StepGate` tests of
+`scripts/tests/test_check_review_record.py`.
 
 ## Shared registers (ADR-0003, ADR-0073)
 `docs/requirements/requirements.md`, `docs/requirements/changes.md`, `docs/adr/README.md`

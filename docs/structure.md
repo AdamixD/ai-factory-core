@@ -133,7 +133,7 @@ ai-factory-core/
 │   │                        (`python3 scripts/session_sources`, FR-38, ADR-0095, spec 468); managed into products
 │   ├── execution_record.py  the execution record `specs/<feature>/usage.json` and its `Usage:` line, written at
 │   │                        `af-pr` from the session sources and the branch's commits (FR-38, ADR-0096,
-│   │                        spec 238); managed into products
+│   │                        spec 238; version 2 with the review step, ADR-0107, spec 525); managed into products
 │   ├── hooks/pre-push       rejects pushes to main/develop and the first push of a work branch whose issue
 │   │                        type its branch type does not take (`git config core.hooksPath scripts/hooks`)
 │   ├── speckit-python       Python with PyYAML for Spec Kit template resolution (ADR-0027)
@@ -155,7 +155,10 @@ ai-factory-core/
 │                            the checks and the router, managed into products, ADR-0065;
 │                            `check_issue_type.py`: CI `Issue type`, managed into products;
 │                            `withdrawal_rules.py`: whether an issue's work is withdrawn, for the router,
-│                            the merge train and withdraw.py, managed into products, FR-51, ADR-0082)
+│                            the merge train and withdraw.py, managed into products, FR-51, ADR-0082;
+│                            `record_rules.py`: the execution record's schema, versions, validation and
+│                            invoked Spec Kit steps, for the record's writer, CI `Review record` (copied
+│                            beside it) and the dashboard, managed into products, FR-64, ADR-0107)
 ├── skills/                  source of skills (now: af-factory, af-triage, af-merge, af-grilling, af-requirements,
 │                            af-adr, af-handoff, af-code-review, af-pr, af-roadmap, af-orchestrate, af-setup, af-intake (its archive
 │                            steps in products; its Jira intake in both, spec 449); for products
