@@ -37,7 +37,19 @@ test("delivery without GitHub", async ({ page }) => {
 test("delivery without a release tag, and a window without a sample", async ({ page }) => {
   await openDashboard(page, "/delivery", (dashboard) => {
     const [release, month] = dashboard.delivery.windows;
-    if (release) Object.assign(release, { start: null, release: null, seconds: null, merges: null, releases: null });
+    // what the contract script writes without a tag (scripts/factory_dashboard.py, delivery_window)
+    if (release)
+      Object.assign(release, {
+        start: null,
+        release: null,
+        seconds: null,
+        merges: null,
+        releases: null,
+        lead_time: { median: null, n: null, reason: "no release tag" },
+        restore: { median: null, n: null, reason: "no release tag" },
+        change_failure: { bugs: null, features: null, reason: "no release tag" },
+        review: { first_pass: null, rounds: null, findings: null },
+      });
     if (month) {
       month.lead_time = { median: null, n: 0, reason: null };
       month.restore = { median: null, n: 0, reason: null };
@@ -46,6 +58,7 @@ test("delivery without a release tag, and a window without a sample", async ({ p
     }
   });
   await expect(page.getByText(/There is no release tag yet/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Flow" })).toHaveCount(0);
   await checkState(page, "delivery without a release tag");
   await page.getByRole("button", { name: "30 days" }).click();
   await expect(page.getByText("No sample").first()).toBeVisible();

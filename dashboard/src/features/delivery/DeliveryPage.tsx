@@ -64,6 +64,11 @@ function sourceReasons(dashboard: Dashboard): Set<string> {
   return new Set((["pull_requests", "issues", "runs"] as const).filter((name) => !sources[name].available).map((name) => sources[name].reason ?? "–"));
 }
 
+/** A tile's reason line, unless the sources alert above already gives that reason. */
+function ReasonLine({ reason, shown }: { reason: string | null; shown: Set<string> }) {
+  return reason && !shown.has(reason) ? <span>{reason}</span> : null;
+}
+
 function Delivery({ dashboard, period }: { dashboard: Dashboard; period: Window }) {
   const t = useText();
   const format = useFormat();
@@ -74,11 +79,21 @@ function Delivery({ dashboard, period }: { dashboard: Dashboard; period: Window 
       {period.start ? (
         <p className="text-sm text-muted-foreground">{t.delivery.range(format.dateTime(period.start), format.dateTime(period.end))}</p>
       ) : (
+        // A window without a start has no measures: the alert alone says why (ADR-0097).
         <Alert>
           <CircleAlertIcon />
           <AlertDescription>{t.delivery.noRelease}</AlertDescription>
         </Alert>
       )}
+      {period.start ? <Measures dashboard={dashboard} period={period} shown={shown} /> : null}
+    </>
+  );
+}
+
+function Measures({ dashboard, period, shown }: { dashboard: Dashboard; period: Window; shown: Set<string> }) {
+  const t = useText();
+  return (
+    <>
       <PageSections>
         <PageSection id="flow" title={t.delivery.flowTitle} description={t.delivery.flowDescription}>
           <PanelSource parts={["document"]} />
@@ -86,7 +101,7 @@ function Delivery({ dashboard, period }: { dashboard: Dashboard; period: Window 
         </PageSection>
         <PageSection id="review" title={t.delivery.reviewTitle} description={t.delivery.reviewDescription}>
           <PanelSource parts={["document"]} />
-          <Review dashboard={dashboard} period={period} />
+          <Review dashboard={dashboard} period={period} shown={shown} />
         </PageSection>
       </PageSections>
       <section aria-labelledby="merged-title" className="flex flex-col gap-3">
@@ -156,7 +171,7 @@ function MedianTile({ title, timed, hint, shown }: { title: string; timed: Timed
   const value = timed.reason ? t.delivery.unavailable : timed.median === null ? t.delivery.noSample : duration(timed.median);
   return (
     <Tile title={title} value={value}>
-      {timed.reason ? shown.has(timed.reason) ? null : <span>{timed.reason}</span> : <span>{t.delivery.sample(timed.n ?? 0)}</span>}
+      {timed.reason ? <ReasonLine reason={timed.reason} shown={shown} /> : <span>{t.delivery.sample(timed.n ?? 0)}</span>}
       <span>{hint}</span>
     </Tile>
   );
@@ -192,7 +207,7 @@ function Flow({ period, shown }: { period: Window; shown: Set<string> }) {
         title={t.delivery.changeFailure}
         value={failure.reason ? t.delivery.unavailable : failureShare === null ? t.delivery.noSample : format.percent(failureShare)}
       >
-        {failure.reason && !shown.has(failure.reason) ? <span>{failure.reason}</span> : null}
+        <ReasonLine reason={failure.reason} shown={shown} />
         {failure.bugs !== null && failure.features !== null ? <span>{t.delivery.changeFailureCounts(failure.bugs, failure.features)}</span> : null}
         <span>{t.delivery.approximation}</span>
       </Tile>
@@ -201,7 +216,7 @@ function Flow({ period, shown }: { period: Window; shown: Set<string> }) {
   );
 }
 
-function Review({ dashboard, period }: { dashboard: Dashboard; period: Window }) {
+function Review({ dashboard, period, shown }: { dashboard: Dashboard; period: Window; shown: Set<string> }) {
   const t = useText();
   const format = useFormat();
   const { first_pass: firstPass, rounds, findings } = period.review;
@@ -231,7 +246,7 @@ function Review({ dashboard, period }: { dashboard: Dashboard; period: Window })
         <span>{t.delivery.findingsHint}</span>
       </Tile>
       <Tile title={t.delivery.deferred} value={github.available ? format.number(github.deferred.length) : t.delivery.unavailable}>
-        {github.available ? null : <span>{github.reason ?? "–"}</span>}
+        {github.available ? null : <ReasonLine reason={github.reason ?? "–"} shown={shown} />}
         <span>{t.delivery.deferredHint}</span>
       </Tile>
     </Tiles>

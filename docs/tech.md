@@ -1457,10 +1457,12 @@ Delivery (FR-37, ADR-0097; spec 237) shows the contract's `delivery`: a window s
 (`window=release|30d|90d`), the flow tiles (merges and releases with their rate per week, the
 median lead time, the change failure rate labelled an approximation, the median time to restore)
 and the AI review tiles (first-round pass, mean rounds, P0 and P1 per pull request, the open
-deferred findings), each with its sample size or the reason it is unavailable, and the window's
-merged pull requests. The execution card (`/delivery/execution?pr=<n>` or `?item=<id>`, linked from
+deferred findings), each with its sample size or the reason it is unavailable (a reason the alert
+on the missing GitHub sources already gives is not repeated in the tile), and the window's merged
+pull requests; the release window without a tag shows only an alert. The execution card (`/delivery/execution?pr=<n>` or `?item=<id>`, linked from
 Delivery, Work in progress, the Plan board and the graph's details) shows a pull request's
-timeline with the durations between, its change (path, size, tasks, failed CI runs), its review
+timeline with the durations between, its change (path, size, tasks, failed CI runs, and for an
+open pull request the CI state of its latest commit), its review
 rounds, its Spec Kit steps with their source (a session, or the commits as an approximation) and
 its agent usage per tool with the record's measured head; a missing value says "unknown" or "no
 data" with the reason, never 0. The shared rules are `src/domain/delivery.ts`.

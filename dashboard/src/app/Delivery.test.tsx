@@ -62,11 +62,23 @@ describe("Delivery", () => {
       "/delivery",
       fixture((d) => {
         const [release] = d.delivery.windows;
-        if (release) Object.assign(release, { start: null, release: null, seconds: null, merges: null, releases: null });
+        if (release)
+          Object.assign(release, {
+            start: null,
+            release: null,
+            seconds: null,
+            merges: null,
+            releases: null,
+            lead_time: { median: null, n: null, reason: "no release tag" },
+            restore: { median: null, n: null, reason: "no release tag" },
+            change_failure: { bugs: null, features: null, reason: "no release tag" },
+            review: { first_pass: null, rounds: null, findings: null },
+          });
       }),
     );
     expect(await screen.findByText(/There is no release tag yet/)).toBeInTheDocument();
-    expect(screen.getByText("No merges in this window")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Flow" })).toBeNull();
+    expect(screen.queryByText("no release tag")).toBeNull();
   });
 });
 
@@ -96,11 +108,24 @@ describe("Execution card", () => {
     expect(within(card).getByText("1,000")).toBeInTheDocument();
   });
 
+  it("says no data for an invalid record, with the reason once", async () => {
+    show(
+      "/delivery/execution?pr=10",
+      fixture((d) => {
+        const fact = d.delivery.pull_requests.find((candidate) => candidate.number === 10);
+        if (fact) fact.usage = { source: null, reason: "the record is invalid: head is not a full SHA", head: null, measured_at: null, tools: [], steps: null };
+      }),
+    );
+    const card = await screen.findByRole("region", { name: /Pull request #10/ });
+    expect(within(card).getByText("No data; the reason is under Agent usage.")).toBeInTheDocument();
+    expect(within(card).getByText("No data: the record is invalid: head is not a full SHA.")).toBeInTheDocument();
+  });
+
   it("says no data with the reason", async () => {
     show("/delivery/execution?pr=13");
     const card = await screen.findByRole("region", { name: /Pull request #13/ });
     expect(within(card).getByText("No data: no execution record and no Usage: line.")).toBeInTheDocument();
-    expect(within(card).getByText("No step timeline without an execution record.")).toBeInTheDocument();
+    expect(within(card).getByText("No data; the reason is under Agent usage.")).toBeInTheDocument();
     expect(within(card).getByText("No review record.")).toBeInTheDocument();
   });
 
@@ -108,7 +133,7 @@ describe("Execution card", () => {
     show("/delivery/execution?pr=30");
     const card = await screen.findByRole("region", { name: /Pull request #30/ });
     expect(within(card).getByText("open")).toBeInTheDocument();
-    expect(within(card).getByText("CI state of the head")).toBeInTheDocument();
+    expect(within(card).getByText("CI on the latest commit")).toBeInTheDocument();
     expect(within(card).getByText("Failing")).toBeInTheDocument();
     expect(within(card).getByText("Round 2, verdict pass with remarks – from the review comment.")).toBeInTheDocument();
     expect(within(card).getByText("Failed CI runs so far")).toBeInTheDocument();

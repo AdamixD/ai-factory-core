@@ -33,7 +33,7 @@ domain helpers and the pages; Playwright with axe and visual baselines for Deliv
   (durations, missing values, the card's lookup by `pr` or `item`) in `dashboard/src/domain/delivery.ts` with
   `delivery.test.ts`
 - [X] T009 [US1] `ExecutionPage.tsx` and `search.ts` in `dashboard/src/features/delivery/`; the route
-  `execution` in `dashboard/src/app/routes.tsx`; the texts in `dashboard/src/lib/text/en.ts` and `pl.ts`
+  `delivery/execution` in `dashboard/src/app/routes.tsx`; the texts in `dashboard/src/lib/text/en.ts` and `pl.ts`
 - [X] T010 [US1] Links "Execution card" from `WorkPage.tsx`, `PlanPage.tsx` and the graph's details in
   `GraphPage.tsx`
 
@@ -58,7 +58,8 @@ domain helpers and the pages; Playwright with axe and visual baselines for Deliv
   `dashboard/src/test/dashboard.fixture.json`; existing app tests follow schema 2
 - [X] T017 [P] Page tests in `dashboard/src/app/Delivery.test.tsx`
 - [X] T018 End-to-end states with axe in `dashboard/e2e/delivery.spec.ts`; baselines from the pinned
-  container (`npm run e2e:update`), existing baselines unchanged except the new nav item
+  container (`npm run e2e:update`); the existing baselines change with the new nav item, the regenerated
+  fixture and the card link of Work in progress
 - [X] T019 [P] Docs: `docs/tech.md`, `docs/structure.md`, `docs/GLOSSARY.md`; roadmap US-19 `done`, After
   `US-21`, notes cite ADR-0096 and ADR-0097
 - [X] T020 Local checks of AGENTS.md (unit tests, dashboard lint/typecheck/test/build/e2e, contract check of a

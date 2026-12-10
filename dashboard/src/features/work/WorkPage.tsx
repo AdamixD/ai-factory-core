@@ -114,11 +114,13 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
       {
         ...textColumn<Row>("title", t.work.columns.title, { variant: "strong", hideable: false }),
         cell: ({ row }: { row: { original: Row } }) => (
-          <span className="flex min-w-64 flex-wrap items-center gap-2 font-medium whitespace-normal">
-            {row.original.title}
-            {row.original.draft ? <Badge variant="outline">{t.work.draft}</Badge> : null}
+          <span className="flex min-w-64 flex-col gap-1 whitespace-normal">
+            <span className="flex flex-wrap items-center gap-2 font-medium">
+              {row.original.title}
+              {row.original.draft ? <Badge variant="outline">{t.work.draft}</Badge> : null}
+            </span>
             {row.original.card ? (
-              <span className="text-sm font-normal">
+              <span className="text-sm">
                 <ExecutionLink pr={row.original.number} label={t.delivery.openCard(row.original.number)}>
                   {t.delivery.card}
                 </ExecutionLink>
