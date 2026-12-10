@@ -51,6 +51,11 @@ def ask(prompt: str, default: str | None = None) -> str:
     return answer or (default or "")
 
 
+def agent_list(text: str) -> tuple[tuple[str, ...], list[str]]:
+    """The agent tools of a comma-separated `--agents` value or prompt answer, validated like the profile's `agents:`."""
+    return parse_agents([part.strip() for part in text.split(",")], "factory init --")
+
+
 def read_answers(path: Path) -> tuple[dict[str, object], list[str]]:
     """The answers file's values by key (`target` a Path, `agents` validated), and every error of the file."""
     try:
@@ -114,7 +119,7 @@ def interview(values: dict[str, object]) -> list[str]:
         values["stacks"] = ask(f"Stacks, space-separated (available: {', '.join(available) or 'none yet'})", "").split()
     if values["agents"] is None:
         answer = ask("Agent tools, comma-separated", ",".join(AGENT_TOOLS))
-        agents, errors = parse_agents([part.strip() for part in answer.split(",")], "factory init --")
+        agents, errors = agent_list(answer)
         if errors:
             return errors
         values["agents"] = agents
@@ -124,7 +129,7 @@ def interview(values: dict[str, object]) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("target", type=Path, nargs="?", help="new or empty directory for the product (answers key: target)")
     parser.add_argument("--answers", type=Path,
                         help=f"YAML file with the parameters by flag name ({', '.join(KEYS)}); a flag beats the file")
@@ -147,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
     agents: tuple[str, ...] | None = None
     agent_errors: list[str] = []
     if args.agents is not None:
-        agents, agent_errors = parse_agents([part.strip() for part in args.agents.split(",")], "factory init --")
+        agents, agent_errors = agent_list(args.agents)
     values = merge(args, answers, agents)
     missing = [key for key in REQUIRED if values[key] is None]
     terminal = sys.stdin.isatty()

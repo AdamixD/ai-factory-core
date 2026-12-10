@@ -626,6 +626,17 @@ class NonInteractive(InitCase):
     def assert_nothing_written(self) -> None:
         self.assertEqual(sorted(p.name for p in Path(self._out.name).iterdir() if p.suffix != ".yaml"), [])
 
+    def test_help_names_the_answers_file_and_the_error_without_a_terminal(self) -> None:
+        """FR-013: `--help` carries the answers keys with their types and the error without a terminal."""
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
+            factory_init.main(["--help"])
+        text = " ".join(out.getvalue().split())
+        for part in ("--answers", "`product` (string)", "`target` (string;", "`stacks` (list of strings)",
+                     "`agents` (list of strings)", "`skip-speckit` (boolean)", "A flag beats the file",
+                     "without one init lists the missing parameters, writes nothing and exits 64"):
+            self.assertIn(part, text)
+
     # US1: an agent creates a product from an answers file
 
     def test_answers_file_creates_the_product_without_a_prompt(self) -> None:
