@@ -1,0 +1,2 @@
+{"type": "user.message", "id": "e-15:00:00", "parentId": null, "timestamp": "2026-12-03T15:00:00Z", "data": {"content": "SENTINEL"}}
+{"type": "session.usage_record", "id": "e-15:01:00", "parentId": null, "timestamp": "2026-12-03T15:01:00Z", "data": {"model": "gpt-5", "inputTokens": 1, "outputTokens": 1}}

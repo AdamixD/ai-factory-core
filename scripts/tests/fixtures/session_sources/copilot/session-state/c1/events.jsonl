@@ -1,0 +1,9 @@
+{"type": "session.start", "id": "e-12:00:00", "parentId": null, "timestamp": "2026-12-03T12:00:00Z", "data": {"sessionId": "c1", "context": {"cwd": "/work/demo/.claude/worktrees/w1"}}}
+{"type": "user.message", "id": "e-12:00:10", "parentId": null, "timestamp": "2026-12-03T12:00:10Z", "data": {"content": "SENTINEL-COPILOT-PROMPT"}}
+{"type": "assistant.turn_start", "id": "e-12:00:20", "parentId": null, "timestamp": "2026-12-03T12:00:20Z", "data": {}}
+{"type": "session.usage_record", "id": "e-12:01:00", "parentId": null, "timestamp": "2026-12-03T12:01:00Z", "data": {"model": "gpt-5", "inputTokens": 1500, "outputTokens": 300, "cacheReadTokens": 1000, "cacheWriteTokens": 0}}
+{"type": "assistant.message", "id": "e-12:01:10", "parentId": null, "timestamp": "2026-12-03T12:01:10Z", "data": {"content": "SENTINEL-COPILOT-ANSWER"}}
+{"type": "session.usage_record", "id": "e-12:03:00", "parentId": null, "timestamp": "2026-12-03T12:03:00Z", "data": {"usage": {"model": "gpt-5", "inputTokens": 500, "outputTokens": 100, "cacheReadTokens": 0, "cacheWriteTokens": 200}}}
+{"type": "user.message", "id": "e-12:08:00", "parentId": null, "timestamp": "2026-12-03T12:08:00Z", "data": {"content": "SENTINEL-COPILOT-PROMPT-2"}}
+{"type": "tool.execution_start", "id": "e-12:09:00", "parentId": null, "timestamp": "2026-12-03T12:09:00Z", "data": {"toolName": "bash", "arguments": {"command": "SENTINEL-COPILOT-TOOL"}}}
+{"type": "session.shutdown", "id": "e-12:30:00", "parentId": null, "timestamp": "2026-12-03T12:30:00Z", "data": {"modelMetrics": {"gpt-5": {"requests": {"count": 99}, "usage": {"inputTokens": 99999, "outputTokens": 9}}}}}
