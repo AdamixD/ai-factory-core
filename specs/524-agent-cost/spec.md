@@ -51,6 +51,12 @@ of the card fixed.
   CR-025 (proposed: FR-37 gains the cost in USD with its estimate label, FR-38 the 5 m / 1 h split as
   additive fields). No new FR; FR-37 stays `implemented`, FR-38 `accepted`.
 
+### Session 2026-12-10 (clarify; the coordinator as the maintainer's proxy)
+
+- Q: Which date goes into the label "estimate at list prices as of <date>" when the table's entries have
+  different `as_of` dates? → A: on the card, the earliest `as_of` among the models priced for that pull
+  request; on Delivery, the earliest `as_of` of the whole table.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The execution card shows what a pull request's agents cost (Priority: P1)
@@ -206,10 +212,12 @@ step's duration reads "< 1 min" and its source "commits (end of step, approximat
   over the window's merged pull requests with a known cost (medians of the low and of the high ends, by
   ADR-0097's median rule), the sample size n and the number of merged pull requests without a cost.
 - **FR-013**: The execution card MUST show per tool the four token kinds and the cost, and the pull request's
-  total cost, with the label "estimate at list prices as of <date>" and the note that a subscription plan
-  does not pay per token; an unknown cost reads "unknown" with its reason.
+  total cost, with the label "estimate at list prices as of <date>" (the earliest `as_of` among the models
+  priced for that pull request) and the note that a subscription plan does not pay per token; an unknown cost
+  reads "unknown" with its reason.
 - **FR-014**: Delivery MUST show the window's total cost and median cost per merged pull request, each with n
-  and the number without a cost, with the same label, and the cost of each merged pull request in its table.
+  and the number without a cost, with the same label (dated with the earliest `as_of` of the whole table),
+  and the cost of each merged pull request in its table.
 - **FR-015**: A duration below one minute MUST read "< 1 min" on the delivery pages, and a step start taken
   from commits MUST be labelled "end of step, approximate"; both in English and Polish.
 - **FR-016**: The documents MUST record the change: ADR-0106 and CR-025 (both proposed), the dashboard and
