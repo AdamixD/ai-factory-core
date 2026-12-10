@@ -76,7 +76,7 @@ Every later phase runs on the updated branch.
 **Independent Test**: quickstart step 2.
 
 - [x] T020 [US5] Write `scripts/tests/test_claude_settings.py` first: the five invariants of contracts/policy-applies-to-skill.md, with a small matcher of the rule syntax (`:*` at the end, `*` anywhere, research §1)
-- [ ] T021 [US5] Edit `.claude/settings.json`: add `permissions.allow` (research §2: git and gh routine commands, pushes per branch type `feat|fix|chore|docs|refactor|hotfix` with and without `-u`, `gh pr create:*`, core's checks as `AGENTS.md` names them, the template's checks, each stack's routine `smoke:` steps verbatim, core's dashboard and generator test commands); add the deny rules of research §1 after the unchanged existing ones; run the test until it passes
+- [x] T021 [US5] Edit `.claude/settings.json`: add `permissions.allow` (research §2: git and gh routine commands, pushes per branch type `feat|fix|chore|docs|refactor|hotfix` with and without `-u`, `gh pr create:*`, core's checks as `AGENTS.md` names them, the template's checks, each stack's routine `smoke:` steps verbatim, core's dashboard and generator test commands); add the deny rules of research §1 after the unchanged existing ones; run the test until it passes
 
 ## Phase 9: Polish & cross-cutting
 
