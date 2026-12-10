@@ -80,7 +80,8 @@ specs/513-setup-list/
 ```text
 scripts/
 ├── factory_status.py               # setup facts (read_github), compute_setup, gate, next, brief, schema 3
-└── tests/test_factory_status.py    # gh stub: setup calls; tests per step and state, gate, next, brief
+├── tests/test_factory_status.py    # gh stub: setup calls; tests per step and state, gate, next, brief
+└── tests/test_factory_dashboard.py # its gh stub and graphql count meet the setup reads (fixture without the gate)
 skills/af-factory/references/status.md   # schema 3, `setup`, gate, next, brief (source)
 .claude/skills/af-factory/references/status.md, .github/skills/af-factory/references/status.md   # generated
 dashboard/

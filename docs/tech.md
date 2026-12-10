@@ -1400,7 +1400,7 @@ no sync-list entry; no workflow on `pull_request_target`; the Jira overlay off; 
 profile key `setup-not-applicable:` (`<step id>: <reason>`, written by the maintainer or the wizard `af-setup`)
 marks one `n/a` by hand; the rest are read with `gh` inside `read_github` (the issue types, core's sync list on
 `develop` and its `Product sync` runs, the App's variable and secret names in core, the Actions policies, the
-rulesets, the Environment `jira`), at most about a dozen calls, cached with the other GitHub facts by the
+rulesets, the Environment `jira`), at most 13 calls plus one per active Actions policy and branch ruleset, cached with the other GitHub facts by the
 dashboard. While T-67 and T-66 are open, a missing ruleset and the VS Code step read `n/a` with the item's
 name (`PENDING`); those items fill in their checks. A `todo` step closes the gate `setup-incomplete` (blocks
 `new-work`) and, on `develop` or `main`, the first `next` entry after the alarms resumes the setup (`af-setup`

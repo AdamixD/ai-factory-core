@@ -35,8 +35,8 @@ outside comments – the same textual reading as other CI checks of workflow fil
 
 `repo view` 1, issue types 1, sync-list 1, sync-app core 2 / product 1 + at most 5, actions policies 1 + one per
 active policy (products have 1), rulesets 1 + one per active branch ruleset (0 today), jira 2. A product today:
-1 + 1 + 1 + 6 + 2 + 1 = 12 at most; core today: 1 + 1 + 2 + 1 + 2 = 7. The bound of SC-003 (15) holds while a
-repository has at most two active policies and rulesets together; more are read but counted as extra.
+1 + 1 + 1 + 6 + 2 + 1 = 12 at most; core today: 1 + 1 + 2 + 1 + 2 = 7. The bound of SC-003: 13 (a product with
+the Jira overlay) plus one call per active Actions policy and per active branch ruleset (review R1-5).
 
 ## R4 `agents` absent
 

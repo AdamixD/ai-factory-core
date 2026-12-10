@@ -241,8 +241,9 @@ validate a dashboard document built from the new state against the contract.
   unknown) and the gate both closed and open.
 - **SC-002**: Core and both existing products report no `todo` step on the day this lands, so no repository's
   new work is blocked by the change.
-- **SC-003**: The setup adds a bounded number of GitHub calls per run: at most 15, and none for a step the
-  profile or the repository already decides (`n/a` by kind, overlay, trigger or marking).
+- **SC-003**: The setup adds a bounded number of GitHub calls per run: at most 13, plus one per active Actions
+  policy and per active branch ruleset (a repository has a few), and none for a step the profile or the
+  repository already decides (`n/a` by kind, overlay, trigger or marking).
 - **SC-004**: A repository missing one step names exactly that step and its runbook section in the gate reason
   and in the first `next` entry after the alarms.
 

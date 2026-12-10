@@ -144,7 +144,8 @@ The state of each step, first match wins (core ADR-0101):
    with "checked once <item> lands"; `vscode` with `copilot` is `n/a` for that reason until T-66 gives it a
    check. Those items keep the ids, the order and the actors.
 
-The setup costs at most about a dozen `gh` calls and none for a step decided by rules 1 and 2. They run
+The setup costs at most 13 `gh` calls plus one per active Actions policy and per active branch ruleset, and none
+for a step decided by rules 1 and 2. They run
 inside `read_github`, so the dashboard's cached reader caches them (core ADR-0062).
 
 ## Brief
