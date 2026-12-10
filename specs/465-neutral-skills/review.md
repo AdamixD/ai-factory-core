@@ -52,3 +52,17 @@ Reviewers: subagent, claude-opus-5-5
 No findings.
 
 Verdict: pass
+
+## Round 5 – 2026-12-10 – `c77b54a9`
+
+Kind: technical – ci: after the merge train's merge of `develop`, CI `Spec artefacts` failed: the spec's Sources need a `**Jira**:` line (core FR-57, #470).
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
