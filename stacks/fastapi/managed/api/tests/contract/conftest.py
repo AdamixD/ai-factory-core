@@ -158,18 +158,23 @@ def invariant_refusal(
     return all(isinstance(error, Mapping) and error.get("code") in codes for error in errors)
 
 
+def operation_strings(operation: Mapping[str, Any], key: str) -> set[str]:
+    """The strings of the list the operation object itself holds under `key`; anything that is not
+    a list gives none."""
+    values = operation.get(key)
+    return {value for value in values if isinstance(value, str)} if isinstance(values, list) else set()
+
+
 def operation_invariants(operation: Mapping[str, Any]) -> set[str]:
     """The names the operation object itself declares in `x-invariants` (rules over stored
     state); its request body's names are the 422 path's (`declared_invariants`)."""
-    names = operation.get(INVARIANTS)
-    return {name for name in names if isinstance(name, str)} if isinstance(names, list) else set()
+    return operation_strings(operation, INVARIANTS)
 
 
 def operation_preconditions(operation: Mapping[str, Any]) -> set[str]:
     """The codes the operation object itself lists in `x-preconditions`: its refusals over stored
     state that no vector describes (core #486)."""
-    codes = operation.get(PRECONDITIONS)
-    return {code for code in codes if isinstance(code, str)} if isinstance(codes, list) else set()
+    return operation_strings(operation, PRECONDITIONS)
 
 
 def conflict_failure(

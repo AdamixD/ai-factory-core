@@ -49,12 +49,15 @@ listed precondition. The contract rules define the extension and its version rea
 
 ### Docs
 
-- `skills/af-derive-model/references/contract-rules.md`: the "Invariants" row defines
-  `x-preconditions` (operation object, flow list on one line, kebab-case codes, only for a refusal
-  that depends on stored state and that no vector over the input can express). The "Errors" row is
-  unchanged. The version table's patch row and breaking row each gain the precondition case.
+- `skills/af-derive-model/references/contract-rules.md`: a new row "Preconditions" after
+  "Invariants" defines `x-preconditions` (operation object, flow list on one line, kebab-case
+  codes, only for a refusal that depends on stored state and that no vector over the input can
+  express). The "Errors" row is unchanged. The version table's patch row and breaking row each
+  gain the precondition case.
 - `skills/af-derive-model/SKILL.md`, Derive step 7: one clause on `x-preconditions`.
-- `skills/af-code-review/references/axis-contract.md`: breaking and version items.
+- `skills/af-code-review/references/axis-contract.md`: the breaking item (1) and the version item
+  (2), plus a new item 6 "Preconditions". Review checks the list's form, and that no vector could
+  express the code (spec Clarifications, Q3 and the coordinator's addition).
 - `skills/af-fastapi/SKILL.md`: the "Invariant vectors" bullet and the gate table row.
 - `stacks/fastapi/sections/tech.md` (Contract row) and `docs/tech.md` ("Invariant vectors").
 - Generated copies through `uv run generator/factory_sync.py`.

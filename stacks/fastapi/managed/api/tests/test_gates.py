@@ -853,6 +853,9 @@ def test_gate_3_fails_a_409_with_a_code_neither_vectors_nor_preconditions_name(
 ) -> None:
     failure = conflict_failure(path, 409, body, state_vectors)
     assert failure is not None
+    code = body.get("code") if isinstance(body, dict) else None
+    received = f'409 with code "{code}";' if isinstance(code, str) else "409 with no code;"
+    assert failure.startswith(received)
     assert f"declares {declared}," in failure
     assert f"(expected: {expected})" in failure
 
