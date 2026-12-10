@@ -21,7 +21,7 @@ schema: 1
 managed:
   - {from: stacks/common/managed/bot.yml, to: .github/workflows/bot.yml}
   - {from: stacks/common/managed/review.yml, to: .github/workflows/review.yml}
-  - {from: scripts/tool.py, to: scripts/tool.py}
+  - {from: scripts/tool.sh, to: scripts/tool.sh}
 """
 CORE_PROFILE = "schema: 1\nproduct: core\nkind: core\nstacks: []\nmanaged-copies:\n  - .github/workflows/bot.yml\n"
 
@@ -33,7 +33,7 @@ class ManagedCopies(RepoCase):
         self.write("stacks/common/stack.yaml", COMMON)
         self.write(SOURCE, "name: bot\n# managed by core\n")
         self.write("stacks/common/managed/review.yml", "name: review\n")
-        self.write("scripts/tool.py", "print('tool')\n")
+        self.write("scripts/tool.sh", "echo tool\n")
         sync(self.root)
 
     def check(self) -> subprocess.CompletedProcess[str]:
@@ -94,7 +94,7 @@ class InvalidKey(RepoCase):
         self.write("stacks/common/stack.yaml", COMMON)
         self.write(SOURCE, "name: bot\n")
         self.write("stacks/common/managed/review.yml", "name: review\n")
-        self.write("scripts/tool.py", "print('tool')\n")
+        self.write("scripts/tool.sh", "echo tool\n")
         self.write("stacks/web/stack.yaml", "schema: 1\ndirectory: web\nmanaged:\n  - {from: stacks/web/managed/web.yml, to: .github/workflows/web.yml}\n")
         self.write("stacks/web/managed/web.yml", "name: web\n")
 
@@ -129,7 +129,7 @@ class InvalidKey(RepoCase):
         self.refused(self.core("[../bot.yml]"), "must be a relative path inside the repository")
 
     def test_a_file_that_is_its_own_source(self) -> None:
-        self.refused(self.core("[scripts/tool.py]"), "is its own source")
+        self.refused(self.core("[scripts/tool.sh]"), "is its own source")
 
     def test_a_missing_source(self) -> None:
         (self.root / SOURCE).unlink()

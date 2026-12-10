@@ -254,6 +254,15 @@ run needs network.
   (the common layer included) names another stack package as a word (ADR-0047 rule 2). Orphaned `af-*` files and
   orphaned files under `.factory/policies/` are removed; nothing else is touched (Spec Kit's
   `speckit-*` skills in `.claude/skills` and `.github/skills` included).
+- **Core's managed copies** (ADR-0098, spec 507; `generator/factory/copies.py`): a `kind: core`
+  profile may list under `managed-copies:` product paths (`to`) of `managed:` entries of
+  `stacks/common/stack.yaml`; sync writes each at the same path in core, byte for byte from the
+  entry's `from`, and `--check` reports a missing or differing copy with its managed source. An
+  unknown path, a stack package's file, an entry that is its own source (`from` = `to`), a missing
+  source, a duplicate, a path that is not relative, a value that is not a list of paths, a path
+  another output already generates, or the key in a profile that is not `kind: core` is an error.
+  Copies are never orphans: a path removed from the key leaves its file as an ordinary file of core.
+  Core lists `.github/workflows/tracker-sync.yml` (spec 480); `review.yml` is roadmap T-80.
 - **External tracker** (FR-49, ADR-0078, ADR-0079, spec 416): the profile's optional
   `external-tracker: none | jira` (absent = `none`) and, only with `jira`, the block `jira:` with
   `site` (exactly `https://<name>.atlassian.net`: a lower-case name, no path, port or trailing

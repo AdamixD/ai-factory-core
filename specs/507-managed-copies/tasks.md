@@ -6,12 +6,12 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Wait for PR #504 to merge (`gh pr view 504 --json state`), then `git fetch origin && git merge origin/develop` on this branch
-- [ ] T002 Get the follow-up Task's `T-` ID for core's `review.yml` from the coordinator
+- [x] T001 Wait for PR #504 to merge (`gh pr view 504 --json state`), then `git fetch origin && git merge origin/develop` on this branch
+- [x] T002 Get the follow-up Task's `T-` ID for core's `review.yml` from the coordinator (T-80, 2026-12-10)
 
 ## Phase 2: Foundational
 
-- [ ] T003 Add `managed_copies: tuple[str, ...]` to `Profile` and validate `managed-copies:` in `load_profile` (kind core only; a list of non-empty, relative, unique paths; errors of data-model.md) in `generator/factory/profile.py`
+- [x] T003 Add `managed_copies: tuple[str, ...]` to `Profile` and validate `managed-copies:` in `load_profile` (kind core only; a list of non-empty, relative, unique paths; errors of data-model.md) in `generator/factory/profile.py`
 
 ## Phase 3: User Story 1 – The generator keeps core's copy equal to its source (P1)
 
@@ -19,11 +19,11 @@
 
 **Independent Test**: quickstart step 2.
 
-- [ ] T004 [US1] Write tests first in `generator/tests/test_managed_copies.py`: equal copy passes `--check`; a differing and a missing copy fail and name the source; `sync` writes and overwrites the copy; a path removed from the key leaves the file (FR-007)
-- [ ] T005 [US1] Create `generator/factory/copies.py`: resolve listed paths against the `managed:` entries of `stacks/common/stack.yaml` (`load_stack`, `stack_options`), return the expected bytes, the sources map and errors
-- [ ] T006 [US1] In `generator/factory/__init__.py`, add the copies to `build()`'s expected output for `kind: core`, and carry `Result.sources`; copies never enter `existing`
-- [ ] T007 [US1] In `generator/factory_sync.py`, print `(managed copy of <source>; edit the source, then run factory sync)` for a listed copy on `--check`, and mention the key in the module docstring
-- [ ] T008 [US1] List `.github/workflows/tracker-sync.yml` under `managed-copies:` in `.factory/factory.yaml` with a comment (ADR-0098); `uv run generator/factory_sync.py --check` passes
+- [x] T004 [US1] Write tests first in `generator/tests/test_managed_copies.py`: equal copy passes `--check`; a differing and a missing copy fail and name the source; `sync` writes and overwrites the copy; a path removed from the key leaves the file (FR-007)
+- [x] T005 [US1] Create `generator/factory/copies.py`: resolve listed paths against the `managed:` entries of `stacks/common/stack.yaml` (`load_stack`, `stack_options`), return the expected bytes, the sources map and errors
+- [x] T006 [US1] In `generator/factory/__init__.py`, add the copies to `build()`'s expected output for `kind: core`, and carry `Result.sources`; copies never enter `existing`
+- [x] T007 [US1] In `generator/factory_sync.py`, print `(managed copy of <source>; edit the source, then run factory sync)` for a listed copy on `--check`, and mention the key in the module docstring
+- [x] T008 [US1] List `.github/workflows/tracker-sync.yml` under `managed-copies:` in `.factory/factory.yaml` with a comment (ADR-0098); `uv run generator/factory_sync.py --check` passes
 
 ## Phase 4: User Story 2 – A wrong key is refused before anything is written (P1)
 
@@ -31,7 +31,7 @@
 
 **Independent Test**: the invalid-key tests in `generator/tests/test_managed_copies.py`.
 
-- [ ] T009 [US2] Tests in `generator/tests/test_managed_copies.py`: unknown path, a stack package's `to`, a duplicate, a non-list, an empty string, an absolute or `..` path, a missing source, the key in a `kind: product` profile; each fails and writes nothing
+- [x] T009 [US2] Tests in `generator/tests/test_managed_copies.py`: unknown path, a stack package's `to`, a duplicate, a non-list, an empty string, an absolute or `..` path, a missing source, the key in a `kind: product` profile; each fails and writes nothing
 
 ## Phase 5: User Story 3 – The record of the decision and the docs follow (P2)
 
@@ -39,14 +39,14 @@
 
 **Independent Test**: `python3 scripts/ci/check_doc_ids.py`; read the docs.
 
-- [ ] T010 [US3] In `scripts/tests/test_tracker_sync_workflow.py`, replace `test_core_runs_a_byte_copy` with a test that core's profile lists `.github/workflows/tracker-sync.yml` under `managed-copies:`; keep the guard's exemption by exact path; update the module docstring; update the docstring of `scripts/tests/test_core_jira_profile.py`
-- [ ] T011 [P] [US3] ADR-0098 (`proposed`, refines ADR-0014) and its index row in `docs/adr/README.md`
-- [ ] T012 [P] [US3] `AGENTS.md` (generated files: core's managed copies), `docs/structure.md` (`.github/workflows/tracker-sync.yml`, `generator/factory/copies.py`), `docs/tech.md` (profile keys; Bot `tracker-sync`), `docs/runbooks/self-install-recovery.md`
-- [ ] T013 [US3] `docs/roadmap.md`: T-71 `done` with #507 and its notes; the follow-up Task (ID from T002) `planned`, after T-71
+- [x] T010 [US3] In `scripts/tests/test_tracker_sync_workflow.py`, replace `test_core_runs_a_byte_copy` with a test that core's profile lists `.github/workflows/tracker-sync.yml` under `managed-copies:`; keep the guard's exemption by exact path; update the module docstring; update the docstring of `scripts/tests/test_core_jira_profile.py`
+- [x] T011 [P] [US3] ADR-0098 (`proposed`, refines ADR-0014) and its index row in `docs/adr/README.md`
+- [x] T012 [P] [US3] `AGENTS.md` (generated files: core's managed copies), `docs/structure.md` (`.github/workflows/tracker-sync.yml`, `generator/factory/copies.py`), `docs/tech.md` (profile keys; Bot `tracker-sync`), `docs/runbooks/self-install-recovery.md`
+- [x] T013 [US3] `docs/roadmap.md`: T-71 `done` with #507 and its notes; the follow-up Task (ID from T002) `planned`, after T-71
 
 ## Phase 6: Polish
 
-- [ ] T014 Run the checks of `AGENTS.md` that this change touches: `factory_sync.py --check`, generator tests, script tests, `check_doc_ids.py`, `check_roadmap.py`, `check_spec_artifacts.py`, `check_must_coverage.py --list`, `check_sources.py`; confirm FR-009 with `git diff --stat origin/develop -- stacks/ scripts/` showing only the two test files
+- [x] T014 Run the checks of `AGENTS.md` that this change touches: `factory_sync.py --check`, generator tests, script tests, `check_doc_ids.py`, `check_roadmap.py`, `check_spec_artifacts.py`, `check_must_coverage.py --list`, `check_sources.py`; confirm FR-009 with `git diff --stat origin/develop -- stacks/ scripts/` showing only the two test files
 - [ ] T015 Review with `af-code-review`; record the round in `specs/507-managed-copies/review.md`
 
 ## Dependencies
