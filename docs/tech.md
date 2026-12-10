@@ -1493,7 +1493,7 @@ branch from the agent tools' local session records, through one adapter per tool
 (`model.py`: `SessionSource`, `register`): `claude_code.py` reads `$CLAUDE_CONFIG_DIR` or `~/.claude`
 `/projects/<encoded cwd>/<session>.jsonl` and its `subagents/agent-*.jsonl`; `copilot.py` reads
 `$COPILOT_HOME` or `~/.copilot` `/session-state/<session>/events.jsonl` and `workspace.yaml` in an **assumed**
-format (spec 468 research R2) until T-72 (#495) verifies it on a real Copilot-harness session.
+format (spec 468 research R2) until T-73 (#495) verifies it on a real Copilot-harness session.
 An adapter returns only normalised events of the repository and its worktrees (time, kind, branch, working
 directory, model, the usage of one API call, the invoked `speckit-*` step), never a prompt, an answer or a
 tool's input or output. `aggregate.py` attributes them to the branch (the recorded branch, else the

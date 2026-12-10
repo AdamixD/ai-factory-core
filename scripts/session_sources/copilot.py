@@ -3,7 +3,7 @@
 No Copilot-harness session was available to verify the format; it follows third-party descriptions of
 `${COPILOT_HOME:-~/.copilot}/session-state/<session>/events.jsonl` (events with `type`, `data`, `timestamp`)
 and `workspace.yaml`. Whatever the records do not hold is reported unknown with a reason, never zero. The
-follow-up Task T-72 (#495) verifies the format on a real session. The adapter keeps no text of a session.
+follow-up Task T-73 (#495) verifies the format on a real session. The adapter keeps no text of a session.
 """
 
 from __future__ import annotations

@@ -30,7 +30,7 @@ missing data for Copilot) through the same interface, with tests on recorded fix
 - Q: How is the Copilot adapter built while no Copilot-harness session exists to inspect? → A: Against the
   record shape that third parties describe (`~/.copilot/session-state/<id>/events.jsonl`), defensively: an
   event or field it does not recognise gives an unknown value with a named gap, never zero. Its tests use
-  synthetic fixtures labelled "assumed format". A follow-up Task of E6, T-72 (#495), verifies the adapter on a
+  synthetic fixtures labelled "assumed format". A follow-up Task of E6, T-73 (#495), verifies the adapter on a
   real VS Code Copilot-harness session and corrects the fixture.
 - Q: How is work attributed to the branch? → A: An event counts for the branch when its record names the
   branch. Events of the same session before its first event on the branch are unattributed and reported
@@ -182,7 +182,7 @@ work for it unchanged.
 ## Assumptions
 
 - The Copilot format is third-party described and unverified on a real VS Code Copilot-harness session; the
-  follow-up Task T-72 (#495) checks it.
+  follow-up Task T-73 (#495) checks it.
 - Claude Code names a project directory after the working directory with every character other than a
   letter or a digit replaced by `-`; the adapter reads the directories of the repository and its worktrees
   and also checks the `cwd` of each line.
@@ -197,7 +197,7 @@ work for it unchanged.
 |---|---|---|
 | #468 | issue body, 2026-12-10 | scope and acceptance |
 | #238 (US-20), #237 (US-19) | issue bodies | what the record holds and who reads it |
-| #495 (T-72) | issue body, 2026-12-10 | the follow-up that verifies the Copilot format |
+| #495 (T-73) | issue body, 2026-12-10 | the follow-up that verifies the Copilot format |
 | FR-38, FR-37, CR-007 | `docs/requirements/`, accepted | the execution record's content, unknown-not-zero, unattributed work |
 | FR-58, ADR-0086 | accepted | Copilot harness parity |
 | ADR-0095 | proposed on this branch | the measurement source |

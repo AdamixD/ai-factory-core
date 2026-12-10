@@ -48,7 +48,7 @@ quickstart.md)
 - [X] T011 [P] ADR-0095 (proposed) and its index row in `docs/adr/`
 - [X] T012 [P] A section "Session sources for the execution record" in `docs/tech.md` and the package in
   `docs/structure.md`
-- [X] T013 [P] `docs/roadmap.md`: T-68 `done`, the follow-up Task T-72 (#495, verify the Copilot adapter on a
+- [X] T013 [P] `docs/roadmap.md`: T-68 `done`, the follow-up Task T-73 (#495, verify the Copilot adapter on a
   real session; its issue created through `af-roadmap`), US-20's note names ADR-0095
 - [X] T014 Run quickstart.md and the local checks of `AGENTS.md`; record the results in plan.md "Validation"
 

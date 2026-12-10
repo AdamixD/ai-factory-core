@@ -55,7 +55,7 @@ session as the maintainer's proxy; awaiting the maintainer's acceptance.
 2. **What an adapter reads.** Only those fields. A step is taken from the name of an invoked `speckit-*`
    skill or command; no prompt, answer, tool input or output is returned or stored. Claude Code: as above,
    each API message counted once. Copilot: the assumed format of spec 468 research R2, labelled as such in
-   the code and the fixtures, until T-72 (#495) verifies it on a real session.
+   the code and the fixtures, until T-73 (#495) verifies it on a real session.
 3. **Unknown, not zero.** A measure a tool's records do not hold is `null` with a gap `{tool, field,
    reason}`; a sum with an unknown part is unknown; a tool with no store is `unavailable`, one with no
    session for the branch is `none`, both with every measure `null`.
@@ -75,7 +75,7 @@ session as the maintainer's proxy; awaiting the maintainer's acceptance.
 - Good: Claude Code and Copilot work land in one record with one shape; a third tool needs one adapter.
 - Good: a missing measure is visible as a gap instead of a misleading zero.
 - Good: no session text reaches the repository, the record or the dashboard.
-- Bad: the Copilot adapter rests on an unverified format until T-72; its numbers may be
+- Bad: the Copilot adapter rests on an unverified format until T-73; its numbers may be
   wrong or missing until then (shown as gaps where fields are missing, not where they are misread).
 - Bad: the record depends on the records of the machine that runs it: work done on another machine or in a
   worktree removed before the measurement is not found.
@@ -85,7 +85,7 @@ session as the maintainer's proxy; awaiting the maintainer's acceptance.
 - `scripts/tests/test_session_sources.py` on synthetic fixtures (`scripts/tests/fixtures/session_sources/`):
   the measures per tool, the gaps, the attribution, the time model, a third adapter, and a sentinel check
   that no fixture text reaches the output.
-- T-72 (#495) checks the Copilot adapter against a real Copilot-harness session.
+- T-73 (#495) checks the Copilot adapter against a real Copilot-harness session.
 - Review axis `spec` of US-20 checks that its record is built from this summary.
 
 ## Pros and Cons of the Options
@@ -110,4 +110,4 @@ session as the maintainer's proxy; awaiting the maintainer's acceptance.
   sessions, and the formats differ again per tool.
 
 ## More Information
-- Related: FR-38, FR-37, CR-007, FR-58, ADR-0086; roadmap T-68 (#468), T-72 (#495), US-20 (#238), US-19 (#237); spec 468.
+- Related: FR-38, FR-37, CR-007, FR-58, ADR-0086; roadmap T-68 (#468), T-73 (#495), US-20 (#238), US-19 (#237); spec 468.
