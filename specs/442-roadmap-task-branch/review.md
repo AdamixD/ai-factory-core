@@ -24,6 +24,18 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | standards | skills/af-roadmap/SKILL.md:192 | – | The sentence for a planning Task that does not exist yet is hard to read: "it" in "the branch … it will give" is unclear, and "commit the change on no other issue's branch" says only where not to commit, not that the change stays uncommitted. | open |
+| R2-1 | P3 | standards | skills/af-roadmap/SKILL.md:192 | – | The sentence for a planning Task that does not exist yet is hard to read: "it" in "the branch … it will give" is unclear, and "commit the change on no other issue's branch" says only where not to commit, not that the change stays uncommitted. | fixed in `4cfbfff` |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-10 – `1e98a04`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | skills/af-roadmap/SKILL.md:194 | – | The new lines of step 6 wrap unevenly (71 and 105 characters, where the step wraps at about 85–93); the generated copy inherits it. | open |
 
 Verdict: pass with remarks
