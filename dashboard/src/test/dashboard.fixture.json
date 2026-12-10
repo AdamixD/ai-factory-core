@@ -1904,6 +1904,12 @@
       "available": true,
       "consistency": null,
       "consistency_reason": "gh api --paginate failed: HTTP 404: Not Found",
+      "develop": {
+        "checks": null,
+        "failed": [],
+        "reason": "gh run list: Traceback (most recent call last):",
+        "sha": null
+      },
       "issue": {
         "number": 4,
         "parent": null,

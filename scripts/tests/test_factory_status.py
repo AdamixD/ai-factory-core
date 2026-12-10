@@ -721,7 +721,8 @@ class FeatureSteps(Base):
     def test_pr_offline(self) -> None:
         self.review()
         state = self.assertStep("pr", ["af-pr"])
-        self.assertEqual(state["github"], {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None,
+        self.assertEqual(state["github"], {"available": False, "consistency": None, "consistency_reason": None, "develop": None, "issue": None,
+                                       "open_bugs": None,
                                            "open_deferred": None, "open_issues": None,
                                            "open_pull_requests": None, "pull_request": None, "reason": "offline",
                                            "reopened": None, "tracker": None, "withdrawn": None})
@@ -965,7 +966,8 @@ class FeatureSteps(Base):
 
     def test_pr_list_error_makes_github_unavailable(self) -> None:
         state = self.state(offline=False, path=self.gh_stub(head_error="HTTP 502: Bad Gateway", prs=1, issues=1))
-        self.assertEqual(state["github"], {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None,
+        self.assertEqual(state["github"], {"available": False, "consistency": None, "consistency_reason": None, "develop": None, "issue": None,
+                                       "open_bugs": None,
                                            "open_deferred": None, "open_issues": None,
                                            "open_pull_requests": None, "pull_request": None,
                                            "reason": "HTTP 502: Bad Gateway",
