@@ -153,7 +153,7 @@ ai-factory-core/
 │                            `withdrawal_rules.py`: whether an issue's work is withdrawn, for the router,
 │                            the merge train and withdraw.py, managed into products, FR-51, ADR-0082)
 ├── skills/                  source of skills (now: af-factory, af-triage, af-merge, af-grilling, af-requirements,
-│                            af-adr, af-handoff, af-code-review, af-pr, af-roadmap, af-intake (its archive
+│                            af-adr, af-handoff, af-code-review, af-pr, af-roadmap, af-orchestrate, af-setup, af-intake (its archive
 │                            steps in products; its Jira intake in both, spec 449); for products
 │                            af-prototype, af-ui, af-derive-model, af-fastapi); `metadata.scope`
 │                            selects the repositories that get a skill (ADR-0026);
