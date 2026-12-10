@@ -13,12 +13,13 @@ import { mergedIn, perWeek, share, windowOf } from "@/domain/delivery";
 import { useText } from "@/lib/text";
 import { LINK_LOOK, PanelSource, WithDashboard } from "@/lib/view";
 import { deliverySearch, mergedSearch, WINDOW_PARAMS, windowId } from "./search";
-import { countColumn, useCountWords, useDuration, useTokens } from "./values";
+import { countColumn, useCost, useCountWords, useDuration, useTokens } from "./values";
 
 // Delivery (FR-37, ADR-0097; spec 237): the DORA-like aggregates and the AI review metrics of a
 // window – since the latest release, 30 or 90 days – every median and rate with its sample size,
 // and the window's merged pull requests with a link to each execution card. The numbers come
-// computed in `dashboard.json`; a missing one says why, never 0.
+// computed in `dashboard.json`; a missing one says why, never 0. The agents' cost is an estimate at
+// list prices (spec 524, ADR-0106).
 
 export function DeliveryPage() {
   const t = useText();
@@ -92,6 +93,7 @@ function Delivery({ dashboard, period }: { dashboard: Dashboard; period: Window 
 
 function Measures({ dashboard, period, shown }: { dashboard: Dashboard; period: Window; shown: Set<string> }) {
   const t = useText();
+  const format = useFormat();
   return (
     <>
       <PageSections>
@@ -102,6 +104,14 @@ function Measures({ dashboard, period, shown }: { dashboard: Dashboard; period: 
         <PageSection id="review" title={t.delivery.reviewTitle} description={t.delivery.reviewDescription}>
           <PanelSource parts={["document"]} />
           <Review dashboard={dashboard} period={period} shown={shown} />
+        </PageSection>
+        <PageSection
+          id="cost"
+          title={t.delivery.costTitle}
+          description={dashboard.delivery.prices.as_of ? t.delivery.costDescription(format.date(dashboard.delivery.prices.as_of)) : undefined}
+        >
+          <PanelSource parts={["document"]} />
+          <CostTiles dashboard={dashboard} period={period} />
         </PageSection>
       </PageSections>
       <section aria-labelledby="merged-title" className="flex flex-col gap-3">
@@ -253,6 +263,30 @@ function Review({ dashboard, period, shown }: { dashboard: Dashboard; period: Wi
   );
 }
 
+/** The window's agent cost: total and median per merged pull request, each with n and how many have none (spec 524 FR-014). */
+function CostTiles({ dashboard, period }: { dashboard: Dashboard; period: Window }) {
+  const t = useText();
+  const cost = useCost();
+  const { prices } = dashboard.delivery;
+  const found = period.cost;
+  const value = (range: Window["cost"]["total"]) => (found.n === 0 || found.n === null ? t.delivery.noSample : (cost(range) ?? t.delivery.unknown));
+  const sample = found.n !== null && found.without !== null ? <span>{t.delivery.costSample(found.n, found.without)}</span> : null;
+  const missing = prices.available ? null : <span>{t.delivery.noPrices(prices.reason ?? "–")}</span>;
+  return (
+    <Tiles>
+      <Tile title={t.delivery.costTotal} value={value(found.total)}>
+        {sample}
+        {missing}
+        <span>{t.delivery.costTotalHint}</span>
+      </Tile>
+      <Tile title={t.delivery.costMedian} value={value(found.median)}>
+        {sample}
+        {missing}
+      </Tile>
+    </Tiles>
+  );
+}
+
 interface Row {
   id: string;
   number: number;
@@ -262,6 +296,7 @@ interface Row {
   review: string;
   failedRuns: number | null;
   usage: string;
+  cost: string;
 }
 
 const getRowId = (row: Row) => row.id;
@@ -272,6 +307,7 @@ function Merged({ dashboard, period }: { dashboard: Dashboard; period: Window })
   const t = useText();
   const duration = useDuration();
   const tokens = useTokens();
+  const cost = useCost();
   const data = useMemo(
     () =>
       mergedIn(dashboard, period).map(
@@ -284,9 +320,10 @@ function Merged({ dashboard, period }: { dashboard: Dashboard; period: Window })
           review: fact.review.last ? t.delivery.rounds(fact.review.last.round, fact.review.last.verdict ?? "–") : t.delivery.noReview,
           failedRuns: fact.failed_runs,
           usage: tokens(fact),
+          cost: cost(fact.usage.cost) ?? (fact.usage.source === null ? t.delivery.noData : t.delivery.unknown),
         }),
       ),
-    [dashboard, period, t, duration, tokens],
+    [dashboard, period, t, duration, tokens, cost],
   );
   const words = useCountWords();
   const columns = useMemo<DataColumn<Row>[]>(
@@ -308,6 +345,7 @@ function Merged({ dashboard, period }: { dashboard: Dashboard; period: Window })
       textColumn<Row>("review", t.delivery.columns.review),
       countColumn<Row>("failedRuns", t.delivery.columns.failedRuns, words),
       textColumn<Row>("usage", t.delivery.columns.usage, { variant: "muted" }),
+      textColumn<Row>("cost", t.delivery.columns.cost),
     ],
     [t, words],
   );

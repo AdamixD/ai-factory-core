@@ -2,12 +2,14 @@ import { openDashboard } from "./scenario";
 import { checkState, expect, test } from "./state";
 
 // Delivery and the execution card (FR-37, ADR-0097; spec 237): the window's aggregates with their
-// sample sizes, and how one pull request or item went.
+// sample sizes, and how one pull request or item went; the agents' cost at list prices (spec 524).
 
 test("delivery since the latest release", async ({ page }) => {
   await openDashboard(page, "/delivery");
   await expect(page.getByRole("heading", { level: 1, name: "Delivery" })).toBeVisible();
   await expect(page.getByText("Released 55 d 22 h ago")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Agent cost" })).toBeVisible();
+  await expect(page.getByText("n = 1 · 3 merged pull requests without a cost").first()).toBeVisible();
   await checkState(page, "delivery since the release");
   await page.getByRole("button", { name: "90 days" }).click();
   await expect(page).toHaveURL(/window=90d/);
@@ -49,12 +51,14 @@ test("delivery without a release tag, and a window without a sample", async ({ p
         restore: { median: null, n: null, reason: "no release tag" },
         change_failure: { bugs: null, features: null, reason: "no release tag" },
         review: { first_pass: null, rounds: null, findings: null },
+        cost: { total: null, median: null, n: null, without: null, reason: "no release tag" },
       });
     if (month) {
       month.lead_time = { median: null, n: 0, reason: null };
       month.restore = { median: null, n: 0, reason: null };
       month.change_failure = { bugs: 0, features: 0, reason: null };
       month.review = { first_pass: { passed: 0, n: 0 }, rounds: { total: 0, n: 0 }, findings: { P0: 0, P1: 0, n: 0 } };
+      month.cost = { total: null, median: null, n: 0, without: 0, reason: null };
     }
   });
   await expect(page.getByText(/There is no release tag yet/)).toBeVisible();
@@ -69,7 +73,29 @@ test("the execution card of a pull request with its record", async ({ page }) =>
   await openDashboard(page, "/delivery/execution?pr=10");
   await expect(page.getByRole("region", { name: /Pull request #10/ })).toBeVisible();
   await expect(page.getByRole("table", { name: "Spec Kit steps" })).toBeVisible();
+  await expect(page.getByText("Total cost: $23.28–$23.45")).toBeVisible();
   await checkState(page, "execution card with a record");
+});
+
+test("the execution card with an unknown cost and a step under a minute", async ({ page }) => {
+  await openDashboard(page, "/delivery/execution?pr=10", (dashboard) => {
+    const fact = dashboard.delivery.pull_requests.find((candidate) => candidate.number === 10);
+    if (!fact) return;
+    const reason = "no price for model gpt-5";
+    const [claude, copilot] = fact.usage.tools;
+    if (claude) claude.cost = { low: 23.275, high: 23.4455, as_of: "2026-12-10", reason: null };
+    if (copilot) {
+      // a measured Copilot tool whose model has no price: the total names it (spec 524 FR-009)
+      Object.assign(copilot, { status: "measured", models: ["gpt-5"], input_tokens: 1200, output_tokens: 300, cache_read_tokens: 0, cache_write_tokens: 0, tokens: 1500, requests: 4 });
+      copilot.cost = { low: null, high: null, as_of: null, reason };
+    }
+    fact.usage.cost = { low: null, high: null, as_of: null, reason: `copilot: ${reason}` };
+    const plan = fact.usage.steps?.find((step) => step.step === "plan");
+    if (plan) plan.seconds = 30;
+  });
+  await expect(page.getByText("Total cost: unknown: copilot: no price for model gpt-5")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Spec Kit steps" }).getByText("< 1 min")).toBeVisible();
+  await checkState(page, "execution card with an unknown cost");
 });
 
 test("the execution card of a lean pull request and of one without data", async ({ page }) => {

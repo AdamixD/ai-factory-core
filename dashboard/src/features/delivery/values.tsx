@@ -1,11 +1,11 @@
 import { useCallback, useMemo } from "react";
 import { type DataColumn, numberColumn } from "@/components/blocks/data-table";
 import { useFormat } from "@/components/blocks/i18n";
-import type { Fact } from "@/domain/dashboard";
+import type { Cost, CostRange, Fact } from "@/domain/dashboard";
 import { durationParts } from "@/domain/delivery";
 import { useText } from "@/lib/text";
 
-// How the delivery pages say a duration, a count and a pull request's tokens in the chosen language.
+// How the delivery pages say a duration, a count, a pull request's tokens and a cost in the chosen language.
 
 /** A duration in seconds as its two largest parts ("2 d 4 h", "3 h 5 min"). */
 export function useDuration(): (seconds: number) => string {
@@ -31,6 +31,34 @@ export function useTokens(): (fact: Fact) => string {
       return tools.length === 1 ? value(tools[0]?.tokens ?? null) : tools.map((tool) => `${tool.tool} ${value(tool.tokens)}`).join(" · ");
     },
     [t, format],
+  );
+}
+
+/** An amount in USD for the chosen locale; a positive amount below one cent reads "< $0.01" (spec 524). */
+export function useMoney(): (dollars: number) => string {
+  const t = useText();
+  const format = useFormat();
+  return useCallback(
+    (dollars: number) => {
+      const usd = (value: number) => format.currency(value, "USD");
+      return dollars > 0 && dollars < 0.01 ? t.money.below(usd(0.01)) : usd(dollars);
+    },
+    [t, format],
+  );
+}
+
+/** A cost or a cost range in USD ("$1.20" or "$1.20–$1.45"), or null when it is unknown. */
+export function useCost(): (cost: Cost | CostRange | null) => string | null {
+  const t = useText();
+  const money = useMoney();
+  return useCallback(
+    (cost: Cost | CostRange | null) => {
+      if (!cost || cost.low === null || cost.high === null) return null;
+      const low = money(cost.low);
+      const high = money(cost.high);
+      return low === high ? low : t.money.range(low, high);
+    },
+    [t, money],
   );
 }
 

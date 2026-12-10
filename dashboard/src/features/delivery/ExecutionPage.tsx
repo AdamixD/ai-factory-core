@@ -7,17 +7,18 @@ import { PageContainer, PageHeader } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { type Dashboard, type Fact, githubUrl, type ReviewRound, statusTone, type UsageStep, type UsageTool } from "@/domain/dashboard";
+import { type Dashboard, type Fact, githubUrl, type ReviewRound, statusTone, type Usage, type UsageStep, type UsageTool } from "@/domain/dashboard";
 import { cardsOf } from "@/domain/delivery";
 import { useText } from "@/lib/text";
 import { ExternalLink, Inline, PanelSource, WithDashboard } from "@/lib/view";
 import { executionSearch } from "./search";
-import { countColumn, useCountWords, useDuration } from "./values";
+import { countColumn, useCost, useCountWords, useDuration } from "./values";
 
 // The execution card (FR-37, ADR-0097; spec 237): how a pull request went from its issue to its
 // merge – the times between, the review rounds with P0–P3, the failed CI runs, the size and the
 // tasks, and from its execution record (ADR-0096) the Spec Kit step durations and the agent's
-// usage. `?pr=<n>` shows one pull request, `?item=<id>` every pull request of a roadmap item.
+// usage – the tokens by kind and their cost in USD at list prices (spec 524, ADR-0106).
+// `?pr=<n>` shows one pull request, `?item=<id>` every pull request of a roadmap item.
 // A missing value says "unknown" or "no data" with the reason, never 0.
 
 export function ExecutionPage() {
@@ -299,7 +300,12 @@ interface ToolRow {
   tool: string;
   status: string;
   models: string;
+  input: number | null;
+  cacheRead: number | null;
+  cacheWrite: number | null;
+  output: number | null;
   tokens: number | null;
+  cost: string;
   requests: number | null;
   active: string;
   waiting: string;
@@ -310,6 +316,7 @@ function UsagePart({ fact, level }: { fact: Fact; level: 3 | 4 }) {
   const t = useText();
   const format = useFormat();
   const duration = useDuration();
+  const cost = useCost();
   const { usage } = fact;
   const data = useMemo(() => {
     const time = (value: number | null) => (value === null ? t.delivery.unknown : duration(value));
@@ -319,21 +326,31 @@ function UsagePart({ fact, level }: { fact: Fact; level: 3 | 4 }) {
         tool: tool.tool,
         status: tool.status,
         models: tool.models.length ? tool.models.join(", ") : t.delivery.unknown,
+        input: tool.input_tokens,
+        cacheRead: tool.cache_read_tokens,
+        cacheWrite: tool.cache_write_tokens,
+        output: tool.output_tokens,
         tokens: tool.tokens,
+        cost: cost(tool.cost) ?? t.delivery.unknown,
         requests: tool.requests,
         active: time(tool.active_seconds),
         waiting: time(tool.waiting_seconds),
         unattributed: time(tool.unattributed_seconds),
       }),
     );
-  }, [usage, t, duration]);
+  }, [usage, t, duration, cost]);
   const words = useCountWords();
   const columns = useMemo<DataColumn<ToolRow>[]>(
     () => [
       textColumn<ToolRow>("tool", t.execution.usageColumns.tool, { variant: "strong", hideable: false }),
       textColumn<ToolRow>("status", t.execution.usageColumns.status, { variant: "muted" }),
       textColumn<ToolRow>("models", t.execution.usageColumns.models, { variant: "mono" }),
+      countColumn<ToolRow>("input", t.execution.usageColumns.input, words),
+      countColumn<ToolRow>("cacheRead", t.execution.usageColumns.cacheRead, words),
+      countColumn<ToolRow>("cacheWrite", t.execution.usageColumns.cacheWrite, words),
+      countColumn<ToolRow>("output", t.execution.usageColumns.output, words),
       countColumn<ToolRow>("tokens", t.execution.usageColumns.tokens, words),
+      textColumn<ToolRow>("cost", t.execution.usageColumns.cost, { variant: "strong" }),
       countColumn<ToolRow>("requests", t.execution.usageColumns.requests, words),
       textColumn<ToolRow>("active", t.execution.usageColumns.active),
       textColumn<ToolRow>("waiting", t.execution.usageColumns.waiting),
@@ -361,9 +378,24 @@ function UsagePart({ fact, level }: { fact: Fact; level: 3 | 4 }) {
             rowLabel={(row) => row.tool}
             empty={<p className="text-muted-foreground">{t.delivery.noData}</p>}
           />
+          <TotalCost usage={usage} />
           <p className="text-sm text-muted-foreground">{t.execution.unattributedHint}</p>
         </>
       )}
     </Part>
+  );
+}
+
+/** The pull request's total cost and what it rests on: list prices of a date, not a bill (spec 524 FR-013). */
+function TotalCost({ usage }: { usage: Usage }) {
+  const t = useText();
+  const format = useFormat();
+  const cost = useCost();
+  const value = cost(usage.cost);
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="font-medium tabular-nums">{t.execution.totalCost(value ?? t.execution.costUnknown(usage.cost.reason ?? t.delivery.noData))}</p>
+      {value && usage.cost.as_of ? <p className="text-sm text-muted-foreground">{t.execution.costEstimate(format.date(usage.cost.as_of))}</p> : null}
+    </div>
   );
 }

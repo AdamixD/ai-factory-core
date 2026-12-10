@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Dashboard } from "@/domain/dashboard";
@@ -57,6 +57,34 @@ describe("Delivery", () => {
     expect(screen.getAllByText("Unavailable")).toHaveLength(2);
   });
 
+  it("shows the window's agent cost with n and the pull requests without a cost", async () => {
+    show("/delivery");
+    const section = await screen.findByRole("region", { name: "Agent cost" });
+    expect(within(section).getByText("An estimate at list prices as of Dec 10, 2026. A subscription plan does not pay per token.")).toBeInTheDocument();
+    expect(within(section).getAllByText("$23.28–$23.45")).toHaveLength(2); // total and median of one pull request
+    expect(within(section).getAllByText("n = 1 · 3 merged pull requests without a cost")).toHaveLength(2);
+    const table = screen.getByRole("table", { name: "Merged pull requests" });
+    expect(within(table).getByRole("columnheader", { name: "Cost" })).toBeInTheDocument();
+    expect(within(table).getByText("$23.28–$23.45")).toBeInTheDocument();
+    expect(within(table).getAllByText("no data").length).toBeGreaterThan(0); // no record and no line
+    expect(within(table).getAllByText("unknown").length).toBeGreaterThan(0); // a Usage: line has no per-model tokens
+  });
+
+  it("says No sample for a window without a cost, never $0", async () => {
+    show(
+      "/delivery",
+      fixture((d) => {
+        for (const period of d.delivery.windows) period.cost = { total: null, median: null, n: 0, without: 2, reason: null };
+        d.delivery.prices = { available: false, reason: "no price table", as_of: null };
+      }),
+    );
+    const section = await screen.findByRole("region", { name: "Agent cost" });
+    expect(within(section).getAllByText("No sample")).toHaveLength(2);
+    expect(within(section).getAllByText("n = 0 · 2 merged pull requests without a cost")).toHaveLength(2);
+    expect(within(section).getAllByText("No cost: no price table.")).toHaveLength(2);
+    expect(within(section).queryByText(/\$0/)).toBeNull();
+  });
+
   it("says when there is no release yet", async () => {
     show(
       "/delivery",
@@ -73,6 +101,7 @@ describe("Delivery", () => {
             restore: { median: null, n: null, reason: "no release tag" },
             change_failure: { bugs: null, features: null, reason: "no release tag" },
             review: { first_pass: null, rounds: null, findings: null },
+            cost: { total: null, median: null, n: null, without: null, reason: "no release tag" },
           });
       }),
     );
@@ -93,11 +122,52 @@ describe("Execution card", () => {
     expect(within(card).getByRole("table", { name: "Review" })).toHaveTextContent("blocked");
     const steps = within(card).getByRole("table", { name: "Spec Kit steps" });
     expect(within(steps).getAllByText("session (claude-code)")).toHaveLength(2);
-    expect(within(steps).getAllByText("commits, approximate")).toHaveLength(3);
+    expect(within(steps).getAllByText("commits (end of step, approximate)")).toHaveLength(3);
     expect(within(card).getByText("aaaaaaa")).toBeInTheDocument();
     const usage = within(card).getByRole("table", { name: "Agent usage" });
-    expect(within(usage).getByText("100")).toBeInTheDocument();
+    for (const header of ["Input", "Cache read", "Cache write", "Output", "Tokens", "Cost"]) {
+      expect(within(usage).getByRole("columnheader", { name: header })).toBeInTheDocument();
+    }
+    expect(within(usage).getByText("42,100,000")).toBeInTheDocument(); // cache read
+    expect(within(usage).getByText("43,737,000")).toBeInTheDocument(); // all tokens
+    expect(within(usage).getByText("$23.28–$23.45")).toBeInTheDocument(); // Haiku 5.5 subagents: no split, a long-prompt tier
     expect(within(usage).getByText("unavailable")).toBeInTheDocument();
+    expect(within(card).getByText("Total cost: $23.28–$23.45")).toBeInTheDocument();
+    expect(within(card).getByText("An estimate at list prices as of Dec 10, 2026. A subscription plan does not pay per token.")).toBeInTheDocument();
+  });
+
+  it("shows an exact cost, a cost below a cent and an unknown cost with its reason", async () => {
+    const cost = (low: number | null, high: number | null, reason: string | null = null) => ({ low, high, as_of: low === null ? null : "2026-12-10", reason });
+    const view = (total: ReturnType<typeof cost>) =>
+      show(
+        "/delivery/execution?pr=10",
+        fixture((d) => {
+          const fact = d.delivery.pull_requests.find((candidate) => candidate.number === 10);
+          const [tool] = fact?.usage.tools ?? [];
+          if (fact && tool) fact.usage.cost = tool.cost = total;
+        }),
+      );
+    view(cost(31.5, 31.5));
+    expect(await screen.findByText("Total cost: $31.50")).toBeInTheDocument();
+    cleanup();
+    view(cost(0.004, 0.004));
+    expect(await screen.findByText("Total cost: < $0.01")).toBeInTheDocument();
+    cleanup();
+    view(cost(null, null, "no price for model gpt-5"));
+    expect(await screen.findByText("Total cost: unknown: no price for model gpt-5")).toBeInTheDocument();
+    expect(screen.queryByText(/An estimate at list prices/)).toBeNull();
+  });
+
+  it("formats the cost and short durations for the Polish locale", async () => {
+    window.localStorage.setItem("locale", "pl");
+    try {
+      show("/delivery/execution?pr=10");
+      const card = await screen.findByRole("region", { name: /Pull request #10/ });
+      expect(within(card).getByText("Koszt łączny: 23,28 USD–23,45 USD")).toBeInTheDocument();
+      expect(within(card).getAllByText("commity (koniec kroku, w przybliżeniu)")).toHaveLength(3);
+    } finally {
+      window.localStorage.removeItem("locale");
+    }
   });
 
   it("shows the lean line and no data", async () => {
@@ -113,7 +183,8 @@ describe("Execution card", () => {
       "/delivery/execution?pr=10",
       fixture((d) => {
         const fact = d.delivery.pull_requests.find((candidate) => candidate.number === 10);
-        if (fact) fact.usage = { source: null, reason: "the record is invalid: head is not a full SHA", head: null, measured_at: null, tools: [], steps: null };
+        const reason = "the record is invalid: head is not a full SHA";
+        if (fact) fact.usage = { source: null, reason, head: null, measured_at: null, tools: [], steps: null, cost: { low: null, high: null, as_of: null, reason } };
       }),
     );
     const card = await screen.findByRole("region", { name: /Pull request #10/ });
