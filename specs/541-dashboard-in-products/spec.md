@@ -32,8 +32,7 @@ then runs `factory dashboard` without Node.
 - Q: What does the lock record? → A: `factory.lock` stays `schema: 1` and gains
   `"assets": {"dashboard": {"name": "<archive name>", "sha256": "<hex>"}}`, absent when no bundle is
   installed. Sync checks the downloaded archive's SHA-256 against GitHub's digest of the asset
-  before it writes anything. `--check` (product CI, offline) checks the extracted files against the
-  manifest and takes the lock's entry as recorded.
+  before it writes anything. (How `--check` proves the bundle: see the clarify session below.)
 - Q: What happens on a tag without the asset? → A: no bundle and no lock entry, not an error; the
   sync report and the sync pull request body say "dashboard: none in <tag>". A bundle installed by
   an earlier sync is removed like any path core no longer produces (a conflict when edited).
@@ -48,6 +47,18 @@ then runs `factory dashboard` without Node.
   `docs/tech.md` and the runbooks.
 - Q: Breaking (ADR-0074)? → A: no: a product green before the sync stays green without a change of
   its own – it gains a managed script, a sync-owned bundle and a lock key readers ignore.
+
+### Session 2026-12-10 (clarify; the coordinator as the maintainer's proxy)
+
+- Q: Should product CI's `factory sync --check` download the bundle to prove it came from the
+  release? → A: yes, fail closed. When the lock has `assets.dashboard`, `--check` downloads the
+  archive the lock names from core's Release of the lock's tag over plain HTTPS (core is public: no
+  token, no API quota), requires its SHA-256 to equal the lock's, and compares every file under
+  `.factory/dashboard/` with the archive's members (a missing, extra or different file fails); a
+  failed download fails the check and names the cause. This overrides the grilling's "offline
+  `--check`" for security: the exemption of a `sync/` pull request (ADR-0064) is safe only because
+  `Core sync` regenerates every file sync owns from core, so a bundle checked only against its own
+  manifest and lock could be changed together with them and pass unreviewed.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -85,7 +96,7 @@ A product is synced to a core release (the Product sync workflow or a local `fac
 downloads the release's dashboard archive, checks its SHA-256 against GitHub's digest, extracts it
 into `.factory/dashboard/`, records its files in the manifest and its name and SHA-256 in
 `factory.lock`, and the sync pull request carries the change. Product CI's `--check` passes on it
-without network beyond the core checkout.
+only when the installed files equal the archive downloaded from the Release the lock names.
 
 **Why this priority**: this is the delivery path ADR-0062 decided; the product needs no Node.
 
@@ -103,9 +114,15 @@ a tampered archive or a digest mismatch writes nothing.
 3. **Given** an archive member that is a link, an absolute path or contains `..`, **When** sync
    extracts it, **Then** it refuses and writes nothing.
 4. **Given** a product synced with a bundle, **When** product CI runs `factory sync --check`,
-   **Then** it passes without downloading anything; **Given** a bundle file edited locally,
+   **Then** it downloads the archive the lock names, finds its SHA-256 equal to the lock's and every
+   installed file equal to its member, and passes; **Given** a bundle file edited locally,
    **Then** `--check` reports it as a conflict and a later sync keeps it as a conflict.
-5. **Given** a later release with a new bundle, **When** sync runs, **Then** the old bundle's files
+5. **Given** a `sync/` pull request that changes a bundle file, its manifest hash and the lock's
+   SHA-256 together (a tampered bundle), **When** `--check` runs, **Then** it fails: the archive of
+   the Release does not have the lock's SHA-256, or the file differs from its member.
+6. **Given** the archive cannot be downloaded during `--check`, **Then** the check fails and names
+   the cause; it never passes without the comparison.
+7. **Given** a later release with a new bundle, **When** sync runs, **Then** the old bundle's files
    that the new one lacks are removed, the rest are replaced, and the lock names the new archive.
 
 ---
@@ -193,8 +210,11 @@ asset: init installs it.
   conflict; a file of an earlier bundle that the new one lacks is removed when unchanged).
 - **FR-007**: Sync MUST record `assets.dashboard = {name, sha256}` in `.factory/factory.lock` when a
   bundle is installed and omit the key otherwise; the lock stays `schema: 1`.
-- **FR-008**: `factory sync --check` MUST verify the installed bundle offline: the files against the
-  manifest, and a lock entry equal to the recorded one; it downloads nothing.
+- **FR-008**: When the lock has `assets.dashboard`, `factory sync --check` MUST download the archive
+  it names from core's Release of the lock's tag over plain HTTPS, require its SHA-256 to equal the
+  lock's, and compare every file under `.factory/dashboard/` and its manifest entry with the
+  archive's members (missing, extra or different fails); a failed download MUST fail the check and
+  name the cause. A lock without the entry MUST have no bundle files.
 - **FR-009**: A tag without the asset, `--unreleased` and init from an untagged core MUST install no
   bundle, write no lock entry and say so in the report (and in the sync pull request body).
 - **FR-010**: `factory init` from a release tag MUST install the bundle through the same code as
@@ -223,7 +243,8 @@ asset: init installs it.
   Node installed, in one command.
 - **SC-002**: 100% of installed bundles have a lock SHA-256 equal to GitHub's digest of the asset
   they came from; a mismatch never reaches a product's working tree.
-- **SC-003**: Product CI's sync check on a synced product passes with zero downloads.
+- **SC-003**: Product CI's sync check refuses 100% of bundles that differ from the archive of the
+  Release the lock names, including a bundle changed together with its manifest and lock.
 - **SC-004**: Syncs to tags without the asset (the v0.3.x line, fixtures) succeed as before, with
   one report line about the missing bundle.
 - **SC-005**: Packing the same build twice gives byte-identical archives.
@@ -231,7 +252,8 @@ asset: init installs it.
 ## Assumptions
 
 - Core is public, so its release assets download without a token; a private product needs no new
-  secret. The sync uses `gh`, which it already requires for the Release check.
+  secret. The sync uses `gh`, which it already requires for the Release check; `--check` uses plain
+  HTTPS, since product CI's `Core sync` job already reaches GitHub to check out core.
 - The maintainer's machine has Node 26 at release time (the dashboard build already needs it).
 - The bundle (≈ 1.7 MB of files, ≈ 0.6 MB compressed) is an acceptable addition to a product's
   history per release.
