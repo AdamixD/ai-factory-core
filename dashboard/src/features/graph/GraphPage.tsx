@@ -11,7 +11,8 @@ import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type Dashboard, githubUrl, type GraphNode, HORIZONS, NODE_TYPES, type NodeType } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
-import { ExternalLink, Inline, PanelSource, Status, WithDashboard } from "@/lib/view";
+import { hasCard } from "@/domain/delivery";
+import { ExecutionLink, ExternalLink, Inline, PanelSource, Status, WithDashboard } from "@/lib/view";
 import { GraphCanvas } from "./GraphCanvas";
 import {
   defaultNode,
@@ -360,6 +361,25 @@ function NodeButton({ node, onSelect, current = false }: { node: GraphNode; onSe
   );
 }
 
+/** The execution card of an item with pull requests or of a pull request the dashboard knows (spec 237). */
+function CardLink({ dashboard, node }: { dashboard: Dashboard; node: GraphNode }) {
+  const t = useText();
+  if (node.type === "item" && dashboard.items.some((item) => item.id === node.id && item.pull_requests.length > 0)) {
+    return (
+      <ExecutionLink item={node.id} label={t.delivery.openItemCard(node.id)}>
+        {t.delivery.card}
+      </ExecutionLink>
+    );
+  }
+  const number = node.type === "pull-request" ? Number(node.id.replace(/^pr:/, "")) : Number.NaN;
+  if (!Number.isInteger(number) || !hasCard(dashboard, number)) return null;
+  return (
+    <ExecutionLink pr={number} label={t.delivery.openCard(number)}>
+      {t.delivery.card}
+    </ExecutionLink>
+  );
+}
+
 function Details({
   dashboard,
   index,
@@ -425,6 +445,7 @@ function Details({
           ) : null}
         </dl>
         {node.url ? <ExternalLink href={node.url}>{t.github.open}</ExternalLink> : null}
+        <CardLink dashboard={dashboard} node={node} />
         {neighbours(index, node.id).map((links) => (
           <section key={`${links.kind}:${links.direction}`} className="flex flex-col gap-1">
             <h3 className="font-medium">

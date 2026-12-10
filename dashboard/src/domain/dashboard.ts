@@ -1,8 +1,8 @@
-// The dashboard contract `dashboard.json`, schema 1 (ai-factory-core ADR-0062, FR-33, FR-34):
+// The dashboard contract `dashboard.json`, schema 2 (ai-factory-core ADR-0062, ADR-0097, FR-33, FR-34, FR-37):
 // written by scripts/factory_dashboard.py, described by dashboard/dashboard.schema.json. These
 // types follow the schema; scripts/check-contract.mjs validates a real document against it.
 
-export const SCHEMA = 1;
+export const SCHEMA = 2;
 
 export const HORIZONS = ["Now", "Next", "Later", "Done"] as const;
 export type Horizon = (typeof HORIZONS)[number];
@@ -158,8 +158,110 @@ export interface Collision {
   item: string | null;
 }
 
+// --- delivery metrics (FR-37, ADR-0097; spec 237 data-model.md) -----------------------------
+
+export const WINDOW_IDS = ["release", "30", "90"] as const;
+export type WindowId = (typeof WINDOW_IDS)[number];
+export const USAGE_STEPS = ["specify", "clarify", "plan", "tasks", "analyze", "implement"] as const;
+export type UsageStepName = (typeof USAGE_STEPS)[number];
+
+export interface DeliverySource {
+  available: boolean;
+  reason: string | null;
+}
+
+export interface UsageTool {
+  tool: string;
+  status: string;
+  models: string[];
+  tokens: number | null;
+  requests: number | null;
+  active_seconds: number | null;
+  waiting_seconds: number | null;
+  unattributed_seconds: number | null;
+}
+
+export interface UsageStep {
+  step: UsageStepName;
+  at: string | null;
+  source: string | null;
+  seconds: number | null;
+}
+
+/** The usage of a pull request: its execution record, its `Usage:` line, or "no data" with the reason. */
+export interface Usage {
+  source: "record" | "line" | null;
+  reason: string | null;
+  head: string | null;
+  measured_at: string | null;
+  tools: UsageTool[];
+  steps: UsageStep[] | null;
+}
+
+export interface FactReview {
+  source: "record" | "line" | "comment" | null;
+  rounds: ReviewRound[];
+  last: { round: number; verdict: string | null } | null;
+  first_pass: boolean | null;
+  findings: { P0: number; P1: number; P2: number; P3: number } | null;
+}
+
+/** One open or merged pull request of the integration branch (the execution card's data). */
+export interface Fact {
+  number: number;
+  state: "merged" | "open";
+  title: string;
+  type: string | null;
+  issue: number | null;
+  item: string | null;
+  path: "full" | "lean" | null;
+  spec: string | null;
+  merge_sha: string | null;
+  times: { issue_opened: string | null; first_commit: string | null; opened: string | null; merged: string | null };
+  size: { files: number; additions: number; deletions: number } | null;
+  tasks: { done: number; total: number } | null;
+  review: FactReview;
+  failed_runs: number | null;
+  usage: Usage;
+}
+
+/** A median with its sample size; `n` is null when the source is unavailable (`reason`). */
+export interface Timed {
+  median: number | null;
+  n: number | null;
+  reason: string | null;
+}
+
+export interface Window {
+  id: WindowId;
+  start: string | null;
+  end: string;
+  seconds: number | null;
+  release: { tag: string; date: string } | null;
+  merges: number | null;
+  releases: number | null;
+  lead_time: Timed;
+  restore: Timed;
+  change_failure: { bugs: number | null; features: number | null; reason: string | null };
+  review: {
+    first_pass: { passed: number; n: number } | null;
+    rounds: { total: number; n: number } | null;
+    findings: { P0: number; P1: number; n: number } | null;
+  };
+}
+
+export interface Delivery {
+  sources: {
+    pull_requests: DeliverySource & { truncated: boolean };
+    issues: DeliverySource & { typed: boolean };
+    runs: DeliverySource & { oldest: string | null };
+  };
+  pull_requests: Fact[];
+  windows: Window[];
+}
+
 export interface Dashboard {
-  schema: 1;
+  schema: 2;
   generated: { at: string; mode: "local" | "snapshot"; head: string | null; branch: string | null };
   repository: { name: string | null; kind: "core" | "product"; url: string | null; visibility: string | null };
   status: Status;
@@ -174,6 +276,7 @@ export interface Dashboard {
   github: { available: boolean; reason: string | null; truncated: boolean; pull_requests: PullRequest[]; deferred: IssueRef[]; bugs: IssueRef[] };
   collisions: Collision[];
   graph: { nodes: GraphNode[]; edges: GraphEdge[] };
+  delivery: Delivery;
 }
 
 /** The node types of the knowledge graph (FR-34, ADR-0062). */

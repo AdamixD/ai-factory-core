@@ -26,7 +26,7 @@ describe("Overview", () => {
     expect(screen.getByRole("link", { name: "2 collisions between open pull requests" })).toBeInTheDocument();
     expect(screen.getByText("T-10")).toBeInTheDocument();
     expect(screen.getByText(/v0\.1\.0/)).toBeInTheDocument();
-    expect(screen.getByText("4 changes since")).toBeInTheDocument();
+    expect(screen.getByText("5 changes since")).toBeInTheDocument();
   });
 
   it("shows the current branch's step locally", async () => {

@@ -8,8 +8,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import type { Checks, Collision, Dashboard, PullRequest } from "@/domain/dashboard";
 import { githubUrl, statusTone } from "@/domain/dashboard";
+import { hasCard } from "@/domain/delivery";
 import { type Text, useText } from "@/lib/text";
-import { Code, ExternalLink, GitHubNotice, PanelSource, WithDashboard } from "@/lib/view";
+import { Code, ExecutionLink, ExternalLink, GitHubNotice, PanelSource, WithDashboard } from "@/lib/view";
 import { workSearch } from "./search";
 
 // Work in progress (ADR-0062): open pull requests with their CI state, review verdict, author
@@ -31,14 +32,16 @@ interface Row {
   draft: boolean;
   /** Opened after the snapshot: review and artefacts come with the next one. */
   pending: boolean;
+  /** The snapshot has its execution card (spec 237). */
+  card: boolean;
 }
 
 const getRowId = (row: Row) => row.id;
 const rowLabel = (row: Row) => `#${row.number}`;
 const searchText = (row: Row) => `${row.number} ${row.title} ${row.author} ${row.item}`;
 
-function rows(prs: PullRequest[], t: Text, notInSnapshot: readonly number[]): Row[] {
-  return prs.map((pr) => {
+function rows(dashboard: Dashboard, t: Text, notInSnapshot: readonly number[]): Row[] {
+  return dashboard.github.pull_requests.map((pr) => {
     if (notInSnapshot.includes(pr.number)) return { ...row(pr, t.source.nextSnapshot, t.source.nextSnapshot), pending: true };
     const artefacts = pr.artefacts
       ? (["spec", "plan", "tasks", "review"] as const).filter((name) => pr.artefacts?.[name]).join(", ") || "–"
@@ -46,7 +49,8 @@ function rows(prs: PullRequest[], t: Text, notInSnapshot: readonly number[]): Ro
         ? t.work.lean
         : "–";
     const verdict = pr.review?.verdict;
-    return row(pr, verdict ? (pr.review?.round ? t.work.reviewRound(verdict, pr.review.round) : verdict) : t.work.noReview, artefacts);
+    const shown = row(pr, verdict ? (pr.review?.round ? t.work.reviewRound(verdict, pr.review.round) : verdict) : t.work.noReview, artefacts);
+    return { ...shown, card: hasCard(dashboard, pr.number) };
   });
 }
 
@@ -64,6 +68,7 @@ function row(pr: PullRequest, review: string, artefacts: string): Row {
     updated: pr.updated_at,
     draft: pr.draft,
     pending: false,
+    card: false,
   };
 }
 
@@ -81,7 +86,7 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
   const t = useText();
   const provenance = useProvenance();
   const notInSnapshot = provenance?.notInSnapshot;
-  const data = useMemo(() => rows(dashboard.github.pull_requests, t, notInSnapshot ?? []), [dashboard, t, notInSnapshot]);
+  const data = useMemo(() => rows(dashboard, t, notInSnapshot ?? []), [dashboard, t, notInSnapshot]);
   const liveRequests = provenance ? provenance.parts["pull-requests"].kind !== provenance.parts.document.kind : false;
   const checks = useMemo(
     () => ({
@@ -129,6 +134,18 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
       textColumn<Row>("artefacts", t.work.columns.artefacts, { variant: "muted" }),
       textColumn<Row>("item", t.work.columns.item, { variant: "mono" }),
       dateColumn<Row>("updated", t.work.columns.updated),
+      {
+        ...textColumn<Row>("card", t.delivery.columns.card),
+        enableSorting: false,
+        cell: ({ row }: { row: { original: Row } }) =>
+          row.original.card ? (
+            <ExecutionLink pr={row.original.number} label={t.delivery.openCard(row.original.number)}>
+              {t.delivery.card}
+            </ExecutionLink>
+          ) : (
+            <span className="text-muted-foreground">–</span>
+          ),
+      } as DataColumn<Row>,
     ],
     [t, checks],
   );
