@@ -76,3 +76,5 @@ FR-60 and FR-61 stay `accepted`: their items US-46, US-48 and US-49 are not merg
 | #538 | issue, 2026-12-10 | scope |
 | ADR-0097, ADR-0098, ADR-0099, ADR-0101 | `docs/adr/` | the decisions accepted |
 | CR-022, FR-04, FR-22, FR-59, FR-60, FR-61 | `docs/requirements/` | the rows whose status changes |
+
+**Jira**: –
