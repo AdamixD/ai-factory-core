@@ -62,7 +62,7 @@ CR_FILE = doc_ids.CHANGES
 BODY_MAX = 30000  # characters of an issue body a Jira description mirrors (tracker_sync.BODY_MAX, core ADR-0102)
 INTAKE_LABEL = "intake"
 ISSUES_JQ = ('.[] | [.number, .state, (.state_reason // ""), (.type.name // ""), (.pull_request != null), .title,'
-             ' (.body // "" | length), any(.labels[]?; (.name? // .) == "intake")] | @json')
+             f' (.body // "" | length), any(.labels[]?; (.name? // .) == "{INTAKE_LABEL}")] | @json')
 
 
 class Unavailable(Exception):

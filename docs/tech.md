@@ -944,13 +944,14 @@ skips that one file of core's workflows by its path.
   from <Ref> (<origin>). The repository owns this description, …". The search reads `description`; `d` is the
   fingerprint of the computed document, `j` of the description `get_issue` returns after the bot's write (canonical
   JSON without `localId`, which Jira adds). No `j` yet: the backfill – a description Jira already holds is recorded,
-  any other is written, and one that is neither empty nor carries "Mirrored by tracker-sync from " becomes a
-  comment first. A description that no longer matches `j` is a person's edit: a comment ("restored this
+  any other is written, and one that is neither empty nor the bot's own text (its old sentence alone, or a
+  description ending in its rule and footer) becomes a comment first. A description that no longer matches `j` is a person's edit: a comment ("restored this
   description … The text it replaced:" and their document) and the restore, its time in the property's `restores`;
   the third restore of an unchanged source within 7 days is not made, an alarm instead; a changed `d` is always
   written. A body over `BODY_MAX` (30,000 characters) is never cut: the ticket keeps its description (a new one
-  gets "The issue body is over 30,000 characters; read it on GitHub."), and every run warns. Intake tickets'
-  descriptions are never written.
+  gets "The issue body is over 30,000 characters; read it on GitHub."), and every run warns. A body the converter
+  cannot convert (nesting too deep for the stack, or a converter bug) becomes plain text with a warning. Intake
+  tickets' descriptions are never written.
 - **Projection: moves and corrections.** The bot walks `GET …/transitions?expand=
   transitions.fields`: a transition to the target, otherwise to the unvisited status nearest to
   it among the 10 states, at most 12 steps; none → alarm "no path". The resolution is set when

@@ -1495,6 +1495,20 @@ def _fingerprint(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:8]
 
 
+def _bot_text(description: object) -> bool:
+    """Whether a description is the bot's own text: its sentence of before spec 523 alone, or a description ending
+    in its rule and footer (a register lost after the write). Anything else holds a person's text (spec 523
+    FR-009)."""
+    blocks = description.get("content") if isinstance(description, dict) else None
+    if not isinstance(blocks, list) or not blocks:
+        return False
+    if len(blocks) == 1:
+        return blocks[0].get("type") == "paragraph" and _plain(blocks[0]).startswith(BOT_MARK)
+    footer = _plain(blocks[-1])
+    return (blocks[-2].get("type") == "rule" and footer.startswith(BOT_MARK)
+            and "The repository owns this description" in footer)
+
+
 def _doc_print(document: object) -> str:
     """The fingerprint of a description: canonical JSON without the `localId` attributes Jira adds or regenerates
     (spec 523 research R3)."""
@@ -1554,22 +1568,25 @@ MD_SAFE = re.compile(r"(?:https?://|mailto:)", re.IGNORECASE)
 MD_DESTINATION = re.compile(r"(?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*")  # one level of parentheses
 MD_DESTINATION_MAX = 2048  # characters of a link's destination; a longer one stays text
 MD_REF = re.compile(r"(?<![\w/#&.-])(?:([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+))?#([1-9]\d*)\b")
-MD_QUOTE_CHILDREN = {"paragraph", "bulletList", "orderedList", "codeBlock"}
-MD_ITEM_CHILDREN = {"paragraph", "bulletList", "orderedList", "codeBlock"}
+MD_NESTED = {"paragraph", "bulletList", "orderedList", "codeBlock"}  # what a quote and a list item may hold
 MD_EMPHASIS = {("*", 2): "strong", ("_", 2): "strong", ("*", 1): "em", ("_", 1): "em", ("~", 2): "strike",
                ("~", 1): "strike"}
 BREAK = {"type": "hardBreak"}
 
 
-def markdown_adf(text: str, repository: str, server: str = "https://github.com") -> list[dict]:
+def markdown_adf(text: str, repository: str, server: str = "https://github.com",
+                 failed: Callable[[str], None] | None = None) -> list[dict]:
     """The blocks of an Atlassian document for a GitHub issue body (spec 523 FR-002): headings, paragraphs (every
     newline a line break, as GitHub shows an issue), emphasis, strikethrough, code, nested bullet, ordered and task
     lists, quotes, tables, rules, links; `#N` and `owner/repo#N` link to the issue; HTML comments are dropped and other
-    HTML stays text. It never raises: what it cannot map stays text."""
+    HTML stays text. It never raises: on an error (nesting too deep for the stack, or a converter bug) the body
+    becomes one paragraph of plain text and `failed` is told why."""
     try:
         return _Markdown(repository, server).document(text)
-    except (RecursionError, ValueError, IndexError, KeyError, TypeError, AttributeError):
-        lines = [line for line in MD_CONTROL.sub("", text or "").replace("\r\n", "\n").split("\n")]
+    except (RecursionError, ValueError, IndexError, KeyError, TypeError, AttributeError) as error:
+        if failed is not None:
+            failed(f"{type(error).__name__}: {error}"[:200])
+        lines = MD_CONTROL.sub("", text or "").replace("\r\n", "\n").split("\n")
         content: list[dict] = []
         for line in lines:
             if content:
@@ -1753,7 +1770,7 @@ class _Markdown:
             else:
                 break
             i += 1
-        content = self.fit(self.blocks(inner, depth + 1), MD_QUOTE_CHILDREN)
+        content = self.fit(self.blocks(inner, depth + 1), MD_NESTED)
         blocks.append({"type": "blockquote", "content": content or [_paragraph([])]})
         return i
 
@@ -1810,7 +1827,7 @@ class _Markdown:
         return i
 
     def list_item(self, content: list[dict]) -> dict:
-        content = self.fit(content, MD_ITEM_CHILDREN)
+        content = self.fit(content, MD_NESTED)
         if not content or content[0]["type"] not in ("paragraph", "codeBlock"):
             content.insert(0, _paragraph([]))
         return {"type": "listItem", "content": content}
@@ -2423,7 +2440,11 @@ class Projection:
         if item.kind == INTAKE_KIND or item.body is None or self._over(item):
             return None
         if item.ref not in self._documents:
-            self._documents[item.ref] = self._footed(item, markdown_adf(item.body, self.repository, self.server))
+            def failed(why: str) -> None:
+                self.report.warnings.append(f"{item.ref}: its body could not be converted ({why}); the description "
+                                            "shows it as plain text – report it with af-triage (spec 523)")
+
+            self._documents[item.ref] = self._footed(item, markdown_adf(item.body, self.repository, self.server, failed))
         return self._documents[item.ref]
 
     def _describe(self, item: Desired, entry: dict, ticket: Ticket, prop: dict) -> None:
@@ -2439,7 +2460,7 @@ class Projection:
                 entry["d"], entry["j"] = want, current
                 return
             text = _plain(ticket.description).strip()
-            if text and BOT_MARK not in text:
+            if text and not _bot_text(ticket.description):
                 self._replaced(item, key, ticket.description, "tracker-sync now mirrors ",
                                " into this description (ADR-0102). The text it replaced:")
             self._put(item, entry, key, document, "described")

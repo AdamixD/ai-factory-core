@@ -39,8 +39,9 @@
 
 - **Decision**: an entry without `j` is backfilled in the next run that examines it (every registered ticket in
   `full`; in `project` `_differs` sees the missing `j`). A current description equal to the computed one is only
-  recorded; one that is empty or whose text holds "Mirrored by tracker-sync from " (the old sentence, or the footer
-  of a description a lost register left) is replaced; any other becomes a comment first.
+  recorded; one that is empty or the bot's own text (`_bot_text`: its old sentence alone, or a description ending
+  in its rule and footer, which a lost register leaves) is replaced; any other, also the old sentence with text a
+  person added, becomes a comment first.
 
 ## R6. The limit
 

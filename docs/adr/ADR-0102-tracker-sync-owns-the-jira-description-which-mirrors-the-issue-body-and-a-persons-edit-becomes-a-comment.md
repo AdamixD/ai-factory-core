@@ -59,7 +59,7 @@ Chosen option: "1", because it puts the scope into Jira while keeping one owner 
 - Good: no write without a change; one extra read per written description.
 - Bad: a person who wants to change the scope must edit the issue, not the ticket; the comment and the footer say so.
 - Bad: the converter is code the bot carries (a subset of GitHub Markdown); what it cannot map stays text.
-- Bad: the first `full` run after the change writes every registered ticket's description once.
+- Bad: the first run after the change (of any mode) writes every registered ticket's description once.
 
 ### Confirmation
 `scripts/tests/test_tracker_sync_description.py` (the converter and its document validity, creation, backfill, no
@@ -92,4 +92,4 @@ fake Jira that normalises stored descriptions as Jira does; `scripts/tests/test_
 ## More Information
 - Refines ADR-0081 (owned fields and the fuse, applied to the description).
 - Related: FR-49, FR-53, FR-57, ADR-0078, ADR-0079; spec 429 FR-009 (reversed), spec 523; US-50 (#523), T-81 (#522);
-  the requirement of this decision is a new FR row in `docs/requirements/requirements.md`.
+  the requirement of this decision is FR-62, added by change request CR-023.

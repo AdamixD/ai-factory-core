@@ -9,10 +9,13 @@ Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import sys
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -20,6 +23,11 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(HERE))
 import test_tracker_sync_projection as projection  # noqa: E402
 import tracker_sync  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("check_consistency_of_523", ROOT / "scripts/ci/check_consistency.py")
+consistency = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = consistency  # dataclasses look their module up while the class is built
+_spec.loader.exec_module(consistency)
 
 REPO = projection.REPO
 SERVER = "https://github.com"
@@ -307,12 +315,19 @@ class Converter(unittest.TestCase):
     def test_linear_on_pathological_bodies(self) -> None:
         """A body of the limit's size that defeats the delimiter and bracket searches converts in well under a
         second each (spec 523: the bot converts every body in every run)."""
-        import time
         for text in ("*a " * 10000, "[a](" * 7500, "[" * 30000, "**" + "a* " * 9000, "a_b_ " * 6000):
             with self.subTest(text=text[:8]):
                 start = time.monotonic()
                 tracker_sync.markdown_adf(text[:30000], REPO, SERVER)
-                self.assertLess(time.monotonic() - start, 2.0)
+                self.assertLess(time.monotonic() - start, 10.0)  # quadratic took 27 to 34 s, linear under 0.2 s
+
+    def test_a_converter_error_falls_back_to_plain_text_and_says_so(self) -> None:
+        reasons: list[str] = []
+        with mock.patch.object(tracker_sync._Markdown, "document", side_effect=KeyError("type")):
+            blocks = tracker_sync.markdown_adf("a **b**\nc", REPO, SERVER, reasons.append)
+        self.assertEqual(adf_errors({"type": "doc", "version": 1, "content": blocks}), [])
+        self.assertEqual(plain({"type": "doc", "content": blocks}), "a **b**c")
+        self.assertEqual(reasons, ["KeyError: 'type'"])
 
     def test_crlf(self) -> None:
         document = self.converted("a\r\nb\r\n\r\n- c")
@@ -343,14 +358,17 @@ class Described(projection.Projected):
     def comments(self, item: str) -> list:
         return self.ticket(item)["comments"]
 
-    def entry(self, item: str) -> dict:
-        ref = f"{REPO}#{item[1:]}" if item.startswith("#") else f"{REPO}/{item}"
+    def entries(self) -> dict:
+        """The register's ticket entries over all its parts, by Ref (the dicts the fake stores)."""
         tickets: dict = {}
         account = self.jira.project["account"]["accountId"]
         for (owner, key), value in self.jira.user_properties.items():
             if owner == account and key.startswith("ai-factory.demo.app"):
                 tickets.update(value.get("tickets") or {})
-        return tickets[ref]
+        return tickets
+
+    def entry(self, item: str) -> dict:
+        return self.entries()[f"{REPO}#{item[1:]}" if item.startswith("#") else f"{REPO}/{item}"]
 
     def old_sentence(self, item: str) -> None:
         """The description the bot wrote before spec 523, without the fingerprints."""
@@ -359,12 +377,9 @@ class Described(projection.Projected):
             "Mirrored by tracker-sync from ", (f"{REPO}/{item}", "https://example.com"),
             " (roadmap row). The repository decides this ticket's state, summary and label (ADR-0078, ADR-0081): "
             "change the work there; comments here are welcome.")
-        account = self.jira.project["account"]["accountId"]
-        for (owner, key_), value in self.jira.user_properties.items():
-            if owner == account and key_.startswith("ai-factory.demo.app"):
-                for entry in (value.get("tickets") or {}).values():
-                    entry.pop("d", None)
-                    entry.pop("j", None)
+        for entry in self.entries().values():
+            entry.pop("d", None)
+            entry.pop("j", None)
 
 
 class Mirror(Described):
@@ -536,6 +551,27 @@ class PersonEdit(Described):
         self.assertIn("Written in Jira before spec 523.", plain(comments[0]))
         self.assertIn("Layout", plain(self.description("US-01")))
 
+    def test_the_backfill_keeps_text_added_to_the_old_sentence(self) -> None:
+        self.ok()
+        self.old_sentence("US-01")
+        key = self.ticket("US-01")["key"]
+        document = self.jira.issues[key]["description"]
+        document["content"].append({"type": "paragraph", "content": [{"type": "text", "text": "Scope added by hand."}]})
+        self.ok("full")
+        comments = self.comments("US-01")
+        self.assertEqual(len(comments), 1)
+        self.assertIn("Scope added by hand.", plain(comments[0]))
+
+    def test_the_backfill_of_a_description_with_the_footer_needs_no_comment(self) -> None:
+        self.ok()
+        found = self.description("US-01")
+        self.old_sentence("US-01")
+        self.jira.issues[self.ticket("US-01")["key"]]["description"] = found  # the register was lost, not the text
+        self.github.issue(2, "Layout and navigation", body="A new scope.")
+        self.ok("full")
+        self.assertEqual(self.comments("US-01"), [])
+        self.assertIn("A new scope.", plain(self.description("US-01")))
+
     def test_an_intake_tickets_description_is_never_written(self) -> None:
         key = self.jira.person_ticket("A person's request", ["af-demo"], description=tracker_sync._adf("theirs"),
                                       kind="Story", status="Refining")
@@ -543,6 +579,32 @@ class PersonEdit(Described):
         self.assertEqual(plain(self.jira.issues[key]["description"]), "theirs")
         self.assertFalse(any(r.get("path", "").endswith(key) and r.get("operation") == "editIssue"
                              for r in self.jira.writes()))
+
+
+class Mirrors(unittest.TestCase):
+    """Spec 523: the copies of the bot's constants, and where FR-014's limits are named."""
+
+    def test_the_consistency_check_uses_the_bots_limit_and_label(self) -> None:
+        self.assertEqual(consistency.BODY_MAX, tracker_sync.BODY_MAX)
+        self.assertEqual(consistency.INTAKE_LABEL, tracker_sync.INTAKE)
+        self.assertIn(f'== "{tracker_sync.INTAKE}"', consistency.ISSUES_JQ)
+
+    def test_the_issue_forms_name_both_limits(self) -> None:
+        for base in (ROOT / ".github/ISSUE_TEMPLATE", ROOT / "stacks/common/template/.github/ISSUE_TEMPLATE"):
+            for name in ("task", "user-story", "bug"):
+                with self.subTest(form=f"{base.parent.parent.name}/{name}"):
+                    head = (base / f"{name}.yml").read_text(encoding="utf-8").split("\nbody:")[0]
+                    self.assertIn("at most 80 characters", head)
+                    self.assertIn("at most 30,000", head)
+                    self.assertIn("ADR-0102", head)
+
+    def test_the_skills_that_write_bodies_keep_within_the_limit(self) -> None:
+        for name in ("af-roadmap", "af-triage"):
+            with self.subTest(skill=name):
+                text = " ".join((ROOT / f"skills/{name}/SKILL.md").read_text(encoding="utf-8").split())
+                self.assertIn("30,000 characters", text)
+                self.assertIn("paraphrase", text)
+                self.assertIn("ADR-0102", text)
 
 
 class Limit(Described):

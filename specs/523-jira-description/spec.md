@@ -185,7 +185,7 @@ its report warns naming the issue and ticket, and `check_consistency.py` lists t
   the person's text going into a comment first.
 - **FR-009**: Every run MUST backfill each registered ticket it examines that the register has no description
   fingerprint for, and a `full` run examines every registered ticket; a current description that is neither empty
-  nor the bot's own text (its old sentence, or a description with its footer, which a lost register leaves) MUST
+  nor the bot's own text (its old sentence alone, or a description ending in its footer, which a lost register leaves) MUST
   become a comment first; one equal to the computed description is recorded without a write.
 - **FR-010**: The bot MUST NOT cut a body: for a body over 30,000 characters (counted in the Markdown as
   GitHub holds it) it MUST keep the ticket's
@@ -248,7 +248,7 @@ its report warns naming the issue and ticket, and `check_consistency.py` lists t
 | US-50 | `docs/roadmap.md`, epic E8 (#414) | the roadmap item |
 | FR-49 | `docs/requirements/requirements.md`, accepted | the bot as the one writer, registration, the fuse's model |
 | FR-53 | `docs/requirements/requirements.md`, accepted | intake tickets keep the person's text |
-| FR-57 | `docs/requirements/requirements.md`, accepted | the router shows the report's warnings and alarms |
+| FR-57 | `docs/requirements/requirements.md`, implemented | the router shows the report's warnings and alarms |
 | ADR-0078 | accepted | the one writer, the workflow, the modes |
 | ADR-0079 | accepted | the register and the Ref |
 | ADR-0081 | accepted | owned fields, corrections and the fuse |

@@ -91,7 +91,7 @@ consistency drift), `.github/workflows/tracker-sync.yml` and its managed source 
 | US2/1–5, SC-003 | `PersonEdit` | red, then pass |
 | US3/1–2, SC-004 | `Limit` | red, then pass |
 | US3/3, FR-013 | `test_check_consistency.py` (`long-body`, gh's body length and `intake` label) | red, then pass; `gh api … --jq ISSUES_JQ` on core answers the two new fields; core has no body over the limit |
-| US3/4, FR-014 | `test_issue_forms.py`; the forms parse as YAML | pass |
+| US3/4, FR-014 | `Mirrors` in `test_tracker_sync_description.py` (the six forms name both limits; `af-roadmap` and `af-triage` state the limit and paraphrase); `test_issue_forms.py`; the forms parse as YAML | pass (after review round 1) |
 | Reversed spec 429 FR-009 | `test_tracker_sync_projection.py` `test_summary_and_description_follow_the_repository` | pass |
 | Whole repository (2026-12-10) | `python3 -m unittest discover -s scripts/tests` 1455 tests (27 skipped); generator tests 451; `factory_sync.py --check`; `check_must_coverage.py --list`; `check_speckit_drift.py --offline`; `check_doc_ids.py --base origin/develop`; `check_sources.py`; `check_env_files.py`; `check_spec_artifacts.py`; `check_commits.py`; `check_roadmap.py`; `check_breaking.py` (no failing signal; W1 on `check_consistency.py`: products do not run it in CI); react init and template smoke (78 passed); `test_pre_push.sh`, `test_check_commits.sh`, `test_check_spec_artifacts.sh` | pass |
 
@@ -131,8 +131,8 @@ reverse); no new module to add to `stacks/common/stack.yaml`.
 
 ## Breaking-change self-assessment (ADR-0074)
 
-Products need no action: the first `full` run after a product syncs this release rewrites its tickets' descriptions
-and keeps any text that is not the bot's old sentence as a comment; templates and skills only gain the limit's text.
+Products need no action: the first run (of any mode) after a product syncs this release rewrites its tickets'
+descriptions and keeps any text that is not the bot's own as a comment; templates and skills only gain the limit's text.
 The coordinator confirmed: not breaking (`Not breaking: products need no action; …` in the description).
 
 ## Complexity Tracking
