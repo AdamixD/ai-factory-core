@@ -68,3 +68,17 @@ Reviewers: subagent, claude-opus-5-5
 No findings.
 
 Verdict: pass
+
+## Round 5 – 2026-12-10 – `8f80726`
+
+Kind: technical – ci: the `Init smoke` step "The product reports its state for the router" expected a `github` object without the key `tracker` this branch adds (`null` offline).
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
