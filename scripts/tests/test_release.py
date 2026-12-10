@@ -115,6 +115,11 @@ elif args[:2] == ["api", "--paginate"]:
         print(json.dumps(issue))
 elif args[:2] == ["api", "repos/{owner}/{repo}"]:
     print("true")
+elif args[:2] == ["pr", "view"] and "FAKE_GH_PRS" in os.environ:
+    pr = json.loads(os.environ["FAKE_GH_PRS"]).get(args[2])
+    if pr is None:
+        print("pull request not found", file=sys.stderr); sys.exit(1)
+    print(json.dumps(pr))
 elif args[:2] == ["pr", "view"]:
     pr = os.environ.get("FAKE_GH_PR")
     if pr is None:
@@ -716,6 +721,202 @@ class PublishAfterUnrelatedMerge(PublishCase):
         self.assertIn("is not the merge commit of the release pull request", result.stderr)
         self.assertNotIn("pr view", self.gh_calls())
         self.assert_nothing_created()
+
+
+class HotfixCase(ReleaseCase):
+    """FR-56, ADR-0085: v0.1.0 on main, a breaking change on develop, hotfix squash commits on main."""
+
+    SECTION = "## [0.1.1] - 2026-12-10\n\n### Fixed\n\n- A production bug (#30, #31)\n"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.prs: dict[str, dict] = {}
+        self.repo.commit("feat!: #20 drop the old flag (#21)")
+        self.repo.commit("fix: #30 a production bug (#32)")  # the hotfix's pull request into develop (ADR-0065)
+        self.repo.push()
+
+    def hotfix(self, issue: int, pr: int, subject: str | None = None, **pull: object) -> str:
+        """A squash commit on main, as merge-pr.sh --hotfix leaves it, and its pull request on the fake GitHub."""
+        self.repo.git("switch", "-q", "main")
+        self.repo.commit(subject or f"fix: #{issue} a production bug (#{pr})")
+        sha = self.repo.git("rev-parse", "HEAD")
+        self.repo.git("push", "-q", "origin", "main")
+        self.repo.git("switch", "-q", "develop")
+        self.prs[str(pr)] = {"state": "MERGED", "baseRefName": "main", "headRefName": f"hotfix/{issue}-production-bug",
+                             "mergeCommit": {"oid": sha}, **pull}
+        return sha
+
+    def run_hotfix(self, *args: str, **env: str) -> subprocess.CompletedProcess:
+        return self.run_release(*args, **{"FAKE_GH_PRS": json.dumps(self.prs), **env})
+
+    def prepare(self, *extra: str, **env: str) -> subprocess.CompletedProcess:
+        return self.run_hotfix("prepare", "--hotfix", "--issue", "204", "--repo-url", "https://github.com/example/repo",
+                               *extra, **env)
+
+    def prep_merged(self, section: str | None = None) -> None:
+        """The patch's release-prep pull request squashed into develop."""
+        self.repo.write("CHANGELOG.md", release.insert_section(
+            CHANGELOG_010, section or self.SECTION, "[0.1.1]: https://github.com/example/repo/compare/v0.1.0...v0.1.1"))
+        self.repo.git("commit", "-q", "-am", "chore(release): #204 v0.1.1 (#40)")
+        self.repo.push()
+
+    def publish(self, *extra: str, version: str = "0.1.1", **env: str) -> subprocess.CompletedProcess:
+        return self.run_hotfix("publish", "--hotfix", "--version", version, "--repo", "example/repo", "--yes",
+                               *extra, **env)
+
+    def assert_nothing_left(self, version: str = "0.1.1") -> None:
+        self.assertEqual(self.repo.git("branch", "--show-current"), "develop")
+        self.assertEqual(self.repo.git("branch", "--list", "chore/*"), "")
+        self.assertEqual(self.releases(), {})
+        self.assertIsNone(self.repo.tag_type(f"v{version}", "origin"))
+
+
+@unittest.skipUnless(HAVE_UV or IN_CI, "uv is missing: git-cliff runs through uv (CI `Sources` has it)")
+class HotfixPrepare(HotfixCase):
+    """US1: the next patch's section, from main's hotfixes, on develop's release-prep branch."""
+
+    def test_patch_from_main_while_develop_holds_a_breaking_change(self) -> None:
+        self.hotfix(30, 31)
+        result = self.prepare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("1 hotfix(es) on origin/main since it: #30 (#31); preparing the patch v0.1.1", result.stdout)
+        self.assertEqual(self.repo.git("branch", "--show-current"), "chore/204-release-v0.1.1")
+        self.assertEqual(self.repo.git("rev-parse", "HEAD~1"), self.repo.git("rev-parse", "origin/develop"))
+        self.assertEqual(self.repo.git("diff", "--name-only", "origin/develop..HEAD"), "CHANGELOG.md\ndocs/roadmap.md")
+        text = (self.repo.work / "CHANGELOG.md").read_text()
+        self.assertEqual(release.section(text, "0.1.1"), "### Fixed\n\n- A production bug (#30, #31)")
+        self.assertIn("[0.1.1]: https://github.com/example/repo/compare/v0.1.0...v0.1.1", text)
+        roadmap = (self.repo.work / "docs/roadmap.md").read_text()
+        self.assertIn("| E2 | Core v0.2.0 | – | – | in-progress | #300 | – |", roadmap)  # a patch closes no epic
+        self.assertIn("| done | #204 |", roadmap)
+        self.assertIn("publish --hotfix --version 0.1.1", result.stdout)
+
+    def test_two_hotfixes_in_one_patch_with_a_scope(self) -> None:
+        self.hotfix(30, 31)
+        self.hotfix(33, 34, "fix(fastapi): #33 another bug (#34)")
+        result = self.prepare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        notes = release.section((self.repo.work / "CHANGELOG.md").read_text(), "0.1.1")
+        self.assertIn("(#30, #31)", notes)
+        self.assertIn("(#33, #34)", notes)
+
+
+@unittest.skipUnless(HAVE_UV or IN_CI, "uv is missing: git-cliff runs through uv (CI `Sources` has it)")
+class HotfixRefusals(HotfixCase):
+    """US2: nothing but hotfix squash commits on main, the next patch only, the section naming every hotfix."""
+
+    def assertRefuses(self, result: subprocess.CompletedProcess, *fragments: str) -> None:
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        for fragment in fragments:
+            self.assertIn(fragment, result.stderr)
+        self.assert_nothing_left()
+
+    def test_no_hotfix_since_the_tag(self) -> None:
+        self.assertRefuses(self.prepare(), "origin/main has no commit since v0.1.0")
+        self.prep_merged()
+        self.assertRefuses(self.publish(), "origin/main has no commit since v0.1.0")
+
+    def test_a_commit_that_is_not_a_hotfix_squash(self) -> None:
+        self.hotfix(30, 31)
+        self.repo.git("switch", "-q", "main")
+        self.repo.commit("docs: #5 a note (#6)")
+        self.repo.git("push", "-q", "origin", "main")
+        self.repo.git("switch", "-q", "develop")
+        self.assertRefuses(self.prepare(), "('docs: #5 a note (#6)') since v0.1.0, not the squash of a hotfix")
+        self.prep_merged()
+        self.assertRefuses(self.publish(), "not the squash of a hotfix")
+
+    def test_a_merge_commit(self) -> None:
+        self.repo.git("switch", "-q", "-c", "side", "main")
+        self.repo.commit("fix: #30 a production bug")
+        self.repo.git("switch", "-q", "main")
+        self.repo.git("merge", "-q", "--no-ff", "side", "-m", "fix: #30 a production bug (#31)")
+        self.repo.git("push", "-q", "origin", "main")
+        self.repo.git("switch", "-q", "develop")
+        self.repo.git("branch", "-q", "-D", "side")
+        self.assertRefuses(self.prepare(), "a merge commit")
+
+    def test_a_breaking_hotfix(self) -> None:
+        self.hotfix(30, 31, "fix!: #30 drop a field (#31)")
+        self.assertRefuses(self.prepare(), "a breaking change is never a patch")
+
+    def test_pull_requests_that_are_not_merged_hotfixes(self) -> None:
+        self.hotfix(30, 31)
+        for change, text in (({"headRefName": "feat/30-production-bug"}, "head feat/30-production-bug"),
+                             ({"state": "OPEN"}, "state OPEN"), ({"baseRefName": "develop"}, "base develop"),
+                             ({"mergeCommit": {"oid": "0" * 40}}, "is not a hotfix/30-<slug> -> main merged")):
+            saved = dict(self.prs["31"])
+            self.prs["31"].update(change)
+            self.assertRefuses(self.prepare(), text)
+            self.prs["31"] = saved
+        self.assertRefuses(self.prepare(FAKE_GH_PRS="{}"), "gh pr view 31 failed: pull request not found")
+
+    def test_version_is_only_the_next_patch(self) -> None:
+        self.hotfix(30, 31)
+        self.assertRefuses(self.prepare("--version", "0.1.1"), "--version: a patch release after a hotfix")
+        self.prep_merged()
+        self.assertRefuses(self.publish(version="0.2.0"), "v0.2.0 is not the next patch of v0.1.0 (v0.1.1)")
+
+    def test_publish_needs_the_section_on_develop(self) -> None:
+        self.hotfix(30, 31)
+        self.assertRefuses(self.publish(), "CHANGELOG.md on origin/develop has no notes for [0.1.1]",
+                           "chore(release): #<issue> v0.1.1")
+
+    def test_publish_needs_every_hotfix_in_the_section(self) -> None:
+        self.hotfix(30, 31)
+        self.prep_merged()
+        sha = self.hotfix(33, 34)  # merged after the release-prep pull request
+        self.assertRefuses(self.publish(), f"does not name the hotfix(es) #33 (#34, {sha[:7]})")
+
+
+class HotfixPublish(HotfixCase):
+    """US1: the tag on main's tip with the notes from develop; the release issue closes, no epic."""
+
+    def test_publish_tags_the_tip_of_main(self) -> None:
+        target = self.hotfix(30, 31)
+        self.prep_merged()
+        result = self.publish()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.repo.git("rev-parse", "v0.1.1^{commit}"), target)
+        self.assertEqual(self.repo.tag_type("v0.1.1", "origin"), "tag")
+        message = self.repo.git("for-each-ref", "refs/tags/v0.1.1", "--format=%(contents)")
+        notes = "### Fixed\n\n- A production bug (#30, #31)"
+        self.assertEqual(message, f"v0.1.1\n\n{notes}")
+        rel = self.releases()["v0.1.1"]
+        self.assertEqual((rel["draft"], rel["target"], rel["notes"]), (False, target, notes + "\n"))
+        issues = json.loads(self.state.read_text())["issues"]
+        self.assertEqual(issues["204"], {"state": "CLOSED", "comment": "Released in v0.1.1."})
+        self.assertNotIn("300", issues)
+
+    def test_without_hotfix_main_is_not_a_release_merge(self) -> None:
+        self.hotfix(30, 31)
+        self.prep_merged()
+        result = self.run_release("publish", "--version", "0.1.1", "--repo", "example/repo", "--yes")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("is not the merge commit of the release pull request", result.stderr)
+
+
+@unittest.skipUnless(HAVE_UV or IN_CI, "uv is missing: git-cliff runs through uv (CI `Sources` has it)")
+class LeavesOutReleasedFixes(HotfixCase):
+    """US3: the next release from develop does not list a fix a patch already released."""
+
+    def test_next_release_leaves_out_the_released_hotfix(self) -> None:
+        sha_main = self.hotfix(30, 31)
+        self.prep_merged()
+        self.repo.git("tag", "-a", "v0.1.1", "-m", "v0.1.1", sha_main)
+        self.repo.git("push", "-q", "origin", "v0.1.1")
+        self.repo.commit("fix: #40 another bug (#41)")
+        self.repo.push()
+        develop_copy = self.repo.git("log", "--format=%H", "--grep=^fix: #30 ", "origin/develop")
+        result = self.run_release("prepare", "--issue", "204", "--repo-url", "https://github.com/example/repo")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"left out {develop_copy[:7]} 'fix: #30 a production bug (#32)': #30 was released in a hotfix",
+                      result.stdout)
+        notes = release.section((self.repo.work / "CHANGELOG.md").read_text(), "0.2.0")
+        self.assertNotIn("#30", notes)
+        self.assertIn("- Another bug (#40, #41)", notes)
+        self.assertIn("**Breaking:** Drop the old flag (#20, #21)", notes)
+        self.assertIn("compare/v0.1.1...v0.2.0", (self.repo.work / "CHANGELOG.md").read_text())
 
 
 @unittest.skipUnless(IN_CI or (HAVE_UV and subprocess.run(["git", "rev-parse", "-q", "--verify", "refs/tags/v0.1.0"],
