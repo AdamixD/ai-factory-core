@@ -12,9 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .profile import COMMON, PROFILE, STACKS, Profile, load_stack, stack_options
-
-KEY = "managed-copies"
+from .profile import COMMON, MANAGED_COPIES, PROFILE, STACKS, Profile, load_stack, stack_options
 
 
 def render(root: Path, profile: Profile) -> tuple[dict[str, bytes], dict[str, str], list[str]]:
@@ -26,17 +24,23 @@ def render(root: Path, profile: Profile) -> tuple[dict[str, bytes], dict[str, st
     if spec is None:
         return {}, {}, errors
     stack = STACKS / COMMON / "stack.yaml"
-    sources = {entry.target: entry.source for entry in stack_options(spec, stack, errors, common=True).managed}
+    sources: dict[str, list[str]] = {}
+    for entry in stack_options(spec, stack, errors, common=True).managed:
+        sources.setdefault(entry.target, []).append(entry.source)
     expected: dict[str, bytes] = {}
     named: dict[str, str] = {}
     for path in profile.managed_copies:
-        source = sources.get(path)
-        if source is None:
-            errors.append(f"{PROFILE}: {KEY}: {path} is not the to of a managed: entry of {stack.as_posix()} (ADR-0098)")
+        found = sources.get(path, [])
+        source = found[0] if len(found) == 1 else None
+        if not found:
+            errors.append(f"{PROFILE}: {MANAGED_COPIES}: {path} is not the to of a managed: entry of {stack.as_posix()} (ADR-0098)")
+        elif source is None:
+            errors.append(f"{PROFILE}: {MANAGED_COPIES}: {path} is the to of {len(found)} managed: entries of {stack.as_posix()} "
+                          f"({', '.join(found)}); it must name exactly one")
         elif source == path:
-            errors.append(f"{PROFILE}: {KEY}: {path} is its own source in {stack.as_posix()}; core has nothing to copy")
+            errors.append(f"{PROFILE}: {MANAGED_COPIES}: {path} is its own source in {stack.as_posix()}; core has nothing to copy")
         elif not (root / source).is_file():
-            errors.append(f"{PROFILE}: {KEY}: {path}: its source {source} is missing")
+            errors.append(f"{PROFILE}: {MANAGED_COPIES}: {path}: its source {source} is missing")
         else:
             expected[path] = (root / source).read_bytes()
             named[path] = source

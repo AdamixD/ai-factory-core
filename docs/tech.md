@@ -258,7 +258,8 @@ run needs network.
   profile may list under `managed-copies:` product paths (`to`) of `managed:` entries of
   `stacks/common/stack.yaml`; sync writes each at the same path in core, byte for byte from the
   entry's `from`, and `--check` reports a missing or differing copy with its managed source. An
-  unknown path, a stack package's file, an entry that is its own source (`from` = `to`), a missing
+  unknown path, a stack package's file, a path that is the `to` of more than one common entry, an
+  entry that is its own source (`from` = `to`), a missing
   source, a duplicate, a path that is not relative, a value that is not a list of paths, a path
   another output already generates, or the key in a profile that is not `kind: core` is an error.
   Copies are never orphans: a path removed from the key leaves its file as an ordinary file of core.

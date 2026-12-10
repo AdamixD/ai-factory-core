@@ -22,7 +22,7 @@ from pathlib import Path
 from . import copies, index
 from .agents import Agent, load_agents
 from .policies import FILE_CLASSES, load_policies
-from .profile import COMMON, PROFILE, STACKS, Profile, load_profile
+from .profile import COMMON, MANAGED_COPIES, PROFILE, STACKS, Profile, load_profile
 from .skills import IGNORED, PYTHON_TOOL_OUTPUT, Skill, load_skills
 from .targets import targets
 
@@ -152,7 +152,7 @@ def build_with_sources(root: Path, target: Path | None = None) -> tuple[dict[str
     copied, sources, found = copies.render(root, profile)
     errors += found
     for rel in sorted(set(copied) & set(expected)):
-        errors.append(f"{PROFILE}: managed-copies: {rel} is already a generated file of factory sync")
+        errors.append(f"{PROFILE}: {MANAGED_COPIES}: {rel} is already a generated file of factory sync")
     expected.update(copied)
     return expected, existing, errors, sources
 

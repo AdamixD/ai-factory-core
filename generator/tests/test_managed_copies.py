@@ -142,6 +142,26 @@ class InvalidKey(RepoCase):
     def test_the_key_without_a_kind(self) -> None:
         self.refused(f"schema: 1\nproduct: demo\nstacks: [py]\nmanaged-copies: [{COPY}]\n", "is allowed only for kind: core")
 
+    def test_a_path_that_is_the_to_of_two_entries(self) -> None:
+        self.write("stacks/common/stack.yaml", COMMON + "  - {from: stacks/common/managed/other.yml, to: .github/workflows/bot.yml}\n")
+        self.write("stacks/common/managed/other.yml", "name: other\n")
+        self.refused(self.core(f"[{COPY}]"), f"{COPY} is the to of 2 managed: entries of stacks/common/stack.yaml "
+                     f"({SOURCE}, stacks/common/managed/other.yml); it must name exactly one")
+
+    def test_a_path_another_output_generates(self) -> None:
+        self.write("stacks/common/stack.yaml", COMMON + "  - {from: stacks/common/managed/claude.md, to: CLAUDE.md}\n")
+        self.write("stacks/common/managed/claude.md", "# not the import\n")
+        self.refused(self.core("[CLAUDE.md]"), "CLAUDE.md is already a generated file of factory sync")
+
+    def test_the_command_line_reports_invalid_sources(self) -> None:
+        """AC US2/1: the run fails with "invalid sources" and an error naming the path and the common layer."""
+        self.write(".factory/factory.yaml", self.core("[.github/workflows/nope.yml]"))
+        run = subprocess.run([sys.executable, str(GENERATOR), "--root", str(self.root)], capture_output=True, text=True)
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("[FAIL] factory sync: invalid sources", run.stdout)
+        self.assertIn("managed-copies: .github/workflows/nope.yml is not the to of a managed: entry of stacks/common/stack.yaml", run.stdout)
+        self.assertFalse((self.root / "CLAUDE.md").exists())
+
 
 class CoreProfile(unittest.TestCase):
     def test_core_copies_the_bots_workflow_and_nothing_else(self) -> None:

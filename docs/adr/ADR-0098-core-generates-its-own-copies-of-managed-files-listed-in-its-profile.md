@@ -43,8 +43,10 @@ of T-50 (spec 480).
    Stack packages' entries are not eligible: core is built on no stack (`stacks: []`).
 2. **Generation.** `factory sync` writes the bytes of the entry's `from` to the path; `--check` reports a
    missing or differing copy and names its source. A copy edited by hand is overwritten, as any generated file.
-3. **Errors.** An unknown path, a duplicate, a value that is not a list of paths, a missing source or the key
-   in a product's profile is a sync error, and nothing is written.
+3. **Errors.** A path that is not the `to` of exactly one common entry, an entry that is its own source
+   (`from` = `to`), a path another output of `factory sync` already generates, a duplicate, a value that is
+   not a list of relative paths, a missing source or the key in a product's profile is a sync error, and
+   nothing is written.
 4. **Removal.** Removing a path from the key leaves the file in place as an ordinary file of core; the
    profile is the only record of what is generated.
 5. **Scope.** The first entry is `.github/workflows/tracker-sync.yml`. Core's `review.yml` follows in a Task

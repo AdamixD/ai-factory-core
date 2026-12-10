@@ -35,6 +35,7 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 API = "api"  # a backend: directory `api`, one per product (ADR-0047 rule 5)
 
 AGENT_TOOLS = ("claude", "copilot")  # values of `agents:`, in install order; absent = all (ADR-0087)
+MANAGED_COPIES = "managed-copies"  # core only: managed files core installs into itself (ADR-0098)
 TRACKERS = ("none", "jira")  # external-tracker values; absent = none (ADR-0078)
 JIRA_KEYS = ("site", "project", "label")
 LABEL_MAX = 255  # Jira's limit for a label
@@ -344,23 +345,23 @@ def managed_copies(data: dict, kind: object, errors: list[str]) -> tuple[str, ..
     Whether each path is the `to` of a common managed entry is checked by `copies.render`, which has
     core's sources.
     """
-    if "managed-copies" not in data:
+    if MANAGED_COPIES not in data:
         return ()
     if kind != "core":
-        errors.append(f"{PROFILE}: managed-copies is allowed only for kind: core (products get managed files through product sync)")
+        errors.append(f"{PROFILE}: {MANAGED_COPIES} is allowed only for kind: core (products get managed files through product sync)")
         return ()
-    value = data["managed-copies"]
+    value = data[MANAGED_COPIES]
     if value is None:
         return ()
     if not isinstance(value, list) or not all(isinstance(path, str) and path for path in value):
-        errors.append(f"{PROFILE}: managed-copies must be a list of product paths of managed: entries of {STACKS.as_posix()}/{COMMON} (ADR-0098)")
+        errors.append(f"{PROFILE}: {MANAGED_COPIES} must be a list of product paths of managed: entries of {STACKS.as_posix()}/{COMMON} (ADR-0098)")
         return ()
     paths: list[str] = []
     for path in value:
         if not relative_inside(path):
-            errors.append(f"{PROFILE}: managed-copies: {path} must be a relative path inside the repository")
+            errors.append(f"{PROFILE}: {MANAGED_COPIES}: {path} must be a relative path inside the repository")
         elif path in paths:
-            errors.append(f"{PROFILE}: managed-copies lists {path} twice")
+            errors.append(f"{PROFILE}: {MANAGED_COPIES} lists {path} twice")
         else:
             paths.append(path)
     return tuple(paths)

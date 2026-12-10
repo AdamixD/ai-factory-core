@@ -15,7 +15,10 @@ managed-copies:                 # core only (ADR-0098): managed files core insta
 | Each path relative, inside the repository | `managed-copies: <path> must be a relative path inside the repository` |
 | No path twice | `managed-copies lists <path> twice` |
 | Each path is the `to` of a `managed:` entry of `stacks/common/stack.yaml` | `managed-copies: <path> is not the to of a managed: entry of stacks/common/stack.yaml (ADR-0098)` |
+| Exactly one such entry | `managed-copies: <path> is the to of <n> managed: entries of stacks/common/stack.yaml (<from>, …); it must name exactly one` |
+| The entry's `from` differs from its `to` | `managed-copies: <path> is its own source in stacks/common/stack.yaml; core has nothing to copy` |
 | The entry's `from` exists in core | `managed-copies: <path>: its source <from> is missing` |
+| No other output of `factory sync` generates the path | `managed-copies: <path> is already a generated file of factory sync` |
 
 Absent or empty key: no copies. Order is kept; it does not matter for the output.
 

@@ -115,13 +115,16 @@ is generated: edit the managed source and run `factory sync`. ADR-0098 records w
 ### Functional Requirements
 
 - **FR-001**: A `kind: core` profile MAY declare `managed-copies:`, a list of product paths; each
-  MUST be the `to` of exactly one `managed:` entry of `stacks/common/stack.yaml`.
+  MUST be the `to` of exactly one `managed:` entry of `stacks/common/stack.yaml` whose `from` differs
+  from its `to` (an entry that is its own source has nothing to copy).
 - **FR-002**: `factory sync` in core MUST write, for each listed path, the bytes of its entry's source
   to the same path in core; `--check` MUST report a missing or differing copy as a generated file
   that is missing or differs, and name its managed source.
-- **FR-003**: An unknown path, a path listed twice, a value that is not a list of non-empty strings,
-  a missing source file, or the key in a profile that is not `kind: core` MUST be a sync error that
-  names the key; on an error nothing is written.
+- **FR-003**: An unknown path, a path that is the `to` of more than one common entry, an entry that
+  is its own source, a path that another output of `factory sync` already generates, a path listed
+  twice, a path that is not relative inside the repository, a value that is not a list of non-empty
+  strings, a missing source file, or the key in a profile that is not `kind: core` MUST be a sync
+  error that names the key; on an error nothing is written.
 - **FR-004**: Core's profile MUST list `.github/workflows/tracker-sync.yml` and nothing else.
 - **FR-005**: T-70's equality test (`test_core_runs_a_byte_copy`) MUST be removed; a test MUST
   instead assert that core's profile lists the bot's workflow, so the guard's exemption stays

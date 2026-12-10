@@ -61,7 +61,7 @@ move to product repositories.
 | [ADR-0011](ADR-0011-product-profile-ui-and-contract-first.md) | Product profile – UI and contract-first for services | superseded | – |
 | [ADR-0012](ADR-0012-two-level-grilling-before-specify.md) | Grilling on two levels before specify | accepted | ADR-0019 |
 | [ADR-0013](ADR-0013-managed-and-local-customisation-layers.md) | Product customisation layers – managed and local | accepted | ADR-0021 |
-| [ADR-0014](ADR-0014-core-installs-its-own-process-from-head.md) | Core installs its own process from the current HEAD | accepted |ADR-0098 |
+| [ADR-0014](ADR-0014-core-installs-its-own-process-from-head.md) | Core installs its own process from the current HEAD | accepted | ADR-0098 |
 | [ADR-0015](ADR-0015-ui-skill-set-impeccable-core.md) | UI skill set – Impeccable as the core, ui-ux-pro-max as an option | superseded | ADR-0030 |
 | [ADR-0016](ADR-0016-implementation-standards-know-how-and-small-policies.md) | Implementation standards – know-how, small policies and their verification | accepted | ADR-0017, ADR-0020, ADR-0039, ADR-0058 |
 | [ADR-0017](ADR-0017-claude-generator-target-domain-rules-and-narrow-always-on.md) | Claude target of the generator – one rules file per domain with `paths` and a narrow always-on set | accepted | ADR-0020, ADR-0029, ADR-0030, ADR-0087 |
