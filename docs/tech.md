@@ -1303,7 +1303,8 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   (`scripts/execution_record.py`, below; FR-38, ADR-0096), then the checks `check_commits.py`,
   `check_breaking.py` (a breaking change carries `!`, ADR-0074), `check_spec_artifacts.py`,
   `check_review_record.py`; pushes and runs `gh pr create` only on the
-  maintainer's explicit yes, never merges and names `af-merge`.
+  maintainer's explicit yes (in a worker the lead started for the item, on that start;
+  ADR-0100), never merges and names `af-merge`.
 
 ## UI review and quality gates (FR-24, ADR-0037)
 - **Axis `ui`** runs the agent `af-reviewer` with `skills/af-code-review/references/axis-ui.md`:
