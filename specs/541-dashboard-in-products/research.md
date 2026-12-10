@@ -10,7 +10,7 @@ technical choices behind the plan. No `NEEDS CLARIFICATION` remains.
   packs `<wt>/dashboard/dist`, and removes the worktree in `finally`. It runs before the yes, so the
   confirmation shows the archive's SHA-256. Node is checked first: `node --version` must be `v26.*`
   (the `engines` range of `dashboard/package.json`); a missing Node, a missing
-  `dashboard/package.json` at the commit or a failed command refuses (exit 2) before any draft, tag
+  `dashboard/package.json` at the commit or a failed command refuses (exit 1, `REFUSED`) before any draft, tag
   or push.
 - **Rationale**: the maintainer's working tree may be dirty or on another branch; a worktree at the
   exact commit makes the bundle the tagged code. `npm ci` uses the committed lock file.

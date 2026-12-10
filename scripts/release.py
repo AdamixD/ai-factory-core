@@ -27,7 +27,9 @@ of the annotated tag and the notes of the GitHub Release are the same text.
       filled with the version's section, read at REV, default <remote>/develop).
   release.py publish --version X.Y.Z [--asset FILE]... [--yes] [--remote R] [--repo OWNER/NAME]
       After the release pull request merged, on the maintainer's yes: a draft Release on the
-      merge commit of main with the section as notes and the assets, each asset's digest
+      merge commit of main with the section as notes and the assets – first the dashboard archive
+      `ai-factory-dashboard-vX.Y.Z.tar.gz`, built with Node 26 in a temporary worktree of that commit
+      (US-17, ADR-0062; scripts/dashboard_bundle.py), then each --asset – each asset's digest
       checked against its SHA-256, the annotated tag, its push, the publication of the draft; then
       it closes the release issue and, on a minor release, the issues of the epic rows that are
       `done` (core ADR-0076; a failed close is a warning, the release stands).
@@ -60,14 +62,18 @@ from typing import NamedTuple
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_consistency as consistency  # noqa: E402  (the drift against GitHub, core ADR-0076)
 import check_roadmap as roadmap_rules  # noqa: E402
+import dashboard_bundle  # noqa: E402  (the release asset products install, US-17)
 
 GIT_CLIFF = ("uv", "tool", "run", "--from", "git-cliff==2.14.2", "git-cliff")
 CHANGELOG = "CHANGELOG.md"
 CLIFF_CONFIG = "cliff.toml"
 PR_TEMPLATE = ".github/PULL_REQUEST_TEMPLATE/release.md"
 RUNBOOK = "docs/runbooks/release.md"
+DASHBOARD = "dashboard"  # the dashboard application (ADR-0062), built into the release asset (US-17)
+NODE_MAJOR = "v26."  # the `engines` range of dashboard/package.json
 ROADMAP = "docs/roadmap.md"
 FINISHED = ("done", "dropped", "deferred")
 TAG_GLOB = "v[0-9]*.[0-9]*.[0-9]*"
@@ -592,6 +598,41 @@ def asset_digests(repo: str, ident: str) -> dict[str, str]:
     return {name: digest for name, digest in pairs}
 
 
+def build_dashboard(target: str, tag: str, tmp: Path) -> Path:
+    """The dashboard archive of `target` in `tmp` (US-17, spec 541): Node 26, a detached worktree of
+    exactly that commit (never the maintainer's working tree), `npm ci`, `npm run build`, the
+    deterministic pack of `dist` with the commit's time. Stop(REFUSED) before anything is created."""
+    try:
+        node = run("node", "--version", check=False)
+    except FileNotFoundError:
+        node = None
+    version = node.stdout.strip() if node is not None and node.returncode == 0 else ""
+    if not version.startswith(NODE_MAJOR):
+        raise Stop(REFUSED, f"the dashboard asset needs Node 26 (found {version or 'no node'}); nothing created")
+    if not git_ok("cat-file", "-e", f"{target}:{DASHBOARD}/package.json"):
+        raise Stop(REFUSED, f"{target[:7]} has no {DASHBOARD}/package.json: no dashboard to build; nothing created")
+    tree = tmp / "core"
+    git("worktree", "add", "--quiet", "--detach", str(tree), target)
+    try:
+        app = tree / DASHBOARD
+        for step in (("ci", "--no-audit", "--no-fund"), ("run", "build")):
+            try:
+                done = run("npm", "--prefix", str(app), *step, check=False)
+            except FileNotFoundError:
+                raise Stop(REFUSED, "the dashboard asset needs npm; nothing created") from None
+            if done.returncode != 0:
+                tail = "\n".join((done.stderr or done.stdout).strip().splitlines()[-5:])
+                raise Stop(REFUSED, f"npm {' '.join(step)} of the dashboard failed: {tail}; nothing created")
+        archive = tmp / dashboard_bundle.asset_name(tag)
+        try:
+            dashboard_bundle.pack(app / "dist", archive, int(git("log", "-1", "--format=%ct", target)))
+        except ValueError as exc:
+            raise Stop(REFUSED, f"the dashboard build cannot be packed: {exc}; nothing created") from None
+        return archive
+    finally:
+        run("git", "worktree", "remove", "--force", str(tree), check=False)
+
+
 def is_release_merge(subject: str, tag: str, target: str, repo: str) -> bool:
     """The subject of the merge train, or GitHub's default merge subject of a merged release pull request."""
     if re.fullmatch(rf"chore\(release\): #\d+ {re.escape(tag)} \(#\d+\)", subject):
@@ -636,15 +677,24 @@ def publish(args: argparse.Namespace) -> int:
         if not path.is_file():
             raise Stop(REFUSED, f"asset {item} does not exist; nothing created")
         assets.append((path, sha256(path)))
-    names = [path.name for path, _ in assets]
+    names = [dashboard_bundle.asset_name(tag), *(path.name for path, _ in assets)]
     if len(set(names)) != len(names):
         raise Stop(REFUSED, f"two assets share a file name: {', '.join(names)}")
 
+    with tempfile.TemporaryDirectory(prefix="release-") as work:
+        # The dashboard archive comes first (US-17, ADR-0062); ADR-0060's digest check below covers it.
+        log(f"building the dashboard of {target[:7]} (Node, npm ci, npm run build) …")
+        archive = build_dashboard(target, tag, Path(work))
+        assets.insert(0, (archive, sha256(archive)))
+        return _publish(args, repo, remote, tag, name, target, subject, notes, records, assets, names)
+
+
+def _publish(args: argparse.Namespace, repo: str, remote: str, tag: str, name: str, target: str, subject: str,
+             notes: str, records: str, assets: list[tuple[Path, str]], names: list[str]) -> int:
     log(f"{tag} on {target[:7]} ('{subject}') in {repo}")
     for path, digest in assets:
-        log(f"asset {path.name}: sha256 {digest}")
-    if not assets:
-        log("no assets")
+        extra = f" (dashboard, built from {target[:7]})" if path.name == names[0] else ""
+        log(f"asset {path.name}: sha256 {digest}{extra}")
     confirm(f"create the Release {tag} with {len(assets)} asset(s), the annotated tag {tag}, push the tag and publish?",
             args.yes)
 

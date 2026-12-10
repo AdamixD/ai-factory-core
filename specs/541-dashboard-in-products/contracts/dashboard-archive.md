@@ -23,7 +23,7 @@ Exit codes: 0 done, 1 refused (message on stderr), 64 usage.
 ## `release.py publish` additions
 
 - Before the yes: `node --version` is `v26.*`, `dashboard/package.json` exists at the tagged commit,
-  the worktree build succeeds; otherwise exit 2 with the cause, nothing created.
+  the worktree build succeeds; otherwise exit 1 (refused) with the cause, nothing created.
 - The log line `asset ai-factory-dashboard-vX.Y.Z.tar.gz: sha256 <hex> (dashboard, built from <sha7>)`.
 - The archive is the first asset of `gh release create`; the existing digest check covers it; a
   `--asset` with the same file name is refused.
