@@ -862,7 +862,7 @@
           ],
           "data_class": "–",
           "definition": "Discount on the item in percent; null when the item has none; the API accepts at most three decimals.",
-          "origin": "eval; BR-02",
+          "origin": "eval; BR-04",
           "audit": false,
           "generated": null
         },
