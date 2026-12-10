@@ -28,9 +28,19 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | stacks/fastapi/managed/api/tests/contract/conftest.py:3 | FR-005 | FR-005 now requires the managed conftest to say that the override lifts the limit only for gate 3's client and that the product's own test proves the limit and its 429; its docstring says neither. | open |
-| R2-2 | P3 | standards | stacks/fastapi/managed/api/tests/test_oidc_smoke.py:240 | – | `own_manifest`'s docstring says that without `named` no user has a name, but `nobody` and `solo` keep theirs; only the users with a role lose them. | open |
-| R2-3 | P3 | standards | stacks/fastapi/managed/api/tests/test_oidc_smoke.py:262 | – | The comment `# later` on the `approver` mapping does not say that it is a named user listed after `auditor` to prove the manifest's order. | open |
-| R2-4 | P3 | standards | stacks/fastapi/stack.yaml:88 | – | The `local-ping` smoke step builds `OIDC_ISSUER` with an inline `sed` over `.env`; without a matching line the variable is empty with no message pointing at `.env`. | open |
+| R2-1 | P1 | spec | stacks/fastapi/managed/api/tests/contract/conftest.py:3 | FR-005 | FR-005 now requires the managed conftest to say that the override lifts the limit only for gate 3's client and that the product's own test proves the limit and its 429; its docstring says neither. | fixed in `203a069` |
+| R2-2 | P3 | standards | stacks/fastapi/managed/api/tests/test_oidc_smoke.py:240 | – | `own_manifest`'s docstring says that without `named` no user has a name, but `nobody` and `solo` keep theirs; only the users with a role lose them. | fixed in `203a069` |
+| R2-3 | P3 | standards | stacks/fastapi/managed/api/tests/test_oidc_smoke.py:262 | – | The comment `# later` on the `approver` mapping does not say that it is a named user listed after `auditor` to prove the manifest's order. | fixed in `203a069` |
+| R2-4 | P3 | standards | stacks/fastapi/stack.yaml:88 | – | The `local-ping` smoke step builds `OIDC_ISSUER` with an inline `sed` over `.env`; without a matching line the variable is empty with no message pointing at `.env`. | fixed in `203a069` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-10 – `203a069`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
