@@ -1,0 +1,2 @@
+{"type": "user.message", "id": "e-14:00:00", "parentId": null, "timestamp": "2026-12-03T14:00:00Z", "data": {"content": "SENTINEL-COPILOT-C3"}}
+{"type": "assistant.message", "id": "e-14:01:00", "parentId": null, "timestamp": "2026-12-03T14:01:00Z", "data": {"content": "SENTINEL"}}
