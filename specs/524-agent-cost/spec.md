@@ -206,7 +206,7 @@ step's duration reads "< 1 min" and its source "commits (end of step, approximat
 - **FR-010**: The usage of a pull request from a `Usage:` line MUST have no token split and an unknown cost
   ("the Usage: line has no per-model tokens").
 - **FR-011**: The document MUST carry, per measured tool, the input, output, cache-read and cache-write tokens
-  of the attributed totals, and the price table's date and source, as additive fields of `dashboard.json`
+  of the attributed totals, and the price table's availability and date, as additive fields of `dashboard.json`
   schema 2.
 - **FR-012**: Each window of Delivery MUST carry the total cost and the median cost per merged pull request
   over the window's merged pull requests with a known cost (medians of the low and of the high ends, by

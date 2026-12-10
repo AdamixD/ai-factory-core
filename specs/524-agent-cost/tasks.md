@@ -44,7 +44,8 @@ description: "Task list for spec 524: agent cost in USD on the execution card an
 - [ ] T005 Extend `dashboard/dashboard.schema.json`: `$defs/cost` (data-model.md `cost.low`, `cost.high`,
   `cost.as_of`, `cost.reason`), `usageTool.input_tokens`, `.output_tokens`, `.cache_read_tokens`,
   `.cache_write_tokens`, `.cost`, `usage.cost`, `window.cost` (`total`, `median`, `n`, `without`, `reason`)
-  and `delivery.prices` (`available`, `reason`, `as_of`), all required, `additionalProperties: false`
+  and data-model.md `delivery.prices.available`, `delivery.prices.reason`, `delivery.prices.as_of`, all
+  required, `additionalProperties: false`
 - [ ] T006 [P] Mirror the schema in `dashboard/src/domain/dashboard.ts` (types `Cost`, `CostRange`,
   `WindowCost`, `Prices`; new fields of `UsageTool`, `Usage`, `Window`, `Delivery`) and update
   `dashboard/src/test/dashboard.fixture.json` so it validates (exact, range and unknown costs; one window
@@ -67,8 +68,9 @@ card.
   without the split (range 5 m / 1 h); a Haiku 5.5 tier range; a `<id>:fast` model; a model without a price;
   a tool with `models: null`; a measured Copilot tool with unknown tokens (total unknown naming it); a tool
   with status `none` (not counted); no table and an invalid table (every cost unknown, `prices.available`
-  false); a `Usage:` line (no split, cost unknown); a zero-token tool costs 0; every built document validates
-  against the schema
+  false); a `Usage:` line (no split, cost unknown); a zero-token tool costs 0; two builds with two tables
+  change the cost and leave the record file unchanged (SC-003); every built document validates against the
+  schema
 - [ ] T008 [P] [US1] Vitest for the money and cost text helpers in
   `dashboard/src/features/delivery/values.test.tsx` (exact, range, "< $0.01", unknown, Polish formatting)
 
@@ -79,8 +81,8 @@ card.
   earliest entry used) and add the token split and `cost` to `record_tool()` (data-model.md
   `usage.tools[].input_tokens` … `.cost`)
 - [ ] T010 [US1] Add `usage.cost` (data-model.md `usage.cost` cases) to `usage_from_record()`,
-  `usage_from_line()` and `no_usage()` in `scripts/factory_dashboard.py`, and `delivery.prices` to
-  `build_delivery()`; pass the table through `build()` once per build
+  `usage_from_line()` and `no_usage()` in `scripts/factory_dashboard.py`, and data-model.md
+  `delivery.prices.available`, `delivery.prices.reason`, `delivery.prices.as_of` to `build_delivery()`; pass the table through `build()` once per build
 - [ ] T011 [P] [US1] Money helpers in `dashboard/src/features/delivery/values.tsx`: `useMoney()` (USD via
   `useFormat().number` with `style: "currency"`, "< $0.01" below a cent) and `useCost()` (range "a–b",
   unknown)
