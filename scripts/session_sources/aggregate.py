@@ -81,12 +81,17 @@ def _labels(session: Session, repo: Repo, branch: str, now: datetime) -> list[st
         first = min(on_branch)
         return ["attributed" if b == branch else ("unattributed" if e.time < first else None)
                 for e, b in zip(events, effective)]
-    recorded = any(e.branch is not None for e in events)
-    if events and not recorded and repo.fork_time is not None:
+    if _unbranched(session) and repo.fork_time is not None and not repo.in_linked_worktree(session.cwd):
+        # No branch recorded and not in a worktree of another branch: unattributed within the branch's life.
         start, end = min(e.time for e in events), max(e.time for e in events)
         if end >= repo.fork_time and start <= now:
             return ["unattributed"] * len(events)
     return [None] * len(events)
+
+
+def _unbranched(session: Session) -> bool:
+    """A session with events, none of which records a branch."""
+    return bool(session.events) and all(e.branch is None for e in session.events)
 
 
 def _times(events: list[Event], labels: list[str | None], parts: dict[str, _Part], away: timedelta) -> None:
@@ -123,12 +128,14 @@ def measure_tool(source: SessionSource, repo: Repo, branch: str, now: datetime,
     steps_unknown: list[str] = []
     gaps: list[Gap] = []
     orphans = 0
+    unread: list[str] = []
     for session in source.sessions(repo):
+        if not session.events:
+            unread.append(session.unknown.get("records", "the session's records hold no readable event"))
+            continue
         labels = _labels(session, repo, branch, now)
         if not any(labels):
-            if (repo.fork_time is None and session.events
-                    and not any(e.branch is not None for e in session.events)):
-                orphans += 1
+            orphans += repo.fork_time is None and _unbranched(session) and not repo.in_linked_worktree(session.cwd)
             continue
         for event, label in zip(session.events, labels):
             if label is None:
@@ -146,21 +153,22 @@ def measure_tool(source: SessionSource, repo: Repo, branch: str, now: datetime,
         if "steps" in session.unknown:
             steps_unknown.append(session.unknown["steps"])
         _times(session.events, labels, parts, away)
-    counted = sum(len(part.sessions) for part in parts.values())
-    if counted == 0:
-        result = {"tool": tool, "status": "none", "steps": None,
-                  "attributed": _empty_part(), "unattributed": _empty_part()}
-        gaps.append(Gap(tool, "sessions", f"no session of this tool found for branch {branch}"))
+    attributed = bool(parts["attributed"].sessions)
+    result = {"tool": tool, "status": "measured" if attributed else "none"}
+    if not any(part.sessions for part in parts.values()) or steps_unknown:
+        result["steps"] = None
     else:
-        result = {"tool": tool, "status": "measured",
-                  "steps": None if steps_unknown else {k: _iso(v) for k, v in sorted(steps.items(),
-                                                                                       key=lambda kv: kv[1])}}
-        for name, part in parts.items():
-            result[name] = part.summary()
-            for unknown, reasons in sorted(part.unknown.items()):
-                gaps.append(Gap(tool, f"{name}.{unknown}", f"{reasons[0]} ({len(reasons)} session(s))"))
-        if steps_unknown:
-            gaps.append(Gap(tool, "steps", f"{steps_unknown[0]} ({len(steps_unknown)} session(s))"))
+        result["steps"] = {k: _iso(v) for k, v in sorted(steps.items(), key=lambda kv: kv[1])}
+    for name, part in parts.items():
+        result[name] = part.summary() if part.sessions else _empty_part()
+        for unknown, reasons in sorted(part.unknown.items()):
+            gaps.append(Gap(tool, f"{name}.{unknown}", f"{reasons[0]} ({len(reasons)} session(s))"))
+    if not attributed:
+        gaps.append(Gap(tool, "sessions", f"no session of this tool found for branch {branch}"))
+    if steps_unknown:
+        gaps.append(Gap(tool, "steps", f"{steps_unknown[0]} ({len(steps_unknown)} session(s))"))
+    if unread:
+        gaps.append(Gap(tool, "records", f"{unread[0]} ({len(unread)} session(s) of the repository not read)"))
     if orphans:
         gaps.append(Gap(tool, "unattributed",
                         f"{orphans} session(s) record no branch and the branch's fork point is unknown"))

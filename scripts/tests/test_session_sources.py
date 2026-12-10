@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -30,7 +31,8 @@ BRANCH = "feat/9-demo"
 NOW = datetime(2026, 12, 4, tzinfo=timezone.utc)
 REPO = repo_module.from_map(FIXTURES / "repo.json")
 ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
-       "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+       "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
+       "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 
 
 def usage(i, o, r, w, n):
@@ -102,13 +104,27 @@ class ClaudeCodeAdapter(unittest.TestCase):
         self.assertEqual(part["active_seconds"], 895)
         self.assertEqual(part["waiting_seconds"], 360)
 
+    def test_untimed_usage_line_makes_tokens_unknown(self):  # R1-3
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "claude"
+            shutil.copytree(FIXTURES / "claude", home)
+            with (home / "projects" / "-work-demo" / "s2.jsonl").open("a") as handle:
+                handle.write(json.dumps({"type": "assistant", "cwd": "/work/demo", "gitBranch": BRANCH,
+                                         "message": {"id": "n2", "model": "claude-sonnet-5-5",
+                                                     "usage": {"input_tokens": 1, "output_tokens": 1}}}) + "\n")
+            result = summary(ClaudeCode(home))
+        self.assertEqual(tool(result, "claude-code")["attributed"]["totals"]["all"], NULL)
+        self.assertIn({"tool": "claude-code", "field": "attributed.tokens",
+                       "reason": "1 API message line(s) without a readable timestamp (1 session(s))"}, result["gaps"])
+
     def test_events_after_leaving_the_branch_are_not_counted(self):
         self.assertNotIn(7, [m["main"]["input_tokens"] for m in self.result["attributed"]["models"].values()])
 
     def test_unreadable_line_is_a_gap(self):
         result = summary(ClaudeCode(FIXTURES / "claude"))
         self.assertIn({"tool": "claude-code", "field": "attributed.skipped",
-                       "reason": "1 unreadable record line(s) skipped (1 session(s))"}, result["gaps"])
+                       "reason": "1 unreadable and 0 untimed record line(s) skipped (1 session(s))"},
+                      result["gaps"])
 
 
 class CopilotAdapter(unittest.TestCase):
@@ -154,6 +170,49 @@ class CopilotAdapter(unittest.TestCase):
         other = tool(summary(Copilot(FIXTURES / "copilot"), branch="feat/10-other"), "copilot")
         self.assertEqual(other["attributed"]["sessions"], 1)
         self.assertEqual(other["attributed"]["models"]["gpt-5"]["main"]["requests"], 1)
+
+    def test_missing_cache_counts_are_null_not_zero(self):  # R1-1
+        full = summary(Copilot(FIXTURES / "copilot"), branch="feat/10-other")
+        other = tool(full, "copilot")["attributed"]  # c5's usage records hold no cache counts
+        self.assertEqual(other["models"]["gpt-5"]["main"], usage(None, None, None, None, 1))
+        self.assertIn("attributed.tokens", {gap["field"] for gap in full["gaps"]})
+
+    def test_untimed_events_and_unreadable_files_are_gaps(self):  # R1-3, R1-5
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "copilot"
+            shutil.copytree(FIXTURES / "copilot", home)
+            untimed = home / "session-state" / "c6"
+            untimed.mkdir()
+            (untimed / "workspace.yaml").write_text("cwd: /work/demo/.claude/worktrees/w1\n")
+            (untimed / "events.jsonl").write_text(
+                '{"type": "user.message", "data": {}}\n{"type": "session.usage_record", "data": '
+                '{"model": "gpt-5", "inputTokens": 1, "outputTokens": 1}}\n')
+            broken = home / "session-state" / "c7"
+            (broken / "events.jsonl").mkdir(parents=True)  # a directory: the record cannot be opened
+            (broken / "workspace.yaml").write_text("cwd: /work/demo\n")
+            partly = home / "session-state" / "c1" / "events.jsonl"
+            with partly.open("a") as handle:
+                handle.write('{"type": "session.usage_record", "data": {"model": "gpt-5", "inputTokens": 5}}\n')
+            result = summary(Copilot(home))
+        records = [gap for gap in result["gaps"] if gap["field"] == "records"]
+        self.assertEqual(len(records), 1)
+        self.assertIn("2 session(s) of the repository not read", records[0]["reason"])
+        part = tool(result, "copilot")["attributed"]
+        self.assertEqual(part["totals"]["all"], NULL)  # c1 has a usage record without a time
+        self.assertIn("attributed.tokens", {gap["field"] for gap in result["gaps"]})
+
+    def test_only_unattributed_sessions_is_none(self):  # R1-2
+        full = summary(Copilot(FIXTURES / "copilot"), branch="feat/77-none")
+        result = tool(full, "copilot")
+        self.assertEqual(result["status"], "none")
+        self.assertEqual(result["attributed"], {"sessions": 0, "models": None, "totals": None,
+                                                "active_seconds": None, "waiting_seconds": None})
+        self.assertEqual(result["unattributed"]["sessions"], 1)  # c3 only (R1-4: c1, c2 are in w1)
+        self.assertIn("sessions", {gap["field"] for gap in full["gaps"] if gap["tool"] == "copilot"})
+
+    def test_session_in_a_worktree_of_another_branch_is_not_unattributed(self):  # R1-4
+        other = tool(summary(Copilot(FIXTURES / "copilot"), branch="feat/10-other"), "copilot")
+        self.assertEqual(other["unattributed"]["sessions"], 1)  # c3 in the main worktree, not c1 or c2
 
 
 class Attribution(unittest.TestCase):
@@ -228,6 +287,16 @@ class Command(unittest.TestCase):
         self.assertEqual([t["tool"] for t in json.loads(done.stdout)["tools"]], ["claude-code"])
         self.assertEqual(self.run_command("--repo-map", str(FIXTURES / "repo.json")).returncode, 2)
         self.assertEqual(self.run_command("--away-minutes", "0").returncode, 2)
+
+    def test_git_error_and_bad_time_exit_2(self):  # R1-7
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["git", "init", "-q", tmp], env=ENV, check=True)
+            subprocess.run(["git", "-C", tmp, "commit", "-q", "--allow-empty", "-m", "x"], env=ENV, check=True)
+            subprocess.run(["git", "-C", tmp, "checkout", "-q", "--detach"], env=ENV, check=True)
+            done = self.run_command("--repo", tmp)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("detached", done.stderr)
+        self.assertEqual(self.run_command("--now", "yesterday").returncode, 2)
 
     def test_adapters_keep_no_text(self):
         sessions = ClaudeCode(FIXTURES / "claude").sessions(REPO) + Copilot(FIXTURES / "copilot").sessions(REPO)

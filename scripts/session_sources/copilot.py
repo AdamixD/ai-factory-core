@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import replace
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .model import Event, Repo, Session, Usage, as_int, parse_time, register
@@ -40,22 +41,30 @@ def _workspace(path: Path) -> dict[str, str]:
     return found
 
 
-def _call_usage(data: dict) -> tuple[str | None, Usage | None]:
+def _call_usage(data: dict) -> tuple[str | None, Usage]:
     inner = data.get("usage") if isinstance(data.get("usage"), dict) else data
     model = data.get("model") or inner.get("model")
-    return (model if isinstance(model, str) else None), _usage(inner, requests=1)
+    usage = _usage(inner, requests=1) or Usage(None, None, None, None, 1)
+    return (model if isinstance(model, str) else None), usage
 
 
 def _usage(values: dict, requests: int | None) -> Usage | None:
+    """One call's or one model's usage; a count the record does not hold is None, never 0."""
     total = as_int(values.get("inputTokens"))
     output = as_int(values.get("outputTokens"))
     if total is None and output is None:
         return None
-    read = as_int(values.get("cacheReadTokens")) or 0
-    write = as_int(values.get("cacheWriteTokens")) or 0
-    fresh = None if total is None else max(total - read - write, 0)  # inputTokens includes both caches
+    read = as_int(values.get("cacheReadTokens"))
+    write = as_int(values.get("cacheWriteTokens"))
+    # inputTokens includes both cache buckets (assumed format): fresh input is known only with both.
+    fresh = None if None in (total, read, write) else max(total - read - write, 0)
     return Usage(input_tokens=fresh, output_tokens=output, cache_read_tokens=read, cache_write_tokens=write,
                  requests=requests)
+
+
+def _activity(kind: str) -> bool:
+    """An event type that marks the human's or the agent's activity, or a call's usage."""
+    return kind == "user.message" or kind in PER_CALL or kind.startswith(("assistant.", "tool."))
 
 
 def _shutdown(data: dict) -> list[tuple[str, Usage]]:
@@ -105,8 +114,11 @@ class Copilot:
                         continue
                     if isinstance(row, dict) and isinstance(row.get("type"), str):
                         rows.append(row)
-        except OSError:
-            return None
+        except OSError as error:
+            if not repo.holds(cwd):
+                return None
+            return Session(tool=TOOL, id=record.parent.name, cwd=cwd,
+                           unknown={"records": f"the record file cannot be read ({type(error).__name__})"})
         for row in rows:
             if row["type"] == "session.start" and isinstance(row.get("data"), dict):
                 context = row["data"].get("context") if isinstance(row["data"].get("context"), dict) else {}
@@ -116,48 +128,67 @@ class Copilot:
             return None
         session = Session(tool=TOOL, id=record.parent.name, cwd=cwd)
         per_call = any(row["type"] in PER_CALL for row in rows)
-        totals: list[Event] = []
+        totals: list[tuple[datetime | None, Event]] = []
+        untimed = untimed_usage = 0
         for row in rows:
-            events = self._event(row, cwd, branch, per_call)
-            if events and row["type"] == "session.shutdown":
-                totals.extend(events)
-            elif events:
+            time = parse_time(row.get("timestamp"))
+            events = self._events(row, time, cwd, branch, per_call)
+            if row["type"] == "session.shutdown":
+                totals.extend((time, event) for event in events)
+            elif time is None and _activity(row["type"]):
+                untimed += 1
+                untimed_usage += row["type"] in PER_CALL
+            else:
                 session.events.extend(events)
         # Totals at shutdown carry tokens, not activity: they take the time of the last activity.
         last = max((e.time for e in session.events), default=None)
-        session.events.extend(replace(e, time=last) if last else e for e in totals)
+        for time, event in totals:
+            if last or time:
+                session.events.append(replace(event, time=last or time))
         session.events.sort(key=lambda e: e.time)
+        if rows and not session.events:
+            session.unknown["records"] = ("the Copilot events carry no readable `timestamp` (assumed format)"
+                                          if untimed else "the Copilot record holds no known event (assumed format)")
+            return session
         session.unknown["steps"] = STEPS_REASON
         session.unknown["subagents"] = SUBAGENTS_REASON
         usages = [e.usage for e in session.events if e.usage is not None]
-        if not usages:
-            session.unknown["tokens"] = NO_USAGE_REASON
-            session.unknown["requests"] = NO_USAGE_REASON
+        if untimed_usage:
+            session.unknown["tokens"] = session.unknown["requests"] = (
+                f"{untimed_usage} Copilot usage event(s) without a readable `timestamp` (assumed format)")
+        elif not usages:
+            session.unknown["tokens"] = session.unknown["requests"] = NO_USAGE_REASON
         else:
-            if any(u.input_tokens is None or u.output_tokens is None for u in usages):
-                session.unknown["tokens"] = "a Copilot usage event lacks its token counts"
+            if any(None in (u.input_tokens, u.output_tokens, u.cache_read_tokens, u.cache_write_tokens)
+                   for u in usages):
+                session.unknown["tokens"] = "a Copilot usage event lacks some token counts (assumed format)"
             if any(u.requests is None for u in usages):
-                session.unknown["requests"] = "the Copilot totals hold no request count"
-        if skipped:
-            session.unknown["skipped"] = f"{skipped} unreadable record line(s) skipped"
-        return session if session.events else None
+                session.unknown["requests"] = "the Copilot totals hold no request count (assumed format)"
+        if skipped or untimed:
+            session.unknown["skipped"] = (f"{skipped} unreadable and {untimed} untimed record line(s) skipped")
+        return session if session.events or session.unknown else None
 
-    def _event(self, row: dict, cwd: str | None, branch: str | None, per_call: bool) -> list[Event] | None:
-        time = parse_time(row.get("timestamp"))
-        if time is None:
-            return None
+    def _events(self, row: dict, time: datetime | None, cwd: str | None, branch: str | None,
+                per_call: bool) -> list[Event]:
         kind, data = row["type"], row.get("data") if isinstance(row.get("data"), dict) else {}
+        if kind == "session.shutdown":  # retimed by the caller
+            if per_call:
+                return []
+            stamp = time or datetime.min.replace(tzinfo=timezone.utc)
+            return [Event(time=stamp, kind="agent", branch=branch, cwd=cwd, model=model, usage=usage)
+                    for model, usage in _shutdown(data)]
+        if time is None:
+            return []
         if kind == "user.message":
             return [Event(time=time, kind="human", branch=branch, cwd=cwd)]
-        if kind in PER_CALL and per_call:
+        if kind in PER_CALL:
+            if not per_call:
+                return []
             model, usage = _call_usage(data)
             return [Event(time=time, kind="agent", branch=branch, cwd=cwd, model=model, usage=usage)]
-        if kind == "session.shutdown" and not per_call:
-            return [Event(time=time, kind="agent", branch=branch, cwd=cwd, model=model, usage=usage)
-                    for model, usage in _shutdown(data)] or None
         if kind.startswith(("assistant.", "tool.")):
             return [Event(time=time, kind="agent", branch=branch, cwd=cwd)]
-        return None
+        return []
 
 
 register(TOOL, Copilot)

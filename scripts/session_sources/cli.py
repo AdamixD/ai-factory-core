@@ -8,7 +8,7 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
-from .aggregate import measure
+from .aggregate import AWAY, measure
 from .model import adapters, parse_time
 from .repo import RepoError, current_branch, from_git, from_map
 
@@ -24,7 +24,8 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--base", help="the base branch for the fork point (default: origin/develop, develop)")
     parser.add_argument("--tool", action="append", choices=sorted(adapters()),
                         help="a tool to measure, repeatable (default: every tool)")
-    parser.add_argument("--away-minutes", type=int, default=15, help="the away threshold (default: 15)")
+    parser.add_argument("--away-minutes", type=int, default=round(AWAY.total_seconds() / 60),
+                        help="the away threshold in minutes (default: %(default)s)")
     parser.add_argument("--claude-home", type=Path, help="Claude Code's home (default: $CLAUDE_CONFIG_DIR or ~/.claude)")
     parser.add_argument("--copilot-home", type=Path, help="Copilot's home (default: $COPILOT_HOME or ~/.copilot)")
     parser.add_argument("--now", help="the measurement time, ISO 8601 (default: now)")

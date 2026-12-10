@@ -14,7 +14,7 @@ from typing import Callable, Protocol
 
 KINDS = ("human", "agent", "subagent")
 # The fields a session may not know; each unknown one becomes `null` in the summary and a gap.
-UNKNOWN_FIELDS = ("tokens", "requests", "time", "steps", "subagents", "skipped")
+UNKNOWN_FIELDS = ("tokens", "requests", "time", "steps", "subagents", "skipped", "records")
 
 
 def _add(a: int | None, b: int | None) -> int | None:
@@ -89,6 +89,13 @@ class Repo:
     def holds(self, cwd: str | None) -> bool:
         """Whether a working directory is the repository, one of its worktrees, or inside one."""
         return cwd is not None and any(_inside(cwd, p) for p in self.paths())
+
+    def in_linked_worktree(self, cwd: str | None) -> bool:
+        """Whether `cwd` lies in a worktree other than the main one (whose checkout changes over time)."""
+        if cwd is None:
+            return False
+        holder = next((p for p in sorted(self.worktrees, key=len, reverse=True) if _inside(cwd, p)), None)
+        return holder is not None and os.path.normpath(holder) != os.path.normpath(self.root)
 
     def branch_of(self, cwd: str | None) -> str | None:
         """The branch checked out in the worktree that holds `cwd` (the longest matching path)."""

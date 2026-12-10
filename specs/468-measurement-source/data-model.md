@@ -31,8 +31,12 @@ For a session and the measured branch `B`:
    session's) working directory, the longest matching path winning.
 2. If any event's branch is `B`: events on `B` are **attributed**; events before the first of them are
    **unattributed**; later events on another branch are not counted.
-3. Otherwise, if no event of the session records a branch and the session overlaps `[fork_time, now]`, the
-   whole session is **unattributed**; otherwise it is not counted.
+3. Otherwise, if no event of the session records a branch, its working directory is not in a linked
+   worktree (of another branch) and the session overlaps `[fork_time, now]`, the whole session is
+   **unattributed**; otherwise it is not counted.
+
+A session with no event (its file cannot be opened, or no event has a readable time) is not attributed; its
+reason (`unknown["records"]`) becomes one gap `records` of the tool.
 
 ## Time model
 
@@ -69,9 +73,10 @@ events give no time.
 ```
 
 - `<Usage>` is `{"input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "requests"}`.
-- `status`: `measured` (at least one session counted), `none` (the store exists, no session counted),
-  `unavailable` (no store on this machine). For `none` and `unavailable` both parts have `sessions: 0` and
-  every other measure `null` (`models` and `steps` `null`).
+- `status`: `measured` (at least one session attributed to the branch), `none` (the store exists, no
+  session attributed; unattributed work is still reported), `unavailable` (no store on this machine). A part
+  with no session has `sessions: 0` and every other measure `null`; `steps` is `null` when no session was
+  counted.
 - A measure is `null` when any counted session does not know it; each such case adds one gap. `subagent`
   usage is `null` when the tool does not tell subagent calls apart, and then `main` holds every call and
   `all` equals `main`.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from datetime import datetime
 from pathlib import Path
 
 from .model import Repo, parse_time
@@ -43,7 +44,7 @@ def worktrees(cwd: str) -> dict[str, str | None]:
     return found
 
 
-def fork_time(cwd: str, branch: str, bases: tuple[str, ...]):
+def fork_time(cwd: str, branch: str, bases: tuple[str, ...]) -> datetime | None:
     """The committer time of the branch's fork point from the first base that exists, or None."""
     for base in bases:
         try:

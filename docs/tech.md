@@ -1498,12 +1498,14 @@ An adapter returns only normalised events of the repository and its worktrees (t
 directory, model, the usage of one API call, the invoked `speckit-*` step), never a prompt, an answer or a
 tool's input or output. `aggregate.py` attributes them to the branch (the recorded branch, else the
 worktree's; a session's work before its first event on the branch is unattributed; a session with no
-recorded branch overlapping the branch's life since its fork point from `origin/develop` or `develop` is
-unattributed), sums the tokens and requests per model with the subagents' share apart, measures active and
+recorded branch in the main worktree overlapping the branch's life since its fork point from
+`origin/develop` or `develop` is unattributed), sums the tokens and requests per model with the subagents' share apart, measures active and
 waiting time on the main thread with a 15-minute away threshold, takes the first invocation of each Spec Kit
-step, and reports every measure a tool's records lack as `null` with a gap. `python3 scripts/session_sources`
+step, and reports every measure a tool's records lack as `null` with a gap (also a record line without a
+readable time, and a record file that cannot be read). A tool is `measured` when a session is attributed to
+the branch, `none` when its store has none, `unavailable` without a store. `python3 scripts/session_sources`
 prints that branch summary (version 1, spec 468 `data-model.md`) as JSON and writes no file: `--branch`
-(default: the current one), `--tool claude-code|copilot` (repeatable), `--base`, `--away-minutes`,
+(default: the current one), `--repo` (a directory of the repository, default `.`), `--tool claude-code|copilot` (repeatable), `--base`, `--away-minutes`,
 `--claude-home`, `--copilot-home`, `--now`, and `--repo-map` (a JSON repository description, for fixtures);
 exit 0, or 2 on a usage or git error. US-20 builds `specs/<feature>/usage.json` from the summary.
 Tests: `scripts/tests/test_session_sources.py` on the synthetic fixtures `scripts/tests/fixtures/session_sources/`

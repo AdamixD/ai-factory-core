@@ -129,6 +129,11 @@ work for it unchanged.
   for tokens.
 - The same branch name in another clone of the repository: not counted; only sessions whose working
   directory is the repository or one of its worktrees are read.
+- A record line or event without a readable timestamp: skipped and counted in a gap; when it carries usage,
+  the tokens and requests of its part are `null`. A session none of whose events has a readable timestamp,
+  and a record file that cannot be opened, are named in a gap of the tool.
+- A tool with only unattributed sessions for the branch: status `none`, its attributed part with zero
+  sessions and every measure `null`, the unattributed part reported.
 
 ## Requirements *(mandatory)*
 
@@ -144,13 +149,15 @@ work for it unchanged.
 - **FR-003**: The Copilot adapter MUST read `<COPILOT_HOME or ~/.copilot>/session-state/*/events.jsonl` in the
   assumed format of ADR-0095 and MUST report as unknown, with a gap, every measure the records do not hold.
 - **FR-004**: The aggregation MUST attribute events to the branch by the rules of the Clarifications and
-  report unattributed work apart. A session whose tool records no branch and whose working directory is not
-  checked out on the branch is unattributed only when it overlaps the branch's lifetime (from the commit
-  time of the branch's fork point from its base to the time of the measurement); otherwise it is ignored, so
-  that every old session of the repository does not show up on every branch.
+  report unattributed work apart. A session whose tool records no branch and whose working directory is the
+  main worktree (whose checkout changes over time) is unattributed only when it overlaps the branch's
+  lifetime (from the commit time of the branch's fork point from its base to the time of the measurement);
+  otherwise it is ignored, so that every old session of the repository does not show up on every branch. A
+  session with no recorded branch in a linked worktree of another branch belongs to that branch only.
 - **FR-005**: The aggregation MUST compute active and waiting time from the main thread with a 15-minute away
   threshold, and MUST NOT add subagent time.
-- **FR-006**: The summary MUST give per tool: status (measured, none, unavailable), number of sessions,
+- **FR-006**: The summary MUST give per tool: status (measured: at least one session attributed to the
+  branch; none; unavailable: no record store), number of sessions,
   models, tokens (input, output, cache read, cache write) and requests per model, with the subagents' share
   apart, active and waiting seconds, Spec Kit step starts, and the same usage and times for unattributed
   work; and a list of gaps `{tool, field, reason}`. An unknown value MUST be `null`, never `0`.

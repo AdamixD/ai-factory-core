@@ -58,12 +58,14 @@ session as the maintainer's proxy; awaiting the maintainer's acceptance.
    the code and the fixtures, until T-73 (#495) verifies it on a real session.
 3. **Unknown, not zero.** A measure a tool's records do not hold is `null` with a gap `{tool, field,
    reason}`; a sum with an unknown part is unknown; a tool with no store is `unavailable`, one with no
-   session for the branch is `none`, both with every measure `null`.
+   session attributed to the branch is `none`; a part with no session has every measure `null`. A record
+   that cannot be read, or an event without a readable time, is named in a gap, never silently dropped.
 4. **Attribution.** An event counts for the branch when its record names the branch, or, when it names
    none, when its working directory is a worktree checked out on the branch. Events of a session before its
-   first event on the branch are unattributed. A session that records no branch and has no event on the
-   branch is unattributed when it overlaps the branch's life (from the fork point from its base), and not
-   counted otherwise.
+   first event on the branch are unattributed. A session that records no branch, runs in the main worktree
+   and has no event on the branch is unattributed when it overlaps the branch's life (from the fork point
+   from its base), and not counted otherwise; one in a linked worktree of another branch belongs to that
+   branch only.
 5. **Time.** On the main thread, a gap up to 15 minutes that ends at a human prompt is waiting, any other
    such gap is active; a longer gap is away. Subagent work adds tokens (marked as a subagent's), not time;
    parallel sessions add their times.

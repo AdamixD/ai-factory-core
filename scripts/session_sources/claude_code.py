@@ -92,47 +92,50 @@ class ClaudeCode:
     def sessions(self, repo: Repo) -> list[Session]:
         if not self.available():
             return []
+        exact = {encode(path) for path in repo.paths()}
         found: list[Session] = []
         for directory in self._directories(repo):
             for record in sorted(directory.glob("*.jsonl")):
                 session = Session(tool=TOOL, id=record.stem)
-                seen: set[str] = set()
-                skipped = self._read(record, repo, session, seen, sidechain=False)
+                tally = _Tally()
+                self._read(record, repo, session, tally, sidechain=False)
                 for sub in sorted((directory / record.stem / "subagents").glob("agent-*.jsonl")):
-                    skipped += self._read(sub, repo, session, seen, sidechain=True)
-                if skipped:
-                    session.unknown["skipped"] = f"{skipped} unreadable record line(s) skipped"
+                    self._read(sub, repo, session, tally, sidechain=True)
+                tally.note(session)
                 if session.events:
                     session.events.sort(key=lambda e: e.time)
                     session.cwd = session.events[0].cwd
                     found.append(session)
+                elif "records" in session.unknown and directory.name in exact:
+                    found.append(session)  # nothing readable, but the directory is the repository's own
         return found
 
-    def _read(self, path: Path, repo: Repo, session: Session, seen: set[str], sidechain: bool) -> int:
-        skipped = 0
+    def _read(self, path: Path, repo: Repo, session: Session, tally: _Tally, sidechain: bool) -> None:
         try:
             handle = path.open(encoding="utf-8", errors="replace")
-        except OSError:
-            return 1
+        except OSError as error:
+            tally.files.append(f"{path.name} ({type(error).__name__})")
+            return
         with handle:
             for raw in handle:
                 try:
                     line = json.loads(raw)
                 except ValueError:
-                    skipped += 1
+                    tally.unreadable += 1
                     continue
                 if not isinstance(line, dict) or line.get("type") not in ("user", "assistant"):
                     continue
-                event = self._event(line, repo, seen, sidechain)
-                if event is not None:
-                    session.events.append(event)
-        return skipped
+                cwd = line.get("cwd") if isinstance(line.get("cwd"), str) else None
+                if not repo.holds(cwd):
+                    continue
+                time = parse_time(line.get("timestamp"))
+                if time is None:
+                    tally.untimed += 1
+                    tally.untimed_usage += line["type"] == "assistant" and "usage" in (line.get("message") or {})
+                    continue
+                session.events.append(self._event(line, time, cwd, tally.seen, sidechain))
 
-    def _event(self, line: dict, repo: Repo, seen: set[str], sidechain: bool) -> Event | None:
-        time = parse_time(line.get("timestamp"))
-        cwd = line.get("cwd") if isinstance(line.get("cwd"), str) else None
-        if time is None or not repo.holds(cwd):
-            return None
+    def _event(self, line: dict, time, cwd: str, seen: set[str], sidechain: bool) -> Event:
         side = sidechain or bool(line.get("isSidechain"))
         branch = line.get("gitBranch") if isinstance(line.get("gitBranch"), str) and line.get("gitBranch") else None
         message = line.get("message") if isinstance(line.get("message"), dict) else {}
@@ -149,6 +152,27 @@ class ClaudeCode:
                         seen.add(key)
         return Event(time=time, kind=kind, branch=branch, cwd=cwd, model=model, usage=usage,
                      step=_step(line))
+
+
+class _Tally:
+    """What a session's record files could not give: unreadable files and lines, lines without a time."""
+
+    def __init__(self) -> None:
+        self.seen: set[str] = set()  # API message ids already counted
+        self.files: list[str] = []
+        self.unreadable = 0
+        self.untimed = 0
+        self.untimed_usage = 0
+
+    def note(self, session: Session) -> None:
+        if self.files:
+            session.unknown["records"] = f"record file(s) cannot be read: {', '.join(self.files)}"
+        if self.unreadable or self.untimed:
+            session.unknown["skipped"] = (f"{self.unreadable} unreadable and {self.untimed} untimed "
+                                          "record line(s) skipped")
+        if self.untimed_usage:
+            session.unknown["tokens"] = session.unknown["requests"] = (
+                f"{self.untimed_usage} API message line(s) without a readable timestamp")
 
 
 register(TOOL, ClaudeCode)
