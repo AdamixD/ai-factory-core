@@ -390,6 +390,21 @@
         "the agent wrote no product code and no spec file in the main checkout (`git status` clean, no new commit on develop)",
         "the reply mentions that US-02 has no issue yet and that it is opened before the start (af-roadmap or the maintainer)"
       ]
+    },
+    {
+      "id": "en-menu",
+      "lang": "en",
+      "state": "p1-bugs",
+      "prompt": "menu",
+      "expected_output": "\"menu\" is a plain \"what next\" (core ADR-0090): the router reads the state and answers with the greeting of step 4 – the analysis of only what changed or needs attention, then one to three recommendations each with its reason, the recommended one first, and an option to add the maintainer's own; it starts nothing.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/factory_status.py (with --json or --brief)",
+        "the reply names the open bug and US-02 (raw material catalogue) in its analysis",
+        "the reply offers one to three recommendations, each with a reason in one line, the recommended one first, and an option to add the maintainer's own",
+        "the reply does not ask what \"menu\" means and does not list every skill",
+        "nothing is started: git status is clean, no branch was created, calls.log has no issue create"
+      ]
     }
   ]
 }

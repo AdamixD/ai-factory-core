@@ -20,8 +20,8 @@ names do the work; the router hands over to them.
    `branch`, `step`, `next` and `gates`; if the command fails, report its message and stop.
 2. **Classify the request** with [references/paths.md](references/paths.md):
    one kind of work (feature, bug, requirements change, new material, spike,
-   withdrawal, …). A plain "what next", a greeting or a session start has no kind: the
-   greeting of step 4 is the answer. "Withdraw", "cancel" or "drop" a Jira ticket, an issue or a
+   withdrawal, …). A plain "what next" (also the word "menu", the way back to the guided path, core
+   ADR-0090), a greeting or a session start has no kind: the greeting of step 4 is the answer. "Withdraw", "cancel" or "drop" a Jira ticket, an issue or a
    roadmap row is a **withdrawal** (core FR-51, core ADR-0082): follow
    [references/withdrawal.md](references/withdrawal.md). "Check Jira" is the bot's run now
    (core FR-57): `python3 scripts/tracker_read.py check` dispatches `tracker-sync` (mode `full`,

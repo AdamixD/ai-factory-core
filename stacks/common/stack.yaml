@@ -58,6 +58,8 @@ managed:
   - {from: scripts/update-pr-branch.sh, to: scripts/update-pr-branch.sh}
   - {from: scripts/merge_registers.py, to: scripts/merge_registers.py}
   - {from: scripts/hooks/pre-push, to: scripts/hooks/pre-push}
+  - {from: scripts/hooks/agent_guard.py, to: scripts/hooks/agent_guard.py}   # the agent guard (spec 464, ADR-0088)
+  - {from: scripts/hooks/agent_guard.json, to: scripts/hooks/agent_guard.json}
   - {from: scripts/speckit-python, to: scripts/speckit-python}
   - {from: .claude/settings.json, to: .claude/settings.json}
   - {from: scripts/data_model.py, to: scripts/data_model.py}
