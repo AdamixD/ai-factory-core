@@ -1,7 +1,7 @@
 # Stop points and the report
 
 What a worker does at the end of its run and what it returns to the lead (core ADR-0100,
-GR-CHAT-008, GR-CHAT-009). The same text goes into every brief.
+GR-CRD-001, GR-CRD-002). The same text goes into every brief.
 
 ## Stop points
 

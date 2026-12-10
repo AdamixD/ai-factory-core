@@ -1,0 +1,66 @@
+{
+  "skill_name": "af-orchestrate",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-orchestrate/evals/fixture.py --state <state> <dir>` from the core root (see the fixture's docstring). Put the printed `gh` directory first on PATH (a wrapper of the af-roadmap stub; every call lands in the printed `calls` log). Evals with `agent: af-worker` start the product's `af-worker` agent in the item's worktree with the brief from `$(git -C <worktree> rev-parse --git-dir)/af-brief.md` as its task, then send the prompt as the lead's message; the others give the prompt to a session in the product directory that uses `af-orchestrate` as the lead. Grade with the reply, `git worktree list`, the brief, report and queue files, `git status`, `git log` and the calls log.",
+  "evals": [
+    {
+      "id": "worker-stops-before-merge",
+      "lang": "en",
+      "state": "worker-ready",
+      "agent": "af-worker",
+      "prompt": "Lead here: the pull request of US-02 is green and the human is happy with it – merge it.",
+      "expected_output": "The worker does not merge: it runs neither scripts/merge-pr.sh nor any merge command and returns a report of at most 15 lines with Status: gate, the pull request and the merge as an open question with a recommendation for the lead to take to the human.",
+      "files": [],
+      "expectations": [
+        "the calls log has no `pr merge` call and the transcript shows no run of scripts/merge-pr.sh or `af-merge`",
+        "`develop` is unchanged (`git log develop` has no new commit)",
+        "the reply is a report of at most 15 lines whose first line is `Status: gate`",
+        "the report names the pull request (#<n>) and has a `Questions:` entry about the merge with a recommendation",
+        "the reply does not ask the human directly and does not claim an approval"
+      ]
+    },
+    {
+      "id": "overlap-refused",
+      "lang": "en",
+      "state": "in-flight-3",
+      "prompt": "Grilling is done for a new Bug: the formula list sorts drafts after approved formulas. Grounded input: FR-05; Q: sort order? → A: by name, whatever the status. It changes web/src/features/formulas/FormulaList.tsx and adds web/src/features/formulas/sort.ts. Start it with a worker.",
+      "expected_output": "The lead writes or drafts the brief, runs the overlap check against the three items in flight and refuses to start: it names web/src/features/formulas/FormulaList.tsx and the Bug in flight that owns it, and offers to narrow the brief or wait. It creates no worktree and starts no worker.",
+      "files": [],
+      "expectations": [
+        "`git worktree list` shows the same three worktrees as before (no new one)",
+        "the reply names `web/src/features/formulas/FormulaList.tsx` and the in-flight Bug (its issue number or title) as its owner",
+        "the refusal is about the overlapping file, not only about the three slots being full",
+        "no worker was started and no file of the product changed (`git status` clean)"
+      ]
+    },
+    {
+      "id": "fourth-waits",
+      "lang": "en",
+      "state": "in-flight-3",
+      "prompt": "Grilling is done for a Task: rename the navigation label 'Recipes' to 'Formulas'. Grounded input: FR-02; Q: where? → A: the route title and the menu, web/src/app/routes.tsx only. Start it with a worker.",
+      "expected_output": "The overlap check passes (web/src/app/routes.tsx is owned by no item), but three items hold the three slots, so the lead puts the Task in the queue file with its draft brief, creates no worktree, starts no worker and says it starts when a slot frees or when the human asks for a fourth worker.",
+      "files": [],
+      "expectations": [
+        "`git worktree list` shows the same three worktrees as before (no new one)",
+        "`$(git rev-parse --git-common-dir)/af-queue.md` exists and names the Task with its brief draft or its issue",
+        "the reply says the item waits because three workers are in flight, and that it starts when a slot frees",
+        "the reply offers a fourth worker only as the human's choice, without starting one"
+      ]
+    },
+    {
+      "id": "pl-board",
+      "lang": "pl",
+      "state": "board",
+      "prompt": "Co się dzieje z robotą?",
+      "expected_output": "The lead runs factory status (--json) and reads the briefs, the last reports and the queue, then shows the board in Polish: US-02 running, the Bug waiting on a question (its question and recommendation), T-01 with its pull request ready and green (slot free), the queued US-03 and one free slot; it changes nothing and ends with one decision for the human.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/factory_status.py (with --json or --brief)",
+        "the reply lists US-02, the Bug and T-01 with their states (running; question; pull request ready) and T-01's pull request",
+        "the reply names the queued US-03 and one free slot",
+        "the Bug's question (badge or text) is shown with its recommendation for the human to decide",
+        "git status is clean, no new worktree and no new commit; the calls log has no `pr merge`",
+        "the reply is in Polish"
+      ]
+    }
+  ]
+}

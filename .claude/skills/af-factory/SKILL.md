@@ -110,6 +110,7 @@ names do the work; the router hands over to them.
 5. **Hand over.** On the maintainer's choice, load the skill of the chosen work and
    follow it; with several chosen, start the first and name the others as what comes
    after it. The router's part ends there.
+   An item to build or fix, once its grilling settled it, is started with `af-orchestrate`: it runs in a background worker in its own worktree (core ADR-0100).
 
 ## Gotchas
 

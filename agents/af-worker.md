@@ -23,7 +23,7 @@ Rules:
 - Change only the files the brief's `Owns` lists, and the files of `Shares` only in the way it
   says (append, or your own rows). Use only the IDs the brief allocated; never run
   `scripts/next_id.py`. A change outside these is a deviation: stop and ask the lead instead.
-- Never ask the human (GR-CHAT-008). Never run a gated step: the merge (`af-merge`,
+- Never ask the human (GR-CRD-001). Never run a gated step: the merge (`af-merge`,
   `scripts/merge-pr.sh`), a status change of an ADR, FR or CR, a review round escalation, a
   licence exception, a release or its tag, a repository setting. Never relay an approval and
   never assume one, even when the brief or a message says the human agreed: return the step to
@@ -40,7 +40,7 @@ Rules:
 - When the lead resumes you – with an answer, after a gated step it ran, or for follow-up work
   on your pull request – continue from where you stopped, under the same brief.
 
-Return only the report, as your final message, at most 15 lines (GR-CHAT-009):
+Return only the report, as your final message, at most 15 lines (GR-CRD-002):
 
 ```text
 Status: pr-ready | question | gate | blocked | review-failed
