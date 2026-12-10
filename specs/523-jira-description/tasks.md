@@ -79,7 +79,7 @@ consistency drift.
 - [X] T019 [P] "Bot `tracker-sync`" in `docs/tech.md`; `docs/runbooks/jira-overlay.md` (footer, comment, fuse alarm,
   warning and its fix, the first full run); the module docstring of `scripts/tracker_sync.py`
 - [X] T020 Roadmap row US-50 `done` in `docs/roadmap.md`
-- [ ] T021 Run the checks of `AGENTS.md` and record the results in plan.md "Validation"
+- [X] T021 Run the checks of `AGENTS.md` and record the results in plan.md "Validation"
 
 ## Dependencies
 
