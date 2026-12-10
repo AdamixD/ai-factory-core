@@ -99,6 +99,7 @@ class FakeJira:
         self.refuse: set[str] = set()  # operationIds answered 401 "scope does not match" (a granular token)
         self.links: list[dict] = []  # issue links (spec 435)
         self.link_count = 0
+        self.local_ids = 0  # the localIds the fake adds to stored descriptions, as Jira normalises them (spec 523)
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -364,7 +365,7 @@ class FakeJira:
         key = f"{self.project['key']}-{self.created}"
         self.issues[key] = {
             "id": str(40000 + self.created), "key": key, "type": kind, "summary": fields["summary"],
-            "labels": list(fields.get("labels") or []), "description": fields.get("description"),
+            "labels": list(fields.get("labels") or []), "description": self._normalised(fields.get("description")),
             "status": self.project["initial_status"], "resolution": None, "fixVersions": [],
             "properties": {p["key"]: p["value"] for p in (body or {}).get("properties") or []},
             "comments": [], "remote_links": {}, "attachments": [], "links": [],
@@ -459,6 +460,8 @@ class FakeJira:
         update = (body or {}).get("update") or {}
         if "summary" in fields:
             ticket["summary"] = fields["summary"]
+        if "description" in fields:
+            ticket["description"] = self._normalised(fields["description"])
         if "labels" in fields:
             ticket["labels"] = list(fields["labels"])
         for operation in update.get("labels", []):
@@ -625,7 +628,27 @@ class FakeJira:
             return 404, None
         return 200, [self._version(name) for name in self.project["versions"]]
 
+    def _normalised(self, document: object) -> object:
+        """A description as Jira stores it: a fresh `localId` on every paragraph (spec 523: the bot compares what
+        Jira returns after its write, never its own document)."""
+        document = copy.deepcopy(document)
+
+        def walk(node: object) -> None:
+            if isinstance(node, dict):
+                if node.get("type") == "paragraph":
+                    self.local_ids += 1
+                    node["attrs"] = {**(node.get("attrs") or {}), "localId": f"fake-{self.local_ids}"}
+                for child in node.get("content") or []:
+                    walk(child)
+
+        walk(document)
+        return document
+
     # --- helpers for the tests ---------------------------------------------------
+
+    def person_edit(self, key: str, description: object) -> None:
+        """A person's edit of a ticket's description in the Jira UI (spec 523)."""
+        self.issues[key]["description"] = self._normalised(description)
 
     def move(self, key: str, status: str) -> None:
         """A person's move in the Jira UI (no workflow check)."""
