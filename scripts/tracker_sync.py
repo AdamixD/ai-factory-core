@@ -16,7 +16,9 @@ Modes:
              stops with the list of gaps
   project    projection after a push to develop or main (spec 429): one registered ticket per E,
              US- and T- roadmap row and per Bug issue, created when missing; writes only to the
-             tickets whose computed state, summary or fixVersion differs from the register
+             tickets whose computed state, summary, description or fixVersion differs from the
+             register, and restores a description a person edited, keeping their text as a comment
+             (spec 523, ADR-0102)
   full       the same for every registered ticket, read from Jira: corrections of manual moves
              with the fuse, label ownership (ADR-0079, ADR-0081)
 
