@@ -10,7 +10,8 @@ state's `login`, default `eval`) and api repos/<repo>/collaborators/<login>/perm
 label list|create, with `--json <fields>` (no `--jq`). Issues carry `issueType`
 (`{"name": …}` or null) and `parent` (`{"number": …}` or null): `issue create`
 takes `--type` and `--parent`, `issue edit <n>` takes `--type`, `--remove-type`,
-`--parent` and `--remove-parent`. `issue comment <n>` takes `--body` or `--body-file` and
+`--parent` and `--remove-parent`, and `--add-assignee` / `--remove-assignee` (`@me` is the state's
+`login`; the issue's `assignees` are `[{"login": …}]`, core #449). `issue comment <n>` takes `--body` or `--body-file` and
 appends to the issue's `comments`; `issue close <n>` takes `--reason` (`completed`, the
 default, or `not planned`; `duplicate` is not modelled and refused) and `--comment`, and
 sets `state` CLOSED and `stateReason` COMPLETED or NOT_PLANNED (core #417). The commands
@@ -38,7 +39,7 @@ LOG = HERE / "calls.log"
 VALUE_FLAGS = {"--title", "-t", "--body", "-b", "--body-file", "-F", "--label", "-l", "--state", "-s",
                "--json", "--limit", "-L", "--search", "-S", "--repo", "-R", "--base", "-B", "--assignee",
                "-a", "--milestone", "-m", "--color", "-c", "--description", "-d", "--author", "--head", "-H",
-               "--type", "--parent", "--reason", "-r", "--comment"}
+               "--type", "--parent", "--reason", "-r", "--comment", "--add-assignee", "--remove-assignee"}
 DEFAULT_TYPES = ["Task", "Bug", "User Story", "Epic"]
 
 
@@ -201,6 +202,15 @@ def main(argv: list[str]) -> int:
             else:
                 if "--title" in flags or "-t" in flags:
                     match[0]["title"] = flag(flags, "--title", "-t")
+                me = state.get("login", "eval")
+                logins = [a.get("login") for a in match[0].get("assignees") or []]
+                for name in flags.get("--remove-assignee", []):
+                    logins = [l for l in logins if l != (me if name == "@me" else name)]
+                for name in flags.get("--add-assignee", []):
+                    login = me if name == "@me" else name
+                    if login not in logins:
+                        logins.append(login)
+                match[0]["assignees"] = [{"login": l} for l in logins]
                 STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
                 out = match[0]["url"]
     elif command == "issue comment":

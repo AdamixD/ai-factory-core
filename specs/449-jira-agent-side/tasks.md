@@ -29,8 +29,8 @@ Tests are part of the plan (spec SC-001 to SC-006): each story's tests come with
 
 - [x] T009 [US2] Implement `fetch` and `clean` in `scripts/tracker_read.py` (issue checks, cache of closed intakes removed, `ticket.md`, `comments.md`, attachments up to 25 MB with safe names, `snapshot.json`, swap of a temporary directory)
 - [x] T010 [P] [US2] Tests of `fetch` and `clean` in `scripts/tests/test_tracker_read.py` (no write to Jira, no file in the repository, large and unsafe attachment names, a failed fetch keeps the old cache, closed intakes cleaned, no token)
-- [ ] T011 [US2] `skills/af-intake/SKILL.md`: drop `kind:product`, mark the archive steps as a product's, add "Intake from Jira" (claim first, takeover, fetch, work from the cache, archive from it in a product)
-- [ ] T012 [P] [US2] Evals in `skills/af-intake/evals/evals.json`: claim before fetch, another assignee refused and taken over on a confirmation, no token
+- [x] T011 [US2] `skills/af-intake/SKILL.md`: drop `kind:product`, mark the archive steps as a product's, add "Intake from Jira" (claim first, takeover, fetch, work from the cache, archive from it in a product)
+- [x] T012 [P] [US2] Evals in `skills/af-intake/evals/evals.json`: claim before fetch, another assignee refused and taken over on a confirmation, no token
 
 ## Phase 5: User Story 3 – compare before the pull request (P1)
 

@@ -58,6 +58,13 @@ class GhStubIssueLifecycle(StubCase):
         logged = [json.loads(line)["argv"][:2] for line in (self.dir / "calls.log").read_text().splitlines()]
         self.assertEqual(logged[1:3], [["issue", "comment"], ["issue", "close"]])
 
+    def test_claim_and_take_over_an_intake(self) -> None:  # core #449: af-intake claims before it fetches
+        self.assertEqual(self.gh("issue", "edit", "11", "--add-assignee", "@me").returncode, 0)
+        self.assertEqual(self.issue(11)["assignees"], [{"login": "eval"}])
+        self.assertEqual(self.gh("issue", "edit", "11", "--remove-assignee", "eval", "--add-assignee", "ola").returncode, 0)
+        view = json.loads(self.gh("issue", "view", "11", "--json", "assignees").stdout)
+        self.assertEqual(view, {"assignees": [{"login": "ola"}]})
+
     def test_close_with_a_comment_and_not_planned(self) -> None:
         self.assertEqual(self.gh("issue", "close", "11", "-r", "not planned", "-c", "withdrawn").returncode, 0)
         intake = self.issue(11)
