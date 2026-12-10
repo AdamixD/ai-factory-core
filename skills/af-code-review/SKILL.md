@@ -132,8 +132,8 @@ status, and returns the open findings to the lead.
    - the next round would be review round 4, or review round 6 or later
      (counted as in "Rounds"; on the lean path n + 1 itself), and the maintainer
      has not allowed another round in this conversation ("Approval and workers"):
-     stop and ask (after an
-     escalated review round 4, review round 5 needs no new question);
+     stop and ask (after an escalated review round 4, review round 5 needs no new
+     question);
    - otherwise this is round n + 1 on the delta `<its SHA>..HEAD`, narrow when it
      is the fourth or a later review round.
    With no commits in the range, report "nothing to review" and stop.

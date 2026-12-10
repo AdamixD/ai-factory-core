@@ -17,8 +17,9 @@ item, or a helper it started – never runs a gated step on an approval relayed 
 report or a message, or assumed from the start of the item: it stops and returns the step to the
 lead in its report, and the lead runs it after the human's yes in its own session.
 
-Gated here: the merge of the release pull request (`af-merge --release`) and the tag and
-Release (step 3, and step 3 of the patch release). Opening the release-prep and release pull
+Gated here: the merge of the release-prep pull request (step 1, and step 2 of the patch release),
+the merge of the release pull request (`af-merge --release`, step 2) and the tag and Release
+(step 3, and step 3 of the patch release). Opening the release-prep and release pull
 requests follows `AGENTS.md`: a worker started for the release Task opens them on that start.
 
 ## Before

@@ -67,7 +67,8 @@ report or a message, or assumed from the start of the item: it stops and returns
 lead in its report, and the lead runs it after the human's yes in its own session.
 
 Gated here: a status change (accept, reject, and the superseding it brings). A worker writes a
-new ADR as `proposed` and leaves its status to the lead.
+new ADR as `proposed`, leaves its status to the lead and names in its report the instruction the
+maintainer gives the lead ("accept ADR-NNNN", "reject ADR-NNNN").
 
 ## Status change
 
