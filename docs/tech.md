@@ -18,7 +18,7 @@
 | Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-45; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
 | Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`; axis `ui` on screenshots), `af-pr` (draft, gate, open on a yes) | FR-48, FR-24; ADR-0030, ADR-0029, ADR-0037 |
-| Router and triage | `af-factory` (state from `scripts/factory_status.py`, paths, gates), `af-triage` (defect or requirements change, defect grounded input; an intake issue yields a new Bug or Task) | FR-04, FR-22, FR-55, FR-53; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
+| Router and triage | `af-factory` (state from `scripts/factory_status.py`, the greeting, paths, gates; the always-on policy `policies/interaction`, ADR-0099), `af-triage` (defect or requirements change, defect grounded input; an intake issue yields a new Bug or Task) | FR-04, FR-22, FR-55, FR-53; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
 | Agent side of the Jira overlay | `scripts/tracker_read.py` (read only, a personal `JIRA_READ_TOKEN`: `ref`, `fetch`, `compare`, `clean`, `report`, `check`), `github.tracker` of `scripts/factory_status.py`, `af-factory` (alarms first, "check Jira", a Jira key), `af-intake` (claim, cache; core and products), `af-pr` (snapshot comparison), `af-roadmap` (`From #N`), the `**Jira**` line of the base preset's Sources checked by `scripts/ci/check_spec_artifacts.py` | FR-57, FR-53; ADR-0078, ADR-0079, ADR-0080; spec 449; tests `test_tracker_read.py`, `test_spec_jira_line.py`, `test_factory_status.py` |
 | Withdrawal | the router's intent (`skills/af-factory/references/withdrawal.md`), `scripts/withdraw.py` (preview, then `--yes`: pull requests first, then issues as not planned, with the record, then the Task `Record the withdrawal of …` whose `docs/` branch carries the `dropped` rows), the rule `scripts/ci/withdrawal_rules.py` shared by the router's gates `withdrawn`/`withdrawn-merge` and `scripts/merge-pr.sh`; `af-intake`, `af-triage`, `af-roadmap`, `af-pr`, `af-merge` | FR-51; ADR-0082; tests `scripts/tests/test_withdrawal_rules.py`, `test_withdraw.py`, `test_merge_pr_withdrawn.sh` |
 | Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`) and is `factory dashboard`, the local mode; `dashboard/` is a React application on the catalogue with the template's gates; `.github/workflows/dashboard.yml` tests it and publishes the snapshot to Pages; the graph tab follows in US-22; on Pages the open pull requests are read live in the browser (US-41) | FR-33, FR-34, FR-54; ADR-0062, ADR-0084 |
@@ -1344,10 +1344,22 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
 - **Overrides** are quoted verbatim in the maintainer's language (language exception of
   ADR-0037).
 
-## Repository state and the router (FR-04, FR-22, ADR-0033)
-`python3 scripts/factory_status.py [--json] [--offline] [--root <dir>]` (standard
+## Repository state and the router (FR-04, FR-22, FR-59, FR-60, ADR-0033, ADR-0099)
+`python3 scripts/factory_status.py [--json | --brief] [--offline] [--root <dir>]` (standard
 library, managed into products) prints the repository state; the document,
-schema 1, is defined in `skills/af-factory/references/status.md`. It reads the
+schema 2, is defined in `skills/af-factory/references/status.md`. Its command line first
+syncs the checkout (ADR-0099): unless offline it runs `git fetch --prune --quiet origin`
+(20 s, no prompt) on any branch and, when `develop` is checked out, clean and only behind
+`origin/develop`, `git merge --ff-only`; on a dirty tree, another branch, a detached HEAD or a
+diverged `develop` it changes no local branch and no file, and the document's `sync` says
+what ran and why (a failure is data, exit 0). `collect()`, which the dashboard calls, never
+syncs. The document's `work` lists the work in progress: worktrees with their uncommitted
+changes, local work branches ahead and behind their base, open pull requests with their
+checks (one more `gh pr list`), and the worktrees and branches whose pull request ended by
+the rules of `scripts/clean_merged.py` (its planner, read only). `--brief` prints these
+facts as lines for the greeting – alarms first, a red `develop` among them (`github.develop`: the workflow runs of
+`develop`'s newest pushed commit) – with the stage only when a gate that blocks the stage is
+closed and the epic only with `issue-parent-mismatch` or `not-in-roadmap`. It reads the
 profile, `docs/roadmap.md` (through `check_roadmap.py`), the source register and
 `docs/sources/incoming/`, the requirements register, the branch
 `<type>/<issue>-<slug>` (the rules of `scripts/ci/process_rules.py`; `sync/<N>-core-vX.Y.Z`
@@ -1381,7 +1393,7 @@ branch issue's withdrawal (`github.withdrawn`: the issue closed as not planned, 
 `origin/develop`, a comment with `<!-- af-withdrawn -->`, or the same for its intake issue `From #M`; the gates
 `withdrawn` and `withdrawn-merge`, step `withdrawn`) and the open issues carrying the record (`github.reopened`,
 one search, an alarm on `develop`; FR-51, ADR-0082). From these it computes `step`, `next`
-and `gates` by fixed rules. It never writes; exit 0 when the state was read,
+and `gates` by fixed rules. Apart from the sync it never writes; exit 0 when the state was read,
 2 outside a repository with a profile; `gh` missing, unauthenticated or failing
 gives `github.available: false` with the reason. Tests:
 `scripts/tests/test_factory_status.py` (temporary repositories, a `gh` stub);
@@ -1398,7 +1410,12 @@ head is a warning. `af-adr`, `af-requirements` and `af-roadmap` take new IDs fro
 not pushed yet are invisible, and their IDs come from whoever coordinates parallel sessions.
 It never writes; exit 0, 2 outside a git repository. Tests: `scripts/tests/test_next_id.py`.
 
-The skill `af-factory` runs it at the start of a session, classifies the request
+The skill `af-factory` runs it at the start of a session and opens with the greeting: an
+analysis of only what changed or needs attention, one to three recommendations with
+reasons (an alarm first) and "add your own", several choosable, with no stage or epic unless
+asked or blocking; a first message that names concrete work gets one line of state and the
+work (FR-59, ADR-0099; the always-on policy `policies/interaction`, GR-CHAT-001 to -004 and
+-006, all `SHOULD` until a deterministic check exists, ADR-0058). It classifies the request
 (`references/paths.md`), refuses a step whose gate is closed and hands over to
 the named skill. Bugs go through `af-triage` (ADR-0034): a defect of an FR takes
 the full path with a grounded input that maps the reproduction, the FR and a

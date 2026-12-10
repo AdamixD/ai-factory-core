@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""factory status – the repository state for the router and the dashboard (FR-22, ADR-0033).
+"""factory status – the repository state for the router and the dashboard (FR-22, FR-60, ADR-0033, ADR-0099).
 
-Usage: python3 scripts/factory_status.py [--json] [--offline] [--root DIR]
+Usage: python3 scripts/factory_status.py [--json | --brief] [--offline] [--root DIR]
 
 Reads the profile (.factory/factory.yaml), the stage and items of a product or of core
 (docs/roadmap.md), the source register and incoming/ drop folder, the
@@ -9,13 +9,19 @@ requirements register, the current branch and the spec directory it adds
 (the new specs/<name>/ that CI Spec artefacts sees, plus new ones in the working
 tree), the task progress and the review record, and -
 unless --offline or `gh` is unavailable - the branch's pull request and its
-checks. From these facts it computes the current step, the next skills or
-commands and the gate flags by fixed rules. The document format (schema 1) is
-described in skills/af-factory/references/status.md.
+checks, and the work in progress (worktrees, local work branches, open pull
+requests, the clean-up list of clean_merged.py). From these facts it computes the
+current step, the next skills or commands and the gate flags by fixed rules. The
+document format (schema 2) is described in skills/af-factory/references/status.md.
 
-Never writes. Deterministic: the same repository and the same GitHub answers
-give the same output. Exit code 0 when the state was read (closed gates are
-data, not errors), 2 when DIR is not a git repository with a profile.
+From the command line, before it reads anything, it syncs the checkout (core
+ADR-0099): unless --offline it fetches origin (pruning) and fast-forwards a clean
+`develop` that is checked out; on a dirty tree, another branch or a diverged
+`develop` it changes no local branch and no file and says why. `collect()`, which
+the dashboard calls, never syncs and otherwise never writes. Deterministic: the
+same repository and the same GitHub answers give the same output. Exit code 0
+when the state was read (closed gates and a failed sync are data, not errors), 2
+when DIR is not a git repository with a profile.
 Standard library only; products receive this file as a managed copy and import
 process_rules.py, check_roadmap.py (which imports check_doc_ids.py, the register's row
 parser), check_review_record.py, check_spec_artifacts.py, check_consistency.py and
@@ -45,9 +51,10 @@ import process_rules  # noqa: E402
 import withdrawal_rules  # noqa: E402  (withdrawn work, core FR-51, ADR-0082)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tracker_read  # noqa: E402  (the Jira overlay's agent side: the bot's report, core FR-57, spec 449)
+import clean_merged as cleanup_rules  # noqa: E402  (the clean-up list's rules, read only: nothing is deleted here)
 from process_rules import ALLOWED_TYPES, BRANCH  # noqa: E402,F401  (one table with CI Issue type; BRANCH: the dashboard)
 
-SCHEMA = 1
+SCHEMA = 2
 PROFILE = Path(".factory/factory.yaml")
 CORE_LOCK = Path(".factory/factory.lock")  # product sync's record of the core it came from (core ADR-0021)
 SOURCES = Path("docs/sources/README.md")
@@ -63,6 +70,12 @@ TASK = re.compile(r"^\s*- \[([ xX])\] ")
 FAILED = ("FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR")
 PASSED = ("SUCCESS", "NEUTRAL", "SKIPPED")
 GH_TIMEOUT = 20
+FETCH_TIMEOUT = 20
+OPEN_FIELDS = "number,title,headRefName,baseRefName,isDraft,statusCheckRollup"
+RECENT_FIELDS = "number,state,headRefName,headRefOid"
+RUN_FIELDS = "headSha,status,conclusion,workflowName"
+STAGE_BLOCK = "stage"  # a closed gate that blocks the stage move brings the stage into --brief (core ADR-0099)
+EPIC_GATES = ("issue-parent-mismatch", "not-in-roadmap")  # ... and these the current epic
 # The title af-pr gives the issue of a pull request's deferred review findings (core ADR-0041, ADR-0054).
 DEFERRED_PREFIX = consistency_rules.DEFERRED_PREFIX
 
@@ -305,10 +318,19 @@ def read_review(path: Path, base: str) -> dict:
     return {"blocking": review_rules.open_blocking(body), "covers_head": bool(covers), "round": number}
 
 
+class GitHubFacts(dict):
+    """The `github` section as printed, plus `pulls`, which is not printed: the open pull requests and the
+    recent ones of any state that the work section reads (core ADR-0099). Carried on the section so that the
+    dashboard's cache of `read_github` covers them too (core ADR-0062)."""
+
+    pulls: dict | None = None
+
+
 def read_github(branch: dict, offline: bool) -> dict:
-    github = {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None,
-              "open_deferred": None, "open_issues": None, "open_pull_requests": None,
-              "pull_request": None, "reason": None, "reopened": None, "tracker": None, "withdrawn": None}
+    github = GitHubFacts({"available": False, "consistency": None, "consistency_reason": None, "issue": None,
+                          "develop": None, "open_bugs": None, "open_deferred": None, "open_issues": None,
+                          "open_pull_requests": None,
+                          "pull_request": None, "reason": None, "reopened": None, "tracker": None, "withdrawn": None})
     if offline:
         github["reason"] = "offline"
         return github
@@ -317,7 +339,7 @@ def read_github(branch: dict, offline: bool) -> dict:
         return subprocess.run(["gh", *args], capture_output=True, text=True, timeout=GH_TIMEOUT)
 
     try:
-        prs = gh("pr", "list", "--state", "open", "--json", "number", "--limit", "200")
+        prs = gh("pr", "list", "--state", "open", "--json", OPEN_FIELDS, "--limit", "200")
         issues = gh("issue", "list", "--state", "open", "--json", "number,issueType,title", "--limit", "200")
         typed = issues.returncode == 0
         if not typed:  # a gh without issue types: count issues, leave open_bugs unknown
@@ -326,7 +348,8 @@ def read_github(branch: dict, offline: bool) -> dict:
             if result.returncode != 0:
                 github["reason"] = first_line(result.stderr) or f"gh exited with {result.returncode}"
                 return github
-        github["open_pull_requests"] = len(json.loads(prs.stdout or "[]"))
+        open_pulls = json.loads(prs.stdout or "[]")
+        github["open_pull_requests"] = len(open_pulls)
         listed_issues = json.loads(issues.stdout or "[]")
         github["open_issues"] = len(listed_issues)
         github["open_deferred"] = sum(1 for issue in listed_issues if (issue.get("title") or "").startswith(DEFERRED_PREFIX))
@@ -376,6 +399,8 @@ def read_github(branch: dict, offline: bool) -> dict:
         github["open_deferred"] = github["withdrawn"] = None
         return github
     github["available"] = True
+    github.pulls = read_pulls(gh, open_pulls)
+    github["develop"] = read_develop_checks(gh)
     try:  # reopened withdrawn issues: an alarm beside the next work, never a gate (core ADR-0082)
         github["reopened"] = withdrawal_rules.reopened(timeout=GH_TIMEOUT)
     except RuntimeError:
@@ -407,6 +432,61 @@ def read_tracker() -> dict | None:
         return {**unknown, "reason": f"gh did not answer within {GH_TIMEOUT} s"}
     except (OSError, ValueError, AttributeError, tracker_read.Unread) as error:
         return {**unknown, "reason": f"the tracker-sync report could not be read: {error}"}
+
+
+def read_pulls(gh: Callable[..., subprocess.CompletedProcess[str]], open_pulls: list) -> dict:
+    """The pull requests the work section reads: the open ones already listed, and the recent ones of any
+    state for the clean-up list (`recent` is `None` with a `reason` when that list could not be read)."""
+    pulls = {"open": open_pulls, "reason": None, "recent": None}
+    try:
+        recent = gh("pr", "list", "--state", "all", "--limit", "200", "--json", RECENT_FIELDS)
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        pulls["reason"] = f"gh pr list --state all did not answer within {GH_TIMEOUT} s"
+        return pulls
+    if recent.returncode != 0:
+        pulls["reason"] = f"gh pr list --state all: {first_line(recent.stderr) or f'exited with {recent.returncode}'}"
+        return pulls
+    try:
+        pulls["recent"] = json.loads(recent.stdout or "[]")
+    except json.JSONDecodeError as error:
+        pulls["reason"] = f"unexpected gh output: {error}"
+    return pulls
+
+
+def read_develop_checks(gh: Callable[..., subprocess.CompletedProcess[str]]) -> dict:
+    """The workflow runs of `develop`'s newest pushed commit (core ADR-0099: a red `develop` is an alarm): `sha`,
+    `checks` (`success` | `failure` | `pending` | `none`, or `None` when unread, with `reason`), `failed` (the
+    workflows that failed)."""
+    answer = {"checks": None, "failed": [], "reason": None, "sha": None}
+    try:
+        listed = gh("run", "list", "--branch", process_rules.INTEGRATION, "--event", "push", "--limit", "20",
+                    "--json", RUN_FIELDS)
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        answer["reason"] = f"gh run list did not answer within {GH_TIMEOUT} s"
+        return answer
+    if listed.returncode != 0:
+        answer["reason"] = f"gh run list: {first_line(listed.stderr) or f'exited with {listed.returncode}'}"
+        return answer
+    try:
+        runs = [run for run in json.loads(listed.stdout or "[]") if isinstance(run, dict) and run.get("headSha")]
+    except json.JSONDecodeError as error:
+        answer["reason"] = f"unexpected gh output: {error}"
+        return answer
+    if not runs:
+        answer["checks"] = "none"
+        return answer
+    sha = runs[0]["headSha"]  # gh lists the newest run first
+    newest = [run for run in runs if run["headSha"] == sha]
+    answer["sha"] = sha[:8]
+    answer["failed"] = sorted({run.get("workflowName") or "?" for run in newest
+                               if (run.get("conclusion") or "").upper() in FAILED})
+    if answer["failed"]:
+        answer["checks"] = "failure"
+    elif all((run.get("status") or "").lower() == "completed" for run in newest):
+        answer["checks"] = "success"
+    else:
+        answer["checks"] = "pending"
+    return answer
 
 
 def read_withdrawn(data: dict, issue: int) -> tuple[dict | None, str | None]:
@@ -442,6 +522,179 @@ def read_hotfix(branch: dict, context: "BranchContext", offline: bool) -> None:
         context.develop_pr = process_rules.develop_pull_request(branch["issue"], "open", timeout=GH_TIMEOUT)
     except RuntimeError as error:
         context.develop_error = str(error)
+
+
+# --- sync and work in progress (core FR-60, ADR-0099) -------------------------
+
+
+def outcome(result: str, reason: str | None = None) -> dict:
+    return {"reason": reason, "result": result}
+
+
+def not_synced(offline: bool) -> dict:
+    """The sync of a reader that does not sync: offline, or the dashboard's `collect()` (core ADR-0062)."""
+    reason = "offline" if offline else "not run by this reader"
+    return {"fast_forward": outcome("skipped", reason), "fetch": outcome("skipped", reason)}
+
+
+def sync(offline: bool) -> dict:
+    """Fetch origin and fast-forward a clean, checked-out `develop` (core ADR-0099, FR-60). Changes no local
+    branch and no file on a dirty tree, another branch, a diverged `develop` or a fetch that did not run."""
+    if offline:
+        return not_synced(True)
+    if not git_ok("remote", "get-url", "origin"):
+        return {"fast_forward": outcome("skipped", "no remote origin"), "fetch": outcome("skipped", "no remote origin")}
+    try:
+        fetched = subprocess.run(["git", "fetch", "--prune", "--quiet", "origin"], capture_output=True, text=True,
+                                 timeout=FETCH_TIMEOUT, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+    except subprocess.TimeoutExpired:
+        fetch = outcome("failed", f"git fetch did not answer within {FETCH_TIMEOUT} s")
+    else:
+        fetch = (outcome("done") if fetched.returncode == 0
+                 else outcome("failed", first_line(fetched.stderr) or f"git fetch exited with {fetched.returncode}"))
+    if fetch["result"] != "done":
+        return {"fast_forward": outcome("skipped", "the fetch did not run"), "fetch": fetch}
+    return {"fast_forward": fast_forward(), "fetch": fetch}
+
+
+def fast_forward() -> dict:
+    symbolic = subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], capture_output=True, text=True)
+    name = symbolic.stdout.strip() if symbolic.returncode == 0 else None
+    if name != process_rules.INTEGRATION:
+        return outcome("skipped", f"the checkout is on {name}, not {process_rules.INTEGRATION}" if name
+                       else "HEAD is detached")
+    upstream = f"origin/{process_rules.INTEGRATION}"
+    if not git_ok("rev-parse", "--verify", "--quiet", f"{upstream}^{{commit}}"):
+        return outcome("skipped", f"no {upstream}")
+    changes = len([line for line in git("status", "--porcelain").splitlines() if line])
+    if changes:
+        return outcome("skipped", f"{changes} uncommitted change(s): nothing is merged into a dirty tree")
+    behind, ahead = ahead_behind(upstream, process_rules.INTEGRATION)
+    if not behind:
+        return outcome("up-to-date", f"{process_rules.INTEGRATION} is {ahead} commit(s) ahead of {upstream}" if ahead else None)
+    if ahead:
+        return outcome("failed", f"{process_rules.INTEGRATION} and {upstream} have diverged ({ahead} ahead, {behind} "
+                                 "behind); nothing is merged")
+    merged = subprocess.run(["git", "merge", "--ff-only", "--quiet", upstream], capture_output=True, text=True)
+    if merged.returncode != 0:
+        return outcome("failed", first_line(merged.stderr) or f"git merge --ff-only exited with {merged.returncode}")
+    return outcome("done", f"{behind} commit(s) from {upstream}")
+
+
+def ahead_behind(base: str, ref: str) -> tuple[int, int]:
+    """(commits of `base` not in `ref`, commits of `ref` not in `base`): how far `ref` is behind and ahead."""
+    left, right = git("rev-list", "--left-right", "--count", f"{base}...{ref}").split()
+    return int(left), int(right)
+
+
+def develop_counts() -> dict | None:
+    upstream = f"origin/{process_rules.INTEGRATION}"
+    if not all(git_ok("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}") for ref in (process_rules.INTEGRATION, upstream)):
+        return None
+    behind, ahead = ahead_behind(upstream, process_rules.INTEGRATION)
+    return {"ahead": ahead, "behind": behind}
+
+
+def relative(path: str, main: Path | None) -> str:
+    """A worktree's path relative to the main worktree (`.` for it): the same in every clone and on a CI runner."""
+    return os.path.relpath(Path(path).resolve(), main) if main else path
+
+
+def read_worktrees() -> tuple[list[dict], Path | None]:
+    """`git worktree list --porcelain`, in its order, and the main worktree (the first entry); paths are relative
+    to it; `uncommitted` is `None` when the directory is missing."""
+    top = Path(git("rev-parse", "--show-toplevel")).resolve()
+    found: list[dict] = []
+    main: Path | None = None
+    entry: dict | None = None
+    for line in git("worktree", "list", "--porcelain").splitlines() + [""]:
+        if line.startswith("worktree "):
+            entry = {"branch": None, "current": False, "head": None, "locked": False,
+                     "path": line.removeprefix("worktree "), "prunable": False, "uncommitted": None}
+        elif entry is None:
+            continue
+        elif line.startswith("HEAD "):
+            entry["head"] = line.removeprefix("HEAD ")[:8]
+        elif line.startswith("branch "):
+            entry["branch"] = line.removeprefix("branch refs/heads/")
+        elif line.startswith("locked"):
+            entry["locked"] = True
+        elif line.startswith("prunable"):
+            entry["prunable"] = True
+        elif not line:
+            path = Path(entry["path"])
+            main = main or path.resolve()
+            entry["current"] = path.resolve() == top
+            entry["path"] = relative(entry["path"], main)
+            if path.is_dir():
+                status = subprocess.run(["git", "-C", str(path), "status", "--porcelain"], capture_output=True, text=True)
+                if status.returncode == 0:
+                    entry["uncommitted"] = len([row for row in status.stdout.splitlines() if row])
+            found.append(entry)
+            entry = None
+    return found, main
+
+
+def read_work(github: dict) -> dict:
+    """The work in progress (core ADR-0099, FR-60): worktrees, local work branches, open pull requests and the
+    clean-up list of clean_merged.py's rules. Reads only; GitHub's parts are `None` with `reason` when unread."""
+    trees, main = read_worktrees()
+    tree_of = {tree["branch"]: tree["path"] for tree in trees if tree["branch"]}
+    pulls = getattr(github, "pulls", None)
+    open_pulls = sorted((pulls or {}).get("open") or [], key=lambda p: -int(p.get("number") or 0))  # newest first
+    open_by_head: dict[str, int] = {}
+    for pull in open_pulls:
+        open_by_head.setdefault(pull.get("headRefName") or "", int(pull.get("number") or 0))
+    reasons: list[str] = []
+    try:
+        local: dict | None = cleanup_rules.local_branches()
+    except cleanup_rules.Unavailable as error:  # unknown is never read as no work branches
+        local = None
+        reasons.append(f"the local branches could not be read: {error}")
+    branches: list[dict] = []
+    for name, (_, gone) in sorted((local or {}).items()):
+        if name in PROTECTED:
+            continue
+        parsed = process_rules.parse_branch(name)
+        base = base_ref(process_rules.branch_base(parsed[0]) if parsed else process_rules.INTEGRATION)
+        behind, ahead = ahead_behind(base, name) if base else (None, None)
+        branches.append({"ahead": ahead, "base": base, "behind": behind, "gone": gone, "name": name,
+                         "pull_request": open_by_head.get(name), "worktree": tree_of.get(name)})
+    work = {"branches": branches if local is not None else None, "cleanup": None, "pull_requests": None,
+            "reason": None, "worktrees": trees}
+    if pulls is None:
+        work["reason"] = "; ".join(reasons + [f"GitHub was not read: {github.get('reason') or 'unknown'}"])
+        return work
+    behind_of = {entry["name"]: entry["behind"] for entry in branches}
+    work["pull_requests"] = [{"base": pull.get("baseRefName"), "behind": behind_of.get(pull.get("headRefName")),
+                              "checks": checks(pull.get("statusCheckRollup") or []), "draft": bool(pull.get("isDraft")),
+                              "head": pull.get("headRefName"), "number": pull.get("number"), "title": pull.get("title")}
+                             for pull in open_pulls]
+    if pulls.get("recent") is None:
+        reasons.append(pulls.get("reason") or "the recent pull requests were not read")
+    elif local is not None:
+        work["cleanup"], unread = read_cleanup(pulls["recent"], local, main)
+        reasons += [unread] if unread else []
+    work["reason"] = "; ".join(reasons) or None
+    return work
+
+
+def read_cleanup(recent: list, local: dict, main: Path | None) -> tuple[list[dict] | None, str | None]:
+    """Worktrees and local branches whose pull request ended, by `clean_merged.plan` (remote branches are not
+    this checkout's work); nothing is deleted."""
+    heads: dict[str, list] = {}
+    for pull in sorted(recent, key=lambda p: -int(p.get("number") or 0)):
+        if pull.get("headRefName") and pull.get("state"):
+            heads.setdefault(pull["headRefName"], []).append(cleanup_rules.Pull(
+                int(pull["number"]), pull["state"], pull["headRefName"], pull.get("headRefOid") or ""))
+    try:
+        plan = cleanup_rules.plan(heads, local, {}, cleanup_rules.worktrees(), git("rev-parse", "--show-toplevel"),
+                                  git("branch", "--show-current") or None, "origin")
+    except cleanup_rules.Unavailable as error:  # unknown is never read as nothing to clean up
+        return None, f"the clean-up list could not be read: {error}"
+    removed = {branch: relative(path, main) for path, branch in plan.remove_worktree}
+    return [{"branch": branch, "pull_request": heads[branch][0].number, "state": heads[branch][0].state.lower(),
+             "worktree": removed.get(branch)} for branch, _ in plan.delete_local], None
 
 
 def type_name(issue: dict) -> str | None:
@@ -693,6 +946,26 @@ def tracker_alarm_step(state: dict) -> list[dict]:
                  f"first: {alarms[0]} (core ADR-0081)")]
 
 
+def develop_alarm_step(state: dict) -> list[dict]:
+    """A red `develop`: an alarm, the first entry of `next` with the tracker's (core ADR-0099)."""
+    develop = state["github"].get("develop") or {}
+    if develop.get("checks") != "failure":
+        return []
+    return [step("af-factory", f"alarm: the checks of {process_rules.INTEGRATION} at {develop['sha']} fail "
+                 f"({', '.join(develop['failed'])}); fix {process_rules.INTEGRATION} before new work (core ADR-0099)")]
+
+
+def leading_alarms(state: dict) -> list[dict]:
+    """The alarms that lead `next` on every step (core ADR-0081, FR-57, ADR-0099)."""
+    return tracker_alarm_step(state) + develop_alarm_step(state)
+
+
+def alarm_steps(state: dict) -> list[dict]:
+    """The alarms a person must act on first: those leading `next` and a reopened withdrawn issue (core ADR-0082),
+    which `next` names beside the next work on `develop`."""
+    return leading_alarms(state) + reopened_step(state)
+
+
 def tracker_warning_step(state: dict) -> list[dict]:
     """The warnings of the latest tracker-sync run: tickets nobody can take, unreadable registers (core FR-53)."""
     warnings = (state["github"].get("tracker") or {}).get("warnings") or []
@@ -766,9 +1039,10 @@ def bugs_step(state: dict) -> list[dict]:
 # --- output ----------------------------------------------------------------
 
 
-def collect(offline: bool, github: Callable[[dict, bool], dict] | None = None) -> dict:
+def collect(offline: bool, github: Callable[[dict, bool], dict] | None = None, synced: dict | None = None) -> dict:
     """The state document. `github` reads the GitHub part (default `read_github`); the dashboard's
-    local mode passes a cached reader so `gh` runs at most once a minute (core ADR-0062)."""
+    local mode passes a cached reader so `gh` runs at most once a minute (core ADR-0062). `synced` is the
+    result of `sync()`, which only `main()` runs: without it the document says the sync did not run."""
     if not git_ok("rev-parse", "--is-inside-work-tree"):
         raise NotARepository("not a git repository")
     profile = read_profile()
@@ -776,21 +1050,25 @@ def collect(offline: bool, github: Callable[[dict, bool], dict] | None = None) -
     branch, context = read_branch()
     if branch["type"] == "hotfix":
         read_hotfix(branch, context, offline)
+    github_facts = (github or read_github)(branch, offline)
     state = {
         "branch": branch,
         "decisions": read_decisions(),
         "feature": read_feature(branch, context),
-        "github": (github or read_github)(branch, offline),
+        "github": github_facts,
         "profile": profile,
         "requirements": read_requirements(),
         "roadmap": roadmap,
         "schema": SCHEMA,
         "sources": read_sources(profile),
         "stage": stage,
+        "sync": {**(synced or not_synced(offline)), "develop": develop_counts()},
+        "work": read_work(github_facts),
     }
     state["gates"] = compute_gates(state, items, context)
     state["step"], state["next"] = compute_step(state, context)
-    state["next"] = tracker_alarm_step(state) + state["next"]  # before any step, on every branch (core FR-57)
+    # before any step, on every branch (core FR-57, ADR-0099)
+    state["next"] = leading_alarms(state) + state["next"]
     return state
 
 
@@ -799,6 +1077,7 @@ def text(state: dict) -> str:
     lines = [f"Profile: {state['profile']['kind']} {state['profile']['product'] or ''}".rstrip(),
              f"Stage: {stage}",
              f"Branch: {state['branch']['name'] or '(detached)'}",
+             sync_line(state["sync"]),
              f"Step: {state['step']}"]
     lines += [f"Next: {entry['run']} – {entry['why']}" for entry in state["next"]]
     lines += [f"Gate {entry['id']} (blocks {entry['blocks']}): {entry['reason']}" for entry in state["gates"]]
@@ -807,10 +1086,96 @@ def text(state: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def sync_line(synced: dict) -> str:
+    fetch, forward, develop = synced["fetch"], synced["fast_forward"], synced.get("develop")
+    if fetch["result"] == "skipped":
+        line = f"Sync: skipped ({fetch['reason']})"
+    elif fetch["result"] == "failed":
+        line = f"Sync: the fetch failed ({fetch['reason']}); {process_rules.INTEGRATION} not moved"
+    elif forward["result"] == "done":
+        line = f"Sync: fetched origin; {process_rules.INTEGRATION} fast-forwarded ({forward['reason']})"
+    elif forward["result"] == "up-to-date":
+        line = f"Sync: fetched origin; {process_rules.INTEGRATION} is up to date" + (f" ({forward['reason']})" if forward["reason"] else "")
+    else:
+        line = f"Sync: fetched origin; {process_rules.INTEGRATION} not moved: {forward['reason']}"
+    if develop and develop["behind"] and forward["result"] != "done":
+        line += f"; {process_rules.INTEGRATION} is {develop['behind']} commit(s) behind origin/{process_rules.INTEGRATION}"
+    return line
+
+
+def brief(state: dict) -> str:
+    """The analysis facts for the greeting (core ADR-0099, FR-59): only what changed or needs attention; the
+    stage only when a gate that blocks it is closed, the epic only when an epic gate is closed."""
+    lines = [sync_line(state["sync"])]
+    alarms = alarm_steps(state)
+    lines += [f"Alarm: {entry['why']}" for entry in alarms]
+    develop = state["github"].get("develop") or {}
+    if state["github"]["available"] and develop.get("checks") is None:
+        lines.append(f"Develop checks: unknown ({develop.get('reason')})")
+    work, github = state["work"], state["github"]
+    branch = state["branch"]
+    lines.append(f"Here: {branch['name'] or '(detached)'}, step {state['step']}"
+                 + (f", {branch['uncommitted']} uncommitted change(s)" if branch["uncommitted"] else ""))
+    trees = {tree["path"]: tree for tree in work["worktrees"]}
+    for entry in work["branches"] or []:
+        if entry["name"] == branch["name"]:
+            continue
+        facts = [f"ahead {entry['ahead']}, behind {entry['behind']} of {entry['base']}" if entry["base"] else "no base"]
+        if entry["gone"]:
+            facts.append("upstream gone")
+        if entry["pull_request"]:
+            facts.append(f"pull request #{entry['pull_request']}")
+        tree = trees.get(entry["worktree"] or "")
+        if tree:
+            changes = f", {tree['uncommitted']} uncommitted" if tree["uncommitted"] else ""
+            facts.append(f"worktree {tree['path']}{changes}")
+        lines.append(f"Work: {entry['name']} – {'; '.join(facts)}")
+    for tree in work["worktrees"]:
+        if not tree["branch"] and not tree["current"]:
+            lines.append(f"Work: worktree {tree['path']} – detached at {tree['head']}")
+        if tree["prunable"]:
+            lines.append(f"Work: worktree {tree['path']} – its directory is gone (git worktree prune)")
+    for pull in work["pull_requests"] or []:
+        facts = [pull["head"] or "?", f"checks {pull['checks']}"]
+        if pull["draft"]:
+            facts.append("draft")
+        if pull["behind"]:
+            facts.append(f"{pull['behind']} behind {pull['base']}")
+        lines.append(f"Pull request: #{pull['number']} {pull['title']} ({', '.join(facts)})")
+    for entry in work["cleanup"] or []:
+        where = f"; worktree {entry['worktree']}" if entry["worktree"] else ""
+        lines.append(f"Clean up: {entry['branch']} (#{entry['pull_request']} {entry['state']}{where}; "
+                     "python3 scripts/clean_merged.py)")
+    if work["reason"]:
+        lines.append(f"Work not read: {work['reason']}")
+    if github["open_bugs"]:
+        lines.append(f"Bugs: {github['open_bugs']} open")
+    if github["open_deferred"]:
+        lines.append(f"Deferred findings: {github['open_deferred']} open issue(s)")
+    pending = state["decisions"]["adrs"] + state["decisions"]["requirements"]
+    if pending:
+        lines.append(f"Decisions: {', '.join(pending)} proposed")
+    lines += [f"Gate {entry['id']} (blocks {entry['blocks']}): {entry['reason']}" for entry in state["gates"]]
+    closed = {entry["id"]: entry["blocks"] for entry in state["gates"]}
+    if STAGE_BLOCK in closed.values():
+        stage = state["stage"]["current"] or f"– ({state['stage']['reason']})"
+        lines.append(f"Stage: {stage} (a closed gate blocks the stage move)")
+    epic = state["roadmap"]["epic"]
+    if any(gate_id in closed for gate_id in EPIC_GATES):
+        lines.append(f"Epic: {epic['id']} (#{epic['issue']})" if epic and epic["issue"] else
+                     f"Epic: {epic['id'] if epic else 'none in Now'}")
+    lines += [f"Next: {entry['run']} – {entry['why']}" for entry in state["next"] if entry not in alarms]
+    if not github["available"]:
+        lines.append(f"GitHub: unavailable ({github['reason']})")
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--json", action="store_true", help="print the state document (schema 1)")
-    parser.add_argument("--offline", action="store_true", help="do not call gh")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help="print the state document (schema 2)")
+    output.add_argument("--brief", action="store_true", help="print the analysis facts for the greeting (core ADR-0099)")
+    parser.add_argument("--offline", action="store_true", help="do not fetch, fast-forward or call gh")
     parser.add_argument("--root", type=Path, default=Path("."), help="repository root (default: .)")
     args = parser.parse_args(argv)
     try:
@@ -819,7 +1184,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"factory status: cannot enter {args.root}: {error.strerror}", file=sys.stderr)
         return 2
     try:
-        state = collect(args.offline)
+        synced = None
+        if git_ok("rev-parse", "--is-inside-work-tree") and PROFILE.is_file():  # else collect() says why it stops
+            synced = sync(args.offline)
+        state = collect(args.offline, synced=synced)
     except (NotARepository, process_rules.QuotedPath) as error:
         print(f"factory status: {error}", file=sys.stderr)
         return 2
@@ -828,7 +1196,10 @@ def main(argv: list[str] | None = None) -> int:
             raise
         print("factory status: git is not installed", file=sys.stderr)
         return 2
-    print(json.dumps(state, indent=2, sort_keys=True, ensure_ascii=False) if args.json else text(state), end="\n" if args.json else "")
+    if args.json:
+        print(json.dumps(state, indent=2, sort_keys=True, ensure_ascii=False))
+    else:
+        print(brief(state) if args.brief else text(state), end="")
     return 0
 
 
