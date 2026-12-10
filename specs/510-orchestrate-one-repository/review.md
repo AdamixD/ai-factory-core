@@ -77,6 +77,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R5-1 | P3 | standards | scripts/tests/test_claude_settings.py:245 | – | The necessity check packs three nested `any(...)` calls into one 127-character condition; a helper such as `stopped_only_by(rule, cmd)` would read at a glance. | open |
+| R5-1 | P3 | standards | scripts/tests/test_claude_settings.py:245 | – | The necessity check packs three nested `any(...)` calls into one 127-character condition; a helper such as `stopped_only_by(rule, cmd)` would read at a glance. | deferred: #543 |
 
 Verdict: pass with remarks
