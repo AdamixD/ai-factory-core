@@ -357,9 +357,20 @@ jobs:
         if: needs.scope.outputs.init != 'skip'
         with:
           enable-cache: false   # dependencies are pinned in `uv run --with`; no lock file to key a cache
-      - name: factory init creates a product with Spec Kit at the pin (FR-35)
+      - name: factory init creates a product with Spec Kit at the pin from an answers file, without a terminal (FR-35, FR-61, ADR-0101)
         if: needs.scope.outputs.init != 'skip'
-        run: uv run generator/factory_init.py --product smoke "$RUNNER_TEMP/ai-factory-smoke"
+        run: |
+          printf 'product: smoke\ntarget: %s\n' "$RUNNER_TEMP/ai-factory-smoke" > "$RUNNER_TEMP/smoke-answers.yaml"
+          uv run generator/factory_init.py --answers "$RUNNER_TEMP/smoke-answers.yaml" </dev/null
+      - name: Without a terminal, factory init lists a missing parameter and writes nothing (FR-61, ADR-0101)
+        if: needs.scope.outputs.init != 'skip'
+        run: |
+          code=0
+          uv run generator/factory_init.py --skip-speckit "$RUNNER_TEMP/ai-factory-missing" </dev/null > "$RUNNER_TEMP/missing.txt" || code=$?
+          cat "$RUNNER_TEMP/missing.txt"
+          test "$code" = 64
+          grep -qxF -- '  - --product (answers: product)' "$RUNNER_TEMP/missing.txt"
+          test ! -e "$RUNNER_TEMP/ai-factory-missing"
       - name: The product passes its own checks
         if: needs.scope.outputs.init != 'skip'
         working-directory: ${{ runner.temp }}/ai-factory-smoke
