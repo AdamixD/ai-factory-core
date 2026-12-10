@@ -6,14 +6,16 @@ a working process from the last release tag.
 
 The same holds for the managed files core runs itself: `factory sync` writes each path listed under
 `managed-copies:` of `.factory/factory.yaml` byte for byte from its managed source (today the Jira bot's
-`.github/workflows/tracker-sync.yml`; ADR-0098, spec 507). A broken managed source therefore breaks core's
+`.github/workflows/tracker-sync.yml` and the review gate's `.github/workflows/review.yml`; ADR-0098,
+spec 507, spec 554). A broken managed source therefore breaks core's
 copy at the next sync; restoring the source from the last tag and running `factory sync` restores the copy.
 
 ## When to use it
 - A Spec Kit command or factory skill fails in core after a merge to `develop`.
 - `factory sync` on core produces a broken managed layer.
 - A managed copy of core (`managed-copies:`) breaks core's own run of that file, such as the Jira bot's
-  workflow.
+  workflow or the review gate (`Review record`, `Review summary`). A pull request runs `review.yml` as it
+  is on its head, so the fix branch's restored copy checks the fix itself.
 
 ## Procedure
 1. Create a fix branch from `develop`: `fix/<issue>-restore-process`.

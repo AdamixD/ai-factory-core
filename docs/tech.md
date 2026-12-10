@@ -272,7 +272,8 @@ run needs network.
   source, a duplicate, a path that is not relative, a value that is not a list of paths, a path
   another output already generates, or the key in a profile that is not `kind: core` is an error.
   Copies are never orphans: a path removed from the key leaves its file as an ordinary file of core.
-  Core lists `.github/workflows/tracker-sync.yml` (spec 480); `review.yml` is roadmap T-80.
+  Core lists `.github/workflows/tracker-sync.yml` (spec 480) and `.github/workflows/review.yml`
+  (spec 554: core runs the review gate products run; `ci.yml` stays core's own).
 - **External tracker** (FR-49, ADR-0078, ADR-0079, spec 416): the profile's optional
   `external-tracker: none | jira` (absent = `none`) and, only with `jira`, the block `jira:` with
   `site` (exactly `https://<name>.atlassian.net`: a lower-case name, no path, port or trailing
@@ -1750,7 +1751,9 @@ pushes the result as a fast-forward of the head, never forced. A clone enables t
 once with the setup line of AGENTS.md, so a session that merges `develop` into its branch
 gets the train's result; without it git falls back to its text merge and stops on the
 conflict. CI `Review record` re-merges merge commits with the same driver, so a merge it
-resolved is git's own merge, not a resolution that needs a `base merge` round (ADR-0071).
+resolved is git's own merge, not a resolution that needs a `base merge` round (ADR-0071); the
+check takes the driver from `scripts/merge_registers.py` of the repository it checks, also when
+`review.yml` runs it from a copy in the runner's temporary directory (spec 554).
 Products get the same merge: `scripts/merge_registers.py` is a managed file and their
 `.gitattributes` holds a block that product sync owns (section "Product sync"); the sources
 register (`docs/sources/README.md`, one row per version) keeps `merge=union` in that block.
