@@ -28,6 +28,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | standards | generator/tests/test_copilot.py:57 | – | The table-driven test special-cases the repeated unknown value (`2 if value == ["cursor", "cursor"] else 1` and a second assertion after the loop); the expected count would read better as a table column or its own test. | open |
+| R2-1 | P3 | standards | generator/tests/test_copilot.py:57 | – | The table-driven test special-cases the repeated unknown value (`2 if value == ["cursor", "cursor"] else 1` and a second assertion after the loop); the expected count would read better as a table column or its own test. | deferred: #503 |
 
 Verdict: pass with remarks
