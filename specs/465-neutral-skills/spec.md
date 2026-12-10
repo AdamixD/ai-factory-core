@@ -12,9 +12,9 @@
 
 ### Session 2026-12-10 (coordinator of E6)
 
-- Q: Who changes the generator's validation so that agent sources accept `Agent` in `tools`? → A: Not this item: the generator belongs to US-42 (the Copilot target) in a parallel session. `af-reviewer` keeps `Read, Grep, Glob, Bash`; it does not delegate.
+- Q: Who changes the generator's validation so that agent sources accept `Agent` in `tools`? → A: This item, in `generator/factory/agents.py` and its tests only (the rest of the generator belongs to US-42). `af-reviewer` keeps `Read, Grep, Glob, Bash`; it does not delegate.
 - Q: Do the Spec Kit command names change? → A: No. Spec Kit installs `/speckit-*` in Copilot too; the first mention in a skill says "as your agent invokes it", as `af-factory` already does.
-- Q: Does `docs/tech.md` change? → A: Only the sentence about `af-reviewer`'s preloaded skill, which this item removes.
+- Q: Does `docs/tech.md` change? → A: Only the sentence about `af-reviewer`'s preloaded skill, which this item removes, and the list of allowed agent tools.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -43,6 +43,12 @@ A maintainer runs `af-code-review` in Claude Code or in the VS Code Copilot harn
 1. **Given** `skills/`, `agents/` and `policies/`, **When** searched, **Then** no instruction names a path inside `.claude/skills`, `.claude/agents`, `.claude/rules`, `.github/skills`, `.github/agents`, `.github/instructions` or `.github/hooks`, nor `Agent(`, a `task` tool or `runSubagent`; delegation and background runs are described by intent.
 2. **Given** GR-GIT-002's example, **When** a Copilot user reads it, **Then** the trailer names the agent generically.
 
+### User Story 4 - A worker may delegate (Priority: P2)
+
+**Acceptance Scenarios**:
+
+1. **Given** an agent source with `tools: Read, Agent`, **When** `factory sync` runs, **Then** it is accepted and copied unchanged (`generator/tests/test_agents.py`).
+
 ### Edge Cases
 
 - A product without generated rules: the standards axis falls back to `.factory/policies.md` (unchanged).
@@ -58,6 +64,7 @@ A maintainer runs `af-code-review` in Claude Code or in the VS Code Copilot harn
 - **FR-004**: `af-grilling` and `af-merge` MUST describe helper agents and long-running commands by intent.
 - **FR-005**: GR-GIT-002's example MUST name the agent generically.
 - **FR-006**: The generated files MUST be regenerated (`factory_sync.py --check` passes).
+- **FR-007**: The generator MUST accept `Agent` in an agent source's `tools` (ADR-0091), without adding it to `af-reviewer`.
 
 ## Success Criteria *(mandatory)*
 

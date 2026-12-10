@@ -20,7 +20,7 @@ from .skills import IGNORED, PREFIX, Skill
 
 AGENTS = Path("agents")
 FIELDS = ("name", "description", "tools", "skills", "metadata")
-TOOLS = ("Read", "Edit", "Write", "Grep", "Glob", "Bash", "WebFetch", "WebSearch", "TodoWrite")
+TOOLS = ("Read", "Edit", "Write", "Grep", "Glob", "Bash", "WebFetch", "WebSearch", "TodoWrite", "Agent")  # Agent: delegation (ADR-0091)
 MAX_SKILLS = 32
 MAX_BODY = 30_000  # GitHub Copilot's prompt limit
 NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")

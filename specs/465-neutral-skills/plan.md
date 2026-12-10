@@ -8,7 +8,7 @@ Rewrite the few tool-specific passages of the `af-*` skills, `af-reviewer` and G
 
 ## Technical Context
 
-Markdown sources under `skills/`, `agents/`, `policies/git/`; generated copies under `.claude/` by `uv run generator/factory_sync.py`. No code changes; the generator's validation of `Agent` belongs to US-42.
+Markdown sources under `skills/`, `agents/`, `policies/git/`; generated copies under `.claude/` by `uv run generator/factory_sync.py`. One code change: `Agent` joins the allowed agent tools in `generator/factory/agents.py`; the rest of the generator belongs to US-42.
 
 ## Constitution Check
 
@@ -26,7 +26,8 @@ Markdown sources under `skills/`, `agents/`, `policies/git/`; generated copies u
 | `skills/af-grilling`, `af-triage`, `af-derive-model` | first `/speckit-specify` mention: "as your agent invokes it" |
 | `policies/git/POLICY.md` | GR-GIT-002 example with a generic agent |
 | `skills/af-code-review/evals/evals.json` | eval `en-one-at-a-time` |
-| `docs/tech.md` | the `af-reviewer` sentence |
+| `docs/tech.md` | the `af-reviewer` sentence and the allowed agent tools |
+| `generator/factory/agents.py`, `generator/tests/test_agents.py` | `Agent` in `TOOLS`; a test that an agent with `Agent` syncs |
 
 ## Project Structure
 

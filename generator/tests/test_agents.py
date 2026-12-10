@@ -111,6 +111,13 @@ class Validation(AgentCase):
         self.assertError(agent("af-review", "tools: Read,\n"), "tools must be")
         self.assertError(agent("af-review", "tools: [Read, Grep]\n"), "tools must be")
 
+    def test_agent_tool_is_allowed(self) -> None:
+        """ADR-0091: a worker may delegate, so `Agent` is an allowed tool."""
+        source = self.write("agents/af-worker.md", agent("af-worker", "tools: Read, Agent\n"))
+        self.write(".factory/factory.yaml", "kind: core\nstacks: []\n")
+        self.assertEqual(sync(self.root).errors, [])
+        self.assertEqual((self.root / ".claude/agents/af-worker.md").read_bytes(), source.read_bytes())
+
     def test_skills(self) -> None:
         self.assertError(agent("af-review", "skills: af-demo\n"), "skills must be a list")
         self.assertError(agent("af-review", "skills: [af-missing]\n"), "skill 'af-missing' is not a skill in skills/")

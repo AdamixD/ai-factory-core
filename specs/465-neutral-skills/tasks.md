@@ -21,7 +21,11 @@
 - [X] T006 [P] [US3] "as your agent invokes it" in `skills/af-grilling`, `af-triage`, `af-derive-model`
 - [X] T007 [P] [US3] Generic trailer example of GR-GIT-002 in `policies/git/POLICY.md`
 
-## Phase 4: Polish
+## Phase 4: User Story 4 – A worker may delegate (P2)
+
+- [X] T010 [US4] Test that an agent with `tools: Read, Agent` syncs, in `generator/tests/test_agents.py`; add `Agent` to `TOOLS` in `generator/factory/agents.py`; list it in `docs/tech.md`
+
+## Phase 5: Polish
 
 - [X] T008 Regenerate with `uv run generator/factory_sync.py`; run the local checks and the SC-001 search
 - [X] T009 Roadmap row T-65 `in-progress` in `docs/roadmap.md`
