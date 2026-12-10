@@ -380,8 +380,8 @@ def read_report(run: Runner, run_id: int | None = None) -> dict:
         listed = run(["run", "list", "--workflow", WORKFLOW, "--status", "completed", "--limit", "1", "--json", fields])
         if listed.returncode != 0:
             error = _first_line(listed.stderr)
-            answer["reason"] = ("no tracker-sync workflow" if "could not find any workflows" in error.lower()
-                                else error or f"gh exited with {listed.returncode}")
+            missing = any(sign in error.lower() for sign in ("could not find any workflows", "workflow " + WORKFLOW + " not found"))
+            answer["reason"] = ("no tracker-sync workflow" if missing else error or f"gh exited with {listed.returncode}")
             return answer
         try:
             runs = json.loads(listed.stdout or "[]")

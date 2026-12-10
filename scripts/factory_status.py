@@ -43,6 +43,8 @@ import check_roadmap as roadmap_rules  # noqa: E402
 import check_spec_artifacts as path_rules  # noqa: E402
 import process_rules  # noqa: E402
 import withdrawal_rules  # noqa: E402  (withdrawn work, core FR-51, ADR-0082)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tracker_read  # noqa: E402  (the Jira overlay's agent side: the bot's report, core FR-56, spec 449)
 from process_rules import ALLOWED_TYPES, BRANCH  # noqa: E402,F401  (one table with CI Issue type; BRANCH: the dashboard)
 
 SCHEMA = 1
@@ -306,7 +308,7 @@ def read_review(path: Path, base: str) -> dict:
 def read_github(branch: dict, offline: bool) -> dict:
     github = {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None,
               "open_deferred": None, "open_issues": None, "open_pull_requests": None,
-              "pull_request": None, "reason": None, "reopened": None, "withdrawn": None}
+              "pull_request": None, "reason": None, "reopened": None, "tracker": None, "withdrawn": None}
     if offline:
         github["reason"] = "offline"
         return github
@@ -382,7 +384,29 @@ def read_github(branch: dict, offline: bool) -> dict:
         github["consistency"] = consistency_rules.run(Path("."), GH_TIMEOUT).as_json()
     except consistency_rules.Unavailable as error:
         github["consistency_reason"] = str(error)
+    github["tracker"] = read_tracker()
     return github
+
+
+def read_tracker() -> dict | None:
+    """The latest finished tracker-sync run and its report's alarms and warnings, when the profile turns the
+    Jira overlay on (core FR-49, FR-56, spec 449); None while it is off. Unknown is never read as none."""
+    unknown = {"alarms": None, "mode": None, "run": None, "warnings": None}
+    try:
+        if tracker_read.overlay(Path(".")) is None:
+            return None
+    except tracker_read.Unread as error:
+        return {**unknown, "reason": str(error)}
+
+    def gh(args: list[str]) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(["gh", *args], capture_output=True, text=True, timeout=GH_TIMEOUT)
+
+    try:
+        return tracker_read.read_report(gh)
+    except subprocess.TimeoutExpired:
+        return {**unknown, "reason": f"gh did not answer within {GH_TIMEOUT} s"}
+    except (OSError, ValueError, AttributeError, tracker_read.Unread) as error:
+        return {**unknown, "reason": f"the tracker-sync report could not be read: {error}"}
 
 
 def read_withdrawn(data: dict, issue: int) -> tuple[dict | None, str | None]:
@@ -645,8 +669,37 @@ def beside_next(state: dict) -> list[dict]:
     """What the maintainer weighs against the next work: open bugs, open deferred findings, decisions
     waiting for the maintainer and, in a product, a missing docs/product.md and a core lock from a dirty core;
     first, the alarm of a reopened withdrawn issue."""
-    return (reopened_step(state) + bugs_step(state) + deferred_step(state) + decisions_step(state)
-            + product_step(state) + core_lock_step(state))
+    return (tracker_alarm_step(state) + reopened_step(state) + tracker_warning_step(state) + bugs_step(state)
+            + deferred_step(state) + decisions_step(state) + product_step(state) + core_lock_step(state))
+
+
+def tracker_alarm_step(state: dict) -> list[dict]:
+    """The alarms of the latest tracker-sync run, first: a person must act (core ADR-0081, FR-56). A run whose
+    report cannot be read is named too: its alarms are unknown, never none."""
+    tracker = state["github"].get("tracker")
+    if not tracker:
+        return []
+    run = tracker.get("run") or {}
+    where = f" (run {run.get('number')}: {run.get('url')})" if run else ""
+    if tracker.get("alarms") is None:
+        if not run:  # no workflow or no finished run: the bot has not run, so it raised nothing
+            return []
+        return [step("af-factory", f"tracker-sync's alarms are unknown{where}: {tracker.get('reason')}; check Jira "
+                     "(python3 scripts/tracker_read.py check) or read the run")]
+    alarms = tracker["alarms"]
+    if not alarms:
+        return []
+    return [step("af-factory", f"alarm: tracker-sync reports {len(alarms)} alarm(s) a person must act on{where}; "
+                 f"first: {alarms[0]} (core ADR-0081)")]
+
+
+def tracker_warning_step(state: dict) -> list[dict]:
+    """The warnings of the latest tracker-sync run: tickets nobody can take, unreadable registers (core FR-53)."""
+    warnings = (state["github"].get("tracker") or {}).get("warnings") or []
+    if not warnings:
+        return []
+    return [step("af-factory", f"tracker-sync warns about {len(warnings)} thing(s) in Jira; first: {warnings[0]} "
+                 "(python3 scripts/tracker_read.py report)")]
 
 
 def reopened_step(state: dict) -> list[dict]:

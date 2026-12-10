@@ -19,8 +19,8 @@ Tests are part of the plan (spec SC-001 to SC-006): each story's tests come with
 **Independent test**: a fake `gh` with a finished run and a report → `github.tracker` holds the alarms and `next` names them first.
 
 - [x] T005 [US1] Implement `read_report` and the command `report` in `scripts/tracker_read.py` (`gh run list`, `gh run download`, the reasons)
-- [ ] T006 [US1] Add `github.tracker` and `tracker_step` (alarms first, then warnings) to `scripts/factory_status.py`
-- [ ] T007 [P] [US1] Tests of `report` in `scripts/tests/test_tracker_read.py` and of `github.tracker` and the order of `next` in `scripts/tests/test_factory_status.py`
+- [x] T006 [US1] Add `github.tracker` and `tracker_step` (alarms first, then warnings) to `scripts/factory_status.py`
+- [x] T007 [P] [US1] Tests of `report` in `scripts/tests/test_tracker_read.py` and of `github.tracker` and the order of `next` in `scripts/tests/test_factory_status.py`
 - [ ] T008 [US1] Router: `skills/af-factory/SKILL.md` step 4 and `skills/af-factory/references/status.md` (the key, the entries)
 
 ## Phase 4: User Story 2 – claim and cache (P1)

@@ -192,7 +192,8 @@ class Base(unittest.TestCase):
                 merged: list[dict] | None = None, open_develop: list[dict] | None = None,
                 base_error: str | None = None, consistency: dict | None = None,
                 views: dict | None = None, commented: list[dict] | None = None,
-                unreadable: tuple[int, ...] = ()) -> str:
+                unreadable: tuple[int, ...] = (), tracker_runs: list[dict] | None = None,
+                tracker_report: dict | None = None) -> str:
         """A `gh` on PATH that answers the calls of the script; returns PATH.
 
         Of `issues`, the first `bugs` are Bugs and the next `deferred` are Tasks titled
@@ -200,7 +201,9 @@ class Base(unittest.TestCase):
         `consistency` answers the consistency check's calls (`issues`: rows of [number, state, reason, type,
         is pull request, title], `delete`: the repository setting); without it they fail (unknown).
         `views` answers `issue view <n>` of other issues (an intake issue, core ADR-0082) and `commented`
-        the search for withdrawal records in comments; `issue view` of an `unreadable` number fails."""
+        the search for withdrawal records in comments; `issue view` of an `unreadable` number fails.
+        `tracker_runs` answers `run list` of tracker-sync (without it: no workflow) and `tracker_report` is the
+        artifact `run download` writes (without it: none, spec 449)."""
         listed = [{"number": n, "issueType": {"name": "Bug" if n <= bugs else "Task"},
                    "title": (f"Deferred review findings of #{100 + n}" if bugs < n <= bugs + deferred
                              else f"Deferred work on issue {n}")}
@@ -210,7 +213,8 @@ class Base(unittest.TestCase):
                 "untyped": untyped, "view_error": view_error, "merged": merged or [],
                 "open_develop": open_develop or [], "base_error": base_error, "consistency": consistency,
                 "views": {str(k): v for k, v in (views or {}).items()}, "commented": commented or [],
-                "unreadable": [str(n) for n in unreadable]}
+                "unreadable": [str(n) for n in unreadable], "tracker_runs": tracker_runs,
+                "tracker_report": tracker_report}
         (self.bin / "data.json").write_text(json.dumps(data), encoding="utf-8")
         stub = self.bin / "gh"
         stub.write_text(
@@ -254,6 +258,16 @@ class Base(unittest.TestCase):
             "elif args[:2] == ['api', '--paginate'] and data.get('consistency') is not None:\n"
             "    for issue in data['consistency']['issues']:\n"
             "        print(json.dumps(issue))\n"
+            "elif args[:2] == ['run', 'list']:\n"
+            "    if data['tracker_runs'] is None:\n"
+            "        print('HTTP 404: workflow tracker-sync.yml not found on the default branch', file=sys.stderr); sys.exit(1)\n"
+            "    print(json.dumps(data['tracker_runs']))\n"
+            "elif args[:2] == ['run', 'download']:\n"
+            "    if data['tracker_report'] is None:\n"
+            "        print('no valid artifacts found to download', file=sys.stderr); sys.exit(1)\n"
+            "    import pathlib\n"
+            "    d = pathlib.Path(args[args.index('--dir') + 1])\n"
+            "    (d / 'tracker-sync-report.json').write_text(json.dumps(data['tracker_report']))\n"
             "elif args[:2] == ['api', 'repos/{owner}/{repo}'] and data.get('consistency') is not None:\n"
             "    print(data['consistency'].get('delete', 'true'))\n"
             "else:\n"
@@ -409,6 +423,49 @@ class ProductWithoutFeature(Base):
         self.assertIn("2 open bug(s)", state["next"][1]["why"])
         self.assertEqual(state["github"]["open_deferred"], 0)
         self.assertEqual(self.gates(state), {})
+
+    def jira(self) -> None:
+        """The Jira overlay on (core FR-49): the bot's report reaches the router (spec 449)."""
+        self.write(".factory/factory.yaml", PROFILE.format(kind="product", stacks="[react]")
+                   + "external-tracker: jira\njira:\n  site: https://example.atlassian.net\n  project: FIN\n  label: af-demo\n")
+
+    TRACKER_RUN = {"databaseId": 7, "conclusion": "failure", "event": "schedule", "headBranch": "develop",
+                   "updatedAt": "2026-12-10T08:17:00Z", "url": "https://github.com/demo/app/actions/runs/7"}
+
+    def test_tracker_alarms_come_first_and_warnings_after_the_reopened_alarm(self) -> None:  # spec 449 FR-004, FR-005
+        self.p1()
+        self.jira()
+        report = {"mode": "full", "alarms": ["FIN-3: the fuse stopped its corrections"], "warnings": ["FIN-9: no label"]}
+        state = self.state(offline=False, path=self.gh_stub(issues=4, bugs=2, tracker_runs=[self.TRACKER_RUN],
+                                                            tracker_report=report))
+        tracker = state["github"]["tracker"]
+        self.assertEqual((tracker["alarms"], tracker["warnings"], tracker["run"]["number"], tracker["reason"]),
+                         (report["alarms"], report["warnings"], 7, None))
+        self.assertEqual(self.runs(state)[:3], ["af-grilling", "af-factory", "af-factory"])
+        self.assertIn("alarm: tracker-sync reports 1 alarm(s)", state["next"][1]["why"])
+        self.assertIn("FIN-3: the fuse", state["next"][1]["why"])
+        self.assertIn("warns about 1 thing(s)", state["next"][2]["why"])
+        self.assertEqual(state["next"][3]["run"], 'gh issue list --search "type:Bug" --state open')
+
+    def test_tracker_unknown_is_never_none(self) -> None:  # spec 449 FR-004
+        self.p1()
+        self.jira()
+        state = self.state(offline=False, path=self.gh_stub(tracker_runs=[self.TRACKER_RUN]))
+        tracker = state["github"]["tracker"]
+        self.assertEqual((tracker["alarms"], tracker["warnings"]), (None, None))
+        self.assertIn("no report", tracker["reason"])
+        self.assertIn("alarms are unknown", state["next"][1]["why"])
+        for runs, reason in ((None, "no tracker-sync workflow"), ([], "no finished tracker-sync run")):
+            with self.subTest(reason=reason):  # the bot has not run: no entry
+                state = self.state(offline=False, path=self.gh_stub(tracker_runs=runs))
+                self.assertEqual(state["github"]["tracker"]["reason"], reason)
+                self.assertEqual(self.runs(state), ["af-grilling"])
+
+    def test_tracker_is_null_without_the_overlay_or_offline(self) -> None:
+        self.p1()
+        self.assertIsNone(self.state(offline=False, path=self.gh_stub(tracker_runs=[self.TRACKER_RUN]))["github"]["tracker"])
+        self.jira()
+        self.assertIsNone(self.state()["github"]["tracker"])
 
     def test_open_deferred_findings_are_named_and_gate_the_stage(self) -> None:
         # core ADR-0054: counted by the title prefix, named after the bugs, due at the stage move
@@ -637,7 +694,7 @@ class FeatureSteps(Base):
         self.assertEqual(state["github"], {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None,
                                            "open_deferred": None, "open_issues": None,
                                            "open_pull_requests": None, "pull_request": None, "reason": "offline",
-                                           "reopened": None, "withdrawn": None})
+                                           "reopened": None, "tracker": None, "withdrawn": None})
 
     def test_pr_without_pull_request(self) -> None:
         self.review()
@@ -882,7 +939,7 @@ class FeatureSteps(Base):
                                            "open_deferred": None, "open_issues": None,
                                            "open_pull_requests": None, "pull_request": None,
                                            "reason": "HTTP 502: Bad Gateway",
-                                           "reopened": None, "withdrawn": None})
+                                           "reopened": None, "tracker": None, "withdrawn": None})
         self.assertEqual(state["step"], "specify")
 
     def test_no_checks_yet(self) -> None:

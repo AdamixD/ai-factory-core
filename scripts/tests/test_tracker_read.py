@@ -82,8 +82,9 @@ class FakeGh:
             return self.answer(out=[{"number": i["number"], "body": i["body"]} for i in self.issues.values()
                                     if i["state"] == state])
         if args[:2] == ["run", "list"]:
-            if not self.workflow:
-                return self.answer(1, err="could not find any workflows named tracker-sync.yml")
+            if not self.workflow:  # as gh 2.x answers for a workflow missing on the default branch
+                return self.answer(1, err="HTTP 404: workflow tracker-sync.yml not found on the default branch "
+                                          "(https://api.github.com/repos/demo/app/actions/workflows/tracker-sync.yml)")
             runs = self.runs
             if "--event" in args:
                 runs = [r for r in runs if r.get("event") == "workflow_dispatch"]
