@@ -23,6 +23,18 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | spec | docs/tech.md:255 | ADR-0091 | The sentence calls every listed agent tool a Claude name that Copilot accepts as an alias; for `Agent` the Copilot target maps it to `agent` instead (US-42). | open |
+| R2-1 | P3 | spec | docs/tech.md:255 | ADR-0091 | The sentence calls every listed agent tool a Claude name that Copilot accepts as an alias; for `Agent` the Copilot target maps it to `agent` instead (US-42). | fixed in `594bb933` |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-10 – `96682f9f`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | docs/tech.md:256 | – | "`Agent` … which the Copilot target maps to `agent`" reads as present behaviour, but the Copilot target is planned (US-42). | deferred: #474 |
 
 Verdict: pass with remarks
