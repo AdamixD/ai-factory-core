@@ -2,7 +2,9 @@
 api/
 ├── pyproject.toml, uv.lock, .python-version   dependencies (exact), ruff, mypy, import-linter, pytest
 ├── compose.yaml             PostgreSQL 16 and the local issuer for development and tests; profile app:
-│                            the image's migrate and app services (managed by ai-factory-core)
+│                            the image's migrate and app services; profile blob: the Azure Blob
+│                            Storage emulator azurite, opt-in by locking azure-storage-blob
+│                            (managed by ai-factory-core)
 ├── Dockerfile, Dockerfile.dockerignore   the image, built from the repository root (managed)
 ├── system-packages.txt      the product's Debian packages for the image and CI, each with licence and reason
 ├── alembic.ini, migrations/ Alembic; versions/0001_baseline.py is the frozen copy of schema.sql

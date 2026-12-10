@@ -454,6 +454,27 @@ uv run python -m scripts.image_smoke --image api:local
 docker compose -f compose.yaml --profile app up --build   # db, migrate, then app on APP_PORT (8000)
 ```
 
+## Files in Azure Blob Storage (opt-in)
+
+Binary content larger than about a megabyte lives outside the row (GR-DATA-018). For Azure Blob
+Storage, the product locks `azure-storage-blob` (MIT; `uv add azure-storage-blob==<version>`)
+and writes its own client in `app/core/` (core ships no Blob adapter, core T-74). The lock is the
+opt-in: the CI job `API database` then starts the emulator `azurite` of the managed
+`compose.yaml` (profile `blob`) and sets `BLOB_CONNECTION_STRING=UseDevelopmentStorage=true` for
+the tests marked `db`. Settings read from the environment (GR-SEC-001), with
+`blob_connection_string` a `SecretStr`: `BLOB_CONNECTION_STRING` locally and in CI only (refused
+in production, like a local OIDC profile), `BLOB_ACCOUNT_URL` for production, `BLOB_CONTAINER`.
+The production credential (the platform's managed identity) is not wired yet: it comes with core
+US-31, and until then `azure.identity` stays banned (GR-AUTH-006), so do not add
+`DefaultAzureCredential`. `UseDevelopmentStorage=true` always means port 10000; with another
+`BLOB_PORT`, set an explicit connection string for the emulator's documented account in `.env`.
+Tests marked `db` create a throwaway container and delete it, as they do with the database.
+
+```bash
+docker compose -f compose.yaml up -d --wait db idp azurite   # in api/; the emulator on BLOB_PORT (10000)
+docker compose -f compose.yaml --profile blob down           # a plain `down` leaves azurite running
+```
+
 ## When a gate fails
 
 | Check | What it means | Fix |
