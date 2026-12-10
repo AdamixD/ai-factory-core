@@ -14,10 +14,8 @@ ai-factory-core; the product owns its code, `docs/` and `specs/`.
 ## Start every session
 A repository fresh from `factory init` (no commit, or no GitHub remote) is
 bootstrapped first by the maintainer: `docs/runbooks/bootstrap.md`.
-Then start every session with the `af-factory` skill: it reads the state of the repository
-(`python3 scripts/factory_status.py --json`, which first brings a clean `develop`
-up to date) and opens with what needs attention and one to three recommendations,
-naming the gates that block them. Do not rely on chat history; the state is in the
+Then every session starts as the session-start rule in the block at the end of this file
+says (the `af-factory` skill first). Do not rely on chat history; the state is in the
 repository (`docs/`, `specs/`, issues, pull requests). Report bugs through
 `af-triage`: it decides between a defect (a `fix/` branch, regression test
 first) and a requirements change.
@@ -50,9 +48,6 @@ first) and a requirements change.
   (`.github/workflows/ci.yml`, `.github/workflows/review.yml`, `scripts/`,
   `.claude/settings.json`; all listed in `.factory/manifest.json`) change only
   through core and reach this repository by product sync.
-- Spec Kit's template resolution needs Python with PyYAML: Claude Code gets it from
-  `.claude/settings.json`; other agents and terminals run
-  `export SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python` in the repository root.
 - Changes go through Spec Kit, every step: specify → clarify → plan → tasks →
   analyze → implement, on a branch `<type>/<issue>-<slug>` from `develop`. A pull
   request that changes only `docs/` takes the lean path (description from

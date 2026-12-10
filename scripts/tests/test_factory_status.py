@@ -1873,6 +1873,17 @@ class Brief(Base):
                                 env=ENV, capture_output=True, text=True)
         self.assertIn("Sync: skipped (offline)", result.stdout)
 
+    def test_a_root_that_cannot_be_entered(self) -> None:
+        """Spec 464 R2-1: a missing --root is a message and exit 2, not a traceback."""
+        missing = Path(self._tmp.name) / "missing"
+        for extra in (("--json",), ("--brief",), ()):
+            with self.subTest(extra=extra):
+                result = subprocess.run([sys.executable, str(SCRIPT), *extra, "--offline", "--root", str(missing)],
+                                        env=ENV, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertTrue(result.stderr.startswith(f"factory status: cannot enter {missing}: "), result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
     def test_brief_and_json_exclude_each_other(self) -> None:
         self.p1()
         self.assertEqual(self.run_status("--brief").returncode, 2)
@@ -2278,6 +2289,82 @@ class SetupList(Base):
     def test_the_brief_names_marked_ids_that_are_no_step(self) -> None:
         self.set_up_product("setup-not-applicable:\n  bogus: x\n")
         self.assertIn("Setup: setup-not-applicable names unknown step(s) bogus (known: ", self.brief())
+
+
+class HookFormat(Base):
+    """`--format claude|copilot`: the start hooks' output (spec 464 US2, FR-004, FR-005; core ADR-0090)."""
+
+    HEADER = "AI Factory state at the session start"
+
+    def hook(self, *extra: str, stdin: str | None = "", root: Path | None = None,
+             path: str | None = None) -> dict:
+        env = {**ENV, "PATH": path if path is not None else os.environ["PATH"]}
+        args = [sys.executable, str(SCRIPT), "--root", str(root or self.root), *extra]
+        result = subprocess.run(args, cwd=self.root, env=env, input=stdin, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.count("\n"), 1, result.stdout)  # one JSON object on one line
+        return json.loads(result.stdout)
+
+    def context(self, form: str, out: dict) -> str:
+        if form == "claude":
+            self.assertEqual(list(out), ["hookSpecificOutput"])
+            self.assertEqual(out["hookSpecificOutput"]["hookEventName"], "SessionStart")
+            return out["hookSpecificOutput"]["additionalContext"]
+        self.assertEqual(list(out), ["additionalContext"])
+        return out["additionalContext"]
+
+    def brief_text(self) -> str:
+        result = subprocess.run([sys.executable, str(SCRIPT), "--brief", "--offline", "--root", str(self.root)],
+                                cwd=self.root, env=ENV, capture_output=True, text=True)
+        return result.stdout
+
+    def test_both_tools_wrap_the_brief_under_a_header(self) -> None:
+        self.p1()
+        for form in ("claude", "copilot"):
+            for extra in (("--brief", "--format", form), (f"--format={form}",)):
+                with self.subTest(form=form, extra=extra):
+                    text = self.context(form, self.hook(*extra, "--offline"))
+                    header, _, rest = text.partition("\n")
+                    self.assertTrue(header.startswith(self.HEADER), header)
+                    self.assertEqual(rest, self.brief_text())
+                    self.assertTrue(rest.startswith("Sync: skipped (offline)"), rest)
+
+    def test_errors_give_valid_output_and_exit_0(self) -> None:
+        outside = Path(self._tmp.name) / "outside"
+        outside.mkdir()
+        cases = {
+            "not a repository": (("--format", "claude", "--offline"), outside),
+            "no profile": (("--format", "copilot", "--offline"), self.root),
+            "--json": (("--format", "claude", "--json", "--offline"), self.root),
+            "a missing root": (("--format", "copilot", "--offline"), Path(self._tmp.name) / "missing"),
+            "an unknown option": (("--format", "claude", "--bogus"), self.root),
+        }
+        for name, (extra, root) in cases.items():
+            with self.subTest(name):
+                form = extra[1]
+                text = self.context(form, self.hook(*extra, root=root))
+                self.assertTrue(text.startswith(self.HEADER), text)
+                self.assertIn("\nState not read: ", text)
+
+    def test_an_unknown_tool_gets_the_empty_object(self) -> None:
+        self.p1()
+        self.assertEqual(self.hook("--format", "codex", "--offline"), {})
+        self.assertEqual(self.hook("--offline", "--format"), {})
+
+    def test_a_resumed_copilot_session_gets_nothing(self) -> None:
+        self.p1()
+        self.assertEqual(self.hook("--format", "copilot", "--offline", stdin='{"source": "resume"}'), {})
+        for stdin in ('{"source": "startup"}', '{"source": "new"}', "", "not json", "[1]"):
+            with self.subTest(stdin=stdin):
+                text = self.context("copilot", self.hook("--format", "copilot", "--offline", stdin=stdin))
+                self.assertIn("Sync: skipped (offline)", text)
+
+    def test_offline_never_calls_github(self) -> None:
+        self.p1()
+        path = self.gh_stub(fail="must not be called")
+        text = self.context("claude", self.hook("--format", "claude", "--offline", path=path))
+        self.assertIn("GitHub was not read: offline", text)
+        self.assertNotIn("must not be called", text)
 
 
 if __name__ == "__main__":
