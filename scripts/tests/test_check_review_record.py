@@ -166,6 +166,44 @@ class ReviewRecord(RecordRepo):
         self.commit("chore: #2 record override")
         self.assertPasses()
 
+    # --- the execution record beside the review record (ADR-0096, spec 238 US1/4, SC-003) ---
+
+    def test_execution_record_commits_after_round_pass(self) -> None:
+        self.record(round_text(1, self.feature()))
+        self.write("specs/002-x/usage.json", "{}\n")
+        self.commit("chore: #2 record the execution record")
+        self.write("specs/002-x/usage.json", "{\"again\": 1}\n")
+        self.write("specs/002-x/review.md", self.root.joinpath("specs/002-x/review.md").read_text() + "\n")
+        self.commit("chore: #2 record the execution record and a note")
+        self.assertPasses()
+
+    def test_execution_record_commit_that_changes_code_fails(self) -> None:
+        self.record(round_text(1, self.feature()))
+        self.write("specs/002-x/usage.json", "{}\n")
+        self.write("scripts/x.py", "print(2)\n")
+        self.commit("chore: #2 record the execution record")
+        stderr = self.assertFails("changes scripts/x.py; review the new HEAD")
+        self.assertNotIn("usage.json", stderr)
+
+    def test_usage_json_outside_the_spec_directory_needs_a_round(self) -> None:
+        self.record(round_text(1, self.feature()))
+        self.write("specs/001-old/usage.json", "{}\n")
+        self.write("usage.json", "{}\n")
+        self.commit("chore: #2 elsewhere")
+        stderr = self.assertFails("review the new HEAD")
+        self.assertIn("specs/001-old/usage.json", stderr)
+        self.assertIn("usage.json", stderr.replace("specs/001-old/usage.json", ""))
+
+    def test_fixed_in_an_execution_record_commit_fails(self) -> None:
+        sha1 = self.feature()
+        self.record(round_text(1, sha1, TABLE + row("R1-1", "P1", "open")))
+        self.write("specs/002-x/usage.json", "{}\n")
+        usage_only = self.commit("chore: #2 record the execution record")
+        self.write("scripts/x.py", "print(2)\n")
+        sha2 = self.commit("fix: #2 x")
+        self.record(round_text(1, sha1, TABLE + row("R1-1", "P1", f"fixed in {usage_only}")) + round_text(2, sha2))
+        self.assertFails(f"R1-1: fixed in {usage_only}: the commit changes only specs/002-x/usage.json, not the finding")
+
     def test_unknown_sha_fails(self) -> None:
         self.feature()
         self.record(round_text(1, "abcdef1"))

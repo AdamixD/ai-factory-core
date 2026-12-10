@@ -1224,7 +1224,8 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   …`: narrow, after a round that is not blocked, not counted as review rounds, the
   third and later with their own `Escalated:`, a `base merge` round without commits
   of the branch; ADR-0071), the axes the changed files' classes require, and only
-  merges, base commits and record commits after the last round's SHA, each merge
+  merges, base commits and record commits (changing only the spec directory's `review.md` and its
+  execution record `usage.json`, ADR-0096) after the last round's SHA, each merge
   git's own merge of its two parents (`git merge-tree --write-tree`; a resolved
   conflict or an edit needs a round, ADR-0071). Every `GR-<DOM>-NNN` in a
   `Cites` cell of any round, or of the description's findings table on the lean path,
@@ -1256,7 +1257,8 @@ swallowed silently (`.catch(() => null)`) is P0 citing GR-ERR-001 (ADR-0058; eva
   the maintainer overrides with a reason or moves a P1 to a Bug; stops on a `bug:`
   issue that does not exist or is not of type Bug, ADR-0056; defers P2/P3 it does
   not fix to one Task issue, `Deferred review findings of #<issue>`, under the
-  story issue's parent epic when it has one, ADR-0054), `check_commits.py`,
+  story issue's parent epic when it has one, ADR-0054), then the execution record
+  (`scripts/execution_record.py`, below; FR-38, ADR-0096), then the checks `check_commits.py`,
   `check_breaking.py` (a breaking change carries `!`, ADR-0074), `check_spec_artifacts.py`,
   `check_review_record.py`; pushes and runs `gh pr create` only on the
   maintainer's explicit yes, never merges and names `af-merge`.
@@ -1492,7 +1494,7 @@ cover the live pages and each failure (`e2e/live.spec.ts`) and load every page i
 without a policy violation (`e2e/csp.spec.ts`).
 
 ## Session sources for the execution record (FR-38, ADR-0095; spec 468)
-`scripts/session_sources/` (standard library only, core only until US-20 adds it to `managed:`) measures a
+`scripts/session_sources/` (standard library only, managed into products since US-20) measures a
 branch from the agent tools' local session records, through one adapter per tool behind one interface
 (`model.py`: `SessionSource`, `register`): `claude_code.py` reads `$CLAUDE_CONFIG_DIR` or `~/.claude`
 `/projects/<encoded cwd>/<session>.jsonl` and its `subagents/agent-*.jsonl`; `copilot.py` reads
@@ -1511,9 +1513,33 @@ the branch, `none` when its store has none, `unavailable` without a store. `pyth
 prints that branch summary (version 1, spec 468 `data-model.md`) as JSON and writes no file: `--branch`
 (default: the current one), `--repo` (a directory of the repository, default `.`), `--tool claude-code|copilot` (repeatable), `--base`, `--away-minutes`,
 `--claude-home`, `--copilot-home`, `--now`, and `--repo-map` (a JSON repository description, for fixtures);
-exit 0, or 2 on a usage or git error. US-20 builds `specs/<feature>/usage.json` from the summary.
+exit 0, or 2 on a usage or git error. US-20 builds `specs/<feature>/usage.json` from the summary (below).
 Tests: `scripts/tests/test_session_sources.py` on the synthetic fixtures `scripts/tests/fixtures/session_sources/`
 (every text a `SENTINEL` placeholder; no output may contain it).
+
+## Execution record (FR-38, ADR-0096; spec 238)
+`scripts/execution_record.py` (standard library only, managed into products) writes a branch's execution
+record from the summary of `scripts/session_sources/` (above) and the branch's commits; `af-pr` runs it after
+its review gate with `--base origin/<base>`. `write` writes `specs/<feature>/usage.json` of the one spec
+directory the branch adds (exit 2 on `develop`, `main`, a detached head or not exactly one new spec
+directory) and prints its `Usage:` line; `line` prints the line only (the lean path); `check FILE` validates a
+record (exit 1). Options: `--base` (default `origin/develop`, else `develop`), `--repo`, `--claude-home`,
+`--copilot-home`, `--now`, `--away-minutes`. The record (spec 238 `data-model.md`) is
+`{schema: "af-execution-record", version: 1, feature, branch, base, head, measured_at, away_minutes,
+summary_version, tools, steps, gaps}`: `tools` are the summary's tool objects unchanged; `steps` lists
+specify, clarify, plan, tasks, analyze and implement with `at` and `source` – the earliest `speckit-*`
+invocation any tool's sessions show, else the author date of the first branch commit adding the feature's
+`spec.md`, `plan.md` or `tasks.md`, or, for implement, of the first commit at or after the tasks commit that
+changes a path outside the spec directory (`source: "commits"`), else `null` with a gap; `gaps` are the
+summary's, then the record's. No totals across tools, no session content, session id or path. The `Usage:`
+line (spec 238 `contracts/usage-line.md`): per measured tool `<tool> <models> <n> tokens, <n> requests,
+active <h>h<mm>m, waiting <h>h<mm>m, unattributed <h>h<mm>m`, `unknown` for a `null`; with no measured tool
+`Usage: unknown (<tool> <status>, …)`; `af-pr` writes `Usage: unknown (not recorded: <message>)` when the
+command exits 2. `af-pr` commits the record alone (`chore: #<issue> record the execution record`), and CI
+`Review record` and the state's `covers_head` let such a commit follow the last round. No CI check validates
+the record; US-19 (#237) reads it and shows "no data" for a missing record or an unknown `schema` or
+`version`. Tests: `scripts/tests/test_execution_record.py` (a temporary repository with synthetic Claude Code
+records).
 
 ## Shared registers (ADR-0003, ADR-0073)
 `docs/requirements/requirements.md`, `docs/requirements/changes.md`, `docs/adr/README.md`

@@ -64,4 +64,13 @@ managed:
   - {from: scripts/data_model_legacy.py, to: scripts/data_model_legacy.py}
   - {from: scripts/data_model_package.py, to: scripts/data_model_package.py}
   - {from: scripts/data_model_diagram.py, to: scripts/data_model_diagram.py}
+  - {from: scripts/execution_record.py, to: scripts/execution_record.py}
+  - {from: scripts/session_sources/__init__.py, to: scripts/session_sources/__init__.py}
+  - {from: scripts/session_sources/__main__.py, to: scripts/session_sources/__main__.py}
+  - {from: scripts/session_sources/aggregate.py, to: scripts/session_sources/aggregate.py}
+  - {from: scripts/session_sources/claude_code.py, to: scripts/session_sources/claude_code.py}
+  - {from: scripts/session_sources/cli.py, to: scripts/session_sources/cli.py}
+  - {from: scripts/session_sources/copilot.py, to: scripts/session_sources/copilot.py}
+  - {from: scripts/session_sources/model.py, to: scripts/session_sources/model.py}
+  - {from: scripts/session_sources/repo.py, to: scripts/session_sources/repo.py}
   - {from: stacks/common/managed/data-model.schema.json, to: .factory/schemas/data-model.schema.json}

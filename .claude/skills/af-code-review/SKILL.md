@@ -205,7 +205,8 @@ One table row per finding, the same for every reviewer and for the record:
      last commit of the delta that changes more than the record), or
      `carried: R<n>-<m>` naming its row in this round. Commit the record alone:
      `chore: #<issue> record review round <n>` (core NFR-13, the issue from the branch
-     name). A commit that changes only `review.md` does not need a new round.
+     name). A commit that changes only the record – `review.md`, and the execution record `usage.json`
+     that `af-pr` writes beside it (core ADR-0096) – does not need a new round.
    - Lean path: return the summary (verdict, axes, findings, the `Reviewers:`
      line, and from round 4 `Scope: narrow` and the `Escalated:` line, counted by
      the `Review:` line's number: the lean path has no technical rounds)
@@ -252,8 +253,8 @@ A P0 cannot move to a Bug: it is fixed or overridden. P2 and P3 findings keep
 
 ## Gotchas
 
-- A new commit after a round (other than the record itself or a clean merge of
-  the base) needs a new round; CI `Review record` fails otherwise. A merge of the
+- A new commit after a round (other than the record itself – `review.md` and
+  `usage.json` of the spec directory – or a clean merge of the base) needs a new round; CI `Review record` fails otherwise. A merge of the
   base with resolved conflicts needs a round: a technical `base merge` round on
   the full path, an ordinary one on the lean path.
 - A finding about something CI already checks is noise; leave it out.

@@ -674,6 +674,16 @@ class FeatureSteps(Base):
         state = self.assertStep("review", ["af-code-review"])
         self.assertFalse(state["feature"]["review"]["covers_head"])
 
+    def test_execution_record_after_review_keeps_the_round(self) -> None:  # ADR-0096, spec 238 US1/4
+        self.review()
+        self.write("specs/004-edit-formulas/usage.json", "{}\n")
+        self.commit("chore: #4 record the execution record")
+        self.assertTrue(self.state()["feature"]["review"]["covers_head"])
+        self.write("specs/004-edit-formulas/usage.json", "{\"x\": 1}\n")
+        self.write("src/a.py", "x = 1\n")
+        self.commit("chore: #4 record the execution record")
+        self.assertFalse(self.state()["feature"]["review"]["covers_head"])
+
     def test_merge_with_an_edit_after_review_needs_a_new_round(self) -> None:
         self.review()
         self.git("switch", "-q", "develop")
