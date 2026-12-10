@@ -74,7 +74,7 @@ epic's #9.
    reason (CI `Issue type`).
 4. **Given** no yes for a new issue, or `gh` unavailable, **When** the change is prepared,
    **Then** the skill proposes the planning Task and says the branch takes its number once it
-   exists, creates neither and commits the change on no other issue's branch.
+   exists, creates neither and leaves the change uncommitted in the working tree.
 
 ### Edge Cases
 
@@ -100,8 +100,9 @@ epic's #9.
   issue layout, and a row under the current epic that the same pull request sets `done`.
 - **FR-004**: evals of `af-roadmap` MUST cover the branch's issue of a roadmap change, with and
   without a yes for the planning Task.
-- **FR-005**: without the planning Task (no yes, or no `gh`), `af-roadmap` MUST name the Task it
-  proposes and the branch it will give, and MUST NOT commit the change on another issue's branch.
+- **FR-005**: without the planning Task (no yes, or no `gh`), `af-roadmap` MUST propose the Task,
+  say that the branch will be `docs/<the Task's number>-<slug>`, and leave the change uncommitted
+  in the working tree.
 
 ## Success Criteria *(mandatory)*
 

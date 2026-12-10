@@ -34,7 +34,7 @@ proposal when no open Task carries the change. A new eval on the fixture state `
   `process_rules.ALLOWED_TYPES`: a `docs/` branch takes only a Task; ADR-0040, ADR-0043) nor an
   item's issue (a `Closes` would end an item the change only plans, CI `Roadmap`); the epic is
   cited with `Refs`. Until the planning Task exists (no yes, or no `gh`), the skill names it with the
-  branch it will give and commits the change on no other issue's branch (spec FR-005).
+  branch its number will give and leaves the change uncommitted (spec FR-005).
 
 ### `skills/af-roadmap/evals/evals.json`
 

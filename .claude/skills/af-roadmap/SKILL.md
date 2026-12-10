@@ -190,6 +190,6 @@ applies as written.
    Task (`process_rules.ALLOWED_TYPES`) and an epic is never worked on directly (core
    ADR-0040, core ADR-0043). Never the issue of an item the change only plans: a `Closes`
    would end that item, and CI `Roadmap` would demand its row `done`. Until the planning Task
-   exists (no yes, or no `gh`), name it with the branch `docs/<its number>-<slug>` it will
-   give and commit the change on no other issue's branch. Done when the
+   exists (no yes, or no `gh`), propose it, say that the branch will be
+   `docs/<the Task's number>-<slug>`, and leave the change uncommitted in the working tree. Done when the
    maintainer has the stage, the gate and the next step.
