@@ -2151,7 +2151,7 @@
         "check": "an active ruleset covers main and develop",
         "id": "rulesets",
         "reason": "the plan offers no rulesets: the convention applies (core ADR-0089)",
-        "runbook": "docs/adr/ADR-0089-github-rulesets-protect-main-and-develop-where-the-plan-allows-and-convention-stays-the-fallback.md",
+        "runbook": "docs/runbooks/merge-train.md#rulesets",
         "state": "n/a"
       },
       {
