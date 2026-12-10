@@ -71,7 +71,13 @@ def test_the_values_are_the_base_types() -> None:
 
 
 def test_a_lax_date_is_a_date_type_error() -> None:
-    for value in (20261210, "2026-12-10T00:00:00Z", datetime.datetime(2026, 12, 10, tzinfo=UTC)):
+    for value in (
+        20261210,
+        1765324800.0,
+        "2026-12-10T00:00:00Z",
+        datetime.datetime(2026, 12, 10, tzinfo=UTC),
+        None,
+    ):
         with pytest.raises(ValidationError) as found:
             TypeAdapter(JsonDate).validate_python(value)
         assert [error["type"] for error in found.value.errors()] == ["date_type"]
@@ -120,3 +126,6 @@ def test_a_lax_body_is_a_422_through_fastapi() -> None:
     ):
         assert client.post("/orders", json={**body, field: lax}).status_code == 422, field
     assert client.post("/orders", json={**body, "copies": 0}).status_code == 422
+    for date in (20261210, "2026-12-10T00:00:00Z", None):
+        refused = client.post("/orders", json={**body, "shipDt": date}).json()["detail"]
+        assert [error["type"] for error in refused] == ["date_type"], date

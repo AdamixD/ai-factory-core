@@ -85,9 +85,9 @@ def personas(manifest: object, issuer_id: str, roles_claim: str, name_claim: str
     return found
 
 
-def persona(settings: OidcSettings, path: Path = MANIFEST) -> Persona:
-    """The smoke test's persona, in the manifest's order: a user before an application (a stable
-    sort), never the service's own client."""
+def candidates(settings: OidcSettings, path: Path = MANIFEST) -> list[Persona]:
+    """The personas the smoke test may take, in the manifest's order with users (a name) before
+    applications (a stable sort), never the service's own client."""
     profile = check(settings)
     issuer_id = settings.issuer.rstrip("/").rsplit("/", 1)[-1]
     manifest = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
@@ -101,7 +101,12 @@ def persona(settings: OidcSettings, path: Path = MANIFEST) -> Persona:
             f"{path}: no persona of issuer {issuer_id!r} carries a role <Object>.<Role> in the claim "
             f"{profile.roles!r}; the smoke test takes its persona from the product's idp/local.json"
         )
-    return sorted(found, key=lambda each: each.name is None)[0]
+    return sorted(found, key=lambda each: each.name is None)
+
+
+def persona(settings: OidcSettings, path: Path = MANIFEST) -> Persona:
+    """The smoke test's persona: the first of `candidates`."""
+    return candidates(settings, path)[0]
 
 
 def absent_role(held: frozenset[str]) -> str:
@@ -118,8 +123,8 @@ def test_a_local_issuer_token_passes_and_the_role_is_checked() -> None:
     router = APIRouter(prefix="/v1", dependencies=[Depends(current_principal)])
     seen: list[Principal] = []
 
-    @router.get("/smoke", dependencies=[require_role(sorted(chosen.roles)[0])])
-    def smoke(principal: Annotated[Principal, Depends(current_principal)]) -> dict[str, str]:
+    @router.get("/granted", dependencies=[require_role(sorted(chosen.roles)[0])])
+    def granted(principal: Annotated[Principal, Depends(current_principal)]) -> dict[str, str]:
         seen.append(principal)
         return {"status": "ok"}
 
@@ -131,10 +136,24 @@ def test_a_local_issuer_token_passes_and_the_role_is_checked() -> None:
     with TestClient(app) as client:
         issued = token(settings.issuer, chosen.client, settings.audience, wait=90.0)
         bearer = {"Authorization": f"Bearer {issued}"}
-        assert client.get("/v1/smoke", headers=bearer).status_code == 200
+        assert client.get("/v1/granted", headers=bearer).status_code == 200
         assert client.get("/v1/absent", headers=bearer).status_code == 403
     assert seen[0].roles >= chosen.roles
     assert seen[0].name == chosen.name
+
+
+@smoke
+def test_every_persona_gets_its_roles_and_name_from_the_issuer() -> None:
+    """Each persona with a role, users and applications: the principal carries the manifest's roles
+    and name (`None` for a persona without one, as an application), in the profile in use."""
+    settings = OidcSettings()
+    get_validator.cache_clear()
+    validator = get_validator()
+    for each in candidates(settings):
+        issued = token(settings.issuer, each.client, settings.audience, wait=90.0)
+        principal = asyncio.run(validator.validate(issued))
+        assert principal.roles >= each.roles, each.client
+        assert principal.name == each.name, each.client
 
 
 UPSTREAMS = """\
@@ -217,8 +236,8 @@ def test_client_credentials_and_a_delegated_call_with_the_local_issuer() -> None
 # --- the choice of the persona, without the issuer (core T-56, #439)
 
 
-def own_manifest(issuer_id: str) -> dict[str, object]:
-    """A product's manifest with none of the template's personas."""
+def own_manifest(issuer_id: str, *, named: bool = True) -> dict[str, object]:
+    """A product's manifest with none of the template's personas; without `named`, no user has a name."""
 
     def mapping(client: str, **claims: object) -> dict[str, object]:
         return {"requestParam": "client_id", "match": client, "claims": claims}
@@ -236,8 +255,11 @@ def own_manifest(issuer_id: str) -> dict[str, object]:
                     mapping("local-api", roles=["Plan.Reader"]),
                     mapping("batch", roles=["Plan.Reader"]),
                     mapping("nobody", roles=["not a role"], name="Nobody"),
-                    mapping("auditor", roles=["Plan.Reader", "Plan.Auditor"], name="Auditor"),
-                    mapping("approver", roles=["Plan.Approver"], name="Approver"),  # later in the list
+                    mapping("solo", roles="Plan.Reader", name="Solo"),  # a string, not a list of roles
+                    mapping(
+                        "auditor", roles=["Plan.Reader", "Plan.Auditor"], name="Auditor" if named else None
+                    ),
+                    mapping("approver", roles=["Plan.Approver"], name="Approver" if named else None),  # later
                 ],
             },
         ]
@@ -264,10 +286,8 @@ def test_the_persona_is_the_products_own_user_with_a_role(tmp_path: Path) -> Non
 
 
 def test_an_application_persona_serves_when_no_user_has_a_role(tmp_path: Path) -> None:
-    manifest = own_manifest("local-ping")
     path = tmp_path / "local.json"
-    unnamed = json.dumps(manifest).replace('"Auditor"', "null").replace('"Approver"', "null")
-    path.write_text(unnamed, encoding="utf-8")
+    path.write_text(json.dumps(own_manifest("local-ping", named=False)), encoding="utf-8")
     settings = local_settings(profile="local-ping", issuer="http://localhost:8080/local-ping")
     assert persona(settings, path).client == "batch"
 

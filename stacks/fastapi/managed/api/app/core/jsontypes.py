@@ -5,7 +5,8 @@ product sync.
 
 FastAPI validates a body in Pydantic's Python (lax) mode, which accepts values the canon refuses: a
 number for a `date-time` or a `date`, a date-time for a `date`, an unhyphenated UUID, `"1"` or `true`
-for an integer, `"true"` or `1` for a boolean. `strict=True` is no way out: in Python mode it also refuses the ISO strings JSON carries.
+for an integer, `"true"` or `1` for a boolean. `strict=True` is no way out: in Python mode it also
+refuses the ISO strings JSON carries.
 These types refuse the lax forms and keep the base type's schema, so gate 1 sees the canon's
 `format: date-time`, `format: date`, `format: uuid`, `integer` and `boolean`, and gate 3's negative
 data is refused:

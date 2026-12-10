@@ -37,8 +37,15 @@ and an invariant rule bound to a field as a function.
 - The authorised call requires the persona's first role (200) and `absent_role(roles)`, a
   `Smoke.Absent<n>` it does not hold (403), and checks that the principal's roles hold the
   persona's and its `name` is the persona's. The delegated call uses the same persona.
-- The skip moves from the module to the two calls (`@smoke`), so three tests of the persona's
-  choice run in every `uv run pytest`, on a manifest of the product's own personas in `tmp_path`.
+- `candidates(settings, path)` lists the usable personas in that order; a third call test
+  validates a token of each and checks its roles and name (`None` for an application such as the
+  template's `service`).
+- The skip moves from the module to the calls (`@smoke`), so three tests of the persona's choice
+  run in every `uv run pytest`, on a manifest of the product's own personas in `tmp_path` (a
+  roles claim that is a single string, a pattern client, the service's own client, a later user).
+- `stacks/fastapi/stack.yaml` `smoke:` runs the smoke test a second time against the issuer of
+  `local-ping` (`OIDC_PROFILE=local-ping`, the `.env` issuer's last segment replaced), so both local
+  profiles' personas, names included, are proved in core's template smoke.
 
 ### `Principal.name` (managed `app/core/oidc.py`; finding 18)
 
