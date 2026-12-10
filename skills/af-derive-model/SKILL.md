@@ -118,7 +118,10 @@ Check the gate first: read `.factory/factory.yaml` and `docs/roadmap.md`.
      `x-invariants: [<invariant>]`, in that flow form on one line; a rule over stored state,
      which no schema of the request holds (the request may have no body), is named on the
      operation itself, and the operation lists the 409 that refuses it (the contract rules,
-     "Invariants");
+     "Invariants"); a 409 of that operation that no vector over the input can express (a
+     precondition over stored state: the version is not a draft, a referenced row is inactive)
+     is listed by its code in the operation's `x-preconditions` (the contract rules,
+     "Preconditions", core #486);
    - the field validation errors of the operations that accept it carry the vector's
      `errorCode` as `code` (the contract rules, "Errors");
    - with a backend stack, write no backend code for the vectors at P3, with or without a UI:
