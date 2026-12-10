@@ -524,39 +524,53 @@ Run from a core checkout at the release tag the product's `.factory/factory.lock
 
 ## Invariant vectors (FR-29, ADR-0016, ADR-0047, ADR-0051)
 A product's business rules travel from the prototype to the backend as data: one file per
-invariant, `tests/vectors/<invariant>.json` (`invariant`, `rules` citing `BR-NN` or
-`FR-NN`, `cases` of `{name, input, valid, errorCode}`; at least one valid and one invalid
-case, one condition per invalid case, decimals as strings, error codes in kebab-case, never
-messages). The format is the JSON Schema `stacks/common/managed/invariant-vectors.schema.json`,
-managed into products as `.factory/schemas/invariant-vectors.schema.json`; the common
-template adds `tests/vectors/README.md`. `af-prototype` writes a vector with every business
-rule at P1, `af-derive-model` completes them at P3 and names each in the contract's
-`x-invariants` (Problem Details `errors[].code` carries the vector's `errorCode`), and a
-backend's runner passes them at P4 (ADR-0047's backend stack contract). Two checks with
-different roles: the managed `scripts/ci/check_vectors.py` (standard library, a step of
-product CI `Contract`) validates the files with the schema through `uvx check-jsonschema`,
-the file names, unique case names, that every cited rule exists and, once the contract
-exists, that its `x-invariants` (a flow list on one line) and the files match; each stack's
-runner validates the same files and runs every case against the stack's implementation
-(`react`: ajv 8 and vitest over the registry `web/src/domain/invariants.ts`; `fastapi`:
-`jsonschema` and pytest over the registry `api/app/invariants.py`, whose entries wrap the
-schema type with `pydantic_check` – `api/tests/vectors.py`, `api/tests/test_invariants.py`,
-spec 196). Both registries fail on a file without an entry and on an entry without a file,
-and compare error codes, never messages. The `fastapi` runner leaves out a file without an entry
-while `contracts/openapi.yaml` reaches its `x-invariants` only through planned operations
-(`x-planned`; the schemas through `$ref`, as gate 1 drops them): at P3 of a product without a
-UI nothing implements the rule yet, and the entry comes with the pull request that builds the
-first of those operations; the test run reports such a file as skipped. An invariant that no
-operation reaches still needs its entry. The runner is a template file: a product made before
-v0.3.3 takes `api/tests/vectors.py` and `api/tests/test_invariants.py` from the template of
-that release (#395). Tests: `scripts/tests/test_check_vectors.py`, the
-template's `src/test/vectors.test.ts` and `api/tests/test_vector_runner.py`; the golden
-slice's `share.json` (`Percent3`) runs in both stacks in CI `Template smoke (fastapi)`, and its
-`note.json` waits on the API side for the planned `PATCH /v1/items/{itemId}` (a mutation removes
-the marker) while the web registry of the `[react, fastapi]` matrix holds its entry, as a product
-with a UI has it from P3. Its `large-share-note.json` (BR-03, a rule across two fields of
-`ItemCreate`) runs in both stacks too, and is the golden proof that gate 3 accepts an invariant's
-422 only with the vector's `errorCode` (#403).
+invariant, `tests/vectors/<invariant>.json` (`invariant`, `rules` citing `BR-NN` or `FR-NN`,
+`cases` of `{name, input, valid, errorCode}`; at least one valid and one invalid case, one
+condition per invalid case, decimals as strings, error codes in kebab-case, never messages).
+The format is the JSON Schema `stacks/common/managed/invariant-vectors.schema.json`, managed
+into products as `.factory/schemas/invariant-vectors.schema.json`; the common template adds
+`tests/vectors/README.md`. `af-prototype` writes a vector with every business rule at P1 when
+the product has a prototype, `af-derive-model` completes them (or writes them) at P3 and names
+each in the contract's `x-invariants` on the schema or property that enforces it (Problem
+Details `errors[].code` carries the vector's `errorCode`), and a backend's runner passes them
+at P4 (ADR-0047's backend stack contract). Gate 3 also binds an `x-invariants` on the operation
+itself, a rule over stored state refused with 409 and the vector's `errorCode` as the problem's
+`code` (#447, below); the contract rules of `af-derive-model` take up that placement in #440.
+Two checks with different roles: the managed `scripts/ci/check_vectors.py` (standard library, a
+step of product CI `Contract`) validates the files with the schema through `uvx
+check-jsonschema`, the file names, unique case names, that every cited rule exists and, once
+the contract exists, that its `x-invariants` (a flow list on one line) and the files match;
+each stack's runner validates the same files and runs every case against the stack's
+implementation (`react`: ajv 8 and vitest over the registry `web/src/domain/invariants.ts`;
+`fastapi`: `jsonschema` and pytest over the registry `api/app/invariants.py`, whose entries
+wrap the schema type with `pydantic_check` – `api/tests/vectors.py`,
+`api/tests/test_invariants.py`, spec 196). Both registries fail on a file without an entry and
+on an entry without a file, and compare error codes, never messages. The `fastapi` runner
+leaves out a file without an entry while `contracts/openapi.yaml` reaches its `x-invariants`
+only through planned operations (`x-planned`; the schemas through `$ref`, as gate 1 drops
+them): at P3 of a product without a UI nothing implements the rule yet, and the entry comes
+with the pull request that builds the first of those operations; the test run reports such a
+file as skipped. An invariant that no operation reaches still needs its entry. The runner is a
+template file: a product made before v0.3.3 takes `api/tests/vectors.py` and
+`api/tests/test_invariants.py` from the template of that release (#395). The `react` runner
+does the same (#447) when the product has `contracts/openapi.yaml` (`src/test/vectors.ts`, read
+by `src/domain/invariants.test.ts`): a UI need not carry an entry for a state rule its planned
+operations will refuse; a product made from an earlier release takes the three template files
+of the release with #447. Tests: `scripts/tests/test_check_vectors.py`, the template's
+`src/test/vectors.test.ts` and `api/tests/test_vector_runner.py`; the golden slice's
+`share.json` (`Percent3`) runs in both stacks in CI `Template smoke (fastapi)`, and its
+`note.json` waits on the API side for the planned `PATCH /v1/items/{itemId}` (a mutation
+removes the marker) while the web registry of the `[react, fastapi]` matrix holds its entry,
+and a second run without that entry shows the web runner letting it wait too (#447). Its
+`large-share-note.json` (BR-03, a rule across two fields of `ItemCreate`) runs in both stacks
+too, and is the golden proof that gate 3 accepts an invariant's 422 only with the vector's
+`errorCode` (#403). Gate 3 binds a state rule's 409 the same way: on an operation that declares
+`x-invariants` itself, a 409 to valid data must carry one of their vectors' `errorCode`s as the
+problem's `code`; a 409 of an operation without its own `x-invariants` stays accepted
+(`api/tests/contract/conftest.py` `conflict_failure`, proved by the managed
+`api/tests/test_gates.py`). Gate 3 generates no `\x00` in strings: the template answers it with
+422 `text_invalid` because PostgreSQL refuses it, and no canon declares that for every string
+(#447).
 
 ## Source materials and CI `Sources` (FR-12, ADR-0023)
 Products keep source materials in `docs/sources/SRC-NN-<slug>/vN/` (`original.<ext>`,
@@ -713,9 +727,10 @@ and an edit is checked again whenever that is missing, different or the last run
 not pass. Pull request runs of `ci.yml` cancel the older run of the same pull
 request; `paths:` under `on:` is never used for a check the train waits for.
 
-## Release versioning (FR-32, ADR-0060)
-A release of core takes two pull requests and one yes; the steps are in
-`docs/runbooks/release.md`. Every release has a Task issue in the roadmap, and both pull
+## Release versioning (FR-32, FR-56, ADR-0060, ADR-0085)
+A release of core takes two pull requests and one yes; a patch from `main` after a hotfix
+takes the release-prep pull request and one yes. The steps are in
+`docs/runbooks/release.md`. Every release has a Task issue in the roadmap, and its pull
 requests are titled `chore(release): #<issue> vX.Y.Z`.
 
 | Step | Tool | What it does |
@@ -724,6 +739,7 @@ requests are titled `chore(release): #<issue> vX.Y.Z`.
 | Prep pull request | `af-pr`, `af-merge` | lean path (only `CHANGELOG.md` and `docs/roadmap.md`, NFR-10; `Refs #N`, so CI `Roadmap` asks no `done` row of it); the notes are reviewed and may be edited by hand; the review line reviews them |
 | Release pull request | `scripts/release.py pr-body --issue N --version X.Y.Z` | the description from `.github/PULL_REQUEST_TEMPLATE/release.md` with the section's notes and a checklist; `develop → main`, merged with `af-merge --release` |
 | Tag and Release | `scripts/release.py publish --version X.Y.Z [--asset F]... --yes` | only after the maintainer's yes, on the release merge commit at the tip of `main` (its subject `chore(release): #N vX.Y.Z (#PR)` is checked, or GitHub's default `Merge pull request #<n> from <owner>/develop` when `gh pr view` shows that pull request merged `develop → main` at that commit with the release title, #290): a draft Release with the notes and the assets (`gh release create --draft --target`), each asset's `digest` from the REST API equal to its local SHA-256, the annotated tag (`git tag -a --cleanup=verbatim`: the default cleanup would strip the notes' `###` lines), its push, the publication (`gh release edit --draft=false --verify-tag`); then it closes issue N and, on a minor release, the issue of every epic row that is `done` at the merge commit (`Released in vX.Y.Z.`; a failed close is a warning) |
+| Patch after a hotfix (FR-56, ADR-0085) | `scripts/release.py prepare --hotfix --issue N`, then `publish --hotfix --version X.Y.Z --yes`, from a `develop` checkout | the commits are `<last tag>..main`, each the squash of a merged pull request `hotfix/<M>-<slug> → main` (subject `fix[(scope)]: #<M> … (#<PR>)`, one parent on `main`'s first-parent line, `gh pr view` merged at that commit; a merge, another commit, `fix!:` or none refuses); the version is the next patch (no `--version`); the section goes into `develop` through the usual prep branch and lean pull request; `publish --hotfix` checks the commits again, reads the section from `develop` (it must name every hotfix's `#<PR>`), tags the tip of `main` and closes the release issue and no epic; `main`'s `CHANGELOG.md` gets the section with the next release merge |
 | Notes of an existing Release | `scripts/release.py notes --version X.Y.Z --yes` | the Release's notes from its section on `main`; the tag is untouched (`v0.1.0`) |
 
 The notes are one text: the section body in `CHANGELOG.md`, the tag message after its
@@ -731,7 +747,12 @@ title line `vX.Y.Z` and a blank line, the Release notes and the release pull req
 Sections follow Keep a Changelog 1.1.0 (`cliff.toml`, maintainer 2026-12-06): a breaking
 change → Changed, marked **Breaking:**; `feat` → Added; `perf`, `refactor` → Changed;
 `fix` → Fixed; `docs`, `chore`, `ci`, `test`, `style`, `build`, `revert` and the release
-commits are left out. An entry reads `Description (#<issue>, #<pull request>)`.
+commits are left out. An entry reads `Description (#<issue>, #<pull request>)`. The usual
+`prepare` also leaves out the `develop` twin of each hotfix released in a patch since the
+last release merge (the hotfixes on `main`'s first-parent line from the last tag back to
+that merge; the twin is the last `develop` commit `fix: #<N>`, never `fix!:`, with the
+hotfix's issue and committed no later than it; git-cliff `--skip-commit`), and names each in
+its output and in the release-prep commit message (ADR-0085).
 
 Refusals and clean-up: an existing tag (local or on the remote) or Release, a missing
 asset file, a `main` that is not the release merge commit, no terminal without `--yes`:

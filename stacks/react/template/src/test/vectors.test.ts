@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { type Check, zodCheck } from "@/domain/invariants";
-import { describeFailure, type Files, vectorFailures } from "./vectors";
+import { describeFailure, type Files, plannedInvariants, vectorFailures, waiting } from "./vectors";
 
 // The runner proves itself on fixtures (ai-factory-core spec 140 FR-006): it fails on a wrong
 // validity, a wrong error code, a malformed file and a parity break, and passes on a correct
@@ -22,7 +22,8 @@ const tooPrecise = { name: "four decimals", input: "12.3456", valid: false, erro
 const zero = { name: "zero", input: "0", valid: false, errorCode: "share-not-positive" };
 const share = (cases: object[]) => ({ invariant: "share", rules: ["BR-01"], cases });
 const at = (data: unknown): Files => ({ "../../../tests/vectors/share.json": data });
-const failures = (files: Files, checks: Record<string, Check> = registry) => vectorFailures(files, schema, checks).map(describeFailure);
+const failures = (files: Files, checks: Record<string, Check> = registry, planned: ReadonlySet<string> = new Set()) =>
+  vectorFailures(files, schema, checks, planned).map(describeFailure);
 
 describe("the vector runner", () => {
   it("passes a correct file", () => {
@@ -77,5 +78,79 @@ describe("the vector runner", () => {
     expect(failures(at(share([valid, tooPrecise])), unmapped)).toEqual([
       expect.stringMatching(/^tests\/vectors\/share\.json – case "four decimals": expected invalid with "share-format", got an error \(No error code for the Zod issue "invalid_format"/),
     ]);
+  });
+});
+
+// A vector waits for its planned operations (ai-factory-core #447): the same cases a backend's
+// runner proves since ai-factory-core #395.
+const canon = (operations: [string, string, object][], schemas: Record<string, object> = {}) => {
+  const paths: Record<string, Record<string, object>> = {};
+  for (const [method, path, operation] of operations) paths[path] = { ...paths[path], [method]: operation };
+  return { openapi: "3.1.1", info: { title: "t", version: "0.1.0" }, paths, components: { schemas } };
+};
+const body = (name: string, marker: object = {}) => ({
+  requestBody: { content: { "application/json": { schema: { $ref: `#/components/schemas/${name}` } } } },
+  ...marker,
+});
+const shares = (...names: string[]) => ({ type: "object", properties: { sharePct: { type: "string", "x-invariants": names } } });
+const planned = { "x-planned": "T-01" };
+
+describe("a vector waits for its planned operations", () => {
+  it("is planned when only planned operations reach its invariant", () => {
+    expect(plannedInvariants(canon([["post", "/v1/items", body("Item", planned)]], { Item: shares("share") }))).toEqual(new Set(["share"]));
+  });
+
+  it("is not planned when a built operation reaches it, through a $ref too", () => {
+    const document = canon(
+      [
+        ["post", "/v1/items", body("Item", planned)],
+        ["put", "/v1/items/{itemId}", body("Wrapper")],
+      ],
+      { Item: shares("share"), Wrapper: { type: "object", properties: { item: { $ref: "#/components/schemas/Item" } } } },
+    );
+    expect(plannedInvariants(document)).toEqual(new Set());
+  });
+
+  it("is not planned inline in a built operation, on no operation, on a state rule of a built operation, or without a canon", () => {
+    const inline = { requestBody: { content: { "application/json": { schema: shares("share") } } } };
+    expect(plannedInvariants(canon([["post", "/v1/items", inline]]))).toEqual(new Set());
+    expect(plannedInvariants(canon([["get", "/v1/items", planned]], { Unused: shares("share") }))).toEqual(new Set());
+    expect(plannedInvariants(canon([["post", "/v1/items/{itemId}/submit", { "x-invariants": ["total"] }]]))).toEqual(new Set());
+    expect(plannedInvariants(undefined)).toEqual(new Set());
+  });
+
+  it("reads a built path's path-level parameters and a $ref with escaped segments", () => {
+    const parameter = { name: "share", in: "query", schema: { $ref: "#/components/schemas/a~1b~0c" } };
+    const document = canon(
+      [
+        ["post", "/v1/items", body("Item", planned)],
+        ["get", "/v1/items", { responses: {} }],
+      ],
+      { Item: shares("share"), "a/b~c": shares("share") },
+    );
+    expect(plannedInvariants(document)).toEqual(new Set(["share"]));
+    (document.paths["/v1/items"] as Record<string, unknown>).parameters = [parameter];
+    expect(plannedInvariants(document)).toEqual(new Set());
+  });
+
+  it("reads a state rule on a planned operation and a $ref to itself once", () => {
+    const document = canon([["post", "/v1/items/{itemId}/submit", { "x-invariants": ["total"], ...body("Node", planned) }]], {
+      Node: { type: "object", properties: { next: { $ref: "#/components/schemas/Node" } } },
+    });
+    expect(plannedInvariants(document)).toEqual(new Set(["total"]));
+  });
+
+  it("needs no entry, but its format still counts", () => {
+    expect(failures(at(share([valid, tooPrecise])), {}, new Set(["share"]))).toEqual([]);
+    expect(failures(at(share([{ name: "bad", input: "1" }])), {}, new Set(["share"]))).not.toEqual([]);
+    expect(failures({}, registry, new Set(["share"]))).toEqual([
+      'tests/vectors/share.json: src/domain/invariants.ts has the entry "share" but the vector file does not exist',
+    ]);
+  });
+
+  it("names the files that wait: the planned ones without an entry", () => {
+    const files: Files = { "../../../tests/vectors/share.json": {}, "../../../tests/vectors/limit.json": {}, "../../../tests/vectors/note.json": {} };
+    expect(waiting(files, { limit: registry.share! }, new Set(["share", "note", "limit"]))).toEqual(["tests/vectors/note.json", "tests/vectors/share.json"]);
+    expect(waiting(files, {}, new Set())).toEqual([]);
   });
 });

@@ -50,6 +50,12 @@ or the ADR index is expected to update cleanly.
    (report the cause, and a draft the script names as not deleted), exit 3 left the
    tag and the draft: follow the runbook.
    Without the yes nothing is tagged. Never tag by hand.
+   After a `--hotfix` merge in core, name the patch release as the next step (core FR-56,
+   core ADR-0085): the maintainer decides when; it has its own release Task, then
+   `scripts/release.py prepare --hotfix --issue <issue>` from a `develop` checkout, its
+   release-prep pull request into `develop`, and on one yes
+   `scripts/release.py publish --hotfix --version X.Y.Z --yes`, as
+   `docs/runbooks/release.md` ("Patch release after a hotfix") says.
 
 The merge train replaces the GitHub merge button and `gh pr merge`; when the
 script refuses, fix the cause it names and run it again.
