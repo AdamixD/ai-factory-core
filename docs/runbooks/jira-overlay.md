@@ -112,8 +112,9 @@ specs 430 and 480): the Jira Free site `https://af-site.atlassian.net`, the comp
 | 2 | T-70 (spec 480), done | mode `project` and `full` through core's `.github/workflows/tracker-sync.yml`, with the Environment `jira` of step 3 |
 | 3 | T-70 (spec 480), done | the intake gate: the same workflow holds it, so it starts with stage 2 |
 
-Core's workflow is a byte copy of the managed `stacks/common/managed/tracker-sync.yml`: edit the
-managed file and copy it over core's, or `scripts/tests/test_tracker_sync_workflow.py` fails. It is
+Core's workflow is a copy of the managed `stacks/common/managed/tracker-sync.yml` that `factory sync`
+generates from `managed-copies:` of `.factory/factory.yaml` (ADR-0098): edit the managed file and run
+`uv run generator/factory_sync.py`, or CI `Generated files` fails. It is
 core's only caller of Jira; CI and the merge train still never call Jira (ADR-0078).
 
 **Stage 1**, from the root of an up-to-date clone of core (`develop`), once the token of step 1
