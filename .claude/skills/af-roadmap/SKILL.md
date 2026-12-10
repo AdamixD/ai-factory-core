@@ -139,8 +139,13 @@ applies as written.
    `python3 scripts/ci/check_doc_ids.py` passes.
 4. **Propose issues** in one proposal: the current epic's issue when it has none,
    and the nearest items without one that are `ready` or held back in step 3 for
-   missing context (the maintainer's yes names them, core FR-31), at most three; and the sections to add to `ready` items'
-   issues that lack them (`gh issue edit <n> --body-file …`). For each new issue,
+   missing context (the maintainer's yes names them, core FR-31), at most three; the sections to add to `ready` items'
+   issues that lack them (`gh issue edit <n> --body-file …`); and, when the roadmap change
+   goes in a pull request and no open Task carries it, the **planning Task** its branch takes
+   (step 6), a task `T-<nn>` (the next ID, step 3) that names the change (`T-07 Move E4 into
+   Now at P4`). Its row stands under the current epic, and the same pull request sets it
+   `done`, since it closes the Task: every open Task but the deferred-findings and withdrawal
+   Tasks has a row (`check_consistency.py`, drift `no-row`). For each new issue,
    the title `<ID> <item>`, the type (Epic, User Story for `US-`, Task for `T-`)
    and a body in the reference's issue layout, written from the repository and the
    maintainer's answers; what neither holds goes under Open questions, and an item
@@ -154,6 +159,7 @@ applies as written.
    gh issue create --type Epic --title "E2 P2 acceptance of prototype v1" --body …
    gh issue create --type "User Story" --parent <epic issue> --title "US-05 …" --body …
    gh issue create --type Task --parent <epic issue> --title "T-01 …" --body …
+   gh issue create --type Task --parent <epic issue> --title "T-02 Move E2 into Now at P2" --body …   # the planning Task
    ```
    and write each `#<number>` into its row; never a label in place of the type. When `gh` refuses a type because the
    repository's owner has none of that name, create that issue again without
@@ -177,4 +183,13 @@ applies as written.
    (usually `af-grilling` at feature level for the first `ready` item;
    `af-prototype` for the P2 acceptance task). The roadmap change goes in a
    `docs/` pull request (lean path), together with the requirement change that
-   caused it. Done when the maintainer has the stage, the gate and the next step.
+   caused it, on the branch `docs/<task>-<slug>` of a **Task** issue: an open Task whose
+   work is this change (the withdrawal's Task in step 3, a task row's own issue), or the
+   planning Task of step 4; the description says `Closes #<task>` and `Refs #<epic issue>`.
+   Never the epic's issue: CI `Issue type` refuses it, since a `docs/` branch takes only a
+   Task (`process_rules.ALLOWED_TYPES`) and an epic is never worked on directly
+   (core ADR-0040, core ADR-0043). Never the issue of an item the change only plans: a `Closes`
+   would end that item, and CI `Roadmap` would demand its row `done`. Until the planning Task
+   exists (no yes, or no `gh`), propose it, say that the branch will be
+   `docs/<the Task's number>-<slug>`, and leave the change uncommitted in the working tree. Done when the
+   maintainer has the stage, the gate and the next step.
