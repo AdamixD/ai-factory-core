@@ -49,13 +49,13 @@ move to product repositories.
 | ADR | Title | Status | Refined by |
 |---|---|---|---|
 | [ADR-0001](ADR-0001-baseline-decisions-from-vault.md) | Baseline decisions from the design vault | accepted | – |
-| [ADR-0002](ADR-0002-branch-protection-by-convention-and-merge-train.md) | Branch protection by convention and a merge train | accepted | ADR-0042, ADR-0065, ADR-0077 |
+| [ADR-0002](ADR-0002-branch-protection-by-convention-and-merge-train.md) | Branch protection by convention and a merge train | accepted | ADR-0042, ADR-0065, ADR-0077, ADR-0088, ADR-0089 |
 | [ADR-0003](ADR-0003-union-merge-for-shared-registers.md) | Union merge for shared registers and a local branch update in the merge train | accepted | ADR-0073 |
 | [ADR-0004](ADR-0004-issue-numbered-branches-via-core-extension.md) | Issue-numbered work branches and spec directories through a core Spec Kit extension | accepted | – |
-| [ADR-0005](ADR-0005-spec-kit-foundation-preset-extension-bundle.md) | Spec Kit as the foundation – core as preset, extension and bundle | accepted | ADR-0021, ADR-0027 |
+| [ADR-0005](ADR-0005-spec-kit-foundation-preset-extension-bundle.md) | Spec Kit as the foundation – core as preset, extension and bundle | accepted | ADR-0021, ADR-0027, ADR-0087 |
 | [ADR-0006](ADR-0006-branching-and-feature-numbering.md) | Branching strategy and feature numbering | accepted | ADR-0019, ADR-0034, ADR-0065 |
 | [ADR-0007](ADR-0007-control-plane-documentation-format.md) | Documentation format – ADRs and requirements as in control-plane | accepted | – |
-| [ADR-0008](ADR-0008-one-skill-set-for-claude-code-and-copilot.md) | One set of skills and instructions for Claude Code and GitHub Copilot | accepted | ADR-0029 |
+| [ADR-0008](ADR-0008-one-skill-set-for-claude-code-and-copilot.md) | One set of skills and instructions for Claude Code and GitHub Copilot | accepted | ADR-0029, ADR-0086, ADR-0087 |
 | [ADR-0009](ADR-0009-ai-attribution-in-commits-and-pull-requests.md) | AI attribution in commits and pull requests | superseded | – |
 | [ADR-0010](ADR-0010-layered-guardrail-enforcement.md) | Layered guardrail enforcement | accepted | ADR-0016, ADR-0030, ADR-0057 |
 | [ADR-0011](ADR-0011-product-profile-ui-and-contract-first.md) | Product profile – UI and contract-first for services | superseded | – |
@@ -64,7 +64,7 @@ move to product repositories.
 | [ADR-0014](ADR-0014-core-installs-its-own-process-from-head.md) | Core installs its own process from the current HEAD | accepted | – |
 | [ADR-0015](ADR-0015-ui-skill-set-impeccable-core.md) | UI skill set – Impeccable as the core, ui-ux-pro-max as an option | superseded | ADR-0030 |
 | [ADR-0016](ADR-0016-implementation-standards-know-how-and-small-policies.md) | Implementation standards – know-how, small policies and their verification | accepted | ADR-0017, ADR-0020, ADR-0039, ADR-0058 |
-| [ADR-0017](ADR-0017-claude-generator-target-domain-rules-and-narrow-always-on.md) | Claude target of the generator – one rules file per domain with `paths` and a narrow always-on set | accepted | ADR-0020, ADR-0029, ADR-0030 |
+| [ADR-0017](ADR-0017-claude-generator-target-domain-rules-and-narrow-always-on.md) | Claude target of the generator – one rules file per domain with `paths` and a narrow always-on set | accepted | ADR-0020, ADR-0029, ADR-0030, ADR-0087 |
 | [ADR-0018](ADR-0018-commit-message-check-without-attribution-check.md) | Commit message check in CI without an attribution check | accepted | – |
 | [ADR-0019](ADR-0019-lean-path-for-documentation-only-changes.md) | Lean path for documentation-only changes, full Spec Kit path for everything else | accepted | ADR-0030, ADR-0034, ADR-0042, ADR-0064 |
 | [ADR-0021](ADR-0021-core-to-product-sync-pushed-from-core-tags.md) | Core-to-product sync – one channel, pushed from core tags | accepted | ADR-0031, ADR-0064 |
@@ -76,10 +76,10 @@ move to product repositories.
 | [ADR-0026](ADR-0026-skills-selected-per-repository-profile.md) | Skills selected per repository profile | accepted | ADR-0029, ADR-0031 |
 | [ADR-0028](ADR-0028-change-requests-recorded-with-their-own-ids.md) | Change requests recorded in the repository with their own IDs | accepted | – |
 | [ADR-0027](ADR-0027-base-preset-product-constitution-and-bundles-installed-from-core.md) | Base preset, product constitution and bundles installed from core | accepted | – |
-| [ADR-0029](ADR-0029-tool-neutral-agent-sources-and-the-claude-agents-target.md) | Tool-neutral agent sources and the Claude agents target | accepted | ADR-0030 |
-| [ADR-0033](ADR-0033-router-as-a-thin-dispatcher-with-state-from-factory-status.md) | Router as a thin dispatcher with state from `factory status` | accepted | – |
+| [ADR-0029](ADR-0029-tool-neutral-agent-sources-and-the-claude-agents-target.md) | Tool-neutral agent sources and the Claude agents target | accepted | ADR-0030, ADR-0087, ADR-0091 |
+| [ADR-0033](ADR-0033-router-as-a-thin-dispatcher-with-state-from-factory-status.md) | Router as a thin dispatcher with state from `factory status` | accepted | ADR-0090 |
 | [ADR-0034](ADR-0034-bug-triage-and-the-defect-path.md) | Bug triage and the defect path | accepted | ADR-0040, ADR-0079 |
-| [ADR-0030](ADR-0030-review-axes-with-a-generic-reviewer-and-a-review-record.md) | Review axes with a generic reviewer and a review record | accepted | ADR-0041, ADR-0058 |
+| [ADR-0030](ADR-0030-review-axes-with-a-generic-reviewer-and-a-review-record.md) | Review axes with a generic reviewer and a review record | accepted | ADR-0041, ADR-0058, ADR-0091 |
 | [ADR-0031](ADR-0031-design-system-catalogue-owned-by-core.md) | Design system – a UI catalogue owned by core, distributed through one channel with a lock | accepted | ADR-0042, ADR-0064 |
 | [ADR-0032](ADR-0032-visual-foundation-base-ui-rhea-geist-dark-mode-and-motion.md) | Visual foundation – Base UI, shadcn style rhea at 13 px, Geist, dark mode and motion tokens | accepted | – |
 | [ADR-0035](ADR-0035-ui-routing-with-tanstack-router-behind-catalogue-adapters.md) | UI routing with TanStack Router behind catalogue adapters | accepted | – |
@@ -133,3 +133,9 @@ move to product repositories.
 | [ADR-0084](ADR-0084-the-published-dashboard-reads-open-pull-requests-live-in-the-browser-from-the-anonymous-github-api-behind-a-replaceable-source.md) | The published dashboard reads open pull requests live in the browser from the anonymous GitHub API, behind a replaceable source | accepted | – |
 | [ADR-0083](ADR-0083-the-platforms-technical-labels-are-intake-wrong-product-and-outside-repo-without-a-prefix-and-the-same-in-jira-and-github.md) | The platform's technical labels are `intake`, `wrong-product` and `outside-repo`, without a prefix and the same in Jira and GitHub | accepted | – |
 | [ADR-0085](ADR-0085-a-patch-release-after-a-hotfix-tags-the-hotfix-commit-on-main-with-notes-prepared-in-develop.md) | A patch release after a hotfix tags the hotfix commit on main, with notes prepared in develop | accepted | – |
+| [ADR-0086](ADR-0086-vs-code-work-runs-in-the-copilot-harness-and-core-artefacts-use-no-local-only-features.md) | VS Code work runs in the Copilot harness, and core artefacts use no Local-only features | accepted | – |
+| [ADR-0087](ADR-0087-a-copilot-target-of-factory-sync-writes-github-skills-instructions-and-agents-and-spec-kit-installs-both-integrations.md) | A `copilot` target of `factory sync` writes `.github` skills, instructions and agents, and Spec Kit installs both integrations | accepted | – |
+| [ADR-0088](ADR-0088-guards-rest-on-git-ci-and-the-merge-train-and-agent-hooks-from-one-deny-list-are-a-best-effort-layer.md) | Guards rest on git, CI and the merge train, and agent hooks from one deny list are a best-effort layer | accepted | – |
+| [ADR-0089](ADR-0089-github-rulesets-protect-main-and-develop-where-the-plan-allows-and-convention-stays-the-fallback.md) | GitHub rulesets protect `main` and `develop` where the plan allows, and convention stays the fallback | accepted | – |
+| [ADR-0090](ADR-0090-a-session-starts-from-an-always-on-rule-and-a-brief-state-with-a-start-hook-per-tool-only-as-an-enhancement.md) | A session starts from an always-on rule and a brief state, with a start hook per tool only as an enhancement | accepted | – |
+| [ADR-0091](ADR-0091-workers-are-portable-agents-that-may-delegate-and-still-work-without-nested-agents.md) | Workers are portable agents that may delegate, and still work without nested agents | accepted | – |
