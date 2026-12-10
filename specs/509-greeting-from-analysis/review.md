@@ -49,7 +49,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P2 | standards | dashboard/src/test/dashboard.fixture.json:1907 | GR-ERR-001 | The dashboard test's `gh` stub answers `run list` only with `--status`, so the develop `run list` crashes and the regenerated fixture holds `"reason": "gh run list: Traceback …"` as `develop`'s state; the stub should answer that call and the fixture be regenerated. | open |
-| R3-2 | P3 | standards | scripts/tests/test_factory_status.py:724 | – | The edited expected-dict literals of `test_pr_offline` and `test_pr_list_error_makes_github_unavailable` put `"open_bugs": None,` on its own line at another indentation. | open |
+| R3-1 | P2 | standards | dashboard/src/test/dashboard.fixture.json:1907 | GR-ERR-001 | The dashboard test's `gh` stub answers `run list` only with `--status`, so the develop `run list` crashes and the regenerated fixture holds `"reason": "gh run list: Traceback …"` as `develop`'s state; the stub should answer that call and the fixture be regenerated. | deferred: #529 |
+| R3-2 | P3 | standards | scripts/tests/test_factory_status.py:724 | – | The edited expected-dict literals of `test_pr_offline` and `test_pr_list_error_makes_github_unavailable` put `"open_bugs": None,` on its own line at another indentation. | deferred: #529 |
 
 Verdict: pass with remarks
