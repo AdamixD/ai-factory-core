@@ -9,27 +9,27 @@ records; `scripts/tests/test_check_review_record.py` for the record commit.
 
 ## Phase 1: Setup
 
-- [ ] T001 ADR-0096 (proposed) and its index row in `docs/adr/` (the decision comes first, roadmap note)
+- [X] T001 ADR-0096 (proposed) and its index row in `docs/adr/` (the decision comes first, roadmap note)
 
 ## Phase 2: Foundational
 
-- [ ] T002 The record builder in `scripts/execution_record.py`: the feature directory (research R4), the
+- [X] T002 The record builder in `scripts/execution_record.py`: the feature directory (research R4), the
   measurement through `session_sources.measure` with `--base`, the envelope of data-model.md, the step rules
   1–4 with the commit fallback (research R3) and the gaps
 
 ## Phase 3: User Story 1 – Record a feature branch at af-pr (P1)
 
-- [ ] T003 [US1] Tests US1/1–3 and US1/5, SC-001, SC-002, SC-004 (the expected record on a fixture branch with
+- [X] T003 [US1] Tests US1/1–3 and US1/5, SC-001, SC-002, SC-004 (the expected record on a fixture branch with
   synthetic Claude Code records, the record with no store, refusals on `develop`, a detached head and a branch
   without or with two spec directories, no sentinel, session id or temporary path in the output) in
   `scripts/tests/test_execution_record.py`
-- [ ] T004 [US1] The command `write` (`--base`, `--claude-home`, `--copilot-home`, `--now`, `--repo`) and
+- [X] T004 [US1] The command `write` (`--base`, `--claude-home`, `--copilot-home`, `--now`, `--repo`) and
   `check` in `scripts/execution_record.py`
-- [ ] T005 [US1] Tests US1/4 and SC-003 (a round followed by a commit that changes only `usage.json`, or
+- [X] T005 [US1] Tests US1/4 and SC-003 (a round followed by a commit that changes only `usage.json`, or
   `review.md` and `usage.json`, covers the head; one that also changes code does not; a `fixed in` commit that
   changes only `usage.json` fixes nothing; `factory_status` `covers_head`) in
   `scripts/tests/test_check_review_record.py` and `scripts/tests/test_factory_status.py`
-- [ ] T006 [US1] `usage.json` beside `review.md` in `commits_after` and `fix_problem` of
+- [X] T006 [US1] `usage.json` beside `review.md` in `commits_after` and `fix_problem` of
   `scripts/ci/check_review_record.py` (research R2), its docstring
 - [ ] T007 [US1] `af-pr`: the execution-record step after the review gate, the `Usage:` line in the
   description, the gotcha on the record commit, in `skills/af-pr/SKILL.md`; `.github/pull_request_template.md`
@@ -38,9 +38,9 @@ records; `scripts/tests/test_check_review_record.py` for the record commit.
 
 ## Phase 4: User Story 2 – Record a lean-path branch in its description (P2)
 
-- [ ] T008 [US2] Tests US2/1–3 (one measured tool, `unknown` for `null`, no measured tool) in
+- [X] T008 [US2] Tests US2/1–3 (one measured tool, `unknown` for `null`, no measured tool) in
   `scripts/tests/test_execution_record.py`
-- [ ] T009 [US2] The command `line` and the line of contracts/usage-line.md in `scripts/execution_record.py`
+- [X] T009 [US2] The command `line` and the line of contracts/usage-line.md in `scripts/execution_record.py`
 
 ## Phase 5: User Story 3 – The record in every product (P2)
 
