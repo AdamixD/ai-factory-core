@@ -304,6 +304,16 @@ class Converter(unittest.TestCase):
                 document = doc(text)
                 self.assertEqual(adf_errors(document), [], json.dumps(document)[:500])
 
+    def test_linear_on_pathological_bodies(self) -> None:
+        """A body of the limit's size that defeats the delimiter and bracket searches converts in well under a
+        second each (spec 523: the bot converts every body in every run)."""
+        import time
+        for text in ("*a " * 10000, "[a](" * 7500, "[" * 30000, "**" + "a* " * 9000, "a_b_ " * 6000):
+            with self.subTest(text=text[:8]):
+                start = time.monotonic()
+                tracker_sync.markdown_adf(text[:30000], REPO, SERVER)
+                self.assertLess(time.monotonic() - start, 2.0)
+
     def test_crlf(self) -> None:
         document = self.converted("a\r\nb\r\n\r\n- c")
         self.assertEqual(types(document)[:4], ["paragraph", "text", "hardBreak", "text"])

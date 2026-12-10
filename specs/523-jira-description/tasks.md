@@ -10,19 +10,19 @@ and the fake GitHub, and seen red before the implementation.
 
 ## Phase 1: Setup
 
-- [ ] T001 The fake Jira stores `fields.description` on `editIssue`, normalises every stored description (create and
+- [X] T001 The fake Jira stores `fields.description` on `editIssue`, normalises every stored description (create and
   edit: a `localId` on every paragraph) and offers `person_edit(key, doc)`, in `scripts/tests/fake_jira.py`
-- [ ] T002 [P] A structural ADF validator (the node set and nesting rules of research.md R8) as a test helper in
+- [X] T002 [P] A structural ADF validator (the node set and nesting rules of research.md R8) as a test helper in
   `scripts/tests/test_tracker_sync_description.py`
 
 ## Phase 2: Foundational (the converter and the description, blocking every story)
 
-- [ ] T003 Tests `Converter` (headings, setext, paragraphs and hard breaks, emphasis, strike, code spans, fences
+- [X] T003 Tests `Converter` (headings, setext, paragraphs and hard breaks, emphasis, strike, code spans, fences
   with language, nested bullet, ordered with start, task lists, quotes, GFM tables, rules, links, images, autolinks,
   bare URLs, `#N`, `owner/repo#N`, `#N` in code, HTML comments, `<br>`, empty input, malformed input never raises,
   every result valid ADF) in `scripts/tests/test_tracker_sync_description.py`; record that they fail
-- [ ] T004 `markdown_adf(text, repository, server)` in `scripts/tracker_sync.py` (research.md R1, R2, R8)
-- [ ] T005 `Row.notes` in `roadmap_rows`, `Desired.body` filled in `compute` (data-model.md Desired.body), the footer
+- [X] T004 `markdown_adf(text, repository, server)` in `scripts/tracker_sync.py` (research.md R1, R2, R8)
+- [X] T005 `Row.notes` in `roadmap_rows`, `Desired.body` filled in `compute` (data-model.md Desired.body), the footer
   and `description(item)` with `BODY_MAX` and the over-limit note (data-model.md Description document), in
   `scripts/tracker_sync.py`
 
@@ -31,14 +31,14 @@ and the fake GitHub, and seen red before the implementation.
 **Goal**: every registered ticket's description is its converted issue body (or Item and Notes) and the footer,
 written only on a change. **Independent test**: `Mirror` in `scripts/tests/test_tracker_sync_description.py`.
 
-- [ ] T006 [US1] Tests `Mirror` (creation with the description, backfill of the bot's old sentence and of an empty
+- [X] T006 [US1] Tests `Mirror` (creation with the description, backfill of the bot's old sentence and of an empty
   description, no write without change, a body edit re-synced by `project`, Item and Notes, a Bug issue, the register's
   `d` and `j`, a description Jira already holds is recorded without a write, a row that gains an issue takes its
   body, the dry-run lists the writes) in `scripts/tests/test_tracker_sync_description.py`; record that they fail
-- [ ] T007 [US1] `TICKET_FIELDS` with `description`; `_create` with the description and the read-back of `j`;
+- [X] T007 [US1] `TICKET_FIELDS` with `description`; `_create` with the description and the read-back of `j`;
   `_differs` with the found ticket; `_describe` writes, reads back and records `d` and `j` (data-model.md Register
   entry.d, Register entry.j), in `scripts/tracker_sync.py`
-- [ ] T008 [US1] Adjust the expectations of `scripts/tests/test_tracker_sync_projection.py` and
+- [X] T008 [US1] Adjust the expectations of `scripts/tests/test_tracker_sync_projection.py` and
   `scripts/tests/test_tracker_sync.py` that count writes or read the old sentence
 
 ## Phase 4: User Story 2 – A person's edit is kept as a comment (P1)
@@ -46,11 +46,11 @@ written only on a change. **Independent test**: `Mirror` in `scripts/tests/test_
 **Goal**: a person's edit becomes a comment and the description is restored, with the fuse. **Independent test**:
 `PersonEdit` in `scripts/tests/test_tracker_sync_description.py`.
 
-- [ ] T009 [US2] Tests `PersonEdit` (comment with the person's text and restore in `project` and `full`; an empty
+- [X] T009 [US2] Tests `PersonEdit` (comment with the person's text and restore in `project` and `full`; an empty
   replaced description; the third restore within 7 days becomes an alarm and the fuse ends after the window; a changed
   body after the fuse is written with the comment; a backfill comment for a person's text; an intake ticket untouched;
   a Jira re-normalisation is no edit) in `scripts/tests/test_tracker_sync_description.py`; record that they fail
-- [ ] T010 [US2] In `_describe`: the edit test against `j`, the restore comment (data-model.md Restore comment), the
+- [X] T010 [US2] In `_describe`: the edit test against `j`, the restore comment (data-model.md Restore comment), the
   backfill comment, the fuse in the property's `restores` (data-model.md Ticket property.restores) in
   `scripts/tracker_sync.py`
 
@@ -59,26 +59,26 @@ written only on a change. **Independent test**: `Mirror` in `scripts/tests/test_
 **Goal**: a body over 30,000 characters is never cut; warned and listed. **Independent test**: `Limit` and the
 consistency drift.
 
-- [ ] T011 [US3] Tests `Limit` (existing ticket kept, new ticket's note, a warning per run naming issue, ticket and
+- [X] T011 [US3] Tests `Limit` (existing ticket kept, new ticket's note, a warning per run naming issue, ticket and
   limit) in `scripts/tests/test_tracker_sync_description.py`; record that they fail
-- [ ] T012 [US3] The over-limit path and its warning in `_describe` and `_create` of `scripts/tracker_sync.py`
-- [ ] T013 [P] [US3] Tests for drift `long-body` (row issue, Bug issue, intake Bug skipped, closed issue listed) in
+- [X] T012 [US3] The over-limit path and its warning in `_describe` and `_create` of `scripts/tracker_sync.py`
+- [X] T013 [P] [US3] Tests for drift `long-body` (row issue, Bug issue, intake Bug skipped, closed issue listed) in
   `scripts/tests/test_check_consistency.py`; record that they fail
-- [ ] T014 [P] [US3] Drift `long-body` (data-model.md Consistency drift) and `ISSUES_JQ` with the body's length and
+- [X] T014 [P] [US3] Drift `long-body` (data-model.md Consistency drift) and `ISSUES_JQ` with the body's length and
   the labels in `scripts/ci/check_consistency.py`, its docstring
-- [ ] T015 [P] [US3] The body limit in `skills/af-roadmap/SKILL.md` and `skills/af-triage/SKILL.md`, then
+- [X] T015 [P] [US3] The body limit in `skills/af-roadmap/SKILL.md` and `skills/af-triage/SKILL.md`, then
   `uv run generator/factory_sync.py`
-- [ ] T016 [P] [US3] Both limits in the form descriptions of `.github/ISSUE_TEMPLATE/{task,user-story,bug}.yml` and
+- [X] T016 [P] [US3] Both limits in the form descriptions of `.github/ISSUE_TEMPLATE/{task,user-story,bug}.yml` and
   `stacks/common/template/.github/ISSUE_TEMPLATE/{task,user-story,bug}.yml`
 
 ## Phase 6: Polish & cross-cutting
 
-- [ ] T017 [P] ADR-0102 (proposed) with `af-adr` in `docs/adr/` and its row in `docs/adr/README.md`
-- [ ] T018 [P] FR-62 and CR-023 (numbers confirmed by the coordinator) with `af-requirements` in
+- [X] T017 [P] ADR-0102 (proposed) with `af-adr` in `docs/adr/` and its row in `docs/adr/README.md`
+- [X] T018 [P] FR-62 and CR-023 (numbers confirmed by the coordinator) with `af-requirements` in
   `docs/requirements/requirements.md`; the spec's Sources and the roadmap row US-50's FR column
-- [ ] T019 [P] "Bot `tracker-sync`" in `docs/tech.md`; `docs/runbooks/jira-overlay.md` (footer, comment, fuse alarm,
+- [X] T019 [P] "Bot `tracker-sync`" in `docs/tech.md`; `docs/runbooks/jira-overlay.md` (footer, comment, fuse alarm,
   warning and its fix, the first full run); the module docstring of `scripts/tracker_sync.py`
-- [ ] T020 Roadmap row US-50 `done` in `docs/roadmap.md`
+- [X] T020 Roadmap row US-50 `done` in `docs/roadmap.md`
 - [ ] T021 Run the checks of `AGENTS.md` and record the results in plan.md "Validation"
 
 ## Dependencies

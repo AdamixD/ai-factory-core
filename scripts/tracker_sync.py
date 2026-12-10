@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import bisect
 import datetime
 import hashlib
 import json
@@ -1550,6 +1551,8 @@ MD_URL = re.compile(r"https?://[^\s<>]+", re.IGNORECASE)
 MD_AUTOLINK = re.compile(r"<((?:https?://|mailto:)[^\s<>]+)>", re.IGNORECASE)
 MD_BREAK = re.compile(r"<br\s*/?>", re.IGNORECASE)
 MD_SAFE = re.compile(r"(?:https?://|mailto:)", re.IGNORECASE)
+MD_DESTINATION = re.compile(r"(?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*")  # one level of parentheses
+MD_DESTINATION_MAX = 2048  # characters of a link's destination; a longer one stays text
 MD_REF = re.compile(r"(?<![\w/#&.-])(?:([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+))?#([1-9]\d*)\b")
 MD_QUOTE_CHILDREN = {"paragraph", "bulletList", "orderedList", "codeBlock"}
 MD_ITEM_CHILDREN = {"paragraph", "bulletList", "orderedList", "codeBlock"}
@@ -1582,6 +1585,14 @@ def _paragraph(content: list[dict]) -> dict:
 
 def _with(marks: tuple, mark: dict) -> tuple:
     return marks if any(m["type"] == mark["type"] for m in marks) else (*marks, mark)
+
+
+def _run(text: str, i: int) -> int:
+    """The length of the run of text[i]'s character starting at i."""
+    j = i
+    while j < len(text) and text[j] == text[i]:
+        j += 1
+    return j - i
 
 
 def _merged(nodes: list[dict]) -> list[dict]:
@@ -1926,6 +1937,8 @@ class _Markdown:
     def inline(self, text: str, marks: tuple = (), linked: bool = False) -> list[dict]:
         nodes: list[dict] = []
         buffer: list[str] = []
+        brackets = self.brackets(text) if "[" in text else {}
+        closers: dict[tuple[str, int], list[int]] = {}  # (delimiter, size) -> valid closing positions, built once
 
         def flush() -> None:
             if buffer:
@@ -1946,7 +1959,7 @@ class _Markdown:
                 i += 1
                 continue
             if char == "`":
-                run = len(text[i:]) - len(text[i:].lstrip("`"))
+                run = _run(text, i)
                 end = self.closing_ticks(text, i + run, run)
                 if end < 0:
                     buffer.append("`" * run)
@@ -1961,7 +1974,8 @@ class _Markdown:
                 i = end + run
                 continue
             if char in "![":
-                link = self.link(text, i + 1 if char == "!" else i) if char == "[" or text.startswith("![", i) else None
+                link = (self.link(text, i + 1 if char == "!" else i, brackets)
+                        if char == "[" or text.startswith("![", i) else None)
                 if link:
                     flush()
                     label, href, end = link
@@ -1987,8 +2001,8 @@ class _Markdown:
                     i += len(url)
                     continue
             if char in "*_~":
-                span = self.emphasis(text, i, marks, linked)
-                run = len(text[i:]) - len(text[i:].lstrip(char))
+                span = self.emphasis(text, i, marks, linked, closers)
+                run = _run(text, i)
                 if span:
                     flush()
                     nodes += span[0]
@@ -2009,25 +2023,31 @@ class _Markdown:
             after = position + run
             if (position == 0 or text[position - 1] != "`") and (after >= len(text) or text[after] != "`"):
                 return position
-            position = after + len(text[after:]) - len(text[after:].lstrip("`"))
+            position = after + _run(text, after) if after < len(text) else after
         return -1
 
     @staticmethod
-    def link(text: str, i: int) -> tuple[str, str, int] | None:
-        """`[label](destination "title")` at i: (label, destination, end) or None."""
-        depth, j = 0, i
+    def brackets(text: str) -> dict[int, int]:
+        """The closing `]` of every `[` that has one (escapes skipped), in one pass."""
+        found: dict[int, int] = {}
+        open_at: list[int] = []
+        j = 0
         while j < len(text):
             if text[j] == "\\":
                 j += 2
                 continue
             if text[j] == "[":
-                depth += 1
-            elif text[j] == "]":
-                depth -= 1
-                if depth == 0:
-                    break
+                open_at.append(j)
+            elif text[j] == "]" and open_at:
+                found[open_at.pop()] = j
             j += 1
-        if j >= len(text) or not text.startswith("(", j + 1):
+        return found
+
+    @staticmethod
+    def link(text: str, i: int, brackets: dict[int, int]) -> tuple[str, str, int] | None:
+        """`[label](destination "title")` at i: (label, destination, end) or None."""
+        j = brackets.get(i, -1)
+        if j < 0 or not text.startswith("(", j + 1):
             return None
         label, k = text[i + 1:j], j + 2
         while k < len(text) and text[k] in " \t":
@@ -2038,16 +2058,8 @@ class _Markdown:
                 return None
             href, k = text[k + 1:close], close + 1
         else:
-            begin, parens = k, 0
-            while k < len(text) and not text[k].isspace():
-                if text[k] == "(":
-                    parens += 1
-                elif text[k] == ")":
-                    if parens == 0:
-                        break
-                    parens -= 1
-                k += 1
-            href = text[begin:k]
+            found = MD_DESTINATION.match(text, k, min(len(text), k + MD_DESTINATION_MAX))
+            href, k = found.group(0), found.end()
         while k < len(text) and text[k] in " \t":
             k += 1
         if k < len(text) and text[k] in "\"'":
@@ -2083,26 +2095,36 @@ class _Markdown:
                 break
         return url
 
-    def emphasis(self, text: str, i: int, marks: tuple, linked: bool) -> tuple[list[dict], int] | None:
+    @staticmethod
+    def closers(text: str, char: str, size: int) -> list[int]:
+        """Where a run of `size` delimiters can close emphasis: after a non-space, not followed by the same
+        delimiter (an underscore not followed by a letter or digit), in ascending order."""
+        delimiter, found = char * size, []
+        j = text.find(delimiter, 1)
+        while j >= 0:
+            after = j + size
+            if (not text[j - 1].isspace() and (after >= len(text) or text[after] != char)
+                    and not (char == "_" and after < len(text) and text[after].isalnum())):
+                found.append(j)
+            j = text.find(delimiter, j + 1)
+        return found
+
+    def emphasis(self, text: str, i: int, marks: tuple, linked: bool,
+                 closers: dict[tuple[str, int], list[int]]) -> tuple[list[dict], int] | None:
         char = text[i]
-        run = len(text[i:]) - len(text[i:].lstrip(char))
+        run = _run(text, i)
         if i + run >= len(text) or text[i + run].isspace():
             return None
         if char == "_" and i > 0 and text[i - 1].isalnum():
             return None
         for size in ((2, 1) if run >= 2 else (1,)):
-            delimiter = char * size
-            j = text.find(delimiter, i + size + 1)
-            while j >= 0:
-                after = j + size
-                fits = not text[j - 1].isspace() and (after >= len(text) or text[after] != char)
-                if char == "_" and after < len(text) and text[after].isalnum():
-                    fits = False
-                if fits:
-                    break
-                j = text.find(delimiter, j + 1)
-            if j < 0:
+            if (char, size) not in closers:
+                closers[(char, size)] = self.closers(text, char, size)
+            valid = closers[(char, size)]
+            index = bisect.bisect_left(valid, i + size + 1)
+            if index == len(valid):
                 continue
+            j = valid[index]
             inner = text[i + size:j]
             if not inner.strip(char + " "):
                 continue
