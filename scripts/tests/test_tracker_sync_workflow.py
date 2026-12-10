@@ -2,7 +2,8 @@
 
 Reads stacks/common/managed/tracker-sync.yml as text (no YAML package in the standard library),
 runs its mode step in a shell with a stub bot, and greps CI, the merge train and the other managed
-workflows for any call to Jira.
+workflows for any call to Jira. Core runs a byte copy of the managed workflow (spec 480): the copy
+is the one file of core's workflows that the guard skips, and a test keeps it equal to its source.
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 """
@@ -20,6 +21,7 @@ from test_core_sync_job import job, run_block, steps
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / "stacks/common/managed/tracker-sync.yml"
+CORE_COPY = ROOT / ".github/workflows/tracker-sync.yml"  # core's own run of the bot (spec 480)
 STACK = ROOT / "stacks/common/stack.yaml"
 CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 
@@ -127,7 +129,13 @@ class Workflow(unittest.TestCase):
         stack = STACK.read_text(encoding="utf-8")
         self.assertIn("  - {from: stacks/common/managed/tracker-sync.yml, to: .github/workflows/tracker-sync.yml}\n", stack)
         self.assertIn("  - {from: scripts/tracker_sync.py, to: scripts/tracker_sync.py}\n", stack)
-        self.assertFalse((ROOT / ".github/workflows/tracker-sync.yml").exists(), "core gets no copy (spec 424)")
+
+    def test_core_runs_a_byte_copy(self) -> None:
+        """Core turns the overlay on for the trial T-50 with the workflow that products get (spec 480 FR-001, FR-002)."""
+        self.assertTrue(CORE_COPY.is_file(), "core's copy .github/workflows/tracker-sync.yml is missing (spec 480)")
+        self.assertEqual(CORE_COPY.read_bytes(), WORKFLOW.read_bytes(),
+                         "core's .github/workflows/tracker-sync.yml differs from its source: edit "
+                         "stacks/common/managed/tracker-sync.yml, then copy it over core's file (spec 480)")
 
 
 # What would be a call to Jira, or a way to one, in a CI or merge train file (ADR-0078).
@@ -140,7 +148,7 @@ ALLOWED = (
 
 
 def no_jira_files() -> list[Path]:
-    files = [*sorted((ROOT / ".github/workflows").glob("*.yml"))]
+    files = [p for p in sorted((ROOT / ".github/workflows").glob("*.yml")) if p != CORE_COPY]  # spec 480
     files += [p for p in sorted(ROOT.glob("stacks/*/managed/*.yml")) if p.name != "tracker-sync.yml"]
     files += sorted((ROOT / "scripts/ci").glob("*"))
     files += [ROOT / "scripts" / name for name in ("merge-pr.sh", "update-pr-branch.sh", "squash_body.py",
@@ -163,6 +171,16 @@ class NoJiraInCiOrTheMergeTrain(unittest.TestCase):
                      "    environment: jira", "python3 scripts/tracker_sync.py --mode full"):
             self.assertTrue(JIRA.search(line) and not any(a.search(line) for a in ALLOWED), line)
         self.assertGreater(len(no_jira_files()), 20)
+
+    def test_the_guard_skips_only_cores_copy(self) -> None:
+        """Core's copy is the one workflow of core that may call Jira; every other one is scanned (spec 480 FR-003)."""
+        scanned = set(no_jira_files())
+        self.assertNotIn(CORE_COPY, scanned)
+        others = {p for p in (ROOT / ".github/workflows").glob("*.yml") if p != CORE_COPY}
+        self.assertTrue(others, "core has workflows besides the bot's")
+        self.assertLessEqual(others, scanned)
+        for name in ("ci.yml", "review.yml"):
+            self.assertIn(ROOT / ".github/workflows" / name, scanned)
 
 
 if __name__ == "__main__":

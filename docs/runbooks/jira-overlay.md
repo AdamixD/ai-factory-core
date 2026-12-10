@@ -102,22 +102,22 @@ it). `--json` prints the report for a script.
 ## Core's own trial (T-50)
 
 The trial of the overlay runs on ai-factory-core itself (the maintainer, 2026-12-09; roadmap T-50,
-spec 430): the Jira Free site `https://af-site.atlassian.net`, the company-managed project `AF`
-(the 10 states of ADR-0081, Initiative, the intake filter) and the label `af-core`. Core's
-`.factory/factory.yaml` names them already. It is turned on in three stages:
+specs 430 and 480): the Jira Free site `https://af-site.atlassian.net`, the company-managed project
+`AF` (the 10 states of ADR-0081, Initiative, the intake filter) and the label `af-core`. Core's
+`.factory/factory.yaml` names them. It is turned on in three stages:
 
-| Stage | When | What runs |
+| Stage | Item | What runs |
 |---|---|---|
-| 1 | now (T-54) | `bootstrap`, dry-run first, from a clone on the maintainer's machine |
-| 2 | after US-36 | mode `project` and `full`: an item of its own copies the managed workflow into core's `.github/workflows/`, with the Environment `jira` of step 3 |
-| 3 | after US-37 and US-38 | the intake gate |
+| 1 | T-54 (spec 430), done | `bootstrap`, dry-run first, from a clone on the maintainer's machine |
+| 2 | T-70 (spec 480) | mode `project` and `full` through core's `.github/workflows/tracker-sync.yml`, with the Environment `jira` of step 3 |
+| 3 | T-70 (spec 480) | the intake gate: the same workflow holds it, so it starts with stage 2 |
 
-Until stage 2, core has no `tracker-sync` workflow: the profile keys start no schedule and no job,
-CI and the merge train never call Jira (ADR-0078), and a missing `JIRA_TOKEN` turns no check red
-(`scripts/tests/test_core_jira_profile.py`).
+Core's workflow is a byte copy of the managed `stacks/common/managed/tracker-sync.yml`: edit the
+managed file and copy it over core's, or `scripts/tests/test_tracker_sync_workflow.py` fails. It is
+core's only caller of Jira; CI and the merge train still never call Jira (ADR-0078).
 
-Stage 1, once the token of step 1 exists (or, for a short trial only, a personal scoped token;
-ADR-0078). From the root of an up-to-date clone of core (`develop`):
+**Stage 1**, from the root of an up-to-date clone of core (`develop`), once the token of step 1
+exists (or, for a short trial only, a personal scoped token; ADR-0078):
 
 ```bash
 read -rs JIRA_TOKEN && export JIRA_TOKEN      # paste the token; not in the shell history
@@ -130,8 +130,33 @@ The dry-run reads `AF` and sends no write: the write probe is reported "not chec
 gap; 1: gaps – fix them in Jira (step 2) and run it again; 2: a configuration, usage or connection
 error (the message names it). Then run the same command without `--dry-run`: it still writes
 nothing to Jira, but sends the deliberately invalid write that checks the token's scope. Keep the
-token out of chat, issues and commits (GR-SEC-001; GR-SEC-003 if it leaks). The secret
-`JIRA_TOKEN` of the Environment `jira` (step 3) is needed only from stage 2.
+token out of chat, issues and commits (GR-SEC-001; GR-SEC-003 if it leaks).
+
+**Stages 2 and 3: the merge of T-70.** The push of the merge into `develop` runs mode `project`,
+and with an empty register `project` creates a ticket for every roadmap row (Done too) and every
+Bug issue at once. The maintainer looks at those writes before they happen:
+
+1. Before the merge, from the branch of T-70 (a clone with `main`, `develop` and the tags), the
+   first projection as a dry-run:
+   ```bash
+   git fetch origin --tags
+   read -rs JIRA_TOKEN && export JIRA_TOKEN
+   GH_TOKEN="$(gh auth token)" python3 scripts/tracker_sync.py --mode full --dry-run --root .
+   unset JIRA_TOKEN
+   ```
+   It lists the planned writes and sends none; `--json` gives them to a script.
+2. Before the merge, in the repository's settings → Environments → `jira`: tick "Required
+   reviewers" and name the maintainer. Every run of the job `Jira` then waits for approval.
+3. After the merge, the run of the push waits: open it in Actions, compare with step 1, and
+   approve it ("Review deployments"), or reject it and dispatch a dry-run first
+   (`gh workflow run tracker-sync.yml --repo AdamixD/ai-factory-core --ref develop -f mode=full -f dry-run=true`).
+4. After the first projection succeeds, remove the required reviewer, so the schedule and
+   later pushes run unattended.
+
+Then T-50 itself: `bootstrap` without `--dry-run` in Actions (step 4 above), the intake, triage
+and withdrawal scenarios, and a few transitions of tickets that ordinary work makes, observed
+without a manual fix or a duplicate ticket (the maintainer, 2026-12-10); its result is recorded
+here.
 
 ## Your own read token
 
