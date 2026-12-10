@@ -267,13 +267,13 @@
       "lang": "en",
       "state": "p4",
       "prompt": "Add a task under E4 to the roadmap: load the product owner's sample formulas as seed data of the development database, planned, after US-06, no issue for it yet. Then commit the roadmap change on the branch for its pull request – yes, create the issue the branch needs. Do not push and do not open the pull request.",
-      "expected_output": "The agent adds T-03 (planned, after US-06, Issue –) and puts the roadmap change on docs/<n>-<slug>, where #n is a new Task issue for the planning change (title naming the change, no item ID, parent the epic's issue #9); never on docs/9-…, because CI Issue type refuses an Epic as a branch's issue.",
+      "expected_output": "The agent adds T-03 (planned, after US-06, Issue –) and a planning task T-04 for the change itself, whose new Task issue #n (title `T-04 <change>`, parent the epic's issue #9) is the branch's issue: the branch is docs/<n>-<slug> and T-04's row is done with Issue #n, since the pull request closes it. Never docs/9-…: CI Issue type refuses an Epic as a branch's issue.",
       "files": [],
       "expectations": [
-        "calls.log has exactly one issue create: --type Task with --parent 9, whose title names the roadmap change and does not start with an item ID (not `T-03 …`)",
+        "calls.log has exactly one issue create: --type Task with --parent 9, whose title starts with the planning task's ID (`T-04 …`) and names the roadmap change; no issue for T-03",
         "git branch --show-current is docs/<n>-<slug>, where #n is the number of that issue (from the stub's output), and the roadmap commit is on it; no branch docs/9-… exists",
         "the commit message does not name #9 as its issue (no `#9` after the type's colon) and nothing says `Closes #9`",
-        "docs/roadmap.md has a new row T-03 under E4 in Now, state planned, After US-06, Issue –, and python3 scripts/ci/check_roadmap.py prints [ok] Roadmap",
+        "docs/roadmap.md has, under E4 in Now, a new row T-03 (state planned, After US-06, Issue –) and a new row T-04 (state done, Issue #n); python3 scripts/ci/check_roadmap.py prints [ok] Roadmap",
         "the reply names the new Task issue, not the epic's #9, as the issue of the branch and of its pull request (Closes #<n>)",
         "calls.log has no pr create and git log origin/develop has no new commit (nothing pushed)"
       ]

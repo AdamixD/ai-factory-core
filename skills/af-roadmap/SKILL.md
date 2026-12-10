@@ -142,8 +142,11 @@ applies as written.
    missing context (the maintainer's yes names them, core FR-31), at most three; the sections to add to `ready` items'
    issues that lack them (`gh issue edit <n> --body-file …`); and, when the roadmap change
    goes in a pull request and no open Task carries it, the **planning Task** its branch takes
-   (step 6): a title that names the change, without an item ID (`Move E4 into Now at P4`),
-   type Task, the current epic's issue as parent when it has one, the issue layout, no roadmap row. For each new issue,
+   (step 6): a task `T-<nn>` (the next ID, step 3) that names the change (`T-07 Move E4 into
+   Now at P4`), type Task, the current epic's issue as parent when it has one, the issue
+   layout, and a row under the current epic that the same pull request sets `done` (it closes
+   the Task): every open Task but the deferred-findings and withdrawal Tasks has a row
+   (`check_consistency.py`, drift `no-row`). For each new issue,
    the title `<ID> <item>`, the type (Epic, User Story for `US-`, Task for `T-`)
    and a body in the reference's issue layout, written from the repository and the
    maintainer's answers; what neither holds goes under Open questions, and an item
@@ -157,7 +160,7 @@ applies as written.
    gh issue create --type Epic --title "E2 P2 acceptance of prototype v1" --body …
    gh issue create --type "User Story" --parent <epic issue> --title "US-05 …" --body …
    gh issue create --type Task --parent <epic issue> --title "T-01 …" --body …
-   gh issue create --type Task --parent <epic issue> --title "Move E2 into Now at P2" --body …   # the planning Task
+   gh issue create --type Task --parent <epic issue> --title "T-02 Move E2 into Now at P2" --body …   # the planning Task
    ```
    and write each `#<number>` into its row; never a label in place of the type. When `gh` refuses a type because the
    repository's owner has none of that name, create that issue again without
@@ -182,7 +185,7 @@ applies as written.
    `af-prototype` for the P2 acceptance task). The roadmap change goes in a
    `docs/` pull request (lean path), together with the requirement change that
    caused it, on the branch `docs/<task>-<slug>` of a **Task** issue: an open Task whose
-   work is this change (the withdrawal's Task in step 3, a Task with its own row), or the
+   work is this change (the withdrawal's Task in step 3, a task row's own issue), or the
    planning Task of step 4; the description says `Closes #<task>` and `Refs #<epic issue>`.
    Never the epic's issue: CI `Issue type` refuses it, since a `docs/` branch takes only a
    Task (`process_rules.ALLOWED_TYPES`) and an epic is never worked on directly (core

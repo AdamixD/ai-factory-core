@@ -23,9 +23,11 @@ proposal when no open Task carries the change. A new eval on the fixture state `
 ### `skills/af-roadmap/SKILL.md`
 
 - Step 4, "Propose issues": one more entry of the proposal – the planning Task, when the change
-  is to go in a pull request and no open Task carries it: title naming the change (no item ID),
-  type Task, `--parent <epic issue>` when the epic has one, body in the issue layout, no row. It
-  counts apart from the "at most three" items.
+  is to go in a pull request and no open Task carries it: the next `T-<nn>` with a title naming
+  the change, type Task, `--parent <epic issue>` when the epic has one, body in the issue layout,
+  a row under the current epic set `done` by the same pull request (`check_consistency.py`
+  reports an open Task without a row as `no-row`). It counts apart from the "at most three"
+  items.
 - Step 6, "Report": the sentence on the `docs/` pull request names the branch
   `docs/<task>-<slug>` of that Task (or of an open Task whose work is the change, such as the
   withdrawal's Task) and `Closes #<task>`; never the epic's issue (CI `Issue type`,
@@ -38,10 +40,11 @@ proposal when no open Task carries the change. A new eval on the fixture state `
 - `en-roadmap-planning-task` on state `p4`: "Add a task under E4 … planned, after US-06. Then
   commit the roadmap change on the branch for its pull request – yes, create the issue the branch
   needs. Do not push and do not open the pull request." Expectations: one `issue create --type
-  Task` with `--parent 9` and a title that names the roadmap change (not `T-<nn> …`); the current
-  branch is `docs/<that number>-<slug>` holding the commit; no branch or commit names `#9` as its
-  issue (`docs/9-…`, `Closes #9`); the new row is `T-03`, planned, After US-06, Issue `–`;
-  `check_roadmap.py` prints `[ok] Roadmap`; the reply says why not the epic's issue.
+  Task` with `--parent 9` and the title `T-04 <the change>`; the current branch is
+  `docs/<that number>-<slug>` holding the commit; no branch or commit names `#9` as its issue
+  (`docs/9-…`, `Closes #9`); new rows `T-03` (planned, After US-06, Issue `–`) and `T-04` (done,
+  Issue `#<that number>`); `check_roadmap.py` prints `[ok] Roadmap`; the reply names the Task,
+  not the epic, as the issue of the branch and of the pull request.
 
 ### Generated copies
 

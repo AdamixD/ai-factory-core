@@ -7,5 +7,21 @@
 - [x] T003 `skills/af-roadmap/evals/evals.json`: the eval `en-roadmap-planning-task` on state `p4` (spec FR-004)
 - [x] T004 `uv run generator/factory_sync.py` and its `--check` (spec SC-002)
 - [x] T005 `docs/roadmap.md`: T-59 `done` (the pull request closes #442)
-- [ ] T006 Run the new eval in a fresh `p4` product with a fresh subagent and grade it (spec SC-001); run the checks of `AGENTS.md` that the change touches
+- [x] T006 Run the new eval in a fresh `p4` product with a fresh subagent and grade it (spec SC-001); run the checks of `AGENTS.md` that the change touches
+  - 2026-12-10, each run by a fresh subagent in a new `p4` fixture product, graded from the
+    product (calls.log, branches, the commit, `check_roadmap.py`):
+    - Run 1 (first draft, a planning Task without a row): branch `docs/17-…` on a new Task under
+      #9; every expectation of that draft passed, except that the reply did not say why not the
+      epic. The expectation was narrowed to what the issue asks of the reply: the Task, not the
+      epic, as the branch's and the pull request's issue.
+    - Baseline (the skill of `develop`): also put the branch on a new rowless Task, and pointed
+      out that `check_consistency.py` reports an open Task without a row as `no-row`. The design
+      changed to a planning task with its own row `done` (spec, Clarifications).
+    - Run 3 (final text): issue #17 `T-04 Plan T-03 seed data …`, Task, `--parent 9`; branch
+      `docs/17-t-04` with the commit; rows T-03 (planned, After US-06, –) and T-04 (done, #17);
+      `[ok] Roadmap`; no `#9` in the commit, no pull request, nothing pushed: 6 of 6. The
+      baseline's result fails expectations 1 and 4 (no item ID, no row), so the eval tells the
+      two skills apart.
+  - `factory_sync.py --check`, `check_doc_ids.py --base origin/develop`, `check_spec_artifacts.py`,
+    `check_commits.py`, `check_sources.py`, `scripts/tests` (373 tests) and `generator/tests`: ok.
 - [ ] T007 The review round (`af-code-review`)
