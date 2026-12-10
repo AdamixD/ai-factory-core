@@ -1898,6 +1898,11 @@
         "blocks": "stage",
         "id": "deferred-findings",
         "reason": "1 open deferred-findings issue(s): resolve each finding (fixed, closed with a reason, or moved to a named item of the next stage) before af-roadmap moves the stage (core ADR-0054, ADR-0059)"
+      },
+      {
+        "blocks": "new-work",
+        "id": "setup-incomplete",
+        "reason": "2 setup step(s) todo; first: issue-types (human): the owner lacks the issue type(s) Task, Bug, User Story, Epic (core ADR-0043); see docs/runbooks/issue-types.md#1-check (af-setup resumes there, core ADR-0101)"
       }
     ],
     "github": {
@@ -1935,6 +1940,7 @@
       "kind": "core",
       "product": "demo-core",
       "provides": null,
+      "setup_not_applicable": {},
       "stacks": []
     },
     "requirements": {
@@ -1968,9 +1974,9 @@
         "actor": "human",
         "check": "gh api graphql: the owner's issue types hold Task, Bug, User Story and Epic",
         "id": "issue-types",
-        "reason": null,
+        "reason": "the owner lacks the issue type(s) Task, Bug, User Story, Epic (core ADR-0043)",
         "runbook": "docs/runbooks/issue-types.md#1-check",
-        "state": "done"
+        "state": "todo"
       },
       {
         "actor": "agent",
@@ -1984,9 +1990,9 @@
         "actor": "human",
         "check": "variable SYNC_APP_CLIENT_ID and secret SYNC_APP_PRIVATE_KEY exist (names only)",
         "id": "sync-app",
-        "reason": null,
+        "reason": "missing variable SYNC_APP_CLIENT_ID and secret SYNC_APP_PRIVATE_KEY",
         "runbook": "docs/runbooks/sync-app.md#3-core-settings",
-        "state": "done"
+        "state": "todo"
       },
       {
         "actor": "human",
@@ -2000,7 +2006,7 @@
         "actor": "human",
         "check": "an active ruleset covers main and develop",
         "id": "rulesets",
-        "reason": "no active ruleset covers main and develop; checked once T-67 (#467) lands",
+        "reason": "the plan offers no rulesets: the convention applies (core ADR-0089)",
         "runbook": "docs/adr/ADR-0089-github-rulesets-protect-main-and-develop-where-the-plan-allows-and-convention-stays-the-fallback.md",
         "state": "n/a"
       },
@@ -2008,9 +2014,9 @@
         "actor": "human",
         "check": "with external-tracker: jira, the Environment jira with branch policies develop and main and its secret JIRA_TOKEN",
         "id": "jira",
-        "reason": null,
+        "reason": "the Jira overlay is off (external-tracker: none)",
         "runbook": "docs/runbooks/jira-overlay.md#3-the-profile-and-the-environment",
-        "state": "done"
+        "state": "n/a"
       },
       {
         "actor": "human",

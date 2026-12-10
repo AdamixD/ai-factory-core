@@ -113,7 +113,7 @@ coordinator asked for a test of the `next` entry with and without `af-setup`).
 - [x] T017 [P] `docs/tech.md` (the factory status section: schema 3, setup list, the profile key
   `setup-not-applicable`), `docs/roadmap.md` row US-48 → `done` with a short note, `docs/GLOSSARY.md` (append
   "setup list" only if missing).
-- [ ] T018 Run the checks of `AGENTS.md` that this change touches: unit tests (scripts, generator),
+- [x] T018 Run the checks of `AGENTS.md` that this change touches: unit tests (scripts, generator),
   `factory_sync.py --check`, `check_doc_ids.py --base origin/develop`, `check_sources.py`,
   `check_spec_artifacts.py`, the dashboard lint/typecheck/test/build, the init smoke locally, and the quickstart
   (core online: no `todo`, no gate).
