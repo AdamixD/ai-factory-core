@@ -18,7 +18,11 @@ Lists every drift between the repository and GitHub, each with its fix:
   `dropped` cites its ID: the decision is not parked for later work, so the maintainer accepts or
   rejects it;
 - `setting`: the repository does not delete head branches after a merge ("Automatically delete
-  head branches").
+  head branches");
+- `long-body`: the issue of a roadmap row, or a Bug issue that is not an intake issue, open or closed,
+  has a body over 30,000 characters: `tracker-sync` mirrors bodies into the Jira descriptions and never
+  cuts one, so the ticket keeps its last description until the body is shortened (core ADR-0102,
+  spec 523).
 
 Not run on pull requests (a pull request does not fail for drift it did not cause); the router
 turns the drift into its gate `consistency` and `scripts/release.py prepare` refuses on it.
@@ -55,8 +59,10 @@ ENDED = roadmap_rules.ENDED
 CHANGELOG = Path("CHANGELOG.md")
 CHANGELOG_VERSION = re.compile(r"^## \[(\d+)\.(\d+)\.(\d+)\]", re.MULTILINE)
 CR_FILE = doc_ids.CHANGES
-ISSUES_JQ = ('.[] | [.number, .state, (.state_reason // ""), (.type.name // ""), (.pull_request != null), .title]'
-             ' | @json')
+BODY_MAX = 30000  # characters of an issue body a Jira description mirrors (tracker_sync.BODY_MAX, core ADR-0102)
+INTAKE_LABEL = "intake"
+ISSUES_JQ = ('.[] | [.number, .state, (.state_reason // ""), (.type.name // ""), (.pull_request != null), .title,'
+             ' (.body // "" | length), any(.labels[]?; (.name? // .) == "intake")] | @json')
 
 
 class Unavailable(Exception):
@@ -70,6 +76,8 @@ class Issue:
     reason: str = ""
     type: str = ""
     title: str = ""
+    body: int = 0  # the body's length in characters
+    intake: bool = False  # it carries the label `intake`
 
 
 @dataclass(frozen=True)
@@ -198,9 +206,10 @@ def github_issues(root: Path, timeout: float) -> dict[int, Issue]:
         for line in out.splitlines():
             if not line.strip():
                 continue
-            number, state, reason, kind, is_pull, title = json.loads(line)
+            number, state, reason, kind, is_pull, title, *rest = json.loads(line)
             if not is_pull:
-                issues[int(number)] = Issue(int(number), state == "open", reason or "", kind or "", title or "")
+                issues[int(number)] = Issue(int(number), state == "open", reason or "", kind or "", title or "",
+                                            int(rest[0]) if rest else 0, bool(rest[1]) if len(rest) > 1 else False)
     except (ValueError, TypeError) as error:
         raise Unavailable(f"unexpected gh output: {error}") from None
     return issues
@@ -250,6 +259,14 @@ def find_drift(items: list[roadmap_rules.Item], issues: dict[int, Issue], status
             report.drift.append(Drift("unparked", ident, "it is proposed and no open roadmap row cites it",
                                       "the maintainer accepts or rejects it, or the item that will implement it "
                                       "cites it"))
+    mirrored = rows | {i.number for i in issues.values() if i.type == "Bug" and not i.intake}
+    for number in sorted(mirrored):
+        issue = issues.get(number)
+        if issue is not None and issue.body > BODY_MAX:
+            report.drift.append(Drift("long-body", f"#{number}", f"the body has {issue.body:,} characters, over the "
+                                      f"{BODY_MAX:,} a Jira description mirrors; its ticket keeps its last description",
+                                      "shorten the body, paraphrasing and linking the source (af-roadmap, af-triage; "
+                                      "core ADR-0102)"))
     if deletes_branches is False:
         report.drift.append(Drift("setting", "repository", "head branches are not deleted after a merge",
                                   "turn on 'Automatically delete head branches' in the repository settings"))

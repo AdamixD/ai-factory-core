@@ -107,6 +107,19 @@ class Rules(unittest.TestCase):
     def test_unknown_setting_is_not_drift(self) -> None:
         self.assertEqual(consistency.find_drift([], {}, {}, Window(), None).drift, [])
 
+    def test_a_body_over_the_jira_limit_is_listed(self) -> None:
+        """Spec 523 FR-013: the issue of a row and a Bug issue, open or closed, but not an intake issue."""
+        items = [item("US-50", "planned", 523), item("T-81", "done", 522)]
+        issues = {523: Issue(523, True, type="User Story", body=30001), 522: Issue(522, False, "completed", "Task",
+                                                                                   body=40000),
+                  7: Issue(7, True, type="Bug", body=30001), 8: Issue(8, True, type="Bug", body=30001, intake=True),
+                  9: Issue(9, True, type="Bug", body=30000), 10: Issue(10, True, type="Task", title="Deferred review "
+                                                                       "findings of #1", body=50000)}
+        report = consistency.find_drift(items, issues, {})
+        self.assertEqual(kinds(report), [("long-body", "#7"), ("long-body", "#522"), ("long-body", "#523")])
+        self.assertIn("30,001 characters, over the 30,000", report.drift[0].problem)
+        self.assertIn("paraphras", report.drift[0].fix)
+
 
 FAKE_GH = r'''#!PYTHON
 import json, os, sys
@@ -196,6 +209,14 @@ class CommandLine(unittest.TestCase):
         result = self.run_check()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("[ok] Consistency: 0 drift(s)", result.stdout)
+
+    def test_the_body_length_and_the_intake_label_come_from_gh(self) -> None:
+        self.issues[0] += [30001, False]
+        self.issues.append([7, "open", "", "Bug", False, "Totals", 30001, True])
+        result = self.run_check("--json")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual([(d["kind"], d["subject"]) for d in json.loads(result.stdout)["drift"]],
+                         [("long-body", "#379")])
 
     def test_drift_exits_1_and_json_lists_it(self) -> None:
         self.issues[1][1] = "open"
