@@ -864,8 +864,12 @@ roadmap T-71.
   Done when no pull request merged into `develop` or `main` or no `v*` tag exists yet, Done with
   the version of the earliest tag containing it when its last merged pull request is an ancestor
   of `main`, otherwise Ready for Deployment. A `dropped` row → Done (Won't Do); a `T-` row `done`
-  → Done; a row without an issue → `done` is Done; an Epic is Done when its row or all its items
-  (the rows below it in its table) are. A Ref the bot set Done stays Done (ADR-0081).
+  whose issue has a pull request merged into `develop` or `main` (any files) follows that rule
+  whatever the issue's state, one without → Done (ADR-0094); a row without an issue → `done` is
+  Done; an Epic is Done when all its items (the rows below it in its table) are, or when its row
+  is `done` and none of its items is Ready for Deployment; while one is, an Epic whose row is
+  `done` is Ready for Deployment.
+  A Ref the bot set Done stays Done (ADR-0081).
 - **Projection: what it writes.** The register: user properties of the platform account,
   `ai-factory.<owner>.<repo>` (`label`, `parts`, `tickets`: per Ref the key, the last state set
   and the resolution of a Done with its origin, the summary's fingerprint, the tag of the fixVersion, the remote

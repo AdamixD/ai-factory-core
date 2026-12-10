@@ -1229,7 +1229,8 @@ def _title(text: str) -> str:
 
 def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[dict], git: Git,
             server: str = "https://github.com") -> dict[str, Desired]:
-    """Every Ref with its computed ticket: the state table of the Clarifications and ADR-0081's Done rule."""
+    """Every Ref with its computed ticket: the state table of the Clarifications and the Done rule of ADR-0081 and
+    ADR-0094."""
     by_number = {i["number"]: i for i in issues if isinstance(i.get("number"), int) and "pull_request" not in i}
     pulls_of: dict[int, list[dict]] = {}
     for pull in pulls:
@@ -1255,13 +1256,20 @@ def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[di
         reason = issue.get("state_reason") or "completed"
         if reason in ("not_planned", "duplicate"):
             return DONE, RESOLUTION[reason], f"GitHub state_reason {reason}", None
-        merged = [p for p in mine if p.get("merged_at") and p.get("merge_commit_sha")
+        return shipped(number, "GitHub state_reason completed") or (DONE, "Done", "GitHub state_reason completed", None)
+
+    def shipped(number: int, why: str) -> tuple[str, str | None, str | None, str | None] | None:
+        """Done with code (ADR-0081): by the last merged pull request of issue N into develop or main; None
+        when it has none (Done without code)."""
+        merged = [p for p in pulls_of.get(number, []) if p.get("merged_at") and p.get("merge_commit_sha")
                   and (p.get("base") or {}).get("ref") in ("develop", "main")]
-        if not merged or not released:
-            return DONE, "Done", "GitHub state_reason completed", None
+        if not merged:
+            return None
+        if not released:
+            return DONE, "Done", why, None
         last = max(merged, key=lambda p: p["merged_at"])
         if git.on_main(last["merge_commit_sha"]):
-            return DONE, "Done", "GitHub state_reason completed", git.first_tag(last["merge_commit_sha"])
+            return DONE, "Done", why, git.first_tag(last["merge_commit_sha"])
         return "Ready for Deployment", None, None, None
 
     desired: dict[str, Desired] = {}
@@ -1274,8 +1282,11 @@ def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[di
                        url, f"roadmap row {row.id}", ROW_STATES.get(row.state, "Approved Backlog"))
         if row.state == "dropped":
             item.state, item.resolution, item.reason = DONE, "Won't Do", "roadmap row dropped"
-        elif row.id.startswith(("T-", "E")) and row.state == "done":  # Done without code (ADR-0081)
-            item.state, item.resolution, item.reason = DONE, "Done", "roadmap row done"
+        elif row.id.startswith(("T-", "E")) and row.state == "done":
+            # a Task with a merged pull request waits for main, otherwise Done without code; the row stands in for
+            # the closed issue (ADR-0094; the release Task's issue closes only after the tag, ADR-0076)
+            code = shipped(row.issue, "roadmap row done") if row.id.startswith("T-") and issue is not None else None
+            item.state, item.resolution, item.reason, item.version = code or (DONE, "Done", "roadmap row done", None)
         elif issue is not None:
             default = "In Progress" if row.state == "done" else item.state
             item.state, item.resolution, item.reason, item.version = of_issue(row.issue, default)
@@ -1289,6 +1300,8 @@ def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[di
             items = [desired[f"{repository}/{r.id}"] for r in rows if r.epic == row.id]
             if epic.state != DONE and items and all(i.state == DONE for i in items):
                 epic.state, epic.resolution, epic.reason = DONE, "Done", "every item of the Epic done"
+            elif row.state == "done" and any(i.state == "Ready for Deployment" for i in items):  # ADR-0094
+                epic.state, epic.resolution, epic.reason, epic.version = "Ready for Deployment", None, None, None
     for number, issue in sorted(by_number.items()):
         if ((issue.get("type") or {}).get("name")) != "Bug" or INTAKE in _label_names(issue):
             continue
