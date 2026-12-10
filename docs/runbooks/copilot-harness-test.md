@@ -128,9 +128,9 @@ Agent). Delete the product afterwards; keep `~/.copilot/session-state` for the s
 ## What this changes for E6
 - **Copilot reads the Claude files (T1).** In a product with both agents the always-on rules and
   `AGENTS.md` reach a Copilot session twice. This narrows what ADR-0087 has the Copilot target
-  write; ADR-0103 (proposed) decides it.
+  write; ADR-0103 (accepted 2026-12-10) decides it.
 - **Spec Kit's Python in the Copilot agent (T7).** `.vscode/settings.json` serves only the human's
-  integrated terminal, and an `export` the agent runs does not persist. ADR-0104 (proposed)
+  integrated terminal, and an `export` the agent runs does not persist. ADR-0104 (accepted 2026-12-10)
   decides how the agent's commands get `SPECKIT_PYTHON_EXECUTABLE`.
 - **Hooks (T2, T5, T6).** Under `ChatHooks = false` repository, user, plugin and custom-agent hooks
   are all skipped – narrower than ADR-0086 and ADR-0088 state (they say user hooks and hooks of
