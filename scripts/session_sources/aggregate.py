@@ -135,7 +135,8 @@ def measure_tool(source: SessionSource, repo: Repo, branch: str, now: datetime,
             continue
         labels = _labels(session, repo, branch, now)
         if not any(labels):
-            orphans += repo.fork_time is None and _unbranched(session) and not repo.in_linked_worktree(session.cwd)
+            if repo.fork_time is None and _unbranched(session) and not repo.in_linked_worktree(session.cwd):
+                orphans += 1
             continue
         for event, label in zip(session.events, labels):
             if label is None:
@@ -164,7 +165,7 @@ def measure_tool(source: SessionSource, repo: Repo, branch: str, now: datetime,
         for unknown, reasons in sorted(part.unknown.items()):
             gaps.append(Gap(tool, f"{name}.{unknown}", f"{reasons[0]} ({len(reasons)} session(s))"))
     if not attributed:
-        gaps.append(Gap(tool, "sessions", f"no session of this tool found for branch {branch}"))
+        gaps.append(Gap(tool, "sessions", f"no session of this tool attributed to branch {branch}"))
     if steps_unknown:
         gaps.append(Gap(tool, "steps", f"{steps_unknown[0]} ({len(steps_unknown)} session(s))"))
     if unread:

@@ -117,6 +117,21 @@ class ClaudeCodeAdapter(unittest.TestCase):
         self.assertIn({"tool": "claude-code", "field": "attributed.tokens",
                        "reason": "1 API message line(s) without a readable timestamp (1 session(s))"}, result["gaps"])
 
+    def test_unreadable_and_untimed_records_are_gaps(self):  # R2-1, R2-3
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "claude"
+            shutil.copytree(FIXTURES / "claude", home)
+            projects = home / "projects"
+            (projects / "-work-demo" / "s8.jsonl").mkdir()  # cannot be opened
+            (projects / "-work-demo" / "s9.jsonl").write_text(json.dumps(
+                {"type": "assistant", "cwd": "/work/demo", "gitBranch": BRANCH,
+                 "message": {"id": "q1", "model": "claude-opus-5-5", "usage": {"input_tokens": 1}}}) + "\n")
+            (projects / "-work-demo" / "s10.jsonl").write_text("{not json\n")
+            result = summary(ClaudeCode(home))
+        records = [gap for gap in result["gaps"] if gap["field"] == "records"]
+        self.assertEqual(len(records), 1)
+        self.assertIn("(3 session(s) of the repository not read)", records[0]["reason"])
+
     def test_events_after_leaving_the_branch_are_not_counted(self):
         self.assertNotIn(7, [m["main"]["input_tokens"] for m in self.result["attributed"]["models"].values()])
 

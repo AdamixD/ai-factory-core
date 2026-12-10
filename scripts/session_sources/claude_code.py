@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from datetime import datetime
 from pathlib import Path
 
 from .model import Event, Repo, Session, Usage, as_int, parse_time, register
@@ -106,8 +107,14 @@ class ClaudeCode:
                     session.events.sort(key=lambda e: e.time)
                     session.cwd = session.events[0].cwd
                     found.append(session)
-                elif "records" in session.unknown and directory.name in exact:
-                    found.append(session)  # nothing readable, but the directory is the repository's own
+                elif tally.untimed:  # lines of the repository, none with a readable time
+                    session.unknown["records"] = (f"{tally.untimed} record line(s) of the repository, none with "
+                                                  "a readable timestamp")
+                    found.append(session)
+                elif (tally.files or tally.unreadable) and directory.name in exact:
+                    # nothing readable, but the directory is the repository's own
+                    session.unknown.setdefault("records", f"{tally.unreadable} unreadable record line(s), no event")
+                    found.append(session)
         return found
 
     def _read(self, path: Path, repo: Repo, session: Session, tally: _Tally, sidechain: bool) -> None:
@@ -131,11 +138,12 @@ class ClaudeCode:
                 time = parse_time(line.get("timestamp"))
                 if time is None:
                     tally.untimed += 1
-                    tally.untimed_usage += line["type"] == "assistant" and "usage" in (line.get("message") or {})
+                    if line["type"] == "assistant" and "usage" in (line.get("message") or {}):
+                        tally.untimed_usage += 1
                     continue
                 session.events.append(self._event(line, time, cwd, tally.seen, sidechain))
 
-    def _event(self, line: dict, time, cwd: str, seen: set[str], sidechain: bool) -> Event:
+    def _event(self, line: dict, time: datetime, cwd: str, seen: set[str], sidechain: bool) -> Event:
         side = sidechain or bool(line.get("isSidechain"))
         branch = line.get("gitBranch") if isinstance(line.get("gitBranch"), str) and line.get("gitBranch") else None
         message = line.get("message") if isinstance(line.get("message"), dict) else {}

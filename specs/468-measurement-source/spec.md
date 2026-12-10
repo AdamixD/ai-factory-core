@@ -51,6 +51,14 @@ missing data for Copilot) through the same interface, with tests on recorded fix
   the aggregation and the command; one module per adapter), tested with synthetic fixtures under
   `scripts/tests/`. It is not in `managed:` yet.
 
+### Review round 1, 2026-12-10 (finding R1-4; the author's refinement, reported to the coordinating session)
+
+- Q: Is a session that records no branch, in a linked worktree checked out on another branch, unattributed
+  work of every branch its time overlaps? → A: No: it belongs to its worktree's branch only. The overlap rule
+  for sessions with no recorded branch applies to the main worktree alone, whose checkout changes over time;
+  otherwise every concurrent branch would report the same session as its own unattributed work. This narrows
+  "otherwise it is unattributed" of the attribution answer above.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Measure a branch worked in Claude Code (Priority: P1)

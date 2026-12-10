@@ -10,8 +10,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 from .model import Event, Repo, Session, Usage, as_int, parse_time, register
@@ -128,23 +127,28 @@ class Copilot:
             return None
         session = Session(tool=TOOL, id=record.parent.name, cwd=cwd)
         per_call = any(row["type"] in PER_CALL for row in rows)
-        totals: list[tuple[datetime | None, Event]] = []
+        totals: list[tuple[datetime | None, str, Usage]] = []
         untimed = untimed_usage = 0
         for row in rows:
             time = parse_time(row.get("timestamp"))
-            events = self._events(row, time, cwd, branch, per_call)
             if row["type"] == "session.shutdown":
-                totals.extend((time, event) for event in events)
-            elif time is None and _activity(row["type"]):
+                data = row["data"] if isinstance(row.get("data"), dict) else {}
+                if not per_call:
+                    totals.extend((time, model, usage) for model, usage in _shutdown(data))
+                continue
+            events = self._events(row, time, cwd, branch, per_call)
+            if time is None and _activity(row["type"]):
                 untimed += 1
-                untimed_usage += row["type"] in PER_CALL
+                if row["type"] in PER_CALL:
+                    untimed_usage += 1
             else:
                 session.events.extend(events)
         # Totals at shutdown carry tokens, not activity: they take the time of the last activity.
         last = max((e.time for e in session.events), default=None)
-        for time, event in totals:
+        for time, model, usage in totals:
             if last or time:
-                session.events.append(replace(event, time=last or time))
+                session.events.append(Event(time=last or time, kind="agent", branch=branch, cwd=cwd,
+                                            model=model, usage=usage))
         session.events.sort(key=lambda e: e.time)
         if rows and not session.events:
             session.unknown["records"] = ("the Copilot events carry no readable `timestamp` (assumed format)"
@@ -171,12 +175,6 @@ class Copilot:
     def _events(self, row: dict, time: datetime | None, cwd: str | None, branch: str | None,
                 per_call: bool) -> list[Event]:
         kind, data = row["type"], row.get("data") if isinstance(row.get("data"), dict) else {}
-        if kind == "session.shutdown":  # retimed by the caller
-            if per_call:
-                return []
-            stamp = time or datetime.min.replace(tzinfo=timezone.utc)
-            return [Event(time=stamp, kind="agent", branch=branch, cwd=cwd, model=model, usage=usage)
-                    for model, usage in _shutdown(data)]
         if time is None:
             return []
         if kind == "user.message":
