@@ -12,14 +12,14 @@ is not built and prints the build command.
 
 Builds one versioned document (schema 2, described by dashboard/dashboard.schema.json) from
 what the repository holds and, through `gh`, from GitHub:
-- `status`: the state document of scripts/factory_status.py of the same run (FR-22);
+- `status`: the state document of scripts/factory_status.py of the same run (FR-60);
 - the stage, the roadmap items with their horizons and pull requests, the registers (FR and
   NFR, ADR, CR), the spec directories with their artefacts, tasks and review rounds;
 - the merged changes of the integration branch (squash subjects of the merge train) and the
   latest release tag with the changes since it;
 - with GitHub: the open pull requests (CI state, review verdict from the `af-review` comment,
   files, Spec Kit artefacts), the open deferred-findings issues and bugs, the repository's URL
-  and visibility; without it `github.available` is false with the reason (FR-22);
+  and visibility; without it `github.available` is false with the reason (FR-60);
 - the collisions of open pull requests (`conflict`, `union`, `same-item`);
 - the knowledge graph: typed nodes and the edges computed from the IDs the documents cite
   (FR-34);

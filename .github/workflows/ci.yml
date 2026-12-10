@@ -454,7 +454,7 @@ jobs:
           python3 scripts/ci/review_summary.py --base develop --gate success | grep -qx '### AI review: passed'
           unset PR_BODY
           printf '<!-- hint -->\nCloses #2\n' | python3 scripts/squash_body.py | grep -qx 'Closes #2'
-      - name: The product reports its state for the router (FR-22, ADR-0033)
+      - name: The product reports its state for the router (FR-60, ADR-0033)
         if: needs.scope.outputs.init != 'skip'
         working-directory: ${{ runner.temp }}/ai-factory-smoke
         run: |
