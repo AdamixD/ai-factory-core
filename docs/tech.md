@@ -252,9 +252,9 @@ run needs network.
   that Claude Code and VS Code read unchanged. The frontmatter allows only `name`
   (= the file name, `af-` and kebab-case), `description` (non-empty), `tools` (a
   comma-separated string of `Read`, `Edit`, `Write`, `Grep`, `Glob`, `Bash`,
-  `WebFetch`, `WebSearch`, `TodoWrite`, and `Agent` for an agent that may delegate
-  (ADR-0091) – Claude names that Copilot accepts as
-  aliases; omitted = every tool), `skills` (1–32 `af-*` skills that the same
+  `WebFetch`, `WebSearch`, `TodoWrite` – Claude names that Copilot accepts as
+  aliases – and `Agent` for an agent that may delegate, which the Copilot target
+  maps to `agent` (ADR-0091); omitted = every tool), `skills` (1–32 `af-*` skills that the same
   profile selects) and `metadata` (strings; `metadata.scope` selects as for
   skills). No `model`: an agent inherits the session's model. The body is the
   prompt, non-empty and at most 30,000 characters (Copilot's limit). Any other
