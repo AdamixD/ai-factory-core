@@ -48,6 +48,12 @@ the description is the only place in Jira where the scope can be read. ADR-0102 
 - Q: A new ticket whose issue body is over the limit? → A: its description is "The issue body is over
   30,000 characters; read it on GitHub." and the footer; the report warns.
 
+### Session 2026-12-10 (`/speckit-clarify`)
+
+- Q: When the fuse has stopped restoring a ticket's description and the issue body then changes, does the
+  bot write the new body? → A: yes; the fuse stops only the restore of an unchanged source. A changed body
+  is always written, the person's text going into a comment first.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Read the work in Jira (Priority: P1)
@@ -98,10 +104,12 @@ has one new comment with the person's text and the description equals the issue 
    description is restored.
 2. **Given** a ticket whose description the bot restored twice within 7 days, **When** a person edits it a
    third time, **Then** the bot does not restore it and raises an alarm naming the ticket.
-3. **Given** a registered ticket at the backfill whose description is neither the bot's old sentence nor
+3. **Given** a ticket the fuse stopped restoring, **When** its issue body changes, **Then** the bot moves
+   the person's text into a comment and writes the new description.
+4. **Given** a registered ticket at the backfill whose description is neither the bot's old sentence nor
    empty, **When** the `full` run backfills, **Then** that text becomes a comment before the description
    is rewritten.
-4. **Given** an intake ticket (a person's ticket, FR-53), **When** any run projects, **Then** the bot reads
+5. **Given** an intake ticket (a person's ticket, FR-53), **When** any run projects, **Then** the bot reads
    and writes nothing of its description.
 
 ---
@@ -172,11 +180,14 @@ its report warns naming the issue and ticket, and `check_consistency.py` lists t
 - **FR-007**: On a person's edit the bot MUST add one comment to the ticket with a line saying the
   repository owns the description and the person's text below it, then restore the description.
 - **FR-008**: The bot MUST NOT make the third restore of one ticket's description within 7 days; it MUST
-  raise an alarm naming the ticket and the Ref instead, as for state corrections (ADR-0081).
+  raise an alarm naming the ticket and the Ref instead, as for state corrections (ADR-0081). The fuse
+  stops only restores of an unchanged source: when the computed description changes, the bot writes it,
+  the person's text going into a comment first.
 - **FR-009**: A `full` run MUST backfill every registered ticket the register has no description
   fingerprint for; a current description that is neither empty nor the bot's old sentence MUST become a
   comment first.
-- **FR-010**: The bot MUST NOT cut a body: for a body over 30,000 characters it MUST keep the ticket's
+- **FR-010**: The bot MUST NOT cut a body: for a body over 30,000 characters (counted in the Markdown as
+  GitHub holds it) it MUST keep the ticket's
   description as it is (a new ticket gets "The issue body is over 30,000 characters; read it on GitHub."
   and the footer) and add a warning to the report naming the issue, the ticket and the limit.
 - **FR-011**: The bot MUST NOT read or write the description of an intake ticket (FR-53).
