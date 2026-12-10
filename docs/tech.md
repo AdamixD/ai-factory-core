@@ -18,6 +18,7 @@
 | Merge path | `scripts/merge-pr.sh` (bash + GitHub CLI `gh`), skill `af-merge` | ADR-0002; protection by convention |
 | Knowledge skills | `af-grilling` (two levels, grounded input for specify), `af-requirements`, `af-adr`, `af-handoff` (handoff outside the repository) | FR-05, FR-06, FR-45; ADR-0012; validated with `uvx --from skills-ref==0.1.1 agentskills validate skills/<name>` |
 | Review and pull requests | `af-code-review` (axes, agent `af-reviewer`, record `specs/<feature>/review.md`; axis `ui` on screenshots), `af-pr` (draft, gate, open on a yes) | FR-48, FR-24; ADR-0030, ADR-0029, ADR-0037 |
+| Coordination | `af-orchestrate` (the lead: a brief per item, the overlap check of owned files, at most three workers, a worktree per item under `.worktrees/`, reports of at most 15 lines, gated steps in the lead's session, the board from the state's `work`), agent `af-worker`, the rules of `policies/coordination` loaded by the skill (spec 510) | FR-59; ADR-0100, ADR-0091, ADR-0069; evals in `skills/af-orchestrate/evals/` |
 | Router and triage | `af-factory` (state from `scripts/factory_status.py`, the greeting, paths, gates; the always-on policy `policies/interaction`, ADR-0099), `af-triage` (defect or requirements change, defect grounded input; an intake issue yields a new Bug or Task) | FR-04, FR-22, FR-55, FR-53; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
 | Agent side of the Jira overlay | `scripts/tracker_read.py` (read only, a personal `JIRA_READ_TOKEN`: `ref`, `fetch`, `compare`, `clean`, `report`, `check`), `github.tracker` of `scripts/factory_status.py`, `af-factory` (alarms first, "check Jira", a Jira key), `af-intake` (claim, cache; core and products), `af-pr` (snapshot comparison), `af-roadmap` (`From #N`), the `**Jira**` line of the base preset's Sources checked by `scripts/ci/check_spec_artifacts.py` | FR-57, FR-53; ADR-0078, ADR-0079, ADR-0080; spec 449; tests `test_tracker_read.py`, `test_spec_jira_line.py`, `test_factory_status.py` |
 | Withdrawal | the router's intent (`skills/af-factory/references/withdrawal.md`), `scripts/withdraw.py` (preview, then `--yes`: pull requests first, then issues as not planned, with the record, then the Task `Record the withdrawal of …` whose `docs/` branch carries the `dropped` rows), the rule `scripts/ci/withdrawal_rules.py` shared by the router's gates `withdrawn`/`withdrawn-merge` and `scripts/merge-pr.sh`; `af-intake`, `af-triage`, `af-roadmap`, `af-pr`, `af-merge` | FR-51; ADR-0082; tests `scripts/tests/test_withdrawal_rules.py`, `test_withdraw.py`, `test_merge_pr_withdrawn.sh` |
@@ -197,8 +198,8 @@ files`). uv reads the dependencies from the script header and caches them; the f
 run needs network.
 
 - **Policies** are validated: the four frontmatter keys (`domain` = directory,
-  `scope` `org` | `kind:<core|product>` | `type:<t>` | `stack:<s>` | `provides:<capability>` (`generator/factory/scope.py`), `applies-to` `always` or file classes
-  `source` / `contract` / `data` / `ui`, semver `version`), `### GR-<DOM>-NNN` rules with one prefix
+  `scope` `org` | `kind:<core|product>` | `type:<t>` | `stack:<s>` | `provides:<capability>` (`generator/factory/scope.py`), `applies-to` `always`, file classes
+  `source` / `contract` / `data` / `ui`, or one `skill:<name>` alone, semver `version`), `### GR-<DOM>-NNN` rules with one prefix
   per domain and unique IDs, `**MUST**` / `**SHOULD**`, one fenced block with
   `# Incorrect` before `# Correct`, a `Rationale:` line; an `always` policy opens with
   `Always on: <why>`.
@@ -213,6 +214,13 @@ run needs network.
   may declare its own `file-classes:` (globs from the root; core declares `ui` for its
   catalogue, the template's UI files and `design/`, spec 061); a product profile may not. Core has `stacks: []`, so only `always` policies are
   emitted here.
+- **Skill-loaded policies** (spec 510, ADR-0100): `applies-to: [skill:<name>]` names one skill of
+  `skills/` (an unknown skill, a mix with file classes and a skill file at the rendered path are
+  errors). Such a policy gets no rules or instructions file; each target writes its rules – the
+  body of a rules file – into its copy of that skill as `references/policy-<domain>.md`, only when
+  the profile selects the skill, and the skill reads them. A product's `.factory/policies.md`
+  lists it with "Applies: loaded by skill `<name>`"; CI `MUST coverage` treats it like `always`.
+  `policies/coordination` (loaded by `af-orchestrate`) is the first.
 - **Agent tools** (FR-58, ADR-0087, spec 462): the profile's `agents:` lists `claude` and
   `copilot` (missing = both, in core and in products; not a list, empty, an unknown value or a
   duplicate is an error naming the key). The Claude target renders for `claude`, the Copilot
@@ -223,13 +231,13 @@ run needs network.
 - **Output, Claude target** (`generator/factory/targets/claude.py`): `.claude/rules/af-<domain>.md` (`paths` list, or no frontmatter for
   `always`; rule sentence and example only), `.claude/skills/af-*` (byte copies of
   skills that pass `skills_ref.validate` – only standard Agent Skills frontmatter
-  fields), `.claude/agents/af-*.md` (byte copies of agent sources) and
+  fields – plus the rules of the policies a skill loads), `.claude/agents/af-*.md` (byte copies of agent sources) and
   `CLAUDE.md` = `@AGENTS.md`.
 - **Output, Copilot target** (`generator/factory/targets/copilot.py`, the VS Code Copilot
   harness, ADR-0086): `.github/instructions/af-<domain>.instructions.md` (frontmatter
   `applyTo` – the domain's globs as one comma-separated string, `"**"` for `always` – and the
   body of the Claude rule; a path-scoped domain without globs gets no file),
-  `.github/skills/af-*` (the same byte copies as `.claude/skills/af-*`) and
+  `.github/skills/af-*` (the same files as `.claude/skills/af-*`) and
   `.github/agents/af-<name>.agent.md` (frontmatter rendered for Copilot: `name`,
   `description`, `tools` mapped to Copilot's tool names – `Read` `read`, `Edit` and `Write`
   `edit`, `Grep` and `Glob` `search`, `Bash` `execute`, `WebFetch` and `WebSearch` `web`,
@@ -739,7 +747,7 @@ organisation. Protection is by convention plus checks:
 | `scripts/merge-pr.sh <pr> [--release \| --hotfix] [--dry-run] [--yes]` | refuses unless the base tip is green (a red `develop` still takes an exempt sync pull request whose `Core sync` comes from the base, #393); updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release` never updates `develop`: when `main` is ahead it merges only if `main` adds nothing `develop` lacks – merging the two locally with `git merge-tree` gives `develop`'s tree, as after every release (its merge commit) – and otherwise refuses and names the back-merge pull request, #290, ADR-0066, `scripts/tests/test_merge_pr_release.sh`); waits for check runs of that exact head; on the base tip and the head only check runs of `push`, `pull_request` and `pull_request_target` workflow runs count (not a `workflow_dispatch`, `schedule` or `release` run; a base tip with none of those runs at all – a product's init commit – counts its `workflow_dispatch` runs, #320, spec 327), and of the runs of one check – same app, workflow file, event and name – only the newest (a job rerun, or an edited description that re-runs the review workflow, ADR-0041, supersedes an older failed or cancelled run; spec 227, `scripts/tests/test_checks_state.sh`, `docs/runbooks/merge-train.md`); re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop` with the pull request description, without HTML comments, and the branch commits' `Co-Authored-By` trailers as the commit body – `scripts/squash_body.py`, FR-48; merge commit for `develop → main`). `--hotfix` (ADR-0065) takes the second pull request of a hotfix, `hotfix/<N>-<slug> → main` titled `fix: #<N> …`, only when a pull request of issue N into `develop` is merged (normally from `fix/<N>-<slug>`, the hotfix plus a merge of `develop`; any head of issue N by the rule of `scripts/ci/process_rules.py`) and the head holds no commit of `develop` that `main` lacks; it updates the branch locally with `main` and squashes like a pull request into `develop`, without the `Core sync` rule. Without an option a pull request into `main` is refused, naming `--release` and `--hotfix`; the two options exclude each other (`scripts/tests/test_merge_pr_hotfix.sh`). Before any update it refuses a work-branch head (not `develop`, not `sync/`) whose issue is withdrawn, by the rule of `scripts/ci/withdrawal_rules.py` with the roadmap of `develop` (FR-51, ADR-0082, `scripts/tests/test_merge_pr_withdrawn.sh`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
 | CI `Base is current` | fails a pull request whose **head** lacks the base tip (checks out the head, not the merge ref, which always contains the base); the release pull request `develop → main` passes when merging `main` into `develop` gives `develop`'s tree (`scripts/ci/check_base_is_current.py`, shared with the merge train, ADR-0066, #290) | runs only on pull request events, so a green result goes stale when the base moves |
 | `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop`; lets a push create them on a remote that lacks them (a new product's first push, `docs/runbooks/bootstrap.md` of the product template); refuses the first push of a work branch to a GitHub remote whose issue's type the branch type does not take (`check_issue_type.py --warn-unavailable`: without `gh` or an answer it warns, CI `Issue type` checks again; FR-47, ADR-0076, `scripts/tests/test_pre_push.sh`) | must be enabled per clone; bypassed by `--no-verify`; a deleted remote branch could be recreated |
-| `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code | prefix rules; a bare `git push` on `develop` is caught only by the hook |
+| `.claude/settings.json` | denies pushes to `main`/`develop`, force pushes, `--no-verify` and `gh pr merge` for Claude Code; allows the routine commands a background worker runs (read-only git and `gh`, commits, the push of a work branch and `gh pr create`, the checks of core, the template and each stack's `smoke:`), never a gated step such as `scripts/merge-pr.sh`; deny rules also catch a refspec onto `main`/`develop`, a force push and `--no-verify` anywhere in a push, which the push allow rule could otherwise reach (spec 510, ADR-0100; `scripts/tests/test_claude_settings.py` keeps the allowlist in step with where each check is documented) | prefix and glob rules; a bare `git push` on `develop` is caught only by the hook; Copilot's approvals live in user settings (T-66) |
 | CI `Through a pull request` | on a push to `develop` or `main`, `scripts/ci/check_pushed_via_pr.py` fails unless every first-parent commit is the `merge_commit_sha` of a pull request merged into that branch (the 300 most recently updated, one retry), and fails a push that rewrites the branch (no pull request merged a rewrite); the first push of a repository passes (GR-GIT-004; core and, managed, products) | detects after the push, it does not prevent it |
 | Convention | no merge button, no "Update branch" button, no direct pushes | not enforced by GitHub: branch protection is available since the repository became public (ADR-0046) but not enabled |
 
@@ -1149,8 +1157,8 @@ reads each rule's scope: the policy's `scope:` and the rule's note
 
 | Layer | A rule applies when | Evidence (a name with the ID) |
 |---|---|---|
-| `core` | its policy is `always` and the scopes select `kind:core` | step names in `.github/workflows/*.yml`; test names in `scripts/tests/`, `generator/tests/` |
-| `common` | its policy is `always`, or its file classes are all common-layer classes (`contract`, `data`), and the scopes select a product | step names of the workflows the common layer manages into `.github/workflows/`; test names in `stacks/common/template/` |
+| `core` | its policy is `always` (or skill-loaded, spec 510) and the scopes select `kind:core` | step names in `.github/workflows/*.yml`; test names in `scripts/tests/`, `generator/tests/` |
+| `common` | its policy is `always` or skill-loaded, or its file classes are all common-layer classes (`contract`, `data`), and the scopes select a product | step names of the workflows the common layer manages into `.github/workflows/`; test names in `stacks/common/template/` |
 | `<stack>` | its policy's file classes meet the stack's or the common layer's classes and the scopes select a product with this stack (`stack:<name>`, its `provides:`; `type:<name>` selects every stack) | step names of the workflows the stack manages; test names in `stacks/<stack>/template/` and in the test files (`test_*.py`) it manages, spec 303 |
 
 A test name is a Python `def test…` or `class` with `gr_<dom>_<nnn>` in it (any case) and no
