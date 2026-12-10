@@ -62,7 +62,21 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P1 | spec | docs/tech.md:756 | FR-014, II | The row says an argument starting with `main`, `develop`, `HEAD` or `v` is denied "(also quoted)", but only quoted `main` and `develop` are: `git push origin feat/x "HEAD"` and `"@"` push onto `develop` from a clone on `develop`, and `"v1.0.0"` pushes a tag. | open |
-| R4-2 | P1 | standards | scripts/tests/test_claude_settings.py:115 | FR-014, US5 | Three of the six new deny rules (`* @ *`, `*"main*`, `*'develop*`) have no test that fails without them; deleting `* @ *` leaves `git push origin feat/510-x @ feat/511-y` allowed with every test green. | open |
+| R4-1 | P1 | spec | docs/tech.md:756 | FR-014, II | The row says an argument starting with `main`, `develop`, `HEAD` or `v` is denied "(also quoted)", but only quoted `main` and `develop` are: `git push origin feat/x "HEAD"` and `"@"` push onto `develop` from a clone on `develop`, and `"v1.0.0"` pushes a tag. | fixed in `68a697ef` |
+| R4-2 | P1 | standards | scripts/tests/test_claude_settings.py:115 | FR-014, US5 | Three of the six new deny rules (`* @ *`, `*"main*`, `*'develop*`) have no test that fails without them; deleting `* @ *` leaves `git push origin feat/510-x @ feat/511-y` allowed with every test green. | fixed in `68a697ef` |
 
 Verdict: blocked
+
+## Round 5 – 2026-12-10 – `68a697ef`
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R5-1 | P3 | standards | scripts/tests/test_claude_settings.py:245 | – | The necessity check packs three nested `any(...)` calls into one 127-character condition; a helper such as `stopped_only_by(rule, cmd)` would read at a glance. | open |
+
+Verdict: pass with remarks
