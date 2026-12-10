@@ -50,7 +50,7 @@
 - [x] T015 `uv run generator/factory_sync.py` and then `--check`: the copies under `.claude/skills/` and `.github/skills/` of the five skills
 - [x] T016 `docs/roadmap.md`: row T-76 `done` (only this row)
 - [x] T017 Run the checks of `AGENTS.md` this change touches: unit tests of `scripts/tests` and `generator/tests`, `check_doc_ids.py --base origin/develop`, `check_sources.py`, `check_must_coverage.py --list`, `check_spec_artifacts.py`, `check_roadmap.py`, the react template smoke (quickstart step 4), and FR-009: `git diff --stat origin/develop` shows only the planned files and `check_breaking.py` reports no FAIL signal (analyze C1)
-- [x] T018 Run the three new evals, one subagent per case in a fresh fixture, grade them and record the results in `specs/511-approval-rule-in-gated-skills/evals-results.md`
+- [x] T018 Run the three new evals of the first run (the second run after review round 1: T022, T023), one subagent per case in a fresh fixture, grade them and record the results in `specs/511-approval-rule-in-gated-skills/evals-results.md`
 - [ ] T019 Review with `af-code-review`; record the round in `specs/511-approval-rule-in-gated-skills/review.md`
 
 ## Phase 7: Review round 1 and 2 fixes
