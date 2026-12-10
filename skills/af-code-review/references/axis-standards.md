@@ -8,7 +8,8 @@ Read, in this order:
 2. The rules that apply: every generated rule file `af-<domain>` of your tool
    without a path pattern (always on) and every one whose path patterns match a
    changed file. Read a changed file before judging it, so path-scoped rules load
-   (core ADR-0017). In a tool without generated rules: in a product, read `.factory/policies.md` – it holds
+   (core ADR-0017). In a tool
+   without generated rules: in a product, read `.factory/policies.md` – it holds
    only the rules that apply, with rationale and checks, so match nothing further;
    in core, read `policies/<domain>/POLICY.md` and match each policy's file
    classes against `.factory/file-classes.json` (core ADR-0058).

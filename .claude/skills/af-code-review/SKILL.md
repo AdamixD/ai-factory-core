@@ -157,8 +157,8 @@ One table row per finding, the same for every reviewer and for the record:
 5. **Run.** Start the `af-reviewer` agent once per axis, in parallel where your
    tool can, each with exactly: the axis, the range, the input files of step 2
    and the axis checklist `references/axis-<axis>.md` of this skill, named by its
-   path in your tool's copy of this skill so the reviewer can read it (core
-   ADR-0091). For `ui` add:
+   path in your tool's copy of this skill so the reviewer can read it
+   (core ADR-0091). For `ui` add:
    the UX standard and the aesthetic rules (product: `.factory/design/UX.md` and
    `DESIGN.md`; core: `design/`), the catalogue index
    (`web/src/components/ui/README.md` of the product or of the scratch product),
