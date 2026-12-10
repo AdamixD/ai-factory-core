@@ -1,0 +1,20 @@
+# Review record: 463-speckit-copilot
+
+## Round 1 – 2026-12-10 – `743a855a`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R1-1 | P0 | spec | specs/463-speckit-copilot/spec.md:36 | ADR-0087, VII | ADR-0087 (accepted) has the managed Spec Kit paths, the sync exemption and the drift check cover `.github/hooks/speckit.json`; Clarification Q3 drops it and the diff builds the opposite (`SPECKIT_PATHS`, the tests, the init smoke asserting its absence) with no ADR recording the change. | open |
+| R1-2 | P1 | standards | scripts/tests/test_check_speckit_drift.py | FR-005, SC-002, AC US3/2 | The drift check's new behaviour (`extension_files` over every integration's skills directory, `skills_dir` refusing an unknown integration, `fresh_install` with two integrations) has no automated test; leaving `.github/skills/speckit-ai-factory-*` out of `extension_files` would fail nothing, and the one-byte edit of T014 is recorded nowhere. | open |
+| R1-3 | P2 | standards | generator/factory/init.py:380 | – | The install sequence is written twice (`install_speckit`, `check_speckit_drift.fresh_install`) and the skills directories twice (`SKILLS_DIRS` tuple and dict); only a docstring keeps them in step, unlike `SPECKIT_PATHS`, which a test keeps equal. | open |
+| R1-4 | P2 | spec | specs/463-speckit-copilot/spec.md:29 | ADR-0087, ADR-0008, VII | ADR-0087 and ADR-0008 decide that the generator delivers an extension command registered for one integration to the other; Clarification Q1 chooses Spec Kit's `integration use` round trip instead, recorded only in the spec. | open |
+| R1-5 | P2 | spec | docs/runbooks/self-install-recovery.md:21 | II | The fallback reinstall from the pin still runs only `specify init --here --force --integration claude`; with both integrations and the `integration use` round trip its step 3 (drift check passes) no longer follows. | open |
+| R1-6 | P3 | standards | .vscode/settings.json:9 | – | `terminal.integrated.env.windows` points at `scripts/speckit-python`, a POSIX shell script a native Windows terminal cannot run (also in the template copy); drop the key or say it needs Git Bash or WSL. | open |
+| R1-7 | P3 | spec | docs/architecture.md:135 | II | The risk "Claude and Copilot integrations conflict in one repository" (mitigation: PoC F1.2) is settled by this change and still reads as open. | open |
+| R1-8 | P3 | spec | AGENTS.md:28 | plan.md | `AGENTS.md` and `stacks/common/agents-block.md` change, but neither plan.md's file table nor tasks.md names them. | open |
+
+Verdict: blocked
