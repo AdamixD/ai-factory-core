@@ -12,8 +12,10 @@
           "speckit.ai-factory.feature"
         ]
       },
-      "registered_skills": [],
-      "installed_at": "2026-12-02T10:00:30.452787+00:00"
+      "registered_skills": [
+        "speckit-ai-factory-feature"
+      ],
+      "installed_at": "2026-12-10T07:16:35.728632+00:00"
     }
   }
 }

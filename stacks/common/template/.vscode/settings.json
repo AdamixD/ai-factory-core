@@ -1,0 +1,11 @@
+{
+  "terminal.integrated.env.linux": {
+    "SPECKIT_PYTHON_EXECUTABLE": "scripts/speckit-python"
+  },
+  "terminal.integrated.env.osx": {
+    "SPECKIT_PYTHON_EXECUTABLE": "scripts/speckit-python"
+  },
+  "terminal.integrated.env.windows": {
+    "SPECKIT_PYTHON_EXECUTABLE": "scripts/speckit-python"
+  }
+}

@@ -378,15 +378,21 @@ def subprocess_runner(cmd: list[str], cwd: Path) -> None:
 
 
 def install_speckit(core: Path, target: Path, run: Runner, presets: list[dict], bundles: list[dict]) -> None:
-    """Spec Kit at core's pin with the core extensions, presets and bundles (verified:
-    writes only `.specify/` and `.claude/skills/speckit-*`, works in an empty directory).
-    A local bundle carries no payloads, so its components are added first (ADR-0027)."""
+    """Spec Kit at core's pin with every integration of the lock and the core extensions,
+    presets and bundles (verified with 1.5.0: writes only `.specify/`, `.claude/skills/speckit-*`
+    and `.github/skills/speckit-*`, works in an empty directory). The first integration is the
+    default; a further one needs `--force` beside it. A local bundle carries no payloads, so its
+    components are added first (ADR-0027). Spec Kit registers extension commands for the active
+    integration only, so `integration use` selects each further integration and then the first
+    again: Spec Kit itself renders the extension skills for every integration (ADR-0087, spec 463)."""
     lock = json.loads((core / LOCK).read_text(encoding="utf-8"))
     source = f"git+{lock['source']}.git@{lock['commit']}"
-    integration = lock["integrations"][0]
+    first, *others = lock["integrations"]
     specify = ["uvx", "--from", source, "specify"]
-    run([*specify, "init", "--here", "--integration", integration,
+    run([*specify, "init", "--here", "--integration", first,
          "--script", lock["script"], "--non-interactive", "--ignore-agent-tools"], target)
+    for integration in others:
+        run([*specify, "integration", "install", integration, "--script", lock["script"], "--force"], target)
     for ext in lock.get("extensions", []):
         run([*specify, "extension", "add", "--dev", str(core / ext["source"])], target)
     for preset in presets:
@@ -394,6 +400,9 @@ def install_speckit(core: Path, target: Path, run: Runner, presets: list[dict], 
              "--priority", str(preset.get("priority", DEFAULT_PRIORITY))], target)
     for bundle in bundles:
         run([*specify, "bundle", "install", str(core / bundle["source"]), "--offline"], target)
+    if others:
+        for integration in [*others, first]:
+            run([*specify, "integration", "use", integration], target)
 
 
 def init(core: Path, request: Request, run: Runner = subprocess_runner) -> list[str]:

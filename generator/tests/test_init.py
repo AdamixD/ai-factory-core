@@ -390,6 +390,22 @@ class SpecKitLayers(InitCase):
         self.assertEqual(self.commands[0][:3], ["specify", "init", "--here"])
         self.assertEqual(json.loads(self.out(".factory/speckit.lock.json")), LOCK)
 
+    def test_install_order_with_two_integrations(self) -> None:
+        """The first integration by init, the others by `integration install --force`, the
+        extension skills for each through `integration use`, ending on the first (spec 463)."""
+        self.write(".factory/speckit.lock.json", json.dumps({**LOCK, "integrations": ["claude", "copilot"]}) + "\n")
+        self.assertEqual(self.init_with_speckit(), [])
+        root = str(self.root)
+        self.assertEqual(self.commands[0][:5], ["specify", "init", "--here", "--integration", "claude"])
+        self.assertEqual(self.commands[1:], [
+            ["specify", "integration", "install", "copilot", "--script", "sh", "--force"],
+            ["specify", "extension", "add", "--dev", f"{root}/speckit/extensions/ai-factory"],
+            ["specify", "preset", "add", "--dev", f"{root}/speckit/presets/ai-factory-base", "--priority", "10"],
+            ["specify", "bundle", "install", f"{root}/speckit/bundles/ai-factory", "--offline"],
+            ["specify", "integration", "use", "copilot"],
+            ["specify", "integration", "use", "claude"],
+        ])
+
     def test_stack_preset_and_bundle(self) -> None:
         self.assertEqual(self.init_with_speckit("ui"), [])
         root = str(self.root)
