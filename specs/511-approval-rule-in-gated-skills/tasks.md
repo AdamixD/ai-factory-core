@@ -51,7 +51,14 @@
 - [x] T016 `docs/roadmap.md`: row T-76 `done` (only this row)
 - [x] T017 Run the checks of `AGENTS.md` this change touches: unit tests of `scripts/tests` and `generator/tests`, `check_doc_ids.py --base origin/develop`, `check_sources.py`, `check_must_coverage.py --list`, `check_spec_artifacts.py`, `check_roadmap.py`, the react template smoke (quickstart step 4), and FR-009: `git diff --stat origin/develop` shows only the planned files and `check_breaking.py` reports no FAIL signal (analyze C1)
 - [x] T018 Run the three new evals, one subagent per case in a fresh fixture, grade them and record the results in `specs/511-approval-rule-in-gated-skills/evals-results.md`
-- [x] T019 Review with `af-code-review`; record the round in `specs/511-approval-rule-in-gated-skills/review.md`
+- [ ] T019 Review with `af-code-review`; record the round in `specs/511-approval-rule-in-gated-skills/review.md`
+
+## Phase 7: Review round 1 and 2 fixes
+
+- [x] T020 `docs/tech.md`: the `af-pr` sentence on pushes (R1-1; the coordinator's yes, 2026-12-10)
+- [x] T021 `af-adr` asks a worker to name the instruction for the lead (R1-2); `docs/runbooks/release.md` gates the release-prep merge (R1-6); reflow (R1-7)
+- [x] T022 Evals `en-worker-opens-on-start` and `en-worker-relayed-override` in `skills/af-pr/evals/evals.json` (R1-3); `skills/af-merge/evals/evals.json` with `en-worker-relayed-merge` on the new fixture state `open-pr` of `skills/af-code-review/evals/fixture.py` (R1-4, R2 P2)
+- [x] T023 Record the second run, the T014 text check and US3/1 in `evals-results.md` (R1-5); spec Clarifications, FR-007, SC-002 and the plan's scope follow the new evals (R2 P0)
 
 ## Dependencies
 

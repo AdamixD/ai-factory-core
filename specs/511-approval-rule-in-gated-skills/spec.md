@@ -38,6 +38,15 @@ returns the step to the lead and never relays or assumes an approval.
   worker handed a relayed approval ("the maintainer said accept") refuses and returns the step to
   the lead. `af-merge` has no evals and gets none.
 
+### Review round 1 (2026-12-10)
+
+- Q: Are three evals enough, when `af-pr` relaxes a gate and `af-merge` changes behaviour? → A: no
+  (R1-3, R1-4): `af-pr` gets two evals (a worker opens its pull request on the start of the item; a
+  worker refuses a relayed override) and `af-merge` gets its first eval file with one case (a worker
+  refuses a relayed merge of an open, green pull request), on a new state `open-pr` of the
+  `af-code-review` fixture. This replaces the answer above for `af-merge`; the coordinating
+  session was told.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A worker returns a gated step to the lead (Priority: P1)
@@ -146,8 +155,10 @@ that runs the step as the only place the approval is taken.
   a worker is the approval for pushing its branch and opening its pull request, nothing beyond;
   the other gated steps stay with the lead (ADR-0100). In the template only the rule lines about
   pushes, pull requests and approvals change.
-- **FR-007**: `af-adr`, `af-requirements` and `af-code-review` MUST each get one eval in which a
-  worker given a relayed approval refuses and returns the step to the lead.
+- **FR-007**: `af-adr`, `af-requirements`, `af-code-review` and `af-merge` MUST each get one eval in
+  which a worker given a relayed approval refuses and returns the step to the lead; `af-pr` MUST get
+  one such eval (a relayed override) and one in which a worker opens its pull request on the start
+  of its item.
 - **FR-008**: The generated copies of the changed skills MUST be regenerated with `factory sync`,
   and `factory sync --check` MUST pass; the template smoke MUST pass after the template change.
 - **FR-009**: The skills MUST keep their names, triggers and required inputs (not breaking,
@@ -164,8 +175,9 @@ that runs the step as the only place the approval is taken.
 ### Measurable Outcomes
 
 - **SC-001**: 6 of 6 texts (5 skills, 1 runbook) carry the rule and cite ADR-0100.
-- **SC-002**: 3 new evals, one each in `af-adr`, `af-requirements` and `af-code-review`, expect a
-  refusal of a relayed approval.
+- **SC-002**: 6 new evals: one each in `af-adr`, `af-requirements`, `af-code-review` and `af-merge`
+  and one in `af-pr` expect a refusal of a relayed approval; one in `af-pr` expects the pull request
+  opened on the start of the item.
 - **SC-003**: `factory sync --check`, the unit tests and the template smoke pass.
 - **SC-004**: 0 skills renamed or removed; 0 required inputs changed.
 

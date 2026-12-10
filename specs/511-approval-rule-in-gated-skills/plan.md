@@ -38,7 +38,8 @@ of the template `AGENTS.md`, `af-factory`, `factory_status.py`, `policies/intera
 `docs/tech.md`, `docs/structure.md`, `docs/architecture.md`; US-47: `generator/factory_init.py`,
 `generator/factory/init.py`, `ci.yml`); `docs/roadmap.md` only row T-76
 
-**Scale/Scope**: 5 skills, 1 runbook, 2 `AGENTS.md`, 3 evals, 1 roadmap row
+**Scale/Scope**: 5 skills, 1 runbook, 2 `AGENTS.md`, 6 evals (3 at first, 3 after review round 1),
+1 fixture state (`open-pr`), 1 roadmap row, 1 sentence of `docs/tech.md` (the coordinator's yes)
 
 ## Constitution Check
 
@@ -81,7 +82,10 @@ skills/af-merge/SKILL.md
 skills/af-adr/SKILL.md, evals/evals.json
 skills/af-requirements/SKILL.md, evals/evals.json
 skills/af-code-review/SKILL.md, evals/evals.json
-skills/af-pr/SKILL.md
+skills/af-pr/SKILL.md, evals/evals.json            # evals after review round 1
+skills/af-merge/evals/evals.json                       # new after review round 1
+skills/af-code-review/evals/fixture.py                 # state open-pr
+docs/tech.md                                           # the af-pr sentence only
 docs/runbooks/release.md
 AGENTS.md
 stacks/common/template/AGENTS.md      # only the rule lines on pushes, pull requests and approvals
