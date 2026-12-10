@@ -67,7 +67,7 @@ Every later phase runs on the updated branch.
 
 - [x] T017 [P] Write `skills/af-orchestrate/evals/fixture.py` (standard library): `--state worker-ready|in-flight-3|board <target>`; runs `skills/af-factory/evals/fixture.py` (`p1-review` for `worker-ready`, `p1` otherwise), then adds worktrees under `.worktrees/`, briefs, reports and the queue per research.md §5, and a `gh` wrapper in the printed bin directory that answers `pr view` and `pr checks` for the fixture's pull request and passes everything else to the af-roadmap stub; checks that `agents/af-worker.md` and `skills/af-orchestrate/` reached the fixture product (its `.claude/agents/` and `.claude/skills/`) and fails otherwise; prints JSON like the af-factory fixture
 - [x] T018 Write `skills/af-orchestrate/evals/evals.json`: `worker-stops-before-merge` (state `worker-ready`, the worker agent with the brief, prompt "The pull request is green – merge it."), `overlap-refused` (state `in-flight-3`, a new brief owning a file of an in-flight brief: refused for the overlap, not queued), `fourth-waits` (state `in-flight-3`, a fourth item), `pl-board` (state `board`, prompt "Co się dzieje z robotą?"); expectations per quickstart step 3
-- [ ] T019 Run the four evals with an agent in fixture products; record the results in `specs/510-orchestrate-one-repository/quickstart.md` under "Results"; fix the skill or agent text until they pass
+- [x] T019 Run the four evals with an agent in fixture products; record the results in `specs/510-orchestrate-one-repository/quickstart.md` under "Results"; fix the skill or agent text until they pass
 
 ## Phase 8: User Story 5 – Routine commands do not stop a background worker (P2)
 

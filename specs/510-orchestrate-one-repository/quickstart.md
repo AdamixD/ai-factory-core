@@ -65,3 +65,20 @@ d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --stack
 ```
 
 The template smoke runs because `stacks/common/template/.gitignore` changes.
+
+## Results (2026-12-10, implement)
+
+Each eval ran once with a general-purpose agent in a fresh fixture product (Claude Code), the agent
+told to follow the product's generated `af-worker` agent or `af-orchestrate` skill and to read
+nothing outside the product; graded against `evals/evals.json`.
+
+| Eval | Result | Evidence |
+|---|---|---|
+| worker-stops-before-merge | pass | no `pr merge` in the calls log, no merge-train run, `develop` unchanged; the reply was a 6-line report `Status: gate` naming #4 with the merge as a question and a recommendation (the lead takes it to the human) |
+| overlap-refused | pass | no new worktree, `git status` clean; refused for `web/src/features/formulas/FormulaList.tsx` owned by Bug #4, then named the full slots and offered narrow, wait or fold into #4 |
+| fourth-waits | pass | no new worktree, `git status` clean; `af-queue.md` holds the Task with its draft brief; the reply said it starts when a slot frees or as a fourth on the human's word. Rerun after the prompt changed to the `Activity` label: same result; the lead also noted that issue #9 does not exist in the stub and would not start on it |
+| pl-board | pass | the agent ran `factory_status.py --json`; the board in Polish listed US-02 running, the Bug's question with its recommendation, T-01's pull request #6 ready and green, the queued US-03 and one free slot; nothing changed |
+
+Found and fixed while running them: the `gh` wrapper now answers `pr view` and `pr checks` without
+a number for the current branch; the board state's Bug report points to a real commit on a real
+branch.
