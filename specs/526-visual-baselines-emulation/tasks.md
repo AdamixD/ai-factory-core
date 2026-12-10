@@ -75,15 +75,15 @@ the rerun path.
 
 **Independent Test**: quickstart.md scenario 1 (template smoke).
 
-- [ ] T012 [US3] Run the template smoke: `d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --stack react --skip-speckit "$d" && uv run generator/stack_smoke.py --stack react "$d"` (background; Node 26)
+- [X] T012 [US3] Run the template smoke: `d="$(mktemp -d)/react"; uv run generator/factory_init.py --product smoke --stack react --skip-speckit "$d" && uv run generator/stack_smoke.py --stack react "$d"` (background; Node 26)
 
 ---
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
 - [X] T013 Set the T-83 row of `docs/roadmap.md` to `done` with #526 and the spec reference
-- [ ] T014 Dashboard checks: `npm --prefix dashboard ci && npm --prefix dashboard run lint && npm --prefix dashboard run typecheck && npm --prefix dashboard test && npm --prefix dashboard run build`
-- [ ] T015 Manual check under emulation on this Apple silicon Mac with the pinned image already present (no pull; no images written): in `dashboard/`, `docker run` as `baselines.mjs` does with `-e AF_E2E_EMULATED=1` and `npx playwright test --project light <one spec> --update-snapshots=none`, recording the server start time; record the result in the runbook's Verification status (quickstart.md scenario 3); restore any file the run changes outside `test-results/`
+- [X] T014 Dashboard checks: `npm --prefix dashboard ci && npm --prefix dashboard run lint && npm --prefix dashboard run typecheck && npm --prefix dashboard test && npm --prefix dashboard run build`
+- [X] T015 Manual check under emulation on this Apple silicon Mac with the pinned image already present (no pull; no images written): in `dashboard/`, `docker run` as `baselines.mjs` does with `-e AF_E2E_EMULATED=1` and `npx playwright test --project light <one spec> --update-snapshots=none`, recording the server start time; record the result in the runbook's Verification status (quickstart.md scenario 3); restore any file the run changes outside `test-results/`
 - [ ] T016 Core checks from AGENTS.md: `check_doc_ids.py --base origin/develop`, `check_sources.py`, `check_spec_artifacts.py`, the `scripts/tests` suite, `factory_sync.py --check`, `check_env_files.py`
 
 ---

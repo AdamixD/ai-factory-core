@@ -101,3 +101,6 @@ the container runs emulated:
   start within Playwright's default 60 s (PR #521, run 48575762770) and an emulated image differed
   from CI's by 2 pixels; the marker, the 900 s limit and the printed commands are covered by the
   template's rule tests (`playwright.rules.test.ts`, `baselines.rules.test.ts`).
+  Verified on an Apple silicon Mac in the pinned container with `AF_E2E_EMULATED=1`: the dashboard's
+  build and `vite preview` took about 64 s to answer (over the old 60 s), then `overview.spec.ts`
+  passed in light mode (9 tests, 179 s in all); the template smoke passed (78 tests).
