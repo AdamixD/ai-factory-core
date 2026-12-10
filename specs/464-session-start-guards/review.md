@@ -29,8 +29,20 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | scripts/factory_status.py:1626 | ADR-0056 (user-visible defect) | Moving `os.chdir` into `read_state()` broke the "cannot enter" path: a missing root raises `FileNotFoundError` (filename `<root>`), which the earlier `except FileNotFoundError` re-raises, so `--root /missing` ends in a traceback instead of `cannot enter …` and exit 2; and the new `except OSError` labels any other `OSError` of sync or collect as "cannot enter <root>". No test covers the path. | open |
-| R2-2 | P3 | spec | docs/tech.md:789 | FR-011 | The `.claude/settings.json` row says `core.hooksPath` is denied when "unset", but the deny rules cover only `git config --unset core.hooksPath…`, not `--unset-all` or `git config unset core.hooksPath`. | open |
-| R2-3 | P3 | standards | scripts/hooks/agent_guard.py:304 | – | `config_hooks_path` reads a value pattern of the read-only forms (`git config --get core.hooksPath <pattern>`, `--get-all`, `--get-regexp`) as a value being set and denies them. | open |
+| R2-1 | P1 | spec | scripts/factory_status.py:1626 | ADR-0056 (user-visible defect) | Moving `os.chdir` into `read_state()` broke the "cannot enter" path: a missing root raises `FileNotFoundError` (filename `<root>`), which the earlier `except FileNotFoundError` re-raises, so `--root /missing` ends in a traceback instead of `cannot enter …` and exit 2; and the new `except OSError` labels any other `OSError` of sync or collect as "cannot enter <root>". No test covers the path. | fixed in `137acc93` |
+| R2-2 | P3 | spec | docs/tech.md:789 | FR-011 | The `.claude/settings.json` row says `core.hooksPath` is denied when "unset", but the deny rules cover only `git config --unset core.hooksPath…`, not `--unset-all` or `git config unset core.hooksPath`. | fixed in `137acc93` |
+| R2-3 | P3 | standards | scripts/hooks/agent_guard.py:304 | – | `config_hooks_path` reads a value pattern of the read-only forms (`git config --get core.hooksPath <pattern>`, `--get-all`, `--get-regexp`) as a value being set and denies them. | fixed in `137acc93` |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-10 – `137acc93`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | scripts/hooks/agent_guard.py:51 | – | `CONFIG_READ` is described as the read-only option forms of `git config`, but also holds `--show-origin`, `--show-scope` and `--name-only`, display modifiers that its only use subtracts again: dead members that make the name and comment misleading. | open |
+
+Verdict: pass with remarks
