@@ -71,11 +71,11 @@ Not touched: `skills/af-pr/`, `stacks/common/stack.yaml` (`managed:`), `specs/<f
 
 | Scenario | Check | Result |
 |---|---|---|
-| US1/1–5 | `test_session_sources.py` `ClaudeCode*`, `Aggregate*` | see tasks.md |
-| US2/1–3 | `test_session_sources.py` `Copilot*` | see tasks.md |
-| US3/1 | `test_session_sources.py` `ThirdAdapter` | see tasks.md |
-| SC-004 | `test_session_sources.py` `NoContent` | see tasks.md |
-| Acceptance of #468 | the tests above and [quickstart.md](quickstart.md) | see tasks.md |
+| US1/1–5 | `test_session_sources.py` `ClaudeCodeAdapter`, `Model` | pass (2026-12-10) |
+| US2/1–3 | `test_session_sources.py` `CopilotAdapter`, `Attribution` | pass |
+| US3/1 | `test_session_sources.py` `ThirdAdapter` | pass |
+| SC-004 | `test_session_sources.py` `Command` (no `SENTINEL` in the output or the sessions) | pass |
+| Acceptance of #468 | quickstart steps 1–3 (step 3 on this branch's own records: Claude Code `measured`, Copilot `unavailable`); script tests 1320 (27 skipped); `check_doc_ids`, `check_roadmap`, `check_sources`, `check_env_files`, `factory_sync --check`, `check_spec_artifacts`, `check_commits` | pass |
 
 ## Project Structure
 
