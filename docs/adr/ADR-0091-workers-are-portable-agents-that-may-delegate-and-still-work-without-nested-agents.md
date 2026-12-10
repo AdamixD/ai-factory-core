@@ -25,7 +25,7 @@ own. The tools differ:
   VS Code; a subagent does not receive the repository's instructions (`AGENTS.md`) unless the
   agent sets `include-custom-instructions: true`; whether VS Code forwards that field is not
   documented.
-- The maintainer's organisation forces the model `auto`.
+- The maintainer's organisation sets the default model to `auto`; users can still pick a model (corrected 2026-12-10, #473).
 - Copilot's terminal allowlist lives in user settings, not in the repository; a prompt that no
   one can approve in a background session is cancelled (VS Code 1.148).
 
@@ -35,7 +35,7 @@ How are workers and the skills that start them written so that they run in both 
 - One agent source for both tools (ADR-0008, ADR-0029).
 - Correct results without nested delegation, which is unverified in VS Code.
 - A worker sees the repository's rules in both tools.
-- No model choice that the organisation's policy overrides.
+- No `model` field until T-64 shows that the Copilot harness honours it (corrected 2026-12-10, #473).
 
 ## Considered Options
 1. Portable workers: the delegation tool allowed in `tools`, `include-custom-instructions`
