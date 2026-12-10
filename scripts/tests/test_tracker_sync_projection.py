@@ -193,13 +193,13 @@ class FirstRun(Projected):
                 for ticket in self.jira.issues.values():
                     self.assertEqual(len(ticket["remote_links"]), 1)
 
-    def test_summary_follows_the_repository_and_description_does_not(self) -> None:
+    def test_summary_and_description_follow_the_repository(self) -> None:
+        # spec 523 (ADR-0102) reverses spec 429 FR-009: the description of a row without an issue is its Item
         self.ok()
-        description = self.ticket("US-02")["description"]
         self.repo.set_roadmap([row.replace("Raw material list", "Raw material catalogue") for row in ROWS])
         report = self.ok()
         self.assertEqual(self.ticket("US-02")["summary"], "US-02 Raw material catalogue")
-        self.assertEqual(self.ticket("US-02")["description"], description)
+        self.assertIn("Item: Raw material catalogue", tracker_sync._plain(self.ticket("US-02")["description"]))
         self.assertTrue(any(action.startswith("renamed") for action in report["actions"]))
 
     def test_dry_run_writes_nothing_and_lists_the_writes(self) -> None:

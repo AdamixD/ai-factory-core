@@ -819,6 +819,7 @@ class Row:
     issue: int | None
     section: str
     epic: str | None  # the nearest E row above an item in the same table
+    notes: str = ""  # the Notes cell: with the Item, the description of a row without an issue (spec 523)
 
 
 def roadmap_rows(text: str) -> tuple[list[Row], list[str]]:
@@ -843,7 +844,7 @@ def roadmap_rows(text: str) -> tuple[list[Row], list[str]]:
         value = dict(zip(header, cells))
         issue = re.fullmatch(r"#([1-9]\d*)", value.get("Issue", ""))
         row = Row(cells[0], value.get("Item", ""), value.get("State", ""), int(issue.group(1)) if issue else None,
-                  section, None if cells[0].startswith("E") else epic)
+                  section, None if cells[0].startswith("E") else epic, value.get("Notes", ""))
         if cells[0].startswith("E"):
             epic = cells[0]
         if row.id in seen:
@@ -1018,6 +1019,7 @@ class Desired:
     reason: str | None = None  # where a resolution comes from: GitHub's state_reason or the roadmap row
     version: str | None = None  # the release tag of a Done with code
     intake: int | None = None  # the intake issue the work comes from (`From #N`, FR-49's "relates to")
+    body: str | None = None  # the Markdown the description mirrors (spec 523); None for an intake ticket
 
 
 # --- the intake gate: the repository side (spec 435; FR-53, ADR-0079, ADR-0080, ADR-0083) ---------
@@ -1318,6 +1320,12 @@ def _title(text: str) -> str:
     return text if len(text) <= SUMMARY_MAX else text[: SUMMARY_MAX - 1] + "…"
 
 
+def _row_body(row: Row) -> str:
+    """The description's Markdown of a row without an issue: its Item and Notes (spec 523 FR-001)."""
+    notes = row.notes.strip()
+    return f"**Item:** {row.item}" + (f"\n\n**Notes:** {notes}" if notes not in ("", "–", "-", "—") else "")
+
+
 def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[dict], git: Git,
             server: str = "https://github.com") -> dict[str, Desired]:
     """Every Ref with its computed ticket: the state table of the Clarifications and the Done rule of ADR-0081 and
@@ -1384,6 +1392,7 @@ def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[di
         elif row.state == "done":
             item.state, item.resolution, item.reason = DONE, "Done", "roadmap row done"
         item.intake = _from_intake(issue, repository)
+        item.body = str(issue.get("body") or "") if issue is not None else _row_body(row)
         desired[ref] = item
     for row in rows:  # an Epic is Done when every item of it is Done (ADR-0081)
         if row.id.startswith("E"):
@@ -1401,6 +1410,7 @@ def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[di
                        issue.get("html_url") or f"{server}/{repository}/issues/{number}", f"issue #{number}", "To Do")
         item.state, item.resolution, item.reason, item.version = of_issue(number, "To Do")
         item.intake = _from_intake(issue, repository)
+        item.body = str(issue.get("body") or "")
         desired[ref] = item
     for number, intake in sorted(intakes_of(issues, server, repository).items()):
         if intake.wrong_product:  # released, not projected (spec 435 FR-008)
@@ -1421,7 +1431,7 @@ ALARM_MAX = 1000  # characters of an alarm's message kept in the register
 FUSE_DAYS = 7
 FUSE_CORRECTIONS = 2  # corrections within FUSE_DAYS after which the next one is not made (the third, ADR-0081)
 MAX_STEPS = 12  # transitions on the way to one state
-TICKET_FIELDS = ("summary", "status", "labels", "resolution", "fixVersions")
+TICKET_FIELDS = ("summary", "status", "labels", "resolution", "fixVersions", "description")
 TEXT_FIELDS = ("summary", "status", "labels", "description", "attachment")  # an intake ticket's text (spec 435)
 
 
@@ -1480,6 +1490,22 @@ def _text_prints(ticket: Ticket) -> dict:
 
 def _fingerprint(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:8]
+
+
+def _doc_print(document: object) -> str:
+    """The fingerprint of a description: canonical JSON without the `localId` attributes Jira adds or regenerates
+    (spec 523 research R3)."""
+    def bare(node: object) -> object:
+        if isinstance(node, dict):
+            out = {key: bare(value) for key, value in node.items() if key != "localId"}
+            if out.get("attrs") == {}:
+                del out["attrs"]
+            return out
+        if isinstance(node, list):
+            return [bare(value) for value in node]
+        return node
+
+    return _fingerprint(json.dumps(bare(document), sort_keys=True))
 
 
 def _iso(moment: datetime.datetime) -> str:
@@ -2160,6 +2186,8 @@ class Projection:
         self.github = github
         self.issues = issues if issues is not None else []
         self.intakes = intakes_of(self.issues, server, repository)
+        self.server = server
+        self._documents: dict[str, dict] = {}  # Ref -> its description, converted once per run (spec 523)
         self.unmarked = {f"{repository}#{i['number']}" for i in self.issues  # intake issues whose markers are gone
                          if "pull_request" not in i and INTAKE in _label_names(i) and i.get("state") != "closed"
                          and not MARKER.search(i.get("body") or "")}
@@ -2214,6 +2242,14 @@ class Projection:
         for ref in sorted(set(self.register.tickets) - set(desired) - self.releasing - self.unmarked):
             self.report.warnings.append(f"{ref} is no longer in the repository; its ticket "
                                         f"{self.register.tickets[ref].get('k')} is left as it is")
+        for ref in sorted(desired):
+            item = desired[ref]
+            if self._over(item):  # never cut (spec 523 FR-010)
+                key = self.register.tickets.get(ref, {}).get("k")
+                self.report.warnings.append(
+                    f"{ref}: the body of {item.url} has {len(item.body or ''):,} characters, over the {BODY_MAX:,} of a "
+                    f"Jira description; {key + ' keeps its last description' if key else 'its new ticket gets a note'}"
+                    " – shorten the body, paraphrasing and linking the source (ADR-0102)")
         rows = sum(1 for ref in desired if "#" not in ref)
         intakes = sum(1 for item in desired.values() if item.kind == INTAKE_KIND)
         self.report.facts.append(f"{len(desired)} Ref(s): {rows} roadmap row(s), {len(desired) - rows - intakes} Bug "
@@ -2229,18 +2265,21 @@ class Projection:
             try:
                 if entry is None:
                     self._create(item)
-                elif self.mode == "full" or self.relabel_from or self._differs(entry, item):
+                elif self.mode == "full" or self.relabel_from or self._differs(entry, item, found.get(entry.get("k"))):
                     self._examine(item, entry, found)
             except Refused as refused:
                 self._alarm(ref, self.register.tickets.get(ref, {}).get("k"), str(refused))
         # a relabel ends when no label edit was refused; otherwise the next run resumes it
         self.label_done = not self.relabel_refused
 
-    def _differs(self, entry: dict, item: Desired) -> bool:
+    def _differs(self, entry: dict, item: Desired, ticket: Ticket | None = None) -> bool:
         renamed = item.kind != INTAKE_KIND and entry.get("h") != _fingerprint(item.summary)
         unlinked = self._intake_key(item) not in (None, entry.get("i"))
+        document = self._document(item)
+        described = document is not None and (entry.get("j") is None or entry.get("d") != _doc_print(document)
+                                              or ticket is not None and _doc_print(ticket.description) != entry["j"])
         return (entry.get("s") != item.state or renamed or entry.get("v") != item.version or not entry.get("l")
-                or unlinked)
+                or unlinked or described)
 
     def _search(self) -> dict[str, Ticket]:
         return self._search_jql(f'project = "{self.target.project}" AND labels = "{self.target.label}" ORDER BY key ASC',
@@ -2291,9 +2330,8 @@ class Projection:
         if item.kind == INTAKE_KIND:  # a person's ticket: the intake gate registers it, the bot never creates it
             return
         prop = {"schema": 1, "repository": self.repository, "ref": item.ref, "corrections": [], "label_comment": False}
-        description = _adf("Mirrored by tracker-sync from ", (item.ref, item.url), f" ({item.origin}). The repository "
-                           "decides this ticket's state, summary and label (ADR-0078, ADR-0081): change the work "
-                           "there; comments here are welcome.")
+        description = self._document(item) or self._footed(item, [_paragraph([{"type": "text", "text": OVER_LIMIT}])]
+                                                           if self._over(item) else [])
         body = {"fields": {"project": {"key": self.target.project}, "issuetype": {"name": item.kind},
                            "summary": item.summary, "labels": [self.target.label], "description": description},
                 "properties": [{"key": PROPERTY, "value": prop}]}
@@ -2310,6 +2348,7 @@ class Projection:
         if ticket is None:
             raise Refused(f"{key}, just created for {item.ref}, cannot be read back")
         entry["s"] = ticket.status
+        entry["d"], entry["j"] = _doc_print(description), _doc_print(ticket.description)
         self._examine(item, entry, {key: ticket})
 
     def _examine(self, item: Desired, entry: dict, found: dict[str, Ticket]) -> None:
@@ -2332,6 +2371,7 @@ class Projection:
                 self._write("edit_issue", key, {"fields": {"summary": item.summary}})
                 self.report.actions.append(f"renamed {key}: {item.summary}")
             entry["h"] = _fingerprint(item.summary)
+            self._describe(item, entry, ticket, prop)
         if not entry.get("l"):
             self._write("remote_link", key, {"globalId": f"{PROPERTY}:{item.ref}", "relationship": "mirrors",
                                              "object": {"url": item.url, "title": item.ref, "summary": item.summary}})
@@ -2341,6 +2381,85 @@ class Projection:
             self._version(item, ticket)
         entry["v"] = item.version
         self._link_intake(item, entry, key)
+
+    # --- the description (spec 523, ADR-0102) ---
+
+    def _over(self, item: Desired) -> bool:
+        return item.kind != INTAKE_KIND and item.body is not None and len(item.body) > BODY_MAX
+
+    def _footed(self, item: Desired, content: list[dict]) -> dict:
+        footer = _paragraph([{"type": "text", "text": BOT_MARK},
+                             {"type": "text", "text": item.ref, "marks": [{"type": "link", "attrs": {"href": item.url}}]},
+                             {"type": "text", "text": f" ({item.origin}). {FOOTER}"}])
+        return {"type": "doc", "version": 1, "content": [*content, {"type": "rule"}, footer]}
+
+    def _document(self, item: Desired) -> dict | None:
+        """The description a Ref's ticket should have (spec 523 FR-001, FR-003); None for an intake ticket and for a
+        body over BODY_MAX, whose ticket keeps its description."""
+        if item.kind == INTAKE_KIND or item.body is None or self._over(item):
+            return None
+        if item.ref not in self._documents:
+            self._documents[item.ref] = self._footed(item, markdown_adf(item.body, self.repository, self.server))
+        return self._documents[item.ref]
+
+    def _describe(self, item: Desired, entry: dict, ticket: Ticket, prop: dict) -> None:
+        """Write the description when its source changed, backfill it, or restore it after a person's edit, which
+        becomes a comment; the third restore within FUSE_DAYS of an unchanged source is an alarm (spec 523 FR-005
+        to FR-009)."""
+        document = self._document(item)
+        if document is None:
+            return
+        want, current, key = _doc_print(document), _doc_print(ticket.description), ticket.key
+        if entry.get("j") is None:  # the backfill: the ticket was described before spec 523, or the register lost it
+            if current == want:
+                entry["d"], entry["j"] = want, current
+                return
+            text = _plain(ticket.description).strip()
+            if text and BOT_MARK not in text:
+                self._replaced(item, key, ticket.description, "tracker-sync now mirrors ",
+                               " into this description (ADR-0102). The text it replaced:")
+            self._put(item, entry, key, document, "described")
+            return
+        edited = current != entry["j"]
+        if not edited and entry.get("d") == want:
+            return
+        if edited and entry.get("d") == want:  # a restore of an unchanged source: the fuse (ADR-0081's model)
+            window = datetime.timedelta(days=FUSE_DAYS)
+            recent = sorted(t for t in map(_parse_time, prop.get("restores") or []) if t and self.now - t < window)
+            if len(recent) >= FUSE_CORRECTIONS:
+                self._alarm(item.ref, key, f"fuse: the description of {key} ({item.ref}) was edited in Jira again after "
+                                           f"{len(recent)} restores within {FUSE_DAYS} days; it stays as edited and "
+                                           f"restores resume after {_iso(recent[0] + window)} – change the issue body "
+                                           "instead (ADR-0102)", until=recent[0] + window)
+                return
+            prop["restores"] = [_iso(t) for t in recent] + [_iso(self.now)]
+            self._write("set_issue_property", key, prop, property_key=PROPERTY)
+        if edited:
+            self._replaced(item, key, ticket.description, "tracker-sync restored this description from ",
+                           ": the repository owns it (ADR-0102). The text it replaced:")
+        self._put(item, entry, key, document, "restored" if edited and entry.get("d") == want else "described")
+
+    def _replaced(self, item: Desired, key: str, description: object, before: str, after: str) -> None:
+        """A comment that keeps the description a write replaces (spec 523 FR-007)."""
+        if isinstance(description, dict) and description.get("content"):
+            content = list(description["content"])
+        elif isinstance(description, str) and description.strip():
+            content = [_paragraph([{"type": "text", "text": description}])]
+        else:
+            content = [_paragraph([{"type": "text", "text": "The description was empty."}])]
+        intro = _paragraph([{"type": "text", "text": before},
+                            {"type": "text", "text": item.ref, "marks": [{"type": "link", "attrs": {"href": item.url}}]},
+                            {"type": "text", "text": after}])
+        self._write("add_comment", key, {"body": {"type": "doc", "version": 1, "content": [intro, *content]}})
+
+    def _put(self, item: Desired, entry: dict, key: str, document: dict, verb: str) -> None:
+        self._write("edit_issue", key, {"fields": {"description": document}})
+        if self.jira.dry_run:
+            self.report.actions.append(f"would write the description of {key} from {item.ref}")
+            return
+        back = self._get(key)
+        entry["d"], entry["j"] = _doc_print(document), _doc_print(back.description if back else document)
+        self.report.actions.append(f"{verb} the description of {key} from {item.ref}")
 
     def _label(self, item: Desired, ticket: Ticket, prop: dict) -> None:
         label, old = self.target.label, self.relabel_from
