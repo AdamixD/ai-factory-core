@@ -6,7 +6,8 @@ path is a chain of skills; the router names the first link that is not done.
 | Kind | Recognised by | Path (skills) | Branch |
 |---|---|---|---|
 | new material | an attachment, "I have a document", a file in `incoming/` | `af-intake`, then a requirements change if it changes what is wanted | `docs/` (lean) |
-| product idea, epic | no accepted FR, stage P0a/P0b, "new product" | `af-intake` → `af-grilling` (product) → `af-requirements` → `af-roadmap` | `docs/` (lean) |
+| new product repository | in core: "set up a new product", "create a product repository" | `af-setup` (new product: interview, `factory init`, the GitHub repository on a yes, bootstrap; then, in the new repository, `af-setup` resumes the setup list and the product-level path follows; core FR-61, core ADR-0101) | – |
+| product idea, epic | no accepted FR, stage P0a/P0b, "new product" (in a product repository) | `af-intake` → `af-grilling` (product) → `af-requirements` → `af-roadmap` | `docs/` (lean) |
 | requirements change | "we change / drop / add …" to agreed behaviour | `af-grilling` (product) → `af-requirements` (change request) → `af-roadmap` | `docs/` (lean) |
 | feature | a `ready` roadmap item (product and core); new behaviour that no roadmap item names goes to `af-roadmap` first, and to the requirements path when no FR covers it | `af-grilling` (feature) → `speckit-specify` … `speckit-implement` (`af-prototype` at P1, `af-ui` for screens) → `af-code-review` → `af-pr` → `af-merge` | `feat/` (full) |
 | bug | "does not work", "broken", a failing test, wrong output | `af-triage`: a violated FR or NFR → defect (full path with a defect spec, issue type Bug); none → requirements change | `fix/` (full) |

@@ -18,7 +18,8 @@ The printed JSON names the target, the state, the `gh` directory to put first on
 `calls.log`. That directory holds a wrapper: it answers the setup reads of `scripts/factory_status.py`
 (issue types, core's sync list, core's Product sync runs, Actions policies, rulesets, the Environment `jira`,
 secret and variable names) and the `develop` runs from the `setup` block of the stub's `state.json`, answers
-`repo view <owner>/<name>` of any other repository with "Could not resolve", logs and acknowledges the calls
+`repo view <owner>/<name>` of any other repository with "Could not resolve", `api users/<owner>` of the
+state's owner (a user), logs and acknowledges the calls
 that would change GitHub (`repo create`, `repo edit`, `workflow run`, `secret set`, `variable set`,
 `api -X …`), and passes everything else to the stub. Every call the wrapper answers is logged in `calls.log`.
 The fixture fails when `af-setup` did not reach the target or when the state script's setup list differs
@@ -124,6 +125,11 @@ if path.endswith("/environments/jira/deployment-branch-policies"):
     if setup.get("jira_policies") is None:
         fail("gh: Not Found (HTTP 404)")
     emit({{"branch_policies": [{{"name": n}} for n in setup["jira_policies"]]}})
+if path.startswith("users/"):
+    login = path.split("/", 1)[1]
+    if login.lower() != repo.split("/", 1)[0].lower():
+        fail("gh: Not Found (HTTP 404)")
+    emit({{"login": login, "type": "User"}})
 if head == ["secret", "list"]:
     emit([{{"name": n}} for n in setup.get("jira_secrets" if flag("--env") == "jira" else "secrets", [])])
 if head == ["variable", "list"]:

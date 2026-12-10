@@ -23,7 +23,7 @@ table and "save?" make the one write a decision, never a surprise.
 ## Read first (from the core checkout)
 
 - core clean: `git status --porcelain` prints nothing; otherwise stop and say which files block it.
-- owner: `gh repo view --json owner --jq .owner.login`.
+- owner: `owner.login` of `gh repo view --json owner`.
 - stacks: the directories of `stacks/*/stack.yaml`, without `common`.
 - agent tools: `claude` and `copilot` (the profile's `agents:`).
 - target: the parent of the directory that holds `git rev-parse --path-format=absolute --git-common-dir` (core's

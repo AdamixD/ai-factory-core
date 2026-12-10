@@ -26,7 +26,9 @@ through the af-factory fixture).
 | `api -H … repos/<repo>/actions/policies?has_parents=true` and the policy | one active policy allowing `pull_request_target` |
 | `api repos/<repo>/rulesets?includes_parents=true` | HTTP 403 (no rulesets on the plan) |
 | `api repos/<repo>/environments/jira/deployment-branch-policies` | `develop` and `main` (state `jira`) |
-| `secret list --env jira --json name` | `[]` (state `jira`: no `JIRA_TOKEN`) |
+| `secret list --env jira --json name` | `[]` (state `jira`: no `JIRA_TOKEN`); `JIRA_TOKEN` in `core-new` |
+| `secret list --json name`, `variable list --json name` (core's `sync-app`) | `SYNC_APP_PRIVATE_KEY`, `SYNC_APP_CLIENT_ID` in `core-new` |
+| `api users/<owner>` | the state's owner as a user; another login: HTTP 404 |
 | `run list --branch develop --event workflow_dispatch …` | the state's dispatched runs |
 | `repo create`, `workflow run`, `secret set`, `api -X …`, `issue create`, `repo edit` | logged; succeed with a plain answer (the grader reads `calls.log` for when they came) |
 | anything else | passed to the af-roadmap stub (issues, pull requests, …) |
