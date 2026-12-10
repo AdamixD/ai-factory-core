@@ -25,7 +25,7 @@ chore(release): #57 v0.4.0              (on chore/57-release-v0.4.0)
 Rationale: the type drives release notes and versioning, so it must agree with the kind of work the branch holds; the issue number links the change to its spec; a squash merge keeps the pull request title as the subject; the release notes drop every scope, so the area belongs in the description, and the release tooling finds a release by its `chore(release)` title.
 
 ### GR-GIT-002
-**SHOULD** – A commit made with an AI agent ends with a `Co-Authored-By:` trailer naming the agent.
+**SHOULD** – A commit made with an AI agent ends with a `Co-Authored-By:` trailer naming the agent (for example Claude or GitHub Copilot).
 
 ```text
 # Incorrect
@@ -33,7 +33,7 @@ feat: #57 add formula versions
 # Correct
 feat: #57 add formula versions
 
-Co-Authored-By: Claude <noreply@anthropic.com>
+Co-Authored-By: <agent name> <agent's noreply address>
 ```
 Rationale: reviewers and audits need to see which changes an agent wrote.
 

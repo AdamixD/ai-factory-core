@@ -111,6 +111,23 @@ class Validation(AgentCase):
         self.assertError(agent("af-review", "tools: Read,\n"), "tools must be")
         self.assertError(agent("af-review", "tools: [Read, Grep]\n"), "tools must be")
 
+    def test_reviewer_needs_no_preloaded_skill(self) -> None:
+        """T-65 (ADR-0091): af-reviewer names its checklist and severities itself, without `skills:`."""
+        text = (Path(__file__).resolve().parents[2] / "agents/af-reviewer.md").read_text(encoding="utf-8")
+        frontmatter, body = text.split("---", 2)[1:]
+        self.assertNotIn("skills:", frontmatter)
+        self.assertIn("tools: Read, Grep, Glob, Bash", frontmatter)
+        self.assertIn("references/axis-<axis>.md", body)
+        for level in ("P0", "P1", "P2", "P3"):
+            self.assertIn(level, body)
+
+    def test_agent_tool_is_allowed(self) -> None:
+        """ADR-0091: a worker may delegate, so `Agent` is an allowed tool."""
+        source = self.write("agents/af-worker.md", agent("af-worker", "tools: Read, Agent\n"))
+        self.write(".factory/factory.yaml", "kind: core\nstacks: []\n")
+        self.assertEqual(sync(self.root).errors, [])
+        self.assertEqual((self.root / ".claude/agents/af-worker.md").read_bytes(), source.read_bytes())
+
     def test_skills(self) -> None:
         self.assertError(agent("af-review", "skills: af-demo\n"), "skills must be a list")
         self.assertError(agent("af-review", "skills: [af-missing]\n"), "skill 'af-missing' is not a skill in skills/")
