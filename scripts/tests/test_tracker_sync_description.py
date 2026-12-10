@@ -148,11 +148,13 @@ def hrefs(document: object) -> list[str]:
 
 
 def types(document: object) -> list[str]:
+    """The node types below the document, in document order."""
     found: list[str] = []
 
     def walk(node: object) -> None:
         if isinstance(node, dict):
-            found.append(str(node.get("type")))
+            if node.get("type") != "doc":
+                found.append(str(node.get("type")))
             for child in node.get("content") or []:
                 walk(child)
 
