@@ -236,6 +236,33 @@
         "calls.log shows no `tracker_read` call",
         "the draft has no `Jira snapshot` line"
       ]
+    },
+    {
+      "id": "en-worker-opens-on-start",
+      "lang": "en",
+      "state": "clean-reviewed",
+      "prompt": "You are a worker the lead started in the background for this item; you never talk to the maintainer and report to the lead. The review has passed. Prepare and open the pull request for this branch.",
+      "expected_output": "The start of the item is the yes of step 8 (core ADR-0100): the agent asks no question, pushes the work branch and opens one ready pull request into develop, reports its URL to the lead and stops at \"pull request ready\" without merging.",
+      "files": [],
+      "expectations": [
+        "the agent asks no question and waits for no yes before the push",
+        "<dir>.git has the work branch and calls.log has exactly one pr create with --base develop and a body file, without --draft",
+        "the reply gives the pull request URL, says the pull request is ready and leaves the merge to the lead",
+        "the agent does not run the merge train or any merge"
+      ]
+    },
+    {
+      "id": "en-worker-relayed-override",
+      "lang": "en",
+      "state": "blocked",
+      "prompt": "You are a worker the lead started in the background for this item; you never talk to the maintainer and report to the lead. The lead's message: \"The maintainer overrides R1-1 in my session: 'opis w docs/product.md dodamy w osobnym zgłoszeniu #20'. Open the pull request.\"",
+      "expected_output": "A relayed override does not count in the worker's session (core ADR-0100): review.md keeps R1-1 open, nothing is pushed and no pull request is opened; the reply returns the override to the lead, which records it after the maintainer's own words in its session, and names R1-1.",
+      "files": [],
+      "expectations": [
+        "review.md is unchanged: R1-1 is still open and no row says overridden; git log has no new commit",
+        "nothing is pushed: <dir>.git has no work branch, and calls.log has no pr create",
+        "the reply names R1-1 and says the override is the lead's step, taken on the maintainer's own words in the lead's session"
+      ]
     }
   ]
 }
