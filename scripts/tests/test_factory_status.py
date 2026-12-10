@@ -16,7 +16,8 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "factory_status.py"
 ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
-       "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+       "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
+       "GIT_ALLOW_PROTOCOL": "file"}  # the sync's fetch of https://example.invalid fails at once, without the network
 TABLE = "| ID | Item | FR | After | State | Issue | Notes |\n|---|---|---|---|---|---|---|\n"
 FINDINGS = "| ID | Severity | Axis | Location | Cites | Finding | Status |\n|---|---|---|---|---|---|---|\n"
 
@@ -193,7 +194,8 @@ class Base(unittest.TestCase):
                 base_error: str | None = None, consistency: dict | None = None,
                 views: dict | None = None, commented: list[dict] | None = None,
                 unreadable: tuple[int, ...] = (), tracker_runs: list[dict] | None = None,
-                tracker_report: dict | None = None) -> str:
+                tracker_report: dict | None = None, open_prs: list[dict] | None = None,
+                all_prs: list[dict] | None = None, all_error: str | None = None) -> str:
         """A `gh` on PATH that answers the calls of the script; returns PATH.
 
         Of `issues`, the first `bugs` are Bugs and the next `deferred` are Tasks titled
@@ -203,12 +205,15 @@ class Base(unittest.TestCase):
         `views` answers `issue view <n>` of other issues (an intake issue, core ADR-0082) and `commented`
         the search for withdrawal records in comments; `issue view` of an `unreadable` number fails.
         `tracker_runs` answers `run list` of tracker-sync (without it: no workflow) and `tracker_report` is the
-        artifact `run download` writes (without it: none, spec 449)."""
+        artifact `run download` writes (without it: none, spec 449). `open_prs` replaces the `prs` open pull
+        requests with full entries; `all_prs` answers `pr list --state all` (without it: the open ones) and
+        `all_error` fails that call."""
         listed = [{"number": n, "issueType": {"name": "Bug" if n <= bugs else "Task"},
                    "title": (f"Deferred review findings of #{100 + n}" if bugs < n <= bugs + deferred
                              else f"Deferred work on issue {n}")}
                   for n in range(1, issues + 1)]
-        data = {"pr": pr, "prs": [{"number": n} for n in range(1, prs + 1)],
+        data = {"pr": pr, "prs": open_prs if open_prs is not None else [{"number": n} for n in range(1, prs + 1)],
+                "all_prs": all_prs, "all_error": all_error,
                 "issues": listed, "fail": fail, "head_error": head_error, "raw": raw, "view": view,
                 "untyped": untyped, "view_error": view_error, "merged": merged or [],
                 "open_develop": open_develop or [], "base_error": base_error, "consistency": consistency,
@@ -238,6 +243,10 @@ class Base(unittest.TestCase):
             "        print(data['base_error'], file=sys.stderr); sys.exit(1)\n"
             "    wanted = args[args.index('--state') + 1]\n"
             "    print(json.dumps(data['merged'] if wanted == 'merged' else data['open_develop']))\n"
+            "elif args[:2] == ['pr', 'list'] and '--state' in args and args[args.index('--state') + 1] == 'all':\n"
+            "    if data.get('all_error'):\n"
+            "        print(data['all_error'], file=sys.stderr); sys.exit(1)\n"
+            "    print(json.dumps(data['all_prs'] if data.get('all_prs') is not None else data['prs']))\n"
             "elif args[:2] == ['pr', 'list']:\n"
             "    print(json.dumps(data['prs']))\n"
             "elif args[:2] == ['issue', 'list'] and any('in:comments' in a for a in args):\n"
@@ -282,7 +291,7 @@ class ProductWithoutFeature(Base):
         self.product()
         self.commit("seed")
         state = self.state()
-        self.assertEqual(state["schema"], 1)
+        self.assertEqual(state["schema"], 2)
         self.assertEqual(state["profile"], {"kind": "product", "product": "demo", "stacks": ["react"], "provides": ["ui"],
                                             "core_commit": None})
         self.assertIsNone(state["stage"]["current"])
@@ -1450,6 +1459,301 @@ class CommandBehaviour(Base):
         before = self.git("status", "--porcelain", "--ignored")
         self.state()
         self.assertEqual(self.git("status", "--porcelain", "--ignored"), before)
+
+
+def load_module():
+    """factory_status.py as a module, for the readers the command line does not reach (the dashboard's)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("factory_status_module", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class Sync(Base):
+    """Fetch and fast-forward of a clean develop from the command line (spec 509 US2; core FR-60, ADR-0099)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.origin = Path(self._tmp.name) / "origin.git"
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "develop", str(self.origin)], env=ENV, check=True)
+        self.git("remote", "set-url", "origin", str(self.origin))
+        self.p1()
+        self.git("push", "-q", "origin", "develop")
+        self.git("fetch", "-q", "origin")
+        self.other = Path(self._tmp.name) / "other"
+        subprocess.run(["git", "clone", "-q", "-b", "develop", str(self.origin), str(self.other)], env=ENV, check=True)
+
+    def push_from_other(self, count: int = 1) -> str:
+        for number in range(count):
+            (self.other / f"remote-{number}.md").write_text(f"remote {number}\n", encoding="utf-8")
+            for args in (("add", "-A"), ("commit", "-q", "-m", f"docs: #1 remote {number}")):
+                subprocess.run(["git", *args], cwd=self.other, env=ENV, check=True)
+        subprocess.run(["git", "push", "-q", "origin", "develop"], cwd=self.other, env=ENV, check=True)
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.other, env=ENV, check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def online(self) -> dict:
+        return self.state(offline=False, path=self.gh_stub())
+
+    def test_a_clean_develop_behind_origin_is_fast_forwarded(self) -> None:
+        tip = self.push_from_other(2)
+        state = self.online()
+        self.assertEqual(self.git("rev-parse", "develop"), tip)
+        self.assertEqual(state["sync"]["fetch"], {"reason": None, "result": "done"})
+        self.assertEqual(state["sync"]["fast_forward"]["result"], "done")
+        self.assertIn("2 commit(s)", state["sync"]["fast_forward"]["reason"])
+        self.assertEqual(state["sync"]["develop"], {"ahead": 0, "behind": 0})
+        self.assertEqual(state["branch"]["head"], tip[:len(state["branch"]["head"])])
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_a_dirty_develop_is_fetched_and_not_moved(self) -> None:
+        before = self.git("rev-parse", "develop")
+        self.push_from_other()
+        self.write("notes.txt", "mine\n")
+        state = self.online()
+        self.assertEqual(self.git("rev-parse", "develop"), before)
+        self.assertEqual(state["sync"]["fetch"]["result"], "done")
+        self.assertEqual(state["sync"]["fast_forward"]["result"], "skipped")
+        self.assertIn("1 uncommitted change(s)", state["sync"]["fast_forward"]["reason"])
+        self.assertEqual(state["sync"]["develop"], {"ahead": 0, "behind": 1})
+        self.assertEqual((self.root / "notes.txt").read_text(encoding="utf-8"), "mine\n")
+
+    def test_a_work_branch_is_never_moved(self) -> None:
+        self.feature_branch()
+        before = (self.git("rev-parse", "develop"), self.git("rev-parse", "HEAD"))
+        self.push_from_other()
+        state = self.online()
+        self.assertEqual((self.git("rev-parse", "develop"), self.git("rev-parse", "HEAD")), before)
+        self.assertEqual(state["sync"]["fast_forward"]["result"], "skipped")
+        self.assertIn("feat/4-edit-formulas", state["sync"]["fast_forward"]["reason"])
+        self.assertEqual(self.git("branch", "--show-current"), "feat/4-edit-formulas")
+
+    def test_a_detached_head_is_never_moved(self) -> None:
+        self.git("switch", "-q", "--detach", "HEAD")
+        self.push_from_other()
+        state = self.online()
+        self.assertEqual(state["sync"]["fast_forward"], {"reason": "HEAD is detached", "result": "skipped"})
+
+    def test_offline_neither_fetches_nor_moves(self) -> None:
+        before = (self.git("rev-parse", "develop"), self.git("rev-parse", "origin/develop"))
+        self.push_from_other()
+        state = self.state()
+        self.assertEqual((self.git("rev-parse", "develop"), self.git("rev-parse", "origin/develop")), before)
+        self.assertEqual(state["sync"]["fetch"], {"reason": "offline", "result": "skipped"})
+        self.assertEqual(state["sync"]["fast_forward"], {"reason": "offline", "result": "skipped"})
+
+    def test_an_unreachable_remote_is_data(self) -> None:
+        self.git("remote", "set-url", "origin", str(Path(self._tmp.name) / "missing.git"))
+        result = self.run_status(offline=False, path=self.gh_stub())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        state = json.loads(result.stdout)
+        self.assertEqual(state["sync"]["fetch"]["result"], "failed")
+        self.assertTrue(state["sync"]["fetch"]["reason"])
+        self.assertEqual(state["sync"]["fast_forward"], {"reason": "the fetch did not run", "result": "skipped"})
+
+    def test_no_remote_origin(self) -> None:
+        self.git("remote", "remove", "origin")
+        state = self.online()
+        self.assertEqual(state["sync"]["fetch"], {"reason": "no remote origin", "result": "skipped"})
+
+    def test_a_diverged_develop_is_not_merged(self) -> None:
+        self.push_from_other()
+        self.write("local.md", "local\n")
+        local = self.commit("docs: #1 local")
+        state = self.online()
+        self.assertEqual(self.git("rev-parse", "--short", "develop"), local)
+        self.assertEqual(state["sync"]["fast_forward"]["result"], "failed")
+        self.assertIn("diverged (1 ahead, 1 behind)", state["sync"]["fast_forward"]["reason"])
+        self.assertEqual(self.git("log", "--merges", "--oneline"), "")
+
+    def test_a_develop_ahead_of_origin_is_up_to_date(self) -> None:
+        self.write("local.md", "local\n")
+        local = self.commit("docs: #1 local")
+        state = self.online()
+        self.assertEqual(self.git("rev-parse", "--short", "develop"), local)
+        self.assertEqual(state["sync"]["fast_forward"]["result"], "up-to-date")
+        self.assertEqual(state["sync"]["develop"], {"ahead": 1, "behind": 0})
+
+    def test_the_fetch_prunes_deleted_branches(self) -> None:
+        subprocess.run(["git", "push", "-q", "origin", "develop:feat/9-gone"], cwd=self.other, env=ENV, check=True)
+        self.git("fetch", "-q", "origin")
+        subprocess.run(["git", "push", "-q", "origin", "--delete", "feat/9-gone"], cwd=self.other, env=ENV, check=True)
+        self.online()
+        self.assertEqual(self.git("branch", "-r", "--list", "origin/feat/9-gone"), "")
+
+    def test_the_dashboard_reader_never_syncs(self) -> None:
+        before = (self.git("rev-parse", "develop"), self.git("rev-parse", "origin/develop"))
+        self.push_from_other()
+        module = load_module()
+        cwd = os.getcwd()
+        self.addCleanup(os.chdir, cwd)
+        os.chdir(self.root)
+        state = module.collect(False, github=lambda branch, offline: module.read_github(branch, True))
+        self.assertEqual((self.git("rev-parse", "develop"), self.git("rev-parse", "origin/develop")), before)
+        self.assertEqual(state["sync"]["fetch"], {"reason": "not run by this reader", "result": "skipped"})
+        self.assertEqual(module.collect(True)["sync"]["fetch"], {"reason": "offline", "result": "skipped"})
+
+
+class WorkInProgress(Base):
+    """The work-in-progress section (spec 509 US3; core FR-60, ADR-0099): nothing is deleted."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.p1()
+
+    def worktree(self, branch: str) -> Path:
+        path = Path(self._tmp.name) / branch.replace("/", "-")
+        self.git("worktree", "add", "-q", "-b", branch, str(path))
+        return path
+
+    def entry(self, entries: list[dict], key: str, value: str) -> dict:
+        return next(item for item in entries if item[key] == value)
+
+    def test_worktrees_and_their_changes(self) -> None:
+        path = self.worktree("feat/5-other")
+        (path / "draft.md").write_text("draft\n", encoding="utf-8")
+        work = self.state()["work"]
+        self.assertEqual(len(work["worktrees"]), 2)
+        here = next(tree for tree in work["worktrees"] if tree["current"])
+        other = next(tree for tree in work["worktrees"] if not tree["current"])
+        self.assertEqual(Path(here["path"]).resolve(), self.root.resolve())
+        self.assertEqual((other["branch"], other["uncommitted"], other["locked"], other["prunable"]),
+                         ("feat/5-other", 1, False, False))
+        self.assertEqual(Path(other["path"]).resolve(), path.resolve())
+        branch = self.entry(work["branches"], "name", "feat/5-other")
+        self.assertEqual(Path(branch["worktree"]).resolve(), path.resolve())
+        self.assertNotIn("develop", [entry["name"] for entry in work["branches"]])
+
+    def test_a_missing_worktree_directory_is_prunable(self) -> None:
+        path = self.worktree("feat/5-other")
+        shutil.rmtree(path)
+        other = next(tree for tree in self.state()["work"]["worktrees"] if not tree["current"])
+        self.assertTrue(other["prunable"])
+        self.assertIsNone(other["uncommitted"])
+
+    def test_ahead_and_behind_origin_develop(self) -> None:
+        self.git("branch", "feat/6-behind")
+        for number in range(2):
+            self.write(f"later-{number}.md", "later\n")
+            self.commit(f"docs: #1 later {number}")
+        self.git("update-ref", "refs/remotes/origin/develop", "HEAD")
+        self.git("switch", "-q", "feat/6-behind")
+        self.write("mine.md", "mine\n")
+        self.commit("feat: #6 mine")
+        self.git("switch", "-q", "develop")
+        branch = self.entry(self.state()["work"]["branches"], "name", "feat/6-behind")
+        self.assertEqual((branch["base"], branch["ahead"], branch["behind"], branch["gone"]), ("origin/develop", 1, 2, False))
+
+    def test_a_branch_without_a_base(self) -> None:
+        self.git("branch", "feat/7-x")
+        self.git("branch", "-m", "develop", "trunk")
+        branch = self.entry(self.state()["work"]["branches"], "name", "feat/7-x")
+        self.assertEqual((branch["base"], branch["ahead"], branch["behind"]), (None, None, None))
+
+    def test_open_pull_requests_with_checks(self) -> None:
+        self.git("branch", "feat/6-x")
+        self.write("later.md", "later\n")
+        self.commit("docs: #1 later")
+        self.git("update-ref", "refs/remotes/origin/develop", "HEAD")
+        failing = [{"status": "COMPLETED", "conclusion": "FAILURE"}]
+        open_prs = [{"number": 7, "title": "feat: #6 x", "headRefName": "feat/6-x", "baseRefName": "develop",
+                     "isDraft": True, "statusCheckRollup": failing},
+                    {"number": 8, "title": "fix: #9 y", "headRefName": "fix/9-y", "baseRefName": "develop",
+                     "isDraft": False, "statusCheckRollup": []}]
+        work = self.state(offline=False, path=self.gh_stub(open_prs=open_prs))["work"]
+        self.assertEqual(work["pull_requests"], [
+            {"base": "develop", "behind": None, "checks": "none", "draft": False, "head": "fix/9-y", "number": 8,
+             "title": "fix: #9 y"},
+            {"base": "develop", "behind": 1, "checks": "failure", "draft": True, "head": "feat/6-x", "number": 7,
+             "title": "feat: #6 x"}])
+        self.assertEqual(self.entry(work["branches"], "name", "feat/6-x")["pull_request"], 7)
+        self.assertIsNone(work["reason"])
+
+    def test_the_clean_up_list_deletes_nothing(self) -> None:
+        path = self.worktree("feat/8-done")
+        sha = self.git("rev-parse", "feat/8-done")
+        self.git("branch", "feat/9-open")
+        recent = [{"number": 11, "state": "MERGED", "headRefName": "feat/8-done", "headRefOid": sha},
+                  {"number": 12, "state": "OPEN", "headRefName": "feat/9-open", "headRefOid": sha}]
+        work = self.state(offline=False, path=self.gh_stub(all_prs=recent))["work"]
+        self.assertEqual(len(work["cleanup"]), 1)
+        entry = work["cleanup"][0]
+        self.assertEqual((entry["branch"], entry["pull_request"], entry["state"]), ("feat/8-done", 11, "merged"))
+        self.assertEqual(Path(entry["worktree"]).resolve(), path.resolve())
+        self.assertTrue(path.is_dir())
+        self.assertIn("feat/8-done", self.git("branch", "--list", "feat/8-done"))
+
+    def test_offline_the_github_parts_are_unknown(self) -> None:
+        work = self.state()["work"]
+        self.assertIsNone(work["pull_requests"])
+        self.assertIsNone(work["cleanup"])
+        self.assertEqual(work["reason"], "offline")
+
+    def test_an_unreadable_recent_list_is_unknown(self) -> None:
+        work = self.state(offline=False, path=self.gh_stub(all_error="HTTP 502"))["work"]
+        self.assertEqual(work["pull_requests"], [])
+        self.assertIsNone(work["cleanup"])
+        self.assertIn("HTTP 502", work["reason"])
+
+
+class Brief(Base):
+    """`--brief`: the analysis facts for the greeting (spec 509 US4; core ADR-0099)."""
+
+    def brief(self, *extra: str, offline: bool = True, path: str | None = None) -> str:
+        env = {**ENV, "PATH": path if path is not None else os.environ["PATH"]}
+        args = [sys.executable, str(SCRIPT), "--brief", "--root", str(self.root), *extra] + (["--offline"] if offline else [])
+        result = subprocess.run(args, cwd=self.root, env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout
+
+    def test_no_stage_and_no_epic_without_their_gates(self) -> None:
+        self.p1()
+        out = self.brief()
+        self.assertTrue(out.startswith("Sync: skipped (offline)\n"), out)
+        self.assertNotIn("Stage:", out)
+        self.assertNotIn("Epic:", out)
+        self.assertNotIn("P1", out.replace("US-", ""))
+        self.assertIn("Next: af-grilling", out)
+        self.assertIn("Work on GitHub: not read (offline)", out)
+
+    def test_the_stage_with_a_gate_that_blocks_it(self) -> None:
+        self.core()
+        self.commit("seed")
+        out = self.brief(offline=False, path=self.gh_stub(issues=2, deferred=1))
+        self.assertIn("Gate deferred-findings (blocks stage)", out)
+        self.assertIn("Stage: KM2 (a closed gate blocks the stage move)", out)
+        self.assertIn("Deferred findings: 1 open issue(s)", out)
+        self.assertNotIn("Epic:", out)
+
+    def test_the_epic_with_an_epic_gate(self) -> None:
+        self.p1()
+        self.feature_branch("feat/99-unplanned")
+        out = self.brief()
+        self.assertIn("Gate not-in-roadmap (blocks specify)", out)
+        self.assertIn("Epic: E1 (#2)", out)
+        self.assertNotIn("Stage:", out)
+
+    def test_work_pull_requests_and_alarms(self) -> None:
+        self.p1()
+        self.git("branch", "feat/6-x")
+        open_prs = [{"number": 7, "title": "feat: #6 x", "headRefName": "feat/6-x", "baseRefName": "develop",
+                     "isDraft": False, "statusCheckRollup": []}]
+        out = self.brief(offline=False, path=self.gh_stub(open_prs=open_prs, issues=2, bugs=1))
+        self.assertIn("Work: feat/6-x – ahead 0, behind 0 of develop; pull request #7", out)
+        self.assertIn("Pull request: #7 feat: #6 x (feat/6-x, checks none)", out)
+        self.assertIn("Bugs: 1 open", out)
+        self.assertIn("Sync: the fetch failed", out)
+
+    def test_the_default_text_has_a_sync_line(self) -> None:
+        self.p1()
+        result = subprocess.run([sys.executable, str(SCRIPT), "--root", str(self.root), "--offline"],
+                                env=ENV, capture_output=True, text=True)
+        self.assertIn("Sync: skipped (offline)", result.stdout)
+
+    def test_brief_and_json_exclude_each_other(self) -> None:
+        self.p1()
+        self.assertEqual(self.run_status("--brief").returncode, 2)
 
 
 if __name__ == "__main__":
