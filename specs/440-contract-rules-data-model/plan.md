@@ -42,7 +42,7 @@ records the two data decisions.
 | `skills/af-code-review/references/axis-data.md` | item 4: a list of classes |
 | `scripts/data_model.py` | parse the Class cell into a tuple; lint ERRORs (GR-DATA-015); `model.json` array |
 | `scripts/data_model_ddl.py` | comment `Class: a, b.` |
-| `stacks/common/managed/data-model.schema.json` | `data_class` an array of unique classes |
+| `stacks/common/managed/data-model.schema.json` | `data_class` an array of unique classes; `format` 2 (a retyped field), with `scripts/data_model.py`'s writer, `MODEL_FORMAT` of `scripts/data_model_diagram.py`, `docs/tech.md` and the tests (review R1-2) |
 | `stacks/fastapi/managed/api/scripts/schema_compare.py` | `comments()` from `pg_description`; `comment_differences()` with upgrade and downgrade statements; compared after the structure |
 | `stacks/fastapi/template/scripts/db_checks.py` | docstring: comments are compared by `schema_compare` |
 | `stacks/fastapi/managed/api/tests/test_gates.py` | tests of the comment comparison and the printed statements |

@@ -62,7 +62,8 @@ proxy; awaiting the maintainer's acceptance.
    personal data, so it never stands beside `personal`. One class is written alone, as before. The
    lint reports any other cell as a format error. The DDL comment ends with `Class: <class>[,
    <class>].`, unchanged for one class. `model.json`'s `data_class` is an array of classes, `[]`
-   for none and a one-item list for one (`data-model.schema.json`).
+   for none and a one-item list for one (`data-model.schema.json`); `model.json`'s `format` rises
+   to 2, since the field changes its type, and the diagram script reads format 2 only.
 
 ### Consequences
 - Good: the database's catalogue tells the same classes and definitions as the model; a tool

@@ -10,7 +10,7 @@ the template smoke and the golden run of the `fastapi` stack.
 
 - [X] T001 [US3] Tests of class lists and their ERRORs in `scripts/tests/test_data_model.py`
 - [X] T002 [US3] Parse and lint the Class cell as a list in `scripts/data_model.py`; `model.json` array; DDL comment in `scripts/data_model_ddl.py`
-- [X] T003 [US3] `data_class` as an array in `stacks/common/managed/data-model.schema.json`; regenerate every `model.json` in core
+- [X] T003 [US3] `data_class` as an array and `format` 2 in `stacks/common/managed/data-model.schema.json`, `scripts/data_model.py` and `scripts/data_model_diagram.py`; regenerate every `model.json` in core
 - [X] T004 [P] [US3] GR-DATA-015 in `policies/data-model/POLICY.md`; Class row and comment in `skills/af-derive-model/references/data-model-format.md`; `axis-data.md` item 4
 
 ## Phase 2: User Story 2 – A comment change of the model reaches the database (P1)
