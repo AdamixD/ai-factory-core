@@ -5,8 +5,9 @@ A release of ai-factory-core takes two pull requests and one yes of the maintain
 `CHANGELOG.md` into `develop`, the release pull request merges `develop` into `main`, and
 on the yes `scripts/release.py publish` creates the annotated tag and the GitHub Release
 with the same notes. A patch from `main` after a hotfix takes only the release-prep pull
-request and the yes ("Patch release after a hotfix" below, FR-56, ADR-0085). Nothing is tagged by hand; products sync only from annotated tags
-(ADR-0021). The tool details and limits are in `docs/tech.md` ("Release versioning").
+request and the yes ("Patch release after a hotfix" below, FR-56, ADR-0085). Nothing is
+tagged by hand; products sync only from annotated tags (ADR-0021). The tool details and
+limits are in `docs/tech.md` ("Release versioning").
 
 ## Before
 - The release has an open Task issue with a row in `docs/roadmap.md` (for example T-12 #204

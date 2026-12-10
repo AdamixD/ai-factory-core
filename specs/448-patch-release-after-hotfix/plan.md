@@ -90,7 +90,7 @@ Re-check after design: unchanged – pass.
 - `HOTFIX_SUBJECT`, `FIX_SUBJECT` patterns; `Hotfix(sha, issue, pr, subject)`.
 - `hotfix_commits(remote, tag, repo) -> list[Hotfix]`: R2; refuses (exit 1) on no commit, a
   merge commit, another subject, an unreadable or non-matching pull request, naming the commit.
-- `released_fixes(remote, tag) -> list[tuple[sha, subject, issue]]`: R5.
+- `released_fixes(remote, tag) -> list[LeftOut]`: R5 as refined in review round 1 (the twin of each hotfix released since the last release merge).
 - `prepare`: with `--hotfix`, refuse `--version`; version `next_patch(last)`; range
   `<tag>..<remote>/main`; no skips; gate with `epic_release=False`; otherwise as today (branch from
   `develop`, section into `develop`'s `CHANGELOG.md`, row `done`, commit, nothing pushed). Without

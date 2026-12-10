@@ -908,9 +908,9 @@ class LeavesOutReleasedFixes(HotfixCase):
         self.repo.git("push", "-q", "origin", "v0.1.1")
         return sha_main
 
-    def later(self, subject: str) -> None:
-        """A develop commit made a day after everything else."""
-        env = {**ENV, "GIT_COMMITTER_DATE": "2099-01-01T00:00:00Z", "GIT_AUTHOR_DATE": "2099-01-01T00:00:00Z"}
+    def later(self, subject: str, date: str = "2099-01-01T00:00:00Z") -> None:
+        """A develop commit dated `date` (by default after everything else)."""
+        env = {**ENV, "GIT_COMMITTER_DATE": date, "GIT_AUTHOR_DATE": date}
         subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", subject], cwd=self.repo.work, env=env, check=True)
         self.repo.push()
 
@@ -961,7 +961,8 @@ class LeavesOutReleasedFixes(HotfixCase):
         self.repo.git("tag", "-a", "v0.2.0", "-m", "v0.2.0")
         self.repo.git("push", "-q", "origin", "main", "v0.2.0")
         self.repo.git("switch", "-q", "develop")
-        self.later("fix: #30 a regression of the bug (#44)")
+        # Dated before the hotfix, so the time rule alone would leave it out: only the stop at the release merge keeps it.
+        self.later("fix: #30 a regression of the bug (#44)", "2000-01-01T00:00:00Z")
         result = self.prepare_usual()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("left out", result.stdout)

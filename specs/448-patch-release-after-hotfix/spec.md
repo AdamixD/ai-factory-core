@@ -196,8 +196,9 @@ minor release fixes something they already have.
   pull request `hotfix/<N>-<slug> → main` titled `fix: #<N> …` (or with a scope).
 - **Patch release**: the version `X.Y.Z+1` of the last tag, its section on `develop`, its
   annotated tag on the tip of `main` and its GitHub Release.
-- **Released hotfix issue**: the issue N of a `fix:` commit reachable from the last tag and not
-  from `develop`.
+- **Twin of a released hotfix**: the last `develop` commit `fix: #<N>` (never `fix!:`) with the
+  issue N of a hotfix released in a patch since the last release merge, committed no later than
+  that hotfix.
 
 ## Success Criteria *(mandatory)*
 

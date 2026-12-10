@@ -338,8 +338,8 @@ def released_fixes(remote: str, tag: str) -> list[LeftOut]:
     hotfix (ADR-0065 merges the pull request into develop first); a later fix of the same issue stays in the notes."""
     hotfixes: list[tuple[int, str, int]] = []  # (issue, sha, commit time)
     for line in git("log", "--first-parent", "--format=%H %ct %P%x09%s", tag).splitlines():
-        head, _, subject = line.partition("\t")
-        sha, time, *parents = head.split()
+        fields, _, subject = line.partition("\t")
+        sha, time, *parents = fields.split()
         if len(parents) != 1:
             break
         match = HOTFIX_SUBJECT.match(subject)
@@ -347,17 +347,18 @@ def released_fixes(remote: str, tag: str) -> list[LeftOut]:
             hotfixes.append((int(match[2]), sha, int(time)))
     if not hotfixes:
         return []
-    develop = [line.split(" ", 2) for line in
-               git("log", "--no-merges", "--format=%H %ct %s", f"{tag}..{remote}/develop").splitlines()]  # newest first
+    candidates = [line.split(" ", 2) for line in  # (sha, commit time, subject) of develop's commits, newest first
+                  git("log", "--no-merges", "--format=%H %ct %s", f"{tag}..{remote}/develop").splitlines()]
     left_out: list[LeftOut] = []
+    taken: set[str] = set()
     for issue, hotfix, time in hotfixes:
-        twin = next((sha for sha, when, subject in develop
-                     if int(when) <= time and (m := FIX_SUBJECT.match(subject)) and int(m[1]) == issue
-                     and sha not in {item.sha for item in left_out}), None)
+        twin = next(((sha, subject) for sha, when, subject in candidates
+                     if sha not in taken and int(when) <= time
+                     and (match := FIX_SUBJECT.match(subject)) and int(match[1]) == issue), None)
         if twin is not None:
             released = git("tag", "--contains", hotfix, "--list", TAG_GLOB, "--sort=v:refname").split()
-            subject = next(s for sha, _, s in develop if sha == twin)
-            left_out.append(LeftOut(twin, subject, issue, hotfix, released[0] if released else tag))
+            left_out.append(LeftOut(twin[0], twin[1], issue, hotfix, released[0] if released else tag))
+            taken.add(twin[0])
     return left_out
 
 
