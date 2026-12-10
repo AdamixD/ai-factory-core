@@ -9,15 +9,19 @@ files and logs its calls; a fake Spec Kit runner. No network, no GitHub.
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -1313,9 +1317,6 @@ class SpecKit(ProductCase):
 
 def unsafe_archive() -> bytes:
     """A dashboard archive with a member outside its directory (spec 541 FR-005)."""
-    import gzip
-    import io
-    import tarfile
     raw = io.BytesIO()
     with tarfile.open(fileobj=raw, mode="w") as tar:
         for name, data in (("index.html", b"<html></html>"), ("../../AGENTS.md", b"owned")):
@@ -1526,6 +1527,31 @@ class Dashboard(ProductCase):
         self.assertEqual(code, 1, out)
         self.assertIn("  .factory/dashboard/link.js: not in the dashboard archive", out)
 
+    def test_linked_directories_are_listed_not_entered(self) -> None:
+        """Review R2-1: a link to a directory is one stray path; `.factory/dashboard` itself must be a directory."""
+        self.synced()
+        outside = self.work / "outside"
+        (outside / "deep").mkdir(parents=True)
+        (outside / "deep" / "x.js").write_text("x()", encoding="utf-8")
+        (self.product / ".factory/dashboard/vendor").symlink_to(outside, target_is_directory=True)
+        code, out = self.sync(check=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("  .factory/dashboard/vendor: not in the dashboard archive", out)
+        self.assertNotIn("deep/x.js", out)  # never entered
+        (self.product / ".factory/dashboard/vendor").unlink()
+        shutil.rmtree(self.product / ".factory/dashboard")
+        for replace in ("link", "file"):
+            with self.subTest(replace):
+                root = self.product / ".factory/dashboard"
+                if replace == "link":
+                    root.symlink_to(outside, target_is_directory=True)
+                else:
+                    root.write_text("not a directory", encoding="utf-8")
+                code, out = self.sync(check=True)
+                self.assertEqual(code, 1, out)
+                self.assertIn("  .factory/dashboard: not in the dashboard archive", out)
+                root.unlink()
+
     def test_init_stops_when_the_bundle_is_refused(self) -> None:
         """FR-010, FR-004 (review R1-3): a refused bundle writes no bundle file, manifest or lock."""
         self.release("v0.3.0")
@@ -1557,18 +1583,15 @@ class Dashboard(ProductCase):
 class HttpsFetch(unittest.TestCase):
     """Spec 541 FR-008 (review R1-2): the real download maps 404 to None and every other failure to OSError."""
 
-    def answer(self, body: bytes = b"", error: int | None = None):
-        import io
-        import urllib.error
+    URL = "https://github.com/o/c/releases/download/v1.0.0/a"
 
+    def answer(self, body: bytes = b"", error: int | None = None):
         def urlopen(request, timeout):
-            self.assertEqual((request.full_url, timeout), ("https://github.com/o/c/releases/download/v1.0.0/a", 60))
+            self.assertEqual((request.full_url, timeout), (self.URL, 60))
             if error is not None:
                 raise urllib.error.HTTPError(request.full_url, error, "status", {}, io.BytesIO(b""))
             return io.BytesIO(body)
         return mock.patch.object(product.urllib.request, "urlopen", urlopen)
-
-    URL = "https://github.com/o/c/releases/download/v1.0.0/a"
 
     def test_bytes_404_and_other_statuses(self) -> None:
         with self.answer(b"archive"):
@@ -1583,7 +1606,6 @@ class HttpsFetch(unittest.TestCase):
         with mock.patch.object(product, "MAX_DOWNLOAD", 4), self.answer(b"12345"), \
                 self.assertRaisesRegex(OSError, "larger than 4 bytes"):
             product.https_fetch(self.URL)
-        import urllib.error
 
         def unreachable(request, timeout):
             raise urllib.error.URLError("no route")
