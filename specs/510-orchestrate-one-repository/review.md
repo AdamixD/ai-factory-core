@@ -46,6 +46,23 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P1 | spec | docs/tech.md:756 | FR-014 | The row now records as intended that a quoted branch name and `@` pass the deny rules, but `git push origin feat/x "develop"` and `git push origin feat/x @` (on a clone with `develop` checked out) push onto `develop`: FR-014 asks for deny rules on a refspec onto `main` or `develop`; a rule such as `Bash(git push *"develop*)` never matches a work-branch push. | open |
+| R3-1 | P1 | spec | docs/tech.md:756 | FR-014 | The row now records as intended that a quoted branch name and `@` pass the deny rules, but `git push origin feat/x "develop"` and `git push origin feat/x @` (on a clone with `develop` checked out) push onto `develop`: FR-014 asks for deny rules on a refspec onto `main` or `develop`; a rule such as `Bash(git push *"develop*)` never matches a work-branch push. | fixed in `f00840a0` |
+
+Verdict: blocked
+
+## Round 4 – 2026-12-10 – `f00840a0`
+
+Escalated: Fix it, allow rounds 4–5
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P1 | spec | docs/tech.md:756 | FR-014, II | The row says an argument starting with `main`, `develop`, `HEAD` or `v` is denied "(also quoted)", but only quoted `main` and `develop` are: `git push origin feat/x "HEAD"` and `"@"` push onto `develop` from a clone on `develop`, and `"v1.0.0"` pushes a tag. | open |
+| R4-2 | P1 | standards | scripts/tests/test_claude_settings.py:115 | FR-014, US5 | Three of the six new deny rules (`* @ *`, `*"main*`, `*'develop*`) have no test that fails without them; deleting `* @ *` leaves `git push origin feat/510-x @ feat/511-y` allowed with every test green. | open |
 
 Verdict: blocked
