@@ -144,7 +144,7 @@ class Evals(unittest.TestCase):
 
 
 class JiraIntakeInCore(unittest.TestCase):
-    """af-intake serves core too (core FR-56, spec 449): the Jira intake part runs in both."""
+    """af-intake serves core too (core FR-57, spec 449): the Jira intake part runs in both."""
 
     def test_no_product_scope_and_a_generated_copy_in_core(self) -> None:
         text = (SKILL / "SKILL.md").read_text(encoding="utf-8")

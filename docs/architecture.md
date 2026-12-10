@@ -112,7 +112,7 @@ flowchart TB
   write` token; the issue follows the ticket until an intake session claims it; "not this
   product" (the label `wrong-product`, set in the chat) sends the ticket back to Refining; tickets
   no repository can take are warnings (ADR-0079, ADR-0080, ADR-0083). The agent side (spec 449,
-  FR-56) only reads: `scripts/tracker_read.py` with a person's `JIRA_READ_TOKEN` resolves a key to
+  FR-57) only reads: `scripts/tracker_read.py` with a person's `JIRA_READ_TOKEN` resolves a key to
   its Ref, fetches an intake ticket's comments and attachments into a cache outside the repository
   and compares its snapshot before the pull request; the router shows the latest run's alarms first
   and dispatches the bot on "check Jira"; a spec names its intake ticket in a `**Jira**` line.

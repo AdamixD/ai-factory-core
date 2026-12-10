@@ -1,5 +1,5 @@
 """The `**Jira**` line of a new spec's Sources, checked by CI `Spec artefacts` and the router's gate
-`spec-artefacts` when the Jira overlay is on (core FR-56, ADR-0079; spec 449)."""
+`spec-artefacts` when the Jira overlay is on (core FR-57, ADR-0079; spec 449)."""
 
 from __future__ import annotations
 
@@ -66,9 +66,17 @@ class JiraLine(unittest.TestCase):
     def test_the_project_is_read_as_the_profile_rules_read_it(self) -> None:
         sys.path.insert(0, str(ROOT / "scripts"))
         import tracker_sync  # noqa: PLC0415  (the test may import it; CI's script never does)
-        for profile in (JIRA, JIRA.replace("project: FIN", "project: FIN   # the key"), JIRA.replace("jira:\n", "jira:   # block\n")):
+        shapes = (JIRA, JIRA.replace("project: FIN", "project: FIN   # the key"), JIRA.replace("jira:\n", "jira:   # block\n"),
+                  JIRA.replace("  project:", "# the project\n  project:"), JIRA.replace("  project:", "  # the project\n  project:"),
+                  JIRA.replace("  project:", "\n  project:"), JIRA.replace("project: FIN", "project: \"FIN\""),
+                  JIRA.replace("project: FIN", "project: 'FIN'  # quoted"),
+                  JIRA.replace("external-tracker: jira", "external-tracker: \"jira\"  # on"),
+                  "jira:\n  site: https://example.atlassian.net\n  project: FIN\n  label: af-demo\nexternal-tracker: jira\n")
+        for profile in shapes:
             with self.subTest(profile=profile):
-                self.assertEqual(rules.jira_project(profile), tracker_sync.profile_errors(profile)[1]["project"])
+                tracker, values, errors = tracker_sync.profile_errors(profile)
+                self.assertEqual((tracker, errors), ("jira", []))
+                self.assertEqual(rules.jira_project(profile), values["project"])
 
     def test_the_template_line_is_a_placeholder_until_filled(self) -> None:
         template = (ROOT / "speckit/presets/ai-factory-base/templates/spec-sources.md").read_text(encoding="utf-8")

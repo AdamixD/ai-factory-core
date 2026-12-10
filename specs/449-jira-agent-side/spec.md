@@ -11,8 +11,8 @@ overlay. The router resolves a Jira key to its Ref with a personal read-only tok
 `JIRA_READ_TOKEN`, dispatches "check Jira" and shows the bot's alarms; `af-intake` claims an intake
 issue and fetches the ticket's attachments and comments into a cache outside the repository, with
 a snapshot compared before the pull request; a spec cites its ticket in a `**Jira**` line through
-the base preset's spec template; `af-roadmap` writes `From #N` into a row's issue (FR-53, FR-56
-proposed through CR-019; ADR-0078, ADR-0079, ADR-0080). It builds on US-37 (#435, #446).
+the base preset's spec template; `af-roadmap` writes `From #N` into a row's issue (FR-53, FR-57
+proposed through CR-020; ADR-0078, ADR-0079, ADR-0080). It builds on US-37 (#435, #446).
 
 ## Clarifications
 
@@ -77,8 +77,8 @@ proposed through CR-019; ADR-0078, ADR-0079, ADR-0080). It builds on US-37 (#435
   intake session on #N, or the maintainer names it), the body of the row's issue starts with the
   line `From #N` (`From <owner>/<repo>#N` across repositories) and does not copy the `jira:` block;
   one intake per row. The bot then links the row's ticket "relates to" the intake ticket (spec 435).
-- Q: Which requirements change? → A: a new FR (add), FR-56 "Agent side of the external tracker
-  overlay", through CR-019 (add); FR-53 stays; no new ADR.
+- Q: Which requirements change? → A: a new FR (add), FR-57 "Agent side of the external tracker
+  overlay", through CR-020 (add); FR-53 stays; no new ADR.
 
 ### Session 2026-12-10 (`/speckit-clarify`)
 
@@ -406,7 +406,7 @@ body starts with `From #11` and does not hold the `jira:` block.
 | #449 | issue body, 2026-12-10 | scope and acceptance of US-38 |
 | US-38 | `docs/roadmap.md`, E8 | the roadmap item |
 | FR-53 | `docs/requirements/requirements.md` | the intake session's fetch and comparison |
-| FR-56, CR-019 | `docs/requirements/requirements.md`, `docs/requirements/changes.md` (proposed) | the agent side as a requirement |
+| FR-57, CR-020 | `docs/requirements/requirements.md`, `docs/requirements/changes.md` (proposed) | the agent side as a requirement |
 | FR-49 | `docs/requirements/requirements.md` | the alarm "in the router" |
 | ADR-0078 | accepted | agents read Jira only with `JIRA_READ_TOKEN`; the router's dispatch |
 | ADR-0079 | accepted | Ref, the `**Jira**` field of `spec.md` |

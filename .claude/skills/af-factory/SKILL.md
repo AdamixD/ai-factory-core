@@ -22,7 +22,7 @@ it names do the work; the router hands over to them.
    `next` is the answer. "Withdraw", "cancel" or "drop" a Jira ticket, an issue or a
    roadmap row is a **withdrawal** (core FR-51, core ADR-0082): follow
    [references/withdrawal.md](references/withdrawal.md). "Check Jira" is the bot's run now
-   (core FR-56): `python3 scripts/tracker_read.py check` dispatches `tracker-sync` (mode `full`,
+   (core FR-57): `python3 scripts/tracker_read.py check` dispatches `tracker-sync` (mode `full`,
    `develop`) for a person with write access, waits and prints its report; show it, alarms first.
    A Jira key (`AF-12`) names work through its Ref: `python3 scripts/tracker_read.py ref AF-12`
    (exit 0 registered: the issue `#N` or row it prints, in this repository or another; 3 not
@@ -48,7 +48,7 @@ it names do the work; the router hands over to them.
    Done when every closed gate on the request's path is named with its reason.
 4. **Answer** in the user's language, starting with the alarms of the latest `tracker-sync` run
    when `github.tracker.alarms` holds any (the first entries of `next`; a person must act,
-   core ADR-0081, core FR-56), before the next step:
+   core ADR-0081, core FR-57), before the next step:
    - where things stand: the stage (a product's P0a–P5, core's KM2–KM5), the
      current epic, the branch and the step,
      the task progress or review round when there is one;

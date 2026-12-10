@@ -95,7 +95,7 @@ ai-factory-core/
 │   │                        intake gate (FR-49, FR-53, ADR-0078); managed into products
 │   ├── tracker_read.py      the overlay's agent side, read only with a personal JIRA_READ_TOKEN: a key's
 │   │                        Ref, an intake ticket's cache outside the repository (~/.cache/ai-factory/
-│   │                        intake/), its comparison, the bot's report, "check Jira" (FR-56, spec 449);
+│   │                        intake/), its comparison, the bot's report, "check Jira" (FR-57, spec 449);
 │   │                        managed into products
 │   ├── jira_openapi_pin.py  refresh of the pinned Jira REST OpenAPI extract (scripts/tests/fixtures/jira/);
 │   │                        core only

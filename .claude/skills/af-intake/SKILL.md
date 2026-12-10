@@ -15,7 +15,7 @@ every hash, file and citation.
 
 The archive steps below apply where `docs/sources/` exists: in a product. Core keeps no source
 materials; in core and in products alike, an intake issue from Jira starts with "Intake from Jira"
-(core FR-53, core FR-56).
+(core FR-53, core FR-57).
 
 Talk to the product owner in their language. Originals and `content.md` stay in the
 original's language: they are data in another language, which keeps its language
@@ -85,7 +85,7 @@ original's language: they are data in another language, which keeps its language
 
 An intake issue from Jira (label `intake`, its body holds `<!-- jira:start KEY -->`) carries the
 ticket's text; its comments and attachments stay in Jira until the session fetches them into a cache
-outside the repository (core FR-53, core FR-56, core ADR-0080). Agents only read Jira, with your own
+outside the repository (core FR-53, core FR-57, core ADR-0080). Agents only read Jira, with your own
 `JIRA_READ_TOKEN` (core ADR-0078; core `docs/runbooks/jira-overlay.md`, "Your own read token"):
 every change reaches Jira through GitHub and `tracker-sync`.
 1. **Claim the issue first**, so the bot stops rewriting its block (`gh issue view N --json assignees`):

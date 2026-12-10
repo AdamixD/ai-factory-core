@@ -44,7 +44,7 @@ import check_spec_artifacts as path_rules  # noqa: E402
 import process_rules  # noqa: E402
 import withdrawal_rules  # noqa: E402  (withdrawn work, core FR-51, ADR-0082)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import tracker_read  # noqa: E402  (the Jira overlay's agent side: the bot's report, core FR-56, spec 449)
+import tracker_read  # noqa: E402  (the Jira overlay's agent side: the bot's report, core FR-57, spec 449)
 from process_rules import ALLOWED_TYPES, BRANCH  # noqa: E402,F401  (one table with CI Issue type; BRANCH: the dashboard)
 
 SCHEMA = 1
@@ -390,7 +390,7 @@ def read_github(branch: dict, offline: bool) -> dict:
 
 def read_tracker() -> dict | None:
     """The latest finished tracker-sync run and its report's alarms and warnings, when the profile turns the
-    Jira overlay on (core FR-49, FR-56, spec 449); None while it is off. Unknown is never read as none."""
+    Jira overlay on (core FR-49, FR-57, spec 449); None while it is off. Unknown is never read as none."""
     unknown = {"alarms": None, "mode": None, "run": None, "warnings": None}
     try:
         if tracker_read.overlay(Path(".")) is None:
@@ -675,7 +675,7 @@ def beside_next(state: dict) -> list[dict]:
 
 def tracker_alarm_step(state: dict) -> list[dict]:
     """The alarms of the latest tracker-sync run, the first entry of `next` on every step: a person must act
-    (core ADR-0081, FR-56). A run whose report cannot be read is named too: its alarms are unknown, never none."""
+    (core ADR-0081, FR-57). A run whose report cannot be read is named too: its alarms are unknown, never none."""
     tracker = state["github"].get("tracker")
     if not tracker:
         return []
@@ -790,7 +790,7 @@ def collect(offline: bool, github: Callable[[dict, bool], dict] | None = None) -
     }
     state["gates"] = compute_gates(state, items, context)
     state["step"], state["next"] = compute_step(state, context)
-    state["next"] = tracker_alarm_step(state) + state["next"]  # before any step, on every branch (core FR-56)
+    state["next"] = tracker_alarm_step(state) + state["next"]  # before any step, on every branch (core FR-57)
     return state
 
 

@@ -1,4 +1,4 @@
-"""Tests of scripts/tracker_read.py, the read-only agent side of the Jira overlay (spec 449; FR-53, FR-56,
+"""Tests of scripts/tracker_read.py, the read-only agent side of the Jira overlay (spec 449; FR-53, FR-57,
 ADR-0078, ADR-0080).
 
 Jira is the fake of `fake_jira.py`, validated against the pinned OpenAPI extract; GitHub is a fake `gh`
@@ -181,7 +181,7 @@ class Ref(Base):
         self.assertEqual(self.run_read("ref", "not-a-key")[0], 2)
         self.assert_read_only()
 
-    def test_basic_with_jira_read_user(self) -> None:  # the runbook's usual path (FR-56)
+    def test_basic_with_jira_read_user(self) -> None:  # the runbook's usual path (FR-57)
         self.fake.project["user"] = "me@example.com"  # the fake now accepts Basic with this user only
         key = self.ticket()
         self.assertEqual(self.run_read("ref", key)[0], 2)  # Bearer is refused
@@ -367,6 +367,15 @@ class Check(Base):
         (self.root / ".github/workflows/tracker-sync.yml").unlink()
         self.assertIn("no tracker-sync workflow", self.run_read("check")[1]["error"])
         self.assertEqual(self.gh.dispatched, [])
+
+    def test_polling_output_that_is_not_json_counts_as_not_listed(self) -> None:
+        def broken(args: list[str]) -> subprocess.CompletedProcess:
+            if args[:2] == ["run", "list"]:
+                return FakeGh.answer(out="<html>")
+            return self.gh(args)
+        self.gh.on_dispatch = {"databaseId": 5}
+        with self.assertRaisesRegex(tracker_read.Unread, "did not appear"):
+            tracker_read.check(broken, self.root, sleep=lambda _s: None)
 
     def test_the_dispatched_run_never_appears(self) -> None:
         code, answer = self.run_read("check")

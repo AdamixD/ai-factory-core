@@ -131,7 +131,7 @@ yes and never merges: merging is a separate approval through `af-merge`.
    since that rewrites history) and run them again.
    - **An intake from Jira** (the branch issue has the label `intake` and its body holds
      `<!-- jira:start KEY -->`): `python3 scripts/tracker_read.py compare <issue>` compares the
-     ticket with the intake session's snapshot (core FR-56, core ADR-0080). Exit 1: stop, name the
+     ticket with the intake session's snapshot (core FR-57, core ADR-0080). Exit 1: stop, name the
      parts that changed, run `python3 scripts/tracker_read.py fetch <issue>`, read the new
      `ticket.md` and `comments.md`, and ask the person whether the work still fits; go on only on
      their yes (and after any change the answer needs). Exit 2 (no `JIRA_READ_TOKEN`, no snapshot,

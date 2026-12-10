@@ -135,7 +135,7 @@ token out of chat, issues and commits (GR-SEC-001; GR-SEC-003 if it leaks). The 
 
 ## Your own read token
 
-Agents in the chat read Jira only, never write (ADR-0078, FR-56): `scripts/tracker_read.py` resolves a
+Agents in the chat read Jira only, never write (ADR-0078, FR-57): `scripts/tracker_read.py` resolves a
 key to its issue or row, fetches an intake ticket's comments and attachments into a cache outside the
 repository (`~/.cache/ai-factory/intake/<owner>/<repo>/<KEY>/`), compares it before the pull request,
 and shows the bot's report. It uses your own token, never the bot's `JIRA_TOKEN`:

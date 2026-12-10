@@ -32,5 +32,5 @@
 ## Notes
 
 - The feature is the agent side of a tracker overlay, so the spec names the script, the token, the
-  skills, the cache path and the report: they are the platform's own vocabulary (FR-53, FR-56,
+  skills, the cache path and the report: they are the platform's own vocabulary (FR-53, FR-57,
   ADR-0078 to ADR-0080), not implementation choices. Endpoints and modules are left to the plan.

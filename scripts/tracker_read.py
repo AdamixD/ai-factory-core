@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tracker_read: the agent side of the Jira overlay – it only reads (FR-56, FR-53, ADR-0078, ADR-0080; spec 449).
+"""tracker_read: the agent side of the Jira overlay – it only reads (FR-57, FR-53, ADR-0078, ADR-0080; spec 449).
 
 The pair of `tracker_sync.py`, the overlay's one writer. Agents in the chat read Jira only, with a
 personal local token `JIRA_READ_TOKEN` (a scoped API token with read scopes; Basic with the

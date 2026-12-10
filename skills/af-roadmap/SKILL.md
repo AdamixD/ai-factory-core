@@ -148,7 +148,7 @@ applies as written.
    an intake issue #N (an intake session on #N, or the maintainer names it) gets a body
    whose first line is `From #N` (`From <owner>/<repo>#N` across repositories), never a
    copy of the block between the `jira:` markers: `tracker-sync` then links its ticket
-   "relates to" the intake ticket (core FR-56, core FR-53); one intake per item. Ask the maintainer once;
+   "relates to" the intake ticket (core FR-57, core FR-53); one intake per item. Ask the maintainer once;
    on a yes, create the epic's issue first, then each item's:
    ```bash
    gh issue create --type Epic --title "E2 P2 acceptance of prototype v1" --body …

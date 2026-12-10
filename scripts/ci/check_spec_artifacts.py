@@ -8,7 +8,7 @@ immutable. The spec.md of a new spec directory has a non-empty `## Sources`
 section: a table row other than the template placeholder, or a line
 `None – <reason>` (ADR-0027). With `external-tracker: jira` in the head's .factory/factory.yaml,
 the section also holds a line `**Jira**: <keys of jira.project, comma-separated, or –>` naming the
-Jira intake ticket the work comes from (core FR-56, ADR-0079; spec 449). Pull requests into another branch (main) are
+Jira intake ticket the work comes from (core FR-57, ADR-0079; spec 449). Pull requests into another branch (main) are
 skipped. A sync pull request from core is skipped when scripts/ci/sync_exemption.py
 finds it exempt (branch sync/<issue>-core-vX.Y.Z, the lock's tag, only files owned by sync;
 ADR-0064; the required job `Core sync` checks their content; product CI puts the merge
@@ -52,26 +52,52 @@ NO_TICKET = ("–", "-")
 PROFILE = ".factory/factory.yaml"
 
 
-TRACKER_ON = re.compile(r"^external-tracker:\s*['\"]?jira['\"]?\s*(?:#.*)?$", re.MULTILINE)
-JIRA_PROJECT = re.compile(r"^jira:\s*(?:#.*)?\n(?:[ \t]+.*\n|\s*\n)*?[ \t]+project:\s*['\"]?([A-Z][A-Z0-9_]{1,9})['\"]?\s*(?:#.*)?$",
-                          re.MULTILINE)
+PROFILE_KEY = re.compile(r"^\s*([A-Za-z0-9_.-]+):(?:\s+(.*))?$")
+PROJECT_KEY = re.compile(r"[A-Z][A-Z0-9_]{1,9}")
+
+
+def _scalar(raw: str) -> str:
+    """A YAML scalar as the profile rules read it: a quoted string, or the text before a comment."""
+    raw = raw.strip()
+    if raw and raw[0] in "\"'":
+        end = raw.find(raw[0], 1)
+        return raw[1:end] if end > 0 else raw[1:]
+    return re.sub(r"(^|\s+)#.*$", "", raw).strip()
 
 
 def jira_project(profile: str | None) -> str | None:
     """The `jira.project` of a profile with `external-tracker: jira`, or None while the overlay is off.
-    A profile that turns the overlay on without a valid project key fails closed (RuntimeError); the
-    profile's own rules are the bot's (US-34); CI never imports the bot (ADR-0078), so they are read here."""
-    if not profile or not TRACKER_ON.search(profile):
+    Read line by line as the profile rules of US-34 read it (blank and comment lines skipped, top-level
+    keys at column 0, the `jira:` block indented by 2); CI never imports the bot (ADR-0078), so they are
+    read here, and a test keeps both readers equal. A profile that turns the overlay on without a valid
+    project key fails closed (RuntimeError)."""
+    if not profile:
         return None
-    found = JIRA_PROJECT.search(profile + "\n")
-    if found is None:
+    top: dict[str, str] = {}
+    block: dict[str, str] = {}
+    section = None
+    for line in profile.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        match = PROFILE_KEY.match(line.rstrip())
+        if indent == 0:
+            section = match.group(1) if match else None
+            if section in ("external-tracker", "jira"):
+                top[section] = _scalar(match.group(2) or "")
+        elif section == "jira" and indent == 2 and match:
+            block[match.group(1)] = _scalar(match.group(2) or "")
+    if top.get("external-tracker") != "jira":
+        return None
+    project = block.get("project", "")
+    if not PROJECT_KEY.fullmatch(project):
         raise RuntimeError("external-tracker: jira without a valid jira.project: the '**Jira**' line cannot be "
-                           "checked (core FR-56)")
-    return found.group(1)
+                           "checked (core FR-57)")
+    return project
 
 
 def jira_problem(text: str, project: str) -> str | None:
-    """Why the `**Jira**` line of a spec's Sources is missing or wrong, or None (core FR-56)."""
+    """Why the `**Jira**` line of a spec's Sources is missing or wrong, or None (core FR-57)."""
     lines = text.splitlines()
     start = next((i for i, line in enumerate(lines) if SOURCES_HEADING.match(line)), None)
     if start is None:
@@ -81,7 +107,7 @@ def jira_problem(text: str, project: str) -> str | None:
     found = next((m for m in (JIRA_LINE.match(line.strip()) for line in body.splitlines()) if m), None)
     if found is None:
         return (f"no '**Jira**:' line in the Sources section (external-tracker: jira): name the Jira intake "
-                f"ticket the work comes from ({project}-123) or '–' (core FR-56)")
+                f"ticket the work comes from ({project}-123) or '–' (core FR-57)")
     value = found.group(1)
     if value in NO_TICKET:
         return None
@@ -89,7 +115,7 @@ def jira_problem(text: str, project: str) -> str | None:
     key = re.compile(rf"{re.escape(project)}-[1-9]\d*")
     if not all(key.fullmatch(k) for k in keys):
         return (f"the '**Jira**:' line names '{value}': give keys of the project {project} "
-                f"({project}-123, comma-separated) or '–' (core FR-56)")
+                f"({project}-123, comma-separated) or '–' (core FR-57)")
     return None
 
 
