@@ -87,9 +87,10 @@ ai-factory-core/
 │   │                        managed into products
 │   ├── next_id.py           next free ADR / FR / NFR / CR / E / US / T ID across develop and open pull
 │   │                        requests (ADR-0069); managed into products
-│   ├── factory_dashboard.py the dashboard contract `dashboard.json` (FR-33, FR-34, ADR-0062): the repository
-│   │                        state, plan, registers, specs, history, GitHub, collisions and graph; without
-│   │                        --json/--output `factory dashboard`, the local server (spec 235)
+│   ├── factory_dashboard.py the dashboard contract `dashboard.json` (FR-33, FR-34, FR-37, ADR-0062, ADR-0097):
+│   │                        the repository state, plan, registers, specs, history, GitHub, collisions, graph
+│   │                        and delivery metrics; without --json/--output `factory dashboard`, the local
+│   │                        server (spec 235)
 │   ├── data_model.py        the data model convention: parser, domain catalogue, abbreviations, the
 │   │                        data-model: configuration, generated content, GR-DATA checks (ADR-0068)
 │   ├── data_model_ddl.py    docs/generated/schema.sql from a product's docs/data-model.md (CI `Data model`,
@@ -241,7 +242,7 @@ ai-factory-core/
 │                            (template smoke); core's managed copies (`factory/copies.py`, ADR-0098);
 │                            tests in generator/tests/
 └── dashboard/               dashboard v0 (ADR-0062): `dashboard.schema.json` describes the contract written by
-    │                        `scripts/factory_dashboard.py` (schema 1); a Vite React application shaped like a
+    │                        `scripts/factory_dashboard.py` (schema 2); a Vite React application shaped like a
     │                        product's `web/` (spec 235)
     ├── src/                 domain/ (contract types, shared rules), api/ (loading, refresh, the live source and
     │                        provenance of US-41, ADR-0084), lib/ (texts en/pl, view pieces, panel source labels),

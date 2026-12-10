@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { BOARD, boardItems, currentEpic, type Dashboard, githubUrl, type Horizon, HORIZONS, type Item } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
-import { ExternalLink, Inline, PanelSource, Status, WithDashboard } from "@/lib/view";
+import { ExecutionLink, ExternalLink, Inline, PanelSource, Status, WithDashboard } from "@/lib/view";
 import { planSearch } from "./search";
 
 // Plan (ADR-0062): the roadmap as a board – planned, ready, in progress, done – with links to
@@ -135,6 +135,11 @@ function ItemCard({ dashboard, item, column }: { dashboard: Dashboard; item: Ite
               </ExternalLink>
             ))}
           </span>
+        ) : null}
+        {item.pull_requests.length > 0 ? (
+          <ExecutionLink item={item.id} label={t.delivery.openItemCard(item.id)}>
+            {t.delivery.card}
+          </ExecutionLink>
         ) : null}
       </CardContent>
     </Card>
