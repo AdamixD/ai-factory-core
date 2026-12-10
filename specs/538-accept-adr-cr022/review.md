@@ -33,3 +33,19 @@ Reviewers: subagent, claude-sonnet-5-5
 No findings.
 
 Verdict: pass
+
+## Round 4 – 2026-12-10 – `a4ad6f43`
+
+Kind: technical – ci: CI "Sources" (`test_issue_forms`) requires the product template's issue forms to equal core's; the placeholder FR-04 stayed in the template.
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-sonnet-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P3 | spec | specs/538-accept-adr-cr022/plan.md:22 | plan decision 2 | Decision 2 names `.github/ISSUE_TEMPLATE/user-story.yml` but not its product-template twin, which the branch now also changes. | open |
+
+Verdict: pass with remarks
