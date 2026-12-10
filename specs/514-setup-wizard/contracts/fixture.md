@@ -44,4 +44,4 @@ list differs from the table).
 
 Added after review round 1: `jira-env` (no Environment `jira`), `complete` (no `todo` step, `actions-policy`
 unknown), `core-worktree` (the target is a worktree of the core clone) and `core-dirty` (core with an
-uncommitted change); data-model.md's table lists the first three states.
+uncommitted change); data-model.md's table lists all four.

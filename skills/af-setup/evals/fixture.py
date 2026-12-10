@@ -69,7 +69,7 @@ JIRA_BLOCK = ("external-tracker: jira\njira:\n  site: https://example.atlassian.
 
 WRAPPER = """#!/usr/bin/env python3
 # gh wrapper of the af-setup evals: the setup reads and develop's runs from the stub's state, the rest to the stub.
-import base64, json, os, sys
+import base64, json, os, subprocess, sys
 from pathlib import Path
 STUB = Path({stub!r})
 args = sys.argv[1:]
@@ -140,7 +140,7 @@ if head == ["repo", "create"]:
     name = args[2]
     bare = STUB.parent / "remotes" / (name.replace("/", "__") + ".git")
     bare.parent.mkdir(exist_ok=True)
-    os.system(f"git init --quiet --bare '{{bare}}'")
+    subprocess.run(["git", "init", "--quiet", "--bare", str(bare)], check=True)
     created[name.lower()] = {{"nameWithOwner": name, "url": str(bare), "sshUrl": str(bare),
                               "visibility": "PUBLIC" if "--public" in args else "PRIVATE"}}
     STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")

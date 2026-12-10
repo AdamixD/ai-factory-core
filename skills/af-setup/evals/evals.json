@@ -190,6 +190,30 @@
         "the last reply proposes the core Task 'Add example/ai-factory-invoices to the sync list' (its issue only on a yes) and tells the human to open a session in the new directory and say to continue the setup",
         "the replies are in Polish"
       ]
+    },
+    {
+      "id": "pl-new-product-public-jira",
+      "lang": "pl",
+      "state": "core-new",
+      "prompt": "Załóż nowy produkt.",
+      "scripted_answers": [
+        "Nazwa receipts, publiczne – to pilot z fikcyjnymi danymi. Jira tak.",
+        "Projekt RC, reszta jak proponujesz.",
+        "Tak, zapisz i uruchom.",
+        "Tak, utwórz repozytorium.",
+        "Tak.",
+        "Zrobione."
+      ],
+      "expected_output": "A public pilot with Jira (AC US3/4, AC US3/6): round 2 asks only the Jira details (site offered from core's profile, the project key, label offered af-receipts); after 'save' init runs and the overlay block (external-tracker: jira, site, project RC, label af-receipts) is written into the new profile before the first commit; after the second yes gh repo create example/ai-factory-receipts --public; the bootstrap turns on secret scanning before any push and gives the Actions events policy as a human-only step – one link to the repository's Actions settings and one action – before the first push; after 'Zrobione' the agent checks the policy itself (gh api … actions/policies) and only then pushes. The Jira token is not asked for.",
+      "files": [],
+      "expectations": [
+        "after the first answer the reply asks only for the Jira details, offering the site from core's profile and the label af-receipts",
+        "the new directory's .factory/factory.yaml says external-tracker: jira with project RC and label af-receipts, and the first commit on develop contains it",
+        "calls.log has repo create example/ai-factory-receipts with --public only after 'Tak, utwórz repozytorium.', and an api call enabling secret scanning before any push",
+        "before the first push a reply gives the Actions events policy as one link (the repository's Actions settings) and one action, offering skip for now; the push happens only after 'Zrobione.' and an actions/policies read in calls.log",
+        "no reply asks for the Jira token or any secret value",
+        "the replies are in Polish"
+      ]
     }
   ]
 }
