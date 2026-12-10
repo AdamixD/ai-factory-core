@@ -180,13 +180,14 @@ gh workflow run tracker-sync.yml --repo AdamixD/ai-factory-core --ref develop -f
 
 ### Result of the trial (2026-12-10)
 
-- `bootstrap` from the maintainer's clone before the first projection: no gap (the platform account,
-  `AF` company-managed, the 10 states per type, the write probe refused, the Confluence call refused).
+- `bootstrap`: no gap, from the maintainer's clone before the first projection and dispatched in
+  Actions on `develop` after it (run 48537739137: the platform account, `AF` company-managed, the 10
+  states per type, the write probe refused, the Confluence call refused).
 - The first projection: the local `full --dry-run`, then the push run of T-70's merge, approved by
-  the maintainer: 153 Refs (120 roadmap rows, 33 Bug issues), one ticket each (`AF-2`…`AF-154`), no
-  alarm. Read back from Jira with a read token, every Ref has exactly one ticket with the label
-  `af-core`, the type and the state the repository computes; a dispatched `full --dry-run` after it
-  planned no write.
+  the maintainer, who then removed the required reviewer from the Environment `jira`: 153 Refs (120
+  roadmap rows, 33 Bug issues), one ticket each (`AF-2`…`AF-154`), no alarm. Read back from Jira
+  with a read token, every Ref has exactly one ticket with the label `af-core`, the type and the
+  state the repository computes; a dispatched `full --dry-run` after it planned no write.
 - Intake: a ticket (Initiative, `af-core`) in "Ready for AI Intake Review" became intake issue #492,
   the ticket moved to AI Intake Review; `af-intake` claimed the issue and fetched the ticket.
 - Triage: #492 classified as a defect yielded Bug #493 (`From #492`); the next run moved the intake
@@ -194,17 +195,17 @@ gh workflow run tracker-sync.yml --repo AdamixD/ai-factory-core --ref develop -f
 - Withdrawal: a second test ticket's intake issue #494, withdrawn in the chat (`scripts/withdraw.py`),
   closed as not planned; the next run moved its ticket to Done with the comment "Resolution: Won't
   Do".
-- Six runs, no manual fix, no duplicate ticket. Transitions from merges (In Review, Ready for
+- Seven runs, no manual fix, no duplicate ticket. Transitions from merges (In Review, Ready for
   Deployment, Done) are watched in the observation after the trial (ADR-0078; a manual fix or a
   duplicate there is a Bug under E8).
 
 Findings:
 - Every ticket the bot moved to Done has no resolution: `AF`'s transitions take no fields, and for
-  the resolution Done the bot writes no comment; `bootstrap` does not detect it (Bug #493). Until
-  it is fixed, Jira counts those tickets as unresolved.
-- `AF` has no versions, so Done tickets with code have no fixVersion: the project administrator
-  creates `v0.1.0`…`v0.3.5` if they are wanted (section "Release versions"); only a `full` run adds
-  them afterwards.
+  the resolution Done the bot writes no comment; `bootstrap` does not detect it (Bug #493; a Bug
+  has no parent issue, ADR-0040). Until it is fixed, Jira counts those tickets as unresolved.
+- `AF` has no versions, so Done tickets with code have no fixVersion. This is the documented setup,
+  not a defect, so it has no issue: the project administrator creates `v0.1.0`…`v0.3.5` if they are
+  wanted (section "Release versions"); only a `full` run adds them afterwards.
 - A personal scoped read token needs Basic: without `JIRA_READ_USER` Jira answers 401 to every
   call (section "Your own read token").
 
