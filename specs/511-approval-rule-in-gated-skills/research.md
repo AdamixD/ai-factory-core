@@ -31,7 +31,7 @@
 | `af-requirements` | a status that needs the maintainer's instruction: a row's `accepted`, `verified` or `deprecated`, a change request's `accepted` or `rejected` |
 | `af-code-review` | a review round escalation (round 4 and later), a third or later technical round, an override of a finding, a P1 moved to a Bug |
 | `af-pr` | an override of a finding and a P1 moved to a Bug (step 5); the push and the pull request only outside a worker (step 8, R3) |
-| release runbook | the merge of the release pull request (`af-merge --release`) and the tag and Release; opening its pull requests follows the `AGENTS.md` rule (R4), as for any item (analyze F1) |
+| release runbook | the merge of the release-prep pull request and of the release pull request (`af-merge --release`) and the tag and Release (review round 1, R1-6); opening its pull requests follows the `AGENTS.md` rule (R4), as for any item (analyze F1) |
 
 - **Rationale**: the list is ADR-0100 L3 intersected with what each text already asks the
   maintainer for. Licence exceptions and repository settings have no skill here; `AGENTS.md` keeps
