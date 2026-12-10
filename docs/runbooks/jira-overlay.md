@@ -219,6 +219,22 @@ JIRA_TOKEN=… GH_TOKEN="$(gh auth token)" python3 scripts/tracker_sync.py --mod
 A run interrupted at any point (a timeout, a Jira outage) is finished by the next one; it never
 creates a second ticket for a roadmap row or an issue.
 
+### When a ticket is Done
+
+A ticket is Done when its work is on `main`, whatever its type (ADR-0081, ADR-0094): a Story, a Bug
+and a Task whose issue has a merged pull request into `develop` or `main` (a docs-only one too) wait
+in Ready for Deployment while the last one is only on `develop`, and turn Done with the release's
+fixVersion once it is on `main`; before the first `v*` tag they are Done at once. For a Task the
+roadmap row `done` stands in for the closed issue, so the release Task waits for the release merge
+too; after a patch release after a hotfix (ADR-0085) the release-prep pull request stays on
+`develop`, so that release Task waits for the next release and gets its fixVersion. A Task without
+a merged pull request is Done when its row is `done`. An Epic whose row is
+`done` waits in Ready for Deployment while one of its items does.
+
+Done never goes back. A Task's ticket that a run before this rule (core before T-72, a product
+before its sync) set Done for unreleased work stays Done; it gets its fixVersion with the run after
+the release, and the difference ends there.
+
 ### Release versions
 
 The bot adds a ticket's fixVersion only from a Jira version that already exists, named like the

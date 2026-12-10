@@ -33,6 +33,10 @@ criterion instead of the type, and makes an Epic whose row is `done` wait for it
   text is unchanged; ADR-0094 is `proposed` and refines ADR-0081 (it replaces only "Done without
   code" for `T-` and `E` rows); not breaking under ADR-0074 – `bootstrap` already requires the 10
   states for every issue type, so a product's Jira needs nothing new.
+- Q (found in the read-only projection of core during implementation): after a patch release
+  after a hotfix (ADR-0085) the release Task's release-prep pull request stays on `develop` while
+  the tag stands on `main`; T-62 (v0.3.5) would wait until v0.4.0 and get its fixVersion. Is that
+  accepted? → A: yes, no exception: Done means the commit is on `main`; the runbook names the case.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -130,6 +134,8 @@ is Ready for Deployment.
 - A pull request merged into a base other than `develop` or `main`: it does not count.
 - An `E` row `done` with an item in Ready for Deployment that the register already holds as Done:
   the Epic follows the computed states of its items; a registered Done Epic stays Done.
+- A patch release after a hotfix (ADR-0085): the release Task's release-prep pull request stays on
+  `develop`, so its ticket waits for the next release and gets that release's fixVersion.
 - A `dropped` row is Won't Do whatever its pull requests (unchanged).
 - An `E` row `done` with a `deferred` or `dropped` item and none in Ready for Deployment: the Epic
   is Done; only an item waiting for deployment holds it back.
@@ -191,4 +197,5 @@ is Ready for Deployment.
 | ADR-0074 | accepted | breaking-change check |
 | ADR-0076 | accepted | the release Task's and the Epic's rows set `done` at release prep |
 | ADR-0082 | accepted | merged code wins over a withdrawal |
+| ADR-0085 | accepted | a patch release after a hotfix keeps its release-prep commit on `develop` |
 | T-72 | docs/roadmap.md, E8 | the roadmap item |

@@ -69,6 +69,9 @@ bullets (states, Done with code, resolutions, fixVersion, correction, fuse) stay
 - Good: no new data, no new Jira state: `bootstrap` already requires the 10 states for every
   issue type (ADR-0081), so products need no change (not breaking under ADR-0074).
 - Bad: a docs-only Task or a planning Task waits for the release like code does.
+- Bad: after a patch release after a hotfix (ADR-0085) the release Task's release-prep pull
+  request stays on `develop`, so its ticket waits for the next release and gets that release's
+  fixVersion (accepted by the maintainer: no exception).
 - Bad: tickets set Done under the old rule before the update keep Done while their work is
   unreleased; the difference ends with the next release.
 

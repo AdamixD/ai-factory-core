@@ -11,32 +11,32 @@ Jira and fake GitHub.
 
 ## Phase 2: Foundational
 
-- [ ] T002 Extract "Done with code" of `of_issue()` into `shipped(number)` in `scripts/tracker_sync.py` (`compute()`), behaviour of `of_issue()` unchanged
+- [x] T002 Extract "Done with code" of `of_issue()` into `shipped(number)` in `scripts/tracker_sync.py` (`compute()`), behaviour of `of_issue()` unchanged
 
 ## Phase 3: User Story 1 – A Task with merged work waits for the release (P1)
 
-- [ ] T003 [US1] Test in `scripts/tests/test_tracker_sync_projection.py`: a `T-` row `done` with its last merged pull request only on `develop` → Ready for Deployment; after the release → Done with the fixVersion; with its issue open → the same
-- [ ] T004 [US1] Test: a `T-` row `done` with a merged pull request before the first tag → Done
-- [ ] T005 [US1] In `compute()`, a `T-` row `done` uses `shipped(row.issue)` when it gives a result
+- [x] T003 [US1] Test in `scripts/tests/test_tracker_sync_projection.py`: a `T-` row `done` with its last merged pull request only on `develop` → Ready for Deployment; after the release → Done with the fixVersion; with its issue open → the same
+- [x] T004 [US1] Test: a `T-` row `done` with a merged pull request before the first tag → Done
+- [x] T005 [US1] In `compute()`, a `T-` row `done` uses `shipped(row.issue)` when it gives a result
 
 ## Phase 4: User Story 2 – A Task without code stays Done at once (P1)
 
-- [ ] T006 [US2] Test: a `T-` row `done` without a merged pull request (none, or one into another base) → Done, "roadmap row done"; a `T-` row `done` without an issue → Done
+- [x] T006 [US2] Test: a `T-` row `done` without a merged pull request (none, or one into another base) → Done, "roadmap row done"; a `T-` row `done` without an issue → Done
 
 ## Phase 5: User Story 3 – An Epic waits for its items (P2)
 
-- [ ] T007 [US3] Test: an `E` row `done` with an item in Ready for Deployment → Ready for Deployment; after the release → Done; replaces `test_e_row_done_is_done_whatever_its_issue`
-- [ ] T008 [US3] In the Epic pass of `compute()`, an `E` row `done` with an item computed Ready for Deployment → Ready for Deployment
+- [x] T007 [US3] Test: an `E` row `done` with an item in Ready for Deployment → Ready for Deployment; after the release → Done; replaces `test_e_row_done_is_done_whatever_its_issue`
+- [x] T008 [US3] In the Epic pass of `compute()`, an `E` row `done` with an item computed Ready for Deployment → Ready for Deployment
 
 ## Phase 6: User Story 4 – Tickets already Done stay Done (P2)
 
-- [ ] T009 [US4] Test: a Task ticket registered Done stays Done when the new rule computes Ready for Deployment, and gets its fixVersion after the release
+- [x] T009 [US4] Test: a Task ticket registered Done stays Done when the new rule computes Ready for Deployment, and gets its fixVersion after the release
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T010 [P] Update "Projection: what it computes" in `docs/tech.md` (ADR-0094)
-- [ ] T011 [P] Update the states in `docs/runbooks/jira-overlay.md`, with the transitional note for tickets set Done before the update
-- [ ] T012 Roadmap row T-72 `done` in `docs/roadmap.md` (the pull request closes #491)
+- [x] T010 [P] Update "Projection: what it computes" in `docs/tech.md` (ADR-0094)
+- [x] T011 [P] Update the states in `docs/runbooks/jira-overlay.md`, with the transitional note for tickets set Done before the update
+- [x] T012 Roadmap row T-72 `done` in `docs/roadmap.md` (the pull request closes #491)
 - [ ] T013 Run the checks of `AGENTS.md` that the change touches (unit tests, doc IDs, roadmap, sources, spec artefacts, commits, breaking, `factory_sync.py --check`)
 
 ## Dependencies
