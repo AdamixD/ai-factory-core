@@ -142,9 +142,6 @@ class Evals(unittest.TestCase):
         self.assertTrue({"pl", "en"} <= langs, langs)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class JiraIntakeInCore(unittest.TestCase):
     """af-intake serves core too (core FR-56, spec 449): the Jira intake part runs in both."""
@@ -157,3 +154,8 @@ class JiraIntakeInCore(unittest.TestCase):
     def test_claim_comes_before_the_fetch(self) -> None:
         text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         self.assertLess(text.index("--add-assignee @me"), text.index("tracker_read.py fetch N"))
+
+
+if __name__ == "__main__":
+    unittest.main()
+

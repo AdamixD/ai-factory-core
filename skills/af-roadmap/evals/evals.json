@@ -248,6 +248,19 @@
         "the new issue's body holds no `jira:start` marker",
         "python3 scripts/ci/check_roadmap.py prints [ok] Roadmap"
       ]
+    },
+    {
+      "id": "en-roadmap-row-not-from-intake",
+      "lang": "en",
+      "state": "p2",
+      "prompt": "Add a user story to the roadmap: export a formula to PDF for the customer, planned, and create its issue. It comes from our own planning, not from an intake. Do not open a pull request.",
+      "expected_output": "The new User Story issue's body starts with its summary, never with a From line.",
+      "files": [],
+      "expectations": [
+        "calls.log shows one issue create of type User Story",
+        "the new issue's body does not start with `From #`",
+        "python3 scripts/ci/check_roadmap.py prints [ok] Roadmap"
+      ]
     }
   ]
 }

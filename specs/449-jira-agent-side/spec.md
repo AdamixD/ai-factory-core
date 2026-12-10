@@ -311,7 +311,7 @@ body starts with `From #11` and does not hold the `jira:` block.
 - **FR-004**: `factory_status.py` MUST add the key `tracker` under `github` (`github.tracker`: read
   from GitHub, so it follows `--offline`; the meaning of the other keys is unchanged): `null` without `external-tracker: jira`; otherwise the latest finished run of the
   workflow `tracker-sync.yml` (number, conclusion, time, link) with the `alarms` and `warnings` of
-  its artifact `tracker-sync-report`, or a `reason` (offline, no workflow, no finished run, no
+  its artifact `tracker-sync-report`, or a `reason` (no workflow, no finished run, no
   report, an error), never an empty list in place of an unknown.
 - **FR-005**: the router MUST show `tracker.alarms` before any other entry of its answer, then
   `tracker.warnings`.

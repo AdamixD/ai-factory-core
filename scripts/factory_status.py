@@ -669,13 +669,13 @@ def beside_next(state: dict) -> list[dict]:
     """What the maintainer weighs against the next work: open bugs, open deferred findings, decisions
     waiting for the maintainer and, in a product, a missing docs/product.md and a core lock from a dirty core;
     first, the alarm of a reopened withdrawn issue."""
-    return (tracker_alarm_step(state) + reopened_step(state) + tracker_warning_step(state) + bugs_step(state)
-            + deferred_step(state) + decisions_step(state) + product_step(state) + core_lock_step(state))
+    return (reopened_step(state) + tracker_warning_step(state) + bugs_step(state) + deferred_step(state)
+            + decisions_step(state) + product_step(state) + core_lock_step(state))
 
 
 def tracker_alarm_step(state: dict) -> list[dict]:
-    """The alarms of the latest tracker-sync run, first: a person must act (core ADR-0081, FR-56). A run whose
-    report cannot be read is named too: its alarms are unknown, never none."""
+    """The alarms of the latest tracker-sync run, the first entry of `next` on every step: a person must act
+    (core ADR-0081, FR-56). A run whose report cannot be read is named too: its alarms are unknown, never none."""
     tracker = state["github"].get("tracker")
     if not tracker:
         return []
@@ -790,6 +790,7 @@ def collect(offline: bool, github: Callable[[dict, bool], dict] | None = None) -
     }
     state["gates"] = compute_gates(state, items, context)
     state["step"], state["next"] = compute_step(state, context)
+    state["next"] = tracker_alarm_step(state) + state["next"]  # before any step, on every branch (core FR-56)
     return state
 
 

@@ -1322,6 +1322,8 @@ def _plain(node: object) -> str:
     return ""
 
 
+# _ticket, _text_prints, _fingerprint, _iso, _size and _parse_time are shared with scripts/tracker_read.py,
+# the overlay's agent side (spec 449): a change of their meaning changes the agent's snapshot and cache too.
 def _text_prints(ticket: Ticket) -> dict:
     """Fingerprints of an intake ticket's summary, description and attachments (spec 435 FR-006)."""
     files = [(a.get("filename"), a.get("size")) for a in ticket.attachments]

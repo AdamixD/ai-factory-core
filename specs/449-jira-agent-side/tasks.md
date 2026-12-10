@@ -61,7 +61,7 @@ Tests are part of the plan (spec SC-001 to SC-006): each story's tests come with
 
 - [x] T021 [US6] `speckit/presets/ai-factory-base/templates/spec-sources.md` starts Sources with the `**Jira**` line; versions in `preset.yml` and `speckit/bundles/*/bundle.yml`; reinstall the preset into `.specify/presets/` and the bundle record
 - [x] T022 [US6] The rule in `scripts/ci/check_spec_artifacts.py` (`sources_problem` with the project, `spec_problems` reads the profile)
-- [x] T023 [P] [US6] Tests in `scripts/tests/test_check_spec_artifacts.sh` and a unit test of `sources_problem`
+- [x] T023 [P] [US6] Tests in `scripts/tests/test_spec_jira_line.py` (the rule through `spec_problems`, the template's placeholder)
 
 ## Phase 9: User Story 7 – `From #N` from `af-roadmap` (P3)
 
@@ -71,7 +71,7 @@ Tests are part of the plan (spec SC-001 to SC-006): each story's tests come with
 
 - [x] T025 Read-only guard test: every `tracker_read.py` command against the fake Jira leaves `fake.writes() == []`, and the module names no write operation (`scripts/tests/test_tracker_read.py`)
 - [x] T026 Docs: `docs/tech.md`, `docs/architecture.md`, `docs/structure.md`, `docs/runbooks/jira-overlay.md` (own read token), FR-56 and CR-019 rows checked
-- [x] T027 `uv run generator/factory_sync.py` (af-intake now generated in core) and a generator test that core gets `af-intake`
+- [x] T027 `uv run generator/factory_sync.py` (af-intake now generated in core) and a test that core gets `af-intake` (`scripts/tests/test_af_intake.py`)
 - [ ] T028 Run the checks of `AGENTS.md` (unit, generator, sync `--check`, must coverage, doc IDs, sources, roadmap, speckit drift, spec artefacts, init smoke of the React template)
 
 ## Dependencies

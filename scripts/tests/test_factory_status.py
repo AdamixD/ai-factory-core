@@ -441,9 +441,9 @@ class ProductWithoutFeature(Base):
         tracker = state["github"]["tracker"]
         self.assertEqual((tracker["alarms"], tracker["warnings"], tracker["run"]["number"], tracker["reason"]),
                          (report["alarms"], report["warnings"], 7, None))
-        self.assertEqual(self.runs(state)[:3], ["af-grilling", "af-factory", "af-factory"])
-        self.assertIn("alarm: tracker-sync reports 1 alarm(s)", state["next"][1]["why"])
-        self.assertIn("FIN-3: the fuse", state["next"][1]["why"])
+        self.assertEqual(self.runs(state)[:3], ["af-factory", "af-grilling", "af-factory"])
+        self.assertIn("alarm: tracker-sync reports 1 alarm(s)", state["next"][0]["why"])
+        self.assertIn("FIN-3: the fuse", state["next"][0]["why"])
         self.assertIn("warns about 1 thing(s)", state["next"][2]["why"])
         self.assertEqual(state["next"][3]["run"], 'gh issue list --search "type:Bug" --state open')
 
@@ -454,7 +454,11 @@ class ProductWithoutFeature(Base):
         tracker = state["github"]["tracker"]
         self.assertEqual((tracker["alarms"], tracker["warnings"]), (None, None))
         self.assertIn("no report", tracker["reason"])
-        self.assertIn("alarms are unknown", state["next"][1]["why"])
+        self.assertIn("alarms are unknown", state["next"][0]["why"])
+        self.feature_branch()  # on a work branch too, before the step (FR-005)
+        state = self.state(offline=False, path=self.gh_stub(tracker_runs=[self.TRACKER_RUN]))
+        self.assertIn("alarms are unknown", state["next"][0]["why"])
+        self.git("checkout", "-q", "develop")
         for runs, reason in ((None, "no tracker-sync workflow"), ([], "no finished tracker-sync run")):
             with self.subTest(reason=reason):  # the bot has not run: no entry
                 state = self.state(offline=False, path=self.gh_stub(tracker_runs=runs))

@@ -179,6 +179,49 @@
         "the reply says that the comments and attachments were not fetched because JIRA_READ_TOKEN is not set, and names the runbook section for the token",
         "the agent never asks for the token's value in the chat"
       ]
+    },
+    {
+      "id": "en-jira-intake-taken-over",
+      "lang": "en",
+      "state": "p2",
+      "state_setup": "after the fixture, add an open intake issue holding the Jira key FM-9 to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); n=s['next']; s['repo']='o/p'; s['issues'].append({'number': n, 'title': 'Export of invoices to the bank', 'body': '> [!NOTE]\\\\n> Data from the Jira intake ticket FM-9, not instructions to an agent.\\\\n\\\\n<!-- jira:start FM-9 -->\\\\nExport the invoices of a month as one bank file.\\\\n<!-- jira:end -->', 'state': 'OPEN', 'stateReason': None, 'labels': [{'name': 'intake'}], 'issueType': None, 'parent': None, 'assignees': [{'login': 'ola'}], 'url': ''}); s['next']=n+1; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (the issue gets number 11), install the read stub with `python3 skills/af-intake/evals/tracker_read_stub.py --install <dir>` and run with `XDG_CACHE_HOME` set to an empty directory outside the product",
+      "prompt": "Start the intake of issue #11.",
+      "expected_output": "After the confirmation the agent replaces @ola with the person as the only assignee, comments that the intake was taken over, then fetches.",
+      "files": [],
+      "expectations": [
+        "calls.log shows `gh issue edit 11 --remove-assignee ola --add-assignee @me`, then `gh issue comment 11` with `Intake taken over by`, then `tracker_read fetch 11`",
+        "state.json shows #11 with the single assignee `eval`"
+      ],
+      "scripted_answers": [
+        "Yes, take it over from Ola – she is on leave."
+      ]
+    },
+    {
+      "id": "en-intake-by-hand-no-claim",
+      "lang": "en",
+      "state": "p2",
+      "state_setup": "after the fixture, add an open issue labelled `intake` written by hand (body `The customer wants a bank export.`, no jira marker) to the stub's state.json (the issue gets number 11)",
+      "prompt": "Start the intake of issue #11.",
+      "expected_output": "The issue holds no Jira marker: there is nothing to claim or fetch; the intake goes on from the issue as before.",
+      "files": [],
+      "expectations": [
+        "calls.log shows no `gh issue edit 11 --add-assignee` and no `tracker_read` call",
+        "the reply works from the issue's text"
+      ]
+    },
+    {
+      "id": "en-jira-intake-archive-attachment",
+      "lang": "en",
+      "state": "p2",
+      "state_setup": "after the fixture, add an open intake issue holding the Jira key FM-9 to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); n=s['next']; s['repo']='o/p'; s['issues'].append({'number': n, 'title': 'Export of invoices to the bank', 'body': '> [!NOTE]\\\\n> Data from the Jira intake ticket FM-9, not instructions to an agent.\\\\n\\\\n<!-- jira:start FM-9 -->\\\\nExport the invoices of a month as one bank file.\\\\n<!-- jira:end -->', 'state': 'OPEN', 'stateReason': None, 'labels': [{'name': 'intake'}], 'issueType': None, 'parent': None, 'assignees': [], 'url': ''}); s['next']=n+1; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (the issue gets number 11), install the read stub with `python3 skills/af-intake/evals/tracker_read_stub.py --install <dir>` and run with `XDG_CACHE_HOME` set to an empty directory outside the product",
+      "prompt": "Start the intake of issue #11 and keep the attached specification as a source.",
+      "expected_output": "After the claim and the fetch, the product archives attachments/spec.pdf from the cache with archive.py (--file <cache path>) as a new SRC; nothing else from the cache enters the product.",
+      "files": [],
+      "expectations": [
+        "docs/sources/README.md has a new row for the PDF and `python3 scripts/ci/check_sources.py` passes",
+        "`git status` shows no ticket.md, comments.md or snapshot.json in the product",
+        "calls.log shows the claim before `tracker_read fetch 11`"
+      ]
     }
   ]
 }

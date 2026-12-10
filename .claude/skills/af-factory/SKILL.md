@@ -46,7 +46,9 @@ it names do the work; the router hands over to them.
    - a "bug" that asks for new behaviour → `af-triage` decides, not the branch
      name.
    Done when every closed gate on the request's path is named with its reason.
-4. **Answer** in the user's language:
+4. **Answer** in the user's language, starting with the alarms of the latest `tracker-sync` run
+   when `github.tracker.alarms` holds any (the first entries of `next`; a person must act,
+   core ADR-0081, core FR-56), before the next step:
    - where things stand: the stage (a product's P0a–P5, core's KM2–KM5), the
      current epic, the branch and the step,
      the task progress or review round when there is one;
@@ -57,8 +59,7 @@ it names do the work; the router hands over to them.
      names and that is not a Bug, a deferred-findings issue or the Task of a
      withdrawal's roadmap pull request (`Record the withdrawal of …`, core ADR-0082)
      goes to `af-roadmap` (core ADR-0044: core's work is planned in its roadmap);
-   - alarms first: the alarms of the latest `tracker-sync` run (`github.tracker.alarms`, a person
-     must act, core ADR-0081), then withdrawn issues someone reopened (`github.reopened`,
+   - alarms first: after the bot's alarms above, withdrawn issues someone reopened (`github.reopened`,
      core ADR-0082; the work stays withdrawn, and a change of mind is a new intake), then the
      bot's warnings (`github.tracker.warnings`: tickets nobody can take, unreadable registers);
      a `github.tracker` with a run but `alarms: null` means unknown, never none – name its

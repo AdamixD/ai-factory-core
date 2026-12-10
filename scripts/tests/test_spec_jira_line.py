@@ -54,9 +54,21 @@ class JiraLine(unittest.TestCase):
         self.assertEqual(len(problems(JIRA, text)), 1)
 
     def test_without_the_overlay_nothing_is_checked(self) -> None:
-        for profile in (OFF, None, "external-tracker: jira\n"):  # off, missing, invalid (its own check reports it)
+        for profile in (OFF, None, OFF + "external-tracker: none\n"):
             with self.subTest(profile=profile):
                 self.assertEqual(problems(profile, spec(None)), [])
+
+    def test_the_overlay_on_without_a_project_fails_closed(self) -> None:
+        found = problems("external-tracker: jira\n", spec("**Jira**: –"))
+        self.assertEqual(len(found), 1)
+        self.assertIn("without a valid jira.project", found[0])
+
+    def test_the_project_is_read_as_the_profile_rules_read_it(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import tracker_sync  # noqa: PLC0415  (the test may import it; CI's script never does)
+        for profile in (JIRA, JIRA.replace("project: FIN", "project: FIN   # the key"), JIRA.replace("jira:\n", "jira:   # block\n")):
+            with self.subTest(profile=profile):
+                self.assertEqual(rules.jira_project(profile), tracker_sync.profile_errors(profile)[1]["project"])
 
     def test_the_template_line_is_a_placeholder_until_filled(self) -> None:
         template = (ROOT / "speckit/presets/ai-factory-base/templates/spec-sources.md").read_text(encoding="utf-8")

@@ -52,18 +52,22 @@ NO_TICKET = ("–", "-")
 PROFILE = ".factory/factory.yaml"
 
 
+TRACKER_ON = re.compile(r"^external-tracker:\s*['\"]?jira['\"]?\s*(?:#.*)?$", re.MULTILINE)
+JIRA_PROJECT = re.compile(r"^jira:\s*(?:#.*)?\n(?:[ \t]+.*\n|\s*\n)*?[ \t]+project:\s*['\"]?([A-Z][A-Z0-9_]{1,9})['\"]?\s*(?:#.*)?$",
+                          re.MULTILINE)
+
+
 def jira_project(profile: str | None) -> str | None:
-    """The `jira.project` of a profile with `external-tracker: jira`, or None (off, missing, or invalid:
-    the profile's own check reports that). The rules are tracker_sync.py's (US-34), next to scripts/ci/."""
-    if not profile:
+    """The `jira.project` of a profile with `external-tracker: jira`, or None while the overlay is off.
+    A profile that turns the overlay on without a valid project key fails closed (RuntimeError); the
+    profile's own rules are the bot's (US-34); CI never imports the bot (ADR-0078), so they are read here."""
+    if not profile or not TRACKER_ON.search(profile):
         return None
-    try:
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-        import tracker_sync  # noqa: PLC0415  (managed next to this script's directory)
-    except ImportError:
-        return None
-    tracker, values, errors = tracker_sync.profile_errors(profile)
-    return values.get("project") if tracker == "jira" and not errors else None
+    found = JIRA_PROJECT.search(profile + "\n")
+    if found is None:
+        raise RuntimeError("external-tracker: jira without a valid jira.project: the '**Jira**' line cannot be "
+                           "checked (core FR-56)")
+    return found.group(1)
 
 
 def jira_problem(text: str, project: str) -> str | None:
@@ -157,7 +161,11 @@ def spec_problems(new_dirs: set[str], read: Callable[[str], str | None]) -> list
     head commit, `scripts/factory_status.py` the working tree, so both report the same rule.
     """
     problems: list[str] = []
-    project = jira_project(read(PROFILE)) if new_dirs else None
+    try:
+        project = jira_project(read(PROFILE)) if new_dirs else None
+    except RuntimeError as error:
+        problems.append(str(error))
+        project = None
     if len(new_dirs) > 1:
         problems.append(f"more than one new spec directory: {', '.join(sorted(new_dirs))}")
     for directory in sorted(new_dirs):

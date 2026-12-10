@@ -397,7 +397,11 @@ def read_report(run: Runner, run_id: int | None = None) -> dict:
         if viewed.returncode != 0:
             answer["reason"] = _first_line(viewed.stderr) or f"gh exited with {viewed.returncode}"
             return answer
-        found = json.loads(viewed.stdout or "{}")
+        try:
+            found = json.loads(viewed.stdout or "{}")
+        except ValueError:
+            answer["reason"] = "gh run view answered something that is not JSON"
+            return answer
     answer["run"] = {"number": found.get("databaseId"), "conclusion": found.get("conclusion"),
                      "event": found.get("event"), "branch": found.get("headBranch"),
                      "updated": found.get("updatedAt"), "url": found.get("url")}
@@ -452,12 +456,15 @@ def check(run: Runner, root: Path, sleep: Callable[[float], None] = time.sleep,
     for attempt in range(FIND_ATTEMPTS):
         listed = run(["run", "list", "--workflow", WORKFLOW, "--event", "workflow_dispatch", "--branch", "develop",
                       "--limit", "5", "--json", "databaseId,createdAt"])
-        if listed.returncode == 0:
-            for item in json.loads(listed.stdout or "[]"):
-                created = ts._parse_time(item.get("createdAt"))
-                if created is not None and created >= started:
-                    run_id = item.get("databaseId")
-                    break
+        try:
+            items = json.loads(listed.stdout or "[]") if listed.returncode == 0 else []
+        except ValueError:
+            items = []
+        for item in items:
+            created = ts._parse_time(item.get("createdAt"))
+            if created is not None and created >= started:
+                run_id = item.get("databaseId")
+                break
         if run_id is not None:
             break
         if attempt < FIND_ATTEMPTS - 1:

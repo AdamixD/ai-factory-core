@@ -181,6 +181,16 @@ class Ref(Base):
         self.assertEqual(self.run_read("ref", "not-a-key")[0], 2)
         self.assert_read_only()
 
+    def test_basic_with_jira_read_user(self) -> None:  # the runbook's usual path (FR-56)
+        self.fake.project["user"] = "me@example.com"  # the fake now accepts Basic with this user only
+        key = self.ticket()
+        self.assertEqual(self.run_read("ref", key)[0], 2)  # Bearer is refused
+        code, answer = self.run_read("ref", key, env={**self.env, "JIRA_READ_USER": "me@example.com"})
+        self.assertEqual((code, answer["registered"]), (3, False))
+        code, _ = self.run_read("ref", key, env={**self.env, "JIRA_USER": "me@example.com"})
+        self.assertEqual(code, 2)  # the bot's JIRA_USER is never read
+        self.assert_read_only()
+
     def test_the_overlay_off_makes_no_call(self) -> None:
         (self.root / ".factory/factory.yaml").write_text(PROFILE.split("external-tracker")[0], encoding="utf-8")
         for argv in (("ref", "FIN-1"), ("fetch", "11"), ("compare", "11"), ("report",), ("check",)):
@@ -239,6 +249,20 @@ class Fetch(Base):
         code, answer = self.run_read("clean")
         self.assertEqual((code, answer["deleted"]), (0, True))
         self.assertFalse(self.keydir.exists())
+
+    def test_a_key_an_open_intake_issue_still_holds_keeps_its_cache(self) -> None:
+        self.run_read("fetch", "11")
+        self.gh.issues[11]["state"] = "CLOSED"
+        self.gh.intake(13, self.key)  # a second intake issue of the same ticket, open
+        self.assertEqual(self.run_read("compare", "13")[1]["changed"], [])
+        self.assertTrue((self.keydir / self.key).is_dir())
+
+    def test_gh_output_that_is_not_json_is_unknown_not_an_alarm(self) -> None:
+        def broken(args: list[str]) -> subprocess.CompletedProcess:
+            if args[:2] == ["run", "view"]:
+                return FakeGh.answer(out="<html>")
+            return self.gh(args)
+        self.assertEqual(tracker_read.read_report(broken, 5)["alarms"], None)
 
     def test_an_issue_that_is_not_an_intake_from_jira_is_refused(self) -> None:
         self.gh.issues[12] = {"number": 12, "state": "OPEN", "labels": [{"name": "intake"}], "body": "By hand", "assignees": []}

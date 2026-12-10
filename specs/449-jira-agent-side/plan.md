@@ -89,7 +89,9 @@ the cache enters the repository
   .permissions.push`), notes the time, runs `gh workflow run tracker-sync.yml --ref develop -f
   mode=full -f dry-run=false`, finds the dispatched run (event `workflow_dispatch`, branch
   `develop`, created at or after the noted time; polled a few times as GitHub lists it with a
-  delay), `gh run watch <id> --exit-status`, then prints the report as `report` does.
+  delay), `gh run watch <id> --exit-status`, then prints the report as `report` does. A `bootstrap`
+  report has no top-level alarms: its gaps count as alarms and its checks' warnings as warnings
+  (a person must fix a gap before the bot writes).
 - **Where the CI rule reads the profile.** `check_spec_artifacts.sources_problem` gets the profile
   through the same `read` callable (`.factory/factory.yaml` of the head commit, or of the working
   tree for the router) and parses it with `tracker_sync.profile_errors` (the rules of US-34),
@@ -190,7 +192,7 @@ history), `skills/af-factory/references/status.md`.
   workflow, dispatching and waiting for the right run; the overlay off makes no call; every command
   against the fake Jira ends with `fake.writes() == []` and `fake.violations == []`; a source scan
   finds no write operation name.
-- `scripts/tests/test_tracker_sync_contract.py` and `test_jira_openapi_pin.py`: the new operation.
+- `scripts/tests/test_tracker_sync_contract.py`: the new operation (the pinned extract refreshed with `jira_openapi_pin.py`, whose own test is unchanged).
 - `scripts/tests/test_factory_status.py`: `github.tracker` (overlay off → `null`; alarms; reasons),
   and the alarm entry first in `next`.
 - `scripts/tests/test_check_spec_artifacts.sh` (and a Python unit test of `sources_problem`): with
