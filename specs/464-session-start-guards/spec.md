@@ -47,6 +47,16 @@ is the floor.
 - Q: Is the change breaking? → A: Yes (`feat!`): a product with both agents loses `.github/instructions/af-*` at
   its next product sync and does nothing by hand (Copilot reads `.claude/rules`); the hooks need nothing.
 
+### Session 2026-12-10 (clarify; the coordinating session answers for the maintainer)
+
+- Q: Does the guard deny `--no-verify` only on `git push`? → A: Yes, on a push only: the rule follows the git
+  hooks that exist, and `pre-push` is the only one. When core or a stack adds a commit-time hook (`pre-commit`,
+  `commit-msg`), the same change adds `--no-verify` on `git commit` to the deny list; a test asserts that every
+  git hook in `scripts/hooks/` has its command denied with `--no-verify`.
+- Q: Which forms count as overriding `core.hooksPath`? → A: `git -c core.hooksPath=…` and
+  `git --config-env=core.hooksPath=…` on any git command, and `git config … core.hooksPath` with any value other
+  than `scripts/hooks` or with `--unset`; setting it to `scripts/hooks` (the setup step) is allowed.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A session opens with the analysis in either tool, without hooks (Priority: P1)
@@ -182,6 +192,8 @@ PowerShell form, and `.vscode/settings.json` is described as serving only the hu
 - `git push` on a branch with no upstream: resolved against the current branch only.
 - A protected branch named in a refspec destination (`HEAD:develop`, `x:refs/heads/main`), a deletion
   (`:develop`, `--delete develop`, `-d main`) and a `+` refspec are all denied.
+- `git commit --no-verify` is allowed while no commit-time hook exists; `git config core.hooksPath scripts/hooks`
+  is allowed, any other value or `--unset` is denied.
 - Product sync's own `--force-with-lease` runs in a GitHub workflow, not through an agent tool, so the guard
   never sees it.
 - The release's tag push runs inside `scripts/release.py`, not as an agent's command, so the guard does not see
@@ -211,8 +223,11 @@ PowerShell form, and `.vscode/settings.json` is described as serving only the hu
   offline in the Copilot format, a POSIX-shell and a PowerShell command) and `.github/hooks/af-guard.json` (the
   tool event, the guard); no hook submits a prompt.
 - **FR-008**: The guard MUST read one deny list that holds exactly the set of ADR-0088: a push to or deletion of
-  `main` or `develop`, `--force`, `-f`, `--force-with-lease`, a `+` refspec, `--no-verify`, overriding
-  `core.hooksPath`, and `gh pr merge`.
+  `main` or `develop`, `--force`, `-f`, `--force-with-lease`, a `+` refspec, `--no-verify` on a push, overriding
+  `core.hooksPath` (`-c` or `--config-env` on any git command; `git config … core.hooksPath` with a value other
+  than `scripts/hooks` or with `--unset`), and `gh pr merge`.
+- **FR-008a**: A test MUST fail when a git hook in `scripts/hooks/` has no `--no-verify` rule for the command it
+  guards (`pre-push` → `git push`; a later `pre-commit` or `commit-msg` → `git commit`).
 - **FR-009**: The guard MUST check every simple command of a compound command, skip leading `cd`, `env` and
   variable assignments, honour `git -C` and git's global options, and resolve a bare `git push` and `HEAD`
   against the current branch and its upstream.
