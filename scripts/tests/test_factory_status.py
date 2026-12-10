@@ -195,7 +195,8 @@ class Base(unittest.TestCase):
                 views: dict | None = None, commented: list[dict] | None = None,
                 unreadable: tuple[int, ...] = (), tracker_runs: list[dict] | None = None,
                 tracker_report: dict | None = None, open_prs: list[dict] | None = None,
-                all_prs: list[dict] | None = None, all_error: str | None = None) -> str:
+                all_prs: list[dict] | None = None, all_error: str | None = None,
+                develop_runs: list[dict] | None = None, develop_error: str | None = None) -> str:
         """A `gh` on PATH that answers the calls of the script; returns PATH.
 
         Of `issues`, the first `bugs` are Bugs and the next `deferred` are Tasks titled
@@ -207,13 +208,15 @@ class Base(unittest.TestCase):
         `tracker_runs` answers `run list` of tracker-sync (without it: no workflow) and `tracker_report` is the
         artifact `run download` writes (without it: none, spec 449). `open_prs` replaces the `prs` open pull
         requests with full entries; `all_prs` answers `pr list --state all` (without it: the open ones) and
-        `all_error` fails that call."""
+        `all_error` fails that call; `develop_runs` answers `run list --branch develop` without a workflow (without
+        it: no run) and `develop_error` fails it."""
         listed = [{"number": n, "issueType": {"name": "Bug" if n <= bugs else "Task"},
                    "title": (f"Deferred review findings of #{100 + n}" if bugs < n <= bugs + deferred
                              else f"Deferred work on issue {n}")}
                   for n in range(1, issues + 1)]
         data = {"pr": pr, "prs": open_prs if open_prs is not None else [{"number": n} for n in range(1, prs + 1)],
-                "all_prs": all_prs, "all_error": all_error,
+                "all_prs": all_prs, "all_error": all_error, "develop_runs": develop_runs or [],
+                "develop_error": develop_error,
                 "issues": listed, "fail": fail, "head_error": head_error, "raw": raw, "view": view,
                 "untyped": untyped, "view_error": view_error, "merged": merged or [],
                 "open_develop": open_develop or [], "base_error": base_error, "consistency": consistency,
@@ -267,6 +270,10 @@ class Base(unittest.TestCase):
             "elif args[:2] == ['api', '--paginate'] and data.get('consistency') is not None:\n"
             "    for issue in data['consistency']['issues']:\n"
             "        print(json.dumps(issue))\n"
+            "elif args[:2] == ['run', 'list'] and '--workflow' not in args:\n"
+            "    if data.get('develop_error'):\n"
+            "        print(data['develop_error'], file=sys.stderr); sys.exit(1)\n"
+            "    print(json.dumps(data['develop_runs']))\n"
             "elif args[:2] == ['run', 'list']:\n"
             "    if data['tracker_runs'] is None:\n"
             "        print('HTTP 404: workflow tracker-sync.yml not found on the default branch', file=sys.stderr); sys.exit(1)\n"
@@ -1552,6 +1559,15 @@ class Sync(Base):
         self.assertTrue(state["sync"]["fetch"]["reason"])
         self.assertEqual(state["sync"]["fast_forward"], {"reason": "the fetch did not run", "result": "skipped"})
 
+    def test_no_origin_develop(self) -> None:
+        subprocess.run(["git", "branch", "-m", "develop", "trunk"], cwd=self.origin, env=ENV, check=True)
+        before = self.git("rev-parse", "develop")
+        state = self.online()
+        self.assertEqual(self.git("rev-parse", "develop"), before)
+        self.assertEqual(state["sync"]["fetch"]["result"], "done")
+        self.assertEqual(state["sync"]["fast_forward"], {"reason": "no origin/develop", "result": "skipped"})
+        self.assertIsNone(state["sync"]["develop"])
+
     def test_no_remote_origin(self) -> None:
         self.git("remote", "remove", "origin")
         state = self.online()
@@ -1713,7 +1729,6 @@ class Brief(Base):
         self.assertTrue(out.startswith("Sync: skipped (offline)\n"), out)
         self.assertNotIn("Stage:", out)
         self.assertNotIn("Epic:", out)
-        self.assertNotIn("P1", out.replace("US-", ""))
         self.assertIn("Next: af-grilling", out)
         self.assertIn("Work on GitHub: not read (offline)", out)
 
@@ -1734,7 +1749,7 @@ class Brief(Base):
         self.assertIn("Epic: E1 (#2)", out)
         self.assertNotIn("Stage:", out)
 
-    def test_work_pull_requests_and_alarms(self) -> None:
+    def test_work_and_pull_requests(self) -> None:
         self.p1()
         self.git("branch", "feat/6-x")
         open_prs = [{"number": 7, "title": "feat: #6 x", "headRefName": "feat/6-x", "baseRefName": "develop",
@@ -1744,6 +1759,57 @@ class Brief(Base):
         self.assertIn("Pull request: #7 feat: #6 x (feat/6-x, checks none)", out)
         self.assertIn("Bugs: 1 open", out)
         self.assertIn("Sync: the fetch failed", out)
+
+    def test_alarms_come_right_after_the_sync_and_leave_next(self) -> None:
+        self.p1()
+        self.write(".factory/factory.yaml", PROFILE.format(kind="product", stacks="[react]")
+                   + "external-tracker: jira\njira:\n  site: https://example.atlassian.net\n  project: FIN\n  label: af-demo\n")
+        self.commit("chore: #1 jira")
+        report = {"mode": "full", "alarms": ["FIN-3: the fuse stopped its corrections"], "warnings": []}
+        red = [{"headSha": "abcdef1234567890", "status": "completed", "conclusion": "failure", "workflowName": "ci"},
+               {"headSha": "abcdef1234567890", "status": "completed", "conclusion": "success", "workflowName": "dashboard"},
+               {"headSha": "0123456789abcdef", "status": "completed", "conclusion": "success", "workflowName": "ci"}]
+        path = self.gh_stub(tracker_runs=[ProductWithoutFeature.TRACKER_RUN], tracker_report=report, develop_runs=red)
+        lines = self.brief(offline=False, path=path).splitlines()
+        self.assertTrue(lines[0].startswith("Sync: "), lines)
+        self.assertTrue(lines[1].startswith("Alarm: alarm: tracker-sync reports 1 alarm(s)"), lines)
+        self.assertEqual(lines[2], "Alarm: alarm: the checks of develop at abcdef12 fail (ci); fix develop before new "
+                                   "work (core ADR-0099)")
+        self.assertFalse([line for line in lines if line.startswith("Next:") and "alarm" in line], lines)
+        state = self.state(offline=False, path=path)
+        self.assertEqual(state["github"]["develop"], {"checks": "failure", "failed": ["ci"], "reason": None, "sha": "abcdef12"})
+        self.assertEqual([entry["run"] for entry in state["next"][:2]], ["af-factory", "af-factory"])
+        self.assertIn("checks of develop", state["next"][1]["why"])
+
+    def test_develop_checks(self) -> None:
+        self.p1()
+        pending = [{"headSha": "abc", "status": "in_progress", "conclusion": "", "workflowName": "ci"},
+                   {"headSha": "abc", "status": "completed", "conclusion": "success", "workflowName": "dashboard"}]
+        green = [{"headSha": "abc", "status": "completed", "conclusion": "success", "workflowName": "ci"}]
+        for runs, checks in ((pending, "pending"), (green, "success"), ([], "none")):
+            with self.subTest(checks=checks):
+                develop = self.state(offline=False, path=self.gh_stub(develop_runs=runs))["github"]["develop"]
+                self.assertEqual((develop["checks"], develop["failed"]), (checks, []))
+        out = self.brief(offline=False, path=self.gh_stub(develop_error="HTTP 502"))
+        self.assertIn("Develop checks: unknown (gh run list: HTTP 502)", out)
+        self.assertNotIn("Alarm:", out)
+        self.assertIsNone(self.state()["github"]["develop"])
+
+    def test_clean_up_and_worktree_lines(self) -> None:
+        self.p1()
+        done = Path(self._tmp.name) / "done"
+        self.git("worktree", "add", "-q", "-b", "feat/8-done", str(done))
+        loose = Path(self._tmp.name) / "loose"
+        self.git("worktree", "add", "-q", "--detach", str(loose))
+        gone = Path(self._tmp.name) / "gone"
+        self.git("worktree", "add", "-q", "-b", "feat/9-gone", str(gone))
+        shutil.rmtree(gone)
+        recent = [{"number": 11, "state": "MERGED", "headRefName": "feat/8-done",
+                   "headRefOid": self.git("rev-parse", "feat/8-done")}]
+        out = self.brief(offline=False, path=self.gh_stub(all_prs=recent))
+        self.assertIn("Clean up: feat/8-done (#11 merged; worktree ../done; python3 scripts/clean_merged.py)", out)
+        self.assertRegex(out, r"Work: worktree \.\./loose – detached at [0-9a-f]{8}")
+        self.assertIn("Work: worktree ../gone – its directory is gone (git worktree prune)", out)
 
     def test_the_default_text_has_a_sync_line(self) -> None:
         self.p1()

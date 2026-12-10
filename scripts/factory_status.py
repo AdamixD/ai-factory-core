@@ -73,7 +73,8 @@ GH_TIMEOUT = 20
 FETCH_TIMEOUT = 20
 OPEN_FIELDS = "number,title,headRefName,baseRefName,isDraft,statusCheckRollup"
 RECENT_FIELDS = "number,state,headRefName,headRefOid"
-STAGE_GATES = "stage"  # a closed gate that blocks the stage move brings the stage into --brief (core ADR-0099)
+RUN_FIELDS = "headSha,status,conclusion,workflowName"
+STAGE_BLOCK = "stage"  # a closed gate that blocks the stage move brings the stage into --brief (core ADR-0099)
 EPIC_GATES = ("issue-parent-mismatch", "not-in-roadmap")  # ... and these the current epic
 # The title af-pr gives the issue of a pull request's deferred review findings (core ADR-0041, ADR-0054).
 DEFERRED_PREFIX = consistency_rules.DEFERRED_PREFIX
@@ -327,7 +328,8 @@ class GitHubFacts(dict):
 
 def read_github(branch: dict, offline: bool) -> dict:
     github = GitHubFacts({"available": False, "consistency": None, "consistency_reason": None, "issue": None,
-                          "open_bugs": None, "open_deferred": None, "open_issues": None, "open_pull_requests": None,
+                          "develop": None, "open_bugs": None, "open_deferred": None, "open_issues": None,
+                          "open_pull_requests": None,
                           "pull_request": None, "reason": None, "reopened": None, "tracker": None, "withdrawn": None})
     if offline:
         github["reason"] = "offline"
@@ -398,6 +400,7 @@ def read_github(branch: dict, offline: bool) -> dict:
         return github
     github["available"] = True
     github.pulls = read_pulls(gh, open_pulls)
+    github["develop"] = read_develop_checks(gh)
     try:  # reopened withdrawn issues: an alarm beside the next work, never a gate (core ADR-0082)
         github["reopened"] = withdrawal_rules.reopened(timeout=GH_TIMEOUT)
     except RuntimeError:
@@ -448,6 +451,42 @@ def read_pulls(gh: Callable[..., subprocess.CompletedProcess[str]], open_pulls: 
     except json.JSONDecodeError as error:
         pulls["reason"] = f"unexpected gh output: {error}"
     return pulls
+
+
+def read_develop_checks(gh: Callable[..., subprocess.CompletedProcess[str]]) -> dict:
+    """The workflow runs of `develop`'s newest pushed commit (core ADR-0099: a red `develop` is an alarm): `sha`,
+    `checks` (`success` | `failure` | `pending` | `none`, or `None` when unread, with `reason`), `failed` (the
+    workflows that failed)."""
+    answer = {"checks": None, "failed": [], "reason": None, "sha": None}
+    try:
+        listed = gh("run", "list", "--branch", process_rules.INTEGRATION, "--event", "push", "--limit", "20",
+                    "--json", RUN_FIELDS)
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        answer["reason"] = f"gh run list did not answer within {GH_TIMEOUT} s"
+        return answer
+    if listed.returncode != 0:
+        answer["reason"] = f"gh run list: {first_line(listed.stderr) or f'exited with {listed.returncode}'}"
+        return answer
+    try:
+        runs = [run for run in json.loads(listed.stdout or "[]") if isinstance(run, dict) and run.get("headSha")]
+    except json.JSONDecodeError as error:
+        answer["reason"] = f"unexpected gh output: {error}"
+        return answer
+    if not runs:
+        answer["checks"] = "none"
+        return answer
+    sha = runs[0]["headSha"]  # gh lists the newest run first
+    newest = [run for run in runs if run["headSha"] == sha]
+    answer["sha"] = sha[:8]
+    answer["failed"] = sorted({run.get("workflowName") or "?" for run in newest
+                               if (run.get("conclusion") or "").upper() in FAILED})
+    if answer["failed"]:
+        answer["checks"] = "failure"
+    elif all((run.get("status") or "").lower() == "completed" for run in newest):
+        answer["checks"] = "success"
+    else:
+        answer["checks"] = "pending"
+    return answer
 
 
 def read_withdrawn(data: dict, issue: int) -> tuple[dict | None, str | None]:
@@ -602,14 +641,15 @@ def read_work(github: dict) -> dict:
     trees, main = read_worktrees()
     tree_of = {tree["branch"]: tree["path"] for tree in trees if tree["branch"]}
     pulls = getattr(github, "pulls", None)
-    open_pulls = (pulls or {}).get("open") or []
+    open_pulls = sorted((pulls or {}).get("open") or [], key=lambda p: -int(p.get("number") or 0))  # newest first
     open_by_head: dict[str, int] = {}
-    for pull in sorted(open_pulls, key=lambda p: -int(p.get("number") or 0)):
+    for pull in open_pulls:
         open_by_head.setdefault(pull.get("headRefName") or "", int(pull.get("number") or 0))
     try:
         local = cleanup_rules.local_branches()
-    except cleanup_rules.Unavailable:
-        local = {}
+    except cleanup_rules.Unavailable as error:  # unknown is never read as no work branches
+        return {"branches": None, "cleanup": None, "pull_requests": None,
+                "reason": f"the local branches could not be read: {error}", "worktrees": trees}
     branches: list[dict] = []
     for name, (_, gone) in sorted(local.items()):
         if name in PROTECTED:
@@ -627,7 +667,7 @@ def read_work(github: dict) -> dict:
     work["pull_requests"] = [{"base": pull.get("baseRefName"), "behind": behind_of.get(pull.get("headRefName")),
                               "checks": checks(pull.get("statusCheckRollup") or []), "draft": bool(pull.get("isDraft")),
                               "head": pull.get("headRefName"), "number": pull.get("number"), "title": pull.get("title")}
-                             for pull in sorted(open_pulls, key=lambda p: -int(p.get("number") or 0))]
+                             for pull in open_pulls]
     if pulls.get("recent") is None:
         work["reason"] = pulls.get("reason")
         return work
@@ -902,6 +942,20 @@ def tracker_alarm_step(state: dict) -> list[dict]:
                  f"first: {alarms[0]} (core ADR-0081)")]
 
 
+def develop_alarm_step(state: dict) -> list[dict]:
+    """A red `develop`: an alarm, the first entry of `next` with the tracker's (core ADR-0099)."""
+    develop = state["github"].get("develop") or {}
+    if develop.get("checks") != "failure":
+        return []
+    return [step("af-factory", f"alarm: the checks of {process_rules.INTEGRATION} at {develop['sha']} fail "
+                 f"({', '.join(develop['failed'])}); fix {process_rules.INTEGRATION} before new work (core ADR-0099)")]
+
+
+def alarm_steps(state: dict) -> list[dict]:
+    """The alarms a person must act on first (core ADR-0081, ADR-0082, ADR-0099), as `next` holds them."""
+    return tracker_alarm_step(state) + develop_alarm_step(state) + reopened_step(state)
+
+
 def tracker_warning_step(state: dict) -> list[dict]:
     """The warnings of the latest tracker-sync run: tickets nobody can take, unreadable registers (core FR-53)."""
     warnings = (state["github"].get("tracker") or {}).get("warnings") or []
@@ -1003,7 +1057,8 @@ def collect(offline: bool, github: Callable[[dict, bool], dict] | None = None, s
     }
     state["gates"] = compute_gates(state, items, context)
     state["step"], state["next"] = compute_step(state, context)
-    state["next"] = tracker_alarm_step(state) + state["next"]  # before any step, on every branch (core FR-57)
+    # before any step, on every branch (core FR-57, ADR-0099)
+    state["next"] = tracker_alarm_step(state) + develop_alarm_step(state) + state["next"]
     return state
 
 
@@ -1038,21 +1093,21 @@ def sync_line(synced: dict) -> str:
     return line
 
 
-def is_alarm(entry: dict) -> bool:
-    return entry["why"].startswith(("alarm:", "tracker-sync's alarms are unknown"))
-
-
 def brief(state: dict) -> str:
     """The analysis facts for the greeting (core ADR-0099, FR-59): only what changed or needs attention; the
     stage only when a gate that blocks it is closed, the epic only when an epic gate is closed."""
     lines = [sync_line(state["sync"])]
-    lines += [f"Alarm: {entry['why']}" for entry in state["next"] if is_alarm(entry)]
+    alarms = alarm_steps(state)
+    lines += [f"Alarm: {entry['why']}" for entry in alarms]
+    develop = state["github"].get("develop") or {}
+    if state["github"]["available"] and develop.get("checks") is None:
+        lines.append(f"Develop checks: unknown ({develop.get('reason')})")
     work, github = state["work"], state["github"]
     branch = state["branch"]
     lines.append(f"Here: {branch['name'] or '(detached)'}, step {state['step']}"
                  + (f", {branch['uncommitted']} uncommitted change(s)" if branch["uncommitted"] else ""))
     trees = {tree["path"]: tree for tree in work["worktrees"]}
-    for entry in work["branches"]:
+    for entry in work["branches"] or []:
         if entry["name"] == branch["name"]:
             continue
         facts = [f"ahead {entry['ahead']}, behind {entry['behind']} of {entry['base']}" if entry["base"] else "no base"]
@@ -1092,14 +1147,14 @@ def brief(state: dict) -> str:
         lines.append(f"Decisions: {', '.join(pending)} proposed")
     lines += [f"Gate {entry['id']} (blocks {entry['blocks']}): {entry['reason']}" for entry in state["gates"]]
     closed = {entry["id"]: entry["blocks"] for entry in state["gates"]}
-    if STAGE_GATES in closed.values():
+    if STAGE_BLOCK in closed.values():
         stage = state["stage"]["current"] or f"– ({state['stage']['reason']})"
         lines.append(f"Stage: {stage} (a closed gate blocks the stage move)")
     epic = state["roadmap"]["epic"]
     if any(gate_id in closed for gate_id in EPIC_GATES):
         lines.append(f"Epic: {epic['id']} (#{epic['issue']})" if epic and epic["issue"] else
                      f"Epic: {epic['id'] if epic else 'none in Now'}")
-    lines += [f"Next: {entry['run']} – {entry['why']}" for entry in state["next"] if not is_alarm(entry)]
+    lines += [f"Next: {entry['run']} – {entry['why']}" for entry in state["next"] if entry not in alarms]
     if not github["available"]:
         lines.append(f"GitHub: unavailable ({github['reason']})")
     return "\n".join(lines) + "\n"
