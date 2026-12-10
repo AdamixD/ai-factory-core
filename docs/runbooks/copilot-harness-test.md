@@ -134,7 +134,7 @@ Agent). Delete the product afterwards; keep `~/.copilot/session-state` for the s
   decides how the agent's commands get `SPECKIT_PYTHON_EXECUTABLE`.
 - **Hooks (T2, T5, T6).** Under `ChatHooks = false` repository, user, plugin and custom-agent hooks
   are all skipped – narrower than ADR-0086 and ADR-0088 state (they say user hooks and hooks of
-  plugins loaded from a folder still run; ADR-0103 corrects it); the floor of ADR-0090 and the
+  plugins loaded from a folder still run; ADR-0105 corrects it); the floor of ADR-0090 and the
   guarantee of ADR-0088 carry the whole load. Hooks still have to be tested where a policy allows them.
 - **Workers (T3, T4, T6).** ADR-0091 holds: nesting works to depth 4, `include-custom-instructions`
   is needed and honoured, a worker cannot ask the human and returns its question to the lead, and

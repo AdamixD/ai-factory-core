@@ -5,7 +5,7 @@ decision-date:
 deciders: Adam Dąbkowski
 supersedes:
 superseded-by:
-refines: ADR-0086, ADR-0087, ADR-0088
+refines: ADR-0087
 ---
 # ADR-0103 The Copilot target writes `.github/instructions` only when the repository has no Claude target, because the Copilot harness reads `.claude/rules`
 
@@ -57,14 +57,6 @@ without touching what Claude Code reads.
 - **`CLAUDE.md` stays.** `AGENTS.md` reaches a Copilot session twice; dropping `CLAUDE.md`
   depends on Claude Code reading `AGENTS.md` without it, which no test of core covers. A later ADR
   may change it after such a test.
-- **Hooks (a factual correction of ADR-0086 and ADR-0088).** Under `ChatHooks = false` the
-  Copilot harness skips repository, user, plugin and custom-agent hooks; only hooks set by the
-  Copilot managed policy and the hooks of plugins that policy requires run ("Developer: Policy
-  Diagnostics", readiness report; T-64: every hook file listed as "Won't run", user hooks in
-  `~/.copilot/hooks` included). ADR-0086 and ADR-0088 say user hooks and hooks of plugins loaded
-  from a folder still run; they do not. No decision changes: ADR-0088 already rejected user hooks
-  and folder plugins, and the floor of ADR-0090 and the guarantee of ADR-0088 never counted on a
-  hook. The Copilot hook files of US-44 stay an enhancement for organisations that allow hooks.
 - **Implementation.** A follow-up E6 item changes the Copilot target, its tests and the CI init
   smoke; this ADR changes no generated file by itself.
 - **Re-check.** The pilot T-69 and a repeat of the T-64 runbook after a VS Code release that
@@ -103,7 +95,6 @@ without touching what Claude Code reads.
 - Bad: changes what Claude Code reads; unverified in core.
 
 ## More Information
-- Refines ADR-0087 (the Copilot outputs when both targets run); corrects a fact in ADR-0086 and
-  ADR-0088 (which hooks the policy skips).
-- Related: FR-44, FR-58; ADR-0008, ADR-0017, ADR-0074, ADR-0090, ADR-0091, ADR-0104; roadmap T-64, US-44, T-69.
+- Refines ADR-0087 (the Copilot outputs when both targets run).
+- Related: FR-44, FR-58; ADR-0008, ADR-0017, ADR-0074, ADR-0090, ADR-0091, ADR-0104, ADR-0105; roadmap T-64, US-44, T-69.
 - Sources: `docs/runbooks/copilot-harness-test.md` (T-64, 2026-12-10).
