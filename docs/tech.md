@@ -1357,7 +1357,8 @@ syncs. The document's `work` lists the work in progress: worktrees with their un
 changes, local work branches ahead and behind their base, open pull requests with their
 checks (one more `gh pr list`), and the worktrees and branches whose pull request ended by
 the rules of `scripts/clean_merged.py` (its planner, read only). `--brief` prints these
-facts as lines for the greeting, with the stage only when a gate that blocks the stage is
+facts as lines for the greeting – alarms first, a red `develop` among them (`github.develop`: the workflow runs of
+`develop`'s newest pushed commit) – with the stage only when a gate that blocks the stage is
 closed and the epic only with `issue-parent-mismatch` or `not-in-roadmap`. It reads the
 profile, `docs/roadmap.md` (through `check_roadmap.py`), the source register and
 `docs/sources/incoming/`, the requirements register, the branch

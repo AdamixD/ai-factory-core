@@ -36,7 +36,7 @@ Several may be chosen.
 Rationale: a human who sees what needs attention and a few concrete, reasoned choices never has to guess the process; the recommendations come from the repository, so they stay true across sessions.
 
 ### GR-CHAT-002
-**SHOULD** – A reply that finishes a step ends with the path from `factory_status.py` with the current step marked, what was done (one to three results), what comes next and why in one sentence, and one decision; within a step the agent works on and reports at its end, and there is no expert mode that drops this.
+**SHOULD** – A reply that finishes a step ends with the work's path of steps (the steps the repository state names) with the current step marked, what was done (one to three results), what comes next and why in one sentence, and one decision; within a step the agent works on and reports at its end, and there is no expert mode that drops this.
 
 ```text
 # Incorrect

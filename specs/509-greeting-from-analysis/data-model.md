@@ -23,6 +23,11 @@ State transitions of `develop`: behind → (fast-forward `done`) → equal. Ahea
 | `cleanup` | worktrees and local branches whose pull request ended, by `clean_merged.py`'s rules: `branch`, `worktree` (path or `null`), `pull_request`, `state` (`merged` \| `closed`); `null` when GitHub was not read |
 | `reason` | why `pull_requests` and `cleanup` are `null` (`offline`, the `gh` error), else `null` |
 
+## `github.develop`
+
+`sha` (short), `checks` (`success` \| `failure` \| `pending` \| `none`, `null` with `reason` when unread), `failed`
+(workflow names); `null` when GitHub is unavailable. Read from `gh run list --branch develop --event push`.
+
 ## `schema`
 
 `2`.

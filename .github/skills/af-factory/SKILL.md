@@ -53,7 +53,8 @@ names do the work; the router hands over to them.
    - **The greeting** – a session start, a greeting or a plain "what next":
      1. *The analysis*: only what changed or needs attention, never the whole state.
         Alarms first: the alarms of the latest `tracker-sync` run (`github.tracker.alarms`,
-        the first entries of `next`; a person must act, core ADR-0081, core FR-57),
+        the first entries of `next`; a person must act, core ADR-0081, core FR-57), a red
+        `develop` (`github.develop`; unknown is never green),
         withdrawn issues someone reopened (`github.reopened`, core ADR-0082: the work stays
         withdrawn), failing checks of an open pull request, then the bot's warnings
         (`github.tracker.warnings`). Then the sync (`sync`: `develop` fast-forwarded, not
@@ -64,8 +65,10 @@ names do the work; the router hands over to them.
         the maintainer, closed gates and what opens them, GitHub unavailable and what was not
         checked.
      2. *One to three recommendations*, each with its reason in one line, the recommended
-        one first; an alarm is always first (a tracker alarm, a red `develop` or a failing
-        open pull request, a P0 or P1 bug). The candidates and their order are yours to
+        one first; an alarm is always first: a tracker alarm, a red `develop`
+        (`github.develop.checks` `failure`, an alarm entry of `next`), a reopened withdrawn
+        issue, failing checks of an open pull request (`work.pull_requests`), a bug whose
+        title or body marks it P0 or P1 (read the open bugs with the command `next` names). The candidates and their order are yours to
         judge from the state (core ADR-0033): the step `next` names, said as work ("grill
         US-02, the first ready item" rather than a skill name alone), a bug, a pending
         decision, finishing, merging or cleaning up work in progress.

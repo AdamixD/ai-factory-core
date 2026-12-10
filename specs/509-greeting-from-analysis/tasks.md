@@ -44,6 +44,10 @@
 - [x] T015 Rebase on `develop` after US-19 (#237) merges, then accept status schema 2 in `dashboard/dashboard.schema.json`, `dashboard/src/domain/dashboard.ts` and the fixtures
 - [x] T016 Run the dashboard checks (`lint`, `typecheck`, `test`, `build`) and the contract check
 
+## Phase 8b: Review round 1 fixes
+
+- [x] T021 Report `develop`'s CI result (`github.develop`) and make a red `develop` an alarm in `next` and `--brief` (spec FR-012), with tests in `scripts/tests/test_factory_status.py`
+
 ## Phase 9: Polish and docs
 
 - [x] T017 Update `docs/tech.md` (repository state section: sync, work, `--brief`, schema 2; the dashboard contract line), `docs/structure.md` and `docs/architecture.md` where they say the state command never writes

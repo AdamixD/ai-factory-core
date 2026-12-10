@@ -191,7 +191,8 @@ rules; `factory sync` generates them into core and every product; review cites t
   command MUST exit 0 whenever it could read the state, also when the sync failed.
 - **FR-004**: The state reader used by the dashboard MUST NOT fetch or fast-forward.
 - **FR-005**: The document MUST hold a work-in-progress section (`work`) with worktrees, local work branches
-  with ahead and behind counts against `origin/develop`, open pull requests with their checks, and the
+  with ahead and behind counts against their base (`origin/develop`; `origin/main` for `hotfix/`; the local base
+  when the remote-tracking ref is missing), open pull requests with their checks, and the
   clean-up list of `clean_merged.py`'s rules, deleting nothing.
 - **FR-006**: The document's `schema` MUST move to 2, and its definition
   (`skills/af-factory/references/status.md`) MUST describe the new keys and the sync.
@@ -206,6 +207,9 @@ rules; `factory sync` generates them into core and every product; review cites t
   `SHOULD` rules, scoped to every repository, and say that 001, 004 and 006 become `MUST` once a deterministic
   check exists.
 - **FR-011**: The dashboard contract MUST accept the state document of schema 2.
+- **FR-012**: The document MUST report the CI result of `develop`'s newest pushed commit (`github.develop`), and a
+  failing one MUST be an alarm: the first entries of `next` with the tracker's, and an `Alarm:` line of `--brief`
+  (AC US1/2).
 
 ### Key Entities
 
