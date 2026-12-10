@@ -118,7 +118,7 @@ function Measures({ dashboard, period, shown }: { dashboard: Dashboard; period: 
   );
 }
 
-/** Which GitHub reads of the delivery are missing, and why (FR-22: unavailable is data). */
+/** Which GitHub reads of the delivery are missing, and why (FR-60: unavailable is data). */
 function Sources({ dashboard }: { dashboard: Dashboard }) {
   const t = useText();
   const { sources } = dashboard.delivery;
