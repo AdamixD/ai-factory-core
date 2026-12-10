@@ -207,6 +207,8 @@ Copilot skill: it fails and names the file.
 
 ## Sources *(mandatory)*
 
+**Jira**: –
+
 | Source | Reference | Used for |
 |---|---|---|
 | #463 | issue body, 2026-12-10 | scope and acceptance of US-43 |
