@@ -14,6 +14,14 @@ of the annotated tag and the notes of the GitHub Release are the same text.
       check (scripts/ci/check_consistency.py) finds no drift, and – on a minor release – every
       other item of Now's epic is done, dropped or deferred; the same commit sets the release row
       `done`, and on a minor release the epic's row too.
+      Leaves out the develop twin of each hotfix released in a patch since the last release merge (the
+      last `fix: #M` with its issue, never `fix!:`, committed no later than the hotfix) and names it in
+      the output and the commit message (ADR-0085).
+  release.py prepare --hotfix --issue N [--remote R] [--repo-url URL]
+      A patch release after a hotfix (FR-56, ADR-0085), from a develop checkout: the commits are
+      `<last tag v* on main>..main`, each the squash of a merged pull request `hotfix/<M>-<slug> -> main`
+      (refused otherwise, or without one); the version is the next patch (no --version); the section
+      goes into develop's CHANGELOG.md on `chore/N-release-vX.Y.Z` from develop, as above.
   release.py pr-body --issue N --version X.Y.Z [--ref REV] [--remote R]
       Prints the release pull request description (.github/PULL_REQUEST_TEMPLATE/release.md
       filled with the version's section, read at REV, default <remote>/develop).
@@ -23,6 +31,10 @@ of the annotated tag and the notes of the GitHub Release are the same text.
       checked against its SHA-256, the annotated tag, its push, the publication of the draft; then
       it closes the release issue and, on a minor release, the issues of the epic rows that are
       `done` (core ADR-0076; a failed close is a warning, the release stands).
+  release.py publish --hotfix --version X.Y.Z [--asset FILE]... [--yes] [--remote R] [--repo OWNER/NAME]
+      After the patch's release-prep pull request merged into develop: the same steps on the tip of
+      main, which must hold only hotfix squash commits since the last tag, each named in the section
+      read from develop; it closes the release issue and no epic (ADR-0085).
   release.py notes --version X.Y.Z [--yes] [--remote R] [--repo OWNER/NAME]
       On the maintainer's yes, sets the notes of an existing Release from its section on main
       (v0.1.0); the tag is not touched.
@@ -44,6 +56,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import NamedTuple
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
@@ -61,6 +74,11 @@ TAG_GLOB = "v[0-9]*.[0-9]*.[0-9]*"
 VERSION = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
 LINK_REF = re.compile(r"^\[[^\]]+\]: \S+")
 GITHUB_URL = re.compile(r"github\.com[:/]([^/]+)/([^/]+?)(?:\.git)?/?$")
+SCOPE = r"(?:\([a-z0-9][a-z0-9-]*\))?"
+# The merge train squashes a hotfix as `<title> (#<pull request>)`, its title `fix[(scope)][!]: #<N> …` (ADR-0065).
+HOTFIX_SUBJECT = re.compile(rf"^fix{SCOPE}(!?): #([1-9][0-9]*) \S.* \(#([1-9][0-9]*)\)$")
+# A develop commit that may be a released hotfix's twin: `fix[(scope)]: #<N> …`, never a breaking `fix!:` (ADR-0085).
+FIX_SUBJECT = re.compile(rf"^fix{SCOPE}: #([1-9][0-9]*) ")
 HEADER = """# Changelog
 
 All notable changes to ai-factory-core are documented in this file. Each section is
@@ -75,6 +93,28 @@ the patch version.
 """
 
 DONE, REFUSED, FAILED, PUBLISH_FAILED, USAGE = 0, 1, 2, 3, 64
+
+
+class LeftOut(NamedTuple):
+    """A develop commit left out of the notes: the twin of a hotfix a patch already released (ADR-0085)."""
+
+    sha: str
+    subject: str
+    issue: int
+    hotfix: str
+    tag: str
+
+    def line(self) -> str:
+        return f"{self.sha[:7]} '{self.subject}': #{self.issue} was released in {self.tag} as {self.hotfix[:7]}"
+
+
+class Hotfix(NamedTuple):
+    """A hotfix's squash commit on main (ADR-0065): its SHA, issue, pull request and subject."""
+
+    sha: str
+    issue: int
+    pr: int
+    subject: str
 
 
 class Stop(Exception):
@@ -202,10 +242,22 @@ def compare_link(repo_url: str, previous: str, version: str) -> str:
 
 # --- repository helpers ---------------------------------------------------------------------
 
-def remote_repo(remote: str) -> tuple[str, str] | None:
-    url = git("remote", "get-url", remote)
+def url_repo(url: str) -> tuple[str, str] | None:
+    """(owner, name) of a GitHub URL, or None."""
     match = GITHUB_URL.search(url)
     return (match[1], match[2]) if match else None
+
+
+def remote_repo(remote: str) -> tuple[str, str] | None:
+    return url_repo(git("remote", "get-url", remote))
+
+
+def merged_into(pr: dict, base: str, head: str, sha: str) -> bool:
+    """A pull request read with `gh pr view --json state,baseRefName,headRefName,mergeCommit`: merged from a head
+    matching `head` into `base` at the commit `sha`."""
+    return (pr.get("state") == "MERGED" and pr.get("baseRefName") == base
+            and re.fullmatch(head, pr.get("headRefName") or "") is not None
+            and (pr.get("mergeCommit") or {}).get("oid") == sha)
 
 
 def tag_exists(remote: str, tag: str) -> str | None:
@@ -226,6 +278,88 @@ def last_tag(remote: str) -> str:
 def show(rev: str, path: str) -> str | None:
     result = run("git", "show", f"{rev}:{path}", check=False)
     return result.stdout if result.returncode == 0 else None
+
+
+def repo_of(url: str) -> str:
+    owner_name = url_repo(url)
+    if owner_name is None:
+        raise Stop(USAGE, f"{url} is not a GitHub URL; pass --repo-url https://github.com/<owner>/<name>")
+    return "/".join(owner_name)
+
+
+# --- patch release after a hotfix (FR-56, ADR-0085) ---------------------------------------------
+
+def hotfix_commits(remote: str, tag: str, repo: str) -> list[Hotfix]:
+    """The commits `<tag>..<remote>/main`, each the squash of a merged pull request `hotfix/<N>-<slug> -> main`;
+    anything else, or no commit, refuses."""
+    main = f"{remote}/main"
+    lines = git("rev-list", "--reverse", "--first-parent", "--parents", f"{tag}..{main}").splitlines()
+    if not lines:
+        raise Stop(REFUSED, f"{main} has no commit since {tag}; a patch release follows a hotfix merged with "
+                            "merge-pr.sh --hotfix (ADR-0065, ADR-0085)")
+    found: list[Hotfix] = []
+    for line in lines:
+        sha, *parents = line.split()
+        subject = git("log", "-1", "--format=%s", sha)
+        where = f"{main} holds {sha[:7]} ('{subject}') since {tag}"
+        if len(parents) != 1:
+            raise Stop(REFUSED, f"{where}, a merge commit; a patch release from main takes only hotfix squash "
+                                "commits (ADR-0085)")
+        match = HOTFIX_SUBJECT.match(subject)
+        if match is None:
+            raise Stop(REFUSED, f"{where}, not the squash of a hotfix pull request ('fix: #<N> … (#<pull request>)'); "
+                                "a patch release from main takes only hotfixes (ADR-0065, ADR-0085)")
+        if match[1]:
+            raise Stop(REFUSED, f"{where}, a breaking change; a breaking change is never a patch (ADR-0060, ADR-0085)")
+        issue, pr = int(match[2]), int(match[3])
+        try:
+            view = gh("pr", "view", str(pr), "--repo", repo, "--json", "state,baseRefName,headRefName,mergeCommit",
+                      check=False)
+        except OSError as error:
+            raise Stop(REFUSED, f"gh could not run to read pull request #{pr}: {error.strerror or error}") from None
+        if view.returncode != 0:
+            raise Stop(REFUSED, f"{where}; gh pr view {pr} failed: {view.stderr.strip()}")
+        data = json.loads(view.stdout or "{}")
+        head = data.get("headRefName") or "?"
+        if not merged_into(data, "main", rf"hotfix/{issue}-[a-z0-9][a-z0-9.-]*", sha):
+            raise Stop(REFUSED, f"{where}; pull request #{pr} is not a hotfix/{issue}-<slug> -> main merged at that "
+                                f"commit (head {head}, base {data.get('baseRefName') or '?'}, "
+                                f"state {data.get('state') or '?'}; ADR-0065)")
+        found.append(Hotfix(sha, issue, pr, subject))
+    return found
+
+
+def released_fixes(remote: str, tag: str) -> list[LeftOut]:
+    """The develop twins of the hotfixes released in patches since the last release merge (ADR-0085).
+
+    The hotfixes are the squash commits on main's first-parent line from `tag` back to the first merge commit (the
+    last usual release); after a usual release there are none. For each, the twin is the last develop commit of
+    `<tag>..<remote>/develop` titled `fix[(scope)]: #<N>` with the hotfix's issue and committed no later than the
+    hotfix (ADR-0065 merges the pull request into develop first); a later fix of the same issue stays in the notes."""
+    hotfixes: list[tuple[int, str, int]] = []  # (issue, sha, commit time)
+    for line in git("log", "--first-parent", "--format=%H %ct %P%x09%s", tag).splitlines():
+        fields, _, subject = line.partition("\t")
+        sha, time, *parents = fields.split()
+        if len(parents) != 1:
+            break
+        match = HOTFIX_SUBJECT.match(subject)
+        if match and not match[1]:
+            hotfixes.append((int(match[2]), sha, int(time)))
+    if not hotfixes:
+        return []
+    candidates = [line.split(" ", 2) for line in  # (sha, commit time, subject) of develop's commits, newest first
+                  git("log", "--no-merges", "--format=%H %ct %s", f"{tag}..{remote}/develop").splitlines()]
+    left_out: list[LeftOut] = []
+    taken: set[str] = set()
+    for issue, hotfix, time in hotfixes:
+        twin = next(((sha, subject) for sha, when, subject in candidates
+                     if sha not in taken and int(when) <= time
+                     and (match := FIX_SUBJECT.match(subject)) and int(match[1]) == issue), None)
+        if twin is not None:
+            released = git("tag", "--contains", hotfix, "--list", TAG_GLOB, "--sort=v:refname").split()
+            left_out.append(LeftOut(twin[0], twin[1], issue, hotfix, released[0] if released else tag))
+            taken.add(twin[0])
+    return left_out
 
 
 def confirm(question: str, assume_yes: bool) -> None:
@@ -294,6 +428,9 @@ def release_gate(issue: int, epic_release: bool) -> tuple[list[str], set[str]]:
 
 def prepare(args: argparse.Namespace) -> int:
     remote = args.remote
+    if args.hotfix and args.version is not None:
+        raise Stop(REFUSED, "--version: a patch release after a hotfix is always the next patch of main's last tag; "
+                            "a higher version is a usual release from develop (ADR-0085)")
     if git("status", "--porcelain", "--untracked-files=no"):
         raise Stop(REFUSED, "the working tree has uncommitted changes; commit or stash them first")
     git("fetch", "--quiet", "--tags", remote, "main", "develop")
@@ -313,13 +450,27 @@ def prepare(args: argparse.Namespace) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         config = Path(tmp) / CLIFF_CONFIG
         config.write_text(config_text)
-        # The release merge commit lives only on main, so the range starts at the tag itself.
-        commits = f"{tag}..{develop}"
-        bumped = git_cliff(config, "--bumped-version", commits).strip()
-        computed = parse_version(bumped)
-        version = choose_version(last, computed, args.version)
-        name = fmt(version)
-        log(f"last release {tag}; computed v{fmt(max(computed, next_patch(last)))}; preparing v{name}")
+        skips: list[str] = []
+        left_out: list[LeftOut] = []
+        if args.hotfix:
+            hotfixes = hotfix_commits(remote, tag, repo_of(repo_url))
+            commits = f"{tag}..{remote}/main"
+            version = next_patch(last)
+            name = fmt(version)
+            log(f"last release {tag}; {len(hotfixes)} hotfix(es) on {remote}/main since it: "
+                + ", ".join(f"#{h.issue} (#{h.pr})" for h in hotfixes) + f"; preparing the patch v{name}")
+        else:
+            # The release merge commit lives only on main, so the range starts at the tag itself.
+            commits = f"{tag}..{develop}"
+            left_out = released_fixes(remote, tag)
+            for item in left_out:
+                skips += ["--skip-commit", item.sha]
+                log(f"left out {item.line()} (ADR-0085)")
+            bumped = git_cliff(config, "--bumped-version", *skips, commits).strip()
+            computed = parse_version(bumped)
+            version = choose_version(last, computed, args.version)
+            name = fmt(version)
+            log(f"last release {tag}; computed v{fmt(max(computed, next_patch(last)))}; preparing v{name}")
 
         where = tag_exists(remote, f"v{name}")
         if where:
@@ -331,7 +482,7 @@ def prepare(args: argparse.Namespace) -> int:
         if git_ok("rev-parse", "-q", "--verify", f"refs/heads/{branch}") or git("ls-remote", "--heads", remote, branch):
             raise Stop(REFUSED, f"branch {branch} already exists")
 
-        rendered = git_cliff(config, commits, "--tag", f"v{name}").strip()
+        rendered = git_cliff(config, *skips, commits, "--tag", f"v{name}").strip()
     if section(rendered, name) is None:
         raise Stop(FAILED, f"git-cliff rendered no section [{name}]:\n{rendered}")
     if not section(rendered, name):
@@ -353,11 +504,19 @@ def prepare(args: argparse.Namespace) -> int:
     Path(CHANGELOG).write_text(insert_section(changelog, rendered, compare_link(repo_url, fmt(last), name)))
     Path(ROADMAP).write_text(set_states(Path(ROADMAP).read_text(encoding="utf-8"), rows, "done"), encoding="utf-8")
     git("add", CHANGELOG, ROADMAP)
-    git("commit", "--quiet", "-m", f"chore(release): #{args.issue} v{name}")
+    message = f"chore(release): #{args.issue} v{name}"
+    if left_out:  # the review of the notes sees them in the commit and the pull request (ADR-0085)
+        message += ("\n\nLeft out of the notes, released in a patch (ADR-0085):\n"
+                    + "\n".join(f"- {item.line()}" for item in left_out))
+    git("commit", "--quiet", "-m", message)
     log(f"set {', '.join(sorted(rows))} done in {ROADMAP}")
     log(f"committed the section [{name}] of {CHANGELOG} on {branch} ({git('rev-parse', '--short', 'HEAD')}); nothing pushed")
     log(f"next: review and edit the notes, then the lean-path pull request "
         f"'chore(release): #{args.issue} v{name}' into develop ({RUNBOOK})")
+    if left_out:
+        log("quote the left-out commits of the commit message in the pull request description (ADR-0085)")
+    if args.hotfix:
+        log(f"after it merged: release.py publish --hotfix --version {name} on the maintainer's yes (ADR-0085)")
     return DONE
 
 
@@ -445,8 +604,7 @@ def is_release_merge(subject: str, tag: str, target: str, repo: str) -> bool:
     if view.returncode != 0:
         raise Stop(REFUSED, f"gh pr view {match[1]} failed: {view.stderr.strip()}")
     pr = json.loads(view.stdout)
-    return (pr.get("state") == "MERGED" and pr.get("baseRefName") == "main" and pr.get("headRefName") == "develop"
-            and (pr.get("mergeCommit") or {}).get("oid") == target
+    return (merged_into(pr, "main", "develop", target)
             and re.fullmatch(rf"chore\(release\): #\d+ {re.escape(tag)}", pr.get("title", "")) is not None)
 
 
@@ -454,14 +612,17 @@ def publish(args: argparse.Namespace) -> int:
     remote, repo = args.remote, gh_repo(args)
     name = fmt(parse_version(args.version))
     tag = f"v{name}"
-    git("fetch", "--quiet", "--tags", remote, "main")
+    git("fetch", "--quiet", "--tags", remote, "main", *(("develop",) if args.hotfix else ()))
     target = git("rev-parse", f"{remote}/main")
     subject = git("log", "-1", "--format=%s", target)
-    parents = git("rev-list", "--parents", "-n", "1", target).split()[1:]
-    if len(parents) != 2 or not is_release_merge(subject, tag, target, repo):
-        raise Stop(REFUSED, f"{remote}/main {target[:7]} is not the merge commit of the release pull request "
-                            f"for {tag} ('{subject}'); merge it with af-merge --release first")
-    notes = release_notes_at(target, name)
+    if args.hotfix:
+        notes, records = hotfix_notes(remote, repo, name), f"{remote}/develop"
+    else:
+        parents = git("rev-list", "--parents", "-n", "1", target).split()[1:]
+        if len(parents) != 2 or not is_release_merge(subject, tag, target, repo):
+            raise Stop(REFUSED, f"{remote}/main {target[:7]} is not the merge commit of the release pull request "
+                                f"for {tag} ('{subject}'); merge it with af-merge --release first")
+        notes, records = release_notes_at(target, name), target
 
     where = tag_exists(remote, tag)
     if where:
@@ -540,26 +701,50 @@ def publish(args: argparse.Namespace) -> int:
     if state.get("isDraft") is not False or state.get("tagName") != tag:
         raise Stop(PUBLISH_FAILED, f"the Release {tag} does not read back as published ({state}); see {RUNBOOK}")
     log(f"published the Release {tag}")
-    close_issues(repo, target, name)
+    close_issues(repo, records, name)
     return DONE
 
 
-def close_issues(repo: str, target: str, name: str) -> None:
+def hotfix_notes(remote: str, repo: str, name: str) -> str:
+    """The notes of a patch after a hotfix (ADR-0085): the version is the next patch of main's last tag, main holds
+    only hotfix squash commits since it, and the section on develop names each hotfix's pull request."""
+    tag = last_tag(remote)
+    expected = fmt(next_patch(parse_version(tag)))
+    if name != expected:
+        raise Stop(REFUSED, f"v{name} is not the next patch of {tag} (v{expected}); publish --hotfix releases only "
+                            "that (ADR-0085)")
+    hotfixes = hotfix_commits(remote, tag, repo)
+    notes = section(show(f"{remote}/develop", CHANGELOG) or "", name)
+    if not notes:
+        raise Stop(REFUSED, f"{CHANGELOG} on {remote}/develop has no notes for [{name}]; merge the release-prep pull "
+                            f"request 'chore(release): #<issue> v{name}' into develop first ({RUNBOOK})")
+    missing = [h for h in hotfixes if not re.search(rf"#{h.pr}\b", notes)]
+    if missing:
+        names = ", ".join(f"#{h.issue} (#{h.pr}, {h.sha[:7]})" for h in missing)
+        raise Stop(REFUSED, f"the section [{name}] on {remote}/develop does not name the hotfix(es) {names} on "
+                            f"{remote}/main; add them through a pull request into develop first (ADR-0085)")
+    return notes
+
+
+def close_issues(repo: str, records: str, name: str) -> None:
     """Close the release issue and, on a minor release, the issues of the epic rows that are done (core ADR-0076).
-    A failure is a warning: the release stands, and the router's consistency check lists the open issue."""
+    `records` is the revision holding the release-prep commit and its roadmap: the release merge commit, or develop
+    for a patch after a hotfix (ADR-0085). A failure is a warning: the release stands, and the router's consistency
+    check lists the open issue."""
+    where = records[:7] if re.fullmatch(r"[0-9a-f]{40}", records) else records
     numbers: list[int] = []
     try:
-        found = consistency.release_issue(Path("."), target, name)
+        found = consistency.release_issue(Path("."), records, name)
     except consistency.Unavailable as error:
         log(f"warning: {error}; close the release issue by hand")
     else:
         if found is not None:
             numbers.append(found)
         else:
-            log(f"warning: no commit 'chore(release): #<issue> v{name}' on {target[:7]}; close the release issue by hand")
-    older = [v for v in consistency.changelog_versions(show(target, CHANGELOG) or "") if v < parse_version(name)]
+            log(f"warning: no commit 'chore(release): #<issue> v{name}' on {where}; close the release issue by hand")
+    older = [v for v in consistency.changelog_versions(show(records, CHANGELOG) or "") if v < parse_version(name)]
     if consistency.closes_epic(parse_version(name), older[-1] if older else None):
-        text = show(target, ROADMAP) or ""
+        text = show(records, ROADMAP) or ""
         items, _ = roadmap_rules.parse_items(roadmap_rules.sections(text.splitlines()))
         numbers += [item.issue for item in items if roadmap_rules.is_epic(item) and item.state == "done"
                     and item.issue is not None and item.issue not in numbers]
@@ -613,6 +798,8 @@ def parser() -> argparse.ArgumentParser:
     sub.add_argument("--issue", type=int, required=True, help="the release's Task issue (for example 204)")
     sub.add_argument("--version", help="a version at least the computed one (default: the computed one)")
     sub.add_argument("--repo-url", help="https://github.com/<owner>/<name> for the compare link (default: from the remote)")
+    sub.add_argument("--hotfix", action="store_true",
+                     help="a patch release from main after a hotfix (ADR-0085); run from a develop checkout")
     common(sub)
     sub.set_defaults(func=prepare)
 
@@ -629,6 +816,8 @@ def parser() -> argparse.ArgumentParser:
         sub.add_argument("--version", required=True)
         if name == "publish":
             sub.add_argument("--asset", action="append", default=[], help="a file to attach (repeatable)")
+            sub.add_argument("--hotfix", action="store_true",
+                             help="tag the tip of main after a hotfix, with the notes from develop (ADR-0085)")
         sub.add_argument("--yes", action="store_true", help="the maintainer already confirmed in this session")
         sub.add_argument("--repo", help="<owner>/<name> on GitHub (default: from the remote)")
         common(sub)
