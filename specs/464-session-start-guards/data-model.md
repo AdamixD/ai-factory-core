@@ -1,6 +1,6 @@
 # Data model: Session start and agent guards in both targets
 
-## Deny list – `scripts/hooks/agent_guard.json`
+## DenyList – `scripts/hooks/agent_guard.json`
 
 ```json
 {
@@ -47,7 +47,7 @@ The rules (ADR-0088 set; clarify Q1–Q2):
 Validation (the guard's loader and the tests): unknown `kind`, a duplicate `id`, or a rule without an example
 is an error; at load time the guard treats a broken list as "no decision" (fail open), the tests fail on it.
 
-## Guard input (one JSON object on stdin)
+## GuardInput (one JSON object on stdin)
 
 | Shape | Recognised by | Command |
 |---|---|---|
@@ -57,16 +57,16 @@ is an error; at load time the guard treats a broken list as "no decision" (fail 
 
 `cwd` (all shapes) is the working directory for git calls; missing → the process's directory.
 
-## Guard decision
+## GuardDecision
 
 - **none** – Claude: no output; Copilot: `{}`.
 - **deny** – reason `"<rule id>: <reason> (command: <the simple command>)"`; Claude:
   `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
   "permissionDecisionReason": …}}`; Copilot: `{"permissionDecision": "deny", "permissionDecisionReason": …}`.
 
-## Start-hook output (`factory_status.py --format`)
+## StartHookOutput (`factory_status.py --format`)
 
-- Claude: `{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": <text>}}`.
-- Copilot: `{"additionalContext": <text>}`; `{}` when the input's `source` is `resume`.
+- `claude`: `{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": <text>}}`.
+- `copilot`: `{"additionalContext": <text>}`; `{}` when the input's `source` is `resume`.
 - `<text>`: a header line, then the `--brief` text; on an error, the header and one line
   `State not read: <message>`.

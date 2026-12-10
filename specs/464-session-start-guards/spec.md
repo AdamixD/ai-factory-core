@@ -187,7 +187,7 @@ PowerShell form, and `.vscode/settings.json` is described as serving only the hu
 - Python is missing or named differently: the hook cannot start; the tool reports a failed hook and the floor
   applies (Claude Code ignores a failed start hook; Copilot treats a failed start hook as no context).
 - The Copilot harness also reads `.claude/settings.json` hooks (documented for the CLI; T-64 saw VS Code not list
-  them): the start context may arrive twice and the guard may run twice; both are harmless.
+  them): the start context may arrive twice and the guard may run twice, its Claude-format answer possibly ignored there (fail open) while the Copilot hook file still guards; both are harmless.
 - The guard is called with an input it does not recognise (another tool, no command): it makes no decision.
 - `git push` on a branch with no upstream: resolved against the current branch only.
 - A protected branch named in a refspec destination (`HEAD:develop`, `x:refs/heads/main`), a deletion

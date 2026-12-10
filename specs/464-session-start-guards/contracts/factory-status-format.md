@@ -5,7 +5,7 @@ python3 scripts/factory_status.py [--brief] --format claude|copilot [--offline] 
 ```
 
 - `--format` implies `--brief`; `--brief` may be given too (ADR-0090's documented call).
-- Output: one JSON object on stdout (data-model "Start-hook output"); exit code 0 in every case, including a
+- Output: one JSON object on stdout (data-model.md StartHookOutput); exit code 0 in every case, including a
   directory that is not a repository with a profile, `--format` combined with `--json`, an unknown format value
   and any exception while reading the state.
 - `--format copilot`: reads one JSON object from stdin when stdin is not a terminal; `source: "resume"` → `{}`.

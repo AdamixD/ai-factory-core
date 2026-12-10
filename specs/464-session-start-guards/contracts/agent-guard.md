@@ -4,9 +4,9 @@
 python3 scripts/hooks/agent_guard.py --format claude|copilot [--list FILE] < hook-input.json
 ```
 
-- Reads one hook input object from stdin (data-model "Guard input"), the deny list from `--list` (default:
+- Reads one hook input object from stdin (data-model.md GuardInput), the deny list from `--list` (default:
   `agent_guard.json` beside the script).
-- Writes the decision in the shape of `--format` (data-model "Guard decision"); exit code 0 in every case.
+- Writes the decision in the shape of `--format` (data-model.md GuardDecision); exit code 0 in every case.
 - No decision for: input without a command, a command it cannot parse, a broken list, a git call that fails
   while resolving the current branch (a bare push then has no known destination), any exception.
 - Deny for the first rule (list order) that matches any simple command of the command.

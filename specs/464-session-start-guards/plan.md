@@ -101,7 +101,7 @@ skills/af-factory/SKILL.md             # "menu" = plain "what next"
 skills/af-factory/evals/evals.json     # + one "menu" case
 skills/af-factory/references/status.md # --format
 .github/workflows/ci.yml               # init smoke: hook files, instructions by agents
-docs/tech.md, docs/structure.md, docs/GLOSSARY.md, docs/roadmap.md,
+docs/tech.md, docs/structure.md, docs/architecture.md, docs/GLOSSARY.md, docs/roadmap.md,
 docs/requirements/requirements.md, docs/requirements/changes.md
 .github/instructions/af-*              # removed in core (both agents, ADR-0103) by factory sync
 ```
