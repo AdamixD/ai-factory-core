@@ -59,9 +59,9 @@ Tests are part of the plan (spec SC-001 to SC-006): each story's tests come with
 
 **Independent test**: `check_spec_artifacts.py` fails a new spec without the line with the overlay on and passes it with the overlay off.
 
-- [ ] T021 [US6] `speckit/presets/ai-factory-base/templates/spec-sources.md` starts Sources with the `**Jira**` line; versions in `preset.yml` and `speckit/bundles/*/bundle.yml`; reinstall the preset into `.specify/presets/` and the bundle record
-- [ ] T022 [US6] The rule in `scripts/ci/check_spec_artifacts.py` (`sources_problem` with the project, `spec_problems` reads the profile)
-- [ ] T023 [P] [US6] Tests in `scripts/tests/test_check_spec_artifacts.sh` and a unit test of `sources_problem`
+- [x] T021 [US6] `speckit/presets/ai-factory-base/templates/spec-sources.md` starts Sources with the `**Jira**` line; versions in `preset.yml` and `speckit/bundles/*/bundle.yml`; reinstall the preset into `.specify/presets/` and the bundle record
+- [x] T022 [US6] The rule in `scripts/ci/check_spec_artifacts.py` (`sources_problem` with the project, `spec_problems` reads the profile)
+- [x] T023 [P] [US6] Tests in `scripts/tests/test_check_spec_artifacts.sh` and a unit test of `sources_problem`
 
 ## Phase 9: User Story 7 – `From #N` from `af-roadmap` (P3)
 

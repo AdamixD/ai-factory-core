@@ -6,7 +6,9 @@ A pull request into develop that changes only docs/ and the root CHANGELOG.md
 spec.md, plan.md and tasks.md. Spec directories that exist on the merge base are
 immutable. The spec.md of a new spec directory has a non-empty `## Sources`
 section: a table row other than the template placeholder, or a line
-`None – <reason>` (ADR-0027). Pull requests into another branch (main) are
+`None – <reason>` (ADR-0027). With `external-tracker: jira` in the head's .factory/factory.yaml,
+the section also holds a line `**Jira**: <keys of jira.project, comma-separated, or –>` naming the
+Jira intake ticket the work comes from (core FR-56, ADR-0079; spec 449). Pull requests into another branch (main) are
 skipped. A sync pull request from core is skipped when scripts/ci/sync_exemption.py
 finds it exempt (branch sync/<issue>-core-vX.Y.Z, the lock's tag, only files owned by sync;
 ADR-0064; the required job `Core sync` checks their content; product CI puts the merge
@@ -45,6 +47,46 @@ NONE_LINE = re.compile(r"^None\s+[–-]\s+\S")
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 PLACEHOLDER = re.compile(r"^\[.*\]$")
 SEPARATOR = re.compile(r"^:?-{3,}:?$")
+JIRA_LINE = re.compile(r"^\*\*Jira\*\*:\s*(.*?)\s*$")
+NO_TICKET = ("–", "-")
+PROFILE = ".factory/factory.yaml"
+
+
+def jira_project(profile: str | None) -> str | None:
+    """The `jira.project` of a profile with `external-tracker: jira`, or None (off, missing, or invalid:
+    the profile's own check reports that). The rules are tracker_sync.py's (US-34), next to scripts/ci/."""
+    if not profile:
+        return None
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        import tracker_sync  # noqa: PLC0415  (managed next to this script's directory)
+    except ImportError:
+        return None
+    tracker, values, errors = tracker_sync.profile_errors(profile)
+    return values.get("project") if tracker == "jira" and not errors else None
+
+
+def jira_problem(text: str, project: str) -> str | None:
+    """Why the `**Jira**` line of a spec's Sources is missing or wrong, or None (core FR-56)."""
+    lines = text.splitlines()
+    start = next((i for i, line in enumerate(lines) if SOURCES_HEADING.match(line)), None)
+    if start is None:
+        return None  # sources_problem names the missing section
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    body = COMMENT.sub("", "\n".join(lines[start + 1:end]))
+    found = next((m for m in (JIRA_LINE.match(line.strip()) for line in body.splitlines()) if m), None)
+    if found is None:
+        return (f"no '**Jira**:' line in the Sources section (external-tracker: jira): name the Jira intake "
+                f"ticket the work comes from ({project}-123) or '–' (core FR-56)")
+    value = found.group(1)
+    if value in NO_TICKET:
+        return None
+    keys = [key.strip() for key in value.split(",")]
+    key = re.compile(rf"{re.escape(project)}-[1-9]\d*")
+    if not all(key.fullmatch(k) for k in keys):
+        return (f"the '**Jira**:' line names '{value}': give keys of the project {project} "
+                f"({project}-123, comma-separated) or '–' (core FR-56)")
+    return None
 
 
 def git(*args: str) -> str:
@@ -115,6 +157,7 @@ def spec_problems(new_dirs: set[str], read: Callable[[str], str | None]) -> list
     head commit, `scripts/factory_status.py` the working tree, so both report the same rule.
     """
     problems: list[str] = []
+    project = jira_project(read(PROFILE)) if new_dirs else None
     if len(new_dirs) > 1:
         problems.append(f"more than one new spec directory: {', '.join(sorted(new_dirs))}")
     for directory in sorted(new_dirs):
@@ -124,6 +167,9 @@ def spec_problems(new_dirs: set[str], read: Callable[[str], str | None]) -> list
         spec = read(f"{directory}/spec.md")
         if spec is not None:
             problem = sources_problem(spec)
+            if problem:
+                problems.append(f"{directory}/spec.md: {problem}")
+            problem = jira_problem(spec, project) if project else None
             if problem:
                 problems.append(f"{directory}/spec.md: {problem}")
     return problems
