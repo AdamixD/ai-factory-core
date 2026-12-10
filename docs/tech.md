@@ -1505,7 +1505,7 @@ the full path with a grounded input that maps the reproduction, the FR and a
 regression test (red first) onto the standard spec template; a behaviour no FR
 covers is a requirements change. The lean and full path rule (NFR-10) is unchanged.
 
-## Dashboard contract (FR-33, FR-34, FR-37, ADR-0062, ADR-0097)
+## Dashboard contract (FR-33, FR-34, FR-37, ADR-0062, ADR-0097, ADR-0106)
 `python3 scripts/factory_dashboard.py [--json | --output <file>] [--offline] [--root <dir>]
 [--mode local|snapshot]` (standard library and `gh`; without `--json` and `--output` it is the
 local mode, below) writes `dashboard.json`, schema 2 (schema 1 plus `delivery`, below),
@@ -1558,6 +1558,25 @@ first commit, head branch, size), `gh issue list --state all` and `gh run list` 
 merge; GitHub keeps runs 90 days, so older merges have unknown runs), read in parallel and cached 10
 minutes (`DELIVERY_TTL`) in the local mode; the snapshot job has `actions: read`. A missing source makes
 its measures `null` with the reason in `delivery.sources`; `null` is never 0.
+
+**Agent cost** (FR-37, CR-025, ADR-0106; spec 524 `data-model.md`). The price table
+`scripts/model_prices.json` (`schema: "af-model-prices"`, `version: 1`, USD per million tokens; managed into
+products beside the script, `stacks/common/stack.yaml`) holds per exact model id the input, output,
+cache-read, 5-minute and 1-hour cache-write rates with `as_of` and `source`, and optionally a long-prompt
+tier (Claude Haiku 5.5); fast-mode calls have their own entry `<id>:fast`. `read_prices()` reads it next to
+the script and `price_problems()` checks it; a missing or invalid table makes every cost unknown with the
+reason and `delivery.prices.available` false. When the script reads a record it prices each measured tool's
+attributed per-model usage (`main` plus `subagent` where the tool tells subagents apart) as `{low, high,
+as_of, reason}` in USD, summed in micro-dollars: cache writes without a consistent 5 m / 1 h split range from
+all at the 5-minute to all at the 1-hour rate, a long-prompt tier from the base to the long tier; a model
+without an entry or with an unknown token count is unknown. Each usage tool also carries its four token
+counts; `usage.cost` is the sum of the measured tools, unknown naming the first tool whose cost is unknown;
+a `Usage:` line has no cost. Each window's `cost` holds the total and the medians (low and high, ADR-0097's
+rule) over its merged pull requests with a known cost, `n` and `without`. Nothing is written into a record,
+so a new rate changes the next build only. **Updating the rates**: read the providers' pricing pages
+(Claude: https://platform.claude.com/docs/en/about-claude/pricing; Copilot bills each model at its API rate,
+no multipliers), change the entries with their `as_of` and `source` in a pull request, and run
+`scripts/tests/test_factory_dashboard.py`; products get them with the next core release.
 
 ## Dashboard application and local mode (FR-33, ADR-0062; spec 235)
 `dashboard/` is a Vite React application shaped like a product's `web/`: `npm run catalogue`
@@ -1681,7 +1700,10 @@ that layout, the event types and their `data` field names in a VS Code session
 (`docs/runbooks/copilot-harness-test.md`, "The Copilot session record").
 An adapter returns only normalised events of the repository and its worktrees (time, kind, branch, working
 directory, model, the usage of one API call, the invoked `speckit-*` step), never a prompt, an answer or a
-tool's input or output. `aggregate.py` attributes them to the branch (the recorded branch, else the
+tool's input or output. A usage block carries the 5-minute / 1-hour split of the cache writes as the additive
+fields `cache_write_5m_tokens` and `cache_write_1h_tokens` (spec 524; Claude Code's `usage.cache_creation`,
+0/0 without cache writes, `null` when a call lacks it and always for Copilot), and Claude Code counts a
+fast-mode call (`usage.speed: "fast"`) under the model `<id>:fast` (ADR-0106). `aggregate.py` attributes them to the branch (the recorded branch, else the
 worktree's; a session's work before its first event on the branch is unattributed; a session with no
 recorded branch in the main worktree overlapping the branch's life since its fork point from
 `origin/develop` or `develop` is unattributed), sums the tokens and requests per model with the subagents' share apart, measures active and
@@ -1717,8 +1739,9 @@ active <h>h<mm>m, waiting <h>h<mm>m, unattributed <h>h<mm>m`, `unknown` for a `n
 command exits 2. `af-pr` commits the record alone (`chore: #<issue> record the execution record`), and CI
 `Review record` and the state's `covers_head` let such a commit follow the last round. No CI check validates
 the record; US-19 (#237) reads it and shows "no data" for a missing record or an unknown `schema` or
-`version`. Tests: `scripts/tests/test_execution_record.py` (a temporary repository with synthetic Claude Code
-records).
+`version`. The usage blocks gained the cache-write split additively (spec 524): the record stays version 1,
+and a record without the split stays valid. Tests: `scripts/tests/test_execution_record.py` (a temporary
+repository with synthetic Claude Code records).
 
 ## Shared registers (ADR-0003, ADR-0073)
 `docs/requirements/requirements.md`, `docs/requirements/changes.md`, `docs/adr/README.md`

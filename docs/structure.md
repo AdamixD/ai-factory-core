@@ -100,6 +100,8 @@ ai-factory-core/
 │   │                        and delivery metrics; without --json/--output `factory dashboard`, the local
 │   │                        server (spec 235) of `dashboard/dist` or a product's `.factory/dashboard`;
 │   │                        managed into products (US-17)
+│   ├── model_prices.json    the price table of the agent cost: list rates per model id with their date and
+│   │                        source (ADR-0106, spec 524); read by factory_dashboard.py; managed into products
 │   ├── dashboard_bundle.py  the dashboard's release archive: deterministic pack, safe read (US-17, spec 541);
 │   │                        used by release.py and product sync
 │   ├── data_model.py        the data model convention: parser, domain catalogue, abbreviations, the
