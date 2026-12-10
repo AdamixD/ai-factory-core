@@ -44,6 +44,20 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P1 | spec | scripts/tracker_sync.py:1548 | FR-009, AC US2/4 | `OLD_SENTENCE` accepts any text inside the origin's parentheses (and any Ref): text a person typed there passes as the bot's sentence and is overwritten at the backfill without a comment. | open |
+| R3-1 | P1 | spec | scripts/tracker_sync.py:1548 | FR-009, AC US2/4 | `OLD_SENTENCE` accepts any text inside the origin's parentheses (and any Ref): text a person typed there passes as the bot's sentence and is overwritten at the backfill without a comment. | fixed in `154b3ac1` |
 
 Verdict: blocked
+
+## Round 4 – 2026-12-10 – `154b3ac1`
+
+Escalated: Zgoda na rundy 4–5 (Recommended)
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
