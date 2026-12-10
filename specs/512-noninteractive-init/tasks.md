@@ -129,7 +129,7 @@ tasks are independent files.
 - [X] T013 [P] Update the docstring and `--help` of `generator/factory_init.py`: `--answers`, its keys and types, flags over the file, the error without a terminal (FR-013)
 - [X] T014 [P] Update only the `factory init v0` section of `docs/tech.md` (its usage line and the paragraph under it): `--answers`, its keys, flags over the file, prompts only at a terminal, the missing-parameters error with exit 64; no reflow of neighbouring lines (FR-013)
 - [X] T015 [P] Set the roadmap row US-47 in `docs/roadmap.md` to `done` (only that row)
-- [ ] T016 Run quickstart.md steps 1–4 and the checks of `AGENTS.md` that the change touches (generator tests, `check_doc_ids.py --base origin/develop`, `factory_sync.py --check`, `check_spec_artifacts.py`, `check_commits.py`)
+- [X] T016 Run quickstart.md steps 1–4 and the checks of `AGENTS.md` that the change touches (generator tests, `check_doc_ids.py --base origin/develop`, `factory_sync.py --check`, `check_spec_artifacts.py`, `check_commits.py`)
 
 ---
 
