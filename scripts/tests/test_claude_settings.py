@@ -99,7 +99,33 @@ GATED = [
     "git push origin feat/510-x --no-verify",
     "git push origin +feat/510-x",
     "git push origin feat/510-x +feat/511-y",
+    "git push origin feat/510-x refs/heads/develop",
+    "git push origin feat/510-x refs/heads/main",
+    "git push origin feat/510-x develop~0",
+    "git push origin feat/510-x HEAD",
+    "git push origin feat/510-x --all",
+    "git push origin feat/510-x --mirror",
+    "git push origin feat/510-x --tags",
+    "git push origin feat/510-x --follow-tags",
+    "git push origin feat/510-x v1.0.0",
+    "git push origin feat/510-x refs/tags/v1.0.0",
+    "git push origin feat/510-x --prune",
+    "git push origin feat/510-x --delete",
+    "git push origin feat/510-x -d feat/511-y",
 ]
+
+# Smoke steps of the stack packages that are not routine checks of a worker (installs with system
+# dependencies, images, shell one-liners, smokes against a running identity provider): no allow rule.
+NOT_ROUTINE_STEPS = (
+    "npx playwright install",
+    "docker build",
+    "docker image rm",
+    "docker compose -f compose.yaml down",
+    "test -f .env",
+    "OIDC_SMOKE=1",
+    "issuer=",
+    "uv run python -m scripts.image_smoke",
+)
 
 BARE_PREFIXES = {"git", "gh", "npm", "npm run", "npx", "uv", "uv run", "python", "python3", "bash", "sh", "docker", "node"}
 
@@ -207,6 +233,12 @@ class ClaudeSettings(unittest.TestCase):
         """FR-014a: an allowed check still appears where it is documented, so the list cannot drift silently."""
         documented = "\n".join(path.read_text(encoding="utf-8") for path in DOCUMENTS)
         self.assertEqual(stale_rules(self.allow, documented, smoke_steps(ROOT / "stacks")), [])
+
+    def test_every_documented_stack_check_is_allowed(self) -> None:
+        """US5/2: each routine `smoke:` step of a stack package runs without a prompt."""
+        steps = [step for step in smoke_steps(ROOT / "stacks") if not step.startswith(NOT_ROUTINE_STEPS)]
+        self.assertTrue(steps)
+        self.assertEqual([step for step in steps if not self.allowed(step)], [])
 
     def test_a_removed_smoke_step_is_caught(self) -> None:
         documented = "\n".join(path.read_text(encoding="utf-8") for path in DOCUMENTS)
