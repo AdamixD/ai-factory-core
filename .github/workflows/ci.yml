@@ -452,7 +452,7 @@ jobs:
           # a P0 docs/ branch names its P0 step first, then af-pr (#203 C-6): no source is archived yet
           assert state["step"] == "lean" and [n["run"] for n in state["next"]] == ["af-intake", "af-pr"], (state["step"], state["next"])
           assert set(state["decisions"]) == {"adrs", "requirements"}, state["decisions"]
-          assert state["github"] == {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline", "reopened": None, "withdrawn": None}
+          assert state["github"] == {"available": False, "consistency": None, "consistency_reason": None, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline", "reopened": None, "tracker": None, "withdrawn": None}
           PY
           test -z "$(git status --porcelain)"
       - name: The product has its constitution, the Sources section and bundle ai-factory (ADR-0027)
