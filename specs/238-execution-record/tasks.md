@@ -50,9 +50,9 @@ records; `scripts/tests/test_check_review_record.py` for the record commit.
 
 ## Phase 6: Polish
 
-- [ ] T011 [P] `docs/tech.md`: a section "Execution record" and the review-record rule; `docs/structure.md`:
+- [X] T011 [P] `docs/tech.md`: a section "Execution record" and the review-record rule; `docs/structure.md`:
   the script, session sources managed
-- [ ] T012 [P] `docs/roadmap.md`: US-20 `done`, After without T-21, its note names ADR-0096 and spec 238
+- [X] T012 [P] `docs/roadmap.md`: US-20 `done`, After without T-21, its note names ADR-0096 and spec 238
 - [ ] T013 Run quickstart.md and the local checks of `AGENTS.md`; record the results in plan.md "Validation"
 
 ## Dependencies

@@ -111,7 +111,10 @@ ai-factory-core/
 │   │                        on the maintainer's yes (FR-47, ADR-0076); managed into products
 │   ├── session_sources/     the measurement source of the execution record: one adapter per agent tool
 │   │                        (Claude Code; Copilot in an assumed format) and the branch summary
-│   │                        (`python3 scripts/session_sources`, FR-38, ADR-0095, spec 468); core only
+│   │                        (`python3 scripts/session_sources`, FR-38, ADR-0095, spec 468); managed into products
+│   ├── execution_record.py  the execution record `specs/<feature>/usage.json` and its `Usage:` line, written at
+│   │                        `af-pr` from the session sources and the branch's commits (FR-38, ADR-0096,
+│   │                        spec 238); managed into products
 │   ├── hooks/pre-push       rejects pushes to main/develop and the first push of a work branch whose issue
 │   │                        type its branch type does not take (`git config core.hooksPath scripts/hooks`)
 │   ├── speckit-python       Python with PyYAML for Spec Kit template resolution (ADR-0027)
