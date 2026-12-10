@@ -168,15 +168,17 @@ Rationale: the surrogate key is internal; once it is in the contract, clients de
 Rationale: a number without its unit or currency is read wrongly by the next system; some tables pair them across rows, so the lint only warns.
 
 ### GR-DATA-015
-**SHOULD** – A column that holds personal, special-category or confidential data says so in its Class.
+**SHOULD** – A column that holds personal, special-category or confidential data says so in its Class, and a column that holds several lists each, comma-separated in the order personal, special, confidential (`special` alone, as it is personal data too).
 
 ```markdown
 # Incorrect
 | user_name | Name | no | – | – | – | – | Name of the user. | GLOSSARY order |
+| supplier_contact_name | Name | yes | – | – | – | confidential | The supplier's contact person, a trade secret. | GLOSSARY supplier |
 # Correct
 | user_name | Name | no | – | – | – | personal | Name of the user. | GLOSSARY order |
+| supplier_contact_name | Name | yes | – | – | – | personal, confidential | The supplier's contact person, a trade secret. | GLOSSARY supplier |
 ```
-Rationale: the class drives retention, masking and access decisions; only a person can judge what a value reveals.
+Rationale: the class drives retention, masking and access decisions; only a person can judge what a value reveals, and a value that is both personal and secret needs both rules (ADR-0093).
 
 ### GR-DATA-016
 **SHOULD** – Examples and fixtures of a data model hold fictitious data only: no real people, organisations, systems or repository paths.

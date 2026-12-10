@@ -120,6 +120,21 @@ class Format(unittest.TestCase):
         self.assertEqual(dm.detect(MINI), "convention")
         self.assertEqual(dm.detect("Format: legacy – migrating in #60\n"), "legacy")
 
+    def test_a_column_holds_a_list_of_data_classes(self) -> None:
+        """GR-DATA-015, ADR-0093: '–', one class, or several in catalogue order."""
+        for cell, classes in (("–", ()), ("personal", ("personal",)), ("personal, confidential", ("personal", "confidential")),
+                              ("special, confidential", ("special", "confidential"))):
+            model, findings = build(row("item", f"| owner_name | Name | yes | – | – | – | {cell} | Name of the owner. | FR-03 |"))
+            self.assertEqual([str(f) for f in findings], [], cell)
+            self.assertEqual(model.table("item").column("owner_name").data_class, classes)
+        for cell, message in (("secret", "one or more of"), ("personal,", "one or more of"), ("–, personal", "one or more of"),
+                              ("personal, personal", "twice"), ("personal, special", "drop personal"),
+                              ("confidential, personal", "in the order")):
+            _, findings = build(row("item", f"| owner_name | Name | yes | – | – | – | {cell} | Name of the owner. | FR-03 |"))
+            errors = [str(f) for f in findings if f.level == "ERROR" and f.rule is None and "item.owner_name" in f.where]
+            self.assertEqual(len(errors), 1, (cell, [str(f) for f in findings]))
+            self.assertIn(message, errors[0])
+
     def test_catalogue_tables_in_the_format_equal_the_constants(self) -> None:
         text = FORMAT.read_text(encoding="utf-8")
         listed = re.findall(r"^\| ([A-Z][A-Za-z /]+) \| `(_[a-z_]+)` \| `([^`]+)`", text, re.M)

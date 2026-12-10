@@ -537,7 +537,9 @@ each in the contract's `x-invariants` on the schema or property that enforces it
 Details `errors[].code` carries the vector's `errorCode`), and a backend's runner passes them
 at P4 (ADR-0047's backend stack contract). Gate 3 also binds an `x-invariants` on the operation
 itself, a rule over stored state refused with 409 and the vector's `errorCode` as the problem's
-`code` (#447, below); the contract rules of `af-derive-model` take up that placement in #440.
+`code` (#447, below); the contract rules of `af-derive-model` name that placement (#440), and
+their version table reads an `x-invariants`-only change by its effect: `y` in 0.x and a patch from
+1.0.0 when the operation already refused the rule, breaking when it is a new refusal.
 Two checks with different roles: the managed `scripts/ci/check_vectors.py` (standard library, a
 step of product CI `Contract`) validates the files with the schema through `uvx
 check-jsonschema`, the file names, unique case names, that every cited rule exists and, once
@@ -596,11 +598,12 @@ table, positions, primary-key, alternate-key and inversion-entry indexes) and on
 guardrail of `policies/data-model/POLICY.md` (GR-DATA-001…014; ERROR fails, WARN is explained
 in the pull request). `scripts/data_model_ddl.py` writes `docs/generated/schema.sql`
 (PostgreSQL 16: identity surrogate keys, `gen_random_uuid()` public identifiers, rule checks,
-comments); `scripts/data_model_package.py` writes `docs/generated/data-model/`: the 11 CSV
+comments with each column's data classes, a list since ADR-0093); `scripts/data_model_package.py` writes `docs/generated/data-model/`: the 11 CSV
 files of the erwin Web Portal export in its headers and byte format and `model.json`
 (`.factory/schemas/data-model.schema.json`, format 1, read by the diagrams of US-30 and by CI
 `Contract` for GR-DATA-013). The logical model stays the source of truth at every stage;
-migrations of the backend stack apply the DDL (F2.1 compares them). `scripts/data_model_diagram.py`
+migrations of the backend stack apply the DDL, its comments included (F2.1 compares them; a
+comment-only change of the model needs a migration, ADR-0093). `scripts/data_model_diagram.py`
 reads `model.json` and the optional hand-written placement `docs/data-model-layout.json` (grid
 cells per table, product-owned) and writes `<Model>_logical.svg` and `<Model>_physical.svg` beside
 the CSV files: Information Engineering notation in the style of the reference export's diagrams

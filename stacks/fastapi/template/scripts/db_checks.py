@@ -2,9 +2,10 @@
 
 1. Alembic has at most one head.
 2. Like `alembic check`: the models equal the migrated schema (on a throwaway database),
-   apart from comments, which come from docs/data-model.md.
+   apart from comments, which come from docs/data-model.md (step 4 compares them).
 3. Squawk lints the SQL of each migration (`alembic upgrade <previous>:<revision> --sql`).
-4. `scripts/schema_compare.py`: the migrations produce `docs/generated/schema.sql`.
+4. `scripts/schema_compare.py`: the migrations produce `docs/generated/schema.sql`, its comments
+   included (core ADR-0093: a comment-only change of the model needs a migration).
 
 Usage: uv run python -m scripts.db_checks   (exit 0 = all passed)
 """
@@ -30,7 +31,8 @@ from app.core.db import Base, database_url
 from app.core.settings import get_settings
 from scripts.schema_compare import model_tables
 
-# Comments come from docs/data-model.md through schema.sql; models do not repeat them.
+# Comments come from docs/data-model.md through schema.sql; models do not repeat them, and
+# schema_compare checks that the migrations set them (core ADR-0093).
 COMMENT_OPS = {"add_table_comment", "remove_table_comment", "modify_comment"}
 # alembic_version's varchar is Alembic's own; product columns are text with checks (ADR-0038).
 SQUAWK_EXCLUDED = "prefer-text-field"

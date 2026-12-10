@@ -180,6 +180,24 @@ class Golden(InRoot):
         del model["relationships"][0]["audit"]
         self.assertEqual(len(schema_errors(model, schema, schema)), 2)
 
+    def test_data_classes_reach_the_comment_and_model_json(self) -> None:
+        """ADR-0093: a list of classes in the DDL comment and an array in model.json; one class as before."""
+        model = self.tmp / "data-model.md"
+        text = (FIXTURE / "data-model.md").read_text(encoding="utf-8")
+        old = "| user_name | Name | no | – | – | length 1..200 | personal |"
+        self.assertIn(old, text)
+        model.write_text(text.replace(old, old.replace("| personal |", "| personal, confidential |")), encoding="utf-8")
+        out = self.generate(model)
+        schema = (self.tmp / "schema.sql").read_text(encoding="utf-8")
+        self.assertIn("Name of the user shown on orders and signatures. Class: personal, confidential.'", schema)
+        self.assertIn("tokens. Class: personal.'", schema)
+        columns = {c["physical"]: c["data_class"] for t in json.loads((out / "model.json").read_text(encoding="utf-8"))["tables"]
+                   for c in t["columns"]}
+        self.assertEqual(columns["user_name"], ["personal", "confidential"])
+        self.assertEqual(columns["subject_id"], ["personal"])
+        self.assertEqual(columns["unit_price_amt"], ["confidential"])
+        self.assertIn([], columns.values())
+
     def test_gr_data_012_generated_files_are_current(self) -> None:
         out = self.generate()
         self.assertEqual(self.check(out)[0], 0)
