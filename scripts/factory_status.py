@@ -82,8 +82,8 @@ EPIC_GATES = ("issue-parent-mismatch", "not-in-roadmap")  # ... and these the cu
 # The title af-pr gives the issue of a pull request's deferred review findings (core ADR-0041, ADR-0054).
 DEFERRED_PREFIX = consistency_rules.DEFERRED_PREFIX
 # The setup list (core ADR-0101, FR-60): the steps in walking order, who performs each, what is read, and the
-# runbook section in core's repository (products link to core's runbooks). T-66 and T-67 fill in their checks;
-# the ids, the order and the actors stay.
+# runbook section in core's repository (products link to core's runbooks). T-66 fills in its check (T-67 did,
+# spec 467); the ids, the order and the actors stay.
 SETUP_STEPS = (
     ("issue-types", "human", "gh api graphql: the owner's issue types hold Task, Bug, User Story and Epic",
      "docs/runbooks/issue-types.md#1-check"),
@@ -93,8 +93,7 @@ SETUP_STEPS = (
      "docs/runbooks/sync-app.md#4-add-a-product"),
     ("actions-policy", "human", "a workflow runs on pull_request_target: an active Actions policy allows that event",
      "docs/runbooks/product-sync.md#core-sync-on-a-public-repository"),
-    ("rulesets", "human", "an active ruleset covers main and develop",
-     "docs/adr/ADR-0089-github-rulesets-protect-main-and-develop-where-the-plan-allows-and-convention-stays-the-fallback.md"),
+    ("rulesets", "human", "an active ruleset covers main and develop", "docs/runbooks/merge-train.md#rulesets"),
     ("jira", "human", "with external-tracker: jira, the Environment jira with branch policies develop and main and "
      "its secret JIRA_TOKEN", "docs/runbooks/jira-overlay.md#3-the-profile-and-the-environment"),
     ("vscode", "human", "with the copilot agent, the VS Code approvals mode and allowlist in user settings",
@@ -105,7 +104,7 @@ CORE_SETUP = {  # core checks the App's own settings, not an installation (docs/
                  "docs/runbooks/sync-app.md#3-core-settings"),
 }
 # Steps whose item is not done yet: a `todo` found today is reported `n/a` until that item lands and removes its entry.
-PENDING = {"rulesets": "T-67 (#467)", "vscode": "T-66 (#466)"}
+PENDING = {"vscode": "T-66 (#466)"}
 ISSUE_TYPES = ("Task", "Bug", "User Story", "Epic")  # core ADR-0040, ADR-0043
 SETUP_SKILLS = (Path("skills/af-setup/SKILL.md"), Path(".claude/skills/af-setup/SKILL.md"),
                 Path(".github/skills/af-setup/SKILL.md"))  # the wizard (US-49): core's source or a generated copy

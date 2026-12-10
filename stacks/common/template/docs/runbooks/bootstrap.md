@@ -83,6 +83,19 @@ the only direct change to `develop` and `main` (GR-GIT-004, ai-factory-core ADR-
    gh repo edit <owner>/<repository> --default-branch develop --delete-branch-on-merge
    gh issue close <n> --repo <owner>/<repository> --comment "Bootstrapped."
    ```
+   **Rulesets** (ai-factory-core ADR-0089), by the repository administrator, now that the first push has
+   created both branches: GitHub then refuses a direct push, a force push or a deletion of `develop` and `main`,
+   and a merge before the checks pass, for every agent and human. The script derives the required checks from
+   `.github/workflows/`, creates `ai-factory: develop` (squash, head up to date) and `ai-factory: main` (merge
+   commit and squash), and changes nothing when they already match; run it again whenever a workflow adds,
+   renames or removes a job. Agents prepare it and run only the dry run:
+   ```bash
+   uv run --no-project --with pyyaml==6.0.4 python scripts/setup_rulesets.py --dry-run   # read only
+   uv run --no-project --with pyyaml==6.0.4 python scripts/setup_rulesets.py
+   ```
+   A private repository on GitHub Free has no rulesets: the script says so and exits 0, and the convention
+   applies (merge train, `pre-push` hook, CI `Through a pull request`). Check: a second run prints both
+   rulesets `unchanged`. Details: ai-factory-core `docs/runbooks/merge-train.md`, section Rulesets.
 7. **Green base**: the merge train refuses to merge into a base whose CI is not green, and
    the first push starts no workflow (seen on every product so far, #320). Start every
    workflow that has `workflow_dispatch` once on `develop`, wait for each and fix a failure
@@ -111,3 +124,15 @@ the only direct change to `develop` and `main` (GR-GIT-004, ai-factory-core ADR-
 8. **Check**: `python3 scripts/factory_status.py` no longer reports `bootstrap`;
    follow its `Next` (usually `af-intake`). Every clone after this one runs
    `git config core.hooksPath scripts/hooks` once (`AGENTS.md`, Setup).
+
+## Emergency: disable a ruleset
+The rulesets of step 6 have no bypass actor. When something only a direct push or a merge outside the merge
+train can fix, the administrator disables a ruleset for the shortest time and leaves a record:
+1. Open an issue (type Task) with the reason and the start time.
+2. Disable the ruleset of that branch (both without a branch):
+   ```bash
+   uv run --no-project --with pyyaml==6.0.4 python scripts/setup_rulesets.py --disable develop
+   ```
+3. Do the one thing the issue names; nothing else.
+4. Enable again with a plain run (`uv run --no-project --with pyyaml==6.0.4 python scripts/setup_rulesets.py`),
+   check that a second run prints `unchanged`, and close the issue with the end time.

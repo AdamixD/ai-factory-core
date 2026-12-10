@@ -1894,6 +1894,10 @@ def sync_list(*repositories: str) -> dict:
     return {"content": base64.b64encode(body).decode(), "encoding": "base64"}
 
 
+# The rulesets scripts/setup_rulesets.py writes cover develop and main (spec 467).
+COVERING = {"conditions": {"ref_name": {"include": ["refs/heads/develop", "refs/heads/main"], "exclude": []}}}
+
+
 def product_answers(**override) -> dict:
     """GitHub's setup answers for a product that is set up (spec 513 US1 scenario 1)."""
     answers = {
@@ -1908,7 +1912,8 @@ def product_answers(**override) -> dict:
                                    "_links": {"self": {"href": POLICY_HREF}}}]},
         "policy-5": {"rules": [{"type": "restrict_action_events",
                                 "parameters": {"allowed_events": ["push", "pull_request", "pull_request_target"]}}]},
-        "rulesets": [],
+        "rulesets": [{"id": 1, "enforcement": "active", "target": "branch"}],
+        "ruleset-1": COVERING,
     }
     answers.update(override)
     return {k: v for k, v in answers.items() if v is not None}
@@ -1920,7 +1925,8 @@ def core_answers(**override) -> dict:
         "issue-types": issue_types(*TYPES),
         "variables": [{"name": "SYNC_APP_CLIENT_ID"}],
         "secrets": [{"name": "SYNC_APP_PRIVATE_KEY"}, {"name": "OTHER"}],
-        "rulesets": [],
+        "rulesets": [{"id": 1, "enforcement": "active", "target": "branch"}],
+        "ruleset-1": COVERING,
         "jira-env": {"total_count": 2, "branch_policies": [{"name": "develop"}, {"name": "main"}]},
         "jira-secrets": [{"name": "JIRA_TOKEN"}],
     }
@@ -1969,10 +1975,8 @@ class SetupList(Base):
         self.assertEqual([entry["id"] for entry in state["setup"]],
                          ["issue-types", "sync-list", "sync-app", "actions-policy", "rulesets", "jira", "vscode"])
         found = self.setup(state)
-        for step_id in ("issue-types", "sync-list", "sync-app", "actions-policy"):
+        for step_id in ("issue-types", "sync-list", "sync-app", "actions-policy", "rulesets"):
             self.assertEqual(found[step_id], ("done", None), step_id)
-        self.assertEqual(found["rulesets"], ("n/a", "no active ruleset covers main and develop; checked once T-67 "
-                                                    "(#467) lands"))
         self.assertEqual(found["jira"], ("n/a", "the Jira overlay is off (external-tracker: none)"))
         self.assertEqual(found["vscode"][0], "n/a")
         self.assertIn("T-66 (#466)", found["vscode"][1])
@@ -2077,26 +2081,24 @@ class SetupList(Base):
         self.assertEqual(found["rulesets"], ("done", None))
         partial = {"conditions": {"ref_name": {"include": ["~ALL"], "exclude": ["refs/heads/develop"]}}}
         found = self.setup(self.online(product_answers(rulesets=covering, **{"ruleset-1": partial})))
-        self.assertEqual(found["rulesets"], ("n/a", "no active ruleset covers develop; checked once T-67 (#467) lands"))
+        self.assertEqual(found["rulesets"], ("todo", "no active ruleset covers develop"))
         found = self.setup(self.online(product_answers(rulesets={"error": "HTTP 403: Upgrade to GitHub Pro"})))
         self.assertEqual(found["rulesets"], ("n/a", "the plan offers no rulesets: the convention applies (core ADR-0089)"))
         found = self.setup(self.online(product_answers(rulesets={"error": "HTTP 502"})))
         self.assertIsNone(found["rulesets"][0])
 
-    def test_rulesets_none_found_is_todo_once_t67_lands(self) -> None:
-        from unittest import mock
+    def test_rulesets_none_found_is_todo_since_t67(self) -> None:
+        # spec 467 (T-67): rulesets left PENDING; none found closes the gate and links the runbook's section
         self.set_up_product()
-        module = load_module()
-        cwd = os.getcwd()
-        self.addCleanup(os.chdir, cwd)
-        os.chdir(self.root)
-        github = module.GitHubFacts({"available": True, "reason": None})
-        github.setup = {"rulesets": ("todo", "no active ruleset covers main and develop")}
-        state = {"github": github}
-        with mock.patch.dict(module.PENDING, {}, clear=True):
-            found = {entry["id"]: entry["state"] for entry in module.compute_setup(state)}
-        self.assertEqual(found["rulesets"], "todo")
-        self.assertEqual({entry["id"]: entry["state"] for entry in module.compute_setup(state)}["rulesets"], "n/a")
+        state = self.online(product_answers(rulesets=[], **{"ruleset-1": None}))
+        self.assertEqual(self.setup(state)["rulesets"], ("todo", "no active ruleset covers main and develop"))
+        entry = next(entry for entry in state["setup"] if entry["id"] == "rulesets")
+        self.assertEqual(entry["runbook"], "docs/runbooks/merge-train.md#rulesets")
+        runbook = SCRIPT.parents[1] / "docs/runbooks/merge-train.md"
+        self.assertEqual(runbook.read_text(encoding="utf-8").count("\n## Rulesets\n"), 1)
+        self.assertIn("setup-incomplete", self.gates(state))
+        disabled = [{"id": 1, "enforcement": "disabled", "target": "branch"}]
+        self.assertEqual(self.setup(self.online(product_answers(rulesets=disabled)))["rulesets"][0], "todo")
 
     def test_jira(self) -> None:
         self.set_up_core("external-tracker: jira\n")
@@ -2134,7 +2136,7 @@ class SetupList(Base):
     def test_the_number_of_calls_is_bounded(self) -> None:
         # spec 513 SC-003: at most 13, plus one per active Actions policy and active branch ruleset
         self.set_up_product()
-        self.online(product_answers())  # one active policy, no ruleset
+        self.online(product_answers())  # one active policy, one covering ruleset
         self.assertLessEqual(len(self.calls()), 13 + 1, self.calls())
         self.log.unlink()
         self.set_up_core()
