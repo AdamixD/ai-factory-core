@@ -31,7 +31,10 @@ through `af-triage` (ADR-0034).
   `.claude/agents/af-*`, `.github/instructions/af-*`, `.github/skills/af-*`, `.github/agents/af-*`,
   `.factory/file-classes.json`, `.factory/capabilities.json`): edit
   `policies/<domain>/POLICY.md`, `skills/<name>/`, `agents/af-<name>.md` or the
-  `file-classes` and `provides` of `stacks/<stack>/stack.yaml` and run `uv run generator/factory_sync.py`. An agent source
+  `file-classes` and `provides` of `stacks/<stack>/stack.yaml` and run `uv run generator/factory_sync.py`.
+  Core's managed copies – the paths under `managed-copies:` of `.factory/factory.yaml`, today
+  `.github/workflows/tracker-sync.yml` – are generated too: edit their managed source in `stacks/common/`
+  and run the same command (ADR-0098). An agent source
   uses only the fields listed in `docs/tech.md` (ADR-0029).
   A skill for products only declares `metadata.scope` (`kind:product`, `stack:<name>`,
   `provides:<capability>`; ADR-0026, ADR-0047): core then keeps no generated copy of it, and its evals run in a fresh
