@@ -13,8 +13,10 @@ Usage:
                                               product sync from a core checkout (spec 199)
 
 Sources: policies/<domain>/POLICY.md, skills/af-*/, agents/af-*.md, .factory/factory.yaml
-and stacks/<stack>/stack.yaml. Output: .claude/rules/af-*.md, .claude/skills/af-*/,
-.claude/agents/af-*.md, CLAUDE.md (ADR-0017, ADR-0020, ADR-0029). Exit code 0 = ok,
+and stacks/<stack>/stack.yaml. Output, for the targets the profile's `agents:` selects:
+claude – .claude/rules/af-*.md, .claude/skills/af-*/, .claude/agents/af-*.md, CLAUDE.md
+(ADR-0017, ADR-0020, ADR-0029); copilot – .github/instructions/af-*.instructions.md,
+.github/skills/af-*/, .github/agents/af-*.agent.md (ADR-0087, ADR-0091). Exit code 0 = ok,
 1 = errors or differences.
 
 Product mode (`--product`, `generator/factory/product.py`) re-applies, from a core checkout at

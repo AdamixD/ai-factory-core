@@ -11,6 +11,9 @@ root, spec 061 FR-001).
 The external tracker (FR-49, ADR-0078, ADR-0079, spec 416): `external-tracker: none | jira`
 (absent = `none`) and, only with `jira`, the block `jira:` with `site`, `project` and `label`.
 They are validated here, wherever the generator loads the profile; nothing here calls Jira.
+
+The agent tools (FR-58, ADR-0087): `agents:` lists the targets `factory sync` renders and the
+Spec Kit integrations installed, from `claude` and `copilot`; a missing key means both.
 """
 
 from __future__ import annotations
@@ -31,6 +34,7 @@ DIRECTORY = re.compile(r"[a-z][a-z0-9-]*")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 API = "api"  # a backend: directory `api`, one per product (ADR-0047 rule 5)
 
+AGENT_TOOLS = ("claude", "copilot")  # values of `agents:`, in install order; absent = all (ADR-0087)
 TRACKERS = ("none", "jira")  # external-tracker values; absent = none (ADR-0078)
 JIRA_KEYS = ("site", "project", "label")
 LABEL_MAX = 255  # Jira's limit for a label
@@ -57,6 +61,7 @@ class Profile:
     provides: dict[str, tuple[str, ...]] = field(default_factory=dict)  # stack -> capabilities, profile order
     tracker: str = "none"  # external-tracker: none | jira (ADR-0078)
     jira: Jira | None = None  # set only for a valid jira: block with tracker jira
+    agents: tuple[str, ...] = AGENT_TOOLS  # agent tools the repository is worked with (ADR-0087)
 
     @property
     def capabilities(self) -> tuple[str, ...]:
@@ -314,6 +319,20 @@ def external_tracker(data: dict, errors: list[str]) -> tuple[str, Jira | None]:
     return tracker, Jira(values["site"], values["project"], values["label"])
 
 
+def parse_agents(value: object, where: str = f"{PROFILE}: ") -> tuple[tuple[str, ...], list[str]]:
+    """Validated `agents:` (or `factory init --agents`): a non-empty list of AGENT_TOOLS without
+    duplicates, returned in the order of AGENT_TOOLS; on an error, all tools and one error naming
+    the key (ADR-0087)."""
+    usage = f"{where}agents must be a non-empty list of {', '.join(AGENT_TOOLS)} (ADR-0087)"
+    if not isinstance(value, list) or not value or not all(isinstance(tool, str) for tool in value):
+        return AGENT_TOOLS, [f"{usage}, not {value!r}"]
+    errors = [f"{where}agents: unknown agent tool {tool!r} (known: {', '.join(AGENT_TOOLS)})" for tool in value if tool not in AGENT_TOOLS]
+    errors += [f"{where}agents: {tool!r} is listed twice" for i, tool in enumerate(value) if tool in value[:i] and tool in AGENT_TOOLS]
+    if errors:
+        return AGENT_TOOLS, errors
+    return tuple(tool for tool in AGENT_TOOLS if tool in value), []
+
+
 def load_profile(source: Path, target: Path | None = None) -> tuple[Profile, list[str]]:
     """Profile of `target` (default: `source`); stack packages come from `source`.
 
@@ -361,6 +380,10 @@ def load_profile(source: Path, target: Path | None = None) -> tuple[Profile, lis
         else:
             errors.append(f"{PROFILE}: file-classes is allowed only for kind: core (products get them from their stacks)")
     tracker, jira = external_tracker(data, errors)
+    agents = AGENT_TOOLS
+    if "agents" in data:
+        agents, found = parse_agents(data["agents"])
+        errors += found
     profile = Profile(
         stacks=tuple(stacks),
         type=product_type if isinstance(product_type, str) else None,
@@ -369,5 +392,6 @@ def load_profile(source: Path, target: Path | None = None) -> tuple[Profile, lis
         provides=provides,
         tracker=tracker,
         jira=jira,
+        agents=agents,
     )
     return profile, errors

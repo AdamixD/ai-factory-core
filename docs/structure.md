@@ -259,7 +259,7 @@ ai-factory-core/
 | `agents/af-<name>.md` | core maintainers | yes – the source of the agent; then run `factory sync` |
 | `policies/<domain>/` | core maintainers | yes – the source of rules; then run `factory sync` |
 | `policies/README.md` | core maintainers | yes – keep it in step with ADR-0016, ADR-0058 and constitution VI |
-| `.claude/skills/af-*`, `.claude/rules/af-*`, `.claude/agents/af-*`, `CLAUDE.md`, `.factory/file-classes.json`, `.factory/capabilities.json`; in products also `.factory/policies.md` and `.factory/policies/` | `factory sync` (`uv run generator/factory_sync.py`) | no – CI `Generated files` fails |
+| `.claude/skills/af-*`, `.claude/rules/af-*`, `.claude/agents/af-*`, `CLAUDE.md` (target `claude`); `.github/skills/af-*`, `.github/instructions/af-*`, `.github/agents/af-*` (target `copilot`; the profile's `agents:` selects the targets, ADR-0087); `.factory/file-classes.json`, `.factory/capabilities.json`; in products also `.factory/policies.md` and `.factory/policies/` | `factory sync` (`uv run generator/factory_sync.py`) | no – CI `Generated files` fails |
 | `.specify/memory/constitution.md` | core maintainers | yes, through a pull request |
 | `AGENTS.md` | core maintainers; in products the block between the `AI-FACTORY` markers comes from product sync | yes – in products only outside the block |
 | In products: the files of `.factory/manifest.json`, the Spec Kit paths, the manifest and `.factory/factory.lock` | product sync (`docs/runbooks/product-sync.md`) | no – CI `Core sync` fails; the next sync keeps a hand-edited manifest file as a conflict and replaces a Spec Kit file; request the change in core (ADR-0013, ADR-0064) |

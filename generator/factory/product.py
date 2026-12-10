@@ -42,7 +42,7 @@ from typing import Callable
 
 from . import build, data_model, speckit
 from .init import AGENTS_BLOCK, GITATTRIBUTES_BLOCK, Request, Runner, core_commit, layers, subprocess_runner
-from .profile import PROFILE, read_yaml
+from .profile import AGENT_TOOLS, PROFILE, parse_agents, read_yaml
 
 MANIFEST = ".factory/manifest.json"
 CORE_LOCK = ".factory/factory.lock"
@@ -180,6 +180,7 @@ class Expected:
     orphans: set[str] = field(default_factory=set)  # generated files on disk without a source
     presets: list[dict] = field(default_factory=list)
     bundles: list[dict] = field(default_factory=list)
+    agents: tuple[str, ...] = AGENT_TOOLS  # the profile's `agents:`: the Spec Kit integrations installed (spec 462)
     errors: list[str] = field(default_factory=list)
 
     def hashes(self) -> dict[str, str]:
@@ -199,6 +200,9 @@ def expected(core: Path, product: Path) -> Expected:
     if profile.get("kind") != "product":
         errors.append(f"{PROFILE}: kind is not product – product sync runs on a repository made by factory init")
         return result
+    if "agents" in profile:
+        result.agents, found = parse_agents(profile["agents"])
+        errors += found
     stacks = profile.get("stacks") or []
     request = Request(str(profile.get("product")), tuple(s for s in stacks if isinstance(s, str)), product, skip_speckit=True)
     plan = layers(core, request)
@@ -404,7 +408,7 @@ class ProductSync:
 
     def install_speckit(self, exp: Expected, into: Path) -> None:
         try:
-            speckit.fresh(self.core, into, self.speckit_runner, exp.presets, exp.bundles)
+            speckit.fresh(self.core, into, self.speckit_runner, exp.presets, exp.bundles, exp.agents)
         except (RuntimeError, OSError, KeyError, json.JSONDecodeError) as exc:
             raise Refused(f"Spec Kit install at core's pin failed: {exc}") from exc
 
