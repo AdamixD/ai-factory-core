@@ -682,7 +682,7 @@ PRICE_KEYS = {*RATES, "as_of", "source", "long_context"}
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MICRO = 1_000_000  # micro-dollars per dollar
 SPLIT = ("cache_write_5m_tokens", "cache_write_1h_tokens")
-LINE_COST = "the Usage: line has no per-model tokens"
+LINE_COST = "the `Usage:` line has no per-model tokens"
 
 
 def unknown_cost(reason: str) -> dict:

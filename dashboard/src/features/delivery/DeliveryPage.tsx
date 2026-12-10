@@ -271,8 +271,14 @@ function CostTiles({ dashboard, period }: { dashboard: Dashboard; period: Window
   const { prices } = dashboard.delivery;
   const found = period.cost;
   // without a price table no cost is known: the source is unavailable, not the sample empty (ADR-0097)
-  const value = (range: Window["cost"]["total"]) =>
-    !prices.available ? t.delivery.unavailable : found.n === 0 || found.n === null ? t.delivery.noSample : (cost(range) ?? t.delivery.unknown);
+  const value = (range: Window["cost"]["total"]): ReactNode => {
+    if (!prices.available) return t.delivery.unavailable;
+    if (found.n === 0 || found.n === null) return t.delivery.noSample;
+    const text = cost(range);
+    if (text === null) return t.delivery.unknown;
+    // a range keeps to one line, a step smaller than a single amount
+    return range && range.low !== range.high ? <span className="text-xl whitespace-nowrap">{text}</span> : text;
+  };
   const sample = found.n !== null && found.without !== null ? <span>{t.delivery.costSample(found.n, found.without)}</span> : null;
   const missing = prices.available ? null : <span>{t.delivery.noPrices(prices.reason ?? "–")}</span>;
   return (
@@ -323,7 +329,7 @@ function Merged({ dashboard, period }: { dashboard: Dashboard; period: Window })
           review: fact.review.last ? t.delivery.rounds(fact.review.last.round, fact.review.last.verdict ?? "–") : t.delivery.noReview,
           failedRuns: fact.failed_runs,
           usage: tokens(fact),
-          cost: fact.usage.source === null ? { sort: undefined, text: t.delivery.noData, known: false } : costCell(fact.usage.cost),
+          cost: fact.usage.source === null ? { sort: undefined, text: t.delivery.noData } : costCell(fact.usage.cost, { reason: true }),
         }),
       ),
     [dashboard, period, t, duration, tokens, costCell],

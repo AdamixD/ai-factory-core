@@ -678,7 +678,7 @@ class Delivery(LeanSeed):
         lean = facts[11]
         self.assertEqual((lean["path"], lean["review"]["source"], lean["review"]["first_pass"], lean["review"]["findings"]),
                          ("lean", "line", False, None))
-        line_cost = {"as_of": None, "high": None, "low": None, "reason": "the Usage: line has no per-model tokens"}
+        line_cost = {"as_of": None, "high": None, "low": None, "reason": "the `Usage:` line has no per-model tokens"}
         self.assertEqual(lean["usage"], {"cost": line_cost, "head": None, "measured_at": None, "reason": None, "source": "line",
                                          "steps": None,
                                          "tools": [{"active_seconds": 3900, "cache_read_tokens": None, "cache_write_tokens": None,

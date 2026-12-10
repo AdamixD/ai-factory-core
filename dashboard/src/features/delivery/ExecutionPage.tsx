@@ -111,6 +111,12 @@ function Part({ title, level, children }: { title: string; level: 3 | 4; childre
   );
 }
 
+/** A heading one level below its part's. */
+function SubHeading({ level, children }: { level: 3 | 4; children: ReactNode }) {
+  const Heading = level === 3 ? "h4" : "h5";
+  return <Heading className="text-sm font-medium">{children}</Heading>;
+}
+
 function Timeline({ fact, level }: { fact: Fact; level: 3 | 4 }) {
   const t = useText();
   const format = useFormat();
@@ -403,6 +409,7 @@ function UsagePart({ fact, level }: { fact: Fact; level: 3 | 4 }) {
             />
           </div>
           <p className="text-sm text-muted-foreground">{t.execution.unattributedHint}</p>
+          <SubHeading level={level}>{t.execution.tokensTitle}</SubHeading>
           <div className="contain-inline-size">
             <DataTable
               mode="short"
@@ -434,7 +441,9 @@ function TotalCost({ usage }: { usage: Usage }) {
   const [earliest] = dates;
   return (
     <div className="flex flex-col gap-1">
-      <p className="font-medium tabular-nums">{value ? t.execution.totalCost(value) : t.execution.totalUnknown(usage.cost.reason ?? t.delivery.noData)}</p>
+      <p className="font-medium tabular-nums">
+        <Inline text={value ? t.execution.totalCost(value) : t.execution.totalUnknown(usage.cost.reason ?? t.delivery.noData)} />
+      </p>
       {earliest ? <p className="text-sm text-muted-foreground">{t.cost.estimate(format.date(earliest))}</p> : null}
     </div>
   );

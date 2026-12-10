@@ -67,7 +67,35 @@ describe("Delivery", () => {
     expect(within(table).getByRole("columnheader", { name: "Cost" })).toBeInTheDocument();
     expect(within(table).getByText("$23.28–$23.45")).toBeInTheDocument();
     expect(within(table).getAllByText("no data").length).toBeGreaterThan(0); // no record and no line
-    expect(within(table).getAllByText("unknown").length).toBeGreaterThan(0); // a Usage: line has no per-model tokens
+    expect(within(table).getAllByText(/unknown – the/).length).toBeGreaterThan(0); // a Usage: line has no per-model tokens, and says so
+  });
+
+  it("sorts the merged pull requests by their cost, unknown last either way", async () => {
+    show(
+      "/delivery?window=90d",
+      fixture((d) => {
+        const set = (number: number, low: number | null, high: number | null) => {
+          const fact = d.delivery.pull_requests.find((candidate) => candidate.number === number);
+          if (fact) fact.usage.cost = { low, high, as_of: low === null ? null : "2026-12-01", reason: low === null ? "no price for model gpt-5" : null };
+        };
+        set(10, 23.275, 23.4455); // a range sorts by its low end
+        set(11, 5, 5);
+        set(14, null, null);
+      }),
+    );
+    const table = await screen.findByRole("table", { name: "Merged pull requests" });
+    const order = () =>
+      within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[0]?.textContent);
+    const sort = within(table).getByRole("button", { name: /Cost/ });
+    await userEvent.click(sort);
+    expect(order().slice(0, 2)).toEqual(["#11", "#10"]); // ascending: $5, then the range from $23.28
+    await userEvent.click(sort);
+    expect(order().slice(0, 2)).toEqual(["#10", "#11"]); // descending: the unknown costs stay below the known ones
+    expect(order().slice(2)).not.toContain("#11");
+    expect(within(table).getByText("unknown – no price for model gpt-5")).toBeInTheDocument();
   });
 
   it("says No sample for a window without a cost, never $0", async () => {

@@ -91,7 +91,7 @@ specs/524-agent-cost/
 ```text
 scripts/
 ├── model_prices.json                 # new, managed in products
-├── factory_dashboard.py              # read_prices, price_problems, cost rules, window cost
+├── factory_dashboard.py              # read_prices, price_problems, cost rules, window cost; --prices FILE
 ├── execution_record.py               # unchanged logic (fields arrive through tools)
 ├── session_sources/
 │   ├── model.py                      # Usage: cache_write_5m_tokens, cache_write_1h_tokens
@@ -99,6 +99,7 @@ scripts/
 │   ├── claude_code.py                # reads cache_creation, keys fast calls <id>:fast
 │   └── copilot.py                    # split null
 └── tests/
+    ├── fixtures/model_prices.json    # fixed rates for the tests (review round 1: a rate update changes no test)
     ├── test_session_sources.py
     ├── test_execution_record.py
     └── test_factory_dashboard.py

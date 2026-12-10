@@ -4,6 +4,7 @@ import { useFormat } from "@/components/blocks/i18n";
 import type { Cost, CostRange, Fact } from "@/domain/dashboard";
 import { durationParts } from "@/domain/delivery";
 import { useText } from "@/lib/text";
+import { Inline } from "@/lib/view";
 
 // How the delivery pages say a duration, a count, a pull request's tokens and a cost in the chosen language.
 
@@ -64,12 +65,12 @@ export function useCost(): (cost: Cost | CostRange | null) => string | null {
 
 /**
  * A cost in a table cell: its text and the value it sorts by – the low end in USD, `undefined` when it
- * is unknown, so unknown costs sort last (`costColumn`).
+ * is unknown, so unknown costs sort last (`costColumn`). The text may hold `code` (a reason naming
+ * the `Usage:` line).
  */
 export interface CostCell {
   sort: number | undefined;
   text: string;
-  known: boolean;
 }
 
 /** The cell of a cost: the amount or range, else "unknown" – with its reason when `reason` is set (spec 524 FR-013). */
@@ -79,9 +80,8 @@ export function useCostCell(): (cost: Cost, options?: { reason?: boolean }) => C
   return useCallback(
     (value: Cost, options: { reason?: boolean } = {}) => {
       const text = cost(value);
-      if (text !== null) return { sort: value.low ?? undefined, text, known: true };
-      const unknown = options.reason && value.reason ? t.cost.unknownBecause(value.reason) : t.delivery.unknown;
-      return { sort: undefined, text: unknown, known: false };
+      if (text !== null) return { sort: value.low ?? undefined, text };
+      return { sort: undefined, text: options.reason && value.reason ? t.cost.unknownBecause(value.reason) : t.delivery.unknown };
     },
     [t, cost],
   );
@@ -99,7 +99,11 @@ export function costColumn<TData extends object>(key: Extract<keyof TData, strin
     sortUndefined: "last",
     cell: ({ row }: { row: { original: TData } }) => {
       const cell = row.original[key] as CostCell;
-      return <span className={cell.known ? "tabular-nums" : "text-muted-foreground"}>{cell.text}</span>;
+      return (
+        <span className={cell.sort === undefined ? "text-muted-foreground" : "tabular-nums"}>
+          <Inline text={cell.text} />
+        </span>
+      );
     },
   } as unknown as DataColumn<TData>;
 }

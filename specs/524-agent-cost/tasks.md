@@ -38,7 +38,8 @@ description: "Task list for spec 524: agent cost in USD on the execution card an
 - [X] T003 Add `read_prices()` and `price_problems()` to `scripts/factory_dashboard.py`: read
   `HERE / "model_prices.json"`; problems per data-model.md "Price table" (Problems row); return the table or
   the reason (`no price table`, `the price table is invalid: <first problem>`)
-- [X] T004 [P] Test the committed table and the problems (missing rate, negative rate, bad `as_of`, non-https
+- [X] T004 [P] Test the committed table (the rules tests read the fixed table
+  `scripts/tests/fixtures/model_prices.json` through `--prices FILE`) and the problems (missing rate, negative rate, bad `as_of`, non-https
   `source`, wrong schema or version, incomplete `long_context`, unknown key) in
   `scripts/tests/test_factory_dashboard.py` (FR-003)
 - [X] T005 Extend `dashboard/dashboard.schema.json`: `$defs/cost` (data-model.md `cost.low`, `cost.high`,
