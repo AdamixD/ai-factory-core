@@ -104,7 +104,6 @@ class Output(CopilotCase):
 
     def test_domain_without_globs_gets_no_file(self) -> None:
         self.assertFalse((self.root / ".github/instructions/af-ui.instructions.md").exists())
-        self.claude_rule("logging")
         self.profile("[claude, copilot]")
         sync(self.root)
         self.assertFalse((self.root / ".claude/rules/af-ui.md").exists())

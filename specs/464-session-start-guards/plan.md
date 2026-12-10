@@ -88,11 +88,13 @@ scripts/
     └── agent_guard.json           # new: the deny list (ADR-0088 set, with examples)
 scripts/tests/
 ├── test_agent_guard.py            # new
+├── test_start_rule.py             # new: the start rule and the Spec Kit Python rule in AGENTS.md and the block
 ├── test_factory_status.py         # + HookFormat cases
 └── test_claude_settings.py        # + permissions.deny covers the list; hooks wired
 .claude/settings.json              # + hooks.SessionStart (startup) and hooks.PreToolUse (Bash)
 generator/factory/targets/copilot.py   # + .github/hooks/af-session.json, af-guard.json; instructions only without claude
 generator/tests/test_copilot.py        # + hook files; instructions by profile
+generator/tests/test_product_sync.py   # the product manifest: hook files, no instructions beside claude
 stacks/common/stack.yaml               # managed: scripts/hooks/agent_guard.py, agent_guard.json
 stacks/common/agents-block.md          # + the start rule and the Spec Kit Python rule for every product
 stacks/common/template/AGENTS.md       # start section points at the rule; Spec Kit Python rule

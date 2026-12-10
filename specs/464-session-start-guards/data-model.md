@@ -60,7 +60,7 @@ is an error; at load time the guard treats a broken list as "no decision" (fail 
 ## GuardDecision
 
 - **none** – Claude: no output; Copilot: `{}`.
-- **deny** – reason `"<rule id>: <reason> (command: <the simple command>)"`; Claude:
+- **deny** – reason `"agent guard, rule <rule id>: <reason> (command: <the simple command>)"`; Claude:
   `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
   "permissionDecisionReason": …}}`; Copilot: `{"permissionDecision": "deny", "permissionDecisionReason": …}`.
 

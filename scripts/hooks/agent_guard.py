@@ -34,6 +34,30 @@ PUSH_VALUE_OPTIONS = {"--repo", "--receive-pack", "--exec", "-o", "--push-option
 # short `git push` options without a value; a cluster like `-uf` is read letter by letter
 PUSH_SHORT_FLAGS = set("fnquvd46")
 HOOKS_PATH = "core.hookspath"
+# `git push`'s long options: git accepts a unique abbreviation of each (`--forc`), so the guard reads it as the
+# option it stands for; an ambiguous one is refused by git itself and stays as written
+PUSH_LONG_OPTIONS = (
+    "--all", "--branches", "--prune", "--mirror", "--dry-run", "--porcelain", "--delete", "--tags",
+    "--follow-tags", "--no-follow-tags", "--signed", "--no-signed", "--atomic", "--no-atomic", "--push-option",
+    "--receive-pack", "--exec", "--repo", "--force", "--force-with-lease", "--no-force-with-lease",
+    "--force-if-includes", "--no-force-if-includes", "--set-upstream", "--thin", "--no-thin", "--quiet",
+    "--verbose", "--progress", "--no-progress", "--recurse-submodules", "--no-recurse-submodules", "--verify",
+    "--no-verify", "--ipv4", "--ipv6",
+)
+# `git config` options whose value is the next word, and its subcommands that write or remove a value
+CONFIG_VALUE_OPTIONS = {"--file", "-f", "--blob", "--type", "--default", "--comment", "--value", "--url"}
+CONFIG_UNSET = {"--unset", "--unset-all", "unset"}
+CONFIG_SUBCOMMANDS = {"set", "unset", "get", "list", "edit", "rename-section", "remove-section", "get-color",
+                      "get-colorbool"}
+
+
+def long_option(word: str) -> str:
+    """The `git push` long option a word stands for (its unique abbreviation expanded), without `=value`."""
+    name = word.split("=", 1)[0]
+    if name in PUSH_LONG_OPTIONS:
+        return name
+    candidates = [option for option in PUSH_LONG_OPTIONS if option.startswith(name)]
+    return candidates[0] if len(candidates) == 1 else name
 
 
 class ListError(Exception):
@@ -130,14 +154,18 @@ class Push:
                 self.positional.append(word)
             elif word == "--":
                 only_positional = True
+            elif word.startswith("--"):
+                option = long_option(word)
+                if option in PUSH_VALUE_OPTIONS and "=" not in word:
+                    next(words, None)
+                    continue
+                self.options.append(option)
+                if option == "--delete":
+                    self.delete = True
+                if option in ("--all", "--mirror", "--branches"):
+                    self.every_branch = True
             elif word in PUSH_VALUE_OPTIONS:
                 next(words, None)
-            elif word.startswith("--"):
-                self.options.append(word.split("=", 1)[0])
-                if word == "--delete":
-                    self.delete = True
-                if word in ("--all", "--mirror", "--branches"):
-                    self.every_branch = True
             else:
                 letters = word[1:]
                 for index, letter in enumerate(letters):
@@ -263,9 +291,24 @@ class Guard:
         return False
 
     def config_hooks_path(self, args: list[str], allowed: str) -> bool:
-        words = [w for w in args if not w.startswith("-") or w in ("--unset", "--unset-all")]
-        unset = any(w in ("--unset", "--unset-all") for w in args)
-        plain = [w for w in words if not w.startswith("-")]
+        """`git config` that sets `core.hooksPath` to anything but `allowed`, or unsets it (both forms of git
+        config: the options `--unset`/`--add`/… and the subcommands `set`/`unset`)."""
+        plain: list[str] = []
+        unset = False
+        words = iter(args)
+        for word in words:
+            name = word.split("=", 1)[0]
+            if name in CONFIG_UNSET:
+                unset = True
+            elif name in CONFIG_VALUE_OPTIONS and "=" not in word:
+                next(words, None)
+            elif not word.startswith("-"):
+                plain.append(word)
+        if plain and plain[0] in CONFIG_SUBCOMMANDS:
+            if plain[0] not in ("set", "unset"):
+                return False  # get, list, edit, sections: no value of core.hooksPath is written
+            unset = unset or plain[0] == "unset"
+            plain = plain[1:]
         if not plain or plain[0].lower() != HOOKS_PATH:
             return False
         if unset:

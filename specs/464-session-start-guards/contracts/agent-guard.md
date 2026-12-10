@@ -22,6 +22,8 @@ python3 scripts/hooks/agent_guard.py --format claude|copilot [--list FILE] < hoo
 | `git push origin +feat/1-a` | deny `plus-refspec` |
 | `git push --no-verify …` | deny `no-verify-push` |
 | `git -c core.hooksPath=/dev/null push …`, `git --config-env=core.hooksPath=X status`, `git config core.hooksPath /tmp`, `git config --unset core.hooksPath` | deny `hooks-path` |
+| `git config --file .git/config core.hooksPath /tmp`, `git config --type path core.hooksPath /tmp`, `git config set core.hooksPath /tmp`, `git config unset core.hooksPath` | deny `hooks-path` |
+| `git push --force-w …`, `git push --no-verif …`, `git push origin --del develop` (unique abbreviations of long options) | deny (the option's rule) |
 | `gh pr merge 12 --squash` | deny `gh-pr-merge` |
 | `git push -u origin feat/464-session-start-guards`, `git config core.hooksPath scripts/hooks`, `git commit --no-verify -m x`, `gh pr create …`, `git status` | none |
 | `cd sub && git push --force origin feat/1-a`, `bash -c "git push origin develop"`, `env A=1 git push origin develop` | deny (the inner command's rule) |

@@ -1615,16 +1615,22 @@ def hook_main(argv: list[str], form: str) -> int:
         args = build_parser(HookParser).parse_args(argv)
         if args.json:
             raise HookArgumentError("--format cannot be combined with --json")
-        os.chdir(args.root)
-        synced = None
-        if git_ok("rev-parse", "--is-inside-work-tree") and PROFILE.is_file():
-            synced = sync(args.offline)
-        text = f"{HOOK_HEADER}\n{brief(collect(args.offline, synced=synced))}"
+        text = f"{HOOK_HEADER}\n{brief(read_state(args.root, args.offline))}"
     except Exception as error:  # noqa: BLE001 – a start hook never fails a session (core ADR-0090)
         message = getattr(error, "strerror", None) or str(error) or type(error).__name__
         text = f"{HOOK_HEADER}\nState not read: {message}\n"
     print(json.dumps(hook_output(form, text), ensure_ascii=False))
     return 0
+
+
+def read_state(root: Path, offline: bool) -> dict:
+    """Enter the repository, sync it (core ADR-0099) and read its state: the command line's one path,
+    shared by the plain run and the start hooks (raises OSError when `root` cannot be entered)."""
+    os.chdir(root)
+    synced = None
+    if git_ok("rev-parse", "--is-inside-work-tree") and PROFILE.is_file():  # else collect() says why it stops
+        synced = sync(offline)
+    return collect(offline, synced=synced)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1634,15 +1640,7 @@ def main(argv: list[str] | None = None) -> int:
         return hook_main(argv, form)
     args = build_parser().parse_args(argv)
     try:
-        os.chdir(args.root)
-    except OSError as error:
-        print(f"factory status: cannot enter {args.root}: {error.strerror}", file=sys.stderr)
-        return 2
-    try:
-        synced = None
-        if git_ok("rev-parse", "--is-inside-work-tree") and PROFILE.is_file():  # else collect() says why it stops
-            synced = sync(args.offline)
-        state = collect(args.offline, synced=synced)
+        state = read_state(args.root, args.offline)
     except (NotARepository, process_rules.QuotedPath) as error:
         print(f"factory status: {error}", file=sys.stderr)
         return 2
@@ -1650,6 +1648,9 @@ def main(argv: list[str] | None = None) -> int:
         if error.filename != "git":
             raise
         print("factory status: git is not installed", file=sys.stderr)
+        return 2
+    except OSError as error:
+        print(f"factory status: cannot enter {args.root}: {error.strerror}", file=sys.stderr)
         return 2
     if args.json:
         print(json.dumps(state, indent=2, sort_keys=True, ensure_ascii=False))

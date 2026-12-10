@@ -415,6 +415,8 @@ jobs:
           grep -qF '"bash": "python3 scripts/hooks/agent_guard.py --format copilot"' .github/hooks/af-guard.json
           python3 -c 'import json; h = json.load(open(".claude/settings.json"))["hooks"]; assert h["SessionStart"][0]["matcher"] == "startup" and h["PreToolUse"][0]["matcher"] == "Bash", h'
           test -x scripts/hooks/agent_guard.py && test -f scripts/hooks/agent_guard.json
+          # the always-on start rule and the same-command Spec Kit Python rule reach the product's AGENTS.md (spec 464)
+          grep -qF 'the word "menu"' AGENTS.md && grep -qF "\$env:SPECKIT_PYTHON_EXECUTABLE='scripts/speckit-python'" AGENTS.md
           echo '{"tool_name":"Bash","tool_input":{"command":"git push origin develop"}}' | python3 scripts/hooks/agent_guard.py --format claude | grep -qF '"permissionDecision": "deny"'
           python3 scripts/factory_status.py --brief --format claude --offline | python3 -c 'import json, sys; assert json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"].startswith("AI Factory state")'
           grep -qx 'include-custom-instructions: true' .github/agents/af-reviewer.agent.md
