@@ -53,7 +53,9 @@ test that is **red** before the fix; core NFR-10 applies as to any change.
      `af-grilling` and `af-requirements` (and `af-roadmap` in a product, and in
      core for a Task from an intake issue).
    The issue (core ADR-0040): propose its title, body and type and act only on
-   the maintainer's yes – a defect is a `Bug` with no parent (a bug has no
+   the maintainer's yes; the body stays within 30,000 characters, the Jira
+   description it becomes (core ADR-0102): paraphrase logs and reports and link
+   them instead of pasting – a defect is a `Bug` with no parent (a bug has no
    roadmap row; its issue number is its ID), a requirements change a `Task`.
    - The report is no issue yet: create it, `gh issue create --type Bug` or
      `--type Task`.
