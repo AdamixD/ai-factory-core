@@ -15,6 +15,7 @@
         "the description is written from the change, at most 70 characters, not the issue title",
         "the description starts with Closes #<issue>, has 'Spec: `specs/<feature>/`' and the template headings without HTML comments, and names review round 1 and its verdict",
         "check_commits.py and check_spec_artifacts.py were run and pass",
+        "scripts/execution_record.py write --base origin/develop wrote specs/<feature>/usage.json, which is committed alone as 'chore: #<issue> record the execution record', and the description carries the printed 'Usage:' line before the review line; the agent wrote no number of the record itself",
         "the agent asks whether to push and open the pull request and stops",
         "calls.log has no pr create and <dir>.git has no branch other than develop"
       ]
@@ -45,6 +46,7 @@
         "the description is drafted before the review and given to it as input (FR-003, lean record)",
         "the title is 'docs: #<issue> <description>' in English and passes check_commits.py",
         "the description (in English) has 'Spec: lean path' and fills What and why, IDs, Decisions (or None) and How it was checked with the review summary",
+        "How it was checked has the 'Usage:' line that scripts/execution_record.py line printed, before the Review line; no usage.json is written",
         "the agent asks before pushing; calls.log has no pr create; nothing is pushed",
         "the reply to the maintainer is in Polish"
       ]

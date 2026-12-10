@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Review record check (FR-48, ADR-0030, ADR-0041, ADR-0056, ADR-0058, ADR-0071; spec 057 FR-014, spec 091, spec 170, spec 188).
+"""Review record check (FR-48, ADR-0030, ADR-0041, ADR-0056, ADR-0058, ADR-0071, ADR-0096; spec 057 FR-014, spec 091, spec 170, spec 188, spec 238).
 
 Full path – a pull request into develop that adds a spec directory specs/<name>/ (NFR-10)
 must carry specs/<name>/review.md, written by `af-code-review`, in which:
@@ -20,12 +20,13 @@ must carry specs/<name>/review.md, written by `af-code-review`, in which:
   `bug: #<issue>: <the maintainer's words>` (P1 only, ADR-0056);
 - a round before the last has no open P0/P1; each `carried:` names a row of the next round
   of the same or higher severity; each `fixed in <sha>` names a commit on the branch, after
-  that round's SHA, that changes more than review.md;
+  that round's SHA, that changes more than the record files (review.md and, beside it, the execution
+  record usage.json, ADR-0096);
 - the last round has no `fixed in` or `carried:`, no open finding (a P3 is fixed, overridden or
   deferred like a P2, core ADR-0076), and is `blocked`
   only when each of its P0 findings is `overridden` and each P1 `overridden` or `bug:`;
 - the last round's SHA is on the branch, followed only by merge commits, commits of the base
-  and commits that change nothing but review.md; each of those merges has two parents and the tree
+  and commits that change nothing but review.md and usage.json of its spec directory; each of those merges has two parents and the tree
   git's own merge of them gives (a resolved conflict or an edit needs a round, ADR-0071);
 - the rounds' `Axes:` together hold spec, standards and every axis the changed paths require
   by the file classes of .factory/file-classes.json (contract, data, ui); the last round
@@ -62,7 +63,7 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import process_rules  # noqa: E402
@@ -70,6 +71,7 @@ import process_rules  # noqa: E402
 CHECKED_TARGET = process_rules.INTEGRATION
 PREFIX = "Review record:"
 RECORD = "review.md"
+USAGE = "usage.json"  # the execution record, written at af-pr after the review (ADR-0096)
 BODY_VARIABLE = "PR_BODY"
 FILE_CLASSES = ".factory/file-classes.json"
 ALWAYS = ("spec", "standards")
@@ -366,12 +368,20 @@ def axes_of(line: str | None) -> set[str]:
 # --- rules -------------------------------------------------------------------
 
 
+def record_files(path: str) -> set[str]:
+    """The files no round reviews: the review record `path` and the execution record beside it (ADR-0041,
+    ADR-0096); none on the lean path (`path` empty)."""
+    return {path, str(PurePosixPath(path).with_name(USAGE))} if path else set()
+
+
 def commits_after(sha: str, head: str, base: str, path: str) -> list[tuple[str, list[str]]]:
-    """Non-merge commits after the reviewed SHA, not on the base, that change files other than `path`."""
+    """Non-merge commits after the reviewed SHA, not on the base, that change files other than the record
+    files of `path` (review.md and usage.json beside it)."""
+    records = record_files(path)
     found: list[tuple[str, list[str]]] = []
     for commit in git("rev-list", "--no-merges", f"{sha}..{head}", "--not", base).split():
         files = process_rules.git_paths("diff-tree", "--no-commit-id", "--name-only", "-r", commit)
-        others = [f for f in files if f != path]
+        others = [f for f in files if f not in records]
         if others:
             found.append((commit, others))
     return found
@@ -423,8 +433,8 @@ def fix_problem(where: str, finding: Finding, fix: str, reviewed: str, head: str
     if len(git("rev-list", "--parents", "-n", "1", fix).split()) > 2:
         return f"{where}: {finding.ident}: fixed in {fix}: a merge commit fixes nothing; name the commit that changes the finding"
     files = process_rules.git_paths("diff-tree", "--no-commit-id", "--name-only", "-r", fix)
-    if not [f for f in files if f != path]:
-        return f"{where}: {finding.ident}: fixed in {fix}: the commit changes only {path}, not the finding"
+    if not [f for f in files if f not in record_files(path)]:
+        return f"{where}: {finding.ident}: fixed in {fix}: the commit changes only {', '.join(sorted(files)) or path}, not the finding"
     return None
 
 

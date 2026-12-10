@@ -1,13 +1,14 @@
 ---
 name: af-pr
-description: "Prepare and, on the maintainer's yes, open a pull request: review gate, conventional title, description from the template, local checks. Use when asked to open, create or prepare a pull request, or to ship or hand in a finished branch."
+description: "Prepare and, on the maintainer's yes, open a pull request: review gate, execution record, conventional title, description from the template, local checks. Use when asked to open, create or prepare a pull request, or to ship or hand in a finished branch."
 ---
 
 # af-pr
 
 Every change reaches `develop` (and a hotfix then `main`) through a pull request
 (core ADR-0002, core ADR-0065). This skill prepares it so CI passes and the record is complete
-(core NFR-13, core NFR-10, core ADR-0019, core FR-48). It opens the pull request only on an explicit
+(core NFR-13, core NFR-10, core ADR-0019, core FR-48), with the branch's measured execution record
+(core FR-38, core ADR-0096). It opens the pull request only on an explicit
 yes and never merges: merging is a separate approval through `af-merge`.
 
 ## Steps
@@ -61,15 +62,15 @@ yes and never merges: merging is a separate approval through `af-merge`.
    (`af-roadmap`, `af-requirements`; CI `Roadmap`, core ADR-0076). Draft it before
    the review: on the lean path the review checks it against the diff (core spec 057 FR-003).
    - Full path: `Spec: \`specs/<feature>/\``, then one or two sentences per
-     section; "How it was checked" names the checks run and, after step 5, the
-     review round (`Review: round <n> at <sha>, verdict <verdict>`).
+     section; "How it was checked" names the checks run and, after steps 5 and 6, the
+     `Usage:` line and the review round (`Review: round <n> at <sha>, verdict <verdict>`).
    - Both paths: when the branch adds an ADR or a requirement row with status
      `proposed`, a line `Waiting for the maintainer: ADR-…, FR-… (proposed)`
      names them (core ADR-0069); it never holds the pull request back.
    - Lean path: `Spec: lean path`, and fill every section: what and why, the IDs,
      the decisions (Q → A, or `None`), how it was checked. This description is
      the record; the merge train writes it into the squash commit body. After
-     step 5 it ends "How it was checked" with the line
+     steps 5 and 6 it ends "How it was checked" with the `Usage:` line, then the line
      `Review: round <n> at <sha>, verdict <verdict>` exactly: CI `Review record`
      reads it (core ADR-0041).
 5. **Review gate.** Full path: run `python3 scripts/factory_status.py --json
@@ -117,7 +118,17 @@ yes and never merges: merging is a separate approval through `af-merge`.
    - Complete the description: full path, the review line; lean path, the review
      summary under "How it was checked" (verdict, axes, findings and their status,
      overrides with their reasons) and the `Review:` line.
-6. **Checks.** Run, from the repository root:
+6. **Execution record** (core FR-38, core ADR-0096). After the gate passes, the branch is measured
+   from the agent tools' session records on this machine and from its commits; never write or edit the
+   numbers yourself. Full path: `python3 scripts/execution_record.py write --base origin/<base>` writes
+   `specs/<feature>/usage.json` and prints a `Usage:` line; commit the file alone,
+   `chore: #<issue> record the execution record` (like `review.md` it keeps the review round). Lean path:
+   `python3 scripts/execution_record.py line --base origin/<base>` prints the line only. Put the printed line
+   into "How it was checked", before the `Review:` line. A tool that is `none` or `unavailable`, or a measure
+   that is `unknown`, is the record's answer, not an error. When the command exits 2 (a refusal or a git
+   error), write `Usage: unknown (not recorded: <its message>)` instead and go on: the record never holds
+   the pull request back. Preparing the pull request again (after a new round) runs this step again.
+7. **Checks.** Run, from the repository root:
    - `python3 scripts/ci/check_commits.py --title "<title>" --range origin/<base>..HEAD`
    - `python3 scripts/ci/check_breaking.py --title "<title>" --base origin/<base> --body-file <description file>`
      (into `develop`, when the script exists)
@@ -137,23 +148,23 @@ yes and never merges: merging is a separate approval through `af-merge`.
      their yes (and after any change the answer needs). Exit 2 (no `JIRA_READ_TOKEN`, no snapshot,
      Jira unreachable): go on, and add the line `Jira snapshot: not compared (<reason>)` to
      "How it was checked" – a Jira outage blocks no work (core ADR-0078).
-7. **Show and ask.** Show the title, the description, the path, the review
+8. **Show and ask.** Show the title, the description, the path, the review
    verdict and the check results, then ask whether to push and open the pull
    request. Continue only on an explicit yes given in this conversation for this
    draft; a yes to an earlier draft or to something else does not count.
-8. **Push and open.** `git push -u origin <branch>`, then
+9. **Push and open.** `git push -u origin <branch>`, then
    `gh pr create --base <base> --head <branch> --title "<title>" --body-file <file>`
    (a ready pull request, never `--draft`). Write the body to a temporary file.
-9. **Report** the pull request URL and the next step: when CI is green, merge
+10. **Report** the pull request URL and the next step: when CI is green, merge
    through the merge train with `af-merge`. Do not merge, and do not enable
    auto-merge.
 
 ## Gotchas
 
 - Never push to `develop` or `main`, never force push, never open a pull request
-  without the yes of step 7.
-- A commit after the review (other than `review.md` or a clean merge of the
-  base) needs a new round; CI `Review record` fails otherwise. A merge of the base
+  without the yes of step 8.
+- A commit after the review (other than one that changes only `review.md` and
+  `usage.json` of the spec directory, or a clean merge of the base) needs a new round; CI `Review record` fails otherwise. A merge of the base
   with resolved conflicts needs a round. On the full path that round, and the
   round after a CI fix that follows a passing round, is a technical round
   (`base merge` or `ci`); the lean path has no technical rounds (core ADR-0071).
