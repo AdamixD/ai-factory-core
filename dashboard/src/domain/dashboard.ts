@@ -179,6 +179,44 @@ export interface UsageTool {
   active_seconds: number | null;
   waiting_seconds: number | null;
   unattributed_seconds: number | null;
+  input_tokens: number | null;
+  output_tokens: number | null;
+  cache_read_tokens: number | null;
+  cache_write_tokens: number | null;
+  cost: Cost;
+}
+
+/**
+ * A cost in USD at list prices (spec 524, ADR-0106): `low` and `high` are equal when exact; both are
+ * null exactly when `reason` says why the cost is unknown. `as_of` is the earliest date of the rates used.
+ */
+export interface Cost {
+  low: number | null;
+  high: number | null;
+  as_of: string | null;
+  reason: string | null;
+}
+
+/** A known cost range in USD. */
+export interface CostRange {
+  low: number;
+  high: number;
+}
+
+/** The cost of a window: over its merged pull requests with a known cost (`n`), and how many have none. */
+export interface WindowCost {
+  total: CostRange | null;
+  median: CostRange | null;
+  n: number | null;
+  without: number | null;
+  reason: string | null;
+}
+
+/** The price table the costs come from: whether it was read, and its earliest date. */
+export interface Prices {
+  available: boolean;
+  reason: string | null;
+  as_of: string | null;
 }
 
 export interface UsageStep {
@@ -196,6 +234,8 @@ export interface Usage {
   measured_at: string | null;
   tools: UsageTool[];
   steps: UsageStep[] | null;
+  /** The pull request's total: unknown when a measured tool's cost is unknown. */
+  cost: Cost;
 }
 
 export interface FactReview {
@@ -248,6 +288,7 @@ export interface Window {
     rounds: { total: number; n: number } | null;
     findings: { P0: number; P1: number; n: number } | null;
   };
+  cost: WindowCost;
 }
 
 export interface Delivery {
@@ -256,6 +297,7 @@ export interface Delivery {
     issues: DeliverySource & { typed: boolean };
     runs: DeliverySource & { oldest: string | null };
   };
+  prices: Prices;
   pull_requests: Fact[];
   windows: Window[];
 }

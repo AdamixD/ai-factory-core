@@ -2,7 +2,8 @@
 
 Reads `<CLAUDE_CONFIG_DIR or ~/.claude>/projects/<encoded cwd>/<session>.jsonl` and the session's
 `<session>/subagents/agent-*.jsonl`. Takes from each `user` and `assistant` line only its time, working
-directory, branch, sidechain flag, model, usage and API message id, and the name of an invoked `speckit-*`
+directory, branch, sidechain flag, model (with `:fast` for a fast-mode call), usage (with the 5-minute / 1-hour
+split of its cache writes) and API message id, and the name of an invoked `speckit-*`
 skill or command; it keeps no text of the session.
 """
 
@@ -62,17 +63,38 @@ def _step(line: dict) -> str | None:
     return None
 
 
+def _split(usage: dict, write: int | None) -> tuple[int | None, int | None]:
+    """The cache writes of one call split into the 5-minute and the 1-hour cache (spec 524); unknown without it."""
+    if write == 0:
+        return 0, 0
+    creation = usage.get("cache_creation")
+    if not isinstance(creation, dict):
+        return None, None
+    five, hour = as_int(creation.get("ephemeral_5m_input_tokens")), as_int(creation.get("ephemeral_1h_input_tokens"))
+    return (five, hour) if five is not None and hour is not None and five + hour == write else (None, None)
+
+
 def _usage(message: dict) -> Usage | None:
     usage = message.get("usage")
     if not isinstance(usage, dict):
         return None
+    write = as_int(usage.get("cache_creation_input_tokens"))
+    five, hour = _split(usage, write)
     return Usage(
         input_tokens=as_int(usage.get("input_tokens")),
         output_tokens=as_int(usage.get("output_tokens")),
         cache_read_tokens=as_int(usage.get("cache_read_input_tokens")),
-        cache_write_tokens=as_int(usage.get("cache_creation_input_tokens")),
+        cache_write_tokens=write,
         requests=1,
+        cache_write_5m_tokens=five,
+        cache_write_1h_tokens=hour,
     )
+
+
+def _model(message: dict, name: str) -> str:
+    """The model a call is priced as: fast-mode calls apart under `<id>:fast` (spec 524)."""
+    usage = message.get("usage")
+    return f"{name}:fast" if isinstance(usage, dict) and usage.get("speed") == "fast" else name
 
 
 class ClaudeCode:
@@ -153,7 +175,7 @@ class ClaudeCode:
             name = message.get("model")
             key = message.get("id") or line.get("requestId")
             if isinstance(name, str) and not name.startswith("<"):
-                model = name
+                model = _model(message, name)
                 if key is None or key not in seen:
                     usage = _usage(message)
                     if key is not None and usage is not None:

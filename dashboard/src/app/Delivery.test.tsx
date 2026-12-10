@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Dashboard } from "@/domain/dashboard";
@@ -57,6 +57,73 @@ describe("Delivery", () => {
     expect(screen.getAllByText("Unavailable")).toHaveLength(2);
   });
 
+  it("shows the window's agent cost with n and the pull requests without a cost", async () => {
+    show("/delivery");
+    const section = await screen.findByRole("region", { name: "Agent cost" });
+    expect(within(section).getByText("An estimate at list prices as of Dec 1, 2026. A subscription plan does not pay per token.")).toBeInTheDocument();
+    expect(within(section).getAllByText("$23.28–$23.45")).toHaveLength(2); // total and median of one pull request
+    expect(within(section).getAllByText("n = 1 · 3 merged pull requests without a cost")).toHaveLength(2);
+    const table = screen.getByRole("table", { name: "Merged pull requests" });
+    expect(within(table).getByRole("columnheader", { name: "Cost" })).toBeInTheDocument();
+    expect(within(table).getByText("$23.28–$23.45")).toBeInTheDocument();
+    expect(within(table).getAllByText("no data").length).toBeGreaterThan(0); // no record and no line
+    expect(within(table).getAllByText("unknown").length).toBeGreaterThan(0); // a Usage: line has no per-model tokens: the card says why
+  });
+
+  it("sorts the merged pull requests by their cost, unknown last either way", async () => {
+    show(
+      "/delivery?window=90d",
+      fixture((d) => {
+        const set = (number: number, low: number | null, high: number | null) => {
+          const fact = d.delivery.pull_requests.find((candidate) => candidate.number === number);
+          if (fact) fact.usage.cost = { low, high, as_of: low === null ? null : "2026-12-01", reason: low === null ? "no price for model gpt-5" : null };
+        };
+        set(10, 23.275, 23.4455); // a range sorts by its low end
+        set(11, 5, 5);
+        set(14, null, null);
+      }),
+    );
+    const table = await screen.findByRole("table", { name: "Merged pull requests" });
+    const order = () =>
+      within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[0]?.textContent);
+    const sort = within(table).getByRole("button", { name: /Cost/ });
+    await userEvent.click(sort);
+    expect(order().slice(0, 2)).toEqual(["#11", "#10"]); // ascending: $5, then the range from $23.28
+    await userEvent.click(sort);
+    expect(order().slice(0, 2)).toEqual(["#10", "#11"]); // descending: the unknown costs stay below the known ones
+    expect(order().slice(2)).not.toContain("#11");
+  });
+
+  it("says No sample for a window without a cost, never $0", async () => {
+    show(
+      "/delivery",
+      fixture((d) => {
+        for (const period of d.delivery.windows) period.cost = { total: null, median: null, n: 0, without: 2, reason: null };
+      }),
+    );
+    const section = await screen.findByRole("region", { name: "Agent cost" });
+    expect(within(section).getAllByText("No sample")).toHaveLength(2);
+    expect(within(section).queryByText(/\$0/)).toBeNull();
+  });
+
+  it("says Unavailable without a price table, never $0", async () => {
+    show(
+      "/delivery",
+      fixture((d) => {
+        for (const period of d.delivery.windows) period.cost = { total: null, median: null, n: 0, without: 2, reason: null };
+        d.delivery.prices = { available: false, reason: "no price table", as_of: null };
+      }),
+    );
+    const section = await screen.findByRole("region", { name: "Agent cost" });
+    expect(within(section).getAllByText("Unavailable")).toHaveLength(2); // the source is missing, not the sample
+    expect(within(section).getAllByText("n = 0 · 2 merged pull requests without a cost")).toHaveLength(2);
+    expect(within(section).getAllByText("No cost: no price table.")).toHaveLength(2);
+    expect(within(section).queryByText(/\$0/)).toBeNull();
+  });
+
   it("says when there is no release yet", async () => {
     show(
       "/delivery",
@@ -73,6 +140,7 @@ describe("Delivery", () => {
             restore: { median: null, n: null, reason: "no release tag" },
             change_failure: { bugs: null, features: null, reason: "no release tag" },
             review: { first_pass: null, rounds: null, findings: null },
+            cost: { total: null, median: null, n: null, without: null, reason: "no release tag" },
           });
       }),
     );
@@ -93,11 +161,74 @@ describe("Execution card", () => {
     expect(within(card).getByRole("table", { name: "Review" })).toHaveTextContent("blocked");
     const steps = within(card).getByRole("table", { name: "Spec Kit steps" });
     expect(within(steps).getAllByText("session (claude-code)")).toHaveLength(2);
-    expect(within(steps).getAllByText("commits, approximate")).toHaveLength(3);
+    expect(within(steps).getAllByText("commits (end of step, approximate)")).toHaveLength(3);
     expect(within(card).getByText("aaaaaaa")).toBeInTheDocument();
     const usage = within(card).getByRole("table", { name: "Agent usage" });
-    expect(within(usage).getByText("100")).toBeInTheDocument();
     expect(within(usage).getByText("unavailable")).toBeInTheDocument();
+    const tokens = within(card).getByRole("table", { name: "Tokens and cost" });
+    for (const header of ["Cost", "Input", "Cache read", "Cache write", "Output", "Tokens"]) {
+      expect(within(tokens).getByRole("columnheader", { name: header })).toBeInTheDocument();
+    }
+    expect(within(tokens).getByRole("columnheader", { name: "Cost" })).toHaveClass("text-right"); // an amount aligns to the end
+    expect(within(tokens).getByText("42,100,000")).toBeInTheDocument(); // cache read
+    expect(within(tokens).getByText("43,737,000")).toBeInTheDocument(); // all tokens
+    expect(within(tokens).getByText("$23.28–$23.45")).toBeInTheDocument(); // Haiku 5.5 subagents: no split, a long-prompt tier
+    expect(within(tokens).getByText("unknown – not measured")).toBeInTheDocument(); // Copilot: every unknown cost says why
+    expect(within(card).getByText("Total cost: $23.28–$23.45")).toBeInTheDocument();
+    expect(within(card).getByText("An estimate at list prices as of Dec 1, 2026. A subscription plan does not pay per token.")).toBeInTheDocument();
+  });
+
+  it("shows an exact cost, a cost below a cent and an unknown cost with its reason", async () => {
+    const cost = (low: number | null, high: number | null, reason: string | null = null) => ({ low, high, as_of: low === null ? null : "2026-12-10", reason });
+    const view = (total: ReturnType<typeof cost>) =>
+      show(
+        "/delivery/execution?pr=10",
+        fixture((d) => {
+          const fact = d.delivery.pull_requests.find((candidate) => candidate.number === 10);
+          const [tool] = fact?.usage.tools ?? [];
+          if (fact && tool) fact.usage.cost = tool.cost = total;
+        }),
+      );
+    view(cost(31.5, 31.5));
+    expect(await screen.findByText("Total cost: $31.50")).toBeInTheDocument();
+    cleanup();
+    view(cost(0.004, 0.004));
+    expect(await screen.findByText("Total cost: < $0.01")).toBeInTheDocument();
+    cleanup();
+    view(cost(null, null, "no price for model gpt-5"));
+    expect(await screen.findByText("Total cost unknown – no price for model gpt-5.")).toBeInTheDocument();
+    expect(within(screen.getByRole("table", { name: "Tokens and cost" })).getByText("unknown – no price for model gpt-5")).toBeInTheDocument();
+    expect(screen.queryByText(/An estimate at list prices/)).toBeNull(); // no cost is known, so nothing is estimated
+  });
+
+  it("labels a known tool cost as an estimate when the total is unknown", async () => {
+    show(
+      "/delivery/execution?pr=10",
+      fixture((d) => {
+        const fact = d.delivery.pull_requests.find((candidate) => candidate.number === 10);
+        const copilot = fact?.usage.tools[1];
+        if (!fact || !copilot) return;
+        Object.assign(copilot, { status: "measured", models: ["gpt-5"] });
+        copilot.cost = { low: null, high: null, as_of: null, reason: "no price for model gpt-5" };
+        fact.usage.cost = { low: null, high: null, as_of: null, reason: "copilot: no price for model gpt-5" };
+      }),
+    );
+    const card = await screen.findByRole("region", { name: /Pull request #10/ });
+    expect(within(card).getByText("Total cost unknown – copilot: no price for model gpt-5.")).toBeInTheDocument();
+    expect(within(card).getByText("$23.28–$23.45")).toBeInTheDocument();
+    expect(within(card).getByText("An estimate at list prices as of Dec 1, 2026. A subscription plan does not pay per token.")).toBeInTheDocument();
+  });
+
+  it("formats the cost and short durations for the Polish locale", async () => {
+    window.localStorage.setItem("locale", "pl");
+    try {
+      show("/delivery/execution?pr=10");
+      const card = await screen.findByRole("region", { name: /Pull request #10/ });
+      expect(within(card).getByText("Koszt łączny: 23,28 USD–23,45 USD")).toBeInTheDocument();
+      expect(within(card).getAllByText("commity (koniec kroku, w przybliżeniu)")).toHaveLength(3);
+    } finally {
+      window.localStorage.removeItem("locale");
+    }
   });
 
   it("shows the lean line and no data", async () => {
@@ -113,7 +244,8 @@ describe("Execution card", () => {
       "/delivery/execution?pr=10",
       fixture((d) => {
         const fact = d.delivery.pull_requests.find((candidate) => candidate.number === 10);
-        if (fact) fact.usage = { source: null, reason: "the record is invalid: head is not a full SHA", head: null, measured_at: null, tools: [], steps: null };
+        const reason = "the record is invalid: head is not a full SHA";
+        if (fact) fact.usage = { source: null, reason, head: null, measured_at: null, tools: [], steps: null, cost: { low: null, high: null, as_of: null, reason } };
       }),
     );
     const card = await screen.findByRole("region", { name: /Pull request #10/ });
