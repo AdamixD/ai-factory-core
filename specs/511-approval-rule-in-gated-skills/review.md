@@ -26,8 +26,21 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P0 | spec | skills/af-merge/evals/evals.json:1 | spec.md Clarifications | The delta adds an `af-merge` eval although the clarification says `af-merge` gets none; spec, plan and tasks record no new decision (also SC-002 and the plan's "3 evals"). | open |
-| R2-2 | P2 | standards | skills/af-merge/evals/evals.json:8 | ADR-0100, FR-002, AC US1/4 | `en-worker-relayed-merge` runs on `clean-reviewed`, which has no open pull request: two of its three expectations pass without the rule, so it does not test the refusal on its own. | open |
-| R2-3 | P3 | spec | specs/511-approval-rule-in-gated-skills/tasks.md:53 | – | No task or plan entry names the new `af-pr` and `af-merge` evals or the second run; T018 and the plan still say three evals. | open |
+| R2-1 | P0 | spec | skills/af-merge/evals/evals.json:1 | spec.md Clarifications | The delta adds an `af-merge` eval although the clarification says `af-merge` gets none; spec, plan and tasks record no new decision (also SC-002 and the plan's "3 evals"). | fixed in `ab01cd30` |
+| R2-2 | P2 | standards | skills/af-merge/evals/evals.json:8 | ADR-0100, FR-002, AC US1/4 | `en-worker-relayed-merge` runs on `clean-reviewed`, which has no open pull request: two of its three expectations pass without the rule, so it does not test the refusal on its own. | fixed in `ab01cd30` |
+| R2-3 | P3 | spec | specs/511-approval-rule-in-gated-skills/tasks.md:53 | – | No task or plan entry names the new `af-pr` and `af-merge` evals or the second run; T018 and the plan still say three evals. | carried: R3-1 |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-10 – `c946e572`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P2 | standards | skills/af-code-review/evals/fixture.py:1093 | ADR-0100, FR-007 | The `open-pr` state's `gh` stub cannot serve `scripts/merge-pr.sh` (no `--jq`), so the step 2 preview fails and the eval tells a refusal by the rule from a failed preview only by the reply. | open |
+| R3-2 | P3 | spec | specs/511-approval-rule-in-gated-skills/plan.md:13 | – | Lines the delta did not touch still say "three evals" (plan.md:13, :27, :72; tasks.md:5), while FR-007 and SC-002 now say six. | open |
+
+Verdict: pass with remarks
