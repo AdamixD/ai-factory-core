@@ -205,8 +205,10 @@ its report warns naming the issue and ticket, and `check_consistency.py` lists t
 
 - **Description**: the ticket's field; its content is the converted issue body (or Item and Notes) and the
   footer.
-- **Register entry** (per Ref): gains the computed description's fingerprint, the fingerprint of the
-  description Jira returned after the write, and the times of the recent restores (for the fuse).
+- **Register entry** (per Ref): gains the computed description's fingerprint and the fingerprint of the
+  description Jira returned after the write.
+- **Ticket property** (per ticket): gains the times of the recent restores (for the fuse), next to the state
+  corrections.
 - **Restore comment**: a comment on the ticket holding a person's replaced description and the line that
   says why.
 
