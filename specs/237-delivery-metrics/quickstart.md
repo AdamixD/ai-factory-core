@@ -8,5 +8,5 @@ npm --prefix dashboard run build && python3 scripts/factory_dashboard.py   # the
 
 - Delivery: switch the window; every tile shows its sample size; without GitHub the GitHub-based tiles say
   "unavailable" with the reason.
-- `#/execution?pr=502`: the card of US-20's pull request – its record gives the step durations and usage.
-- `#/execution?item=US-20`: the cards of the item's pull requests.
+- `#/delivery/execution?pr=502`: the card of US-20's pull request – its record gives the step durations and usage.
+- `#/delivery/execution?item=US-20`: the cards of the item's pull requests.

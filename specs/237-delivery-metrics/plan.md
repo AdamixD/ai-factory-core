@@ -10,7 +10,7 @@ runs and the usage from US-20's execution record or `Usage:` line – and the ag
 (since the latest release, 30, 90 days), each median with its sample size. GitHub adds one GraphQL query
 for the pull requests, one issue list and three run lists, cached 10 minutes in the local mode. The
 dashboard application reads schema 2 and gets two pages: Delivery (`/delivery`, the window switch, the
-aggregate and AI review tiles, the window's merged pull requests) and Execution (`/execution?pr=` or
+aggregate and AI review tiles, the window's merged pull requests) and Execution (`/delivery/execution?pr=` or
 `?item=`, the card), linked from Delivery, Work in progress, the Plan board and the graph's details.
 ADR-0097 records the definitions.
 

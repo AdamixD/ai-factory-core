@@ -47,7 +47,7 @@ latest release, 30 or 90 days) each with its sample size, and the AI review metr
   request without any record is left out of the sample.
 - Q: Where is the execution card shown? → A: A new page Delivery (`/delivery`) with a window switch, the
   aggregate and AI review tiles and a table of the window's merged pull requests; and an execution card
-  page `/execution?pr=<n>` or `?item=<id>` (an item shows the cards of all its pull requests), linked from
+  page `/delivery/execution?pr=<n>` or `?item=<id>` (an item shows the cards of all its pull requests), linked from
   the Delivery table, Work in progress, the Plan board's item cards and the graph's details for item and
   pull request nodes. It is deep-linkable on Pages.
 - Q: What does a card hold? → A: The issue's opening, the first commit, the pull request's opening and the
@@ -164,7 +164,7 @@ mean number of rounds, the P0 and P1 findings per pull request and the open defe
 - `usage.json` that is not JSON: "no data", the build does not fail.
 - An item without an issue, or with an issue no merged or open pull request names: its card says there is
   no pull request yet.
-- A request for `/execution` with an unknown number or item: an empty state, not an error.
+- A request for `/delivery/execution` with an unknown number or item: an empty state, not an error.
 
 ## Requirements *(mandatory)*
 
@@ -186,7 +186,7 @@ mean number of rounds, the P0 and P1 findings per pull request and the open defe
   restore and the AI review metrics, each median and rate with its sample size; a measure needing GitHub
   MUST be `null` with GitHub's reason when GitHub is unavailable.
 - **FR-006**: The application MUST add the page Delivery with the window switch and the page Execution
-  (`/execution?pr=` and `?item=`), linked from Delivery, Work in progress, the Plan board and the graph's
+  (`/delivery/execution?pr=` and `?item=`), linked from Delivery, Work in progress, the Plan board and the graph's
   details.
 - **FR-007**: The application MUST show "unknown", "no data" or "unavailable" and never 0 for a missing value,
   label the change failure rate as an approximation, show every sample size and show "measured at <short
