@@ -150,10 +150,12 @@ def excluded(core: Path) -> set[str]:
     return set(lock.get("owned_files_excluded_from_drift", [])) if isinstance(lock, dict) else set()
 
 
-def fresh(core: Path, into: Path, run: Runner, presets: list[dict], bundles: list[dict]) -> None:
-    """Install Spec Kit at core's pin into the empty directory `into` (init's installer)."""
+def fresh(core: Path, into: Path, run: Runner, presets: list[dict], bundles: list[dict],
+          agents: tuple[str, ...]) -> None:
+    """Install Spec Kit at core's pin into the empty directory `into` (init's installer), with the
+    integrations of the product's `agents` (spec 462)."""
     into.mkdir(parents=True, exist_ok=True)
-    install_speckit(core, into, run, presets, bundles)
+    install_speckit(core, into, run, presets, bundles, agents)
 
 
 def compare(product: Path, installed: Path, skip: set[str]) -> list[tuple[str, str]]:

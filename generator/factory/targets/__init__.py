@@ -1,6 +1,8 @@
-"""Agent targets. A target maps neutral sources to one agent's files (ADR-0016, ADR-0017).
+"""Agent targets. A target maps neutral sources to one agent tool's files (ADR-0016, ADR-0017, ADR-0087).
 
-v0 has the Claude target only; GitHub Copilot is added in F2.5 as another module.
+Two targets: Claude Code (`claude.py`) and GitHub Copilot (`copilot.py`). The profile's
+`agents:` selects which ones render; every target reports its files on disk, so the files of
+a target the profile does not select are orphans (removed by sync, reported by `--check`).
 """
 
 from __future__ import annotations
@@ -26,7 +28,22 @@ class Target(Protocol):
         ...
 
 
-def targets() -> list[Target]:
-    from .claude import ClaudeTarget
+def rules_body(policy: Policy) -> str:
+    """The title, the rule sentences and their examples: the body every target writes (ADR-0087)."""
+    lines: list[str] = []
+    title = policy.domain.replace("-", " ").capitalize()
+    source = policy.path.parent.name
+    lines += [f"# {title} (generated from policies/{source}/POLICY.md – do not edit)", ""]
+    for rule in policy.rules:
+        lines += [f"- {rule.id} {rule.severity}: {rule.sentence}", ""]
+        lines += [f"  {line}" if line else "" for line in rule.example]
+        lines.append("")
+    return "\n".join(lines).rstrip("\n") + "\n"
 
-    return [ClaudeTarget()]
+
+def targets() -> list[Target]:
+    """Every target, in the order of `profile.AGENT_TOOLS`."""
+    from .claude import ClaudeTarget
+    from .copilot import CopilotTarget
+
+    return [ClaudeTarget(), CopilotTarget()]

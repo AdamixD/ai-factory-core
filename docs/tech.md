@@ -4,8 +4,8 @@
 |---|---|---|
 | Process foundation | [github/spec-kit](https://github.com/github/spec-kit) v1.5.0, commit `5e68835` | pinned in `.factory/speckit.lock.json`; no fork |
 | Spec Kit runner | `uv` / `uvx` | `uvx --from git+https://github.com/github/spec-kit.git@<commit> specify …` |
-| Agents | Claude Code, GitHub Copilot (the VS Code Copilot harness, ADR-0086) | one source of skills, agents and policies; `factory sync` generates the Claude files (F1.5, agents F1.12); the `copilot` target is planned in E6 (ADR-0087, US-42) |
-| Spec Kit integrations | `claude` (the default) and `copilot` (ADR-0087, ADR-0092, spec 463) | `specify init` installs `claude`, `specify integration install copilot --force` adds `copilot`: `.claude/skills/speckit-*` and `.github/skills/speckit-*` (`/speckit-<name>` in both tools) and `.specify/integrations/<key>.manifest.json`; extension commands register for the active integration only, so the install ends with `specify integration use copilot` and `use claude` (`install_speckit` in `generator/factory/init.py`, the same order in `scripts/ci/check_speckit_drift.py`); every repository gets both |
+| Agents | Claude Code, GitHub Copilot (the VS Code Copilot harness, ADR-0086) | one source of skills, agents and policies; `factory sync` generates the Claude files (F1.5, agents F1.12) and the Copilot files (`.github/instructions`, `.github/skills`, `.github/agents`; ADR-0087, spec 462) for the tools the profile's `agents:` lists |
+| Spec Kit integrations | `claude` (the default) and `copilot` (ADR-0087, ADR-0092, spec 463) | `specify init` installs `claude`, `specify integration install copilot --force` adds `copilot`: `.claude/skills/speckit-*` and `.github/skills/speckit-*` (`/speckit-<name>` in both tools) and `.specify/integrations/<key>.manifest.json`; extension commands register for the active integration only, so the install ends with `specify integration use copilot` and `use claude` (`install_speckit` in `generator/factory/init.py`, the same order in `scripts/ci/check_speckit_drift.py`); a repository gets the integrations of its profile's `agents:` (both by default; core lists both, which the drift check assumes; spec 462) |
 | Spec Kit extensions | `ai-factory` (core, `speckit/extensions/ai-factory/`); upstream `git` not installed | ADR-0004; listed in the lock |
 | Spec Kit presets and bundles | presets `ai-factory-base` (product constitution, Sources section in specs) and `ai-factory-<stack>` (now `react`: plan and tasks sections); local bundles `ai-factory` and `ai-factory-<stack>` | ADR-0027; core installs `ai-factory-base` and bundle `ai-factory`; listed in the lock |
 | Python for template resolution | `scripts/speckit-python` (`uv run --no-project --with pyyaml==6.0.4 python3`), set as `SPECKIT_PYTHON_EXECUTABLE` in `.claude/settings.json` and, for the VS Code terminal, in `.vscode/settings.json` (`terminal.integrated.env.linux`, `.osx`, `.windows`; a template file `factory init` writes once and product sync never touches, git-tracked through `!.vscode/settings.json`) | ADR-0027, ADR-0087; with a preset installed Spec Kit parses `preset.yml` with PyYAML; whether the Copilot agent's terminal receives the VS Code variable is checked by T-64; on Windows the value, a POSIX shell script, runs where Spec Kit's `sh` scripts run (Git Bash or WSL), not in cmd or PowerShell; elsewhere, and in products made before spec 463: `export SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python` |
@@ -189,10 +189,10 @@ with evidence (`@google/design.md@0.4.0` – Apache-2.0 in its repository;
 `format@0.2.2` – legacy `licenses` field); font packages (`@fontsource/*`,
 `@fontsource-variable/*`) may be OFL-1.1 (ADR-0032). ADR-0024.
 
-## Generator `factory sync` v0 (ADR-0016, ADR-0017, ADR-0020)
+## Generator `factory sync` v0 (ADR-0016, ADR-0017, ADR-0020, ADR-0087)
 `uv run generator/factory_sync.py` reads `policies/<domain>/POLICY.md`, `skills/af-*/`,
-`.factory/factory.yaml` and `stacks/<stack>/stack.yaml`, validates them and writes the
-Claude target; `--check` writes nothing and fails on any difference (CI `Generated
+`agents/af-*.md`, `.factory/factory.yaml` and `stacks/<stack>/stack.yaml`, validates them and
+writes the targets the profile's `agents:` selects (Claude Code, GitHub Copilot); `--check` writes nothing and fails on any difference (CI `Generated
 files`). uv reads the dependencies from the script header and caches them; the first
 run needs network.
 
@@ -213,11 +213,31 @@ run needs network.
   may declare its own `file-classes:` (globs from the root; core declares `ui` for its
   catalogue, the template's UI files and `design/`, spec 061); a product profile may not. Core has `stacks: []`, so only `always` policies are
   emitted here.
-- **Output**: `.claude/rules/af-<domain>.md` (`paths` list, or no frontmatter for
+- **Agent tools** (FR-58, ADR-0087, spec 462): the profile's `agents:` lists `claude` and
+  `copilot` (missing = both, in core and in products; not a list, empty, an unknown value or a
+  duplicate is an error naming the key). The Claude target renders for `claude`, the Copilot
+  target for `copilot`; every target reports its files on disk, so the files of a target the
+  profile does not list are orphans (sync removes them, `--check` reports them). The same key
+  selects the Spec Kit integrations init and product sync install (the lock's order; spec 462);
+  `factory_init.py --agents claude,copilot` fills it in a new product (default both).
+- **Output, Claude target** (`generator/factory/targets/claude.py`): `.claude/rules/af-<domain>.md` (`paths` list, or no frontmatter for
   `always`; rule sentence and example only), `.claude/skills/af-*` (byte copies of
   skills that pass `skills_ref.validate` – only standard Agent Skills frontmatter
-  fields), `.claude/agents/af-*.md` (byte copies of agent sources),
-  `CLAUDE.md` = `@AGENTS.md`, and `.factory/file-classes.json` – the profile's
+  fields), `.claude/agents/af-*.md` (byte copies of agent sources) and
+  `CLAUDE.md` = `@AGENTS.md`.
+- **Output, Copilot target** (`generator/factory/targets/copilot.py`, the VS Code Copilot
+  harness, ADR-0086): `.github/instructions/af-<domain>.instructions.md` (frontmatter
+  `applyTo` – the domain's globs as one comma-separated string, `"**"` for `always` – and the
+  body of the Claude rule; a path-scoped domain without globs gets no file),
+  `.github/skills/af-*` (the same byte copies as `.claude/skills/af-*`) and
+  `.github/agents/af-<name>.agent.md` (frontmatter rendered for Copilot: `name`,
+  `description`, `tools` mapped to Copilot's tool names – `Read` `read`, `Edit` and `Write`
+  `edit`, `Grep` and `Glob` `search`, `Bash` `execute`, `WebFetch` and `WebSearch` `web`,
+  `TodoWrite` `todo`, `Agent` `agent` (ADR-0091) – `skills` and
+  `include-custom-instructions: true`; no `metadata` and no `model`; the body byte for byte).
+  No `.github/copilot-instructions.md`, prompt file or Local-only field (`handoffs`, `agents`,
+  `argument-hint`; ADR-0086); the hook files `.github/hooks/af-*.json` come with US-44.
+- **Tool-neutral output**: `.factory/file-classes.json` – the profile's
   resolved globs per file class (`{"schema": 1, "classes": {…}}`, every known class,
   stack prefixes applied; in core only its own `ui` globs), which `af-code-review` reads to select
   review axes because products do not contain `stacks/` (ADR-0030), and
@@ -232,7 +252,8 @@ run needs network.
   top-level `ui:` line in `.factory/factory.yaml` is removed (`--check` reports the profile
   as differing; ADR-0047 rule 1). In core, sync also fails when a file under `stacks/<a>/`
   (the common layer included) names another stack package as a word (ADR-0047 rule 2). Orphaned `af-*` files and
-  orphaned files under `.factory/policies/` are removed; nothing else is touched.
+  orphaned files under `.factory/policies/` are removed; nothing else is touched (Spec Kit's
+  `speckit-*` skills in `.claude/skills` and `.github/skills` included).
 - **External tracker** (FR-49, ADR-0078, ADR-0079, spec 416): the profile's optional
   `external-tracker: none | jira` (absent = `none`) and, only with `jira`, the block `jira:` with
   `site` (exactly `https://<name>.atlassian.net`: a lower-case name, no path, port or trailing
@@ -254,8 +275,8 @@ run needs network.
   (= the file name, `af-` and kebab-case), `description` (non-empty), `tools` (a
   comma-separated string of `Read`, `Edit`, `Write`, `Grep`, `Glob`, `Bash`,
   `WebFetch`, `WebSearch`, `TodoWrite` – Claude names that Copilot accepts as
-  aliases – and `Agent` for an agent that may delegate, which the Copilot target
-  maps to `agent` (ADR-0091); omitted = every tool), `skills` (1–32 `af-*` skills that the same
+  aliases – and `Agent` for an agent that may delegate; the Copilot target maps
+  each to Copilot's tool name, `Agent` to `agent` (ADR-0091, spec 462); omitted = every tool), `skills` (1–32 `af-*` skills that the same
   profile selects) and `metadata` (strings; `metadata.scope` selects as for
   skills). No `model`: an agent inherits the session's model. The body is the
   prompt, non-empty and at most 30,000 characters (Copilot's limit). Any other
@@ -268,8 +289,8 @@ run needs network.
   `common` is never listed in `stacks:`. A skill's `evals/` directory is not copied.
 - **Product mode** (`--product`, FR-07, ADR-0021): "Product sync" below; it brought the
   manifest and the generated `AGENTS.md` block that v0 deferred (ADR-0020).
-- **Not in v0** (ADR-0020): the Copilot target (E6, ADR-0087). The `MUST` coverage
-  script came with #167 ("Guardrail checks and MUST coverage" below).
+- **Since v0**: the Copilot target (E6, ADR-0087, spec 462; "Agent tools" above) and the `MUST`
+  coverage script (#167, "Guardrail checks and MUST coverage" below).
 - Tests: `generator/tests/` (`unittest`, fixture repositories in temporary
   directories).
 
@@ -281,12 +302,13 @@ agent asks the product owner in the chat and passes arguments (exit 64 otherwise
 1. Validate, write nothing on error: name, a new or empty target, known stacks
    with valid `provides:`, at most one providing `api`, unique directories, no path
    produced by two layers. `--ui` is gone (exit 64): the shape follows from the stacks.
-2. Install Spec Kit at the pin in `.factory/speckit.lock.json` (`specify init
-   --here`, integration `claude`, then `specify integration install copilot --force`), the `ai-factory` extension from
+2. Install Spec Kit at the pin in `.factory/speckit.lock.json` with the integrations of
+   `--agents` (default both, spec 462), in the lock's order: `specify init --here` with the first
+   of them (`claude` when both), then `specify integration install copilot --force` for the other, the `ai-factory` extension from
    `speckit/extensions/`, the presets (`ai-factory-base`, then
    `ai-factory-<stack>` for each stack that has one) and the bundles
-   (`ai-factory`, then `ai-factory-<stack>`), `specify integration use copilot` and `use claude`
-   (the extension command for both integrations, spec 463), and write the product constitution
+   (`ai-factory`, then `ai-factory-<stack>`), and with both integrations `specify integration
+   use copilot` and `use claude` (the extension command for both integrations, spec 463), and write the product constitution
    (skip all of it with `--skip-speckit`; ADR-0027).
 3. Copy `stacks/common/template/` to the root, each stack's `template/` to its
    directory, the `managed:` files of `stacks/common/stack.yaml` (with their
@@ -1594,7 +1616,7 @@ python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "
 python3 scripts/ci/check_review_record.py --base origin/develop --head-branch "$(git branch --show-current)"
 python3 scripts/ci/check_consistency.py   # drift against GitHub (FR-47, ADR-0076); not a pull request check
 bash scripts/tests/test_merge_pr_body.sh
-uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, .claude/agents/af-*, CLAUDE.md, .factory/file-classes.json, .factory/capabilities.json
+uv run generator/factory_sync.py            # regenerate .claude/rules, .claude/skills/af-*, .claude/agents/af-*, CLAUDE.md, .github/instructions/af-*, .github/skills/af-*, .github/agents/af-*, .factory/file-classes.json, .factory/capabilities.json
 uv run generator/factory_sync.py --check
 uv run generator/factory_sync.py --root . --product <product clone> --check   # product sync (docs/runbooks/product-sync.md)
 uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python scripts/ci/check_must_coverage.py --list   # MUST coverage (ADR-0058)

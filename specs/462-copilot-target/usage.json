@@ -1,0 +1,178 @@
+{
+  "schema": "af-execution-record",
+  "version": 1,
+  "feature": "462-copilot-target",
+  "branch": "feat/462-copilot-target",
+  "base": "origin/develop",
+  "head": "8b8e7430a0aa5d2099490e34ffff15465e7bcf36",
+  "measured_at": "2026-12-10T13:22:25Z",
+  "away_minutes": 15,
+  "summary_version": 1,
+  "tools": [
+    {
+      "tool": "claude-code",
+      "status": "measured",
+      "steps": {},
+      "attributed": {
+        "sessions": 1,
+        "models": {
+          "claude-opus-5-5": {
+            "main": {
+              "input_tokens": 106,
+              "output_tokens": 30587,
+              "cache_read_tokens": 14062476,
+              "cache_write_tokens": 66106,
+              "requests": 46
+            },
+            "subagent": {
+              "input_tokens": 102,
+              "output_tokens": 25352,
+              "cache_read_tokens": 2534398,
+              "cache_write_tokens": 216986,
+              "requests": 51
+            }
+          }
+        },
+        "totals": {
+          "main": {
+            "input_tokens": 106,
+            "output_tokens": 30587,
+            "cache_read_tokens": 14062476,
+            "cache_write_tokens": 66106,
+            "requests": 46
+          },
+          "subagent": {
+            "input_tokens": 102,
+            "output_tokens": 25352,
+            "cache_read_tokens": 2534398,
+            "cache_write_tokens": 216986,
+            "requests": 51
+          },
+          "all": {
+            "input_tokens": 208,
+            "output_tokens": 55939,
+            "cache_read_tokens": 16596874,
+            "cache_write_tokens": 283092,
+            "requests": 97
+          }
+        },
+        "active_seconds": 549,
+        "waiting_seconds": 4
+      },
+      "unattributed": {
+        "sessions": 1,
+        "models": {
+          "claude-opus-5-5": {
+            "main": {
+              "input_tokens": 148,
+              "output_tokens": 53989,
+              "cache_read_tokens": 14823559,
+              "cache_write_tokens": 214233,
+              "requests": 73
+            },
+            "subagent": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "requests": 0
+            }
+          }
+        },
+        "totals": {
+          "main": {
+            "input_tokens": 148,
+            "output_tokens": 53989,
+            "cache_read_tokens": 14823559,
+            "cache_write_tokens": 214233,
+            "requests": 73
+          },
+          "subagent": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "requests": 0
+          },
+          "all": {
+            "input_tokens": 148,
+            "output_tokens": 53989,
+            "cache_read_tokens": 14823559,
+            "cache_write_tokens": 214233,
+            "requests": 73
+          }
+        },
+        "active_seconds": 662,
+        "waiting_seconds": 0
+      }
+    },
+    {
+      "tool": "copilot",
+      "status": "unavailable",
+      "steps": null,
+      "attributed": {
+        "sessions": 0,
+        "models": null,
+        "totals": null,
+        "active_seconds": null,
+        "waiting_seconds": null
+      },
+      "unattributed": {
+        "sessions": 0,
+        "models": null,
+        "totals": null,
+        "active_seconds": null,
+        "waiting_seconds": null
+      }
+    }
+  ],
+  "steps": [
+    {
+      "step": "specify",
+      "at": "2026-12-10T13:15:22Z",
+      "source": "commits"
+    },
+    {
+      "step": "clarify",
+      "at": null,
+      "source": null
+    },
+    {
+      "step": "plan",
+      "at": "2026-12-10T13:15:22Z",
+      "source": "commits"
+    },
+    {
+      "step": "tasks",
+      "at": "2026-12-10T13:15:22Z",
+      "source": "commits"
+    },
+    {
+      "step": "analyze",
+      "at": null,
+      "source": null
+    },
+    {
+      "step": "implement",
+      "at": "2026-12-10T13:15:22Z",
+      "source": "commits"
+    }
+  ],
+  "gaps": [
+    {
+      "tool": "copilot",
+      "field": "records",
+      "reason": "no session record store of this tool on this machine"
+    },
+    {
+      "tool": "commits",
+      "field": "steps.clarify",
+      "reason": "no session shows the step and it leaves no file"
+    },
+    {
+      "tool": "commits",
+      "field": "steps.analyze",
+      "reason": "no session shows the step and it leaves no file"
+    }
+  ]
+}
