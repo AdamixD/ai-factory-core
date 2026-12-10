@@ -21,7 +21,14 @@ it names do the work; the router hands over to them.
    withdrawal, …). A plain "what next" or a session start has no kind: the state's
    `next` is the answer. "Withdraw", "cancel" or "drop" a Jira ticket, an issue or a
    roadmap row is a **withdrawal** (core FR-51, core ADR-0082): follow
-   [references/withdrawal.md](references/withdrawal.md). A request whose kind differs from the state (a bug reported on a
+   [references/withdrawal.md](references/withdrawal.md). "Check Jira" is the bot's run now
+   (core FR-56): `python3 scripts/tracker_read.py check` dispatches `tracker-sync` (mode `full`,
+   `develop`) for a person with write access, waits and prints its report; show it, alarms first.
+   A Jira key (`AF-12`) names work through its Ref: `python3 scripts/tracker_read.py ref AF-12`
+   (exit 0 registered: the issue `#N` or row it prints, in this repository or another; 3 not
+   platform work; 2 not read – no `JIRA_READ_TOKEN` or Jira down: use the `intake` issue whose body
+   holds `<!-- jira:start AF-12 -->` and say the registration was not checked). Agents only read
+   Jira (core ADR-0078). A request whose kind differs from the state (a bug reported on a
    feature branch, new material during implementation) gets its own path; say
    what happens to the work in progress (finish, commit, or park it on its
    branch). Done when the request has exactly one kind, or you asked the one
@@ -50,8 +57,12 @@ it names do the work; the router hands over to them.
      names and that is not a Bug, a deferred-findings issue or the Task of a
      withdrawal's roadmap pull request (`Record the withdrawal of …`, core ADR-0082)
      goes to `af-roadmap` (core ADR-0044: core's work is planned in its roadmap);
-   - an alarm first: withdrawn issues someone reopened (`github.reopened`,
-     core ADR-0082); the work stays withdrawn, and a change of mind is a new intake;
+   - alarms first: the alarms of the latest `tracker-sync` run (`github.tracker.alarms`, a person
+     must act, core ADR-0081), then withdrawn issues someone reopened (`github.reopened`,
+     core ADR-0082; the work stays withdrawn, and a change of mind is a new intake), then the
+     bot's warnings (`github.tracker.warnings`: tickets nobody can take, unreadable registers);
+     a `github.tracker` with a run but `alarms: null` means unknown, never none – name its
+     `reason`;
    - a branch whose issue is withdrawn (step `withdrawn`, gates `withdrawn` and
      `withdrawn-merge`): stop the work there and say who withdrew it and why;
    - open bugs (`github.open_bugs`) and open deferred review findings
