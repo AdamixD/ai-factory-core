@@ -1329,10 +1329,16 @@ def _row_body(row: Row) -> str:
     return f"**Item:** {row.item}" + (f"\n\n**Notes:** {notes}" if notes not in ("", "–", "-", "—") else "")
 
 
+def claimed(issue: dict) -> bool:
+    """An issue someone has claimed: at least one assignee (any login counts; ADR-0109, FR-65). An intake issue's
+    assignee is the intake claim (ADR-0080), never a claim of work."""
+    return bool(issue.get("assignees")) and INTAKE not in _label_names(issue)
+
+
 def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[dict], git: Git,
             server: str = "https://github.com") -> dict[str, Desired]:
     """Every Ref with its computed ticket: the state table of the Clarifications and the Done rule of ADR-0081 and
-    ADR-0094."""
+    ADR-0094, with the claim of ADR-0109 (an open issue with an assignee and no open pull request is In Progress)."""
     by_number = {i["number"]: i for i in issues if isinstance(i.get("number"), int) and "pull_request" not in i}
     pulls_of: dict[int, list[dict]] = {}
     for pull in pulls:
@@ -1350,9 +1356,9 @@ def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[di
         issue = by_number[number]
         mine = pulls_of.get(number, [])
         if issue.get("state") != "closed":
-            if any(p.get("state") == "open" for p in mine):
+            if any(p.get("state") == "open" for p in mine):  # a draft too
                 return "In Review", None, None, None
-            if number in with_branch:
+            if number in with_branch or claimed(issue):  # a branch on origin or a claim wins over the row (ADR-0109)
                 return "In Progress", None, None, None
             return open_default, None, None, None
         reason = issue.get("state_reason") or "completed"

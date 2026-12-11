@@ -39,12 +39,12 @@ request (research D1; data-model.md, "Computed state of an open issue").
 **Independent Test**: the fake Jira and fake GitHub: a claimed `ready` row → In Progress; unassigned →
 To Do; open pull request → In Review; intake assignee → no change.
 
-- [ ] T002 [US1] Tests first in `scripts/tests/test_tracker_sync_projection.py`, class `Claims`: a
+- [X] T002 [US1] Tests first in `scripts/tests/test_tracker_sync_projection.py`, class `Claims`: a
   `ready` and a `planned` row's issue with an assignee → In Progress; the assignee removed → the row's
   state; an open pull request (a draft too) → In Review; a claimed Bug issue → In Progress; a claimed
   `dropped` row, a `T-` row `done` and a closed issue → the Done rules; an assigned issue labelled
   `intake` named by a row → the row's state; the run after the claim needs no push (spec US1 1–6)
-- [ ] T003 [US1] Implement the claim in `of_issue` of `scripts/tracker_sync.py`: an assignee (not
+- [X] T003 [US1] Implement the claim in `of_issue` of `scripts/tracker_sync.py`: an assignee (not
   `intake`, data-model.md `Claim.Holds when`) or a work branch → In Progress, after the open-pull-request
   check; update the docstring of `compute` (ADR-0109)
 
