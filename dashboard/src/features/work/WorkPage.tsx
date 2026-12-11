@@ -165,7 +165,8 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
         </div>
         <Collisions dashboard={dashboard} />
       </section>
-      <section aria-labelledby="pull-requests-title" className="flex flex-col gap-3">
+      {/* the table scrolls inside its section instead of widening the page (the Item and Epic columns, spec 620) */}
+      <section aria-labelledby="pull-requests-title" className="flex flex-col gap-3 contain-inline-size">
         <div className="flex flex-col gap-1">
           <h2 id="pull-requests-title" className="font-medium">
             {t.work.pullRequests}
