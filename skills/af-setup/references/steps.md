@@ -20,7 +20,7 @@ repository, and name step 5 as the human's own:
 | 2 – Actions events policy | human | public only, **before the push**: one link (`https://github.com/<owner>/<repo>/settings/actions`, Policies) and one action (the policy `allowed-events` with the values the runbook names); check: the runbook's `gh api … actions/policies` read |
 | 3 – bootstrap issue | agent | a Task "Bootstrap the repository" |
 | 4 – first commit, `main` | agent | `chore: #<n> create the product with factory init`, then `main` from it |
-| 5 – first push | human | one action ([human-step.md](human-step.md)): the human types `! git -C <target> push -u origin develop main` in the Claude Code prompt (elsewhere the same command without `!` in their own terminal); you never run it, in any target (GR-GIT-004) – in Claude Code the deny rules refuse it; in Copilot the agent guard and the `pre-push` hook let a push that creates both branches through, so only this rule keeps it the human's; check: below |
+| 5 – first push | human | one action ([human-step.md](human-step.md)): the human types `! git -C <target> push -u origin develop main` in the Claude Code prompt (elsewhere the same command without `!` in their own terminal); you never run it, in any target (GR-GIT-004) – Claude Code's deny rules refuse only its plain form `git push … develop main`, and the agent guard and the `pre-push` hook let a push that creates both branches through in both targets, so only this rule keeps it the human's; check: below |
 | 6 – settings | agent | only after step 5's check: default branch `develop`, delete merged head branches; close the bootstrap issue |
 | 7 – green base | agent | only after step 5's check: dispatch every `workflow_dispatch` workflow once on `develop`; do not wait |
 

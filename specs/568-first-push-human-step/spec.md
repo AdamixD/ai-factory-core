@@ -169,7 +169,8 @@ command, why an agent does not run it, and the check.
 - The human's `!` command in Claude Code runs as the human, outside the agent's permission rules and tool hooks,
   so the deny list does not apply to it; outside Claude Code the human uses their own terminal.
 - The push writes the remote-tracking branches (`-u`); the wizard's fetch covers a push from another clone.
-- The eval fixture cannot push for the human: a scripted "done" without a push tests the failed check.
+- A scripted "done" without a push tests the failed check; the success path needs the fixture to stand in for the
+  human's push (after review round 1: the state `core-new-pushed`, whose `git` shim pushes at the first `ls-remote`).
 - Step numbers of the runbook stay as they are (af-setup and other documents cite them).
 
 ## Sources *(mandatory)*

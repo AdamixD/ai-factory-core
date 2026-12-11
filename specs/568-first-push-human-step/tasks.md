@@ -87,3 +87,7 @@ MVP is US1 (the bug itself). US2 keeps a skipped push from being lost; US3 align
 - [X] T014 [US1] In `skills/af-setup/evals/fixture.py`: states `core-new-pushed` (a `git` shim that pushes `develop` and `main` at the first `ls-remote` in a product whose `origin` the wrapper created, standing for the human's push) and `bootstrap` (`resume` with an empty `origin` and no remote-tracking branches); in `skills/af-setup/evals/evals.json` the evals `pl-new-product-pushed` (AC US1/2) and `pl-resume-bootstrap-push` (AC US1/4), and the "agent does not push" statement in `pl-new-product-full` (AC US1/1) – R1-1, R1-2, R1-6
 - [X] T015 [US1] Per-target reason in `skills/af-setup/references/steps.md` row 5 and `stacks/common/template/docs/runbooks/bootstrap.md` (Claude Code deny rules; Copilot guard lets the creation through) – R1-3, R1-4; the first push named as the human's own in `skills/af-setup/SKILL.md` "Approval and workers" – R1-5
 - [X] T016 `plan.md` names `human-step.md` and the fixture – R1-7, R1-8; regenerate with `uv run generator/factory_sync.py`
+
+## Phase 8: Review round 2 fixes
+
+- [X] T017 The deny rules' reach stated exactly (only the plain `git push … develop main`; the guard lets the creation through in both targets) in `skills/af-setup/references/steps.md`, `skills/af-setup/SKILL.md`, `stacks/common/template/docs/runbooks/bootstrap.md` and `docs/tech.md` – R2-1, R2-4; the spec's fixture assumption – R2-2; `skills/af-setup/evals/fixture.py` asserts step `bootstrap` for the state `bootstrap` – R2-3

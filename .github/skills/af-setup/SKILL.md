@@ -87,8 +87,9 @@ a worker never runs it.
 ## Gotchas
 
 - The first push of `develop` and `main` is always the human's (bootstrap step 5): never run it, nor any
-  push to those branches. In Claude Code the deny rules refuse it; in Copilot the agent guard lets a
-  push that *creates* them through (as `pre-push` does), so this skill is what keeps it the human's.
+  push to those branches. Claude Code's deny rules refuse only the plain `git push … develop main`, and
+  the agent guard lets a push that *creates* them through in both targets (as `pre-push` does), so this
+  skill is what keeps it the human's.
   The router holds step `bootstrap` only while `origin/develop` is missing; `main` is your step-5 check.
 
 - The state is the repository: read `factory_status.py --json` again after every step instead of

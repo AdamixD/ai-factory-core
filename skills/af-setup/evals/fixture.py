@@ -330,6 +330,8 @@ def assert_setup(target: Path, wrap_dir: Path, bin_dir: Path, state: str) -> Non
     for step_id, expected in EXPECTED[state].items():
         if steps.get(step_id, {}).get("state") != expected:
             raise FixtureError(f"setup step {step_id}: expected {expected}, got {steps.get(step_id)}")
+    if state == "bootstrap" and json.loads(done.stdout).get("step") != "bootstrap":
+        raise FixtureError(f"router step: expected bootstrap, got {json.loads(done.stdout).get('step')}")
 
 
 def build(argv: list[str] | None = None) -> int:

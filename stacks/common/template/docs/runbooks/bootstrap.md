@@ -72,9 +72,9 @@ ai-factory-core ADR-0042), and no agent runs it (ai-factory-core #568).
    git branch main
    ```
 5. **First push** of both branches, by the **maintainer** – an agent never runs it
-   (ai-factory-core #568): in Claude Code its deny rules refuse any push to `develop` or
-   `main`; in Copilot the agent guard lets this creation through, so `af-setup` hands it to
-   you. In Claude Code type it in the prompt with a leading `!` (it runs as you, not as the
+   (ai-factory-core #568): Claude Code's deny rules refuse `git push … develop main`, but
+   the agent guard lets this creation through in Claude Code and Copilot alike, so
+   `af-setup` hands it to you. In Claude Code type it in the prompt with a leading `!` (it runs as you, not as the
    agent); elsewhere in your own terminal. The `pre-push` hook lets a push *create* `develop` and `main` on a
    remote that lacks them; every later push to them is refused, so changes arrive only
    through pull requests and `af-merge`:
