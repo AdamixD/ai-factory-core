@@ -25,6 +25,72 @@ test("delivery since the latest release", async ({ page }) => {
   await checkState(page, "delivery in 90 days");
 });
 
+test("delivery in the last 7 days, restored from the URL", async ({ page }) => {
+  // spec 577: the last week shows its counts, no rate per week (CR-030)
+  await openDashboard(page, "/delivery?window=7d");
+  await expect(page.getByRole("button", { name: "7 days" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("n = 2").first()).toBeVisible();
+  await expect(page.getByText(/per week/)).toHaveCount(0);
+  await checkState(page, "delivery in 7 days");
+});
+
+test("delivery in the last day without a merge", async ({ page }) => {
+  // spec 577 edge case: no merge in the last day gives counts of 0 and "No sample" with n = 0, never a missing window
+  await openDashboard(page, "/delivery?window=1d");
+  await expect(page.getByRole("button", { name: "1 day" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("No sample").first()).toBeVisible();
+  await expect(page.getByText(/per week/)).toHaveCount(0);
+  await checkState(page, "delivery in 1 day");
+});
+
+test("delivery since a release 3 days ago shows counts, not rates", async ({ page }) => {
+  // spec 577 AC US2/3: a release window of at most 7 days has no rate per week (CR-030); the window
+  // is what the contract script writes for v0.1.0 tagged 3 days before generated.at (only #13 merged since)
+  await openDashboard(page, "/delivery", (dashboard) => {
+    if (dashboard.release.latest) dashboard.release.latest.date = "2026-01-12T08:50:00Z";
+    const release = dashboard.delivery.windows.find((period) => period.id === "release");
+    if (release)
+      Object.assign(release, {
+        start: "2026-01-12T08:50:00Z",
+        seconds: 3 * 86400,
+        release: { tag: "v0.1.0", date: "2026-01-12T08:50:00Z" },
+        merges: 1,
+        releases: 0,
+        lead_time: { median: 7200, n: 1, reason: null },
+        restore: { median: null, n: 0, reason: null },
+        change_failure: { bugs: 0, features: 0, reason: null },
+        review: { first_pass: { passed: 0, n: 0 }, rounds: { total: 0, n: 0 }, findings: { P0: 0, P1: 0, n: 0 } },
+        cost: { total: null, median: null, n: 0, without: 1, reason: null },
+      });
+  });
+  await expect(page.getByText("Released 3 d ago")).toBeVisible();
+  await expect(page.getByText(/per week/)).toHaveCount(0);
+  await checkState(page, "delivery since a release 3 days ago");
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("delivery's window is chosen from a select", async ({ page }) => {
+    await openDashboard(page, "/delivery");
+    await expect(page.getByText("Released 55 d 22 h ago")).toBeVisible();
+    await expect(page.getByRole("group", { name: "Window" })).toBeHidden();
+    const choice = page.getByRole("combobox", { name: "Window" });
+    await expect(choice).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, "sideways scroll in px").toBeLessThanOrEqual(0);
+    await checkState(page, "delivery on a phone");
+    await choice.click();
+    // the list is as wide as its longest window, so "Since the latest release" is not cut off
+    await expect(page.getByRole("option", { name: "Since the latest release" })).toBeVisible();
+    await checkState(page, "delivery's window select open on a phone");
+    await page.getByRole("option", { name: "7 days" }).click();
+    await expect(page).toHaveURL(/window=7d/);
+    await expect(choice).toHaveText(/7 days/);
+    await expect(page.getByText(/per week/)).toHaveCount(0);
+  });
+});
+
 test("delivery without GitHub", async ({ page }) => {
   await openDashboard(page, "/delivery", (dashboard) => {
     const reason = "gh (GitHub CLI) is not installed";
@@ -46,7 +112,8 @@ test("delivery without GitHub", async ({ page }) => {
 
 test("delivery without a release tag, and a window without a sample", async ({ page }) => {
   await openDashboard(page, "/delivery", (dashboard) => {
-    const [release, month] = dashboard.delivery.windows;
+    const release = dashboard.delivery.windows.find((period) => period.id === "release");
+    const month = dashboard.delivery.windows.find((period) => period.id === "30");
     // what the contract script writes without a tag (scripts/factory_dashboard.py, delivery_window)
     if (release)
       Object.assign(release, {

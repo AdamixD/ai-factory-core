@@ -1717,7 +1717,7 @@ when `execution_record.problems()` accepts it (versions 1 and 2; step durations 
 known one, so implement ends where review starts in version 2, the last to the merge; tokens per tool from the attributed `all` totals; unattributed apart), else the
 `Usage:` line of the squash body or the open pull request's description (spec 238
 `contracts/usage-line.md`), else "no data" with the reason. `delivery.windows` holds `release` (since the
-newest `v*` tag), `30` and `90` days before `generated.at`: merges, releases, the median lead time
+newest `v*` tag), `1`, `7`, `30` and `90` days before `generated.at` (`1` and `7` from CR-030, spec 577; schema 2): merges, releases, the median lead time
 (opening → merge), the change failure rate as counts (Bugs opened / `feat` merges, an approximation), the
 median time to restore (a Bug's opening → the first `fix` or `hotfix` merge naming it) and the AI review
 metrics (first-round pass, rounds, P0 and P1 of the full path), each median and rate with its sample
@@ -1811,7 +1811,8 @@ request) and the list of shown nodes with their statuses make it usable with the
 screen reader.
 
 Delivery (FR-37, ADR-0097; spec 237) shows the contract's `delivery`: a window switch in the URL
-(`window=release|30d|90d`), the flow tiles (merges and releases with their rate per week, the
+(`window=release|1d|7d|30d|90d`; toggle buttons from 640 px, the catalogue's select below, spec 577), the flow
+tiles (merges and releases with their rate per week, shown only for a window longer than 7 days, CR-030; the
 median lead time, the change failure rate labelled an approximation, the median time to restore)
 and the AI review tiles (first-round pass, mean rounds, P0 and P1 per pull request, the open
 deferred findings), each with its sample size or the reason it is unavailable (a reason the alert
