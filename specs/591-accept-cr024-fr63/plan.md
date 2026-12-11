@@ -34,7 +34,11 @@ or behaviour changes; nothing to research (no `research.md`, `data-model.md`, `c
    only `tracker-sync.yml` and `review.yml`), so `factory_sync --check` only confirms.
 3. `docs/roadmap.md`: FR-58 → FR-63 in the FR column of E6, T-63, T-64, US-42, US-43, T-65, T-66
    and T-69; US-44's `FR-58, FR-63` becomes `FR-63`. Other columns keep FR-58 as history.
-4. Checks: `check_doc_ids.py --base origin/develop`, `check_roadmap.py`,
+4. The living docs: FR-58 → FR-63 in `docs/tech.md` (the agent tools bullet; the session-start
+   heading keeps FR-63 once, nothing links to its anchor), `docs/product.md` (the non-goal) and
+   `docs/runbooks/copilot-harness-test.md` (T-64's requirement). ADRs keep FR-58 in their
+   history. `docs/tech.md` is also changed by T-66 (#466), in other hunks.
+5. Checks: `check_doc_ids.py --base origin/develop`, `check_roadmap.py`,
    `test_deprecated_citations.py`, the unit tests of `scripts/tests` and `generator/tests`,
    `factory_sync --check`.
 
@@ -44,6 +48,7 @@ or behaviour changes; nothing to research (no `research.md`, `data-model.md`, `c
 specs/591-accept-cr024-fr63/   spec.md, plan.md, tasks.md, review.md, checklists/
 docs/requirements/             changes.md, requirements.md
 docs/roadmap.md
+docs/tech.md, docs/product.md, docs/runbooks/copilot-harness-test.md
 .github/workflows/ci.yml
 generator/factory/profile.py
 generator/tests/test_copilot.py

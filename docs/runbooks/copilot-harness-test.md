@@ -2,7 +2,7 @@
 
 The Copilot target (ADR-0086, ADR-0087), the start hooks (ADR-0090) and the workers (ADR-0091)
 rest on facts that VS Code does not document for its Copilot harness. Roadmap item T-64 (#461,
-FR-58) checks them on a real machine under a Copilot Business policy. This runbook records the
+FR-63) checks them on a real machine under a Copilot Business policy. This runbook records the
 result of 2026-12-10 and says how to repeat the test after a VS Code or policy change.
 
 ## Setup of the run of 2026-12-10

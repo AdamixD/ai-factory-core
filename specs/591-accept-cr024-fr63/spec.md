@@ -46,7 +46,9 @@ pilot T-69 has not run.
 
 ### Edge Cases
 
-- `docs/` and `specs/` keep FR-58 where they record history; the test allows them.
+- `specs/`, the ADRs, the registers and the roadmap's columns other than FR keep FR-58 where they
+  record history; the test allows them. The living descriptions of `docs/` (`docs/tech.md`,
+  `docs/product.md`, a runbook) cite FR-63 (constitution II).
 - A roadmap row that cites both FR-58 and FR-63 (US-44) keeps FR-63 once.
 - Rows of other open branches (T-66 #466 changes the T-66 row; T-88 #597 the registers) may touch
   the same tables: only the citation and status cells change, so the register merge driver merges
@@ -61,13 +63,16 @@ pilot T-69 has not run.
   maintainer 2026-12-11") and FR-58 `deprecated (→ FR-63)`.
 - **FR-002**: Every citation of FR-58 outside `docs/` and `specs/` MUST name FR-63, and the
   roadmap's FR column MUST cite FR-63 where it cited FR-58. Only the citation text changes.
+- **FR-003**: The living descriptions of `docs/` that cite FR-58 for current behaviour
+  (`docs/tech.md`, `docs/product.md`, `docs/runbooks/copilot-harness-test.md`) MUST cite FR-63.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
 - **SC-001**: `check_doc_ids.py`, `check_roadmap.py`, `test_deprecated_citations.py` and
-  `factory_sync --check` pass, and no file outside `docs/` and `specs/` cites FR-58.
+  `factory_sync --check` pass, and no file outside `docs/` and `specs/` cites FR-58; in `docs/`,
+  only the ADRs, the registers and the roadmap's non-FR columns still do.
 
 ## Assumptions
 
