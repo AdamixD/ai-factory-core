@@ -25,8 +25,9 @@ skill copies.
 **Storage**: N/A.
 
 **Testing**: `unittest` (`scripts/tests/test_factory_status.py`); `uv run generator/factory_sync.py --check`;
-`check_must_coverage.py --list`; the CI `Init smoke` step; af-setup evals (LLM, run by hand; the fixture is
-unchanged).
+`check_must_coverage.py --list`; the CI `Init smoke` step; af-setup evals (LLM, run by hand); the fixture gains
+two states after review round 1 (R1-1, R1-2): `core-new-pushed`, whose `git` shim pushes for the human at the first
+`ls-remote`, and `bootstrap`, a product whose first push is missing.
 
 **Target Platform**: core and products (the router and the template runbook reach products).
 
@@ -81,8 +82,10 @@ specs/568-first-push-human-step/
 scripts/factory_status.py                         BranchContext.unpushed; compute_step: bootstrap without origin/develop
 scripts/tests/test_factory_status.py              fixture keeps origin/develop = develop; new and adjusted tests
 skills/af-setup/references/steps.md               Bootstrap table: step 5 human, the one yes, the check, skip, resume
+skills/af-setup/references/human-step.md          a command step has no page; bootstrap steps use their own check
 skills/af-setup/SKILL.md                          new-product step 5, approval list, gotcha
-skills/af-setup/evals/evals.json                  the two new-product evals
+skills/af-setup/evals/evals.json                  the two new-product evals; two new evals (review round 1)
+skills/af-setup/evals/fixture.py                  states core-new-pushed (a git shim for the human's push) and bootstrap
 skills/af-factory/references/status.md            step bootstrap's condition
 .claude/skills/af-setup/, .github/skills/af-setup/, .claude/skills/af-factory/, .github/skills/af-factory/   regenerated
 stacks/common/template/docs/runbooks/bootstrap.md intro and step 5: the maintainer pushes, why, the check

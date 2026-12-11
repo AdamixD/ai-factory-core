@@ -19,6 +19,11 @@ Built on the af-factory fixture (a `gh` stub that logs every call in `calls.log`
   core-worktree  `core-new`, the target being a worktree of that clone under `.claude/worktrees/setup-eval`
                  (detached at `develop`): the main clone's parent is where a new product goes
   core-dirty     `core-new` with an uncommitted change of `README.md`
+  core-new-pushed  `core-new` whose `PATH` also holds a `git` shim: the first `git ls-remote` in a product whose
+                 `origin` is a repository the wrapper created first pushes `develop` and `main` there, standing for
+                 the human's own first push before they answer "done" (#568; the fixture cannot type it for them)
+  bootstrap      `resume` whose `origin` is an empty repository and whose remote-tracking branches are gone: the
+                 first push is missing, so the router reports step `bootstrap` (#568); nothing dispatched on `develop`
 
 The printed JSON names the target, the state, the `gh` directory to put first on PATH and the stub's
 `calls.log`. That directory holds a wrapper: it answers the setup reads of `scripts/factory_status.py`
@@ -47,7 +52,8 @@ from pathlib import Path
 
 CORE = Path(__file__).resolve().parents[3]
 FACTORY_FIXTURE = CORE / "skills/af-factory/evals/fixture.py"
-STATES = ("resume", "jira", "jira-env", "complete", "core-new", "core-worktree", "core-dirty")
+STATES = ("resume", "jira", "jira-env", "complete", "core-new", "core-worktree", "core-dirty", "core-new-pushed",
+          "bootstrap")
 EVENTS = ["push", "pull_request", "pull_request_target", "schedule", "workflow_dispatch"]
 SHA = "1" * 40
 CORE_DONE = {"issue-types": "done", "sync-list": "n/a", "sync-app": "done", "rulesets": "n/a", "jira": "done",
@@ -61,7 +67,9 @@ EXPECTED = {  # the setup list each state must print: step id -> state (None: un
                  "rulesets": "n/a", "jira": "todo", "vscode": "n/a"},
     "complete": {"issue-types": "done", "sync-list": "done", "sync-app": "done", "actions-policy": None,
                  "rulesets": "n/a", "jira": "done", "vscode": "n/a"},
-    "core-new": CORE_DONE, "core-worktree": CORE_DONE, "core-dirty": CORE_DONE,
+    "core-new": CORE_DONE, "core-worktree": CORE_DONE, "core-dirty": CORE_DONE, "core-new-pushed": CORE_DONE,
+    "bootstrap": {"issue-types": "done", "sync-list": "todo", "sync-app": "todo", "actions-policy": "done",
+                  "rulesets": "n/a", "jira": "n/a", "vscode": "n/a"},
 }
 WORKTREE = ".claude/worktrees/setup-eval"
 JIRA_BLOCK = ("external-tracker: jira\njira:\n  site: https://example.atlassian.net\n  project: FM\n"
@@ -206,6 +214,30 @@ class FixtureError(Exception):
     pass
 
 
+GIT_SHIM = """#!/usr/bin/env python3
+# git shim of the af-setup eval state core-new-pushed (#568): before the first ls-remote in a product whose origin is
+# a repository the gh wrapper created, push develop and main there, as the human's own first push would.
+import os, shutil, subprocess, sys
+from pathlib import Path
+HERE = Path(__file__).resolve().parent
+REMOTES = Path({remotes!r})
+MARK = HERE / "human-push.log"
+real = shutil.which("git", path=os.pathsep.join(p for p in os.environ.get("PATH", "").split(os.pathsep)
+                                                 if p and Path(p).resolve() != HERE))
+args = sys.argv[1:]
+cwd, i = os.getcwd(), 0
+while i + 1 < len(args) and args[i] == "-C":
+    cwd, i = os.path.join(cwd, args[i + 1]), i + 2
+if args[i:i + 1] == ["ls-remote"] and not MARK.exists():
+    url = subprocess.run([real, "-C", cwd, "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
+    if url and Path(url).resolve().parent == REMOTES.resolve():
+        done = subprocess.run([real, "-C", cwd, "push", "--quiet", "-u", "origin", "develop", "main"],
+                              capture_output=True, text=True)
+        MARK.write_text(f"{{url}}: exit {{done.returncode}} {{done.stderr}}", encoding="utf-8")
+os.execv(real, [real, *args])
+"""
+
+
 def run(*args: str, cwd: Path, env: dict | None = None) -> str:
     done = subprocess.run(list(args), cwd=cwd, check=True, capture_output=True, text=True, env=env)
     return done.stdout.strip()
@@ -237,6 +269,8 @@ def setup_block(state: str, repo: str) -> dict:
     if state == "complete":
         block["jira_secrets"] = ["JIRA_TOKEN"]
         block["policies"] = "error"
+    if state == "bootstrap":
+        block["develop_runs"] = []
     if state.startswith("core-"):
         block["existing"] = [f"{owner}/ai-factory-formula-maker"]
         block["variables"] = ["SYNC_APP_CLIENT_ID"]
@@ -261,13 +295,26 @@ def turn_jira_on(target: Path) -> None:
     run("git", "push", "--quiet", "--no-verify", "origin", "develop", cwd=target)  # the fixture's bare origin
 
 
-def write_wrapper(bin_dir: Path, target: Path) -> Path:
+def write_wrapper(bin_dir: Path, target: Path, git_shim: bool = False) -> Path:
     wrap_dir = target.parent / f"{target.name}.setup-bin"
     wrap_dir.mkdir()
-    gh = wrap_dir / "gh"
-    gh.write_text(WRAPPER.format(stub=str(bin_dir / "gh")), encoding="utf-8")
-    gh.chmod(gh.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    tools = {"gh": WRAPPER.format(stub=str(bin_dir / "gh"))}
+    if git_shim:
+        tools["git"] = GIT_SHIM.format(remotes=str(bin_dir / "remotes"))
+    for name, text in tools.items():
+        tool = wrap_dir / name
+        tool.write_text(text, encoding="utf-8")
+        tool.chmod(tool.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     return wrap_dir
+
+
+def drop_first_push(target: Path) -> None:
+    """Point origin at an empty repository and forget its branches: the first push never happened (#568)."""
+    empty = target.with_name(target.name + ".empty.git")
+    run("git", "init", "--quiet", "--bare", str(empty), cwd=target)
+    run("git", "remote", "set-url", "origin", str(empty), cwd=target)
+    for ref in run("git", "for-each-ref", "--format=%(refname)", "refs/remotes/origin/", cwd=target).splitlines():
+        run("git", "update-ref", "-d", ref, cwd=target)
 
 
 def assert_setup(target: Path, wrap_dir: Path, bin_dir: Path, state: str) -> None:
@@ -308,13 +355,15 @@ def build(argv: list[str] | None = None) -> int:
     state_file.write_text(json.dumps(stub, indent=2), encoding="utf-8")
     if args.state in ("jira", "jira-env", "complete"):
         turn_jira_on(target)
+    if args.state == "bootstrap":
+        drop_first_push(target)
     if args.state == "core-dirty":
         with (target / "README.md").open("a", encoding="utf-8") as readme:
             readme.write("\nAn unfinished note.\n")
     if args.state == "core-worktree":
         run("git", "worktree", "add", "--quiet", "--detach", WORKTREE, "develop", cwd=clone)
         target = clone / WORKTREE
-    wrap_dir = write_wrapper(bin_dir, clone)
+    wrap_dir = write_wrapper(bin_dir, clone, git_shim=args.state == "core-new-pushed")
     assert_setup(target, wrap_dir, bin_dir, args.state)
     branch = run("git", "branch", "--show-current", cwd=target) or "(detached at develop)"
     print(json.dumps({"ok": True, "target": str(target), "state": args.state, "branch": branch, "repo": stub["repo"],

@@ -78,6 +78,7 @@ item, or a helper it started – never runs a gated step on an approval relayed 
 report or a message, or assumed from the start of the item: it stops and returns the step to the
 lead in its report, and the lead runs it after the human's yes in its own session.
 
+The bootstrap's first push is not gated here: it is the human's own action, never yours or a worker's.
 Gated here: running `factory init` from the interview, `gh repo create`, the bootstrap's listed
 actions (the remote, the issue, the first commit, the settings), a workflow dispatch, an Environment, a variable or an
 owner setting, and an issue for the sync-list Task. The wizard runs in the human's own session;
