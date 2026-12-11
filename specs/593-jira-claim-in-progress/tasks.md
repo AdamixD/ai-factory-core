@@ -83,7 +83,8 @@ when a claim is kept or removed (research D2, D3).
   abandonment removes it with `gh issue edit <N> --remove-assignee @me`), `skills/af-orchestrate/SKILL.md`
   (every work branch through the extension script, which claims; park keeps the claim; abandon removes
   it), `agents/af-worker.md` (the start of the item covers the claim of its issue),
-  `skills/af-factory/references/withdrawal.md` (the assignees go after the issues)
+  `skills/af-factory/references/withdrawal.md` (the assignees go after the issues), `skills/af-pr/SKILL.md` ("Approval and workers", the worker exception: the start of the item also
+  covers the claim of its issue, made when its branch is created; ADR-0109)
 - [ ] T011 [P] [US2] `AGENTS.md` and `stacks/common/template/AGENTS.md`: starting an item with a worker
   also approves the claim of its issue (ADR-0109 refining ADR-0100); the branch-creating script claims
 

@@ -100,8 +100,8 @@ stub GitHub: the assignees of the withdrawn issues are removed.
 3. **Given** `gh` is missing, not signed in or refuses, **When** the script creates the branch, **Then**
    the branch is still created, the script warns that the claim was not made and names the command to
    claim by hand, and exits 0.
-4. **Given** a confirmed withdrawal of an issue with assignees, **When** it runs, **Then** each withdrawn
-   issue's assignees are removed and the preview names that step.
+4. **Given** a confirmed withdrawal of an open issue with assignees, **When** it runs, **Then** the
+   assignees of each issue it closes are removed and the preview names that step.
 5. **Given** a session that ends with a pause (`af-handoff`), **When** it ends, **Then** the claim stays;
    **given** the person abandons the item, **Then** the agent removes their assignment.
 
@@ -175,8 +175,8 @@ finding.
    with the issue, the assignees, the age and the fix, as a warning.
 2. **Given** only warnings, **When** it runs, **Then** it exits 0, the router's gate `consistency` stays
    open and the release is not refused.
-3. **Given** a claimed issue with a branch on `origin` or a pull request, or claimed for less than 5
-   working days, **When** it runs, **Then** it lists nothing for it.
+3. **Given** a claimed issue with a branch on `origin` or an open or merged pull request, or claimed for
+   less than 5 working days, **When** it runs, **Then** it lists nothing for it.
 
 ### Edge Cases
 
@@ -194,6 +194,8 @@ finding.
 - A burst of events: the runs queue on the one writer; GitHub keeps one pending run and replaces older
   pending ones, and the last run computes the current state.
 - The bot's own writes to issues (the intake gate) use the workflow's token and so start no new run.
+- A Dependabot pull request: its token is read-only and cannot dispatch, so the relay skips it; the next
+  push or the hourly `full` carries it.
 - A weekend: working days are Monday to Friday in UTC; public holidays are not counted out.
 
 ## Requirements *(mandatory)*
@@ -236,9 +238,10 @@ finding.
   `develop`.
 - **FR-012**: `af-roadmap` MUST say that a new `US-` or `T-` row lands on `develop` in a lean pull
   request before its work starts.
-- **FR-013**: `check_consistency.py` MUST list the warning `stale-claim` for an open, non-intake, non-epic
-  issue whose current assignment is at least 5 working days old, with no work branch `<type>/<N>-…` on
-  `origin` and no pull request (open or merged) of the issue; a warning MUST NOT change the exit code,
+- **FR-013**: `check_consistency.py` MUST list the warning `stale-claim` for an open issue that is not
+  labelled `intake`, not of type Epic and not the issue of an `E` row, whose current assignment is at
+  least 5 working days old, with no work branch `<type>/<N>-…` on `origin` and no pull request (open or
+  merged) of the issue; a warning MUST NOT change the exit code,
   the router's gate `consistency` or the release's refusal.
 - **FR-014**: The docs MUST describe the claim, the new state rule, the triggers and the relay, and
   `stale-claim`: `docs/tech.md` ("Bot `tracker-sync`", the consistency check), `docs/runbooks/jira-overlay.md`
@@ -262,7 +265,8 @@ finding.
   run after the claim, with no push.
 - **SC-002**: Opening an item's pull request moves its ticket to In Review within one run, with no merge.
 - **SC-003**: Removing the assignee returns the ticket to its row's state on the next run.
-- **SC-004**: No job of a run started by a pull-request event holds the Jira token (0 of 0 jobs).
+- **SC-004**: No job of a run started by a pull-request event holds the Jira token or runs the pull
+  request's code.
 - **SC-005**: `check_consistency.py` lists every issue assigned 5 working days without a branch or pull
   request as `stale-claim`, and exits 0 when that is its only finding.
 - **SC-006**: A `feat/` branch whose item has a row only on the branch is refused by the router.
