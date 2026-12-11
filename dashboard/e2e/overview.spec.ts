@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { Change, Dashboard } from "../src/domain/dashboard";
+import { releaseChanges } from "../src/test/changes";
 import { openDashboard } from "./scenario";
 import { checkState, expect, test } from "./state";
 
@@ -30,26 +30,13 @@ test("overview in Polish", async ({ page }) => {
   await checkState(page, "overview in polish");
 });
 
-/** `n` changes since the release, newest first; change 1 is a direct commit without a type or a pull request. */
-function changes(dashboard: Dashboard, n: number): Change[] {
-  const [template] = dashboard.release.since;
-  if (!template) throw new Error("the fixture has no change since the release");
-  return Array.from({ length: n }, (_, index) => {
-    const number = n - index;
-    if (number === 1) return { ...template, sha: "0000001", issue: null, pull_request: null, subject: "direct commit 1", type: null };
-    const type = (["feat", "fix", "docs"] as const)[number % 3] ?? "feat";
-    return { ...template, sha: String(number).padStart(7, "0"), issue: 100 + number, pull_request: 1000 + number,
-      subject: `${type}: #${100 + number} change ${number} (#${1000 + number})`, type };
-  });
-}
-
 /** Overview's Release section: at the foot of the page and taller than the viewport, so states compare it whole. */
 const releaseSection = (page: Page) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Release" }) });
 
 test("overview release paged", async ({ page }) => {
   // Every change since the release in the data table (spec 575): 59 changes, page 2 of 3.
   await openDashboard(page, "/?page=2", (dashboard) => {
-    dashboard.release.since = changes(dashboard, 59);
+    dashboard.release.since = releaseChanges(59);
     dashboard.release.since_total = 59;
   });
   await expect(page.getByText("59 changes since")).toBeVisible();
@@ -64,7 +51,7 @@ test("overview release cut, filtered and searched", async ({ page }) => {
   // A tag and more changes than the document lists (spec 575 US2): the true total, the type filter
   // and the search, chosen in the toolbar and kept in the URL.
   await openDashboard(page, "/", (dashboard) => {
-    dashboard.release.since = changes(dashboard, 1000);
+    dashboard.release.since = releaseChanges(1000);
     dashboard.release.since_total = 1234;
   });
   await expect(page.getByText("Newest 1,000 of 1,234 changes since")).toBeVisible();
@@ -84,7 +71,7 @@ test("overview release without a tag, a change without a type", async ({ page })
   // No release tag: the newest 100 of the true total (spec 575 US2), here only the direct commit.
   await openDashboard(page, `/?type=${encodeURIComponent(JSON.stringify(["-"]))}`, (dashboard) => {
     dashboard.release.latest = null;
-    dashboard.release.since = changes(dashboard, 100);
+    dashboard.release.since = releaseChanges(100);
     dashboard.release.since_total = 140;
   });
   await expect(page.getByText("No release yet.")).toBeVisible();

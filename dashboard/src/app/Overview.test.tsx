@@ -1,7 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { Change, Dashboard } from "@/domain/dashboard";
+import type { Dashboard } from "@/domain/dashboard";
+import { changeSubject as subject, releaseChanges as changes } from "@/test/changes";
 import { fixture } from "@/test/fixture";
 import { App } from "./App";
 
@@ -10,31 +11,6 @@ import { App } from "./App";
 
 function show(path: string, dashboard: Dashboard = fixture()) {
   return render(<App initialPath={path} load={() => Promise.resolve(dashboard)} />);
-}
-
-const TYPES = ["feat", "fix", "docs"] as const;
-const typeOf = (n: number): string => TYPES[n % 3] ?? "feat";
-
-/** The subject of change `n` (built, not written out: `#` and three digits would read as a colour literal). */
-const subject = (n: number) => `${typeOf(n)}: #${100 + n} change ${n} (#${1000 + n})`;
-
-/** `n` changes, newest first: change n is `<type>: #<100 + n> change <n> (#<1000 + n>)`; change 1 is a direct commit. */
-function changes(n: number): Change[] {
-  return Array.from({ length: n }, (_, index) => {
-    const number = n - index;
-    const day = String(1 + (number % 28)).padStart(2, "0");
-    if (number === 1) {
-      return { date: `2026-11-${day}T10:00:00Z`, issue: null, pull_request: null, sha: "0000001", subject: "direct commit 1", type: null };
-    }
-    return {
-      date: `2026-11-${day}T10:00:00Z`,
-      issue: 100 + number,
-      pull_request: 1000 + number,
-      sha: String(number).padStart(7, "0"),
-      subject: subject(number),
-      type: typeOf(number),
-    };
-  });
 }
 
 function released(listed: number, total: number, tagged = true): Dashboard {
