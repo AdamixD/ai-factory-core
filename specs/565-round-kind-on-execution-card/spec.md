@@ -51,12 +51,18 @@ change request on FR-37. CR-025 (proposed) and T-90 (#577) also edit FR-37's row
   following CR-008 and CR-025: FR-37 is amended in place when the request is accepted, and its
   Impact names CR-025 and T-90 (#577) as other edits of the row. FR-37's wording does not change in
   this pull request, its acceptance is not a merge gate, and FR-37 stays implemented; on acceptance,
-  one status pull request applies CR-025 and CR-026 to FR-37 together, with this pull request as the
-  evidence.
+  a status pull request applies CR-026 to FR-37, with this pull request as the evidence (see the update below).
 - Q: Which documents and screens change? → A: The technical documentation (the execution card
   sentence and the contract's round fields); the `ui` review axis with new visual baselines from CI
   for the execution card; the application's test data gets one technical round and one escalated
   round so the baselines show them.
+
+### Update 2026-12-11 (the coordinator as the maintainer's proxy for E7)
+
+- Q: How is CR-026 applied now that the maintainer accepted CR-025 and #589 amends FR-37 with the agents'
+  cost? → A: On its own acceptance, on top of FR-37 as #589 leaves it, not together with CR-025. Its wording
+  replaces the clause "the review rounds with their verdicts and P0–P3 findings", which #589 does not change.
+  Everything else from the grilling stands.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -168,8 +174,8 @@ table.
 - **FR-008**: The lean-line and review-comment summaries, Delivery's list and the Work and Branch
   pages MUST stay unchanged; a document without the new fields MUST still render.
 - **FR-009**: The change request CR-026 MUST be recorded as proposed, saying FR-37 is amended in
-  place on acceptance and naming CR-025 and T-90 (#577) as other edits of FR-37; FR-37's text and
-  status MUST NOT change in this pull request.
+  place on acceptance, on top of CR-025's wording (#589), and naming T-90 (#577) as another edit of
+  FR-37; FR-37's text and status MUST NOT change in this pull request.
 - **FR-010**: The technical documentation MUST describe the new round fields of the contract and the
   card's new columns.
 
@@ -218,6 +224,6 @@ table.
 | ADR-0037 | accepted | escalation words verbatim; `ui` axis and baselines |
 | ADR-0076 | accepted, rule 13 | FR-37 stays implemented with its current wording |
 | ADR-0097 | accepted | delivery data computed by the dashboard contract from the review record |
-| CR-025 | `docs/requirements/changes.md`, proposed | another in-place edit of FR-37 |
+| CR-025 | `docs/requirements/changes.md`, accepted 2026-12-11 (#589) | FR-37's wording CR-026 amends |
 | #577 | T-90 | a later edit of FR-37 (windows) |
 | #564 | PR #581, develop `78a43809` | review-round count reused (`last.round`) |
