@@ -22,6 +22,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | standards | scripts/tests/test_model_prices.py:45 | – | `Table` and `CopilotCost` each keep a class attribute `PRICES = PRICES` aliasing the module-level constant; the tests could use the module-level `PRICES` directly. | open |
+| R2-1 | P3 | standards | scripts/tests/test_model_prices.py:45 | – | `Table` and `CopilotCost` each keep a class attribute `PRICES = PRICES` aliasing the module-level constant; the tests could use the module-level `PRICES` directly. | deferred: #660 |
 
 Verdict: pass with remarks
