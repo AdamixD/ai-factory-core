@@ -23,7 +23,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | standards | specs/564-review-rounds-without-technical/spec.md:27 | – | The new ADR-0097 sentence is joined to the next one ("Round 1 can never be technical …") on a 156-character line, where the paragraph wraps at about 100 characters. | open |
-| R2-2 | P3 | standards | specs/564-review-rounds-without-technical/tasks.md:41 | – | The reworded T001 joins the second-record clause on a 186-character line, where the bullet wrapped at about 110 characters. | open |
+| R2-1 | P3 | standards | specs/564-review-rounds-without-technical/spec.md:27 | – | The new ADR-0097 sentence is joined to the next one ("Round 1 can never be technical …") on a 156-character line, where the paragraph wraps at about 100 characters. | deferred: #580 |
+| R2-2 | P3 | standards | specs/564-review-rounds-without-technical/tasks.md:41 | – | The reworded T001 joins the second-record clause on a 186-character line, where the bullet wrapped at about 110 characters. | deferred: #580 |
 
 Verdict: pass with remarks
