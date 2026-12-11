@@ -111,6 +111,15 @@ def fail(message):
     sys.exit(1)
 
 
+def show(found):  # one repository as `repo view --json <keys> [--jq .<key>]` prints it
+    keys = [k for k in (flag("--json") or "").split(",") if k]
+    shown = {{k: found.get(k) for k in keys}} if keys else found
+    jq = flag("--jq") or flag("-q")
+    log()
+    print(shown.get(jq.lstrip(".")) if jq else json.dumps(shown))
+    sys.exit(0)
+
+
 def pick(items):
     keys = [k for k in (flag("--json") or "").split(",") if k]
     return [{{k: item.get(k) for k in keys}} if keys else item for item in items]
@@ -163,21 +172,10 @@ if head == ["repo", "view"] and len(args) > 2 and not args[2].startswith("-") an
                                                   for r in setup.get("existing", []) if r.lower() == args[2].lower()), None)
     if found is None:
         fail(f"GraphQL: Could not resolve to a Repository with the name '{{args[2]}}'. (repository)")
-    keys = [k for k in (flag("--json") or "").split(",") if k]
-    shown = {{k: found.get(k) for k in keys}} if keys else found
-    jq = flag("--jq") or flag("-q")
-    log()
-    print(shown.get(jq.lstrip(".")) if jq else json.dumps(shown))
-    sys.exit(0)
+    show(found)
 if head == ["repo", "view"] and (len(args) == 2 or args[2].startswith("-") or args[2].lower() == repo.lower()):
-    own = {{"nameWithOwner": repo, "defaultBranchRef": {{"name": "develop"}}, "url": f"https://github.com/{{repo}}",
-            "sshUrl": f"git@github.com:{{repo}}.git", "visibility": setup.get("visibility", "PUBLIC")}}
-    keys = [k for k in (flag("--json") or "").split(",") if k]
-    shown = {{k: own.get(k) for k in keys}} if keys else own
-    jq = flag("--jq") or flag("-q")
-    log()
-    print(shown.get(jq.lstrip(".")) if jq else json.dumps(shown))
-    sys.exit(0)
+    show({{"nameWithOwner": repo, "defaultBranchRef": {{"name": "develop"}}, "url": f"https://github.com/{{repo}}",
+           "sshUrl": f"git@github.com:{{repo}}.git", "visibility": setup.get("visibility", "PUBLIC")}})
 if path == f"repos/{{repo}}/pages":  # the dashboard on Pages (spec 547): built by GitHub Actions unless "off"
     if setup.get("pages", "workflow") == "off":
         fail("gh: Not Found (HTTP 404)")

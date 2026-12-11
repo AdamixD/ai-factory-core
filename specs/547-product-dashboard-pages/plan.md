@@ -45,7 +45,8 @@ adds at most three calls for the step (the third only for custom branch policies
 **Constraints**: no Node in products (ADR-0062); no write token on a pull request (no
 `pull_request_target`, no `workflow_run`); a private repository never publishes (ADR-0062, FR-33);
 a setting never fails a run except the hand-changed environment (spec Clarifications, clarify
-session); no change to `dashboard/`, `scripts/factory_dashboard.py`, core's
+session); no change to `dashboard/` (except its generated test document, which holds the setup list;
+review R1-3), `scripts/factory_dashboard.py`, core's
 `.github/workflows/dashboard.yml` or the product template docs (T-66).
 
 **Scale/Scope**: one new workflow (2 jobs), one setup step, about 6 files of docs and tests.
@@ -100,6 +101,9 @@ scripts/tests/test_dashboard_workflow.py # new: reads and runs the workflow's st
 scripts/tests/test_factory_status.py     # the step's states, the list's order, the calls
 skills/af-setup/references/steps.md      # one row of the step table
 skills/af-setup/evals/fixture.py         # the stub answers the new step's calls (if its products need it)
+skills/af-setup/SKILL.md                 # one line: pages is an agent step
+skills/af-factory/references/status.md   # the setup list's order, the pages rules, the call bound
+dashboard/src/test/dashboard.fixture.json  # regenerated: the contract script's output holds the setup list
 docs/runbooks/product-sync.md            # new section "The dashboard on Pages"
 docs/tech.md, docs/structure.md          # local lines
 docs/roadmap.md                          # row T-86 (af-roadmap)

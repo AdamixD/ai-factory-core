@@ -87,7 +87,7 @@ jobs:
               note "Pages is off: nothing published. Run the setup step pages ($runbook)."
             else
               cause=$(head -n 1 "$RUNNER_TEMP/pages-error")
-              note "Pages could not be read (${cause:-gh failed without a message}): nothing published."
+              note "Pages could not be read (${cause:-gh failed without a message}): nothing published. If it persists, check the setup step pages ($runbook)."
             fi
           elif [ "$answer" != workflow ]; then
             note "Pages builds from a branch, not GitHub Actions: nothing published. Run the setup step pages ($runbook)."

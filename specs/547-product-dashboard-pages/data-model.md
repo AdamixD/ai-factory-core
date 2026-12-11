@@ -29,7 +29,8 @@ State by precedence (the list's rule, ADR-0101):
 1. marked in `setup-not-applicable` → `n/a`, the marking's reason;
 2. no `.github/workflows/dashboard.yml` → `n/a`, local, no call;
 3. GitHub not read (offline, the repository call failed) → `null` with the cause;
-4. visibility not `PUBLIC` → `n/a` "a private repository never publishes to Pages (core ADR-0062)";
+4. visibility not `PUBLIC` → `n/a` "a private repository never publishes to Pages (core ADR-0062)" (an
+   internal one: "an internal repository …");
 5. Pages site: 404 → `todo` "Pages is off"; `build_type` ≠ `workflow` → `todo` "Pages builds from a
    branch, not GitHub Actions";
 6. environment `github-pages`: 404, no policy, or protected branches → `done`; custom policies

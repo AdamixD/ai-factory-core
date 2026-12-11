@@ -264,7 +264,8 @@ installed and Pages building from GitHub Actions; the address is the run's envir
 - **The run's notices** (it passes in each case and publishes nothing): "No dashboard bundle in
   .factory/dashboard" – the lock's release has no dashboard asset; sync from one that ships it.
   "Pages is off" or "Pages builds from a branch" – run the setting above. "Pages could not be read"
-  – the cause follows; the next push tries again. "Only develop publishes" – a push to `main` or a
+  – the cause follows; the next push tries again, and when it persists the setup step `pages` names
+  what to fix. "Only develop publishes" – a push to `main` or a
   dispatch on another branch. "A private repository never publishes" – as above.
 - **The one red case**: an environment `github-pages` changed by hand so that `develop` may not
   deploy fails the job `Dashboard on Pages`; its error names the setup step `pages`. Add `develop`

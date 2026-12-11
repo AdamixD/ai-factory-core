@@ -2216,13 +2216,13 @@ class SetupList(Base):
     def test_pages_is_not_applicable_for_a_private_or_internal_repository(self) -> None:
         self.set_up_product()
         self.with_dashboard_workflow()
-        for visibility in ("PRIVATE", "INTERNAL"):
+        for visibility, kind in (("PRIVATE", "a private"), ("INTERNAL", "an internal")):
             with self.subTest(visibility=visibility):
                 if self.log.is_file():
                     self.log.unlink()
                 repo = {"nameWithOwner": PRODUCT_REPO, "defaultBranchRef": {"name": "develop"}, "visibility": visibility}
                 found = self.setup(self.online(product_answers(repo=repo, pages=NOT_FOUND)))
-                self.assertEqual(found["pages"], ("n/a", "a private repository never publishes to Pages (core ADR-0062)"))
+                self.assertEqual(found["pages"], ("n/a", f"{kind} repository never publishes to Pages (core ADR-0062)"))
                 self.assertEqual(self.pages_calls(), [])
 
     def test_pages_unknown(self) -> None:
@@ -2236,6 +2236,10 @@ class SetupList(Base):
         found = self.setup(self.online(product_answers(**{"pages-env": {"error": "HTTP 403: Resource not accessible"}})))
         self.assertIsNone(found["pages"][0])
         found = self.setup(self.online(product_answers(**{"pages-policies": {"error": "HTTP 500"}})))
+        self.assertIsNone(found["pages"][0])
+        found = self.setup(self.online(product_answers(pages=[])))  # another answer: unknown, not "from a branch"
+        self.assertEqual(found["pages"], (None, "gh api repos/o/ai-factory-demo/pages: the answer is not a Pages site"))
+        found = self.setup(self.online(product_answers(**{"pages-env": "github-pages"})))
         self.assertIsNone(found["pages"][0])
         self.assertEqual(self.setup(self.state())["pages"], (None, "GitHub was not read: offline"))
 

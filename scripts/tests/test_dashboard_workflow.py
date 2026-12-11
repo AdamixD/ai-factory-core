@@ -270,6 +270,66 @@ class Steps(unittest.TestCase):
         publish, notice = self.decide(GH_ERROR="HTTP 502: Bad Gateway (https://api.github.com/repos/o/product/pages)")
         self.assertEqual(publish, "false")
         self.assertIn("Pages could not be read (HTTP 502: Bad Gateway", notice)
+        self.assertIn("check the setup step pages (core's docs/runbooks/product-sync.md, section The dashboard on Pages)",
+                      notice)  # spec FR-007: the cause, the setup step and its runbook
+
+
+class SiteLoads(unittest.TestCase):
+    """The published site's page loads `dashboard.json` from its own directory (spec 547 AC US1/5)."""
+
+    def test_the_application_reads_the_document_beside_its_page(self) -> None:
+        # relative assets and a relative document: the bundle runs under a Pages sub-path (/<repository>/)
+        self.assertIn('  base: "./",\n', (ROOT / "dashboard/vite.config.ts").read_text(encoding="utf-8"))
+        api = (ROOT / "dashboard/src/api/dashboard.ts").read_text(encoding="utf-8")
+        self.assertIn('export const DOCUMENT = "dashboard.json";', api)
+        self.assertIn("fetchDashboard(url: string = DOCUMENT,", api)
+
+    def test_a_built_bundle_serves_its_page_assets_and_document_under_a_sub_path(self) -> None:
+        dist = ROOT / "dashboard/dist"
+        if not (dist / "index.html").is_file():
+            self.skipTest("dashboard/dist is not built: npm --prefix dashboard ci && npm --prefix dashboard run build")
+        import functools
+        import shutil
+        import threading
+        import urllib.request
+        from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+        with tempfile.TemporaryDirectory() as tmp:
+            product, runner = Path(tmp, "product"), Path(tmp, "runner")
+            shutil.copytree(dist, product / ".factory/dashboard", ignore=shutil.ignore_patterns(".vite"))
+            (product / "scripts").mkdir()
+            (product / "scripts/factory_dashboard.py").write_text(
+                "import sys\nopen(sys.argv[sys.argv.index('--output') + 1], 'w').write('{\"schema\": 2}\\n')\n",
+                encoding="utf-8")
+            runner.mkdir()
+            done = subprocess.run(["bash", "-e", "-c", run_block(step("snapshot", ASSEMBLE))], cwd=product,
+                                  env={**os.environ, "RUNNER_TEMP": str(runner)}, capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            pages = Path(tmp, "pages")
+            pages.mkdir()
+            (runner / "site").rename(pages / "product")  # served at /<repository>/, as Pages does
+            class Quiet(SimpleHTTPRequestHandler):
+                def log_message(self, *args: object) -> None:
+                    return
+
+            def get(url: str) -> bytes:
+                with urllib.request.urlopen(url) as response:
+                    self.assertEqual(response.status, 200, url)
+                    return response.read()
+
+            handler = functools.partial(Quiet, directory=str(pages))
+            server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                base = f"http://127.0.0.1:{server.server_address[1]}/product/"
+                page = get(base).decode("utf-8")
+                assets = re.findall(r'(?:src|href)="(\./assets/[^"]+)"', page)
+                self.assertTrue(assets, "the page names no relative asset")
+                for asset in assets:
+                    self.assertTrue(get(base + asset[2:]), asset)
+                self.assertEqual(get(base + "dashboard.json"), b'{"schema": 2}\n')
+            finally:
+                server.shutdown()
+                server.server_close()
 
 
 class RequiredChecks(unittest.TestCase):

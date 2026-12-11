@@ -41,7 +41,8 @@ No `pull_request_target`, no `workflow_run`, no `paths:` filter. Top-level `perm
        docs/runbooks/product-sync.md#the-dashboard-on-pages)."
      - another build type: "Pages builds from a branch, not GitHub Actions: nothing published. Run
        the setup step pages (…)."
-     - the read failed: "Pages could not be read (<first line of gh's error>): nothing published."
+     - the read failed: "Pages could not be read (<first line of gh's error>): nothing published. If it
+       persists, check the setup step pages (…)."
   4. upload artefact `dashboard-snapshot` (the site, 7 days) – always.
   5. upload the Pages artefact (the site) – only `if: steps.decide.outputs.publish == 'true'`.
 

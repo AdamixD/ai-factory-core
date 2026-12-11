@@ -19,6 +19,10 @@ From the repository root.
 5. The site in that product: copy a built bundle (core's `dashboard/dist` without `.vite/`, or a
    release archive) to `$d/.factory/dashboard/`, run the `Assemble the site` block with
    `RUNNER_TEMP` set: the site holds `index.html`, the assets and `dashboard.json`; serving it with
-   `python3 -m http.server` shows the product's dashboard.
+   `python3 -m http.server` shows the product's dashboard. With a build at hand,
+   `test_dashboard_workflow.SiteLoads` does the same automatically (skipped without `dashboard/dist`).
+   Recorded 2026-12-11 (review R1-2): the bundle built from this branch, assembled by the step in a
+   `factory init` product and served under `/site/`, showed the product "smoke" as a "CI snapshot"
+   with its stage, gates and next steps from the run's own `dashboard.json`.
 6. Core's own setup list online: `python3 scripts/factory_status.py --json | jq '.setup[] | select(.id=="pages")'`
    – `done`.

@@ -242,7 +242,7 @@ not set Pages yet, gets the workflow with the sync; its runs pass and say what i
 - **FR-009**: The setup list MUST hold the step `pages` (actor `agent`) after `rulesets` and before
   `jira`, without changing the other steps' ids, actors or relative order.
 - **FR-010**: The step `pages` MUST be `n/a` for a private repository (reason "a private repository
-  never publishes to Pages (core ADR-0062)") and for a repository without
+  never publishes to Pages (core ADR-0062)"; an internal one: "an internal repository …") and for a repository without
   `.github/workflows/dashboard.yml`, and MUST honour the profile's marking like every step.
 - **FR-011**: Otherwise the step MUST be `done` when the repository's Pages site builds from GitHub
   Actions and the environment `github-pages`, when it has custom branch policies, includes `develop`;

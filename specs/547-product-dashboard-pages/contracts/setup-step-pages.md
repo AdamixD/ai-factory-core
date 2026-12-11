@@ -4,7 +4,7 @@
 `rulesets`, before `jira`:
 
 ```json
-{"actor": "agent", "check": "Pages builds from GitHub Actions and the environment github-pages lets develop deploy (public repositories)", "id": "pages", "reason": "Pages is off", "runbook": "docs/runbooks/product-sync.md#the-dashboard-on-pages", "state": "todo"}
+{"actor": "agent", "check": "a public repository: Pages builds from GitHub Actions and the environment github-pages lets develop deploy", "id": "pages", "reason": "Pages is off", "runbook": "docs/runbooks/product-sync.md#the-dashboard-on-pages", "state": "todo"}
 ```
 
 States and reasons: [data-model.md](../data-model.md). The `--brief` line and the gate

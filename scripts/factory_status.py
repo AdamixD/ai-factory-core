@@ -822,14 +822,17 @@ def pages_fact(load, name: str, local: dict) -> tuple[str, str | None]:
     if not visibility:
         raise SetupUnread("gh repo view gave no visibility of this repository")
     if str(visibility).upper() != "PUBLIC":  # private or internal: never on Pages, whatever the plan
-        return "n/a", "a private repository never publishes to Pages (core ADR-0062)"
+        kind = "an internal" if str(visibility).upper() == "INTERNAL" else "a private"
+        return "n/a", f"{kind} repository never publishes to Pages (core ADR-0062)"
     try:
         site = load("api", f"repos/{name}/pages")
     except SetupUnread as error:
         if "HTTP 404" in str(error):
             return "todo", "Pages is off"
         raise
-    if not isinstance(site, dict) or site.get("build_type") != "workflow":
+    if not isinstance(site, dict):  # another answer: unknown, never "from a branch"
+        raise SetupUnread(f"gh api repos/{name}/pages: the answer is not a Pages site")
+    if site.get("build_type") != "workflow":
         return "todo", "Pages builds from a branch, not GitHub Actions"
     try:
         environment = load("api", f"repos/{name}/environments/{PAGES_ENVIRONMENT}")
@@ -837,6 +840,8 @@ def pages_fact(load, name: str, local: dict) -> tuple[str, str | None]:
         if "HTTP 404" in str(error):  # created by the first deployment, with the default branch allowed
             return "done", None
         raise
+    if not isinstance(environment, dict):
+        raise SetupUnread(f"gh api repos/{name}/environments/{PAGES_ENVIRONMENT}: the answer is not an environment")
     policy = environment.get("deployment_branch_policy") or {}
     if not policy.get("custom_branch_policies"):  # every branch, or protected branches (the rulesets step)
         return "done", None

@@ -51,7 +51,8 @@ Facts read on 2026-12-11 at develop `e48d8318`.
 
 - **Decision**: the workflow uses `github.event.repository.private` (true for private and internal
   repositories); the setup step treats `visibility` `PRIVATE` and `INTERNAL` alike: `n/a` with the
-  reason "a private repository never publishes to Pages (core ADR-0062)".
+  reason "a private repository never publishes to Pages (core ADR-0062)", or "an internal repository
+  …" for an internal one (review R1-6).
 - **Rationale**: ADR-0062 publishes only a public repository; an internal repository is not public.
 
 ## R6 – Publish only from develop; the one red case
@@ -94,8 +95,8 @@ Facts read on 2026-12-11 at develop `e48d8318`.
 
 ## R9 – The list's order and readers
 
-- **Decision**: `pages` after `rulesets`, before `jira`; actor `agent`; check text "Pages builds from
-  GitHub Actions and the environment github-pages lets develop deploy (public repositories)";
+- **Decision**: `pages` after `rulesets`, before `jira`; actor `agent`; check text "a public repository:
+  Pages builds from GitHub Actions and the environment github-pages lets develop deploy";
   runbook `docs/runbooks/product-sync.md#the-dashboard-on-pages`. Readers: the router's gate
   `setup-incomplete` and `--brief` lines need no change (they iterate the list); the dashboard's
   schema keeps `status.setup` open; the af-setup table gains a row; its eval fixture's stub must
